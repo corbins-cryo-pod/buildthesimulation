@@ -11,6 +11,7 @@ for k in ('meta','devices','profiles','equipment'):
     if k not in payload: raise ValueError(f'missing atlas key: {k}')
 doc=(root/'atlas.template.html').read_text()
 blocks = {
+    '__ATLAS_EXPLORER__': ['explorer.html'],
     '__ATLAS_STYLES__': ['atlas.css', 'atlas-player.css'],
     '__ATLAS_SCRIPT__': ['atlas-cleanroom.js', 'atlas-player.js', 'atlas.js'],
 }

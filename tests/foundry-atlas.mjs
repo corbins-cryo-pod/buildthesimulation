@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 const root = new URL("../",import.meta.url);
 const read = p => readFileSync(new URL(p,root),"utf8");
-const html=read("public/simulations/foundry/atlas/index.html");
+const html=read("src/data/foundry-atlas/atlas.html");
 const data=JSON.parse(html.match(/<script type="application\/json" id="atlas-data">([\s\S]*?)<\/script>/)[1]);
 const by=(array,k)=>new Map(array.map(x=>[x[k],x]));
 const p=by(data.profiles,"id"), d=by(data.devices,"slug"), e=by(data.equipment,"id");
@@ -58,5 +58,31 @@ test("atlas cross-references, unique IDs and evidence counts are consistent",()=
 test("devices expose manufacturing on the sheet, with the atlas for comparison",()=>{
  assert.match(read("src/pages/devices/[slug].astro"),/<DeviceManufacturing slug=\{entry.slug\}/);
  assert.match(read("src/components/DevicesDirectory.tsx"),/\/simulations\/foundry\//);
- for(const f of ["src/pages/simulations/foundry/index.astro","src/components/DeviceManufacturing.astro","src/pages/simulations/equipment/[id].astro"]) assert.match(read(f),/\/simulations\/foundry\/atlas\//);
+ assert.ok(read("src/components/DeviceManufacturing.astro").includes("/simulations/foundry/#device="));
+ assert.ok(read("src/pages/simulations/equipment/[id].astro").includes("/simulations/foundry/#equipment="));
+});
+
+test("the Foundry includes both sections and redirects legacy records with their original selections",()=>{
+ const hub=read("src/pages/simulations/foundry/index.astro");
+ const legacy=read("src/pages/simulations/foundry/[legacy].astro");
+ for(const [component,section] of [["WorkflowAtlas","atlas"],["PhysicsGuide","physics-guide"]]){
+   assert.ok(hub.includes('<'+component+' />'));
+   assert.ok(hub.includes('href="#'+section+'"'));
+   assert.ok(read("src/components/foundry/"+component+".astro").includes('id="'+section+'"'));
+   assert.ok(legacy.includes("'"+section+"'"));
+ }
+ assert.ok(legacy.includes("target.hash = location.hash"));
+ assert.ok(legacy.includes("target.search = location.search"));
+ assert.doesNotMatch(hub, /<iframe|href="\/simulations\/foundry\/(atlas|physics-guide)\//);
+});
+
+test("every configuration has its instrument study, settings and workpiece handling",async()=>{
+ const {equipmentRoutes, instrumentStudies}=await import("../src/lib/equipment-routes.mjs");
+ const {probes}=await equipmentRoutes();
+ const studies=await instrumentStudies();
+ assert.deepEqual(studies.map(s=>s.key),probes.map(p=>p.key));
+ for(const s of studies){
+   assert.ok(s.knobs.length && s.stops.length && s.assumptions.length,s.key);
+   assert.ok(s.stops.every(stop=>stop.title && stop.method && stop.equipment && stop.reason),s.key);
+ }
 });

@@ -86,7 +86,7 @@ const associated = dossiers.filter(d=>d[2].includes(r.id));
         <p>These process descriptions suggest a possible use. A candidate listing does not imply a simulated station assignment.</p>
         <ul>{references.map(ref => <li><a href={ref.href}>{ref.name}</a> · {ref.process}</li>)}</ul>
       </details>}
-      <a href={`/simulations/foundry/atlas/#equipment=${r.id}`}>Look up this instrument in the manufacturing atlas →</a>
+      <a href={`/simulations/foundry/#equipment=${r.id}`}>Look up this instrument in the manufacturing atlas →</a>
     </section>
     {rev && <section aria-labelledby="revised-scope">
       <h2 id="revised-scope">3D {update ? 'previews' : 'preview'} · {revisionKinds[rev.kind].label}</h2>

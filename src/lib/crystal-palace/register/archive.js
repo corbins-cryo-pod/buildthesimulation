@@ -475,7 +475,7 @@ export async function start(root){
       link('Operate in lab ↗','/simulations/crystal-palace/?location=instrument-'+r.id,'ia-primary'),
       link('Original simulator ↗',r.simulator),
       link('Instrument record','/simulations/equipment/'+r.id+'/'),
-      link('Foundry atlas','/simulations/foundry/atlas/#equipment='+r.id)
+      link('Foundry atlas','/simulations/foundry/#equipment='+r.id)
     );
     const tabs={audit:'Audit',versions:'Versions '+r.versions,workflows:'Workflows '+routeCount(r),
       activity:'Local activity '+r.events.length,files:'File details'};

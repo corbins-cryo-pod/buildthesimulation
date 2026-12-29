@@ -37,17 +37,27 @@ capability cannot establish a material-approved real tool configuration.
 
 ## Rebuild and verify
 
-Run with Python 3 and PyYAML from the repo root. The generated production document
-bundles its data, styling, navigator and fallback schematic player. The online
-walkthrough additionally loads same-origin Equipment Register assets.
+Run with Python 3 and PyYAML from the repo root. The offline edition in
+`src/data/foundry-atlas/atlas.html` bundles its data, styling, navigator and
+schematic player. The Device Foundry at `/simulations/foundry/#atlas` uses
+that edition’s dataset, the shared template and the current scripts. The
+online player also loads same-origin Equipment Register assets. Keep the
+offline edition outside `public/` so it cannot shadow the legacy redirect.
 Use the current source catalog and exact base commit on the branch being updated.
 
 ```sh
 python scripts/foundry-atlas/assemble.py --repo . --lanes src/data/foundry-atlas/lanes \
   --revision YYYY.MM.DD-NN --source-revision "$(git rev-parse HEAD)" --updated "$(date -u +%F)" --output /tmp/foundry-atlas-data.json
-python scripts/foundry-atlas/build.py /tmp/foundry-atlas-data.json public/simulations/foundry/atlas/index.html
+python scripts/foundry-atlas/build.py /tmp/foundry-atlas-data.json src/data/foundry-atlas/atlas.html
 node --test tests/foundry-atlas.mjs
-CHROME_BIN=/path/to/chromium python scripts/foundry-atlas/tests/browser.py public/simulations/foundry/atlas/index.html
+CHROME_BIN=/path/to/chromium python scripts/foundry-atlas/tests/browser.py src/data/foundry-atlas/atlas.html
+```
+
+With the built site served locally, run the combined-page checks at desktop
+and phone widths. These also exercise the old Atlas and Physics Guide addresses.
+
+```sh
+CHROME_BIN=/path/to/chromium python scripts/foundry-atlas/tests/combined.py http://localhost:4321
 ```
 
 The equipment lane can also be verified independently against its curated
@@ -69,7 +79,7 @@ are separate checks:
 
 ```sh
 python scripts/foundry-atlas/tests/audit_routes.py src/data/foundry-atlas/lanes
-CHROME_BIN=/path/to/chromium python scripts/foundry-atlas/tests/sweep.py public/simulations/foundry/atlas/index.html
+CHROME_BIN=/path/to/chromium python scripts/foundry-atlas/tests/sweep.py src/data/foundry-atlas/atlas.html
 ```
 
 ## Workflow playback
@@ -111,9 +121,9 @@ device-specific controls and bench models.
 
 ```sh
 node --test tests/foundry-atlas-playback.mjs tests/foundry-atlas-cleanroom.mjs
-CHROME_BIN=/path/to/chromium python scripts/foundry-atlas/tests/playback.py public/simulations/foundry/atlas/index.html
-CHROME_BIN=/path/to/chromium python scripts/foundry-atlas/tests/cleanroom.py public/simulations/foundry/atlas/index.html --public-root public --expect-native
-CHROME_BIN=/path/to/chromium python scripts/foundry-atlas/tests/cleanroom_lifecycle.py public/simulations/foundry/atlas/index.html
+CHROME_BIN=/path/to/chromium python scripts/foundry-atlas/tests/playback.py src/data/foundry-atlas/atlas.html
+CHROME_BIN=/path/to/chromium python scripts/foundry-atlas/tests/cleanroom.py src/data/foundry-atlas/atlas.html --public-root public --expect-native
+CHROME_BIN=/path/to/chromium python scripts/foundry-atlas/tests/cleanroom_lifecycle.py src/data/foundry-atlas/atlas.html
 ```
 
 When standalone labs change, refresh the exact hub release ledger before
@@ -123,7 +133,7 @@ assembling the Atlas. Verify the static build via the entry point users open:
 python scripts/foundry-atlas/update_lab_ledger.py
 node --test tests/foundry-playback-release.mjs
 CHROME_BIN=/path/to/chromium python scripts/foundry-atlas/tests/playback_hub.py dist
-python scripts/foundry-atlas/tests/verify_live.py --attempts 8
+python scripts/foundry-atlas/tests/verify_live.py --dist dist --attempts 8
 ```
 
 ### Continuous 3D playback

@@ -213,7 +213,7 @@
       "/cortex/",
       "/simulations/retinal-implant/",
       "/simulations/neuron-selectivity/",
-      "/simulations/foundry/atlas/",
+      "/simulations/foundry/",
       "/simulations/interface-designer/",
       "/cells/",
       "/simulations/cochlear-implant/",
@@ -1805,7 +1805,7 @@
         "Change the visual stimulus, inspect cells and test arrays.",
       ],
       [
-        "/simulations/foundry/atlas/",
+        "/simulations/foundry/",
         "Connect device designs to instruments",
         "Read process steps, evidence and equipment matches.",
       ],
@@ -1938,7 +1938,7 @@
         host + p.url + "#device-manufacturing",
         "Manufacturing on the device sheet",
       ) + " · " + ext(
-        host + "/simulations/foundry/atlas/#device=" + p.url.split("/")[2],
+        host + "/simulations/foundry/#device=" + p.url.split("/")[2],
         "Compare in the manufacturing atlas",
       ) +
       "</div></section>"
@@ -2189,7 +2189,7 @@
           sel >= 0 ? sel : idOf("/devices/01-utah-microelectrode-array/"),
           idOf("/simulations/equipment/01-01/"),
         ];
-    if (ends[0] === ends[1]) ends[1] = idOf("/simulations/foundry/atlas/");
+    if (ends[0] === ends[1]) ends[1] = idOf("/simulations/foundry/");
     rm = route?.mode ?? 0;
     modal(
       "Find a path",

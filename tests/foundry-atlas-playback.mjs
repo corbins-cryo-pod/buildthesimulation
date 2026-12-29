@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import '../scripts/foundry-atlas/atlas-player.js';
 const {makePlan,classify}=globalThis.AtlasWorkflowPlayer;
-const html=readFileSync(new URL('../public/simulations/foundry/atlas/index.html',import.meta.url),'utf8');
+const html=readFileSync(new URL('../src/data/foundry-atlas/atlas.html',import.meta.url),'utf8');
 const payload=JSON.parse(html.match(/<script type="application\/json" id="atlas-data">([\s\S]*?)<\/script>/)[1]);
 const steps=p=>p.steps.map((x,i)=>({x,i}));
 const branches=p=>[undefined,...p.variants];

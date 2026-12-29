@@ -1,0 +1,80 @@
+---
+import postcss from 'postcss';
+import { restyleCSS } from '../../../scripts/technical-publication.mjs';
+import edition from '../../data/foundry-atlas/atlas.html?raw';
+import explorer from '../../../scripts/foundry-atlas/explorer.html?raw';
+import atlasCSS from '../../../scripts/foundry-atlas/atlas.css?raw';
+import playerCSS from '../../../scripts/foundry-atlas/atlas-player.css?raw';
+import scenes from '../../../scripts/foundry-atlas/atlas-cleanroom.js?raw';
+import player from '../../../scripts/foundry-atlas/atlas-player.js?raw';
+import navigator from '../../../scripts/foundry-atlas/atlas.js?raw';
+
+// The reproducible offline edition holds the assembled, script-safe release data.
+const data = edition.match(/<script type="application\/json" id="atlas-data">([\s\S]*?)<\/script>/)?.[1];
+if (!data) throw new Error('Foundry atlas release data is missing');
+
+// Contain the offline stylesheet, including its print rules and theme overrides.
+// Keep specificity low so the equipment viewer can style its own controls.
+const css = postcss.parse(restyleCSS(atlasCSS + '\n' + playerCSS));
+css.walkAtRules('page', rule => { rule.remove(); });
+css.walkRules(rule => {
+  if (rule.selectors.some(s => s === 'body' || s === 'html')) {
+    rule.remove();
+    return;
+  }
+  if (rule.selector.startsWith(':root')) {
+    rule.walkDecls(/^--(ink|paper)$/, prop => { prop.remove(); });
+  }
+  rule.selectors = rule.selectors.map(s => {
+    if (s.startsWith(':root')) return s.replace(':root', 'html') + ' :where(#atlas)';
+    if (s.startsWith('html[')) return s.replace('] ', '] :where(#atlas) ');
+    return ':where(#atlas) ' + s;
+  });
+});
+---
+<section id="atlas" aria-labelledby="atlas-title">
+  <style is:inline set:html={css.toString()} />
+  <header>
+    <h2 id="atlas-title">Manufacturing workflow atlas</h2>
+    <span id="edition"></span>
+  </header>
+  <div id="workbench" tabindex="-1" set:html={explorer} />
+  <p id="announce" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+  <script is:inline type="application/json" id="atlas-data" set:html={data} />
+  <script is:inline set:html={[scenes, player, navigator].join('\n')} />
+</section>
+<style is:global>
+  #atlas {
+    color-scheme:inherit; color:var(--text);
+    --sheet:var(--bg); --well:var(--panelStrong);
+    --soft:var(--muted); --fade:var(--muted);
+    --line:color-mix(in srgb,var(--rule) 29%,var(--sheet));
+    --line2:color-mix(in srgb,var(--rule) 56%,var(--sheet));
+    --accent:#57482e; --link:var(--accent); --on:var(--paper); --selection:var(--panelHover);
+    --head:var(--font-heading); --sans:var(--font-body);
+    font:1rem var(--sans); border-top:1px solid var(--border); padding-top:1.3rem;
+  }
+  html[data-theme=dark] #atlas { --accent:#e1c58f; }
+  #atlas > header { display:flex; flex-wrap:wrap; gap:.4rem 1rem; justify-content:space-between; align-items:baseline; }
+  #atlas-title { font-size:2rem; }
+  #atlas #edition { color:var(--muted); font-size:.9rem; }
+  #atlas :is(.sectionhead,.catalog) .overline { display:none; }
+  #atlas .sectionhead { margin:1rem 0 .4rem; align-items:center; }
+  #atlas .sectionhead h2 { font-size:1.45rem; }
+  #atlas :is(p,li,dd) { text-align:left; }
+  #atlas .detail h3#detail-heading { font-size:clamp(1.6rem,3vw,2.35rem); }
+  #atlas .detail-inner { padding:clamp(12px,2vw,24px); }
+  #atlas .catalog-top { padding:1rem; }
+  #atlas .mode button { font-size:.9rem; }
+  #atlas .coverage p, #atlas .metric span, #atlas .result, #atlas .key { font-size:.96rem; }
+  #atlas .detail :is(.lede,.step-body p) { font-size:1.04rem; }
+  #atlas .catalog .label { font-size:.78rem; }
+  #atlas .sectionhead .key > div { max-width:min(400px,calc(100vw - 3rem)); }
+  @media(max-width:760px) {
+    #atlas .sectionhead { flex-wrap:wrap; gap:0 .6rem; }
+    #atlas .key { width:100%; }
+    #atlas .key > div { position:static; width:100%; }
+    #atlas .metric span { font-size:.8rem; }
+  }
+  @media print { #atlas > header { display:none; } }
+</style>

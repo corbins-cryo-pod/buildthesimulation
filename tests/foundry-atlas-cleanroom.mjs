@@ -5,7 +5,7 @@ import '../scripts/foundry-atlas/atlas-cleanroom.js';
 import '../scripts/foundry-atlas/atlas-player.js';
 const {makePlan}=globalThis.AtlasWorkflowPlayer;
 const {makeScenes}=globalThis.AtlasCleanroomScenes;
-const html=readFileSync(new URL('../public/simulations/foundry/atlas/index.html',import.meta.url),'utf8');
+const html=readFileSync(new URL('../src/data/foundry-atlas/atlas.html',import.meta.url),'utf8');
 const data=JSON.parse(html.match(/<script type="application\/json" id="atlas-data">([\s\S]*?)<\/script>/)[1]);
 const routes=new Map(data.profiles.map(x=>[x.id,x])),tools=new Map(data.equipment.map(x=>[x.id,x]));
 const all=(p,v)=>makeScenes(p,v,makePlan(p,v).steps,k=>tools.get(k));

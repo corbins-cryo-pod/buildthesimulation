@@ -168,7 +168,7 @@ function create(el,profile,variant,actions={}){
   .map(item=>({...item,stations:list(item.stations).map((s,j)=>({...s,trackKey:[profile.id,variant?.id||'baseline',item.index,j].join(':')}))}));
  const scenes=items.flatMap(item=>list(item.stations)),total=scenes.length;
  const offsets=items.reduce((a,item)=>[...a,a[a.length-1]+(item.stations?.length||0)],[0]);
- let state='ready',index=0,station=0,span=0,last=null,speed=1,ticket=0,parts={},renderer,dead=false,manualPose=false,painted=-1,visibleItem=-1,viewWatch;
+ let state='ready',index=0,station=0,span=0,last=null,speed=1,ticket=0,parts={},renderer,dead=false,manualPose=false,painted=-1,visibleItem=-1,viewWatch,proximity;
  const rich=()=>Boolean(renderer),duration=()=>rich()?equipmentDuration:plateDuration,current=()=>items[index]?.stations?.[station],stationCount=()=>rich()?(items[index]?.stations?.length||1):1;
  function cue(text){live.textContent=text;}
  function resetCustody(){try{Promise.resolve(renderer?.reset?.()).catch(()=>{});}catch{/* Optional renderer capability. */}}
@@ -330,7 +330,7 @@ function create(el,profile,variant,actions={}){
   limits.textContent='The 3D view is being prepared.';
   show();
   const fallback=()=>{if(!dead&&el.isConnected){unavailable();show(manualPose);if(state==='playing')playCue();arm();}};
-  loadRenderer().then(mod=>{
+  const prepare = () => loadRenderer().then(mod=>{
    if(dead||!el.isConnected)return;
    const ratio=clamp(span/duration());
    loadingView.hidden=true;equipped.hidden=false;
@@ -349,8 +349,19 @@ function create(el,profile,variant,actions={}){
     arm();
    }catch{fallback();}
   }).catch(fallback);
+  // The Foundry also serves readers using just the checks or physics guide.
+  // Only start the equipment viewer when its controls are within reach.
+  if (el.closest('#atlas') && 'IntersectionObserver' in window) {
+   proximity=new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting)){
+     proximity.disconnect();
+     prepare();
+    }
+   },{rootMargin:'400px 0px'});
+   proximity.observe(el);
+  } else prepare();
  }else{unavailable();show();}
- return {start, destroy(){dead=true;stop();closeRenderer();document.removeEventListener('visibilitychange',onVisibility);motion.removeEventListener?.('change',onMotion);}};
+ return {start, destroy(){dead=true;proximity?.disconnect();stop();closeRenderer();document.removeEventListener('visibilitychange',onVisibility);motion.removeEventListener?.('change',onMotion);}};
 }
 const api={makePlan,classify,create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.AtlasWorkflowPlayer=api;

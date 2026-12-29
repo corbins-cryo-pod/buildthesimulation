@@ -1,0 +1,25 @@
+---
+export function getStaticPaths() {
+  return ['atlas', 'physics-guide'].map(legacy => ({params: {legacy}}));
+}
+const destination = '/simulations/foundry/#' + Astro.params.legacy;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Device Foundry | Build the Simulation</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={new URL('/simulations/foundry/', Astro.site)} />
+    <script is:inline define:vars={{destination}}>
+      // Old links can include a device, route, variant, instrument or guide heading.
+      // A server redirect with a fixed fragment would discard that selection.
+      const target = new URL(destination, location.href);
+      target.search = location.search;
+      if (location.hash) target.hash = location.hash;
+      location.replace(target);
+    </script>
+    <noscript><meta http-equiv="refresh" content={'0;url=' + destination} /></noscript>
+  </head>
+  <body><a href={destination}>Continue to Device Foundry</a></body>
+</html>

@@ -3,6 +3,7 @@
  * Original downloadable/packed files are not modified: only rendered output is
  * rewritten. No model, script, embedded dataset or SVG geometry is recolored.
  */
+import {existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {readFile, rename, writeFile} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
@@ -139,7 +140,10 @@ export async function brandTechnicalPublication(root, out){
   const revised=await readJSON(join(root,'payloads/equipment-revised/manifest.json'));
   const updates=await readJSON(join(root,'payloads/phase4-static/manifest.json'));
   const jobs=[
-    {kind:'atlas',path:'simulations/foundry/atlas/index.html'},
+    // Only brand a standalone public source. The combined Foundry and
+    // its legacy redirects are Astro pages and already have their own layout.
+    ...(existsSync(join(root,'public/simulations/foundry/atlas/index.html'))
+      ? [{kind:'atlas',path:'simulations/foundry/atlas/index.html'}] : []),
     ...Object.values(ledger).map(x=>({kind:'foundry',path:pathFromURL(x.url),sha:x.sha256})),
     ...proto.devices.map(x=>({kind:'equipment',path:pathFromURL(x.href),sha:x.sha256})),
     ...revised.files.filter(x=>/\.(?:html|css)$/i.test(x.path)).map(x=>({kind:'equipment',path:'equipment-revised/'+x.path,sha:x.sha256})),

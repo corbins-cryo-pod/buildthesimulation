@@ -35,3 +35,22 @@ let cached;
 export function equipmentRoutes() {
   return cached ??= buildIndex();
 }
+
+// The manual describes nominal settings, so these tables need no client solver.
+export async function instrumentStudies() {
+  const [{lines}, {nativeStep}, {setup, blank, forecast}] = await Promise.all([
+    load('probe-catalog.js'), load('probe-native-map.js'), load('physics.js')
+  ]);
+  return lines.map(line => {
+    const {knobs} = setup(line);
+    const {assumptions} = forecast(line, {physics: blank(line), bank: 0, face: 'top'});
+    const stops = line.steps.map(step => {
+      const info = nativeStep(step);
+      const equipment = info.kind === 'record' ? step.machine : info.id + ' · ' + (info.title || step.machine);
+      const method = info.kind === 'record' ? 'Record only' : info.kind === 'native'
+        ? (info.adapter ? 'Keyed carrier' : 'Original receiver') : 'Station fixture';
+      return {title: step.ordinal + ' · ' + step.title, equipment, method, reason: info.reason};
+    });
+    return {key: line.key, label: line.label, knobs, assumptions, stops};
+  });
+}

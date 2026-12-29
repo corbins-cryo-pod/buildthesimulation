@@ -9,7 +9,7 @@ parser.add_argument('--screens',type=Path)
 args=parser.parse_args()
 base=args.base.rstrip('/')
 routes={
- 'atlas':'/simulations/foundry/atlas/',
+ 'atlas':'/simulations/foundry/#atlas',
  'masmanidis':'/simulations/masmanidis-64d-foundry/',
  'neuropixels':'/simulations/neuropixels-foundry/',
  'handoff':'/simulations/foundry/process-handoff/',
@@ -26,9 +26,9 @@ def inspect(page,name,route,theme):
  response=page.goto(base+route,wait_until='domcontentloaded')
  assert response and response.status==200,(route,response.status if response else None)
  assert page.locator('html').get_attribute('data-theme')==theme,(route,theme)
- head=page.locator('#bts-technical-mast' if name not in {'register','simulator'} else 'main.wrap > header.hero')
+ head=page.locator('#bts-technical-mast' if name not in {'register','simulator','atlas'} else 'main.wrap > header.hero')
  assert head.is_visible(),name
- if name not in {'register','simulator'}:
+ if name not in {'register','simulator','atlas'}:
   assert head.evaluate('e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e).color]')==PAIRS[theme],(name,theme)
   assert page.locator('h1').first.evaluate('e=>getComputedStyle(e).fontFamily').startswith('"Twentieth Century"'),name
  if name=='simulator':

@@ -35,7 +35,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[3]
 WORLD='canvas[data-cleanroom-world]'
 MAS='/simulations/masmanidis-64d-foundry/'
-ATLAS='/simulations/foundry/atlas/'
+ATLAS='/simulations/foundry/'
 ALL=('geometry','program','carrier','entries','native','atlas','faults','mobile','lifecycle')
 EXTENDED=('journey_mas','journey_np','receivers','native_hold','reticle_phone','stage_matrix')
 browser=None
@@ -511,7 +511,9 @@ def atlas(origin):
  try:
   pg.goto(origin+ATLAS+'#profile=si-np1&variant=production',wait_until='domcontentloaded')
   pg.evaluate(PROBE)
-  panel=pg.locator('#workflow-player');room=marker(pg);room.locator('.cr-visual').scroll_into_view_if_needed()
+  panel=pg.locator('#workflow-player')
+  panel.scroll_into_view_if_needed()
+  room=marker(pg);room.locator('.cr-visual').scroll_into_view_if_needed()
   # A redraw after observer installation makes already-mounted Atlas scenes observable.
   btn=room.locator('[data-cr-view=room]');btn.click();room.locator('[data-cr-view=follow]').click()
   settle(pg);visible_room(pg)
@@ -879,8 +881,8 @@ def pd_width(pg):
 def main():
  global OUT,browser
  parser=argparse.ArgumentParser(description=__doc__)
- parser.add_argument('--origin',help='Test a served origin, otherwise serve public/ locally.')
- parser.add_argument('--serve',type=Path,default=ROOT/'public')
+ parser.add_argument('--origin',help='Test a served origin, otherwise serve the Astro build in dist/ locally.')
+ parser.add_argument('--serve',type=Path,default=ROOT/'dist')
  parser.add_argument('--artifacts',type=Path,help='Optional path for JSON evidence and screenshots; prefer /tmp.')
  parser.add_argument('--engine',choices=('chromium','webkit','firefox'),default='chromium')
  parser.add_argument('--browser-exe',default=os.getenv('CHROME_BIN'))

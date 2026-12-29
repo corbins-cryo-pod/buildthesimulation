@@ -1,20 +1,23 @@
 ---
-import {probeRuntime} from '../../../lib/crystal-palace/foundry/probe-publication.mjs';
-import Layout from '../../../layouts/Layout.astro';
-import '../../../styles/equipment.css';
+import { instrumentStudies } from '../../lib/equipment-routes.mjs';
+const studies = await instrumentStudies();
 ---
-<Layout pageTitle="Fabrication physics" subtitle="" description="Follow a simulated fabrication defect from the reticle to the amplifier in the Crystal Palace Laboratory.">
-  <article class="equipment eq-sheet manual">
-    <nav class="eq-nav"><a href="/simulations/foundry/">Device foundry</a><a href="#directory">29 configurations</a><a href="#circuit">Read the traces</a></nav>
-    <p class="eq-meta">Crystal Palace Laboratory · Instrument manual 03</p>
-    <h1>From mask to signal</h1>
+  <section id="physics-guide" class="manual" aria-labelledby="physics-title">
+    <header>
+      <h2 id="physics-title">Physics guide</h2>
+      <nav aria-label="Physics guide">
+        <a href="#circuit">Read the traces</a>
+        <a href="#directory">{studies.length} configurations</a>
+      </nav>
+    </header>
+    <h3>From mask to signal</h3>
     <p class="eq-lede">Can the lead still conduct when half the electrode is covered? Follow one channel through the Masmanidis 64D, change the alignment, then measure it again. Use the same bench to inspect silicon, polymer, mesh, cuff and optical devices.</p>
     <a class="start" href="/simulations/crystal-palace/?route=probes&amp;probe=03">Start at the 64D reticle →</a>
     <a class="start" href="/simulations/foundry/bench/?probe=03">Open workbench only →</a>
     <p>The Palace takes you through the installed laboratory. Workbench only brings one original instrument at a time to a smaller room. Both use the same carrier and saved work order. Switch between the two views in the same browser to continue the build. A link sent to another headset carries the kit selection. Saved progress stays with the original browser.</p>
     <section class="plate">
       <p class="eq-meta">Working with the original instruments</p>
-      <h2>Follow the workpiece</h2>
+      <h3>Follow the workpiece</h3>
       <p>Try <b>ONE</b> at the 64D design console. Check the reticle and serial on the left. At stop 6 the wafer rides the SUSS drawer. At stop 8 it travels on a carrier fitted to the Cobra. At stop 17 the Summit tips contact a switched breakout for the selected path. Change the channel to compare connections.</p>
       <p>At stop 14, choose a channel with <b>CH</b> before locking the 64D board. The K&amp;S workholder moves the selected die pad and its modeled board finger beneath the wedge. Watch the tool lift between captures. The log saves the span, connector pin and amplifier address for that pair. This dry exercise checks registration. The probe model computes the electrical effects of bonding across all 64 paths.</p>
       <dl>
@@ -23,13 +26,13 @@ import '../../../styles/equipment.css';
         <dt>Record only</dt><dd>Confirm a review, outside operation or size mismatch on the right rest. The log records the assumption without running the machine. The 64D has four such stops. The reticle and the support flip need review, the 150 mm wafer exceeds the selected 100 mm fixture, and board attach needs an outside process.</dd>
       </dl>
       <p>Readings are model forecasts. The portable scope and station readouts follow the same selected path and filed changes. Where supported, the original electronics accept a selected Neuropixels 1.0 site or the series resistance of a closed OECT path. Use <b>Data</b> to inspect the serial, actions, seating, inputs and limits at each stop. Earlier runs keep the records they originally filed.</p>
-      <h2>Take a finished probe into the laboratory</h2>
+      <h3>Take a finished probe into the laboratory</h3>
       <p>Finish the route and park the workpiece on the left. Press <b>LINK</b> to take it to the recording dock at 10-11. From the smaller workbench this opens the Palace. Use the same browser and allow local storage. If the dock is in use, release its clamp and return the previous carrier first. To return to the foundry, place the carrier in the unlocked 10-11 dock and reopen its probe route. The digital reference configuration has no transferable physical part.</p>
       <p>Grip the carrier to move it. Compare the selected path on N1–N2 at 09-03 and the next path on N3–N4. Use microscopy for mapped sites. For supported conductors, load the durability fixture and compare the path again after cycling. Additional resistance or an open circuit stays with the serial, including when you return to the foundry. A missing site coordinate or material model limits which tests are available.</p>
     </section>
     <section class="plate">
-      <p class="eq-meta">Playback · All 29 configurations</p>
-      <h2>Run the line or take over at a single stop</h2>
+      <p class="eq-meta">Playback · All {studies.length} configurations</p>
+      <h3>Run the line or take over at a single stop</h3>
       <p>The bench opens in manual mode. On screen, use the row above the instrument. In VR, aim at the four keys just above the left tray and squeeze the trigger or pinch.</p>
       <dl>
         <dt>Auto / Pause / Resume</dt><dd>Start from the current tray. The operator uses tongs to move it to the right rest, controls the assigned machine when supported and waits for the instrument before filing. A review leaves the machine idle. An incompatible fixture stays unloaded. During a pause, the tray and the tool stay where they are.</dd>
@@ -43,20 +46,20 @@ import '../../../styles/equipment.css';
     </section>
     <section class="spread">
       <div>
-        <h2>01 &nbsp; Load the carrier</h2>
+        <h3>01 &nbsp; Load the carrier</h3>
         <p>In VR, squeeze the side grip or pinch to lift the workpiece on the left. Release it over the right rest. On desktop, click the workpiece and then the right rest. Pull <b>LOCK</b>. Trigger or tap to advance a dial. Grip and twist to reverse it, or Shift-click on desktop.</p>
         <p>Press <b>SCOPE</b>. The first view shows a parameter and the operation that owns it. The 64D starts at channel 32. The gold contour shows metal, the white outline shows the window, and mint shows the exposed overlap.</p>
       </div>
       <div>
-        <h2>02 &nbsp; Displace the mask</h2>
+        <h3>02 &nbsp; Displace the mask</h3>
         <p>Turn <b>PARAM</b> to <b>Mask X</b> (9 of 31). Set <b>STEP</b> to ×10 and turn <b>TRIM</b> one tick to +5 µm. Watch how the window moves over the routed metal. Use <b>−</b> to reverse a tick or <b>NORM</b> to restore this parameter.</p>
         <p>Lower <b>TEST</b> on the portable reader. This contact checks the forecast independently of the machine cycle. Compare the amber reference with the mint tray. Try a different <b>Hz</b> or <b>LOAD</b>, then lift the contact to capture the reading. The fixture locks the tray during a test. Use <b>Log</b> to enlarge its display.</p>
       </div>
     </section>
     <section class="plate">
       <p class="eq-meta">Worked example · Channel 32 · 1 kHz · 100 MΩ ∥ 8 pF</p>
-      <h2>One defect, two very different tests</h2>
-      <div class="scroll"><table>
+      <h3>One defect, two very different tests</h3>
+      <div class="scroll" tabindex="0" role="region" aria-label="Channel 32 test comparison"><table>
         <thead><tr><th>Simulated case</th><th>Exposed</th><th>Dry path</th><th>Terminal |Z|</th><th>Signal out</th><th>RMS noise</th></tr></thead>
         <tbody>
           <tr><th>Reference</th><td>100 µm²</td><td>1.47 kΩ</td><td>200 kΩ</td><td>98.6 µV</td><td>3.67 µV</td></tr>
@@ -67,17 +70,17 @@ import '../../../styles/equipment.css';
     </section>
     <section class="spread">
       <div>
-        <h2>03 &nbsp; Diagnose a fault</h2>
+        <h3>03 &nbsp; Diagnose a fault</h3>
         <p>Raise TEST and restore Mask X. Set <b>Local notch</b> to 0.40 µm on channel 32. Compare it to <b>Site residue</b> with the notch restored. Both can remove the signal. Only the notch breaks the dry path in this example.</p>
         <p>After restoring the last defect, try <b>Metal edge</b> at +0.20 µm. Scan with <b>CH</b> for shared signals. The test strip multiplexes up to 32 fixture positions. The numeric ID identifies the actual simulated path. Each local variable targets one ID. Turning CH alone leaves the defect in place. Trimming that variable again assigns its current setting to the selected ID.</p>
       </div>
       <div>
-        <h2>04 &nbsp; Follow the build</h2>
+        <h3>04 &nbsp; Follow the build</h3>
         <p><b>SCOPE</b> cycles through process, response, inspection, parameter sweep, trial log and work order. The 64D inspection chart uses traced site centers with the transverse scale enlarged sixfold. Other charts identify their layout, group or schematic ID order. Red marks an open path, blue lost access or return, violet a bridge, amber a flag and muted green an address outside the selected bank. The sweep changes one variable across sampled settings. Its lines connect samples, so a narrow transition may fall between them.</p>
         <p>Use <b>PAGE</b> for the order, filed changes, source, limits and logical checks. Register with <b>ALIGN</b> at zero or accept a labeled outside record with <b>ACK</b>. Press <b>RUN</b> or <b>FILE</b>, release <b>FREE</b>, then carry or park the tray and press <b>NEXT</b>. Use the <b>KIT</b> keys to change designs.</p>
       </div>
     </section>
-    <h2 id="circuit">What the readout means</h2>
+    <h3 id="circuit">What the readout means</h3>
     <p>Each configuration projects the end of its route using the current settings. An early test can include layers you have yet to make. The order records only settings through the filed step. Revising an earlier layer creates a virtual rework entry on the next filing. A transfer hold blocks its operation until corrected. Electrical faults can travel with the tray. <b>FAULT</b> is a separate missing-ID exercise.</p>
     <dl>
       <dt>Dry and wet tests</dt><dd>The dry value includes the modeled lead and contact. The wet circuit uses a measured spectrum, a parallel RC pair or a constant-phase element scaled by accessible area. A remaining capacitor or leakage path can give an apparent terminal impedance even with an open signal path.</dd>
@@ -86,65 +89,71 @@ import '../../../styles/equipment.css';
       <dt>Evidence</dt><dd>The 64D uses traced reticle artwork. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7227378/">Yang and colleagues</a> supply pooled impedance anchors. Coating progress, parasitics and defect sizes are modeling assumptions. The predicted unplated channel 32 noise of about 7.1 µV exceeds the reported pooled mean of 4.5 µV. At the assumed phase, the electrode interface alone contributes about 6.3 µV RMS. The response display separates these contributions and shows the mismatch at comparable endpoints. These results support sensitivity studies. Predicting real yield requires wafer metrology, local impedance spectra and independent validation lots.</dd>
       <dt>Records</dt><dd>Raising TEST saves the selected trial on this carrier. Open <b>SCOPE 5</b> and turn <b>CH</b> to review a previous test inside VR. RETEST uses the saved ID, face, bank, frequency and load on the current workpiece. The last 20 sets of test inputs persist when browser storage is available. The bench recomputes older captures with the current solver. Export Data to preserve a particular model revision and its results. On desktop, <b>Data</b> downloads the serial history, nominal and altered terminal results, controls, captures, filed change comparisons, assumptions and active sweep as JSON. Use the same browser to recover a session. Resetting from Plan starts a fresh carrier.</dd>
     </dl>
-    <h2 id="directory">Choose an instrument study</h2>
+    <h3 id="directory">Instrument studies</h3>
     <p>Open a record to see each adjustable quantity, its stage and its evidence limits. The Utah families stop at geometric isolation and symbolic addresses. Neuropixels 2.0 tests synthetic routing. A duct, optical film, transistor or photovoltaic pixel has its own readout.</p>
-    <div id="probe-index" data-probe-runtime={probeRuntime}><p>Loading the instrument records…</p></div>
-  </article>
-  <script is:inline type="module">
-    const index=document.getElementById('probe-index');
-    const root=index.dataset.probeRuntime;
-    const [{nativeStep},{lines},{setup,blank,forecast}]=await Promise.all([import(root+'probe-native-map.js'),import(root+'probe-catalog.js'),import(root+'physics.js')]);
-    const add=(p,t,s)=>{const o=document.createElement(t);o.textContent=s;p.append(o);return o;};
-    index.replaceChildren();
-    for(const line of lines){
-      const {knobs}=setup(line);
-      const panel=add(index,'details','');
-      add(panel,'summary',line.key+'   /   '+line.label+'   ·   '+knobs.length+' controls');
-      add(panel,'a','Take this route →').href='/simulations/crystal-palace/?route=probes&probe='+encodeURIComponent(line.key);
-      add(panel,'a','Workbench only →').href='/simulations/foundry/bench/?probe='+encodeURIComponent(line.key);
-      panel.addEventListener('toggle',()=>{
-        if(!panel.open||panel.dataset.ready)return;
-        panel.dataset.ready='1';
-        const model=forecast(line,{physics:blank(line),bank:0,face:'top'});
-        const ul=add(panel,'ul','');
-        for(const note of model.assumptions)add(ul,'li',note);
-        add(panel,'h3','Equipment and workpiece handling');
-        const route=add(add(panel,'div',''),'table','');
-        route.parentElement.className='scroll';
-        const columns=add(route,'tr','');
-        for(const s of ['Stop','Equipment','Workpiece','Limits'])add(columns,'th',s);
-        for(const x of line.steps){
-          const info=nativeStep(x),tr=add(route,'tr','');
-          const method=info.kind==='record'?'Record only':info.kind==='native'?(info.adapter?'Keyed carrier':'Original receiver'):'Station fixture';
-          for(const s of [x.ordinal+' · '+x.title,info.kind==='record'?x.machine:info.id+' · '+(info.title||x.machine),method,info.reason])add(tr,'td',s);
-        }
-        add(panel,'h3','Probe model parameters');
-        const table=add(add(panel,'div',''),'table','');
-        table.parentElement.className='scroll';
-        const head=add(table,'tr','');
-        for(const s of ['Stop','Parameter','Range','Reference','Model'])add(head,'th',s);
-        for(const k of knobs){
-          const tr=add(table,'tr','');
-          for(const s of [k.stage,k.label+(k.local?' · local':''),k.min+' to '+k.max+' '+k.unit,k.nominal+' '+k.unit,k.note])add(tr,'td',s);
-        }
-      });
+    <div id="probe-index">
+      {studies.map(({key, label, knobs, assumptions, stops}) => (
+        <details id={'study-' + key}>
+          <summary>{key} &nbsp; / &nbsp; {label} · {knobs.length} controls</summary>
+          <a href={'/simulations/crystal-palace/?route=probes&probe=' + key}>Take this route →</a>
+          <a href={'/simulations/foundry/bench/?probe=' + key}>Workbench only →</a>
+          <ul>{assumptions.map(note => <li>{note}</li>)}</ul>
+          <h4>Equipment and workpiece handling</h4>
+          <div class="scroll" tabindex="0" role="region" aria-label="Equipment and workpiece handling">
+            <table>
+              <thead><tr><th>Stop</th><th>Equipment</th><th>Workpiece</th><th>Limits</th></tr></thead>
+              <tbody>{stops.map(s => (
+                <tr><td>{s.title}</td><td>{s.equipment}</td><td>{s.method}</td><td>{s.reason}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <h4>Probe model parameters</h4>
+          <div class="scroll" tabindex="0" role="region" aria-label="Probe model parameters">
+            <table>
+              <thead><tr><th>Stop</th><th>Parameter</th><th>Range</th><th>Reference</th><th>Model</th></tr></thead>
+              <tbody>{knobs.map(k => (
+                <tr><td>{k.stage}</td><td>{k.label}{k.local && ' · local'}</td>
+                  <td>{k.min} to {k.max} {k.unit}</td><td>{k.nominal}</td><td>{k.note}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </details>
+      ))}
+    </div>
+  </section>
+<script is:inline>
+  (() => {
+    function openStudy() {
+      const study = document.getElementById(location.hash.slice(1));
+      if (study?.matches('#probe-index details')) {
+        study.open = true;
+        study.scrollIntoView();
+      }
     }
-  </script>
-</Layout>
-<style is:global>
-  .manual h1 { font: bold clamp(2.25rem,6vw,5rem)/1 Georgia,serif; letter-spacing:-.05em; margin: .25em 0; }
-  .manual h2 { font-size:clamp(1.4rem,2.7vw,2rem); margin:.8em 0 .4em; }
-  .manual p,.manual dd,.manual li { max-width:81ch; line-height:1.52; }
-  .manual .start { display:inline-block; padding:.75em 1.2em; background:var(--ink,#183b39); color:var(--paper,#fff4dc); font-weight:bold; margin-bottom:.6em; }
-  .manual .spread { display:grid; grid-template-columns:1fr 1fr; gap:2rem; }
-  .manual .plate { border-block:3px double var(--border); margin:1rem 0; padding:.5rem 0; }
-  .manual .scroll { overflow:auto; }
-  .manual table { width:100%; min-width:670px; border-collapse:collapse; text-align:left; font-variant-numeric:tabular-nums; }
-  .manual th,.manual td { border-bottom:1px solid var(--border); padding:.7rem .55rem; vertical-align:top; }
-  .manual summary,.manual dt { cursor:pointer; font-weight:bold; padding:.9rem 0; }
-  .manual dt { cursor:default; }
-  .manual dd { margin:0; }
-  .manual details a {display:inline-block; margin-right:1.25rem;}
-  .manual details { border-top:1px solid var(--border); }
-  @media(max-width:750px){ .manual .spread { display:block; } }
+    window.addEventListener('hashchange', openStudy);
+    openStudy();
+  })();
+</script>
+<style>
+  .manual { border-top:1px solid var(--border); padding-top:1.3rem; margin-top:1.5rem; }
+  header, nav { display:flex; flex-wrap:wrap; align-items:baseline; gap:.5rem 1.2rem; }
+  header { justify-content:space-between; }
+  nav, .start { font-size:1.05rem; }
+  h2 { font-size:2rem; margin:0; }
+  h3 { font-size:1.45rem; margin:1em 0 .4em; }
+  h4 { font-size:1.25rem; margin-bottom:.5rem; }
+  .manual :is(p,dd,li) { max-width:81ch; line-height:1.48 !important; text-align:left; }
+  p, dl { margin:.75rem 0; }
+  .manual .start, details a { display:inline-block; margin:0 1.2rem .5rem 0; }
+  .spread { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2rem; }
+  .plate { border-block:1px solid var(--border); margin:1rem 0; padding:.5rem 0; }
+  .scroll { overflow:auto; }
+  table { width:100%; min-width:670px; border-collapse:collapse; text-align:left; font-size:1.04rem; font-variant-numeric:tabular-nums; }
+  th,td { border-bottom:1px solid var(--border); padding:.7rem .55rem; vertical-align:top; }
+  summary,dt { font-weight:bold; padding:.9rem 0; }
+  summary { cursor:pointer; }
+  dd { margin:0; }
+  details { border-top:1px solid var(--border); font-size:1.1rem; }
+  details:target summary { background:var(--panelHover); }
+  @media(max-width:750px){ .spread { display:block; } }
 </style>

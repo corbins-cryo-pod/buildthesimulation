@@ -55,7 +55,7 @@ const state = {
       </details>
     </article>
   ))}
-  {profiles.length > 0 && <a class="atlas" href={'/simulations/foundry/atlas/#device='+encodeURIComponent(slug)}>Compare routes in the manufacturing atlas →</a>}
+  {profiles.length > 0 && <a class="atlas" href={'/simulations/foundry/#device='+encodeURIComponent(slug)}>Compare routes in the manufacturing atlas →</a>}
 </section>
 <script>
   for (const block of document.querySelectorAll<HTMLElement>('#device-manufacturing .sequence')) {

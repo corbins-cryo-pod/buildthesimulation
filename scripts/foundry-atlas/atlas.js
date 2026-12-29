@@ -1,6 +1,7 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id);
+const foundry=$('foundry-route');
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr=val=>Array.isArray(val)?val:[];
 const txt=val=>typeof val==='string'?val.trim():'';
@@ -44,7 +45,38 @@ function announce(s){$('announce').textContent='';clearTimeout(focusTimer);focus
 function focusDetail(){const n=$('detail-heading');if(!n)return;n.focus({preventScroll:true});if(!matchMedia('(max-width:700px)').matches){const b=n.getBoundingClientRect();if(b.top<0||b.top>innerHeight*.8)$('detail').scrollIntoView({block:'start'})}else $('detail').scrollIntoView({block:'start'})}
 function choose(m,id,pr='',vr='',opts={}){if(!tableFor(m).has(id))return;mode=m;focusId=id;profileId=pr;variantId=vr;setDefaults();if(!filterPass(id))clearFilters(mode);opened=new Set([0]);page=0;render({locate:true});if(opts.history!==false)writeHistory();if(opts.focus)focusDetail();if(opts.announce)announce(opts.announce)}
 function selectDefault(m){if(m==='profiles')return data.profiles[0]?.id||'';if(m==='equipment')return [...equipMap.keys()].find(id=>associatedSteps(id).length)||[...equipMap.keys()][0]||'';return data.devices.find(d=>onlyProfiles(d).length&&d.status!=='out-of-scope')?.slug||data.devices[0]?.slug||''}
-function readHash(){const p=new URLSearchParams(location.hash.slice(1));const m=p.has('equipment')?'equipment':p.has('profile')?'profiles':'devices';const given=p.get(m==='equipment'?'equipment':m==='profiles'?'profile':'device')||'',id=tableFor(m).has(given)?given:selectDefault(m);if(!id){mode=m;focusId='';render();return}choose(m,id,p.get('route')||'',p.get('variant')||'',{history:false});let warning='';if(given&&id!==given)warning='This shared record could not be found in this edition. The first available entry is shown instead.';else if(m==='devices'&&p.get('route')&&p.get('route')!==profileId)warning='This process profile is not linked to the selected device in this edition. The available device route is shown.';else if(p.get('variant')&&p.get('variant')!==variantId)warning='This configuration branch is unavailable in the selected profile. The baseline is shown instead.';if(warning)$('detail').insertAdjacentHTML('afterbegin','<p class="notice">'+esc(warning)+'</p>');if(given)requestAnimationFrame(()=>{$('detail').scrollIntoView({block:'start'})})}
+function isRecord(params){
+ return ['device','profile','equipment'].some(key=>params.has(key));
+}
+function followConfiguration(){
+ const slug=foundry.dataset.device;
+ if(!deviceMap.has(slug))return;
+ choose('devices',slug,'','',{history:false});
+ if(isRecord(new URLSearchParams(location.hash.slice(1))))writeHistory(false);
+}
+function readHash(){
+ const p=new URLSearchParams(location.hash.slice(1));
+ // A shared record takes precedence over the device currently on the bench.
+ // Section links leave filters, playback and open steps alone.
+ if(foundry && !isRecord(p)){
+  if(!$('detail').hasChildNodes()){
+   const slug=foundry.dataset.device;
+   choose('devices',deviceMap.has(slug)?slug:selectDefault('devices'),'','',{history:false});
+  }
+  return;
+ }
+ const m=p.has('equipment')?'equipment':p.has('profile')?'profiles':'devices';
+ const given=p.get(m==='equipment'?'equipment':m==='profiles'?'profile':'device')||'';
+ const id=tableFor(m).has(given)?given:selectDefault(m);
+ if(!id){mode=m;focusId='';render();return}
+ choose(m,id,p.get('route')||'',p.get('variant')||'',{history:false});
+ let warning='';
+ if(given&&id!==given)warning='This shared record could not be found in this edition. The first available entry is shown instead.';
+ else if(m==='devices'&&p.get('route')&&p.get('route')!==profileId)warning='This process profile is not linked to the selected device in this edition. The available device route is shown.';
+ else if(p.get('variant')&&p.get('variant')!==variantId)warning='This configuration branch is unavailable in the selected profile. The baseline is shown instead.';
+ if(warning)$('detail').insertAdjacentHTML('afterbegin','<p class="notice">'+esc(warning)+'</p>');
+ if(given)requestAnimationFrame(()=>$('detail').scrollIntoView({block:'start'}));
+}
 function updateFacets(){const dev=mode==='devices',eq=mode==='equipment',st=modeState();
 ['devices','profiles','equipment'].forEach(m=>$('mode-'+m).setAttribute('aria-pressed',mode===m?'true':'false'));$('search-label').textContent=dev?'Find a device':eq?'Find an instrument':'Find a process profile';$('search').placeholder=dev?'Name, catalog code or family':eq?'Name, equipment ID or capability':'Profile, architecture or family';if($('search').value!==st.q)$('search').value=st.q;
 $('family-label').textContent=dev?'Device family':eq?'Equipment zone':'Process family';$('evidence-label').textContent=eq?'Workflow links':'Route evidence';const fams=dev?counts.families:eq?counts.zones:counts.routeFamilies;
@@ -96,7 +128,7 @@ s+='<section class="caps"><h4>Referenced workflows</h4>';
 if(!by.size)s+='<p>This instrument is indexed, but no reviewed process handoff currently points to it. That is not a claim that it cannot be used.</p>';else{s+='<p>'+by.size+' '+(by.size===1?'route':'routes')+' · '+refs.length+' '+(refs.length===1?'handoff':'handoffs')+'</p><div class="list-grid">';
 for(const {p,titles} of by.values()){const ds=data.devices.filter(d=>arr(d.profileIds).includes(p.id));s+='<a class="related-btn" href="'+esc(hrefFor('profiles',p.id))+'" data-profile="'+esc(p.id)+'"><strong>'+esc(p.title)+' →</strong><small>'+esc(titles.join(' · '))+'</small><small>'+esc(ds.length?ds.length+' linked device '+(ds.length===1?'record':'records'):'Standalone process profile')+'</small></a>'}s+='</div>'}
 s+='</section></div>';return s}
-function syncStepToggle(){const b=$('toggle-steps');if(!b)return;const ds=[...document.querySelectorAll('details[data-step]')];const all=ds.length&&ds.every(x=>x.open);b.textContent=all?'Collapse all steps':'Expand all steps';b.setAttribute('aria-label',b.textContent)}
+function syncStepToggle(){const b=$('toggle-steps');if(!b)return;const ds=[...$('detail').querySelectorAll('details[data-step]')];const all=ds.length&&ds.every(x=>x.open);b.textContent=all?'Collapse all steps':'Expand all steps';b.setAttribute('aria-label',b.textContent)}
 function mountWorkflow(rec){
  const el=$('workflow-player'),p=mode==='profiles'?rec:routeFor(rec);
  if(!el||!p)return;
@@ -118,7 +150,7 @@ function mountWorkflow(rec){
 }
 function renderDetail(){workflowPlayer?.destroy();workflowPlayer=undefined;const rec=currentRec(),detail=$('detail');if(!rec||!results.length){detail.innerHTML='<div class="empty"><p class="overline">No result</p><h3 id="detail-heading" tabindex="-1" style="margin-top:8px">No matching '+(mode==='devices'?'devices':mode==='equipment'?'equipment':'process profiles')+'</h3><p>Try a shorter name, a catalog or equipment ID, or clear the filters to return to the index.</p><button class="text-btn" data-action="clear" type="button">Clear all filters</button></div>';currentSteps=[];lastDetail='';return}
 detail.innerHTML=mode==='equipment'?equipmentBody(rec):deviceBody(mode==='profiles'?asProfile(rec):rec);if($('route-select'))$('route-select').value=profileId;if($('variant-select'))$('variant-select').value=variantId;syncStepToggle();if(mode!=='equipment')mountWorkflow(rec);
-lastDetail=mode+':'+focusId;lastTitle=mode==='equipment'?rec.name:rec.title;document.title=lastTitle+' | Foundry workflow atlas';}
+lastDetail=mode+':'+focusId;lastTitle=mode==='equipment'?rec.name:rec.title;if(!foundry)document.title=lastTitle+' | Foundry workflow atlas';}
 function render({locate=false}={}){updateFacets();results=freeKeys().filter(filterPass);if(!results.includes(focusId)){focusId=results[0]||'';profileId='';variantId='';setDefaults();opened=new Set([0]);}if(locate&&focusId)page=Math.floor(results.indexOf(focusId)/pageSize);renderList();renderDetail()}
 function refilter(){page=0;const prev=focusId;render({locate:true});if(prev!==focusId&&focusId)writeHistory(false)}
 function changeDetail(p,v,kind){const keep=[...$('detail').querySelectorAll('details[data-step][open]')].map(x=>Number(x.dataset.step));opened=kind==='route'?new Set([0]):new Set(keep);profileId=p;variantId=v;setDefaults();renderDetail();writeHistory();const el=$(kind==='route'?'route-select':'variant-select');el?.focus({preventScroll:true});announce(kind==='route'?'Process route changed.':(variantId?'Configuration branch selected.':'Baseline selected.'))}
@@ -131,14 +163,18 @@ $('detail').addEventListener('change',e=>{if(e.target.id==='variant-select')chan
 $('detail').addEventListener('toggle',e=>{const det=e.target;if(det.matches?.('details[data-step]')){const i=Number(det.dataset.step);if(det.open)opened.add(i);else opened.delete(i);syncStepToggle()}},true);
 $('detail').addEventListener('click',ev=>{const t=ev.target.closest('button,a');if(!t)return;if(t.matches('a')&&(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey||ev.button!==0))return;
 if(t.dataset.equipment){ev.preventDefault();choose('equipment',t.dataset.equipment,'','',{focus:true});return}if(t.dataset.profile){ev.preventDefault();choose('profiles',t.dataset.profile,'','',{focus:true});return}if(t.dataset.device){ev.preventDefault();choose('devices',t.dataset.device,t.dataset.route||'','',{focus:true});return}if(t.dataset.source!==undefined){const li=$('source-'+t.dataset.source);if(li){$('sources').open=true;li.focus({preventScroll:true});li.scrollIntoView({block:'nearest'})}return}
-switch(t.dataset.action){case 'clear':clearFilters(mode);refilter();$('search').focus();break;case 'toggle':{const ds=[...$('detail').querySelectorAll('details[data-step]')],open=!ds.every(e=>e.open);ds.forEach(e=>e.open=open);syncStepToggle();break}case 'jump-player':{const w=$('workflow-player');if(w){w.scrollIntoView({block:'start'});const target=$('workflow-play')||$('workflow-heading');if(target){if(target.tagName!=='BUTTON')target.tabIndex=-1;target.focus({preventScroll:true})}}break;}case 'export':exported();break;case 'print':window.print();break;case 'copy':copyLink();break}});
-let before=[];window.addEventListener('beforeprint',()=>{before=[...$('detail').querySelectorAll('details:not([open])')];before.forEach(x=>x.open=true)});window.addEventListener('afterprint',()=>{before.forEach(x=>x.open=false);before=[]});
+switch(t.dataset.action){case 'clear':clearFilters(mode);refilter();$('search').focus();break;case 'toggle':{const ds=[...$('detail').querySelectorAll('details[data-step]')],open=!ds.every(e=>e.open);ds.forEach(e=>e.open=open);syncStepToggle();break}case 'jump-player':{const w=$('workflow-player');if(w){w.scrollIntoView({block:'start'});const target=$('workflow-play')||$('workflow-heading');if(target){if(target.tagName!=='BUTTON')target.tabIndex=-1;target.focus({preventScroll:true})}}break;}case 'export':exported();break;case 'print':
+ if(foundry)document.body.classList.add('print-traveler');
+ window.print();
+ break;case 'copy':copyLink();break}});
+let before=[];window.addEventListener('beforeprint',()=>{before=[...$('detail').querySelectorAll('details:not([open])')];before.forEach(x=>x.open=true)});window.addEventListener('afterprint',()=>{document.body.classList.remove('print-traveler');before.forEach(x=>x.open=false);before=[]});
+foundry?.querySelector('[data-config]').addEventListener('change',followConfiguration);
 window.addEventListener('hashchange',readHash);}
 function init(){data=JSON.parse($('atlas-data').textContent);if(!Array.isArray(data.devices)||!Array.isArray(data.profiles)||!Array.isArray(data.equipment))throw Error('Atlas release data is incomplete.');data.meta=data.meta||{};
 deviceMap=new Map(data.devices.map(d=>[d.slug,d]));profileMap=new Map(data.profiles.map(p=>[p.id,p]));equipMap=new Map(data.equipment.map(e=>[e.id,e]));cross=new Map;data.profiles.forEach(profile=>arr(profile.steps).forEach((step,i)=>unique(arr(step.tools)).forEach(id=>{if(!cross.has(id))cross.set(id,[]);cross.get(id).push({profile,step,i})})));
 searches={devices:new Map(data.devices.map(d=>[d.slug,plain([d.title,d.slug,d.code,d.family].filter(Boolean).join(' '))])),profiles:new Map(data.profiles.map(p=>[p.id,plain([p.id,p.title,p.family].filter(Boolean).join(' '))])),equipment:new Map(data.equipment.map(e=>[e.id,plain([e.id,e.name,e.zone,...arr(e.capabilities)].filter(Boolean).join(' '))]))};
 counts={routeFamilies:unique(data.profiles.map(p=>p.family)).sort((a,b)=>a.localeCompare(b)),routeStatuses:new Set(data.profiles.map(p=>p.evidence)),families:unique(data.devices.map(d=>txt(d.family))).sort((a,b)=>a.localeCompare(b)),zones:unique(data.equipment.map(e=>String(e.zone??''))).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})),statuses:new Set(data.devices.map(d=>d.status))};filters={};clearFilters('devices');clearFilters('profiles');clearFilters('equipment');
-const fit=data.meta.toolFitUrl;if(fit&&safeURL(fit))document.querySelector('.mast nav')?.insertAdjacentHTML('beforeend',link(fit,'Tool fit bench'));
+const fit=data.meta.toolFitUrl;if(fit&&safeURL(fit))document.querySelector(foundry?'#key > div':'.mast nav')?.insertAdjacentHTML('beforeend',link(fit,'Tool fit bench'));
 const handoff=data.meta.processHandoffUrl;if(handoff&&safeURL(handoff))$('key').querySelector('div')?.insertAdjacentHTML('beforeend','<p class="links">'+link(handoff,'Test cross-station handoffs →')+'</p>');
 const updated=txt(data.meta.updated);$('edition').textContent=[txt(data.meta.revision)?'Edition '+txt(data.meta.revision):'',updated?updated.slice(0,10):''].filter(Boolean).join('  /  ');
 $('metrics').innerHTML=[[data.devices.length,'Catalog records'],[data.profiles.length,'Process profiles'],[data.equipment.length,'Registered instruments']].map(([v,k])=>'<div class="metric"><strong>'+v.toLocaleString()+'</strong><span>'+esc(k)+'</span></div>').join('');

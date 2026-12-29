@@ -145,7 +145,8 @@ export async function buildDiscoveryIndex() {
       ['Simulation Laboratory shared virtual lab', '/simulations/shared-virtual-lab/', 'One virtual lab plan, three connected experiment routes', 'simulation laboratory shared lab station experiment route handoff'],
       ['Lab updates', '/simulations/equipment/updates/', 'Simulation Laboratory equipment updates and verified workflows', 'lab updates equipment workflows verified'],
       ['Device Foundry', '/simulations/foundry/', 'Virtual fabrication workflows for silicon probes, flexible arrays and peripheral cuffs', 'foundry fabrication virtual labs devices manufacturing'],
-      ['Manufacturing workflow atlas', '/simulations/foundry/atlas/', 'Catalog devices, fabrication configurations, register matches and outside-facility steps', 'foundry atlas manufacturing workflow process route catalog'],
+      ['Fabrication physics guide', '/simulations/foundry/#physics-guide', 'Follow a fabrication defect from the mask to the amplifier. Inspect instrument controls and readouts.', 'foundry physics guide manual instrument signal'],
+      ['Manufacturing workflow atlas', '/simulations/foundry/#atlas', 'Catalog devices, fabrication configurations, register matches and outside-facility steps', 'foundry atlas manufacturing workflow process route catalog'],
       ['Interactive equipment prototypes', '/simulations/equipment/prototypes/', 'Browser-tested interactive 3D teaching prototypes from the equipment register', 'prototypes interactive 3d equipment teaching'],
     ].map(([title, href, summary, keywords]) => ({
       type: 'Tools', title, href, detail: 'Interactive tool', summary, keywords: [keywords],

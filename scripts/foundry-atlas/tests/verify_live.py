@@ -18,9 +18,12 @@ def expected(path):
 ledger='src/data/foundry-atlas/lab-releases.json'
 apps=json.loads(expected(ledger)) if a.ref or (a.repo/ledger).exists() else {}
 def digest(b):return hashlib.sha256(b).hexdigest()
-atlas='/simulations/foundry/atlas/'
 hub='/simulations/foundry/'
-atlas_expected=digest(expected('public'+atlas+'index.html'))
+def atlas_digest(html):
+    payload=re.search(rb'<script[^>]*id="atlas-data"[^>]*>(.*?)</script>',html,re.S)
+    assert payload, 'Missing workflow atlas data'
+    return digest(payload[1])
+atlas_expected=atlas_digest(expected('public'+hub+'index.html' if a.dist else 'src/data/foundry-atlas/atlas.html'))
 if not a.dist and not a.ref and (a.repo/'scripts/technical-publication.mjs').is_file():
     p.error('--dist is required to verify the public technical presentation edition')
 if a.dist and a.ref: p.error('Choose either --dist or --ref')
@@ -30,8 +33,10 @@ def get(path):
     assert re.fullmatch(r'/simulations/(?:[a-z0-9-]+/)+(?:[A-Za-z0-9-]+\.(?:js|css|txt))?',path),path
     return subprocess.check_output(['curl','-fLsS','--max-time','15',HOST+path])
 def verify():
-    b=get(atlas);assert digest(b)==atlas_expected,('Atlas bytes',digest(b),atlas_expected)
-    home=get(hub);assert atlas.encode() in home,'hub -> atlas link'
+    home=get(hub)
+    assert atlas_digest(home)==atlas_expected,('Atlas data',atlas_digest(home),atlas_expected)
+    for section in (b'atlas', b'physics-guide'):
+        assert b'id="'+section+b'"' in home,section
     def check(x):
         url=x['url'];assert url.encode() in home,('hub link',url)
         b=get(url);digest_seen=digest(b)
@@ -52,7 +57,7 @@ def verify():
         return name
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as work:
         verified_assets=list(work.map(check_asset,modules))
-    print(json.dumps({'status':'PASS','atlas':atlas,'sha256':atlas_expected,'verifiedLabs':verified,'verifiedCleanroomAssets':verified_assets},indent=2))
+    print(json.dumps({'status':'PASS','atlas':hub+'#atlas','sha256':atlas_expected,'verifiedLabs':verified,'verifiedCleanroomAssets':verified_assets},indent=2))
 for i in range(a.attempts):
     try:verify();break
     except (AssertionError,subprocess.CalledProcessError) as err:
