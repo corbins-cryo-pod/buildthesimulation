@@ -1,0 +1,197 @@
+name: Isolated current7f2 native installed-owner metric evidence
+on:
+  push:
+    branches: [equipment/qa-08-02-native-owner-metric-7f2]
+    paths:
+      - 'scripts/equipment-models/08-02/native-owner-metric-7f2/**'
+      - '.github/workflows/equipment-08-02-native-owner-metric-7f2.yml'
+permissions:
+  contents: read
+concurrency:
+  group: equipment-08-02-native-owner-metric-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native-owner-metric:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - name: Preserve partial evidence before setup
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/native-owner-metric-evidence"
+          echo "BTS_QA_OUT=$RUNNER_TEMP/native-owner-metric-evidence" >> "$GITHUB_ENV"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/native-owner-metric-evidence/head-sha.txt"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - name: Exact sole parent and isolated QA-only bytes
+        run: |
+          set -euo pipefail
+          parent=7f2b0e034d6d07bc640d8a1397847e7ef7a4bb18
+          qa=scripts/equipment-models/08-02/native-owner-metric-7f2
+          test "$GITHUB_REF" = refs/heads/equipment/qa-08-02-native-owner-metric-7f2
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          python - <<'PY'
+          import json, os, pathlib
+          event=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())
+          observed={k:event.get(k) for k in ('created','forced','deleted','before','after','ref')}
+          observed.update(eventName=os.environ['GITHUB_EVENT_NAME'],attempt=os.environ['GITHUB_RUN_ATTEMPT'])
+          pathlib.Path(os.environ['BTS_QA_OUT'],'first-natural-event.json').write_text(json.dumps(observed,indent=2))
+          assert observed=={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':os.environ['GITHUB_REF'],'eventName':'push','attempt':'1'},'not the first natural creation push'
+          assert event['created'] is True and event['forced'] is False and event['deleted'] is False
+          PY
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $parent"
+          test "$(git rev-parse "$parent^{tree}")" = 156e27f384a2de900cb7fe9037165d055ab94f33
+          git diff --name-status --no-renames "$parent" HEAD | tee "$BTS_QA_OUT/parent-diff.txt"
+          cat > "$BTS_QA_OUT/expected-diff.txt" <<'EOF'
+          A	.github/workflows/equipment-08-02-native-owner-metric-7f2.yml
+          A	scripts/equipment-models/08-02/native-owner-metric-7f2/browser-qa.py
+          A	scripts/equipment-models/08-02/native-owner-metric-7f2/project.py
+          A	scripts/equipment-models/08-02/native-owner-metric-7f2/review.mjs
+          A	scripts/equipment-models/08-02/native-owner-metric-7f2/review.test.mjs
+          A	scripts/equipment-models/08-02/native-owner-metric-7f2/source-git-pins.json
+          EOF
+          cmp "$BTS_QA_OUT/expected-diff.txt" "$BTS_QA_OUT/parent-diff.txt"
+          test "$(git hash-object "$qa/review.mjs")" = bc6d0f84e41c8530896e441ebf9351f1b9fa1363
+          test "$(git hash-object "$qa/project.py")" = 4124a99bcf9d33d04b673d73ffa232ca1f50ee60
+          test "$(git hash-object "$qa/browser-qa.py")" = bcf92fe84afe766f0048f589bc2d12cbdec3471d
+          test "$(git hash-object "$qa/review.test.mjs")" = 87ea68dd0a266091ab0e9c9214a5ddae6a7d9e05
+          test "$(git hash-object "$qa/source-git-pins.json")" = 4a37d3030b34cdd27b453081d947d39d332556b0
+          # Recompute the full tree structurally from the exact base leaves and
+          # the six permitted QA additions. The workflow cannot contain its
+          # own final hash; independent external prepublication tree proof
+          # must bind all six immutable blobs (including this workflow).
+          python - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          base='7f2b0e034d6d07bc640d8a1397847e7ef7a4bb18'
+          base_tree='156e27f384a2de900cb7fe9037165d055ab94f33'
+          qa=b'scripts/equipment-models/08-02/native-owner-metric-7f2/'
+          workflow=b'.github/workflows/equipment-08-02-native-owner-metric-7f2.yml'
+          expected={
+            qa+b'browser-qa.py':'bcf92fe84afe766f0048f589bc2d12cbdec3471d',
+            qa+b'project.py':'4124a99bcf9d33d04b673d73ffa232ca1f50ee60',
+            qa+b'review.mjs':'bc6d0f84e41c8530896e441ebf9351f1b9fa1363',
+            qa+b'review.test.mjs':'87ea68dd0a266091ab0e9c9214a5ddae6a7d9e05',
+            qa+b'source-git-pins.json':'4a37d3030b34cdd27b453081d947d39d332556b0',
+          }
+          def git(*args):return subprocess.check_output(['git',*args])
+          def leaves(ref):
+            result={}
+            raw=git('ls-tree','-r','-z','--full-tree',ref)
+            assert raw.endswith(b'\0')
+            for row in raw[:-1].split(b'\0'):
+              meta,path=row.split(b'\t',1);mode,kind,oid=meta.split()
+              assert path not in result and mode in (b'100644',b'100755',b'120000',b'160000')
+              assert kind==(b'commit' if mode==b'160000' else b'blob') and len(oid)==40
+              result[path]=(mode,kind,oid)
+            return result
+          def structural_tree(rows):
+            root={}
+            for path,(mode,kind,oid) in rows.items():
+              at=root
+              for part in path.split(b'/')[:-1]:
+                at=at.setdefault(part,{})
+                assert isinstance(at,dict)
+              name=path.split(b'/')[-1]
+              assert name not in at
+              at[name]=(mode,oid)
+            def calc(tree):
+              body=b''
+              for name,value in sorted(tree.items(),key=lambda pair:pair[0]+(b'/' if isinstance(pair[1],dict) else b'')):
+                mode,oid=(b'40000',calc(value).encode()) if isinstance(value,dict) else value
+                body+=mode+b' '+name+b'\0'+bytes.fromhex(oid.decode())
+              return hashlib.sha1(b'tree '+str(len(body)).encode()+b'\0'+body).hexdigest()
+            return calc(root)
+          before=leaves(base);after=leaves('HEAD')
+          assert structural_tree(before)==base_tree
+          added=set(after)-set(before)
+          assert added==set(expected)|{workflow} and set(before)<=set(after)
+          assert all(after[p]==row for p,row in before.items()),'inherited path/mode/kind/blob changed'
+          assert all(after[p]==(b'100644',b'blob',oid.encode()) for p,oid in expected.items())
+          assert after[workflow][:2]==(b'100644',b'blob')
+          w=pathlib.Path(workflow.decode()).read_bytes()
+          observed_workflow=hashlib.sha1(b'blob '+str(len(w)).encode()+b'\0'+w).hexdigest()
+          assert after[workflow][2].decode()==observed_workflow
+          additions=dict(expected);additions[workflow]=observed_workflow
+          reconstructed={**before,**{p:(b'100644',b'blob',oid.encode()) for p,oid in additions.items()}}
+          expected_structure=structural_tree(reconstructed)
+          actual=git('rev-parse','HEAD^{tree}').decode().strip()
+          assert expected_structure==actual==structural_tree(after)
+          proof={'parent':base,'baseTree':base_tree,'baseLeaves':len(before),'qaLeaves':len(after),
+                 'structuralQATree':actual,'additions':{p.decode():oid for p,oid in sorted(additions.items())},
+                 'inheritedExact':True,'workflowObservedSHA256':hashlib.sha256(w).hexdigest(),
+                 'externalManifestGuardRequiredBeforePublish':True}
+          pathlib.Path(os.environ['BTS_QA_OUT'],'structural-tree-proof.json').write_text(json.dumps(proof,indent=2))
+          print(json.dumps(proof,indent=2))
+          PY
+          git ls-tree -r HEAD -- "$qa" .github/workflows/equipment-08-02-native-owner-metric-7f2.yml > "$BTS_QA_OUT/qa-tree.txt"
+          cp -a "$qa" "$RUNNER_TEMP/native-owner-metric-qa"
+          echo "BTS_QA_CODE=$RUNNER_TEMP/native-owner-metric-qa" >> "$GITHUB_ENV"
+          cp "$qa/source-git-pins.json" "$BTS_QA_OUT/source-git-pins.json"
+          git checkout --detach "$parent"
+          test "$(git rev-parse HEAD)" = "$parent"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Pinned dependencies and exact stock production build
+        run: |
+          set -euo pipefail
+          node --version | tee "$BTS_QA_OUT/node-version.txt"
+          python --version | tee "$BTS_QA_OUT/python-version.txt"
+          npm ci 2>&1 | tee "$BTS_QA_OUT/npm-ci.log"
+          python -m pip install playwright==1.57.0 pillow==11.3.0 | tee "$BTS_QA_OUT/python-deps.log"
+          python "$BTS_QA_CODE/project.py" --root "$PWD" --out "$BTS_QA_OUT"
+          BTS_PRODUCT_ROOT="$PWD" node --test "$BTS_QA_CODE/review.test.mjs" | tee "$BTS_QA_OUT/observer-pure.log"
+          node --test --test-name-pattern='actual full furniture private reference presentation QA lifecycle|actual full furniture QA presentation old closure' tests/palace-native-wedge-host.test.mjs | tee "$BTS_QA_OUT/source-tests.log"
+          python scripts/equipment-models/08-02/test-palace-active-reference.py --pure | tee "$BTS_QA_OUT/prior-pure.log"
+          npm run build --ignore-scripts 2>&1 | tee "$BTS_QA_OUT/stock-build.log"
+          cp dist/equipment-prototypes/08-02/index.html "$BTS_QA_OUT/stock-donor.html"
+          sha256sum "$BTS_QA_OUT/stock-donor.html" dist/simulations/crystal-palace/index.html | tee "$BTS_QA_OUT/stock-entry-digests.txt"
+          find dist/_astro -type f -print0 | sort -z | xargs -0 sha256sum > "$BTS_QA_OUT/stock-bundle-digests.txt"
+      - name: Quarantined reversible QA projection and second standard build
+        run: |
+          set -euo pipefail
+          python "$BTS_QA_CODE/project.py" --root "$PWD" --out "$BTS_QA_OUT" --apply
+          git diff --name-status | tee "$BTS_QA_OUT/temporary-tracked-projection.txt"
+          node --check src/lib/crystal-palace/native-wedge-host.js
+          node --check src/lib/crystal-palace/palace-vr.js
+          node --check src/lib/crystal-palace/__qa-native-metric-review.mjs
+          npm run build --ignore-scripts 2>&1 | tee "$BTS_QA_OUT/projected-build.log"
+          cmp "$BTS_QA_OUT/stock-donor.html" dist/equipment-prototypes/08-02/index.html
+          sha256sum dist/equipment-prototypes/08-02/index.html dist/simulations/crystal-palace/index.html | tee "$BTS_QA_OUT/projected-entry-digests.txt"
+          find dist/_astro -type f -print0 | sort -z | xargs -0 sha256sum > "$BTS_QA_OUT/projected-bundle-digests.txt"
+      - name: Real headful Chrome prerequisites
+        run: |
+          set -euo pipefail
+          chrome="$(command -v google-chrome || command -v google-chrome-stable)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_QA_OUT/browser-version.txt"
+          echo "CHROME_BIN=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+      - name: One actual installed metric comparison without rerun
+        env:
+          BTS_HEADFUL: '1'
+        run: |
+          set -euo pipefail
+          python -m http.server 4321 --bind 127.0.0.1 --directory dist > "$BTS_QA_OUT/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do curl --silent --fail http://127.0.0.1:4321/simulations/crystal-palace/ >/dev/null && break; sleep 1; done
+          curl --silent --fail http://127.0.0.1:4321/simulations/crystal-palace/ >/dev/null
+          timeout --signal=TERM --kill-after=30s 30m xvfb-run -a -s "-screen 0 2560x1800x24" python "$BTS_QA_CODE/browser-qa.py" --base http://127.0.0.1:4321 --artifacts "$BTS_QA_OUT/browser" --stock-donor "$BTS_QA_OUT/stock-donor.html" --original-harness "$PWD/scripts/equipment-models/08-02/test-palace-active-reference.py" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+      - name: Preserve complete and partial evidence, no automatic retries
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: current7f2-native-installed-owner-metric
+          path: ${{ runner.temp }}/native-owner-metric-evidence
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,41 @@
+// Pure prospective observer protocol regression; no browser claim.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {pathToFileURL} from 'node:url';
+import {createNativeMetricReview,POSES} from './review.mjs';
+const T=await import(pathToFileURL(process.env.BTS_PRODUCT_ROOT+'/node_modules/three/build/three.module.js').href);
+function fixture(){
+ const win=new EventTarget(),rect={left:100,top:100,width:1600,height:1200,x:100,y:100};
+ const canvas={width:1600,height:1200,clientWidth:1600,clientHeight:1200,getBoundingClientRect:()=>rect};
+ const gl={drawingBufferWidth:1600,drawingBufferHeight:1200,isContextLost:()=>false};
+ Object.assign(globalThis,{window:win,document:{hidden:false,elementFromPoint:()=>canvas},innerWidth:2200,innerHeight:1600,devicePixelRatio:1});
+ const records=new Map([['bts.instrument.08-02.session.v2','exact fixture'],['palace.foundry.1','bench']]);Object.defineProperty(globalThis,'localStorage',{value:{getItem:k=>records.get(k)??null},configurable:true,writable:true});
+ const scene=new T.Scene(),anchor=new T.Group(),group=new T.Group(),installed=new T.Group();scene.add(anchor,installed);anchor.add(group);
+ anchor.position.set(9.26,.9,2.0217);anchor.rotation.y=-.11920999999999982;
+ const mesh=new T.Mesh(new T.BoxGeometry(.68,.53,.7),new T.MeshBasicMaterial());mesh.name='source';group.add(mesh);scene.updateMatrixWorld(true);
+ let calls=0,callbacks=0,eligible=true,owner={owner:Symbol(),claim:{},session:{},lease:{},journal:{},installed,group,anchor,source:'donor',placement:{mode:'installed-owner'},matrix:group.matrixWorld.elements.slice(),revision:1,accepted:1,bankRevision:1};
+ const original=function(){callbacks++};mesh.onAfterRender=original;
+ const normal=new T.PerspectiveCamera(60,4/3,.01,100);normal.position.set(5,2,5);normal.lookAt(0,0,0);normal.updateMatrixWorld(true);normal.updateProjectionMatrix();
+ const renderer={domElement:canvas,getContext:()=>gl,info:{render:{frame:0}}};
+ const q=createNativeMetricReview({T,renderer,scene,canvas,enabled:true,owner:()=>owner,eligible:()=>eligible});
+ const render=c=>{calls++;renderer.info.render.frame++;mesh.onAfterRender(renderer,scene,c,mesh.geometry,mesh.material,null);};
+ return {q,normal,mesh,original,records,get calls(){return calls},get callbacks(){return callbacks},draw:()=>q.draw(normal,render),set eligible(v){eligible=v},set owner(v){owner=v},get owner(){return owner},win};
+}
+test('ordinary plus each metric uses one natural render: camera changes only, source callback restored, raw/owner exact',()=>{
+ const f=fixture();f.eligible=false;f.draw();assert.equal(f.q.read().status,'idle');f.eligible=true;f.draw();const normal=f.q.read().ordinary.camera;
+ for(const name of Object.keys(POSES)){
+  assert.equal(f.q.request(name),true);const prev=f.calls;f.draw();assert.equal(f.calls,prev+1);assert.equal(f.mesh.onAfterRender,f.original);
+  const q=f.q.read();assert.equal(q.status,'active');assert.equal(q.last.pose,name);assert.equal(q.last.draws[0].uuid,f.mesh.uuid);assert.deepEqual(q.last.raw,['exact fixture','bench']);assert.deepEqual(q.last.normal,normal);
+  assert.equal(f.q.release(),true);f.draw();assert.equal(f.q.read().status,'idle');assert.deepEqual(f.q.read().ordinary.camera,normal);
+ }assert.equal(f.calls,f.callbacks);f.q.dispose();
+});
+test('changed raw before paint is refused without source callback left installed or secondary render',()=>{
+ const f=fixture();f.draw();assert(f.q.request('front'));f.records.set('bts.instrument.08-02.session.v2','peer drift');const prev=f.calls;f.draw();assert.equal(f.calls,prev+1);assert.equal(f.mesh.onAfterRender,f.original);assert.equal(f.q.read().last,null);assert.equal(f.q.read().status,'restoring');f.draw();assert.equal(f.q.read().status,'failed');assert.equal(f.q.request('rear'),false);f.q.dispose();
+});
+test('prior unparked eligibility, mutated owner, wrong pose, technical input refuse without product action',()=>{
+ const f=fixture();f.draw();const ordinary=f.q.read().ordinary;assert.equal(f.q.request('fit'),false);assert.equal(f.q.read().status,'idle');f.eligible=false;assert.equal(f.q.request('rear'),false);
+ assert.equal(f.q.read().status,'restoring');assert.equal(f.q.read().error,'Owner/raw no longer current');assert.equal(f.q.read().last,null);f.eligible=true;assert.equal(f.q.request('side'),false);
+ const prev=f.calls;f.draw();assert.equal(f.calls,prev+1);assert.equal(f.mesh.onAfterRender,f.original);assert.equal(f.q.read().status,'failed');assert.equal(f.q.read().last,null);assert.deepEqual(f.q.read().ordinary.camera,ordinary.camera);assert.deepEqual(f.q.read().ordinary.raw,ordinary.raw);assert.deepEqual(f.q.read().ordinary.raw,['exact fixture','bench']);assert.equal(f.q.request('side'),false);f.q.dispose();
+ const h=fixture();h.draw();assert(h.q.request('side'));const e=new Event('pointerdown',{cancelable:true});assert.equal(h.win.dispatchEvent(e),false);assert.equal(h.q.read().blocked.length,1);h.draw();assert.equal(h.q.read().status,'failed');assert.equal(h.q.read().last,null);h.q.dispose();
+ const g=fixture();g.draw();assert(g.q.request('rear'));g.owner={...g.owner,owner:Symbol()};g.draw();assert.equal(g.q.read().last,null);g.q.dispose();
+});
