@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4.2.2
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 4
+          fetch-depth: 6
           persist-credentials: false
           lfs: false
           submodules: false
@@ -52,8 +52,11 @@ jobs:
           exec > >(tee "$BTS_QA_OUT/revision-check.log") 2>&1
           base='d7148d536aef8aa5fa58dd9117982abd22049fe8'
           product_tree='090ef4f7b5cf3f24290cf74c239529ca2b44c8a6'
-          failed_predecessor='bbc0fdade4a5079d726ecf0e75dc7ede9a53b2f8'
-          failed_tree='e031d4645f7f44318e9b5d39b669b82b8bab0d9d'
+          initial_qa='bbc0fdade4a5079d726ecf0e75dc7ede9a53b2f8'
+          initial_qa_tree='e031d4645f7f44318e9b5d39b669b82b8bab0d9d'
+          red_head='ebb7cda7c5ff430bee174d6a2f58190fe5238dec'
+          red_tree='2f1cafe2d20baad93a643a6bd29dbfdeafd03f46'
+          source_fix_tree='07a509335a80873b2eac21483e24a72ec7b9b983'
           expected_product='6961ff0a114a49446129c208cd095e35e6dea219'
           expected_workflow='.github/workflows/equipment-02-03-current-qa.yml'
           test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
@@ -63,14 +66,26 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse "$base^{tree}")" = '25afa6499e38b289a8ada1f8228519885fe05375'
           head_line="$(git rev-list --parents -n 1 HEAD)"
-          read -r head parent extra <<< "$head_line"
+          read -r head source_fix extra <<< "$head_line"
           test "$head" = "$GITHUB_SHA"
-          test "$parent" = "$failed_predecessor"
+          test -n "$source_fix"
           test -z "${extra:-}"
-          test "$(git rev-parse "$parent^{tree}")" = "$failed_tree"
-          prior_line="$(git rev-list --parents -n 1 "$parent")"
-          read -r prior product extra <<< "$prior_line"
-          test "$prior" = "$failed_predecessor"
+          test "$(git rev-parse "$source_fix^{tree}")" = "$source_fix_tree"
+          fix_line="$(git rev-list --parents -n 1 "$source_fix")"
+          read -r fix direct_red extra <<< "$fix_line"
+          test "$fix" = "$source_fix"
+          test "$direct_red" = "$red_head"
+          test -z "${extra:-}"
+          test "$(git rev-parse "$red_head^{tree}")" = "$red_tree"
+          red_line="$(git rev-list --parents -n 1 "$red_head")"
+          read -r red direct_initial extra <<< "$red_line"
+          test "$red" = "$red_head"
+          test "$direct_initial" = "$initial_qa"
+          test -z "${extra:-}"
+          test "$(git rev-parse "$initial_qa^{tree}")" = "$initial_qa_tree"
+          initial_line="$(git rev-list --parents -n 1 "$initial_qa")"
+          read -r initial product extra <<< "$initial_line"
+          test "$initial" = "$initial_qa"
           test "$product" = "$expected_product"
           test -z "${extra:-}"
           product_line="$(git rev-list --parents -n 1 "$product")"
@@ -79,9 +94,9 @@ jobs:
           test "$direct_base" = "$base"
           test -z "${extra:-}"
           test "$(git rev-parse "$product^{tree}")" = "$product_tree"
-          printf '%s\n%s\n%s\n' "$head_line" "$prior_line" "$product_line" | tee "$BTS_QA_OUT/ancestry.txt"
+          printf '%s\n%s\n%s\n%s\n%s\n' "$head_line" "$fix_line" "$red_line" "$initial_line" "$product_line" | tee "$BTS_QA_OUT/ancestry.txt"
           git rev-parse 'HEAD^{tree}' | tee "$BTS_QA_OUT/qa-tree.txt"
-          python3 - "$parent" <<'PY_EVENT'
+          python3 - "$red_head" <<'PY_EVENT'
           import json, os, sys
           event=json.load(open(os.environ["GITHUB_EVENT_PATH"]))
           assert event["after"] == os.environ["GITHUB_SHA"]
@@ -90,10 +105,21 @@ jobs:
           assert event["before"] == sys.argv[1]
           print("event exact branch/head, not forced or deleted")
           PY_EVENT
-          git diff --name-status --no-renames "$parent" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/successor-diff.txt"
+          git diff --name-status --no-renames "$source_fix" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/successor-diff.txt"
           printf 'M\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/successor-diff.txt"
-          git diff --name-status --no-renames "$product" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/failed-predecessor-diff.txt"
-          printf 'A\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/failed-predecessor-diff.txt"
+          git diff --name-status --no-renames "$red_head" "$source_fix" | LC_ALL=C sort | tee "$BTS_QA_OUT/source-fix-diff.txt"
+          cat > "$BTS_QA_OUT/source-fix-expected.txt" <<'FIX_PATHS'
+          M	public/equipment-prototypes/02-03/current/README.md
+          M	public/equipment-prototypes/02-03/current/app.mjs
+          M	public/equipment-prototypes/02-03/current/rig.mjs
+          M	scripts/equipment-models/02-03/browser-qa.py
+          M	tests/equipment-02-03-current.mjs
+          FIX_PATHS
+          diff "$BTS_QA_OUT/source-fix-expected.txt" "$BTS_QA_OUT/source-fix-diff.txt"
+          git diff --name-status --no-renames "$initial_qa" "$red_head" | LC_ALL=C sort | tee "$BTS_QA_OUT/ubuntu-correction-diff.txt"
+          printf 'M\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/ubuntu-correction-diff.txt"
+          git diff --name-status --no-renames "$product" "$initial_qa" | LC_ALL=C sort | tee "$BTS_QA_OUT/initial-qa-diff.txt"
+          printf 'A\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/initial-qa-diff.txt"
           cat > "$BTS_QA_OUT/product-paths-expected.txt" <<'PATHS'
           A	public/equipment-prototypes/02-03/current/README.md
           A	public/equipment-prototypes/02-03/current/app.mjs
@@ -117,15 +143,15 @@ jobs:
           set -euo pipefail
           exec > >(tee "$BTS_QA_OUT/source-check.log") 2>&1
           cat > "$BTS_QA_OUT/pinned-sources.tsv" <<'PINNED'
-          candidate	02ce717fc1867c116249e386296aa637784b60b9	9d954b25db5aea77b32e8f0c6411d446b2cbd336ac64936979e5ce6d38a7d4a2	8809	public/equipment-prototypes/02-03/current/README.md
-          candidate	f7f59b9eae43423e49356db27394942e7948dfba	ae100b9d6f4ee3ee203d8fcc5b8dbc51f197b51659255c632bae516b6b4b03bc	11239	public/equipment-prototypes/02-03/current/app.mjs
+          candidate	696751a70f7fa285bbe9f7fd60da41268de39991	9913360facf2b8d27d9d824a03f7755c1114a6cd6d931b24dc42d6541f61ff6f	9607	public/equipment-prototypes/02-03/current/README.md
+          candidate	8fda5def8aedc78c0c8cef0ca5232ecf56c51acf	3a75ee3e4deaa2e69fd7177af819c87be4aa500363d40d7898ed0db0d7f8c21f	11942	public/equipment-prototypes/02-03/current/app.mjs
           candidate	d3970f5166cfb41222718335b62bbff008eaf42c	2ba6ab4fb8527c5ff5befdf940c08d344c12246db6a747d0ccb21d06449a4caf	7570	public/equipment-prototypes/02-03/current/index.html
-          candidate	b677979fef58f8303861a7a9d4fdec78e98b291d	1bfb8b6d914848833814f5a8f10316bbcb1d566f6afda9b0c9bf89047bfd4192	14272	public/equipment-prototypes/02-03/current/rig.mjs
+          candidate	205af234b30e8458845f7e86fe32afda23af41ed	c5846ec92b4286be1115ba1a55f9ef4e28a3ae9ce19cd829ddb66b5bcf3e641e	18449	public/equipment-prototypes/02-03/current/rig.mjs
           candidate	dabca8f05a85452ff640029ce17e67c6979a6ed7	e02c93e2c4c860414ef430272555070638850324f6ee6469795d00d31123febc	6161	public/equipment-prototypes/02-03/current/session.mjs
           candidate	f6b00ef42b40e418a6f381eb116da0383f684c85	4f719ceb96dde76b68fc86f11bc6c81fcd99b21df44be49ea638a46f3a22e900	5418	public/equipment-prototypes/02-03/current/state.mjs
           candidate	aa30e696057cc9703a8caefdbf4da63377415d3a	a9a5f24ebb76d7bce84f6681e1db7deb10a90c4ad0a8640b2141bb2dec7c2935	5494	public/equipment-prototypes/02-03/current/station.css
-          candidate	c985809634a51c2170c5a88481d901906c532582	aa91e78d941df01c3ebfd209b35f73eb1ef172e06f2d24fc20795b0abf070f0b	15418	scripts/equipment-models/02-03/browser-qa.py
-          candidate	188909f83e9f2137fad277d12959938b1f9b2d34	f3c1f13cddc5f04c996576c21a31a8cd61eca3cea493b431e8999ad7d9ad0132	14797	tests/equipment-02-03-current.mjs
+          candidate	749baf0458a6c530ad47c7013dd6f592615b3272	e09aacde3c127980f578d41a4506ea32fbd1f25ad685673b709e411b3a18bd1b	16219	scripts/equipment-models/02-03/browser-qa.py
+          candidate	f418935912035960f0ab0db1cefd65d20d839f7a	7eb5df34da593f6e3698983968cb9baae519955b9fb2d6793423b0cfa8f7e987	20371	tests/equipment-02-03-current.mjs
           original	d5465bb8956ea4be817368c73d4f07583f67f3dc	b53488392c04793fd866ebd96537a9fc5720681353499bfba05a9374d96aec93	2259	public/equipment/02-03/example-exposure.json
           original	e87012a6384303a04b1666a06f932e500b9b2978	d286551b191851c4f125dff8d0cbb86da2ef49636995c8ee01c9c38ea2f6fd90	727	public/equipment/02-03/example-job.json
           original	b1ddb02cb7b55141d2fcb992d9c5a3f05b4515aa	57363bb6f0bbf568e562097d5c21489ffa6e20ed289972f981ac51b3d27594f4	37923	public/equipment/02-03/mla150.gltf
@@ -193,8 +219,8 @@ jobs:
         run: |
           set -euo pipefail
           node --test --test-reporter=tap tests/equipment-02-03.mjs tests/equipment-02-03-current.mjs | tee "$BTS_QA_OUT/node-tests.log"
-          grep -Fqx '# tests 29' "$BTS_QA_OUT/node-tests.log"
-          grep -Fqx '# pass 29' "$BTS_QA_OUT/node-tests.log"
+          grep -Fqx '# tests 34' "$BTS_QA_OUT/node-tests.log"
+          grep -Fqx '# pass 34' "$BTS_QA_OUT/node-tests.log"
           grep -Fqx '# fail 0' "$BTS_QA_OUT/node-tests.log"
       - name: Run exactly one actual standalone Chrome WebGL evidence capture
         shell: bash
