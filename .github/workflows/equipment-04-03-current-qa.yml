@@ -1,0 +1,340 @@
+name: 04-03 Cobra 300 isolated current browser evidence
+on:
+  push:
+    branches: [equipment/qa-04-03-current-2c443]
+    paths:
+      - '.github/workflows/equipment-04-03-current-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: equipment-04-03-current-qa-2c443
+  cancel-in-progress: false
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Initialize evidence before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-04-03-current-qa"
+          mkdir -p "$out"
+          printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+          printf 'run=%s\nattempt=%s\nsha=%s\nref=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/run.txt"
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+          lfs: false
+          submodules: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/equipment-04-03-current-qa.yml
+            /package.json
+            /.gitattributes
+            /public/equipment/04-03/
+            /public/equipment-prototypes/04-03/current/
+            /public/simulations/crystal-palace/working-models/04-03.glb.gz
+            /src/lib/equipment/04-03/
+            /src/data/equipment/zones/04.json
+            /src/data/equipment-model-history.json
+            /src/pages/simulations/equipment/04-03/simulator.astro
+            /tests/equipment-04-03.mjs
+            /tests/equipment-04-03-current.mjs
+            /scripts/equipment-models/04-03/browser-qa.py
+            /public/vendor/three/
+            /public/fonts/bodoni/BodoniMT-Compressed.ttf
+            /public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+            /public/fonts/urw-base35/URWGothic-Demi.otf
+      - name: Verify exact reviewed product parent, isolated successor and event
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_QA_OUT/revision-check.log") 2>&1
+          base='2c44305c6cd29f606c10c401865101dc1592f492'
+          product_tree='66bc406a33d53c65a8f131dfed3d78a9c4fb76b9'
+          expected_workflow='.github/workflows/equipment-04-03-current-qa.yml'
+          test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = 'refs/heads/equipment/qa-04-03-current-2c443'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$base^{tree}")" = '178c0842162476a20aadac703fab2aee16dc962c'
+          head_line="$(git rev-list --parents -n 1 HEAD)"
+          read -r head parent extra <<< "$head_line"
+          test "$head" = "$GITHUB_SHA"
+          test -n "$parent"
+          test -z "${extra:-}"
+          parent_line="$(git rev-list --parents -n 1 "$parent")"
+          read -r product direct_base extra <<< "$parent_line"
+          test "$product" = "$parent"
+          test "$direct_base" = "$base"
+          test -z "${extra:-}"
+          test "$(git rev-parse "$parent^{tree}")" = "$product_tree"
+          printf '%s\n%s\n' "$head_line" "$parent_line" | tee "$BTS_QA_OUT/ancestry.txt"
+          git rev-parse 'HEAD^{tree}' | tee "$BTS_QA_OUT/qa-tree.txt"
+          python3 - "$parent" <<'PY_EVENT'
+          import json, os, sys
+          event=json.load(open(os.environ["GITHUB_EVENT_PATH"]))
+          assert event["after"] == os.environ["GITHUB_SHA"]
+          assert event["ref"] == os.environ["GITHUB_REF"]
+          assert not event["deleted"] and not event["forced"]
+          assert event["before"] == "0"*40 and event["created"] is True
+          print("event exact branch/head, not forced or deleted")
+          PY_EVENT
+          git diff --name-status --no-renames "$parent" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/successor-diff.txt"
+          printf 'A\t%s\nM\t%s\n' "$expected_workflow" "scripts/equipment-models/04-03/browser-qa.py" | diff - "$BTS_QA_OUT/successor-diff.txt"
+          cat > "$BTS_QA_OUT/product-paths-expected.txt" <<'PATHS'
+          A	public/equipment-prototypes/04-03/current/README.md
+          A	public/equipment-prototypes/04-03/current/app.mjs
+          A	public/equipment-prototypes/04-03/current/consent.mjs
+          A	public/equipment-prototypes/04-03/current/index.html
+          A	public/equipment-prototypes/04-03/current/rig.mjs
+          A	public/equipment-prototypes/04-03/current/session.mjs
+          A	public/equipment-prototypes/04-03/current/solver.mjs
+          A	public/equipment-prototypes/04-03/current/state.mjs
+          A	public/equipment-prototypes/04-03/current/station.css
+          A	scripts/equipment-models/04-03/browser-qa.py
+          A	tests/equipment-04-03-current.mjs
+          PATHS
+          git diff --name-status --no-renames "$base" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
+          diff "$BTS_QA_OUT/product-paths-expected.txt" "$BTS_QA_OUT/product-diff.txt"
+          { cat "$BTS_QA_OUT/product-paths-expected.txt"; printf 'A\t%s\n' "$expected_workflow"; } | LC_ALL=C sort > "$BTS_QA_OUT/cumulative-expected.txt"
+          git diff --name-status --no-renames "$base" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/cumulative-diff.txt"
+          diff "$BTS_QA_OUT/cumulative-expected.txt" "$BTS_QA_OUT/cumulative-diff.txt"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Verify all original assets, eleven exact reviewed candidate files and one QA-only harness correction
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_QA_OUT/source-check.log") 2>&1
+          cat > "$BTS_QA_OUT/pinned-sources.tsv" <<'PINNED'
+          candidate	6d00596273a9c0a6cfa502b3afe2b51aee442a73	058049d170c70ccddb21e373f85f2ffa5c64352e1ed1abc5619a38f342ced0a3	6675	public/equipment-prototypes/04-03/current/README.md
+          candidate	f3cf84c6306b55f00cb98179acd751c4d4ab3b21	2ca00ee014835b17dbf3ac3d9047145a9b8949f0a5e70dfeadd29c6f51363714	19478	public/equipment-prototypes/04-03/current/app.mjs
+          candidate	5775db84461c5b97cec448fe8f1621a254b97c79	26b48db8bf7c53fa64008c69ca29d112d288fbd4107a4236901cd8eb0caf2a2b	2096	public/equipment-prototypes/04-03/current/consent.mjs
+          candidate	20eff8d3d62b916599e2c739cc62e71d8f40ad34	991df38054b524c0cc30241dbfaaf556b2d1be2e4e811d8328382df9fc026465	10839	public/equipment-prototypes/04-03/current/index.html
+          candidate	dca945d5a2e40551ce4c96050cc819d0425cd665	91f745298dedbf6c8d932f87bf7fe17e03166e7c22e06b50352129b9727a48e8	24750	public/equipment-prototypes/04-03/current/rig.mjs
+          candidate	f51110acb024570eb39c412a1444922757cde866	15967307ff2f89a47400a1d1db02a7188dabf14c2073ee751c4e7355c60347ae	6810	public/equipment-prototypes/04-03/current/session.mjs
+          candidate	a1e6a751bdb38ffcc4ccbcbe2d357fde843aa37c	373ee8733853bb0fe410a10114afc9b10efafcf831628d83f20edd614d323ea1	2419	public/equipment-prototypes/04-03/current/solver.mjs
+          candidate	3f5ea89beb5651b7aa6ca08496079ab0afbb3269	d8e9acb72a51b55520a1c21949621f58d8fd2d720853b549c9a0c2d38d19075a	5553	public/equipment-prototypes/04-03/current/state.mjs
+          candidate	82bfe538a20a294b45d83035fd05d80255e82435	45ab8f0f9624916455ea3d75420fc4ea3f408cb23ecb1cdea5b0784140714aab	8350	public/equipment-prototypes/04-03/current/station.css
+          candidate-parent	d6b6edfc2bf0067b7f9e3c6f840c27124fb425d9	7e545b8b476ff7510622c2c6641456aae67d1bdd29810983b38d699b48ba4827	35402	scripts/equipment-models/04-03/browser-qa.py
+          candidate	907b1855468bc2d58e58dcbe9d7545e8e08f31bc	32b499e1f8c364d41b228f1ff5ce7f51d67c5310f19ccdd78e9af97b67636cb2	22773	tests/equipment-04-03-current.mjs
+          original	c3109483c0897da0f2bc01db2f3a02d8dbb5a10b	7293fb942819e8bf173c86ff749da39e98b989ad11998a5b1dc12bc8c5d1ad63	817	package.json
+          original	fd09abedf86091d9aa83dd8ccf3074c54907ecec	99463785389e9b0d919718760203c3fcb8210bc8ddf6cebd2f8f0149b1d37282	56796	public/equipment/04-03/cobra.glb
+          original	2071a5359152575a1e2d990604ed4995068a2c3b	3b35d1d6b0c1f6e759d6ce6855fd612d22de87fc0ec15cd630c7a81782974591	61252	public/equipment/04-03/cobra.gltf
+          original	3dde5b7988ff9b6e3bf538e005ba6dcb939f27cd	4b87672bc3f84069d3a779cc7493bdaf208006cb2a6b6fcc36ce26316fc25b26	96156	public/equipment/04-03/model-source.json
+          original	e11104ab1f1fd7a8f03b71f2ac8b9f2133e0cf35	ea08e1a9590d9ac0dcfebbc47be3a810604e4b602456af4eabefe2c3aed8d4f7	35622	public/equipment/04-03/example.json
+          original	33f556520f65615104f5f35919c8d38b34273eef	5843cb3ec0c6c41ff32d07b8ab58522005839a650ecbeb6ca97f1e0ca9f86ff7	2741	public/equipment/04-03/output-schema.json
+          original	2dd7db5253491207e8e65014f3c9f9186b0fc47e	0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843	80580	public/fonts/bodoni/BodoniMT-Compressed.ttf
+          original	62761b3de40f7fd71c8322a7d7a59577d6556d6f	c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c	206044	public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          original	14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e	5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae	83580	public/fonts/urw-base35/URWGothic-Demi.otf
+          original	bedcbf99dee407739f13b71f79b28295747ce4c5	c7f1b6c855d4d57c88dac4014b330ecd934328b15825e26042fea4c8350dc43f	27752	public/simulations/crystal-palace/working-models/04-03.glb.gz
+          original	26fa6c874463439ff90d211fd91d1882af7286fe	6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48	38797	public/vendor/three/OrbitControls.js
+          original	7116812350e046ca1bdbcd4cfc1db831446980ca	283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90	1408569	public/vendor/three/three.core.js
+          original	08dd84044224ad57e10b3edbe7dcaf3a99c89341	d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f	631039	public/vendor/three/three.module.js
+          original	89419d90f8382edd9bba5331cb8aa48b71289a71	7496b2e4b0053749719ba4f80aceb721f8d3b465fd31f7cfd0b24c8fca6ff74d	127255	src/data/equipment-model-history.json
+          original	1f9a5657c7e23ac6f3962838344e5ff8b3cddba7	d5cad256d11a7b21c8767e19bd9f9e2f7ebae798b133f86a6984d3ada1208b76	14156	src/data/equipment/zones/04.json
+          original	a1e6a751bdb38ffcc4ccbcbe2d357fde843aa37c	373ee8733853bb0fe410a10114afc9b10efafcf831628d83f20edd614d323ea1	2419	src/lib/equipment/04-03/solver.mjs
+          original	0476b8b8d68704e8b1a6415de6a040c08de24521	f671f033439bc420ac70d5779d01db90b853907568292a53c4d612f49299c696	9384	src/lib/equipment/04-03/viewer.mjs
+          original	e1a494bc99f9d055b729a4ac2e16fae829348075	db36ed5a9ba32004d05b98969624bc1728039b3d9274397360a59af0fd91a23e	16830	src/pages/simulations/equipment/04-03/simulator.astro
+          original	6ba3e1d647aa0776496787fe33869d6cd216799f	0a79bb3e037d6626a008ed593678e7472cbb8a1f99861eb825780b7474abb25c	2079	tests/equipment-04-03.mjs
+          qa-harness	7d2a0dba93f7297fea82b08fc2924b3abebb2638	be85ab8a7ec8442d814dada62b885df3836f88f94cb9a9f01e330feb574b6f81	41262	scripts/equipment-models/04-03/browser-qa.py
+          PINNED
+          base='2c44305c6cd29f606c10c401865101dc1592f492'
+          parent="$(git rev-parse HEAD^)"
+          while IFS=$'\t' read -r kind blob sha bytes path; do
+            if test "$kind" = candidate-parent; then
+              test "$(git rev-parse "$parent:$path")" = "$blob"
+              test "$(git show "$parent:$path" | sha256sum | cut -d ' ' -f 1)" = "$sha"
+              test "$(git cat-file -s "$blob")" -eq "$bytes"
+              printf '%s\t%s\t%s\t%s\t%s\n' "$kind" "$blob" "$sha" "$bytes" "$path"
+              continue
+            fi
+            test -f "$path"
+            test "$(git rev-parse "HEAD:$path")" = "$blob"
+            test "$(git hash-object "$path")" = "$blob"
+            test "$(sha256sum "$path" | cut -d ' ' -f 1)" = "$sha"
+            test "$(wc -c < "$path")" -eq "$bytes"
+            if test "$kind" = original; then test "$(git rev-parse "$base:$path")" = "$blob"; fi
+            printf '%s\t%s\t%s\t%s\t%s\n' "$kind" "$blob" "$sha" "$bytes" "$path"
+          done < "$BTS_QA_OUT/pinned-sources.tsv"
+          decoded="$(gzip -dc public/simulations/crystal-palace/working-models/04-03.glb.gz | sha256sum | cut -d ' ' -f 1)"
+          printf 'decoded glb SHA-256: %s\n' "$decoded"
+          test "$decoded" = '133dfa46bf3f82c268e56feccc3c06068a7c4b0b46f392eaa3102134a885b507'
+          cmp src/lib/equipment/04-03/solver.mjs public/equipment-prototypes/04-03/current/solver.mjs
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: '3.12.10'
+      - name: Prepare exact Python packages and actual system Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_QA_OUT/dependencies.log") 2>&1
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          command -v xvfb-run
+          command -v Xvfb
+          command -v xauth
+          "$chrome" --version | tee "$BTS_QA_OUT/chrome-version.txt"
+          printf 'BTS_CHROME=%s\n' "$chrome" >> "$GITHUB_ENV"
+          uname -a
+          cat /etc/os-release
+          python --version
+          node --version
+          python -m pip install --disable-pip-version-check --no-input --retries 0 --timeout 60 playwright==1.57.0 Pillow==12.1.0 pyee==13.0.0 greenlet==3.2.4 typing-extensions==4.15.0
+          python -m pip check
+          python - <<'PY_DEPS'
+          import importlib.metadata as md
+          from PIL import Image, ImageStat
+          from playwright.sync_api import sync_playwright
+          pinned={"playwright":"1.57.0","Pillow":"12.1.0","pyee":"13.0.0","greenlet":"3.2.4","typing-extensions":"4.15.0"}
+          for key,expected in pinned.items():
+              actual=md.version(key); assert actual == expected,(key,actual,expected)
+              print(key,actual)
+          PY_DEPS
+      - name: Verify unchanged maintained and reviewed Node tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap tests/equipment-04-03.mjs tests/equipment-04-03-current.mjs | tee "$BTS_QA_OUT/node-tests.log"
+          grep -Fqx '# tests 28' "$BTS_QA_OUT/node-tests.log"
+          grep -Fqx '# pass 28' "$BTS_QA_OUT/node-tests.log"
+          grep -Fqx '# fail 0' "$BTS_QA_OUT/node-tests.log"
+      - name: Run exactly one actual standalone Chrome WebGL evidence capture
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$BTS_QA_OUT/browser"
+          set +e
+          timeout --signal=TERM --kill-after=30s 15m xvfb-run -a -s "-screen 0 1920x1600x24" -e "$BTS_QA_OUT/xvfb.log" python scripts/equipment-models/04-03/browser-qa.py --chrome "$BTS_CHROME" --public "$GITHUB_WORKSPACE/public" --out "$BTS_QA_OUT/browser" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+          result=("${PIPESTATUS[@]}")
+          set -e
+          printf 'browser_exit=%s\ntee_exit=%s\n' "${result[0]}" "${result[1]}" > "$BTS_QA_OUT/browser-exit.txt"
+          test "${result[0]}" -eq 0
+          test "${result[1]}" -eq 0
+          python - "$BTS_QA_OUT/browser" <<'PY_EVIDENCE'
+          import hashlib,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          result=json.loads((root/"evidence.json").read_text())
+          assert not result["errors"] and not result["dialogs"]
+          assert [e["step"] for e in result["events"]]==['actual browser and flags', 'verified source startup actual WebGL2', 'exact clientWidth and SI units desktop-dark', 'integral fixed-scale actual canvas broad', 'integral fixed-scale actual canvas front', 'integral fixed-scale actual canvas rear', 'integral fixed-scale actual canvas side', 'integral fixed-scale actual canvas photo', 'trusted named source pointer lid_handle', 'trusted named source pointer wafer_150mm', 'same wafer and marker transferred with actual injected stale RAF', 'trusted named source pointer Authored_teaching_panel', 'trusted named source pointer Authored_teaching_panel', 'trusted named source pointer Authored_teaching_panel', 'same source carrier and wafer at lower electrode', 'trusted named source pointer Authored_teaching_panel', 'trusted named source pointer Authored_teaching_panel', 'exact maintained analytical fixture, unchanged physical specimen', 'integral fixed-scale actual canvas section', 'integral fixed-scale actual canvas scallops', 'exact mounted raw reload and competing tab', 'actual same-canvas context loss/reacquire exact raw', 'terminal exact analytical report and typed provenance receipt', 'actual modal negative focus, synthetic affirmative and overlapping file refused, Escape canceled and focus restored', 'duplicate, tamper, consent cancel, stale upload and context races leave exact newer journal', 'actual trusted keyboard affirmative restores exact journal and focus', 'exact clientWidth and SI units desktop-light', 'exact clientWidth and SI units mobile-light', 'exact clientWidth and SI units mobile-dark', 'exact damaged forensic bytes and explicit replay repair', 'initial denied read no identity/export and exact raw after reload', 'active CAS denied read releases lease; injected quota refusal retains exact prior raw', 'same-tab external raw drift blocks stale export', 'actual other-tab localStorage.clear null key immediately holds mounted record and releases writer', 'actual peer write and observed read-only drift before trusted affirmative; no replacement or writer storage write', 'actual ordered recovery reserve at cap', 'no page errors or external asset requests']
+          assert len(result["screens"])==26
+          assert {screen["name"] for screen in result["screens"]}==set(['01-overview-dark', '02-metric-broad', '02-metric-front', '02-metric-rear', '02-metric-side', '02-metric-photo', '03-open-source-lid', '04-transfer-wafer', '05-source-loadlock-carrier', '06-teaching-panel', '07-source-chamber', '08-lower-electrode', '09a-trench-section', '09b-scallop-macro', '10-report-dark', '11-overview-light', '12-mobile-light', '13-mobile-dark', '14-damaged-record', '15-initial-read-denied', '16-injected-quota-held', '16b-cross-tab-clear-held', '17-terminal-cap', '18-consent-dialog', '19-peer-drift-before-consent', '20-peer-drift-after-refusal'])
+          for screen in result["screens"]:
+              image=root/(screen["name"]+".png")
+              assert hashlib.sha256(image.read_bytes()).hexdigest()==screen["sha256"],image
+              from PIL import Image
+              with Image.open(image) as im: assert im.size==(screen["width"],screen["height"])
+          assert set(result["decisions"])>={"True","False","keyboard","escape"}
+          flags=result["events"][0]["flags"]
+          assert flags==["--no-sandbox","--disable-dev-shm-usage","--enable-webgl","--use-angle=swiftshader","--enable-unsafe-swiftshader"]
+          observed=result["events"][1]
+          assert "WebGL 2" in observed["webgl"] and "SwiftShader" in observed["renderer"] and observed["gpu"]["devices"]
+          assert observed["waferParent"]=="Authored_tray_wafer_mount" and observed["waferVisible"] and observed["markerVisible"]
+          assert all(item["ready"] for item in result["startup"])
+          metric=result["metricEvidence"]
+          assert [m["name"] for m in metric]==["broad","front","rear","side","photo","section","scallops"]
+          assert [m["screen"] for m in metric]==["02-metric-broad","02-metric-front","02-metric-rear","02-metric-side","02-metric-photo","09a-trench-section","09b-scallop-macro"]
+          for d in metric:
+              r=d["rect"];assert r["x"]==120 and r["y"]==80 and r["width"]==r["bufferWidth"]==r["canvasWidth"]==1600 and r["height"]==r["bufferHeight"]==r["canvasHeight"]==1340
+              assert r["dpr"]==1 and r["scrollX"]==r["scrollY"]==0 and len(r["ownership"])==9 and all(r["ownership"])
+              assert r["border"]==r["padding"]==["0px"]*4 and d["png"]["width"]==1600 and d["png"]["height"]==1340
+              assert d["png"]["sha256"]==next(x["sha256"] for x in result["screens"] if x["name"]==d["screen"])
+              width=.022 if d["name"]=="scallops" else .38 if d["name"]=="section" else 3.75
+              expected=1600*(.003 if d["name"] in ("section","scallops") else 1)/width
+              assert d["widthM"]==width and abs(d["expectedPixelsPerUnit"]-expected)<1e-8 and all(abs(v-expected)<.002 for v in d["projectedPixelsPerUnitXY"])
+              if d["name"] not in ("section","scallops"):
+                  x0,y0,x1,y1=d["sourceBounds"];assert d["sourceCorners"]==311*8 and 121<x0<x1<1719 and 81<y0<y1<1419
+          layout=result["layout"]
+          assert {d["name"] for d in layout}=={"desktop-dark","desktop-light","mobile-light","mobile-dark"} and len(layout)==4
+          for d in layout:
+              assert d["scrollWidth"]==d["clientWidth"] and d["bodyScroll"]<=d["clientWidth"] and d["scrollX"]==0
+          for name in ("mounted-session.json","terminal-session.json","trench-report.json","wall.csv","report-receipt.json","tamper.json","damaged.utf16le.bin","consent-immediate-peer-echo.json"):
+              assert (root/name).stat().st_size>0,name
+          damaged="not JSON ".encode("utf-16le")+b"".join(c.to_bytes(2,"little") for c in (0xD800,0,0xDC00,13,10))
+          assert (root/"damaged.utf16le.bin").read_bytes()==damaged
+          mounted_bytes=(root/"mounted-session.json").read_bytes();terminal_bytes=(root/"terminal-session.json").read_bytes()
+          mounted=json.loads(mounted_bytes);terminal=json.loads(terminal_bytes)
+          assert mounted["state"]["custody"]=="chamber" and terminal["state"]["custody"]=="tray"
+          assert not terminal["state"]["lid"] and not terminal["state"]["gate"] and not terminal["state"]["held"]
+          reportbytes=(root/"trench-report.json").read_bytes();wallbytes=(root/"wall.csv").read_bytes()
+          report=json.loads(reportbytes);receipt=json.loads((root/"report-receipt.json").read_text())
+          assert report==json.loads(Path("public/equipment/04-03/example.json").read_text())
+          assert report["sampleId"]==receipt["sampleId"]=="SI-DEMO-001" and report["revision"]==receipt["reportRevision"]==1
+          assert report["parentRevision"]==receipt["physicalMaterialRevision"]==mounted["state"]["specimen"]["physicalMaterialRevision"]==terminal["state"]["specimen"]["physicalMaterialRevision"]==0
+          assert report["depthUm"]==10 and report["remainingMaskUm"]==.9 and report["nominalBottomWidthUm"]==20 and report["scallopCount"]==20 and len(report["wall"])==321
+          assert mounted["state"]["result"]==terminal["state"]["result"]==receipt["originalResult"]==report
+          assert receipt["sourceFingerprints"]==terminal["source"]
+          assert receipt["exactReportSHA256"]==hashlib.sha256(reportbytes).hexdigest() and receipt["exactWallCSVSHA256"]==hashlib.sha256(wallbytes).hexdigest()
+          lines=wallbytes.decode().splitlines();assert lines[0]=="z_um,left_x_um,right_x_um" and len(lines)==322
+          assert [[float(x) for x in line.split(",")] for line in lines[1:]]==[[v[k] for k in ("zUm","leftXUm","rightXUm")] for v in report["wall"]]
+          flags=receipt["flags"]
+          assert flags["authoredAnalyticalModel"] and flags["syntheticReportRevisionChanged"]
+          assert not any(flags[k] for k in ("physicalMaterialRevisionChanged","actualEtching","actualPlasma","measuredCalibration","measuredMetrology","processQualified","hardwareControl","physicalCollisionQualified"))
+          repair=next(e for e in result["events"] if e["step"].startswith("exact damaged forensic"))
+          assert repair["writesBeforeConsent"]==0 and repair["writesAfterConsent"]==1
+          restorations=result["restorations"];assert [r["case"] for r in restorations]==["active-read-denial","injected-quota"] and restorations[0]["writeAttempts"]==0 and restorations[1]["injectedAttempts"]==1
+          for r in restorations:
+              assert r["before"]["rawSHA256"]==r["after"]["rawSHA256"]==r["reload"]["rawSHA256"]
+              assert not r["before"]["writable"] and not r["after"]["writable"] and r["reload"]["writable"]
+              assert not r["before"]["nativeRestored"] and r["after"]["nativeRestored"]
+          clear=next(e for e in result["events"] if e["step"].startswith("actual other-tab localStorage.clear"))
+          assert clear["priorSHA256"]==hashlib.sha256(mounted_bytes).hexdigest()
+          assert clear["writes"]==0 and any(e["key"] is None and e["trusted"] and e["local"] for e in clear["events"])
+          phases=result["peerConsent"]
+          assert [p["phase"] for p in phases]==["before","peer-write-readback","writer-observed-before-affirmative","after-refusal","terminal-or-failure"]
+          for phase in phases:
+              for who in ("writer","peer"):
+                  r=phase[who]; assert "observationError" not in r
+                  data=(root/r["rawFile"]).read_bytes()
+                  assert len(data)==r["rawBytes"] and hashlib.sha256(data).hexdigest()==r["rawSHA256"]
+          before,peer_write,observed,after,last=phases
+          assert before["writer"]["writable"] and not before["peer"]["writable"]
+          assert before["writer"]["rawSHA256"]==before["peer"]["rawSHA256"]==hashlib.sha256(terminal_bytes).hexdigest()
+          external=(root/"consent-immediate-peer-echo.json").read_bytes();external_sha=hashlib.sha256(external).hexdigest()
+          assert peer_write["peer"]["rawSHA256"]==external_sha
+          for phase in (observed,after,last):
+              assert phase["writer"]["rawSHA256"]==phase["peer"]["rawSHA256"]==external_sha
+              assert not phase["writer"]["writable"] and not phase["writer"]["canExport"] and phase["writer"]["custody"] is None
+          assert observed["writer"]["dialogOpen"] and not after["writer"]["dialogOpen"]
+          drift=next(e for e in result["events"] if e["step"].startswith("actual peer write and observed"))
+          assert drift["writerWrites"]==0 and drift["externalSHA256"]==external_sha
+          print("Actual source/metric/analytical/consent/authority/strict viewport evidence complete; 26 PNG hashes verified.")
+          PY_EVIDENCE
+      - name: Always inventory full or partial evidence and record status
+        if: always()
+        shell: bash
+        env:
+          BTS_JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-04-03-current-qa}"
+          mkdir -p "$out"
+          printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$out/final-status.txt"
+          python3 - "$out" <<'PY_INVENTORY'
+          import hashlib,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          entries=[]
+          for file in sorted(root.rglob("*")):
+              if file.is_file() and file.name!="artifact-inventory.json":
+                  data=file.read_bytes()
+                  entries.append({"path":str(file.relative_to(root)),"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()})
+          (root/"artifact-inventory.json").write_text(json.dumps(entries,indent=2)+"\n")
+          PY_INVENTORY
+      - name: Always upload retained evidence even on initialization or test failure
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: equipment-04-03-current-qa-2c443
+          path: ${{ runner.temp }}/bts-04-03-current-qa
+          if-no-files-found: error
+          retention-days: 14
+

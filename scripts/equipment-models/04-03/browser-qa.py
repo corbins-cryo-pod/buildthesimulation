@@ -3,7 +3,7 @@ from pathlib import Path
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
-import argparse, hashlib, json, traceback
+import argparse, hashlib, json, traceback, math, struct
 from PIL import Image, ImageStat
 from playwright.sync_api import sync_playwright
 parser=argparse.ArgumentParser();parser.add_argument("--chrome",required=True);parser.add_argument("--public",default="public");parser.add_argument("--out",required=True)
@@ -13,7 +13,7 @@ class Quiet(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(Path(args.public).resolve())))
 Thread(target=server.serve_forever,daemon=True).start()
 base=f"http://127.0.0.1:{server.server_port}";url=base+"/equipment-prototypes/04-03/current/"
-events=[];screens=[];errors=[];requests=[];console=[];dialogs=[];decisions=[];peer_evidence=[];restorations=[];layout=[];startup=[]
+events=[];screens=[];errors=[];requests=[];console=[];dialogs=[];decisions=[];peer_evidence=[];restorations=[];layout=[];startup=[];metric_evidence=[]
 key="bts.instrument.04-03.current.v1"
 def step(name,**facts):
     events.append(dict(step=name,**facts));print(name,json.dumps(facts,ensure_ascii=False),flush=True)
@@ -30,6 +30,67 @@ def capture(p,name,selector=None):
         rgb=im.convert("RGB");std=ImageStat.Stat(rgb).stddev
         assert rgb.width>300 and rgb.height>300 and max(std)>5,(name,rgb.size,std)
         screens.append(dict(name=name,width=rgb.width,height=rgb.height,stddev=std,sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+# The original 3.75 m metric view width is left intact. An integral
+# evidence-only canvas stage uses the same actual renderer/pose, no fitting.
+# 1600 x 1340 rather than a 4:3 crop gives the authored staging foot room
+# in the broad view; the original donor alone is fully in frame at 4:3.
+METRIC_W,METRIC_H=1600,1340
+METRIC_VP={"width":1840,"height":1500}
+METRIC_POSES={
+ "broad":([3.6,2.6,3.8],[.18,.88,.04]),"front":([.18,.87,3.8],[.18,.87,.04]),
+ "side":([-4.2,.87,.04],[.18,.87,.04]),"rear":([.18,.87,-4],[.18,.87,.04]),
+ "photo":([-3,2.05,3.6],[.18,.88,.04])}
+def source_corners():
+    b=(Path(args.public)/"equipment/04-03/cobra.glb").read_bytes();n=struct.unpack_from("<I",b,12)[0];j=json.loads(b[20:20+n])
+    corners=[]
+    for node in j["nodes"]:
+        if "mesh" not in node:continue
+        for primitive in j["meshes"][node["mesh"]]["primitives"]:
+            a=j["accessors"][primitive["attributes"]["POSITION"]]
+            for x in [a["min"][0],a["max"][0]]:
+                for y in [a["min"][1],a["max"][1]]:
+                    for z in [a["min"][2],a["max"][2]]:corners.append([node["name"],[x,y,z]])
+    return corners
+def normalize(v):
+    n=math.sqrt(sum(x*x for x in v));return [x/n for x in v]
+def cross(a,b):return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+def metric_capture(p,name,screen,section=False):
+    canvas=p.locator("#instrument");original=p.viewport_size;style=canvas.get_attribute("style")
+    try:
+        p.set_viewport_size(METRIC_VP);p.evaluate("window.scrollTo(0,0)")
+        canvas.evaluate("(c)=>{c.style.cssText='position:fixed;left:120px;top:80px;width:1600px;height:1340px;margin:0;padding:0;border:0;z-index:2147483000;box-sizing:border-box'}")
+        p.wait_for_function("(()=>{const c=document.querySelector('#instrument'),r=c.getBoundingClientRect(),g=c.getContext('webgl2');return r.width===1600&&r.height===1340&&c.width===1600&&c.height===1340&&g.drawingBufferWidth===1600&&g.drawingBufferHeight===1340})()",timeout=15000)
+        rect=canvas.evaluate("""c=>{const r=c.getBoundingClientRect(),g=c.getContext('webgl2'),s=getComputedStyle(c),xs=[r.left+.5,r.left+r.width/2,r.right-.5],ys=[r.top+.5,r.top+r.height/2,r.bottom-.5];return {x:r.x,y:r.y,width:r.width,height:r.height,bufferWidth:g.drawingBufferWidth,bufferHeight:g.drawingBufferHeight,canvasWidth:c.width,canvasHeight:c.height,dpr:devicePixelRatio,scrollX,scrollY,border:[s.borderLeftWidth,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth],padding:[s.paddingLeft,s.paddingTop,s.paddingRight,s.paddingBottom],ownership:xs.flatMap(x=>ys.map(y=>document.elementFromPoint(x,y)===c))}}""")
+        target="Authored_exact_trench_section" if section else "process_module"
+        points=p.evaluate("([n,pts])=>pts.map(v=>cobraInspection.project(n,v))",[target,[[0,0,0],[1,0,0],[0,1,0],[0,0,1]]])
+        vec=[[points[i][j]-points[0][j] for j in (0,1)] for i in (1,2,3)]
+        scale=[math.sqrt(sum(v[j]**2 for v in vec)) for j in (0,1)]
+        expected=METRIC_W*(.003 if section else 1)/(.022 if name=="scallops" else .38 if section else 3.75)
+        facts={"name":name,"screen":screen,"rect":rect,"projectedBasis":points,"projectedPixelsPerUnitXY":scale,"expectedPixelsPerUnit":expected,"units":"µm at separate 3000× section" if section else "m at source instrument","widthM":.022 if name=="scallops" else .38 if section else 3.75,"purpose":"intentional wall macro crop" if name=="scallops" else "magnified predicted section" if section else "common source-donor scale; authored non-OEM staging aid may touch edge"}
+        if not section:
+            corners=source_corners()
+            values=p.evaluate("points=>points.map(([n,v])=>cobraInspection.project(n,v))",corners)
+            facts["sourceBounds"]=[min(x[0] for x in values),min(x[1] for x in values),max(x[0] for x in values),max(x[1] for x in values)]
+            facts["sourceCorners"]=len(values)
+            pos,center=METRIC_POSES[name];f=normalize([center[i]-pos[i] for i in range(3)]);right=normalize(cross(f,[0,1,0]));up=cross(right,f)
+            facts["expectedProjectedBasisDelta"]=[[expected*right[i],-expected*up[i]] for i in range(3)]
+            facts["targetProjected"]=p.evaluate("v=>cobraInspection.project('process_module',v)",center)
+        metric_evidence.append(facts)
+        capture(p,screen,"#instrument");facts["png"]={k:screens[-1][k] for k in ("name","width","height","sha256")}
+        print("integral metric evidence",json.dumps(facts,ensure_ascii=False),flush=True)
+        assert rect["x"]==120 and rect["y"]==80 and rect["width"]==rect["bufferWidth"]==rect["canvasWidth"]==METRIC_W and rect["height"]==rect["bufferHeight"]==rect["canvasHeight"]==METRIC_H
+        assert rect["dpr"]==1 and rect["scrollX"]==rect["scrollY"]==0 and all(rect["ownership"]) and rect["border"]==rect["padding"]==["0px"]*4
+        assert facts["png"]["width"]==METRIC_W and facts["png"]["height"]==METRIC_H
+        assert all(abs(v-expected)<.002 for v in scale),(name,scale,expected)
+        assert abs(sum(v[0]*v[1] for v in vec))<.01
+        if not section:
+            x0,y0,x1,y1=facts["sourceBounds"];assert rect["x"]+1<x0<x1<rect["x"]+METRIC_W-1 and rect["y"]+1<y0<y1<rect["y"]+METRIC_H-1,facts
+            assert all(abs(vec[i][j]-facts["expectedProjectedBasisDelta"][i][j])<.002 for i in range(3) for j in range(2)),facts
+            assert abs(facts["targetProjected"][0]-(rect["x"]+METRIC_W/2))<.002 and abs(facts["targetProjected"][1]-(rect["y"]+METRIC_H/2))<.002,facts
+        step("integral fixed-scale actual canvas "+name,metric=facts)
+    finally:
+        canvas.evaluate("(c,old)=>old===null?c.removeAttribute('style'):c.setAttribute('style',old)",style);p.set_viewport_size(original);wait(p)
+        assert canvas.get_attribute("style")==style
 def init(p,label):
     p.on("pageerror",lambda e:errors.append(str(e)))
     p.on("request",lambda r:requests.append(r.url))
@@ -134,7 +195,7 @@ try:
         m=metrics(p);assert m["waferParent"]=="Authored_tray_wafer_mount" and m["waferVisible"] and "WebGL 2" in m["webgl"] and m["renderer"] and "SwiftShader" in m["renderer"]
         gpu=bcdp.send("SystemInfo.getInfo")["gpu"];step("verified source startup actual WebGL2",gpu=gpu,**m)
         viewport(p,"desktop-dark","01-overview-dark")
-        for name in ["broad","front","rear","side","photo"]:pose(p,name);capture(p,"02-metric-"+name,"#instrument")
+        for name in ["broad","front","rear","side","photo"]:pose(p,name);metric_capture(p,name,"02-metric-"+name)
         pose(p,"loadlock");model_click(p,"lid_handle","lid",[0,0,.4]);assert abs(metrics(p)["lidX"]+3.141592653589793*.44)<1e-8
         capture(p,"03-open-source-lid","#instrument")
         pose(p,"tray");capture(p,"04-transfer-wafer","#instrument")
@@ -152,8 +213,8 @@ try:
         pose(p,"panel");model_click(p,"Authored_teaching_panel","gate",[.123,-.016,0]);assert metrics(p)["gateVisible"]
         model_click(p,"Authored_teaching_panel","calculate",[0,-.048,0]);assert_report(snap(p)["state"])
         assert metrics(p)["waferUUID"]==m["waferUUID"] and p.locator("#export-result").is_disabled()
-        pose(p,"section");assert metrics(p)["sectionVisible"] and metrics(p)["sectionScale"]==.003 and metrics(p)["sectionDepthUm"]==10;capture(p,"09a-trench-section","#instrument")
-        pose(p,"scallops");capture(p,"09b-scallop-macro","#instrument")
+        pose(p,"section");assert metrics(p)["sectionVisible"] and metrics(p)["sectionScale"]==.003 and metrics(p)["sectionDepthUm"]==10;metric_capture(p,"section","09a-trench-section",True)
+        pose(p,"scallops");metric_capture(p,"scallops","09b-scallop-macro",True)
         capture(p,"10-report-dark")
         download(p,"#export","mounted-session.json");mounted=(out/"mounted-session.json").read_text();assert raw(p)==mounted
         upload(p,"mounted-session.json");p.wait_for_function("document.querySelector('#event').textContent.includes('Import refused')");assert raw(p)==mounted
@@ -324,4 +385,4 @@ try:
 except Exception:
     (out/"failure.txt").write_text(traceback.format_exc());raise
 finally:
-    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,errors=errors,requests=requests,dialogs=dialogs,decisions=decisions,peerConsent=peer_evidence,restorations=restorations,console=console,layout=layout,startup=startup),indent=2));server.shutdown()
+    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,errors=errors,requests=requests,dialogs=dialogs,decisions=decisions,peerConsent=peer_evidence,restorations=restorations,console=console,layout=layout,startup=startup,metricEvidence=metric_evidence),indent=2));server.shutdown()
