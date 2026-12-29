@@ -37,6 +37,12 @@ def read_json_text(s):
 def read(p):return read_json_text(p.read_text(encoding="utf-8"))
 def check(condition,msg): 
  if not condition:raise AssertionError(msg)
+def expected_seat(a,side):
+ # Derive with the exact pinned motion.mjs seats() binary64 expression, not a
+ # decimal-rounded coordinate or tolerance; durable physical input supplies h.
+ check(side in ("input","output"),"seat side")
+ h=a["snapshot"]["state"]["source"]["sample"]["thicknessUm"]/2e6
+ return [-.248 if side=="input" else .248,.06+h,.042]
 def exact_raw(a):
  check(a["raw"] is not None and read_json_text(a["raw"])==a["snapshot"],"saved raw/snapshot mismatch")
 def unknown(a):
@@ -134,7 +140,7 @@ def normal(root,product):
  expected_rays=[("power","power"),("door_grip","door"),("dockInput","dockInput"),("dockOutput","dockOutput"),("input_tray","load"),("door_grip","door"),("programPredict","programPredict"),("start_button","start"),("ack","ack"),("door_grip","door"),("wafer_substrate","wafer"),("door_grip","door")]
  check([(x["target"],x["hit"]["action"]) for x in r["actions"] if x["kind"]=="source-ray"]==expected_rays,"actual source ray sequence")
  w=r["motionWitness"];f=frames(w);uid=w["initial"]["waferUUID"];t=w["terminal"];exact_raw(t)
- check(all(x["uuid"]==uid and x["position"] is not None for x in f) and t["metrics"]["waferUUID"]==uid and t["metrics"]["waferLocal"]==[.248,.0603375,.042] and not t["busy"],"same wafer actual terminal")
+ check(all(x["uuid"]==uid and x["position"] is not None for x in f) and t["metrics"]["waferUUID"]==uid and t["metrics"]["waferLocal"]==expected_seat(t,"output") and not t["busy"],"same wafer actual terminal")
  observed=list(dict.fromkeys(x["last"]["phase"] for x in f if x["last"] and x["last"]["kind"]=="stage"))
  check(observed==w["observedStages"]==STAGES and [e["payload"]["from"] for e in t["snapshot"]["journal"] if e["type"]=="advance"]==STAGES,"actual stage sequence")
  gap=max(y["timestamp"]-x["timestamp"] for x,y in zip(f,f[1:]));check(gap==w["maxActualFrameGapMs"] and gap>=1000,"actual low-frame gap")
@@ -165,13 +171,67 @@ def metric_layout(d):
 def residual(a,b):
  keys=["position","target","projection","worldInverse"]
  return {k:max(abs(x-y) for x,y in zip(a[k],b[k],strict=True)) for k in keys}
+VISUAL_GROUPS=("broad","closed-macro","cutaway-macro","dark","narrow")
+NARROW_CAPS={"narrow-source.png","narrow-prior.png","narrow-refined.png","narrow-operated.png"}
+def partition_inventory(planned,records):
+ check(set(records)==set(VISUAL_GROUPS) and len(records)==5,"missing or extra visual partition")
+ expected={g:{name for name,q in planned.items() if q["set"]==g} if g!="narrow" else NARROW_CAPS for g in VISUAL_GROUPS}
+ check([len(expected[g]) for g in VISUAL_GROUPS]==[15,15,15,3,4],"planned visual coverage")
+ all_names=[];all_pairs=[]
+ for g in VISUAL_GROUPS:
+  x=records[g];names=[r["file"] for r in x["captures"]];pairs=[(r["set"],r["view"],r["mode"]) for r in x["cameraComparisons"]]
+  check(x["visualGroup"]==g and len(names)==len(set(names)) and set(names)==expected[g],"missing, duplicate or foreign visual capture "+g)
+  wanted={(q["set"],q["view"],q["mode"]) for q in planned.values() if q["set"]==g and q["mode"] in ("prior","refined")}
+  check(len(pairs)==len(set(pairs)) and set(pairs)==wanted,"missing, duplicate or foreign matched pair "+g)
+  all_names+=names;all_pairs+=pairs
+ check(len(all_names)==len(set(all_names))==52 and set(all_names)==set(planned)|NARROW_CAPS,"visual exhaustive unique coverage")
+ check(len(all_pairs)==len(set(all_pairs))==32,"visual exhaustive unique matched pairs")
+ return expected
+def partition_negative_tests(planned):
+ # Pure structural fixture only; no screenshots, evidence or browser assertions
+ # are manufactured. Actual visual() separately checks every real image/pose.
+ import copy
+ good={g:{"visualGroup":g,"captures":[{"file":name} for name,q in planned.items() if q["set"]==g] if g!="narrow" else [{"file":name} for name in sorted(NARROW_CAPS)],"cameraComparisons":[{"set":q["set"],"view":q["view"],"mode":q["mode"]} for q in planned.values() if q["set"]==g and q["mode"] in ("prior","refined")]} for g in VISUAL_GROUPS}
+ partition_inventory(planned,good)
+ mutations=[("missing group",lambda x:x.pop("dark")),("missing capture",lambda x:x["broad"]["captures"].pop()),("duplicate capture",lambda x:x["broad"]["captures"].append(x["broad"]["captures"][0])),("foreign capture",lambda x:x["dark"]["captures"].__setitem__(0,x["broad"]["captures"][0])),("nonmatched pair",lambda x:x["closed-macro"]["cameraComparisons"][0].__setitem__("view","wrong-view")),("duplicate pair",lambda x:x["broad"]["cameraComparisons"].append(x["broad"]["cameraComparisons"][0])),("misdeclared group",lambda x:x["dark"].__setitem__("visualGroup","broad"))]
+ for name,mutate in mutations:
+  x=copy.deepcopy(good);mutate(x)
+  try:partition_inventory(planned,x)
+  except AssertionError:continue
+  raise AssertionError("partition negative test unexpectedly accepted "+name)
+ print("Pure visual exhaustive partition inventory: 7 negative missing/duplicate/foreign cases rejected")
+ return len(mutations)
+def timing_check(folder,r,g):
+ records=[read_json_text(x) for x in (folder/"stage-timing.jsonl").read_text().splitlines()]
+ check(records and records[0]["operation"]==g and records[0]["stage"]=="suite-start" and records[-1]["operation"]==g and records[-1]["stage"]=="suite-checks-complete","missing actual timing boundary "+g)
+ times=[x["elapsedSeconds"] for x in records]
+ check(all(math.isfinite(x) and x>=0 for x in times) and all(a<=b for a,b in zip(times,times[1:])) and times[-1]<=900,"invalid actual elapsed timing "+g)
+ for row in r["captures"]:
+  name=row["file"].removesuffix(".png");actual=[x["stage"] for x in records if x["operation"]==name]
+  check(actual==["start","layout-ready","two-real-frames","before-png","png-written","checks-complete"],"missing actual per-capture timings "+name)
+ return times[-1]
 def visual(root,product):
- folder=root/"visual-browser";r=read(folder/"evidence.json");p=browser_provenance(r,product,"visual");plan=read(root/"planned-metric.json")
+ plan=read(root/"planned-metric.json")
  check(plan["pass"] and len(plan["planned"])==48 and not plan["errors"] and plan["details"]==78,"pure projection preflight")
- planned={x["file"]:x for x in plan["planned"]};narrow={"narrow-source.png","narrow-prior.png","narrow-refined.png","narrow-operated.png"}
- check(verify_images(folder,r,set(planned)|narrow)==52,"actual visual image count")
- check(trusted_actions(r)==1,"actual passive fascia ray")
- rows={x["file"]:x for x in r["captures"]};actual={}
+ planned={x["file"]:x for x in plan["planned"]}
+ check(len(planned)==48,"duplicate planned visual pose")
+ negatives=partition_negative_tests(planned)
+ records={g:read(root/("visual-browser-"+g)/"evidence.json") for g in VISUAL_GROUPS}
+ check({x.name for x in root.glob("visual-browser-*") if x.is_dir()}=={"visual-browser-"+g for g in VISUAL_GROUPS},"unexpected visual partition folder")
+ expected=partition_inventory(planned,records)
+ actual={};rows={};owners={};provenance={};elapsed={};baselines={}
+ for g,r in records.items():
+  folder=root/("visual-browser-"+g);provenance[g]=browser_provenance(r,product,"visual");elapsed[g]=timing_check(folder,r,g)
+  check(verify_images(folder,r,expected[g])==len(expected[g]),"actual visual image count "+g)
+  check(trusted_actions(r)==(1 if g=="cutaway-macro" else 0),"actual passive fascia ray partition "+g)
+  if g!="narrow":
+   b=r["metricBaseline"];exact_raw(b);check(b["checkpoint"]=={"phase":"idle","custody":"outside","sequence":5,"receipt":False} and b["writable"] and b["lease"] and not b["busy"],"visual baseline authority")
+   check([e["type"] for e in b["snapshot"]["journal"]]==["power","door","dockInput","dockOutput","door"],"visual baseline operations")
+   baselines[g]=b
+   for c in r["captures"]:
+    a=c["audit"];check(a["raw"]==b["raw"] and a["snapshot"]==b["snapshot"] and a["metrics"]["waferUUID"]==b["metrics"]["waferUUID"] and a["metrics"]["cassetteInputUUID"]==b["metrics"]["cassetteInputUUID"] and a["metrics"]["cassetteOutputUUID"]==b["metrics"]["cassetteOutputUUID"],"visual within-partition custody changed "+c["file"])
+  for c in r["captures"]:rows[c["file"]]=c;owners[c["file"]]=g
+ check(len(rows)==52 and len({b["raw"] for b in baselines.values()})==1,"partitions differ in exact durable fixture")
  for name,q in planned.items():
   row=rows[name];v=row["audit"]["scene"];check(row["width"]==1600 and row["height"]==1200,"metric PNG dimensions")
   metric_layout(row["layoutBefore"]);metric_layout(row["layoutAfter"])
@@ -179,25 +239,32 @@ def visual(root,product):
   check(row["audit"]["writable"]==(q["mode"]=="refined" and not q["cut"]),"actual comparator operation authority")
   check(all(abs(v[k]-q["camera"][k])<=1e-12 for k in ("left","right","top","bottom")) and max(residual(v,q["camera"]).values())<=1e-12,"actual vs planned matrix")
   check(v["background"]==("262725" if q["set"]=="dark" else "e7e0d4"),"actual theme background")
-  renderer(row["audit"]);actual[(q["set"],q["view"],q["mode"])]=v
+  renderer(row["audit"]);key=(q["set"],q["view"],q["mode"]);actual[key]=v
+  check(owners[name]==q["set"],"matched pair mixed separate browser partition")
   if q["mode"]=="refined":
-   for name in {"fascia":["12 AQ   /   SUSS MicroTec"],"panel":["HOLD*","START*","STOP*"],"rearService":["SERVICE PANEL*"]}.get(q["view"],[]):
-    labs=[x for x in v["labels"] if x["legend"]==name];check(len(labs)==1 and labs[0]["inside"] and labs[0]["inkHeightPx"]>=14,"actual relevant label projection "+name)
- check(len(r["cameraComparisons"])==32,"actual source/prior/refined pairs")
+   for label in {"fascia":["12 AQ   /   SUSS MicroTec"],"panel":["HOLD*","START*","STOP*"],"rearService":["SERVICE PANEL*"]}.get(q["view"],[]):
+    labs=[x for x in v["labels"] if x["legend"]==label];check(len(labs)==1 and labs[0]["inside"] and labs[0]["inkHeightPx"]>=14,"actual relevant label projection "+label)
  seen=set()
- for x in r["cameraComparisons"]:
-  k=(x["set"],x["view"],x["mode"]);check(k not in seen and k in actual and k[2] in ("prior","refined"),"actual comparator pair")
-  seen.add(k);v=residual(actual[(k[0],k[1],"source")],actual[k]);check(v==x["residuals"] and max(v.values())<=1e-12,"actual matched matrix residual")
- check(len(r["touchWitnesses"])==5,"actual trusted narrow touch witness inventory");
+ for g,r in records.items():
+  for x in r["cameraComparisons"]:
+   k=(x["set"],x["view"],x["mode"]);check(k not in seen and k in actual and k[0]==g and k[2] in ("prior","refined"),"actual comparator pair")
+   seen.add(k);v=residual(actual[(k[0],k[1],"source")],actual[k]);check(v==x["residuals"] and max(v.values())<=1e-12,"actual matched matrix residual")
+ check(len(seen)==32,"missing actual comparator pair")
+ cut=records["cutaway-macro"];ray=[x for x in cut["actions"] if x["kind"]=="source-ray"];check(len(ray)==1 and ray[0]["target"]=="DETAIL / plain family identity" and ray[0]["hit"]["name"]==ray[0]["target"] and ray[0]["hit"]["action"] is None,"actual passive authored fascia target")
+ group(cut,"passive authored fascia ray refuses action")
+ dark=records["dark"];t=dark["themeWitness"];check(t["before"]["raw"]==t["after"]["raw"]==baselines["dark"]["raw"] and t["before"]["scene"]["background"]=="e7e0d4" and t["after"]["scene"]["background"]=="262725","actual trusted dark witness")
+ for mode in ("source","prior","refined"):
+  a=group(dark,"normal restored "+mode)["audit"];check(a["scene"]["mode"]==mode and a["raw"]==baselines["dark"]["raw"],"normal layout restore")
+ r=records["narrow"]
+ check(len(r["touchWitnesses"])==5,"actual trusted narrow touch witness inventory")
  for x in r["touchWitnesses"]:
-  check(len(x["events"])==1 and x["events"][0]["trusted"] and x["events"][0]["target"] and x["events"][0]["type"]=="click","untrusted narrow touch");
+  check(len(x["events"])==1 and x["events"][0]["trusted"] and x["events"][0]["target"] and x["events"][0]["type"]=="click","untrusted narrow touch")
   if x["kind"]=="mode":check(x["before"]["raw"]==x["after"]["raw"] and x["after"]["scene"]["mode"]==x["name"],"narrow comparison touch mutation")
   else:journal_one(x["before"],x["after"],x["name"])
  for name in ["390px source","390px prior","390px refined","390px trusted touch controls"]:
   d=group(r,name)["layout"];check(d["viewport"]==[390,844] and d["root"]==d["rootScroll"] and d["bodyScroll"]<=d["root"] and d["x"]==0,"actual narrow overflow")
- p.update(renderer=renderer(rows["refined-broad-whole.png"]["audit"]),screens=52,metric=48,narrow=4,pairs=32)
- print("Actual visual: all 48 fixed integral metric PNG and 32 independently rederived actual pairs, 4 genuine narrow captures")
- return p
+ print("Actual visual: all 48 fixed integral metric PNG and 32 independently rederived actual pairs, 4 genuine narrow captures across five strict partitions")
+ return {"partitions":provenance,"elapsedSeconds":elapsed,"partitionNegativeTests":negatives,"renderer":renderer(rows["refined-broad-whole.png"]["audit"]),"screens":52,"metric":48,"narrow":4,"pairs":32}
 def authority(root,product,repo):
  folder=root/"authority-browser";r=read(folder/"evidence.json");p=browser_provenance(r,product,"authority")
  check(verify_images(folder,r,AUTH_CAPS)==17,"actual authority image inventory");trusted_actions(r)
@@ -223,7 +290,13 @@ def authority(root,product,repo):
  qr=[x for x in r["actions"] if x["kind"]=="button" and x["selector"]=='button[data-act="door"]' and "quota" in x["after"]["status"].lower()]
  check(len(qr)==1 and qr[0]["before"]["raw"]==qr[0]["after"]["raw"],"quota raw changed")
  g=group(r,"actual interrupted ingress exact durable checkpoint");x=g["extra"];a=g["audit"]
- check(x["events"]==[{"type":"webglcontextlost","trusted":True,"lost":True},{"type":"webglcontextrestored","trusted":True,"lost":False}] and x["before"]["raw"]==x["lost"]["raw"]==a["raw"] and a["metrics"]["waferUUID"]==x["before"]["metrics"]["waferUUID"] and a["metrics"]["waferLocal"]==[-.248,.0603375,.042],"interrupted ingress not canonical")
+ witness=r["interruptedIngress"];before=witness["before"];lost=witness["lost"];restored=witness["restored"];load=witness["load"]
+ journal_one(load["before"],load["after"],"load")
+ check(len(load["events"])==1 and load["events"][0]["trusted"] and load["events"][0]["target"] and load["events"][0]["type"]=="click","interrupted ingress trusted load")
+ check(x["before"]==before and x["lost"]==lost and witness["events"]==x["events"]==[{"type":"webglcontextlost","trusted":True,"lost":True},{"type":"webglcontextrestored","trusted":True,"lost":False}] and witness["lostEvents"]==x["events"][:1],"interrupted ingress actual event receipts")
+ check(before["raw"]==lost["raw"]==restored["raw"]==a["raw"]==load["after"]["raw"] and before["snapshot"]==lost["snapshot"]==restored["snapshot"]==a["snapshot"] and all(q["snapshot"]["journal"][-1]["type"]=="load" for q in (before,lost,restored,a)),"interrupted ingress exact raw checkpoint")
+ check(before["writable"] and before["lease"] and before["busy"] and before["scene"] is not None and not lost["writable"] and lost["lease"] and lost["scene"] is None and lost["metrics"] is None and not lost["busy"] and restored["writable"] and restored["lease"] and not restored["busy"] and restored["scene"] is not None and a["writable"] and a["lease"] and not a["busy"],"interrupted ingress real lease and context")
+ expected=expected_seat(before,"input");check(witness["expectedLocal"]==x["expectedLocal"]==expected and restored["metrics"]["waferUUID"]==a["metrics"]["waferUUID"]==before["metrics"]["waferUUID"] and restored["metrics"]["waferLocal"]==a["metrics"]["waferLocal"]==expected and restored["metrics"]["waferVisible"] and a["metrics"]["waferVisible"],"interrupted ingress exact seat / visibility")
  g=group(r,"actual context loss hold and restore");x=g["extra"];a=g["audit"]
  check(x["events"]==[{"type":"webglcontextlost","trusted":False,"lost":False},{"type":"webglcontextlost","trusted":True,"lost":True},{"type":"webglcontextrestored","trusted":True,"lost":False}],"actual GL event trust")
  journal_one(x["before"],x["lost"],"hold");check(a["raw"]==x["lost"]["raw"] and a["scene"] is not None and a["writable"],"actual context restoration receipt")
@@ -235,9 +308,9 @@ def authority(root,product,repo):
  print("Actual authority: exact V1/corrupt bytes, malformed source pre-consent, three peer drift trusted affirmative refusals, genuine context/quota/ingress preservation")
  return p
 def main():
- ap=argparse.ArgumentParser();ap.add_argument("--out",type=Path,required=True);ap.add_argument("--repo",type=Path,required=True);ap.add_argument("--product",required=True);ap.add_argument("--phase",choices=["runtime","browser"],required=True);args=ap.parse_args()
+ ap=argparse.ArgumentParser();ap.add_argument("--out",type=Path,required=True);ap.add_argument("--repo",type=Path,required=True);ap.add_argument("--product",required=True);ap.add_argument("--phase",choices=["runtime","browser","partition"],required=True);args=ap.parse_args()
  root=args.out;errors=[];results={}
- tasks={"runtime":lambda:runtime(root)} if args.phase=="runtime" else {"normal":lambda:normal(root,args.product),"visual":lambda:visual(root,args.product),"authority":lambda:authority(root,args.product,args.repo)}
+ tasks={"runtime":lambda:runtime(root)} if args.phase=="runtime" else ({"partition":lambda:{"negativeTests":partition_negative_tests({x["file"]:x for x in read(root/"planned-metric.json")["planned"]})}} if args.phase=="partition" else {"normal":lambda:normal(root,args.product),"visual":lambda:visual(root,args.product),"authority":lambda:authority(root,args.product,args.repo)})
  for name,fn in tasks.items():
   try:results[name]=fn()
   except Exception as e:errors.append({"suite":name,"error":repr(e)});print(name,repr(e),file=sys.stderr)

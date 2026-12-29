@@ -1,30 +1,40 @@
-name: 02-10 Delta12AQ exact V3 dual-runtime and raw standalone actual browser evidence
+name: 02-10 Delta12AQ exact V3 dual-runtime and partitioned raw standalone actual browser evidence
 on:
   push:
-    branches: [equipment/qa-02-10-current-v3-dual-runtime]
+    branches: [equipment/qa-02-10-current-v3-partitioned-visual]
     paths: ['.github/workflows/equipment-02-10-current-qa.yml']
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: equipment-02-10-current-v3-dual-runtime
+  group: equipment-02-10-current-v3-partitioned-visual
   cancel-in-progress: false
 jobs:
   qa:
+    name: Exact isolated headful evidence (${{ matrix.group }})
     runs-on: ubuntu-24.04
     timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        group: [normal, authority, broad, closed-macro, cutaway-macro, dark, narrow]
+    env:
+      BTS_GROUP: ${{ matrix.group }}
     steps:
       - name: Initialize evidence directory before checkout
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-02-10-v3-evidence"
+          out="$RUNNER_TEMP/bts-02-10-v3-partition-evidence"
           mkdir -p "$out"
           printf 'BTS_OUT=%s\n' "$out" >> "$GITHUB_ENV"
           printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
+          printf 'group=%s\nrunner_name=%s\nhostname=%s\njob=%s\nrun=%s\n' "$BTS_GROUP" "$RUNNER_NAME" "$(hostname)" "$GITHUB_JOB" "$GITHUB_RUN_ID" > "$out/matrix-runner.txt"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
           lfs: false
           submodules: false
@@ -80,7 +90,7 @@ jobs:
             /tests/equipment-02-10-current.mjs
             /tests/equipment-02-10-delta12aq.mjs
             /tests/fixtures/equipment-02-10-legacy-v1-runtime-edge.json
-      - name: Verify exact approved V3 parent and sole natural QA-only successor
+      - name: Verify exact approved V3 product, prior red, and sole natural QA-only successor
         shell: bash
         run: |
           set -euo pipefail
@@ -88,7 +98,7 @@ jobs:
           base='5375aef97e4f41c3241986907a0c5644ebc294db'
           base_tree='f2e40add31e32f28d405f9359a98b7f86a2e9cee'
           product_tree='d369590f720eb06201c321ce728ba02a2375fcc7'
-          branch='refs/heads/equipment/qa-02-10-current-v3-dual-runtime'
+          branch='refs/heads/equipment/qa-02-10-current-v3-partitioned-visual'
           head="$(git rev-parse HEAD)"
           test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
           test "$GITHUB_EVENT_NAME" = push
@@ -102,15 +112,20 @@ jobs:
           test "$ID" = ubuntu
           test "$VERSION_ID" = 24.04
           test "$(uname -m)" = x86_64
-          product="$(git show -s --format=%P "$head")"
-          [[ "$product" =~ ^[a-f0-9]{40}$ ]]
+          previous='43602022bbb1f65677e71a8b5cba54e5ab59d8bd'
+          previous_tree='437d63cbe9aec4534cb9ea5d6d645becf4b97ec8'
+          test "$(git show -s --format=%P "$head")" = "$previous"
+          test "$(git rev-parse "$previous^{tree}")" = "$previous_tree"
+          product="$(git show -s --format=%P "$previous")"
+          test "$product" = 'c86a7f0c31b8f5284ad48d9c762fafcb4b25272b'
           test "$(git show -s --format=%P "$product")" = "$base"
           test "$(git rev-parse "${product}^{tree}")" = "$product_tree"
           test "$(git rev-parse "${base}^{tree}")" = "$base_tree"
           test "$(git ls-tree -r "$base" | wc -l)" -eq 9347
           test "$(git ls-tree -r "$product" | wc -l)" -eq 9362
           test "$(git ls-tree -r "$head" | wc -l)" -eq 9365
-          printf 'base=%s\nbase_tree=%s\nproduct=%s\nproduct_tree=%s\nhead=%s\nhead_tree=%s\n' "$base" "$base_tree" "$product" "$product_tree" "$head" "$(git rev-parse HEAD^{tree})" > "$BTS_OUT/lineage.txt"
+          printf 'base=%s\nbase_tree=%s\nproduct=%s\nproduct_tree=%s\nprevious=%s\nprevious_tree=%s\nhead=%s\nhead_tree=%s\n' "$base" "$base_tree" "$product" "$product_tree" "$previous" "$previous_tree" "$head" "$(git rev-parse HEAD^{tree})" > "$BTS_OUT/lineage.txt"
+          test "$(git ls-tree -r "$previous" | wc -l)" -eq 9365
           printf 'BTS_PRODUCT=%s\n' "$product" >> "$GITHUB_ENV"
           cat > "$BTS_OUT/product-expected.tsv" <<'EXPECTED_PATHS'
           A	docs/equipment-development/02-10-current-qa-plan.md
@@ -139,6 +154,15 @@ jobs:
           EXPECTED_PATHS
           git diff --no-renames --name-status "$product" "$head" | LC_ALL=C sort -t $'\t' -k2,2 > "$BTS_OUT/qa-actual.tsv"
           diff -u "$BTS_OUT/qa-expected.tsv" "$BTS_OUT/qa-actual.tsv"
+          cat > "$BTS_OUT/successor-expected.tsv" <<'EXPECTED_PATHS'
+          M	.github/workflows/equipment-02-10-current-qa.yml
+          M	scripts/equipment-models/02-10/current-browser-qa.py
+          M	scripts/equipment-models/02-10/qa-evidence-validate.py
+          EXPECTED_PATHS
+          git diff --no-renames --name-status "$previous" "$head" | LC_ALL=C sort -t $'	' -k2,2 > "$BTS_OUT/successor-actual.tsv"
+          diff -u "$BTS_OUT/successor-expected.tsv" "$BTS_OUT/successor-actual.tsv"
+          git diff --no-renames --name-status "$product" "$previous" | LC_ALL=C sort -t $'	' -k2,2 > "$BTS_OUT/prior-qa-actual.tsv"
+          diff -u "$BTS_OUT/qa-expected.tsv" "$BTS_OUT/prior-qa-actual.tsv"
           verify_pin(){
             local rev="$1" blob="$2" sha="$3" bytes="$4" path="$5"
             test "$(git rev-parse "$rev:$path")" = "$blob"
@@ -221,10 +245,20 @@ jobs:
               verify_work "$blob" "$sha" "$bytes" "$path"
             fi
           done < "$BTS_OUT/product-pins.tsv" | tee "$BTS_OUT/product-verification.tsv"
-          cat > "$BTS_OUT/qa-head-pins.tsv" <<'EXPECTED_PINS'
+          cat > "$BTS_OUT/prior-qa-pins.tsv" <<'EXPECTED_PINS'
+          d7dfb1a60405882025a14314097e93f687426e1f	9cd8a2d9f6b1ab22ceaad196263263f052b9737d8b101fddcc57dcfa04410b91	28313	.github/workflows/equipment-02-10-current-qa.yml
           04cea2da454c724aa645adc7de33cb1b7c9b7abf	cf0bddcb833a987ffa2a61a14a589ddb881c551fa25ce5e5885424b993f9ffd3	48653	scripts/equipment-models/02-10/current-browser-qa.py
           3932d2a0f8c12f901e07d2525447db3a2887b992	8e97857f4fb16a393c1d28252482f1a7a8e1d9072acc244c8d1c63308c0b59fa	3043	scripts/equipment-models/02-10/qa-metric-preflight.mjs
           fa4b9b1060d0b2c761bc58a3b6c6bfaef9572826	6ca7655c2b5056d68e663ad671bc3aa21618d9ad5786c29a66e684bec37f485d	27427	scripts/equipment-models/02-10/qa-evidence-validate.py
+          EXPECTED_PINS
+          test "$(wc -l < "$BTS_OUT/prior-qa-pins.tsv")" -eq 4
+          while IFS=$'	' read -r blob sha bytes path; do
+            verify_pin "$previous" "$blob" "$sha" "$bytes" "$path"
+          done < "$BTS_OUT/prior-qa-pins.tsv" | tee "$BTS_OUT/prior-qa-verification.tsv"
+          cat > "$BTS_OUT/qa-head-pins.tsv" <<'EXPECTED_PINS'
+          38d98eae7eb4e649029a4a75a59bb8baada46c26	ee279ce6a0db7ad8e07396b6c13cb4eeca3bb01ff8923d2be6735b8df40439b8	52548	scripts/equipment-models/02-10/current-browser-qa.py
+          3932d2a0f8c12f901e07d2525447db3a2887b992	8e97857f4fb16a393c1d28252482f1a7a8e1d9072acc244c8d1c63308c0b59fa	3043	scripts/equipment-models/02-10/qa-metric-preflight.mjs
+          dcca6830d76eae638a456cb4f1d0fc5a7849797b	50a93b6ce89b65354467e23fd4d3f1afc6381e1a9d787e5b397c157d11972df0	35370	scripts/equipment-models/02-10/qa-evidence-validate.py
           EXPECTED_PINS
           test "$(wc -l < "$BTS_OUT/qa-head-pins.tsv")" -eq 3
           while IFS=$'\t' read -r blob sha bytes path; do
@@ -313,21 +347,26 @@ jobs:
           set -euo pipefail
           "$BTS_NODE22" scripts/equipment-models/02-10/qa-metric-preflight.mjs "$BTS_OUT/planned-metric.json" | tee "$BTS_OUT/planned-metric.log"
           jq -e '.pass==true and (.planned|length)==48 and (.errors|length)==0' "$BTS_OUT/planned-metric.json" >/dev/null
+          python scripts/equipment-models/02-10/qa-evidence-validate.py --out "$BTS_OUT" --repo "$GITHUB_WORKSPACE" --product "$BTS_PRODUCT" --phase partition | tee "$BTS_OUT/partition-negative-validation.log"
+          jq -e '.pass==true and .results.partition.negativeTests==7 and (.errors|length)==0' "$BTS_OUT/partition-independent-validation.json" >/dev/null
           git diff --exit-code
           git diff --cached --exit-code
-      - name: Run exactly one actual headful raw standalone normal visual authority suite each
+      - name: Run exactly one actual isolated headful case (strict 15m, no retry)
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$BTS_OUT/normal-browser" "$BTS_OUT/visual-browser" "$BTS_OUT/authority-browser"
-          normal_status=0; visual_status=0; authority_status=0; verify_status=0
-          printf 'scope=raw-public-standalone-loopback-not-production\nheadful=true\nrevision=%s\n' "$BTS_PRODUCT" > "$BTS_OUT/browser-scope.txt"
-          timeout --signal=TERM --kill-after=30s 15m xvfb-run -a -s "-screen 0 2560x1800x24" python scripts/equipment-models/02-10/current-browser-qa.py --suite normal --chrome "$BTS_CHROME" --public "$GITHUB_WORKSPACE/public" --out "$BTS_OUT/normal-browser" --revision "$BTS_PRODUCT" --headful 2>&1 | tee "$BTS_OUT/normal-browser.log" || normal_status=$?
-          timeout --signal=TERM --kill-after=30s 15m xvfb-run -a -s "-screen 0 2560x1800x24" python scripts/equipment-models/02-10/current-browser-qa.py --suite visual --chrome "$BTS_CHROME" --public "$GITHUB_WORKSPACE/public" --out "$BTS_OUT/visual-browser" --revision "$BTS_PRODUCT" --headful 2>&1 | tee "$BTS_OUT/visual-browser.log" || visual_status=$?
-          timeout --signal=TERM --kill-after=30s 15m xvfb-run -a -s "-screen 0 2560x1800x24" python scripts/equipment-models/02-10/current-browser-qa.py --suite authority --chrome "$BTS_CHROME" --public "$GITHUB_WORKSPACE/public" --out "$BTS_OUT/authority-browser" --revision "$BTS_PRODUCT" --headful 2>&1 | tee "$BTS_OUT/authority-browser.log" || authority_status=$?
-          python scripts/equipment-models/02-10/qa-evidence-validate.py --out "$BTS_OUT" --repo "$GITHUB_WORKSPACE" --product "$BTS_PRODUCT" --phase browser 2>&1 | tee "$BTS_OUT/browser-independent-validation.log" || verify_status=$?
-          printf 'normal=%s\nvisual=%s\nauthority=%s\nindependent=%s\n' "$normal_status" "$visual_status" "$authority_status" "$verify_status" | tee "$BTS_OUT/browser-status.txt"
-          if (( normal_status || visual_status || authority_status || verify_status )); then exit 1; fi
+          case "$BTS_GROUP" in
+            normal|authority) suite="$BTS_GROUP"; folder="$BTS_OUT/$BTS_GROUP-browser"; extra=() ;;
+            broad|closed-macro|cutaway-macro|dark|narrow) suite=visual; folder="$BTS_OUT/visual-browser-$BTS_GROUP"; extra=(--visual-group "$BTS_GROUP") ;;
+            *) exit 1 ;;
+          esac
+          mkdir -p "$folder"
+          status=0
+          printf 'scope=raw-public-standalone-loopback-not-production\nheadful=true\nrevision=%s\ngroup=%s\n' "$BTS_PRODUCT" "$BTS_GROUP" > "$BTS_OUT/browser-scope.txt"
+          printf 'group=%s\nstarted=%s\n' "$BTS_GROUP" "$(date -u +%FT%TZ)" > "$BTS_OUT/browser-status.txt"
+          timeout --signal=TERM --kill-after=30s 15m xvfb-run -a -s "-screen 0 2560x1800x24" python scripts/equipment-models/02-10/current-browser-qa.py --suite "$suite" "${extra[@]}" --chrome "$BTS_CHROME" --public "$GITHUB_WORKSPACE/public" --out "$folder" --revision "$BTS_PRODUCT" --headful 2>&1 | tee "$folder.log" || status=$?
+          printf 'status=%s\nfinished=%s\n' "$status" "$(date -u +%FT%TZ)" | tee -a "$BTS_OUT/browser-status.txt"
+          if (( status )); then exit 1; fi
       - name: Always retain full or partial exact evidence and fallback status
         if: always()
         shell: bash
@@ -335,9 +374,9 @@ jobs:
           BTS_JOB_STATUS: ${{ job.status }}
         run: |
           set -euo pipefail
-          out="${BTS_OUT:-$RUNNER_TEMP/bts-02-10-v3-evidence}"
+          out="${BTS_OUT:-$RUNNER_TEMP/bts-02-10-v3-partition-evidence}"
           mkdir -p "$out"
-          printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\nref=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/final-status.txt"
+          printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\nref=%s\ngroup=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" "$BTS_GROUP" > "$out/final-status.txt"
           python3 - "$out" <<'PY_INVENTORY'
           import hashlib,json,sys
           from pathlib import Path
@@ -351,8 +390,154 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: equipment-02-10-current-v3-dual-runtime-evidence
-          path: ${{ runner.temp }}/bts-02-10-v3-evidence
+          name: equipment-02-10-current-v3-partitioned-visual-evidence-${{ matrix.group }}
+          path: ${{ runner.temp }}/bts-02-10-v3-partition-evidence
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
+          overwrite: false
+          include-hidden-files: false
+
+  aggregate:
+    name: Independent exhaustive actual evidence union
+    needs: qa
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BTS_MATRIX_RESULT: ${{ needs.qa.result }}
+    steps:
+      - name: Initialize independent union before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-02-10-visual-union"
+          mkdir -p "$out"
+          printf 'BTS_UNION=%s\n' "$out" >> "$GITHUB_ENV"
+          printf 'run=%s\nattempt=%s\nsha=%s\nref=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/union-run-context.txt"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 4
+          persist-credentials: false
+          lfs: false
+          submodules: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/equipment-models/02-10/qa-evidence-validate.py
+            /tests/fixtures/equipment-02-10-legacy-v1-runtime-edge.json
+      - name: Verify exact union helper and nature of run
+        shell: bash
+        run: |
+          set -euo pipefail
+          head="$(git rev-parse HEAD)"
+          test "$head" = "$GITHUB_SHA"
+          test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
+          test "$GITHUB_REF" = refs/heads/equipment/qa-02-10-current-v3-partitioned-visual
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git show -s --format=%P "$head")" = 43602022bbb1f65677e71a8b5cba54e5ab59d8bd
+          test "$(git show -s --format=%P 43602022bbb1f65677e71a8b5cba54e5ab59d8bd)" = c86a7f0c31b8f5284ad48d9c762fafcb4b25272b
+          test "$(git show -s --format=%P c86a7f0c31b8f5284ad48d9c762fafcb4b25272b)" = 5375aef97e4f41c3241986907a0c5644ebc294db
+          jq -e --arg ref "$GITHUB_REF" --arg after "$head" '.ref==$ref and .after==$after and .created==true and .deleted==false and .forced==false and .before=="0000000000000000000000000000000000000000"' "$GITHUB_EVENT_PATH" >/dev/null
+          test "$(git hash-object scripts/equipment-models/02-10/qa-evidence-validate.py)" = dcca6830d76eae638a456cb4f1d0fc5a7849797b
+          test "$(sha256sum scripts/equipment-models/02-10/qa-evidence-validate.py | cut -d' ' -f1)" = 50a93b6ce89b65354467e23fd4d3f1afc6381e1a9d787e5b397c157d11972df0
+          test "$(wc -c < scripts/equipment-models/02-10/qa-evidence-validate.py)" = 35370
+          test "$(sha256sum tests/fixtures/equipment-02-10-legacy-v1-runtime-edge.json | cut -d' ' -f1)" = 83b51577417c55de151e9c99b3a84b103a94b2640a9967e689d01b0777ff877d
+          printf 'BTS_PRODUCT=c86a7f0c31b8f5284ad48d9c762fafcb4b25272b\n' >> "$GITHUB_ENV"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.10'
+      - name: Install exact independent PNG reader
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-input Pillow==12.1.0
+      - name: Download only this natural run's isolated evidence
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: equipment-02-10-current-v3-partitioned-visual-evidence-*
+          path: ${{ runner.temp }}/bts-02-10-visual-parts
+          merge-multiple: false
+      - name: Bind exhaustive union to exact same run and all seven receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          combine_status=0; validate_status=0; runtime_status=0
+          python - "$RUNNER_TEMP/bts-02-10-visual-parts" "$BTS_UNION" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_REF" "$BTS_MATRIX_RESULT" <<'PY_UNION' || combine_status=$?
+          import hashlib,json,sys,shutil
+          from pathlib import Path
+          parts,out=map(Path,sys.argv[1:3]);head,run,ref,matrix=sys.argv[3:]
+          groups=("normal","authority","broad","closed-macro","cutaway-macro","dark","narrow")
+          prefix="equipment-02-10-current-v3-partitioned-visual-evidence-"
+          expected={prefix+g for g in groups}
+          errors=[];receipts={}
+          def read(p):return json.loads(p.read_text())
+          def kv(p):return dict(line.split("=",1) for line in p.read_text().splitlines())
+          def require(ok,msg):
+              if not ok: raise AssertionError(msg)
+          actual={p.name for p in parts.iterdir() if p.is_dir()} if parts.exists() else set()
+          if actual!=expected:errors.append({"inventory":{"expected":sorted(expected),"actual":sorted(actual)}})
+          for group in groups:
+              folder=parts/(prefix+group)
+              try:
+                  inventory=read(folder/"artifact-inventory.json")
+                  names=[x["path"] for x in inventory]
+                  actual_files={str(p.relative_to(folder)) for p in folder.rglob("*") if p.is_file() and p.name!="artifact-inventory.json"}
+                  require(len(names)==len(set(names)) and set(names)==actual_files,"exact artifact file coverage")
+                  for row in inventory:
+                      path=folder/row["path"];require(path.resolve().is_relative_to(folder.resolve()) and not path.is_symlink(),"unsafe artifact path")
+                      data=path.read_bytes();require(len(data)==row["bytes"] and hashlib.sha256(data).hexdigest()==row["sha256"],"artifact byte mismatch "+row["path"])
+                  final=kv(folder/"final-status.txt");status=kv(folder/"browser-status.txt");lineage=kv(folder/"lineage.txt")
+                  require(all(final[k]==v for k,v in {"run":run,"attempt":"1","sha":head,"ref":ref,"group":group}.items()),"wrong actual run/group final identity")
+                  require(lineage["head"]==head and lineage["base"]=="5375aef97e4f41c3241986907a0c5644ebc294db" and lineage["product"]=="c86a7f0c31b8f5284ad48d9c762fafcb4b25272b" and lineage["product_tree"]=="d369590f720eb06201c321ce728ba02a2375fcc7" and lineage["previous"]=="43602022bbb1f65677e71a8b5cba54e5ab59d8bd","wrong actual product lineage")
+                  event=read(folder/"event.json");require(event=={"ref":ref,"before":"0"*40,"after":head,"created":True,"deleted":False,"forced":False},"wrong natural event")
+                  name=group+"-browser" if group in ("normal","authority") else "visual-browser-"+group
+                  require(status["group"]==group,"wrong browser group")
+                  if (folder/name).is_dir(): shutil.copytree(folder/name,out/name)
+                  for filename in ("final-status.txt","browser-status.txt","lineage.txt","event.json","artifact-inventory.json","chrome-version.txt","matrix-runner.txt"):
+                      shutil.copy2(folder/filename,out/(group+"-"+filename))
+                  if group=="normal":
+                      for filename in ("planned-metric.json","runtime-node22.json","runtime-node24.json","canonical-node22.json","canonical-node24.json","node22-tests.log","node24-tests.log","runtime-status.txt","runtime-independent-validation.json","partition-independent-validation.json"):
+                          shutil.copy2(folder/filename,out/filename)
+                  runner=kv(folder/"matrix-runner.txt");require(runner["group"]==group and runner["run"]==run and runner["job"]=="qa" and runner["runner_name"] and runner["hostname"],"actual isolated runner identity")
+                  receipts[group]={"inventoryFiles":len(names),"status":status,"final":final,"runner":runner}
+                  require(final["job_status"]=="success" and status["status"]=="0","nonpassing isolated actual group")
+                  require(kv(folder/"runtime-status.txt")=={"node22":"0","node24":"0","parity22":"0","parity24":"0","independent":"0"},"nonpassing group runtime")
+              except Exception as e:errors.append({"group":group,"error":repr(e)})
+          if matrix!="success":errors.append({"matrix":matrix})
+          (out/"union-receipts.json").write_text(json.dumps({"pass":not errors,"errors":errors,"receipts":receipts,"head":head,"run":run,"matrix":matrix},indent=2,allow_nan=False)+"\n")
+          if errors:raise SystemExit(1)
+          PY_UNION
+          python scripts/equipment-models/02-10/qa-evidence-validate.py --out "$BTS_UNION" --repo "$GITHUB_WORKSPACE" --product "$BTS_PRODUCT" --phase runtime 2>&1 | tee "$BTS_UNION/runtime-independent.log" || runtime_status=$?
+          python scripts/equipment-models/02-10/qa-evidence-validate.py --out "$BTS_UNION" --repo "$GITHUB_WORKSPACE" --product "$BTS_PRODUCT" --phase browser 2>&1 | tee "$BTS_UNION/browser-independent.log" || validate_status=$?
+          printf 'combine=%s\nruntime=%s\nbrowser=%s\n' "$combine_status" "$runtime_status" "$validate_status" | tee "$BTS_UNION/union-status.txt"
+          if (( combine_status || runtime_status || validate_status )); then exit 1; fi
+      - name: Always retain independent union status and byte inventory
+        if: always()
+        shell: bash
+        env:
+          BTS_UNION_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          out="${BTS_UNION:-$RUNNER_TEMP/bts-02-10-visual-union}"
+          mkdir -p "$out"
+          printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\nref=%s\n' "$BTS_UNION_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/union-final-status.txt"
+          python3 - "$out" <<'PY_INV'
+          import hashlib,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);entries=[]
+          for file in sorted(root.rglob("*")):
+              if file.is_file() and file.name!="union-artifact-inventory.json":
+                  data=file.read_bytes();entries.append({"path":str(file.relative_to(root)),"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()})
+          (root/"union-artifact-inventory.json").write_text(json.dumps(entries,indent=2,allow_nan=False)+"\n")
+          PY_INV
+      - name: Always retain full or partial exact independent union
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: equipment-02-10-current-v3-partitioned-visual-union
+          path: ${{ runner.temp }}/bts-02-10-visual-union
           if-no-files-found: error
           retention-days: 14
           compression-level: 6

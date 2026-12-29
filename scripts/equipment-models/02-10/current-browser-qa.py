@@ -3,7 +3,7 @@
 No physical Quest, chemistry, calibration or clearance qualification claimed.
 Run each suite once on an exact reviewed isolated revision, retain partial files.
 """
-import argparse,functools,hashlib,http.server,json,pathlib,threading,math
+import argparse,functools,hashlib,http.server,json,pathlib,threading,math,time
 from playwright.sync_api import sync_playwright
 from PIL import Image
 KEY="bts.instrument.02-10.current.v1"
@@ -13,9 +13,12 @@ BROAD={"whole":2.30,"front":2.04,"left":2.30,"side":2.04,"rear":2.04}
 CLOSED={"panel":.62,"console":.37,"fascia":.55,"rearService":.75,"service":1.23}
 CUT={"bay":.92,"chuck":.42,"input":.32,"output":.32,"service":1.23}
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
-def audit(p):
- return p.evaluate("""()=>{const x=window.delta12Inspection;let raw=null,readError=null;try{raw=localStorage.getItem('bts.instrument.02-10.current.v1')}catch(e){readError=e.message}
- return {snapshot:x?.snapshot()??null,checkpoint:x?.checkpoint()??null,diagnostic:x?.diagnostic()??null,knownArtifact:x?.knownArtifact()??null,knownChecked:x?.knownChecked()??false,scene:x?.scene()??null,metrics:x?.metrics()??null,writable:x?.writable()??false,lease:x?.leaseHeld()??false,busy:x?.busy()??false,unknown:x?.unknownSaved()??null,corrupt:x?.corrupt()??null,canRepair:x?.canRepair()??false,lastInput:x?.lastInput()??null,raw,readError,status:document.querySelector('#event')?.textContent,authority:document.querySelector('#authority')?.textContent,scroll:[scrollX,scrollY],viewport:[innerWidth,innerHeight]}}""")
+def expected_seat(a,side):
+ # Exact binary64 arithmetic of pinned motion.mjs seats(), no tolerance.
+ return [-.248 if side=="input" else .248,.06+a["snapshot"]["state"]["source"]["sample"]["thicknessUm"]/2e6,.042]
+AUDIT_JS="""()=>{const x=window.delta12Inspection;let raw=null,readError=null;try{raw=localStorage.getItem('bts.instrument.02-10.current.v1')}catch(e){readError=e.message}
+ return {snapshot:x?.snapshot()??null,checkpoint:x?.checkpoint()??null,diagnostic:x?.diagnostic()??null,knownArtifact:x?.knownArtifact()??null,knownChecked:x?.knownChecked()??false,scene:x?.scene()??null,metrics:x?.metrics()??null,writable:x?.writable()??false,lease:x?.leaseHeld()??false,busy:x?.busy()??false,unknown:x?.unknownSaved()??null,corrupt:x?.corrupt()??null,canRepair:x?.canRepair()??false,lastInput:x?.lastInput()??null,raw,readError,status:document.querySelector('#event')?.textContent,authority:document.querySelector('#authority')?.textContent,scroll:[scrollX,scrollY],viewport:[innerWidth,innerHeight]}}"""
+def audit(p):return p.evaluate(AUDIT_JS)
 def ready(p,writer=True):
  p.wait_for_function("writer=>window.delta12Inspection&&(!writer||delta12Inspection.writable())",arg=writer,timeout=30000)
  return audit(p)
@@ -94,8 +97,16 @@ def arm_frames(p):
 def take_frames(p):
  return p.evaluate("""()=>{const q=window.deltaMotionQA;if(!q)return null;q.active=false;cancelAnimationFrame(q.id);delete window.deltaMotionQA;return {initial:q.initial,frames:q.frames}}""")
 def main():
- ap=argparse.ArgumentParser();ap.add_argument("--public",required=True,type=pathlib.Path);ap.add_argument("--out",required=True,type=pathlib.Path);ap.add_argument("--chrome",required=True);ap.add_argument("--revision",required=True);ap.add_argument("--suite",choices=["normal","visual","authority"],required=True);ap.add_argument("--headful",action="store_true");a=ap.parse_args();a.out.mkdir(parents=True,exist_ok=True)
+ ap=argparse.ArgumentParser();ap.add_argument("--public",required=True,type=pathlib.Path);ap.add_argument("--out",required=True,type=pathlib.Path);ap.add_argument("--chrome",required=True);ap.add_argument("--revision",required=True);ap.add_argument("--suite",choices=["normal","visual","authority"],required=True);ap.add_argument("--headful",action="store_true");ap.add_argument("--visual-group",choices=["broad","closed-macro","cutaway-macro","dark","narrow"]);a=ap.parse_args();assert (a.suite=="visual")==bool(a.visual_group);a.out.mkdir(parents=True,exist_ok=True)
  result={"revision":a.revision,"suite":a.suite,"headfulRequested":a.headful,"chromePath":a.chrome,"scope":"raw-public-standalone-loopback-not-production","pass":False,"captures":[],"actions":[],"cameraComparisons":[],"pageErrors":[],"consoleErrors":[],"responses":[],"browserRequests":[],"browserResponses":[],"browserFailures":[],"navigations":[],"groups":[]}
+ if a.visual_group:result["visualGroup"]=a.visual_group
+ start_wall=time.monotonic()
+ def persist():
+  tmp=a.out/"evidence.tmp.json";tmp.write_text(json.dumps(result,indent=2,allow_nan=False));tmp.replace(a.out/"evidence.json")
+ def timing(operation,stage,**extra):
+  if not a.visual_group:return
+  with (a.out/"stage-timing.jsonl").open("a",encoding="utf-8") as f:
+   f.write(json.dumps({"elapsedSeconds":time.monotonic()-start_wall,"operation":operation,"stage":stage,**extra},allow_nan=False)+"\n");f.flush()
  class H(http.server.SimpleHTTPRequestHandler):
   def log_message(self,*x):pass
   def send_response(self,code,message=None):result["responses"].append({"path":self.path,"status":code});super().send_response(code,message)
@@ -113,18 +124,28 @@ def main():
   if go:p.goto(url,wait_until="networkidle");p.evaluate("document.fonts.ready")
   return p
  def capture(p,name,metric=None):
+  timing(name,"start")
   if metric is not None:metric_scroll(p)
+  timing(name,"layout-ready")
   p.evaluate("()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+  timing(name,"two-real-frames")
   before=audit(p);row={"file":name+".png","audit":before,"layoutBefore":metric_layout(p) if metric is not None else None};result["captures"].append(row)
+  if a.visual_group:persist()
+  timing(name,"before-png")
   f=a.out/row["file"]
   if metric is None:p.screenshot(path=str(f),full_page=True,animations="disabled")
   else:p.locator("#instrument").screenshot(path=str(f),animations="disabled")
+  timing(name,"png-written")
   with Image.open(f) as im:row.update(width=im.width,height=im.height,sha256=sha(f));assert len(im.convert("RGB").resize((80,80)).getcolors(6400) or [])>20
   if metric is not None:
    row["layoutAfter"]=metric_layout(p);metric_require(row["layoutAfter"]);assert (row["width"],row["height"])==(1600,1200)
    v=before["scene"];assert v["drawingBuffer"]==[1600,1200] and abs(v["right"]-v["left"]-metric)<1e-10 and abs(v["top"]-v["bottom"]-metric*.75)<1e-10;assert max(camera_delta(v,audit(p)["scene"]).values())<=1e-12
+  timing(name,"checks-complete")
+  if a.visual_group:persist()
   return row
- def log(name,p,extra=None):result["groups"].append({"name":name,"audit":audit(p),"extra":extra})
+ def log(name,p,extra=None):
+  result["groups"].append({"name":name,"audit":audit(p),"extra":extra})
+  if a.visual_group:persist()
  def act(p,t):return button(p,'button[data-act="'+t+'"]',result["actions"],expected={"programDry":"program","programPredict":"program"}.get(t,t))
  def run_setup(p,program="programPredict",source="fixture"):
   act(p,"power")
@@ -233,40 +254,56 @@ def main():
       log("arbitrary sensitive live diagnostic, no known handoff",p,{"cell5ThicknessNm":diag["grid"]["thicknessNm"][5],"cell5Open":diag["grid"]["open"][5],"openCells":diag["metrics"]["openCells"]})
      capture(p,"actual-"+case);ctx.close()
    elif a.suite=="visual":
-    ctx=b.new_context(viewport={"width":1920,"height":1440},device_scale_factor=1,color_scheme="light");p=page(ctx);ready(p)
-    for t in ["power","door","dockInput","dockOutput","door"]:act(p,t)
-    style=metric_fixture(p)
-    def compare_set(name,views):
-     allcaps={}
+    group=a.visual_group
+    persist();timing(group,"suite-start")
+    if group!="narrow":
+     ctx=b.new_context(viewport={"width":1920,"height":1440},device_scale_factor=1,color_scheme="light");p=page(ctx);ready(p)
+     for t in ["power","door","dockInput","dockOutput","door"]:act(p,t)
+     result["metricBaseline"]=audit(p);persist()
+     assert result["metricBaseline"]["checkpoint"]=={"phase":"idle","custody":"outside","sequence":5,"receipt":False}
+     timing(group,"setup-complete")
+     def compare_set(name,views):
+      allcaps={}
+      for mode in MODES:
+       timing(name,"before-mode",mode=mode);select_mode(p,mode,result["actions"]);allcaps[mode]={};timing(name,"mode-set",mode=mode)
+       for v,w in views.items():
+        timing(name,"before-view",mode=mode,view=v);view(p,v,result["actions"]);timing(name,"view-set",mode=mode,view=v)
+        c=capture(p,mode+"-"+name+"-"+v,w);allcaps[mode][v]=c
+        if mode=="refined":
+         required={"fascia":["12 AQ   /   SUSS MicroTec"],"panel":["HOLD*","START*","STOP*"],"rearService":["SERVICE PANEL*"]}.get(v,[])
+         for label in required:
+          labs=[x for x in c["audit"]["scene"]["labels"] if x["legend"]==label];assert len(labs)==1 and labs[0]["inside"] and labs[0]["inkHeightPx"]>=14,(label,labs)
+        timing(name,"view-verified",mode=mode,view=v);persist()
+      for v in views:
+       for mode in ["prior","refined"]:
+        delta=camera_delta(allcaps["source"][v]["audit"]["scene"],allcaps[mode][v]["audit"]["scene"]);assert max(delta.values())<=1e-12;result["cameraComparisons"].append({"set":name,"view":v,"mode":mode,"residuals":delta});persist()
+      timing(name,"pairs-complete")
+     if group=="dark":
+      before=audit(p);button(p,"#theme",result["actions"]);after=audit(p);same_raw(before,after);assert after["scene"]["background"]=="262725";result["themeWitness"]={"before":before,"after":after};persist()
+      style=metric_fixture(p);compare_set("dark",{"whole":2.30});style.evaluate("e=>e.remove()")
+      for mode in MODES:
+       select_mode(p,mode,result["actions"]);view(p,"whole",result["actions"]);log("normal restored "+mode,p)
+     else:
+      style=metric_fixture(p)
+      if group=="broad":compare_set("broad",BROAD)
+      elif group=="closed-macro":compare_set("closed-macro",CLOSED)
+      else:
+       select_mode(p,"refined",result["actions"]);view(p,"fascia",result["actions"]);metric_scroll(p);physical(p,"DETAIL / plain family identity",[0,0,0],None,result["actions"]);log("passive authored fascia ray refuses action",p)
+       select_mode(p,"refined",result["actions"]);button(p,"#cut",result["actions"]);compare_set("cutaway-macro",CUT)
+       select_mode(p,"refined",result["actions"]);button(p,"#cut",result["actions"])
+      style.evaluate("e=>e.remove()")
+     p.close();ctx.close()
+    else:
+     # Genuine narrow touch-capable context, normal DOM not fixture.
+     ctx=b.new_context(viewport={"width":390,"height":844},device_scale_factor=1,color_scheme="light",has_touch=True,is_mobile=True);p=page(ctx);ready(p)
+     result["touchWitnesses"]=[]
      for mode in MODES:
-      select_mode(p,mode,result["actions"]);allcaps[mode]={}
-      for v,w in views.items():
-       view(p,v,result["actions"]);c=capture(p,mode+"-"+name+"-"+v,w);allcaps[mode][v]=c
-       if mode=="refined":
-        required={"fascia":["12 AQ   /   SUSS MicroTec"],"panel":["HOLD*","START*","STOP*"],"rearService":["SERVICE PANEL*"]}.get(v,[])
-        for label in required:
-         labs=[x for x in c["audit"]["scene"]["labels"] if x["legend"]==label];assert len(labs)==1 and labs[0]["inside"] and labs[0]["inkHeightPx"]>=14,(label,labs)
-     for v in views:
-      for mode in ["prior","refined"]:
-       delta=camera_delta(allcaps["source"][v]["audit"]["scene"],allcaps[mode][v]["audit"]["scene"]);assert max(delta.values())<=1e-12;result["cameraComparisons"].append({"set":name,"view":v,"mode":mode,"residuals":delta})
-    compare_set("broad",BROAD);compare_set("closed-macro",CLOSED)
-    select_mode(p,"refined",result["actions"]);view(p,"fascia",result["actions"]);metric_scroll(p);physical(p,"DETAIL / plain family identity",[0,0,0],None,result["actions"]);log("passive authored fascia ray refuses action",p)
-    select_mode(p,"refined",result["actions"]);button(p,"#cut",result["actions"]);compare_set("cutaway-macro",CUT)
-    select_mode(p,"refined",result["actions"]);button(p,"#cut",result["actions"]);style.evaluate("e=>e.remove()")
-    before=audit(p);button(p,"#theme",result["actions"]);after=audit(p);same_raw(before,after);assert after["scene"]["background"]=="262725"
-    style=metric_fixture(p);compare_set("dark",{"whole":2.30});style.evaluate("e=>e.remove()")
-    for mode in MODES:
-     select_mode(p,mode,result["actions"]);view(p,"whole",result["actions"]);log("normal restored "+mode,p)
-    p.close();ctx.close()
-    # Genuine narrow touch-capable context, normal DOM not fixture.
-    ctx=b.new_context(viewport={"width":390,"height":844},device_scale_factor=1,color_scheme="light",has_touch=True,is_mobile=True);p=page(ctx);ready(p)
-    result["touchWitnesses"]=[]
-    for mode in MODES:
-     sel='button[data-mode="'+mode+'"]';before=audit(p);loc=p.locator(sel);arm(p,sel,["click"]);loc.tap();events=take(p);after=audit(p);assert len(events)==1 and events[0]["trusted"] and events[0]["target"] and after["scene"]["mode"]==mode;same_raw(before,after);result["touchWitnesses"].append({"kind":"mode","name":mode,"events":events,"before":before,"after":after});result["groups"].append({"name":"390px "+mode,"layout":width(p)});capture(p,"narrow-"+mode)
-    for t in ["power","door"]:
-     before=audit(p);loc=p.locator('button[data-act="'+t+'"]');arm(p,'button[data-act="'+t+'"]',["click"]);loc.tap();events=take(p);assert len(events)==1 and events[0]["trusted"] and events[0]["target"];after=audit(p);one(before,after,t);result["touchWitnesses"].append({"kind":"action","name":t,"events":events,"before":before,"after":after})
-    result["groups"].append({"name":"390px trusted touch controls","layout":width(p)});capture(p,"narrow-operated")
-    ctx.close()
+      sel='button[data-mode="'+mode+'"]';before=audit(p);loc=p.locator(sel);arm(p,sel,["click"]);loc.tap();events=take(p);after=audit(p);assert len(events)==1 and events[0]["trusted"] and events[0]["target"] and after["scene"]["mode"]==mode;same_raw(before,after);result["touchWitnesses"].append({"kind":"mode","name":mode,"events":events,"before":before,"after":after});result["groups"].append({"name":"390px "+mode,"layout":width(p)});capture(p,"narrow-"+mode)
+     for t in ["power","door"]:
+      before=audit(p);loc=p.locator('button[data-act="'+t+'"]');arm(p,'button[data-act="'+t+'"]',["click"]);loc.tap();events=take(p);assert len(events)==1 and events[0]["trusted"] and events[0]["target"];after=audit(p);one(before,after,t);result["touchWitnesses"].append({"kind":"action","name":t,"events":events,"before":before,"after":after})
+     result["groups"].append({"name":"390px trusted touch controls","layout":width(p)});capture(p,"narrow-operated")
+     ctx.close()
+    timing(group,"suite-checks-complete");persist()
    else:
     # Establish a real saved mounted input through trusted controls.
     ctx=b.new_context(viewport={"width":1425,"height":1000},device_scale_factor=1,accept_downloads=True);p=page(ctx);ready(p)
@@ -345,10 +382,35 @@ def main():
     # durable; context loss must not invent an active process hold.
     ctx=b.new_context(viewport={"width":1425,"height":1000},device_scale_factor=1);p=page(ctx);ready(p)
     for t in ["power","door","dockInput","dockOutput"]:act(p,t)
-    loc=p.locator('button[data-act="load"]');loc.click();p.wait_for_function("()=>delta12Inspection.busy()&&delta12Inspection.lastFrame()?.kind==='handling'")
-    before=audit(p);uid=before["metrics"]["waferUUID"];p.evaluate("""()=>{const c=document.querySelector('#instrument'),gl=c.getContext('webgl2');window.qaIngressEvents=[];for(const type of ['webglcontextlost','webglcontextrestored'])c.addEventListener(type,e=>qaIngressEvents.push({type:e.type,trusted:e.isTrusted,lost:gl.isContextLost()}));window.qaLoss=gl.getExtension('WEBGL_lose_context');qaLoss.loseContext()}""")
-    p.wait_for_function("()=>delta12Inspection.scene()===null&&!delta12Inspection.writable()");after=audit(p);same_raw(before,after);assert after["snapshot"]["journal"][-1]["type"]=="load"
-    p.evaluate("qaLoss.restoreContext()");p.wait_for_function("()=>delta12Inspection.writable()&&delta12Inspection.scene()!==null",timeout=30000);q=audit(p);assert q["raw"]==before["raw"] and q["metrics"]["waferUUID"]==uid and q["metrics"]["waferLocal"]==[-.248,.0603375,.042] and q["metrics"]["waferVisible"];events=p.evaluate("qaIngressEvents");assert events==[{"type":"webglcontextlost","trusted":True,"lost":True},{"type":"webglcontextrestored","trusted":True,"lost":False}];log("actual interrupted ingress exact durable checkpoint",p,{"before":before,"lost":after,"events":events});capture(p,"authority-ingress-restored-checkpoint");ctx.close()
+    # Real trusted load (no wait-to-settle). Arm passive click and then
+    # observe one actual active handling frame, retaining a synchronous audit
+    # before the deliberate genuine GL loss in that very same JS evaluation.
+    loc=p.locator('button[data-act="load"]');load_before=audit(p);arm(p,'button[data-act="load"]',["click"]);loc.click()
+    trigger="""()=>{const x=delta12Inspection;if(!x.busy()||x.lastFrame()?.kind!=='handling')return false;
+     const q=window.deltaQAInput,records=q.records.slice();q.controller.abort();delete window.deltaQAInput;
+     const before=(%s)(),c=document.querySelector('#instrument'),gl=c.getContext('webgl2');
+     window.qaIngressEvents=[];for(const type of ['webglcontextlost','webglcontextrestored'])c.addEventListener(type,e=>qaIngressEvents.push({type:e.type,trusted:e.isTrusted,lost:gl.isContextLost()}));
+     window.qaLoss=gl.getExtension('WEBGL_lose_context');if(!qaLoss)throw Error('context extension absent');qaLoss.loseContext();return {before,events:records}}"""%AUDIT_JS
+    captured=p.wait_for_function(trigger,timeout=30000).json_value();before=captured["before"];load_events=captured["events"];uid=before["metrics"]["waferUUID"]
+    result["actions"].append({"kind":"button","selector":'button[data-act="load"]',"before":load_before,"after":before,"events":load_events})
+    result["interruptedIngress"]={"load":{"before":load_before,"after":before,"events":load_events},"before":before};persist()
+    assert len(load_events)==1 and load_events[0]["trusted"] and load_events[0]["target"] and load_events[0]["type"]=="click";one(load_before,before,"load")
+    p.wait_for_function("()=>delta12Inspection.scene()===null&&!delta12Inspection.writable()");after=audit(p)
+    result["interruptedIngress"].update(lost=after,lostEvents=p.evaluate("qaIngressEvents"));persist()
+    same_raw(before,after);assert after["snapshot"]["journal"][-1]["type"]=="load"
+    p.evaluate("qaLoss.restoreContext()")
+    try:p.wait_for_function("()=>delta12Inspection.writable()&&delta12Inspection.scene()!==null",timeout=30000)
+    finally:
+     q=audit(p);events=p.evaluate("qaIngressEvents");expected=expected_seat(before,"input")
+     result["interruptedIngress"].update(restored=q,events=events,expectedLocal=expected);persist()
+    assert q["raw"]==before["raw"],"restore raw mismatch"
+    assert q["snapshot"]==before["snapshot"],"restore snapshot mismatch"
+    assert q["metrics"]["waferUUID"]==uid,"restore UUID mismatch"
+    assert q["metrics"]["waferLocal"]==expected,("restore exact source seat mismatch",q["metrics"]["waferLocal"],expected)
+    assert q["metrics"]["waferVisible"],"restore visibility mismatch"
+    assert before["writable"] and before["lease"] and before["busy"] and before["scene"] is not None and not after["writable"] and after["lease"] and after["scene"] is None and after["metrics"] is None and not after["busy"] and q["writable"] and q["lease"] and not q["busy"] and q["scene"] is not None,"restore context/lease/custody mismatch"
+    assert events==[{"type":"webglcontextlost","trusted":True,"lost":True},{"type":"webglcontextrestored","trusted":True,"lost":False}],"restore trusted events mismatch"
+    log("actual interrupted ingress exact durable checkpoint",p,{"before":before,"lost":after,"events":events,"expectedLocal":expected});capture(p,"authority-ingress-restored-checkpoint");ctx.close()
     # Genuine WebGL lost/restore while busy; actual hold or exact prior raw.
     ctx=b.new_context(viewport={"width":1425,"height":1000},device_scale_factor=1);p=page(ctx);ready(p);run_setup(p);act(p,"start");before=audit(p)
     p.evaluate("""()=>{const c=document.querySelector('#instrument'),gl=c.getContext('webgl2');window.qaContextEvents=[];for(const type of ['webglcontextlost','webglcontextrestored'])c.addEventListener(type,e=>qaContextEvents.push({type:e.type,trusted:e.isTrusted,lost:gl.isContextLost()}));c.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));window.qaLoss=gl.getExtension('WEBGL_lose_context');if(!qaLoss)throw Error('context extension absent')}""")
@@ -385,7 +447,7 @@ def main():
   result["pass"]=True
  finally:
   try:
-   (a.out/"evidence.json").write_text(json.dumps(result,indent=2,allow_nan=False))
+   persist()
   except Exception as e:
    result["pass"]=False;(a.out/"serialization-failure.txt").write_text(repr(e));(a.out/"evidence-best-effort.json").write_text(json.dumps(result,indent=2,default=repr));raise
   finally:srv.shutdown()
