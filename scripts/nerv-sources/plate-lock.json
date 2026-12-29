@@ -1,0 +1,178 @@
+{
+  "median-myelin": [
+    "fsurg-08-648779-g0003.jpg",
+    "ff42e7a70bca1add016acdffc1429b16d7a0023f4422493a556e0a538b38f560"
+  ],
+  "median-sheaths": [
+    "fsurg-08-648779-g0001.jpg",
+    "9c1c5668cefd3dba3dd902a1883516de922bf9e8896d7c96377e60d3ed1dc213"
+  ],
+  "median-axons": [
+    "fsurg-08-648779-g0002.jpg",
+    "d62c5c4986b5f60195662c11ffe83c6444ac271dbcee4f18f39fb4a33d9fa28f"
+  ],
+  "median-silver": [
+    "fsurg-08-648779-g0004.jpg",
+    "2ce60afccf8bf437ab428dd17fdac8eadab1e546443bd06abbc24fc841c0e7bc"
+  ],
+  "ulnar-section": [
+    "402_2016_2616_Fig8_HTML.jpg",
+    "f8bafcdb767d96d9a472422d718e1756cd4233360747ca27d4a43af129db8426"
+  ],
+  "radial-section": [
+    "12891_2023_6758_Fig3_HTML.jpg",
+    "2d6a4b9eb2b24a440e39eec726cc9b066080f6fd2b2930292bcc923a14f0dfc7"
+  ],
+  "radial-course": [
+    "1754-9493-5-28-1.jpg",
+    "9be8df21075ec3c68a3272ce31ad5544dc046e12f9b116ad3f80a50e5707ac69"
+  ],
+  "ulnar-fork": [
+    "402_2016_2616_Fig1_HTML.jpg",
+    "5cb205c3bd0d8821e10c9bd4cd3d4b7980ea2ed80eef82bca2464b7da18e39a9"
+  ],
+  "ulnar-trifurcation": [
+    "402_2016_2616_Fig2_HTML.jpg",
+    "2dd7e23033d4d6bb0c877114595ac8b8342ea11832ff040f24c543375756a36f"
+  ],
+  "communication": [
+    "402_2016_2616_Fig6_HTML.jpg",
+    "fc37ab907d8cbfed802b40fbc4ab3162f5984dfe01ee201c361a6445664a447a"
+  ],
+  "palmaris-branch": [
+    "402_2016_2616_Fig7_HTML.jpg",
+    "837707e59132571a738e6ff004430e8ccafe0e4dec2a639c564724f60cfe32b4"
+  ],
+  "wrist-branches": [
+    "12891_2023_6758_Fig2_HTML.jpg",
+    "1e697f63b8eb4ad4949e7c90e527a3d19885e52c316f5ecc4fc7517adc203f3d"
+  ],
+  "inlet": [
+    "diagnostics-13-01928-g002.jpg",
+    "79f9a3c23417142cd09705e8fc661eeb103fd50ee6fac56cf48fcb9fc9225c44"
+  ],
+  "pcbm": [
+    "diagnostics-13-01928-g007.jpg",
+    "9f03785448493db05cf3f53fd89acfc6bfd754b2d1cec332bd98807e42b2729e"
+  ],
+  "guyon": [
+    "diagnostics-13-01928-g013.jpg",
+    "b60ab0d2d2c31e8b3defcb57a0a9c3611e74970d57c9fdb7179e4e25750f6b1a"
+  ],
+  "srn-scan": [
+    "diagnostics-13-01928-g021.jpg",
+    "dc3f6ad2c6043bf0e6d186f01ab6df68490f75b8a400af41d071ce3c1d52fb9e"
+  ],
+  "digital": [
+    "diagnostics-13-01928-g028.jpg",
+    "71bb9352ef3d3b2e5a143fe04f16c2bf52b22f0fb7cb7046deaeadff2d7c021a"
+  ],
+  "elbow": [
+    "fnins-10-00286-g0001.jpg",
+    "e1c1e5679ffa4b63621177743e6d36934c7e391e65eb3e17f0cc50f99a7a4bea"
+  ],
+  "serial": [
+    "srep17168-f1.jpg",
+    "b434639b20fa23916a135993c5c251e4cdf5eb6bea44806f5228197e82e8f36b"
+  ],
+  "forearm": [
+    "pone.0233028.g002.jpg",
+    "00f411e2fbc8fac4ebe7b5b03e452a072aecfa8a4cf30c3226873f7a92324c77"
+  ],
+  "c7-dissection": [
+    "BRB3-14-e3613-g002.jpg",
+    "d99155f7c6354206b94a5e678a1c03d853cb82cd20d2e8db1729468a0044ccc2"
+  ],
+  "c7-mri": [
+    "BRB3-14-e3613-g001.jpg",
+    "845d35150462ee7292a6c440b750966d94ae4752c6df19032b908d2615eae866"
+  ],
+  "c5": [
+    "brainsci-15-00337-g001.jpg",
+    "cb531b68ab85fc9345ceca25434274be4e30472fcdc3156c27b5b77b685e9794"
+  ],
+  "satellites": [
+    "fncel-13-00271-g001.jpg",
+    "d1f05f127f84a4fde4cf1134108a17ae3a04f096599b851273b92c1e7a35fb5c"
+  ],
+  "skin": [
+    "jcm-10-00227-g002.jpg",
+    "1c8e7ccd6288dddf2f73e934ddd262850f2952528ee19b3f3a5377666a37cf2d"
+  ],
+  "meissner": [
+    "jcm-10-00227-g003.jpg",
+    "8fd2af80522435aab9ef6dff90188a9a164e9416d0f355002d04beb6985cbcd2"
+  ],
+  "pacinian": [
+    "jcm-10-00227-g007.jpg",
+    "0b1791d980b778b0e95b1dc0d1aca049a6cba79b8d8cb75496467fa2ecef17af"
+  ],
+  "ruffini": [
+    "jcm-10-00227-g005.jpg",
+    "d2b34c2e815dec3828c3237eb9e500a37f0c106511177a9ee6c8f1ed84dcd8bb"
+  ],
+  "merkel": [
+    "brainsci-15-00337-g003.jpg",
+    "2e7470babbebd786b143358f1bd2e98474dd568cb28db8870fb10c8c1bcacc10"
+  ],
+  "spindle": [
+    "JOA-236-351-g002.jpg",
+    "74412db170bf3794f9270793cea815b0762d98cc31cc77d56a64d1bb9a6a4682"
+  ],
+  "endplate": [
+    "JOA-236-351-g003.jpg",
+    "810f05fa96c8cccab35ee0b6e9493228a7aa6ee86ae6132fae0b83ac68cf0594"
+  ],
+  "terminal": [
+    "fcab081f5.jpg",
+    "90fe104c6c1a62eec8e6c134bc81eb0cdd5180fd160078ecfa8087471cf4e7c1"
+  ],
+  "sweat": [
+    "41598_2019_53684_Fig3_HTML.jpg",
+    "47e9b94e8fc27c352de3e688d6844422a76ef174aec147b1d68c9dd58ebee698"
+  ],
+  "myelin-tem": [
+    "41598_2021_3248_Fig2_HTML.jpg",
+    "93909f17e5cacf823082223104f2c9ce89ff85a1cf8310fb5ce1a4370225240d"
+  ],
+  "segmentation": [
+    "41598_2021_3248_Fig4_HTML.jpg",
+    "c4dd1005e0b4d71c8f1dcb663f6786ecdc1381a6fdd155940790cd83740766b6"
+  ],
+  "crps-lm": [
+    "fnins-12-00207-g0002.jpg",
+    "f87b8e7caf73f3d007b4e04d221dd0613b96723b71fa872830212f36a9e257e3"
+  ],
+  "crps-tem": [
+    "fnins-12-00207-g0003.jpg",
+    "fc80c5943059c9a19e423c0fd52f8f42fae8207b663fdf130eec1b2d52d53752"
+  ],
+  "crps-histogram": [
+    "fnins-12-00207-g0005.jpg",
+    "9b4d6ebcd8e61353a3a9693b842cd827c24b914c7179fd53db5d7671e13e0836"
+  ],
+  "slip": [
+    "elife-64679-fig2.jpg",
+    "304890da7ed07ab2c695842dcfab734c9aba21479528c36fff2ca9ac4f821d18"
+  ],
+  "setup": [
+    "elife-64679-fig1.jpg",
+    "e2288ca8251f83842f9528aa415680a4cfcbd45dd045aa78a964791f990cbb32"
+  ],
+  "fields": [
+    "elife-64679-fig2-figsupp1.jpg",
+    "deeed72a898d36124e88437da382eafaa2c7d8a1ca8da22ac60d6c43e42e9464"
+  ],
+  "strain": [
+    "elife-64679-fig4.jpg",
+    "04a131f15bacb3e3dd8a7b6d870420e970ab5808483889a4a232497761144eab"
+  ],
+  "edges": [
+    "elife-81476-fig1.jpg",
+    "f89b4c6acd6583b356a11295ab88f750b6dca76f57a31f6542db3399b54545b1"
+  ],
+  "edge-speed": [
+    "elife-81476-fig2.jpg",
+    "1c8b5d20edeed5b57fe83d5173a6a07ee0c1b65b01e302e01558a0b277790807"
+  ]
+}

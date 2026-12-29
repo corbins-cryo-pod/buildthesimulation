@@ -1,0 +1,7 @@
+# System packages required for rebuilding the edge and section data
+# include Poppler (pdfimages) and libarchive.
+numpy==2.3.5
+scipy==1.17.0
+Pillow==13.0.0
+lxml==6.1.1
+libarchive-c==5.3
