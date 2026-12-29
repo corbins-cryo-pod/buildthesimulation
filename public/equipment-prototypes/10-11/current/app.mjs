@@ -27,12 +27,14 @@ function paintMap(s,d){
  const q=site(s.focus);c.strokeStyle="#fff";c.lineWidth=.55;c.strokeRect(q.col-1,119-q.row-1,3,3)
 }
 function unavailable(s){if(s)$("authority").textContent=s;canvas.style.visibility="hidden";$("scene-unavailable").hidden=false;$("unknown-output").hidden=false;$("result-summary").textContent="No available local diagnostic.";for(const id of ["chip-state","sample-state","site-state","route-state","marker-state","checkpoint","sequence","known","focus-text","route-list"])$(id).textContent="Unavailable";$("journal").replaceChildren(Object.assign(document.createElement("li"),{textContent:"Unavailable"}));for(const id of ["row","col","route-input"])$(id).value="";$("progress").value=0;$("progress-label").textContent="Unavailable";map.setAttribute("aria-disabled","true");paintMap(null,null);clearOutput()}
-const narrowChart=matchMedia("(max-width:540px)");
+// Use the chart column's actual CSS width, not the outer viewport. A split panel
+// can be much narrower than a full-width phone or desktop presentation.
+function chartPresentation(width){return width<=540?"compact":width<=720?"intermediate":"wide"}
 function chartLayout(narrow){
  return narrow?{width:360,height:330,left:62,right:344,top:62,bottom:278,tickX:52,tickY:299,xTitle:203,yTitleX:17,yTitleY:170,headerY:34}:{width:720,height:330,left:74,right:678,top:62,bottom:278,tickX:64,tickY:299,xTitle:375,yTitleX:19,yTitleY:170,headerY:34};
 }
 function plot(d,s){
- clearOutput();const L=chartLayout(narrowChart.matches),svg=$("curve");svg.setAttribute("viewBox","0 0 "+L.width+" "+L.height);if(!d)return;const r=d.originalOutput,channels=[...r.channels.slice(0,4)];const extra=r.channels.find(c=>c.index===s.focus);if(extra&&!channels.some(c=>c.index===extra.index))channels.push(extra);
+ clearOutput();const svg=$("curve"),presentation=chartPresentation(svg.getBoundingClientRect().width),L=chartLayout(presentation==="compact");svg.dataset.chartPresentation=presentation;svg.setAttribute("viewBox","0 0 "+L.width+" "+L.height);if(!d)return;const r=d.originalOutput,channels=[...r.channels.slice(0,4)];const extra=r.channels.find(c=>c.index===s.focus);if(extra&&!channels.some(c=>c.index===extra.index))channels.push(extra);
  const inks=["#bc8b52","#678e8b","#9a6949","#8078a0","#777f54"],ns="http://www.w3.org/2000/svg",add=(tag,a,txt)=>{const o=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(a))o.setAttribute(k,v);if(txt!==undefined)o.textContent=txt;svg.append(o);return o};
  const hi=Math.max(120,...channels.flatMap(c=>c.samplesV.map(v=>v*1e6))),X=t=>L.left+t/8*(L.right-L.left),Y=v=>L.bottom-v/hi*(L.bottom-L.top);
  for(let i=0;i<5;i++){let a=hi*i/4,t=2*i;add("line",{x1:L.left,y1:Y(a),x2:L.right,y2:Y(a),class:"axes",opacity:".45"});add("text",{x:L.tickX,y:Y(a)+4,"text-anchor":"end"},a.toFixed(0));add("line",{x1:X(t),x2:X(t),y1:L.top,y2:L.bottom,class:"axes",opacity:".45"});add("text",{x:X(t),y:L.tickY,"text-anchor":"middle"},t.toFixed(0))}
@@ -41,7 +43,8 @@ function plot(d,s){
  const table=document.createElement("table");table.className="output-table";const head=document.createElement("thead"),hr=document.createElement("tr");for(const h of ["Route","Site","X / Y (µm)","Peak (µV)"]){const t=document.createElement("th");t.textContent=h;hr.append(t)}head.append(hr);table.append(head);const body=document.createElement("tbody");
  for(const q of r.channels.slice(0,40)){const tr=document.createElement("tr");for(const v of [q.routeId,q.siteId,q.xUm+" / "+q.yUm,(q.maxAbsV*1e6).toPrecision(4)]){const t=document.createElement("td");t.textContent=v;tr.append(t)}body.append(tr)}table.append(body);$("result-table").append(table);if(r.channels.length>40){const p=document.createElement("p");p.textContent="Showing first 40 of "+r.channels.length+" routes; full diagnostic export preserves all.";p.className="micro";$("result-table").append(p)}
 }
-narrowChart.addEventListener("change",()=>{if(liveContext()&&observedKnown())plot(diagnostic,state())});
+const chartResize=new ResizeObserver(()=>{const svg=$("curve"),next=chartPresentation(svg.getBoundingClientRect().width);if(svg.dataset.chartPresentation===next)return;if(liveContext()&&observedKnown())plot(diagnostic,state())});
+chartResize.observe($("curve"));
 function updateDiagnostic(s){
  const k=s?.receipt?JSON.stringify(s.receipt):"",changed=k!==diagnosticKey;
  if(changed){diagnosticKey=k;knownArtifact=null;knownChecked=false;const generation=++knownGeneration;diagnostic=s?.receipt?machine.diagnostic(s):null;

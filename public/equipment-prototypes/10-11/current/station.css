@@ -18,4 +18,5 @@ select{font:inherit;color:var(--ink);background:var(--button);border:1px solid v
 .map-axis{display:flex;justify-content:space-between;gap:.4rem;font:11px "BTS Gothic",Arial,sans-serif;color:var(--mute);flex-wrap:wrap}
 
 /* Preserve native readable chart ink instead of shrinking a desktop SVG wholesale. */
-@media(max-width:540px){#curve text{font-size:15px}}
+#curve[data-chart-presentation="compact"] text{font-size:15px}
+#curve[data-chart-presentation="intermediate"] text{font-size:17px}
