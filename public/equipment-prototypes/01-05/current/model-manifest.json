@@ -1,0 +1,73 @@
+{
+  "schema": "bts.equipment.01-05.current-model.v1",
+  "id": "01-05",
+  "scope": "Original custom authored workstation, not physical vendor product or software client.",
+  "source": {
+    "glb": "/equipment/01-05/analysis-console.glb",
+    "sha256": "1f294e70220442e90522edb3c17efa4d67ab86c694f1234d61492411ba5b186c",
+    "git": "ff74535642c145fe3fc041dbd9ee3e952bf958f6",
+    "draws": 107,
+    "triangles": 2516,
+    "nodes": 110
+  },
+  "units": "metres, +Y up +Z operator",
+  "screenAnchors": [
+    {
+      "name": "Raster_screen_origin",
+      "position": [
+        -0.224,
+        1.217,
+        -0.197
+      ],
+      "livePlane": [
+        0.362,
+        0.196
+      ]
+    },
+    {
+      "name": "Waveform_screen_origin",
+      "position": [
+        0.224,
+        1.217,
+        -0.197
+      ],
+      "livePlane": [
+        0.362,
+        0.196
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "name": "Raster_screen",
+      "action": "view raster"
+    },
+    {
+      "name": "Waveform_screen",
+      "action": "view waveform"
+    },
+    {
+      "name": "Run_analysis_button",
+      "action": "run"
+    },
+    {
+      "name": "Trigger_wheel",
+      "action": "trigger",
+      "aliasFirstSurface": "Trigger_mark",
+      "motion": "Discrete authored 0/180 degree rigid rotation of original wheel and marker about original wheel centre; not OEM detents."
+    },
+    {
+      "name": "Reset_button",
+      "action": "reset retain history"
+    }
+  ],
+  "metricViews": {
+    "commonWidthM": 2.86,
+    "screenPairWidthM": 1.12,
+    "controlsWidthM": 0.48,
+    "singleScreenWidthM": 0.47
+  },
+  "physicalHeadset": false,
+  "hardwareConnected": false,
+  "measuredBiology": false
+}
