@@ -141,7 +141,7 @@ function label(text,w,h,font=55){const c=document.createElement("canvas");c.widt
 export const scaleName=(pose,mm,part)=>"Authored_scale_"+pose+"_"+mm+"mm_"+part;
 export function scalePlate(pose,mm){const group=new T.Group();group.name=scaleName(pose,mm,"group");const length=mm/1000,bg=new T.Mesh(new T.PlaneGeometry(.145,.055),new T.MeshBasicMaterial({color:0x24211c,toneMapped:false,side:T.DoubleSide}));bg.position.y=.008;bg.name=scaleName(pose,mm,"board");group.add(bg);
  const stroke=(n,x,y,w,h)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,.0004),new T.MeshBasicMaterial({color:ink,toneMapped:false}));o.position.set(x,y,.0005);o.name=scaleName(pose,mm,n);group.add(o);return o};
- stroke("bar",0,-.006,length,.0014);stroke("tick_left",-length/2,-.006,.0015,.008);stroke("tick_right",length/2,-.006,.0015,.008);const unit=label(mm+" mm / console",.132,.021,55);unit.name=scaleName(pose,mm,"label");unit.position.set(0,.018,.001);group.add(unit);return group}
+ stroke("bar",0,-.006,length,.0014);stroke("tick_left",-length/2,-.006,.0015,.008);stroke("tick_right",length/2,-.006,.0015,.008);const unit=label(mm+" mm / console",.132,.021,70);unit.name=scaleName(pose,mm,"label");unit.position.set(0,.018,.001);group.add(unit);return group}
 export function projectVisible(scene,camera,n,local,rect){scene.updateMatrixWorld(true);const o=scene.getObjectByName(n);if(!o)return null;for(let a=o;a;a=a.parent)if(!a.visible)return null;const q=o.localToWorld(new T.Vector3(...local)).project(camera);return [rect.x+(q.x+1)*rect.width/2,rect.y+(1-q.y)*rect.height/2,q.z]}
 export function createRig(canvas,model,onInput,onFault=()=>{},beforeDraw=()=>true){
  const g=makeGeometry(model),{root,get}=g,p=sourceParts(g),scene=new T.Scene();scene.add(root);
