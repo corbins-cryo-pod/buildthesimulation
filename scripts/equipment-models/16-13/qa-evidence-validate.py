@@ -3,8 +3,8 @@
 import argparse,copy,hashlib,json,pathlib,re,shutil,math,struct
 from PIL import Image
 CASES=("normal-source","normal-pulse","broad","macros","dark","narrow","authority-valid","authority-corrupt","authority-raw-consent","authority-gl","integrity")
-REF="refs/heads/equipment/qa-16-13-current-v4-visible-pixel-favicon-gl";BASE="dc9ab8b509a8d1e2cf091f4706b20c2c059c3fdc";PRODUCT="c4d94cdf5397c1046036d9fc6e96c1cb53cbeed2";CANON="21d16d0b88d5b0a3e6c26fb11ec2c31be363ab28b12f496971db8a118530cf4d";EDGE="8fa0460b25ad6e9ba02f5e9f9d84bcc5d7ac52d8823ce3eeff47a464abdab204";WAVE="a4742518be0df623bc5efed8c7eacfec48d938e3f498029c20c96a40b0c50184"
-PREV="41b5e5e467646e5abde27f5f726837388dbbcafe";V3TREE="3d3fe0c3a82b5148a669963cb59e6d7d1863d88b"
+REF="refs/heads/equipment/qa-16-13-current-v5-independent-icon-lineage";BASE="dc9ab8b509a8d1e2cf091f4706b20c2c059c3fdc";PRODUCT="c4d94cdf5397c1046036d9fc6e96c1cb53cbeed2";CANON="21d16d0b88d5b0a3e6c26fb11ec2c31be363ab28b12f496971db8a118530cf4d";EDGE="8fa0460b25ad6e9ba02f5e9f9d84bcc5d7ac52d8823ce3eeff47a464abdab204";WAVE="a4742518be0df623bc5efed8c7eacfec48d938e3f498029c20c96a40b0c50184"
+PREV="41b5e5f467646e5abde27f5f726837388dbbcafe";OLDQA="6852499980ffe2af50eabf157b2e3fb9abd5aff4";V3TREE="3d3fe0c3a82b5148a669963cb59e6d7d1863d88b"
 FAVICON="6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5";GLB="52837de1a5a54762f489111b462994219d827283a03494910a4b9abb11c8c8ed";VERTICES="db00fd1a8187046087402d61e1237c65b9e3ac0222729205337f8cb61d8ac0d8"
 FAMILIES=("BNC","SMA","USB","FFC");FIELDS=("leaseHeld","unknownSaved","corrupt","canRepair","busy");BAD=[65,0,55296,66,56320,13,10]
 BROAD={"whole":.43,"front":.37,"rear":.37,"side":.38,"top":.40};MACRO={"source":.096,"receiver":.081,"jacks":.207,"path":.19};EXTRA={"witnesses":.14,"sma":.070,"usb":.070,"ffc":.066,"history":.30}
@@ -162,17 +162,17 @@ def sample_projection(sub,r,caps):
   need(all(abs(bounds[k][i]-x["ndc"][k][i])<1e-12 for k in ("min","max") for i in range(3)) and all(abs(bounds[k][i])<.40 for k in ("min","max") for i in (0,1)) and -1<=bounds["min"][2]<=bounds["max"][2]<=1,"actual full sample in fixed native macro")
   buttons=[z for z in r["actions"] if z["kind"]=="button" and z["selector"]==f'button[data-view="{v}"]'];need(len(buttons)==1 and buttons[0]["after"]["scene"]["view"]==v,"genuine named view selection");same(buttons[0]["before"],buttons[0]["after"]);same(buttons[0]["before"],cap["audit"])
 def favicon_receipts(r,origin,corpus):
- rows=rowmap(r["explicitFavicon"],lambda x:x["filename"]);need(set(rows)=={"connector-bench.glb","solver.mjs"},"both independent explicit favicon requests")
+ rows=rowmap(r["explicitFavicon"],lambda x:x["filename"]);need(set(rows)=={"connector-bench.glb","solver.mjs"} and len({x["pageId"] for x in rows.values()})==2,"both independent explicit favicon requests")
  for z in rows.values():
-  pid=z["pageId"];need(z["mode"]=="explicit-same-origin-fetch-not-automatic" and z["actual"]=={"url":origin+"/favicon.ico","status":200,"bytes":2630,"sha256":FAVICON} and z["writes"]==z["unhandled"]==[],"exact actual favicon bytes and no fallback")
+  pid=z["pageId"];need(any(p["pageId"]==pid and p["expectedIntegrity"] for p in r["pages"]) and sum(q["pageId"]==pid and ("/equipment/16-13/"+z["filename"]) in q["text"] and q["expectedIntegrity"] for q in r["consoleErrors"])==1,"exact tampered page attribution");need(z["mode"]=="independent-localhost-http-not-browser-page-or-automatic" and z["method"]=="GET" and z["actual"]=={"url":origin+"/favicon.ico","status":200,"bytes":2630,"sha256":FAVICON} and z["writes"]==z["unhandled"]==[],"exact actual favicon bytes and no fallback")
   same(z["before"],z["after"]);need(z["after"]["raw"]==corpus["default"]["raw"] and z["after"]["snapshot"] is None and z["after"]["exportDisabled"],"original integrity raw unchanged")
-  need(any(q["pageId"]==pid and q["resourceType"]=="fetch" and q["url"]==origin+"/favicon.ico" and q["status"]==200 for q in r["browserResponses"]) and any(q["pageId"]==pid and q["resourceType"]=="fetch" and q["url"]==origin+"/favicon.ico" and q["method"]=="GET" for q in r["browserRequests"]),"retained actual explicit fetch response")
+  req=sum(q["pageId"]==pid and q["url"]==origin+"/favicon.ico" for q in r["browserRequests"]);need(z["serverResponses"].count({"path":"/favicon.ico","status":200})==1 and z["pageIconRequestsBefore"]==z["pageIconRequestsAfter"]==req,"one real independent server HTTP receipt, no attributed page fetch")
  need(sum(q["path"]=="/favicon.ico" and q["status"]==200 for q in r["responses"])>=2,"actual server favicon responses")
 def evidence(f,case,run,head,product,ref):
  final=kv(f/"final-status.txt");need(final=={"job_status":"success","run":run,"attempt":"1","sha":head,"ref":ref,"group":case},"exact current natural case")
  inventory=rowmap(load(f/"artifact-inventory.json"),lambda x:x["path"]);real={str(x.relative_to(f)) for x in f.rglob("*") if x.is_file() and x.name!="artifact-inventory.json"};need(set(inventory)==real,"exact artifact inventory")
  for k,x in inventory.items():p=f/k;need(p.stat().st_size==x["bytes"] and sha(p)==x["sha256"],"exact file "+k)
- l=kv(f/"lineage.txt");need(l["product"]==product and l["product_tree"]==PRODUCT and l["base"]==BASE and l["head"]==head and l["v2"]==PREV and l["v3_tree"]==V3TREE and l["v3"]!=product,"current lineage")
+ l=kv(f/"lineage.txt");need(l["product"]==product and l["product_tree"]==PRODUCT and l["base"]==BASE and l["head"]==head and l["v2"]==PREV and l["v3_tree"]==V3TREE and l["v3"]!=product and l["prior_qa"]==OLDQA,"current lineage")
  need(load(f/"event.json")=={"ref":REF,"before":"0"*40,"after":head,"created":True,"deleted":False,"forced":False},"strict natural event")
  need(kv(f/"browser-status.txt")["status"]=="0" and kv(f/"browser-scope.txt")["scope"]=="raw-public-standalone-loopback-not-production","actual raw scope")
  corpus=runtime(f);sub=f/"browser";r=load(sub/"evidence.json");need(r["pass"] and r["case"]==case and r["revision"]==product and r["headfulRequested"] and r["scope"]=="raw-public-standalone-loopback-not-production" and r["browserVersion"],"actual browser case")
@@ -313,7 +313,24 @@ def neg():
   try:native_ray(z)
   except AssertionError:continue
   raise AssertionError("negative actual pointer witness accepted")
- return len(bad)+len(more)+len(negatives)
+ # Independent HTTP receipt contract: fixtures test the validator only.
+ origin="http://127.0.0.1:12345";raw="canonical-prior";audit={"raw":raw,"snapshot":None,"exportDisabled":True};receipt={"mode":"independent-localhost-http-not-browser-page-or-automatic","method":"GET","actual":{"url":origin+"/favicon.ico","status":200,"bytes":2630,"sha256":FAVICON},"before":audit,"after":audit,"writes":[],"unhandled":[],"serverResponses":[{"path":"/favicon.ico","status":200}],"pageIconRequestsBefore":0,"pageIconRequestsAfter":0}
+ rf={"explicitFavicon":[{**receipt,"filename":f,"pageId":i} for i,f in enumerate(("connector-bench.glb","solver.mjs"),1)],"pages":[{"pageId":1,"expectedIntegrity":True},{"pageId":2,"expectedIntegrity":True}],"consoleErrors":[{"pageId":i,"expectedIntegrity":True,"text":"Source digest mismatch: /equipment/16-13/"+f} for i,f in enumerate(("connector-bench.glb","solver.mjs"),1)],"browserRequests":[],"responses":[{"path":"/favicon.ico","status":200}]*2};corpus={"default":{"raw":raw}};favicon_receipts(rf,origin,corpus);badicons=[]
+ for k in ("digest","status","page-claim","server-missing","raw-drift","browser-attribution","wrong-tamper-page"):
+  z=json.loads(json.dumps(rf));q=z["explicitFavicon"][0]
+  if k=="digest":q["actual"]["sha256"]="0"*64
+  if k=="status":q["actual"]["status"]=404
+  if k=="page-claim":q["mode"]="browser-page-fetch"
+  if k=="server-missing":q["serverResponses"]=[]
+  if k=="raw-drift":q["after"]["raw"]="other"
+  if k=="browser-attribution":q["pageIconRequestsAfter"]=1
+  if k=="wrong-tamper-page":q["pageId"]=2
+  badicons.append(z)
+ for z in badicons:
+  try:favicon_receipts(z,origin,corpus)
+  except AssertionError:continue
+  raise AssertionError("negative independent favicon evidence accepted")
+ return len(bad)+len(more)+len(negatives)+len(badicons)
 def worker_identity(jobs,logdir,cases,run):
  rows=rowmap([x for x in jobs["jobs"] if x["name"].startswith("Exact isolated headful evidence (")],lambda x:x["name"].split("(")[-1].rstrip(")"));need(set(rows)==set(CASES),"official job set");ids=[];workers=[];detail=[]
  for k,x in rows.items():
@@ -327,10 +344,10 @@ def main():
   elif a.phase=="negative":report["results"]["negativeTests"]=neg()
   else:
    need(a.ref==REF and a.run and a.head and a.product and a.input and a.jobs and a.logs,"union identity");rows=[];cases={}
-   actual={p.name for p in a.input.iterdir() if p.is_dir()};expect={"equipment-16-13-v4-evidence-"+k for k in CASES}
+   actual={p.name for p in a.input.iterdir() if p.is_dir()};expect={"equipment-16-13-v5-evidence-"+k for k in CASES}
    if actual!=expect:report["errors"].append({"missing":sorted(expect-actual),"extra":sorted(actual-expect)})
    for k in CASES:
-    f=a.input/("equipment-16-13-v4-evidence-"+k)
+    f=a.input/("equipment-16-13-v5-evidence-"+k)
     if f.is_dir():shutil.copytree(f,a.out/k);cases[k]=f
     try:m,d=evidence(f,k,a.run,a.head,a.product,a.ref);rows.extend(m);report["results"][k]=d
     except Exception as e:report["errors"].append({"case":k,"error":repr(e)})

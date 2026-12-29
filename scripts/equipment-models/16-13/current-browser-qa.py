@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Raw-public exact connector bench QA; no electrical, production or physical XR claim."""
-import argparse,functools,hashlib,http.server,json,pathlib,threading,math,time,struct
+import argparse,functools,hashlib,http.server,json,pathlib,threading,math,time,struct,urllib.request
 from playwright.sync_api import sync_playwright
 from PIL import Image
 KEY="bts.instrument.16-13.current.v1";PATH="/equipment-prototypes/16-13/current/"
@@ -411,7 +411,16 @@ def main():
      ctx=context();seed(ctx,corpus["default"]["raw"]);p=page(ctx,False,integrity=True)
      p.route("**/equipment/16-13/"+filename,lambda route:route.fulfill(status=200,content_type="application/octet-stream",body=b"QA intentionally wrong source bytes"))
      p.add_init_script("window.qaIntegrityWrites=[];window.qaUnhandled=[];addEventListener('unhandledrejection',e=>qaUnhandled.push(String(e.reason)));const qaSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==="+json.dumps(KEY)+"&&sessionStorage.getItem('qa-seeded'))qaIntegrityWrites.push(v);return qaSet.call(this,k,v)}")
-     p.goto(url,wait_until="networkidle");p.wait_for_function("()=>document.querySelector('#event').textContent.includes('No writer or substitute')");q=audit(p);assert q["snapshot"] is None and q["raw"]==corpus["default"]["raw"] and q["canvasVisibility"]=="hidden" and q["exportDisabled"] and p.evaluate("qaIntegrityWrites")==[] and p.evaluate("qaUnhandled")==[];icon=p.evaluate("""async()=>{const res=await fetch('/favicon.ico',{cache:'no-store'}),b=await res.arrayBuffer();return {url:res.url,status:res.status,bytes:b.byteLength,sha256:[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('')}}""");row={"filename":filename,"pageId":r["pages"][-1]["pageId"],"mode":"explicit-same-origin-fetch-not-automatic","actual":icon,"before":q,"after":audit(p),"writes":p.evaluate("qaIntegrityWrites"),"unhandled":p.evaluate("qaUnhandled")};r.setdefault("explicitFavicon",[]).append(row);persist();assert icon=={"url":url.split(PATH)[0]+"/favicon.ico","status":200,"bytes":2630,"sha256":FAVICON_SHA} and row["writes"]==row["unhandled"]==[];same(q,row["after"]);log("actual source digest refusal "+filename,p,{"noUnhandled":True,"noWrites":True});capture(p,"tamper-"+filename);ctx.close()
+     p.goto(url,wait_until="networkidle");p.wait_for_function("()=>document.querySelector('#event').textContent.includes('No writer or substitute')");q=audit(p);assert q["snapshot"] is None and q["raw"]==corpus["default"]["raw"] and q["canvasVisibility"]=="hidden" and q["exportDisabled"] and p.evaluate("qaIntegrityWrites")==[] and p.evaluate("qaUnhandled")==[];probe=url.split(PATH)[0]+"/favicon.ico";pageId=r["pages"][-1]["pageId"];serverStart=len(r["responses"]);pageIconBefore=sum(x["pageId"]==pageId and x["url"]==probe for x in r["browserRequests"]);row={"filename":filename,"pageId":pageId,"mode":"independent-localhost-http-not-browser-page-or-automatic","method":"GET","before":q,"actual":None};r.setdefault("explicitFavicon",[]).append(row);persist()
+     # Playwright 1.57 marks exact /favicon.ico URLs as favicon even for
+     # JS fetch; active route interception intentionally aborts them before
+     # reporting. This separate real loopback GET measures only the server
+     # asset, not a browser page/automatic favicon request.
+     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+     with opener.open(urllib.request.Request(probe,method="GET",headers={"Cache-Control":"no-cache"}),timeout=10) as response:
+      data=response.read();icon={"url":response.geturl(),"status":response.status,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}
+     row.update(actual=icon,serverResponses=r["responses"][serverStart:],pageIconRequestsBefore=pageIconBefore,pageIconRequestsAfter=sum(x["pageId"]==pageId and x["url"]==probe for x in r["browserRequests"]),after=audit(p),writes=p.evaluate("qaIntegrityWrites"),unhandled=p.evaluate("qaUnhandled"));persist()
+     assert icon=={"url":probe,"status":200,"bytes":2630,"sha256":FAVICON_SHA} and row["writes"]==row["unhandled"]==[] and row["serverResponses"].count({"path":"/favicon.ico","status":200})==1 and row["pageIconRequestsAfter"]==pageIconBefore;same(q,row["after"]);log("actual source digest refusal "+filename,p,{"noUnhandled":True,"noWrites":True});capture(p,"tamper-"+filename);ctx.close()
    browser.close()
   check_provenance();r["pass"]=True
  finally:
