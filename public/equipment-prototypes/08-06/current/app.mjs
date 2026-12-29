@@ -85,10 +85,12 @@ function schedulePlayback(s){
 function drawGraph(s,count=8){
  if(!model||!s||plot.hidden)return;const ctx=plot.getContext('2d'),w=plot.width,h=plot.height,style=getComputedStyle(document.documentElement),get=x=>style.getPropertyValue(x).trim(),gold=get('--gold'),ink=get('--ink'),bg=get('--model'),gridColor=get('--grid'),X=v=>82+v/200*(w-125),Y=v=>h-70-v/.35*(h-120);
  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);ctx.font='700 20px Century, sans-serif';ctx.fillStyle=ink;ctx.fillText('Fixed synthetic source trace · no sensor measurement',24,30);
+ // Keep the force unit on the header row, outside the plotted tick labels.
+ ctx.save();ctx.font='700 17px Century,sans-serif';ctx.textAlign='right';ctx.fillText('Pull force (N)',w-24,30);ctx.restore();
  ctx.lineWidth=1;ctx.strokeStyle=gridColor;ctx.font='700 17px Century,sans-serif';
  for(let x=0;x<=200;x+=50){ctx.beginPath();ctx.moveTo(X(x),Y(0));ctx.lineTo(X(x),Y(.35));ctx.stroke();ctx.fillStyle=ink;ctx.fillText(String(x),X(x)-11,Y(0)+26)}
  for(let i=0;i<=7;i++){const y=i*.05;ctx.beginPath();ctx.moveTo(X(0),Y(y));ctx.lineTo(X(200),Y(y));ctx.stroke();ctx.fillStyle=ink;ctx.fillText(y.toFixed(2),18,Y(y)+5)}
- ctx.fillStyle=ink;ctx.fillText('Pull force (N)',12,53);ctx.fillText('Vertical displacement (µm)',w/2-110,h-13);
+ ctx.fillStyle=ink;ctx.fillText('Vertical displacement (µm)',w/2-110,h-13);
  if(!s.receipt){ctx.font='700 21px Century,sans-serif';ctx.fillText('No saved synthetic replay.',X(22),Y(.19));return}
  const event=model.diagnostic(s.receipt).event,points=event.trace.samples.slice(0,count),peak=event.peak;
  ctx.strokeStyle=gold;ctx.fillStyle=gold;ctx.lineWidth=3;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(X(p[1]),Y(p[2])):ctx.moveTo(X(p[1]),Y(p[2])));ctx.stroke();

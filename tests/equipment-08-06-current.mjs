@@ -278,3 +278,31 @@ test('actual extracted app real loss and exact matching restore requires manual 
  lost=false;ctx.guardGraphicsEvent(e('webglcontextrestored'));await ctx.onGraphicsRestored(e('webglcontextrestored'));assert.match(status,/explicit recovery/);assert.equal(c.export(),held);assert.equal(c.view().writer,false);assert.equal(c.view().healthy,true);assert.equal(st.writes,1);
  assert.ok(await c.retry());assert.equal(c.export(),held);assert.equal(st.writes,1);assert.equal(c.dispatch({type:'replay'}).ok,false);assert.ok(c.dispatch({type:'recover'}).ok);assert.equal(st.writes,2);assert.equal(c.view().session.snapshot.engaged,true);c.close()
 });
+
+test('actual graph generator moves only force unit into saved right header, retaining exact original ticks, curve and passive data',async()=>{
+ const {runInNewContext}=await import('node:vm'),state=model.replay(full).snapshot;
+ const record=(theme,receipt,count)=>{
+  let current={font:'initial',textAlign:'start',fillStyle:'',strokeStyle:'',lineWidth:0},stack=[],events=[];
+  const context={save(){stack.push({...current});events.push(['save'])},restore(){current=stack.pop();events.push(['restore'])},fillText(s,x,y){events.push(['text',s,x,y,current.font,current.textAlign,current.fillStyle])}};
+  for(const key of ['font','textAlign','fillStyle','strokeStyle','lineWidth'])Object.defineProperty(context,key,{get:()=>current[key],set:v=>{current[key]=v}});
+  for(const key of ['fillRect','beginPath','moveTo','lineTo','stroke','arc','fill'])context[key]=(...args)=>events.push([key,...args]);
+  const style={getPropertyValue:k=>theme+':'+k},plot={hidden:false,width:1056,height:480,getContext:k=>{assert.equal(k,'2d');return context}};
+  const c={model,plot,document:{documentElement:{}},getComputedStyle:()=>style,Math};runInNewContext(sourceBetween('function drawGraph(s,count=8){','function tableRows('),c);
+  c.drawGraph(receipt?state:model.initial(),count);return {events,current,stack};
+ };
+ for(const theme of ['light','dark'])for(const count of [1,4,8]){
+  const {events,current,stack}=record(theme,true,count),texts=events.filter(x=>x[0]==='text'),unit=texts.find(x=>x[1]==='Pull force (N)'),title=texts.find(x=>x[1]==='Fixed synthetic source trace · no sensor measurement'),topTick=texts.find(x=>x[1]==='0.35');
+  assert.deepEqual(unit,['text','Pull force (N)',1032,30,'700 17px Century,sans-serif','right',theme+':--ink']);assert.deepEqual(title,['text','Fixed synthetic source trace · no sensor measurement',24,30,'700 20px Century, sans-serif','start',theme+':--ink']);
+  assert.deepEqual(topTick,['text','0.35',18,480-70-(7*.05)/.35*(480-120)+5,'700 17px Century,sans-serif','start',theme+':--ink']);assert.equal(events.filter(x=>x[0]==='save').length,1);assert.equal(events.filter(x=>x[0]==='restore').length,1);assert.equal(stack.length,0);assert.equal(current.textAlign,'start');
+  assert.equal(texts.filter(x=>x[1]==='Pull force (N)').length,1);assert.ok(texts.filter(x=>x!==unit).every(x=>x[5]==='start'));
+  const X=v=>82+v/200*(1056-125),Y=v=>480-70-v/.35*(480-120);
+  for(let x=0;x<=200;x+=50)assert.ok(texts.some(t=>t[1]===String(x)&&t[2]===X(x)-11&&t[3]===Y(0)+26));
+  for(let i=0;i<=7;i++){const y=i*.05;assert.ok(texts.some(t=>t[1]===y.toFixed(2)&&t[2]===18&&t[3]===Y(y)+5))}
+  assert.ok(texts.some(t=>t[1]==='Vertical displacement (µm)'&&t[2]===418&&t[3]===467));
+  const pointArcs=events.filter(x=>x[0]==='arc');assert.deepEqual(pointArcs,solver.template.slice(0,count).map(p=>['arc',X(p[1]),Y(p[2]),5,0,Math.PI*2]));
+  const lastGridStroke=events.map(x=>x[0]).lastIndexOf('stroke'),traceStart=events.findLastIndex((x,i)=>x[0]==='beginPath'&&i<lastGridStroke);
+  assert.deepEqual(events.slice(traceStart+1,lastGridStroke),solver.template.slice(0,count).map((p,i)=>[i?'lineTo':'moveTo',X(p[1]),Y(p[2])]));
+  const annotation=texts.find(x=>x[1]==='0.32 N at 140 µm');if(count>4)assert.deepEqual(annotation,['text','0.32 N at 140 µm',X(140)-150,Y(.32)-12,'700 17px Century,sans-serif','start',theme+':--ink']);else assert.equal(annotation,undefined);
+ }
+ const empty=record('light',false,8);assert.ok(empty.events.some(x=>x[0]==='text'&&x[1]==='No saved synthetic replay.'));assert.equal(empty.events.filter(x=>x[0]==='arc').length,0);assert.equal(empty.current.textAlign,'start');
+});
