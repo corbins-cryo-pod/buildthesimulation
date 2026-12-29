@@ -1,0 +1,24 @@
+// Diagnostic only, not part of the instrument. Do not edit or replace its original solver.
+import {createHash} from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+const SRC="33691c5c9ff9cf53861cb832a40b127ec62c37483a7dc6f0d31719847a74f41d",WIT="b70b50af4b8a8648e3e79c777fe639999e0c6f17c3a1a9132891c0fb45fa36b7";
+const [root,out,label]=process.argv.slice(2);
+if(!root||!out||!["node22","node24"].includes(label))throw Error("Explicit diagnostic input/output paths and runtime required");
+if(process.version!=={node22:"v22.15.0",node24:"v24.24.0"}[label])throw Error("Unexpected diagnostic Node runtime");
+const src=fs.readFileSync(path.join(root,"equipment-prototypes/09-06/current/solver.mjs")),old=fs.readFileSync(path.join(root,"equipment/09-06/solver.mjs")),archive=fs.readFileSync(path.join(root,"equipment/09-06/example-waveform.json"));
+const sha=b=>createHash("sha256").update(b).digest("hex");
+if(!src.equals(old)||sha(src)!==SRC||sha(archive)!==WIT)throw Error("Exact immutable source/witness mismatch");
+const M=await import("data:text/javascript;base64,"+src.toString("base64"));
+const state=M.dispatch(M.initial(),"load-example").state,res=M.capture(state);
+if(!res.ok)throw Error("Original diagnostic solver rejected its archived input");
+const raw=Buffer.from(JSON.stringify(res.result)+"\n"),csv=Buffer.from(M.toCsv(res.result)),ch=res.result.channels[0],c=state.channels[0];
+if(res.result.channels.length!==1||ch.id!=="CH1"||c.function!=="sine"||ch.samples.length!==8192)throw Error("Original diagnostic identity mismatch");
+const bits=v=>{const b=new ArrayBuffer(8);new DataView(b).setFloat64(0,v,false);return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("")};
+const row=(i)=>{const dtS=1/state.clockHz,cycle=i*dtS*c.frequencyHz+c.phaseDeg/360,p=cycle-Math.floor(cycle),angle=2*Math.PI*p,s=Math.sin(angle),v=c.offsetOC*M.divider(c.loadOhms)+(c.amplitudeOC/2*M.divider(c.loadOhms))*s;return [i,bits(cycle),bits(p),bits(angle),bits(s),bits(v),bits(ch.samples[i])]};
+const trace=ch.samples.map((_,i)=>row(i));
+fs.mkdirSync(out,{recursive:true});
+fs.writeFileSync(path.join(out,label+"-expected.json"),archive);fs.writeFileSync(path.join(out,label+"-produced.json"),raw);fs.writeFileSync(path.join(out,label+"-produced.csv"),csv);
+fs.writeFileSync(path.join(out,label+"-trace.json"),JSON.stringify({format:["index","cycle","phase","angle","sin","formula","originalSolverSample"],binary64:"big-endian hexadecimal",sourceFormulaMatchesExact:trace.every(x=>x[5]===x[6]),rows:trace})+"\n");
+const met={runtime:process.version,v8:process.versions.v8,arch:process.arch,platform:process.platform,sourceSha:sha(src),sourceBytes:src.length,archiveSha:sha(archive),archiveBytes:archive.length,producedSha:sha(raw),producedBytes:raw.length,byteEqual:archive.equals(raw),state,sourceFormulaMatchesExact:trace.every(x=>x[5]===x[6]),executedModule:"verified immutable original bytes in data URL; no second source fetch"};
+fs.writeFileSync(path.join(out,label+"-runtime.json"),JSON.stringify(met,null,2)+"\n");console.log(JSON.stringify(met));

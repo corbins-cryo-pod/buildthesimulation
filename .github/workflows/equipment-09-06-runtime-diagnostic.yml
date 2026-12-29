@@ -1,0 +1,313 @@
+name: 09-06 Keysight original solver exact browser runtime diagnostic ONLY
+on:
+  push:
+    branches: [equipment/qa-09-06-runtime-diagnostic-8a4b3]
+    paths:
+      - '.github/workflows/equipment-09-06-runtime-diagnostic.yml'
+permissions:
+  contents: read
+concurrency:
+  group: equipment-09-06-runtime-diagnostic-8a4b3
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Initialize diagnostic evidence before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-09-06-runtime-diagnostic"
+          mkdir -p "$out"
+          printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+          printf 'run=%s\nattempt=%s\nsha=%s\nref=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/run.txt"
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 4
+          persist-credentials: false
+          lfs: false
+          submodules: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/equipment-09-06-current-qa.yml
+            /.github/workflows/equipment-09-06-runtime-diagnostic.yml
+            /.github/workflows/verify-equipment-09-06.yml
+            /package-lock.json
+            /package.json
+            /public/equipment-prototypes/09-06/current/README.md
+            /public/equipment-prototypes/09-06/current/app.mjs
+            /public/equipment-prototypes/09-06/current/consent.mjs
+            /public/equipment-prototypes/09-06/current/index.html
+            /public/equipment-prototypes/09-06/current/rig.mjs
+            /public/equipment-prototypes/09-06/current/session.mjs
+            /public/equipment-prototypes/09-06/current/solver.mjs
+            /public/equipment-prototypes/09-06/current/state.mjs
+            /public/equipment-prototypes/09-06/current/station.css
+            /public/equipment/09-05/solver.mjs
+            /public/equipment/09-06/33622a.glb
+            /public/equipment/09-06/acceptance.json
+            /public/equipment/09-06/asset-metrics.json
+            /public/equipment/09-06/build-model.py
+            /public/equipment/09-06/example-waveform.json
+            /public/equipment/09-06/front-detail.webp
+            /public/equipment/09-06/front-view.webp
+            /public/equipment/09-06/interaction.json
+            /public/equipment/09-06/rear-view.webp
+            /public/equipment/09-06/solver.mjs
+            /public/equipment/09-06/verification.json
+            /public/equipment/09-06/waveform-schema.json
+            /public/fonts/bodoni/BodoniMT-Compressed.ttf
+            /public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+            /public/fonts/urw-base35/URWGothic-Demi.otf
+            /public/simulations/crystal-palace/working-models/09-06.glb.gz
+            /public/vendor/three/OrbitControls.js
+            /public/vendor/three/three.core.js
+            /public/vendor/three/three.module.js
+            /scripts/equipment-models/09-06/browser-qa.py
+            /scripts/equipment-models/09-06/canonical-replay.mjs
+            /scripts/equipment-models/09-06/runtime-diagnostic.mjs
+            /scripts/equipment-models/09-06/runtime-diagnostic.py
+            /scripts/equipment/09-06/browser-smoke.py
+            /src/data/equipment-model-history.json
+            /src/data/equipment/sources.json
+            /src/data/equipment/zones/09.json
+            /src/data/palace-equipment-media.js
+            /src/lib/crystal-palace/palace-inroom-reference.js
+            /src/lib/equipment/09-06/client.mjs
+            /src/pages/simulations/equipment/09-06/simulator.astro
+            /tests/equipment-09-06-current.mjs
+            /tests/equipment-09-06-geometry.mjs
+            /tests/equipment-09-06.mjs
+      - name: Verify unchanged exact prior red source and diagnostic-only additions
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_QA_OUT/revision-check.log") 2>&1
+          base='8a9b130c6aa51914ef54037f74a316015ccd165a'
+          product='61ff5aafbd1b1a3f2fd3c0c4609f6f3edf4bb6f1'
+          prior='8a4b3a789cd4147059711847beb568e834e62f68'
+          workflow='.github/workflows/equipment-09-06-runtime-diagnostic.yml'
+          test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = 'refs/heads/equipment/qa-09-06-runtime-diagnostic-8a4b3'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $prior"
+          test "$(git rev-list --parents -n 1 "$prior")" = "$prior $product"
+          test "$(git rev-list --parents -n 1 "$product")" = "$product $base"
+          test "$(git rev-parse "$base^{tree}")" = '5cb1b2d6fd75e594387e81637a72e6d1677ce6a4'
+          test "$(git rev-parse "$product^{tree}")" = '223e0859b823944a52b86a92c1d6dfb87f92d7e9'
+          test "$(git rev-parse "$prior^{tree}")" = '95f71b484c139200f177e1e6005c009d120ca02e'
+          test "$(git ls-tree -r "$base" | wc -l)" -eq 9491
+          test "$(git ls-tree -r "$product" | wc -l)" -eq 9503
+          test "$(git ls-tree -r "$prior" | wc -l)" -eq 9504
+          test "$(git ls-tree -r HEAD | wc -l)" -eq 9507
+          . /etc/os-release
+          test "$ID" = ubuntu && test "$VERSION_ID" = 24.04 && test "$(uname -m)" = x86_64
+          printf '%s\n%s\n%s\n' "$GITHUB_SHA $prior" "$prior $product" "$product $base" | tee "$BTS_QA_OUT/ancestry.txt"
+          git rev-parse 'HEAD^{tree}' | tee "$BTS_QA_OUT/qa-tree.txt"
+          python3 - <<'PY_EVENT'
+          import json,os
+          event=json.load(open(os.environ["GITHUB_EVENT_PATH"]))
+          assert event["after"]==os.environ["GITHUB_SHA"] and event["ref"]==os.environ["GITHUB_REF"] and event["repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"]
+          assert event["before"]=="0"*40 and event["created"] is True and event["deleted"] is False and event["forced"] is False
+          PY_EVENT
+          cat > "$BTS_QA_OUT/expected-additions.txt" <<'PATHS'
+          A	.github/workflows/equipment-09-06-runtime-diagnostic.yml
+          A	scripts/equipment-models/09-06/runtime-diagnostic.mjs
+          A	scripts/equipment-models/09-06/runtime-diagnostic.py
+          PATHS
+          LC_ALL=C sort -o "$BTS_QA_OUT/expected-additions.txt" "$BTS_QA_OUT/expected-additions.txt"
+          git diff --name-status --no-renames "$prior" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/diagnostic-diff.txt"
+          cmp "$BTS_QA_OUT/expected-additions.txt" "$BTS_QA_OUT/diagnostic-diff.txt"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          cat > "$BTS_QA_OUT/pinned-sources.tsv" <<'PINNED'
+          original	fa471c7b059e63ba97fe179a41b5492ed7eda073	c097dea722b880976f291a7655afcd077ac7b1f8e498acec6322fbded76fedad	1328	.github/workflows/verify-equipment-09-06.yml
+          original	9176eed8fefe13dd59f4a1b1bfe38203c57b7641	2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d	218828	package-lock.json
+          original	afb6053b49e73f0967d71c992ec1227e1cabc73d	541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1	860	package.json
+          original	bf7b3ca57d32bf5ffdf3c69ca6eff707066d8255	00f8ab3a1caed587e2b1b58cbcbaf34bd197b15014229cf5c6621df6b7f3439a	6832	public/equipment/09-05/solver.mjs
+          original	01815c705f464a3a0f8d62fe273295a3581c91d3	d3f395ccfcb66a651dccfc33354c2e30f1ecb904198b1c3584b483b8166136ac	1677012	public/equipment/09-06/33622a.glb
+          original	65f3f21687f523ede1e3e59f556fd946c8d6f6fb	644cca56375a4a6b3ba1b2eb5fe33bec7743fa11b1fa242fa2ec8957df5186dc	1723	public/equipment/09-06/acceptance.json
+          original	ee21ea1cbb63dc4f92a902d8720d99d127465329	95e8a14f2ecd56426cfe1c4dd6a6cd6999d6297bbddd4d3b8e12a7c0613cf34c	282	public/equipment/09-06/asset-metrics.json
+          original	f589570facac4ecc9dec4a305420d37e2dbfa62d	8c84b873be24f408176af3a93298b3f9b30af103e31848a7853f8e4f48ac8f70	9773	public/equipment/09-06/build-model.py
+          original	f0b99126f077206bf72772a72c2126e59cd2840b	b70b50af4b8a8648e3e79c777fe639999e0c6f17c3a1a9132891c0fb45fa36b7	165645	public/equipment/09-06/example-waveform.json
+          original	3c7d65b28f0eb1db49869972c91f896bbd3dd990	3e4377d6179ff9975be63071fabf89547e7e78dc8ab5c530b29bb9017848db89	114746	public/equipment/09-06/front-detail.webp
+          original	4efbdd372eb0b8ab1cdb0d2f6d145b6efe9972ad	ab4e6b88f705ddac8e47634091e2f8c9aad7cb2b80f5c10e1f7551ecf71a5dd8	56214	public/equipment/09-06/front-view.webp
+          original	d230718f3ba04707f43bd8ccd6e31d53eb7b2274	34af3e78f181e1481690bd924a27cd9d0c7dc02c0ef8c3fb0ec532de96d5eccc	1492	public/equipment/09-06/interaction.json
+          original	1b933c2a71d097910462b7bea87e95faee923eb8	484eb2368cb86305172fdc1e0b9e2889e6fe3eff0f51779445b7d3c204fcd73d	64980	public/equipment/09-06/rear-view.webp
+          original	1125b990fea3547caecb1e3ee6dde5796d87d830	33691c5c9ff9cf53861cb832a40b127ec62c37483a7dc6f0d31719847a74f41d	7451	public/equipment/09-06/solver.mjs
+          original	1621d4a70e70d3620c984d8188bb8548445f4ee5	8ac77f767ccafc0a27c2bba59cc471558ac3363e9b8c683a900f5ad282e43a66	2602	public/equipment/09-06/verification.json
+          original	b9af63812628659a4c8d58d68e2cc44c70887778	3d4dc61e7c67768712f51d2bc2dbb2d8708c02f1aa65e1384364e9706c7c0b44	866	public/equipment/09-06/waveform-schema.json
+          original	2dd7db5253491207e8e65014f3c9f9186b0fc47e	0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843	80580	public/fonts/bodoni/BodoniMT-Compressed.ttf
+          original	62761b3de40f7fd71c8322a7d7a59577d6556d6f	c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c	206044	public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          original	14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e	5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae	83580	public/fonts/urw-base35/URWGothic-Demi.otf
+          original	ac9fe29c8687bb7a058bac5371dfa15e5f49f293	55e7fbee7635bccbfffb17c39966568407ef126170e6105d0f22908a489fdeeb	279833	public/simulations/crystal-palace/working-models/09-06.glb.gz
+          original	26fa6c874463439ff90d211fd91d1882af7286fe	6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48	38797	public/vendor/three/OrbitControls.js
+          original	7116812350e046ca1bdbcd4cfc1db831446980ca	283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90	1408569	public/vendor/three/three.core.js
+          original	08dd84044224ad57e10b3edbe7dcaf3a99c89341	d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f	631039	public/vendor/three/three.module.js
+          original	5a01dbba4426365c073cec9a3ae617ef8c18505f	5c5d1d0636cb015625e471707200f4b44145623971ab2c37e0781271556e7160	2992	scripts/equipment/09-06/browser-smoke.py
+          original	89419d90f8382edd9bba5331cb8aa48b71289a71	7496b2e4b0053749719ba4f80aceb721f8d3b465fd31f7cfd0b24c8fca6ff74d	127255	src/data/equipment-model-history.json
+          original	86b69dc7c8ce7dab13cfc649d52bc16493ccd796	cb0a28e39af11155f0465824944f4384dcbc2b61ff1b8e34894516df3080e8b0	11769	src/data/equipment/sources.json
+          original	12b633143e0c1012a8ae69f2302a35eefe818f5e	d38c186eabd16cf42d21780625f0a939c4cd42569fe111ef3377156c89822c81	16945	src/data/equipment/zones/09.json
+          original	ff396457c79dc7ea06bd112251b99143273b00c1	ba423448fabe63ffd086ef1fbfb5e0a459435332bbaef659feb6873f8a8af280	9852	src/data/palace-equipment-media.js
+          original	ac3686ed42368351a98d3d1c1032d8e25268686c	e8a0c40c0d7b093f92eac58511cdef6ec96303c1725a68b5d41a4afc77bb48a3	13437	src/lib/crystal-palace/palace-inroom-reference.js
+          original	05b6083e813f40de890f1a92f062080dbd95e872	e2b40ea6ad1c0a30c487aaba0b266f728085e81cc7c63e34e39ce2b8543e8dd7	10570	src/lib/equipment/09-06/client.mjs
+          original	3eb9e076e6503d127ee73f44890b277f1a5f6341	83b26b2f3b37cd6a3438c371d426755478eabfd28ee233da770a554a00eb8458	12786	src/pages/simulations/equipment/09-06/simulator.astro
+          original	974ffbd24d90aad57c198b431e1bfa01958a4249	6780779a22c084cd619ac85976490d074eaa83d6993877bd5951a84877e7e6fa	3187	tests/equipment-09-06-geometry.mjs
+          original	a18933679a5a1210973708771bb617e4dd9b57b3	6188a59c51ce62e23d461a532dd9b6ac8fdc31821e4f38909c3c1fa2afdda217	2816	tests/equipment-09-06.mjs
+          product	9b15de57b6d6f21cdf6d098f7def5d2c7a66b2d6	4b1a8f7aeaf21dbcd3394743a757e5017be834f010ae47a26654c00bde1070ad	4017	public/equipment-prototypes/09-06/current/README.md
+          product	c5dea72dbbbb4e335caf022024e434c3c7d1720a	ec95d126ed945f95490389e2467e1f6acbd3da025f792e1c52b31fdc6cccaa61	22200	public/equipment-prototypes/09-06/current/app.mjs
+          product	45fa71ad71f09e6c8f47a1fd9af17b9437be7c25	6d2e6bf117ac2e7788b95b5f0d51b56df0079c5bb6ec46e2f4a13c4aefda267b	2321	public/equipment-prototypes/09-06/current/consent.mjs
+          product	adf7809b40669a757727bee184310ea38cfb3fd1	0293b3d4433ed329e963a2c4b5118113bb41ebeef8139e790688d700813d4dc3	12700	public/equipment-prototypes/09-06/current/index.html
+          product	b7a4124ed806ef1127ef1b46df8e5f919d5de0f4	6da29a41e477d52adc4594aa324e35e4cbef4d49e82038fe4f744d5073031eca	27537	public/equipment-prototypes/09-06/current/rig.mjs
+          product	60e5811edb2bf706d4d5c10f1d0ab21d59163157	9b8f72c9db54a2a8893f4003442f447e150d7848081d08baf5754cdb28418984	10118	public/equipment-prototypes/09-06/current/session.mjs
+          product	1125b990fea3547caecb1e3ee6dde5796d87d830	33691c5c9ff9cf53861cb832a40b127ec62c37483a7dc6f0d31719847a74f41d	7451	public/equipment-prototypes/09-06/current/solver.mjs
+          product	5ae54bdb6fcd6130a3c75269d92e04f56408d91b	970fe7de86d6d5ca88d7fa89e82b6ab08d3ebe8fd2bb65f70d4a9ffe12bcc832	10380	public/equipment-prototypes/09-06/current/state.mjs
+          product	bd981495d671d464748f3e1eb51d56028d1b65e9	7c2275f8863a3c2d9979c69b1a59de42af55ecb222fe296a3e7e1f295f000fc5	11207	public/equipment-prototypes/09-06/current/station.css
+          product	ffba7666b12e209e92f8ea78a105d712d4a552d8	88ca7479ba001fc13099a2f721d1d08d1ab68b390eb146ae94113244aa8b5ae8	66240	scripts/equipment-models/09-06/browser-qa.py
+          product	4ced172068dfd55bfa341d2bd171adb4b6b2a817	169147459803d1267345e286378787377930e83fb159967b76bebfe12b4c8332	5676	scripts/equipment-models/09-06/canonical-replay.mjs
+          product	e2941a27a07ecca945a04b9026ac30a2e79bf878	0ec8b9f26dbce876ab564d021907ed3c9b42b4d4cb2b18bc02ad537ffc2e682a	22682	tests/equipment-09-06-current.mjs
+          prior-qa	d3724790c685ff95c680238048b522d5ff1c46e7	a31d99fa2952200c5ea9927d63218a7be81f8ccac92c15a3a8f8491f4835363f	50038	.github/workflows/equipment-09-06-current-qa.yml
+          diagnostic	a21a43c04d0532953587b797798c440b622be1de	e475f31a43e9bc167d3381286f54113083392a529defb966fa712f46590658fb	3092	scripts/equipment-models/09-06/runtime-diagnostic.mjs
+          diagnostic	e1ba9ba335504bafbf98de55f470c0b67ff5321b	f6a247eff288da464cbf41b66cfd3a4755dcdbc416aab8b907826ffb75c71c0e	14320	scripts/equipment-models/09-06/runtime-diagnostic.py
+          PINNED
+          test "$(wc -l < "$BTS_QA_OUT/pinned-sources.tsv")" -eq 48
+          while IFS=$'\t' read -r kind blob sha size path; do
+            case "$kind" in
+              original) ref="$base" ;;
+              product) ref="$product" ;;
+              prior-qa) ref="$prior" ;;
+              diagnostic) ref=HEAD ;;
+              *) exit 1 ;;
+            esac
+            test "$(git rev-parse "$ref:$path")" = "$blob"
+            test "$(git rev-parse "HEAD:$path")" = "$blob"
+            test "$(git cat-file -s "$blob")" -eq "$size"
+            test "$(git show "$ref:$path" | sha256sum | cut -d ' ' -f 1)" = "$sha"
+            test -f "$path"
+            test "$(git hash-object "$path")" = "$blob"
+            test "$(sha256sum "$path" | cut -d ' ' -f 1)" = "$sha"
+            test "$(wc -c < "$path")" -eq "$size"
+          done < "$BTS_QA_OUT/pinned-sources.tsv"
+          cmp public/equipment/09-06/solver.mjs public/equipment-prototypes/09-06/current/solver.mjs
+          python3 -m py_compile scripts/equipment-models/09-06/runtime-diagnostic.py
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '22.15.0'
+      - name: Exact original verified Node22 witness and binary64 source trace
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$BTS_QA_OUT/diagnostic"
+          node scripts/equipment-models/09-06/runtime-diagnostic.mjs public "$BTS_QA_OUT/diagnostic" node22 | tee "$BTS_QA_OUT/node22-runtime.log"
+          cmp public/equipment/09-06/example-waveform.json "$BTS_QA_OUT/diagnostic/node22-produced.json"
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '24.24.0'
+      - name: Exact original verified Node24 witness and binary64 source trace
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/equipment-models/09-06/runtime-diagnostic.mjs public "$BTS_QA_OUT/diagnostic" node24 | tee "$BTS_QA_OUT/node24-runtime.log"
+          cmp public/equipment/09-06/example-waveform.json "$BTS_QA_OUT/diagnostic/node24-produced.json"
+          cmp "$BTS_QA_OUT/diagnostic/node22-trace.json" "$BTS_QA_OUT/diagnostic/node24-trace.json"
+          cmp "$BTS_QA_OUT/diagnostic/node22-produced.csv" "$BTS_QA_OUT/diagnostic/node24-produced.csv"
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: '3.12.10'
+      - name: Prepare pinned Python packages and actual system Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_QA_OUT/dependencies.log") 2>&1
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          command -v xvfb-run
+          command -v Xvfb
+          command -v xauth
+          "$chrome" --version | tee "$BTS_QA_OUT/chrome-version.txt"
+          printf 'BTS_CHROME=%s\n' "$chrome" >> "$GITHUB_ENV"
+          uname -a
+          cat /etc/os-release
+          python --version
+          node --version
+          python -m pip install --disable-pip-version-check --no-input --retries 0 --timeout 60 playwright==1.57.0 Pillow==12.1.0 pyee==13.0.0 greenlet==3.2.4 typing-extensions==4.15.0
+          python -m pip check
+          python - <<'PY_DEPS'
+          import importlib.metadata as md
+          from PIL import Image
+          from playwright.sync_api import sync_playwright
+          pinned={"playwright":"1.57.0","Pillow":"12.1.0","pyee":"13.0.0","greenlet":"3.2.4","typing-extensions":"4.15.0"}
+          for key,expected in pinned.items():
+              actual=md.version(key);assert actual==expected
+              print(key,actual)
+          PY_DEPS
+      - name: Actual headful Chrome exact immutable solver Blob runtime diagnostic (no instrument use)
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 2560x1800x24" python scripts/equipment-models/09-06/runtime-diagnostic.py --chrome "$BTS_CHROME" --public public --out "$BTS_QA_OUT/diagnostic" 2>&1 | tee "$BTS_QA_OUT/chrome-diagnostic.log"
+      - name: Independently verify exact retained diagnostic evidence without numerical tolerance
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "$BTS_QA_OUT/diagnostic" <<'PY_VERIFY'
+          import collections,hashlib,json,struct,sys
+          from pathlib import Path
+          from PIL import Image
+          d=Path(sys.argv[1]);raw=lambda n:(d/n).read_bytes();j=lambda n:json.loads(raw(n));sha=lambda b:hashlib.sha256(b).hexdigest()
+          reference=Path("public/equipment/09-06/example-waveform.json").read_bytes()
+          source=Path("public/equipment-prototypes/09-06/current/solver.mjs").read_bytes()
+          s=j("diagnostic-diff-summary.json");r=j("chrome-runtime-and-authority.json");delta=j("all-json-differences.json");trace_diff=j("all-trace-differences.json")
+          assert r["before"]==r["after"] and r["before"]["raw"] is None and not r["pageErrors"] and not r["headless"] and r["cdpVersion"]["product"].startswith("Chrome/")
+          assert r["source"]["sha"]==s["sourceSha"]==sha(source) and r["witness"]["sha"]==s["archiveSha"]==sha(reference)
+          assert r["source"]["execution"]=="exact verified bytes via separate diagnostic Blob"
+          assert raw("chrome-expected.json")==reference==raw("node22-expected.json")==raw("node24-expected.json")==raw("node22-produced.json")==raw("node24-produced.json")
+          actual=raw("chrome-produced.json");assert s["producedSha"]==r["generated"]["producedSha"]==sha(actual) and s["rawByteEqual"]==(reference==actual)==r["generated"]["byteEqual"]
+          assert s["differenceCount"]==len(delta) and s["firstJsonDivergence"]==(delta[0] if delta else None) and s["countsByKind"]==dict(collections.Counter(x["kind"] for x in delta))
+          assert s["sourceSampleTraceDifferenceCount"]==len(trace_diff) and s["firstTraceDivergence"]==(trace_diff[0] if trace_diff else None) and s["countsByFirstTraceStage"]==dict(collections.Counter(x["firstDifferingStage"] for x in trace_diff))
+          bits=lambda x:struct.pack(">d",float(x)).hex()
+          for row in delta:
+              if row["kind"]=="numeric":assert bits(row["expected"]["value"])==row["expected"]["binary64"] and bits(row["actual"]["value"])==row["actual"]["binary64"] and row["expected"]["binary64"]!=row["actual"]["binary64"]
+          for lab in ("node22","node24","chrome"):
+              t=j(lab+"-trace.json");packet=j(lab+"-produced.json");assert len(t["rows"])==8192 and packet["channels"][0]["id"]=="CH1" and len(packet["channels"][0]["samples"])==8192
+              assert all(x[0]==i and len(x)==7 and x[6]==bits(packet["channels"][0]["samples"][i]) for i,x in enumerate(t["rows"]))
+          assert raw("node22-trace.json")==raw("node24-trace.json") and s["runtime"]==r["cdpVersion"]
+          for n in ("original-entry-before.png","original-entry-after.png"):
+              with Image.open(d/n) as im:assert im.width>=1000 and im.height>100
+          assert s["originalStartupMismatchReproduced"]==(not r["before"]["inspectionDefined"] and "Exact original fixed waveform mismatch" in r["before"]["authority"])
+          print("Diagnostic-only exact observation, original startup reproduced:",s["originalStartupMismatchReproduced"],"raw bytes equal:",s["rawByteEqual"],"JSON differences:",s["differenceCount"],"trace first stages:",s["countsByFirstTraceStage"])
+          print("No source changes, tolerance, corrected-product acceptance, physical measurement or virtual operation asserted.")
+          PY_VERIFY
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Always inventory complete or partial diagnostic evidence
+        if: always()
+        shell: bash
+        env:
+          BTS_JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-09-06-runtime-diagnostic}"
+          mkdir -p "$out"
+          printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$out/final-status.txt"
+          python3 - "$out" <<'PY_INVENTORY'
+          import hashlib,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);rows=[]
+          for f in sorted(root.rglob("*")):
+              if f.is_file() and f.name!="artifact-inventory.json":
+                  b=f.read_bytes();rows.append({"path":str(f.relative_to(root)),"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()})
+          (root/"artifact-inventory.json").write_text(json.dumps(rows,indent=2)+"\n")
+          PY_INVENTORY
+      - name: Always retain complete or partial diagnostic artifact
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: equipment-09-06-runtime-diagnostic-8a4b3
+          path: ${{ runner.temp }}/bts-09-06-runtime-diagnostic
+          if-no-files-found: error
+          retention-days: 14
