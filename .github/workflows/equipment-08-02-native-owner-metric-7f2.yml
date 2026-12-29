@@ -1,7 +1,7 @@
-name: Isolated current7f2 native installed-owner metric evidence
+name: Isolated current7f2 native installed-owner metric exact Chrome159.0.8154.58 evidence
 on:
   push:
-    branches: [equipment/qa-08-02-native-owner-metric-7f2]
+    branches: [equipment/qa-08-02-native-owner-metric-chrome159-7f2]
     paths:
       - 'scripts/equipment-models/08-02/native-owner-metric-7f2/**'
       - '.github/workflows/equipment-08-02-native-owner-metric-7f2.yml'
@@ -23,7 +23,7 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/native-owner-metric-evidence/head-sha.txt"
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -36,8 +36,9 @@ jobs:
         run: |
           set -euo pipefail
           parent=7f2b0e034d6d07bc640d8a1397847e7ef7a4bb18
+          priorqa=5bdba5d0aa4d4da47c25b160eb58366f7ac2eac4
           qa=scripts/equipment-models/08-02/native-owner-metric-7f2
-          test "$GITHUB_REF" = refs/heads/equipment/qa-08-02-native-owner-metric-7f2
+          test "$GITHUB_REF" = refs/heads/equipment/qa-08-02-native-owner-metric-chrome159-7f2
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
           python - <<'PY'
@@ -50,8 +51,16 @@ jobs:
           assert event['created'] is True and event['forced'] is False and event['deleted'] is False
           PY
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $parent"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $priorqa"
+          test "$(git rev-list --parents -n 1 "$priorqa")" = "$priorqa $parent"
+          test "$(git rev-parse "$priorqa^{tree}")" = 5072cbeaa9c05e49d1babd854303accffc8df180
           test "$(git rev-parse "$parent^{tree}")" = 156e27f384a2de900cb7fe9037165d055ab94f33
+          test "$(git rev-parse "$priorqa:$qa/browser-qa.py")" = bcf92fe84afe766f0048f589bc2d12cbdec3471d
+          test "$(git rev-parse "$priorqa:.github/workflows/equipment-08-02-native-owner-metric-7f2.yml")" = 8403c4d1c882be4f5772c95c847e420c7ce5f177
+          git diff --name-status --no-renames "$priorqa" HEAD | tee "$BTS_QA_OUT/prior-qa-diff.txt"
+          printf 'M\t%s\nM\t%s\n' .github/workflows/equipment-08-02-native-owner-metric-7f2.yml "$qa/browser-qa.py" > "$BTS_QA_OUT/prior-qa-expected-diff.txt"
+          cmp "$BTS_QA_OUT/prior-qa-expected-diff.txt" "$BTS_QA_OUT/prior-qa-diff.txt"
+          printf 'prior-red-run=52598069384\nprior-red-job=162756490301\nprior-red-artifact=18178501190\nprior-red-head=%s\nbase-product=%s\n' "$priorqa" "$parent" > "$BTS_QA_OUT/prior-red-lineage.txt"
           git diff --name-status --no-renames "$parent" HEAD | tee "$BTS_QA_OUT/parent-diff.txt"
           cat > "$BTS_QA_OUT/expected-diff.txt" <<'EOF'
           A	.github/workflows/equipment-08-02-native-owner-metric-7f2.yml
@@ -64,7 +73,7 @@ jobs:
           cmp "$BTS_QA_OUT/expected-diff.txt" "$BTS_QA_OUT/parent-diff.txt"
           test "$(git hash-object "$qa/review.mjs")" = bc6d0f84e41c8530896e441ebf9351f1b9fa1363
           test "$(git hash-object "$qa/project.py")" = 4124a99bcf9d33d04b673d73ffa232ca1f50ee60
-          test "$(git hash-object "$qa/browser-qa.py")" = bcf92fe84afe766f0048f589bc2d12cbdec3471d
+          test "$(git hash-object "$qa/browser-qa.py")" = 60bce6d984c916976397ea5fd6dc571540d62484
           test "$(git hash-object "$qa/review.test.mjs")" = 87ea68dd0a266091ab0e9c9214a5ddae6a7d9e05
           test "$(git hash-object "$qa/source-git-pins.json")" = 4a37d3030b34cdd27b453081d947d39d332556b0
           # Recompute the full tree structurally from the exact base leaves and
@@ -78,7 +87,7 @@ jobs:
           qa=b'scripts/equipment-models/08-02/native-owner-metric-7f2/'
           workflow=b'.github/workflows/equipment-08-02-native-owner-metric-7f2.yml'
           expected={
-            qa+b'browser-qa.py':'bcf92fe84afe766f0048f589bc2d12cbdec3471d',
+            qa+b'browser-qa.py':'60bce6d984c916976397ea5fd6dc571540d62484',
             qa+b'project.py':'4124a99bcf9d33d04b673d73ffa232ca1f50ee60',
             qa+b'review.mjs':'bc6d0f84e41c8530896e441ebf9351f1b9fa1363',
             qa+b'review.test.mjs':'87ea68dd0a266091ab0e9c9214a5ddae6a7d9e05',
@@ -168,14 +177,79 @@ jobs:
           cmp "$BTS_QA_OUT/stock-donor.html" dist/equipment-prototypes/08-02/index.html
           sha256sum dist/equipment-prototypes/08-02/index.html dist/simulations/crystal-palace/index.html | tee "$BTS_QA_OUT/projected-entry-digests.txt"
           find dist/_astro -type f -print0 | sort -z | xargs -0 sha256sum > "$BTS_QA_OUT/projected-bundle-digests.txt"
-      - name: Real headful Chrome prerequisites
+      - name: Exact official Chrome159 package and real headful prerequisites
         run: |
           set -euo pipefail
-          chrome="$(command -v google-chrome || command -v google-chrome-stable)"
+          # Independently retrieved twice from the official exact version URL;
+          # the observed SHA is not a Google-signed historical checksum.
+          url='https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.58-1_amd64.deb'
+          prefix="$RUNNER_TEMP/native-owner-metric-chrome159"
+          test ! -e "$prefix"
+          mkdir -p "$prefix/extracted"
+          deb="$prefix/google-chrome-stable_159.0.8154.58-1_amd64.deb"
+          printf '%s\n' "$url" > "$BTS_QA_OUT/chrome159-package-url.txt"
+          curl --proto '=https' --tlsv1.2 --fail --show-error --silent --location --max-redirs 3 --retry 0 --connect-timeout 30 --max-time 300 --output "$deb" --write-out '%{http_code}\n%{url_effective}\n' "$url" > "$BTS_QA_OUT/chrome159-download.txt"
+          printf '200\n%s\n' "$url" > "$BTS_QA_OUT/chrome159-expected-download.txt"
+          cmp "$BTS_QA_OUT/chrome159-expected-download.txt" "$BTS_QA_OUT/chrome159-download.txt"
+          test "$(stat -c %s "$deb")" = 151925020
+          test "$(sha256sum "$deb" | cut -d' ' -f1)" = 5ab9d93f3a84a2b1d9b5f40ef0561a5f67a242c073988054654f97ba2fa98e9a
+          stat -c 'bytes=%s' "$deb" | tee "$BTS_QA_OUT/chrome159-package-size.txt"
+          sha256sum "$deb" | tee "$BTS_QA_OUT/chrome159-package-sha256.txt"
+          dpkg-deb -f "$deb" | tee "$BTS_QA_OUT/chrome159-package-control.txt"
+          test "$(dpkg-deb -f "$deb" Package)" = google-chrome-stable
+          test "$(dpkg-deb -f "$deb" Version)" = 159.0.8154.58-1
+          test "$(dpkg-deb -f "$deb" Architecture)" = amd64
+          # Unpack only into this runner's dedicated temporary directory.
+          # Never install into the host, substitute a system link, or use a personal profile.
+          dpkg-deb -x "$deb" "$prefix/extracted"
+          dir="$prefix/extracted/opt/google/chrome"
+          chrome="$dir/chrome"
           test -x "$chrome"
+          test "$(realpath "$chrome")" = "$chrome"
+          cat > "$BTS_QA_OUT/chrome159-expected-files.tsv" <<'PINS'
+          311471432	092687bd554ab5982cee5f63fb2c3b447463591401fa182a7e31b4a130013c99	chrome
+          1034	aea09d69ce7f24d5901f6bfb15dd44d0c856e793e0a498f8d8393ec7d2c308ec	google-chrome
+          4582632	115f90e0c1d4e5749ecf8b7c5d6b1318be28110cac284c6721e2f3e66ee182cc	libvk_swiftshader.so
+          618776	ae5993eaabb8639a28d76fd5dd7d03f533931b66a853e34f7ecb515348881a1e	libvulkan.so.1
+          107	c9eef28b6b984fec220ef0abfecc40b502d46946706e47bfe97707027cb818bd	vk_swiftshader_icd.json
+          PINS
+          : > "$BTS_QA_OUT/chrome159-observed-files.tsv"
+          while IFS=$'\t' read -r size digest file; do
+            target="$dir/$file"
+            test -f "$target"
+            test ! -L "$target"
+            observed_size="$(stat -c %s "$target")"
+            observed_sha="$(sha256sum "$target" | cut -d' ' -f1)"
+            printf '%s\t%s\t%s\n' "$observed_size" "$observed_sha" "$file" >> "$BTS_QA_OUT/chrome159-observed-files.tsv"
+            test "$observed_size" = "$size"
+            test "$observed_sha" = "$digest"
+          done < "$BTS_QA_OUT/chrome159-expected-files.tsv"
+          cmp "$BTS_QA_OUT/chrome159-expected-files.tsv" "$BTS_QA_OUT/chrome159-observed-files.tsv"
+          find "$dir" -maxdepth 1 -type f -printf '%f\t%s\n' | sort > "$BTS_QA_OUT/chrome159-top-level-files.tsv"
+          cp "$dir/vk_swiftshader_icd.json" "$BTS_QA_OUT/chrome159-actual-icd.json"
+          : > "$BTS_QA_OUT/chrome159-ldd.txt"
+          for file in chrome libvk_swiftshader.so libvulkan.so.1; do
+            printf '\n%s\n' "$file" | tee -a "$BTS_QA_OUT/chrome159-ldd.txt"
+            ldd "$dir/$file" 2>&1 | tee -a "$BTS_QA_OUT/chrome159-ldd.txt"
+          done
+          if grep -F 'not found' "$BTS_QA_OUT/chrome159-ldd.txt"; then exit 1; fi
           "$chrome" --version | tee "$BTS_QA_OUT/browser-version.txt"
-          echo "CHROME_BIN=$chrome" >> "$GITHUB_ENV"
-          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          test "$(sed -E 's/[[:space:]]+$//' "$BTS_QA_OUT/browser-version.txt")" = 'Google Chrome 159.0.8154.58'
+          printf 'CHROME_BIN=%s\n' "$chrome" >> "$GITHUB_ENV"
+          command -v xvfb-run
+          command -v xauth
+          cat /etc/os-release > "$BTS_QA_OUT/current-runner-os-release.txt"
+          uname -a > "$BTS_QA_OUT/current-runner-uname.txt"
+          ldd --version > "$BTS_QA_OUT/current-runner-ldd-version.txt"
+          cat > "$BTS_QA_OUT/paired-browser-provenance.txt" <<'PAIR'
+          Prior standalone comparator 780b9e37b0832fdeb811b0487e432fcdffdda594:
+          run 52495401753, job 162403681887, artifact 18133378005,
+          artifact SHA256 2c406f63dabd4d4307cd4a3a86916571d1bf9dba7e19ee774e6bef6471aa6058.
+          Prior actual log: Google Chrome 159.0.8154.58 on hosted Ubuntu 26.04 image 20261214.36.1.
+          This successor: exact observed official Google stable package for Chrome 159.0.8154.58-1, amd64, extracted only into runner temp on Ubuntu 24.04.
+          Same browser version is required, but prior binary SHA was not archived. No claim of identical historical binary, OS/driver/host, or cross-host pixel equivalence.
+          The actual CDP browser and GPU metadata and current existing WebGL2 renderer are recorded separately by the browser harness.
+          PAIR
       - name: One actual installed metric comparison without rerun
         env:
           BTS_HEADFUL: '1'
@@ -191,7 +265,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: current7f2-native-installed-owner-metric
+          name: current7f2-native-installed-owner-metric-chrome159
           path: ${{ runner.temp }}/native-owner-metric-evidence
           if-no-files-found: warn
           retention-days: 14
