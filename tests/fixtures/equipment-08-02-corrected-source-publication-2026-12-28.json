@@ -1,0 +1,219 @@
+{
+  "schema": "bts.equipment-program.station.v1",
+  "id": "08-02",
+  "status": "integrating",
+  "updated": "2026-12-28",
+  "assignment": {
+    "id": "reference-08-02",
+    "owner": "08-02 development",
+    "branch": "equipment/rebuild-08-02-reference",
+    "active": true
+  },
+  "candidate": {
+    "href": "/equipment-prototypes/08-02/current/",
+    "revision": "94d35197c4a0b2da6004bd2b8c5877f067f5df76",
+    "public": false
+  },
+  "gates": {
+    "visual": {
+      "status": "in-progress",
+      "scope": "Current standalone donor model inspected in actual Chrome; native host matched views and independent standard render review remain incomplete.",
+      "evidence": [
+        "1e885fd · 12 browser screenshots, artifact 18008950916; direct Back occlusion and exposed Back oblique verified.",
+        "94d3519 · 15 actual browser screenshots including gross/rotary views, artifact 18010370500; standardized digest-pinned eight-pose render set still pending."
+      ]
+    },
+    "dimensions": {
+      "status": "in-progress",
+      "scope": "Documented nominal instrument and authored model dimensions, not measured as-built tolerances.",
+      "evidence": [
+        "OEM model 4523D manual; donor metric W × D × H 680 × 700 × 530 mm.",
+        "94d3519 · authored support radius 60 mm, directional cabinet and captive-screw limits; actual browser reachable forward 60 mm vs blocked lateral path. OEM travel differs; no manufacturer CAD or measured fixture accuracy."
+      ]
+    },
+    "mechanics": {
+      "status": "in-progress",
+      "scope": "Detailed named-body motions and conservative teaching collision checks verified in current standalone; native holder adoption and complete mechanics review incomplete.",
+      "evidence": [
+        "1e885fd · rendered Semi-Auto, Manual Z pressure and stage interactions in headful Chrome, blocked/accepted two-contact examples.",
+        "94d3519 · 41 independent local focused results + 19 legacy cases; actual gross 1:1 drag, blocked lateral/reachable forward 60 mm, witnessed rotary collar and atomic parked-pose restore in headful Chrome 52193830873."
+      ]
+    },
+    "controls": {
+      "status": "in-progress",
+      "scope": "Source-mapped virtual controls verified in current standalone; full completeness and native control behavior not accepted.",
+      "evidence": [
+        "1e885fd · rendered model keys, LCD, stage drag, rocker, Manual Z, reset, light and clamp; extra Stitch channels schedule but cannot execute >2 contacts.",
+        "94d3519 · actual gross and rotary manipulation, fine stage/mouse unchanged, unreachable fine aim refused, rear occlusion updated to 20 named modeled controls; standalone browser gate passed, native integration pending."
+      ]
+    },
+    "science": {
+      "status": "awaiting-evidence",
+      "scope": "Geometric teaching prediction only; no calibrated process, ultrasonic bond, electrical or material validation.",
+      "evidence": [
+        "OEM sequence and authored ribbon geometry; modeled Phase III pad and 64D aperture fit checks are dry-only incompatibility evidence.",
+        "No matched force, ultrasound, bond strength, resistance or measured process dataset."
+      ]
+    },
+    "workpiece": {
+      "status": "in-progress",
+      "scope": "Standalone persistent typed workpiece and draft native carrier link are separately scoped; closed-chain end-to-end native continuity not established.",
+      "evidence": [
+        "1e885fd · actual import/export, reload, lease, atomic commit and raw recovery verified.",
+        "PR 696 at e2654097 / 6c6f7e9 uses pinned 1e885fd; 59/59 focused native scene and custody tests; browser 52192086208 timed out waiting for coupon revision1; diagnostic 52193427675 did not reach ready state.",
+        "94d3519 · current browser verifies same loaded rig imports divergent verified coarse/fine/yaw snapshots and restores parked poses atomically, no interpolated screw crossing; native migration still requires end-to-end review."
+      ]
+    },
+    "desktop": {
+      "status": "in-progress",
+      "scope": "Current standalone desktop/mobile headful browser gate passed; unified native Palace desktop behavior incomplete.",
+      "evidence": [
+        "1e885fd · green 52190347463, actual headful Chrome/SwiftShader, 390px, light/dark, physical pointer, trusted blur/loss and reload.",
+        "94d3519 CI 52193830873 green: actual built-entry headful Chrome (WebGL software), desktop/mobile390, current fixture, lease/focus/reload checks. Native diagnostic 6c6f7e9 CI 52193427675 failed initial coupon readiness (route DOM present, WebGL CONTEXT_LOST_WEBGL, audit unavailable)."
+      ]
+    },
+    "controllers": {
+      "status": "awaiting-evidence",
+      "scope": "Controller routing and cancellation are modeled; no completed current XR controller acceptance.",
+      "evidence": [
+        "PR 696 · local scene/custody input regression evidence is not a physical or complete emulated XR session."
+      ]
+    },
+    "hands": {
+      "status": "in-progress",
+      "scope": "Tracked hand reach, pinch/grasp, articulated manipulation and cancellation require direct verification.",
+      "evidence": [
+        "Standalone optional hand-tracking session request and native route input scaffolding; no physical tracked-hand operation or pressure calibration."
+      ]
+    },
+    "performance": {
+      "status": "awaiting-evidence",
+      "scope": "Software browser operation verified for current standalone; no matched native Palace or Quest performance budget acceptance.",
+      "evidence": [
+        "Recovered detailed donor 2,761,576 bytes; documentary geometry 48,749 triangles; no current Palace frame/latency or Quest render-budget result."
+      ]
+    },
+    "documentation": {
+      "status": "in-progress",
+      "scope": "Exact sources, recovered geometry, supported controls, compatibility and model assumptions are documented; final revision-bound review and handbook synchronization pending.",
+      "evidence": [
+        "1e885fd and 94d3519 station reports; PR 696 separate host scope and legacy comparator; OEM manual and source artwork linked below."
+      ]
+    },
+    "regression": {
+      "status": "in-progress",
+      "scope": "Independent focused checks and current standalone actual browser green; native integration and latest full-site gate remain open.",
+      "evidence": [
+        "1e885fd: 39/39 focused Node results plus 19 legacy analytic cases, stand-alone browser and all four PR CI checks green.",
+        "94d3519: 41/41 independent local plus 19 legacy cases; dedicated actual browser 52193830873 green with 42/42 CI Node results + 19 embedded cases. Astro 52193831042 and program 52193830932 green; full site 52193830988 pending.",
+        "e2654097: 59/59 native scene tests; initial push readiness fail 52192056295 and PR second-contact coupon revision timeout 52192086208. Diagnostics-only 6c6f7e9 rerun 52193427675 failed initial readiness with observed WebGL context loss; cause/focus hypothesis not confirmed."
+      ]
+    }
+  },
+  "physicalHeadset": {
+    "status": "not-tested",
+    "scope": "No actual Meta Quest 3 or physical hand-tracking run has been completed. Headful Chrome software WebGL and local scene tests are not headset evidence."
+  },
+  "experimentalValidation": {
+    "status": "awaiting-evidence",
+    "scope": "No matched experimental device dimensions, bonding-force/ultrasound, bond strength, electrical measurement or yield validation. The dry geometry result is not a real bonded sample."
+  },
+  "sources": [
+    {
+      "title": "Manufacturer access portal · K&S 4523D manual (P/N 94500-000D-000-01 Rev 03/02, model specifications)",
+      "url": "https://www.kns.com/software/",
+      "scope": "Manufacturer model dimensions, travel and configuration evidence; not an as-built measurement. Licensed reading copy unavailable; specific manual availability via portal unverified."
+    },
+    {
+      "title": "Manufacturer access portal · K&S 4523D manual (Semi Auto and Manual Z)",
+      "url": "https://www.kns.com/software/",
+      "scope": "Primary sequence and control mapping. Licensed reading copy unavailable; specific manual availability via portal unverified."
+    },
+    {
+      "title": "KTH installed 4523D",
+      "url": "https://www.nanophys.kth.se/nanolab/bonder/bonder.html",
+      "scope": "Installed round-wire reference, not the selected ribbon configuration."
+    },
+    {
+      "title": "Masmanidis 64D source artwork",
+      "url": "https://github.com/sotmasman/Silicon-microprobes/tree/4bb0c3a7a4114be53866ccf2aaddf6b134ccc897",
+      "scope": "Exact source aperture and physical channel map; dry registration only."
+    },
+    {
+      "title": "Prior standalone reference 1e885fd",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/blob/1e885fd0643c4409fb4a2296f2b3716e8fc23d1e/docs/equipment-development/08-02.md",
+      "scope": "Exact prior candidate geometry, source model and simulation limits."
+    },
+    {
+      "title": "Standalone headful browser verification (1e885fd)",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52190347463",
+      "scope": "Successful real Chrome build/controls/custody/desktop/mobile; no physical headset."
+    },
+    {
+      "title": "Prior standalone browser evidence artifact",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52190347463/artifacts/18008950916",
+      "scope": "12 browser screenshots and results; not the standard digest-pinned current review set."
+    },
+    {
+      "title": "Current gross/rotary fixture candidate 94d3519",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/blob/94d35197c4a0b2da6004bd2b8c5877f067f5df76/docs/equipment-development/08-02.md",
+      "scope": "Isolated PR 692 latest revision; independent local focused 41/41 plus 19 legacy cases; actual standalone browser run separately linked."
+    },
+    {
+      "title": "Current gross candidate browser CI",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52193830873",
+      "scope": "Exact 94d3519 built-entry headful Chrome software WebGL gate passed; 42/42 CI Node results plus 19 legacy cases. No physical headset or native Palace acceptance."
+    },
+    {
+      "title": "Separate draft native Palace/Foundry integration",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/commit/6c6f7e9fb2aa482238e4d79aea2945ff43054c3d",
+      "scope": "Diagnostic-only 6c6f7e9 on PR 696; uses prior 1e885fd, not current gross fixture."
+    },
+    {
+      "title": "Initial native route readiness failure",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52192056295",
+      "scope": "Actual native push browser did not complete."
+    },
+    {
+      "title": "Native route coupon-revision failure",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52192086208",
+      "scope": "e2654097 browser timed out waiting for accepted coupon revision1 after Semi-Auto; local native 59/59 passed."
+    },
+    {
+      "title": "Native diagnostic browser rerun",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52193427675",
+      "scope": "6c6f7e9 diagnostic-only rerun failed at initial coupon wait_ready (lines 134/45). Route DOM present with graphics context interruption and audit unavailable. No native acceptance or confirmed cause."
+    },
+    {
+      "title": "Native diagnostic failure artifact",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52193427675/artifacts/18008219779",
+      "scope": "Actual headful SwiftShader WebGL CONTEXT_LOST_WEBGL at initial readiness; route DOM present, audit null and native readiness unverified. Not verified focus repair or proof of underlying cause."
+    },
+    {
+      "title": "Current gross/rotary standalone browser evidence",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52193830873/artifacts/18010370500",
+      "scope": "15 actual browser screenshots and verification report, including gross stage/rotary holder and parked-pose restore. Not the standard digest-pinned acceptance render set."
+    }
+  ],
+  "limits": [
+    "Existing prototype is an inert teaching coupon and alignment exercise. It is not a production bonding model.",
+    "Current 94d3519 station gross/rotary candidate is draft-only. Current standalone browser passes do not establish native Palace/Foundry integration or full program acceptance.",
+    "Separate native host draft PR 696 pins 1e885fd: virtual workpiece commit and closed-chain release are not yet verified. Latest diagnostic reports actual WebGL context loss during initial readiness; no confirmed cause or public current route.",
+    "Selected authored 150 × 127 µm teaching ribbon does not fit 63–82 µm modeled Phase III pads or the studied 64D narrow apertures. Travelling virtual carrier remains dry-only; do not create a conductive edge.",
+    "Extra Stitch channels can be scheduled but >2-contact execution, uncalibrated process controls, cable/full interference and measured process qualification remain incomplete.",
+    "Current standard render manifest, headset/hand and controller tests, performance budget and experimental validation remain open."
+  ],
+  "next": "Complete independent current fixture/render review and exact 94d3519 full-site checks. Resolve native initial readiness/WebGL context loss and second-contact coupon revision timeout in exact PR 696 (focus hypothesis not yet confirmed in browser), port validated gross/rotary parked-pose handling without mutating real carrier custody, then run unified Palace/Foundry/model regressions and standard render review. Keep 08-02 as the sole active station until all 12 engineering checks pass.",
+  "history": [
+    {
+      "date": "2026-12-27",
+      "status": "researching",
+      "summary": "Reference implementation assigned. Evidence and acceptance are still pending."
+    },
+    {
+      "date": "2026-12-28",
+      "status": "integrating",
+      "summary": "Prior standalone 1e885fd passed all four CI workflows. Latest isolated 94d3519 gross/rotary candidate passed independent local 41/41 + 19 legacy and dedicated actual browser 52193830873 (42/42 CI Node + 19 embedded); Astro and program green, full site pending. Native draft PR 696 (pinned 1e885fd) local 59/59; initial push readiness and PR second-contact coupon revision failed, diagnostic 6c6f7e9 rerun failed initial readiness with observed WebGL context loss. Cause/focus hypothesis unconfirmed. No station candidate accepted or published."
+    }
+  ]
+}
