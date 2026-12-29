@@ -1,0 +1,243 @@
+name: 02-03 MLA150 isolated current browser evidence
+on:
+  push:
+    branches: [equipment/qa-02-03-current-d7148]
+    paths:
+      - '.github/workflows/equipment-02-03-current-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: equipment-02-03-current-qa-d7148
+  cancel-in-progress: false
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Initialize evidence before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-02-03-current-qa"
+          mkdir -p "$out"
+          printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+          printf 'run=%s\nattempt=%s\nsha=%s\nref=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/run.txt"
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+          lfs: false
+          submodules: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/equipment-02-03-current-qa.yml
+            /package.json
+            /.gitattributes
+            /public/equipment/02-03/
+            /public/equipment-prototypes/02-03/current/
+            /public/simulations/crystal-palace/working-models/02-03.glb.gz
+            /src/lib/equipment/02-03/
+            /tests/equipment-02-03.mjs
+            /tests/equipment-02-03-current.mjs
+            /scripts/equipment-models/02-03/browser-qa.py
+            /public/vendor/three/
+            /public/fonts/bodoni/BodoniMT-Compressed.ttf
+            /public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+            /public/fonts/urw-base35/URWGothic-Demi.otf
+      - name: Verify exact reviewed product parent, isolated successor and event
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_QA_OUT/revision-check.log") 2>&1
+          base='d7148d536aef8aa5fa58dd9117982abd22049fe8'
+          product_tree='090ef4f7b5cf3f24290cf74c239529ca2b44c8a6'
+          expected_workflow='.github/workflows/equipment-02-03-current-qa.yml'
+          test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = 'refs/heads/equipment/qa-02-03-current-d7148'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$base^{tree}")" = '25afa6499e38b289a8ada1f8228519885fe05375'
+          head_line="$(git rev-list --parents -n 1 HEAD)"
+          read -r head parent extra <<< "$head_line"
+          test "$head" = "$GITHUB_SHA"
+          test -n "$parent"
+          test -z "${extra:-}"
+          parent_line="$(git rev-list --parents -n 1 "$parent")"
+          read -r product direct_base extra <<< "$parent_line"
+          test "$product" = "$parent"
+          test "$direct_base" = "$base"
+          test -z "${extra:-}"
+          test "$(git rev-parse "$parent^{tree}")" = "$product_tree"
+          printf '%s\n%s\n' "$head_line" "$parent_line" | tee "$BTS_QA_OUT/ancestry.txt"
+          git rev-parse 'HEAD^{tree}' | tee "$BTS_QA_OUT/qa-tree.txt"
+          python3 - "$parent" <<'PY_EVENT'
+          import json, os, sys
+          event=json.load(open(os.environ["GITHUB_EVENT_PATH"]))
+          assert event["after"] == os.environ["GITHUB_SHA"]
+          assert event["ref"] == os.environ["GITHUB_REF"]
+          assert not event["deleted"] and not event["forced"]
+          assert event["before"] in (sys.argv[1], "0"*40)
+          print("event exact branch/head, not forced or deleted")
+          PY_EVENT
+          git diff --name-status --no-renames "$parent" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/successor-diff.txt"
+          printf 'A\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/successor-diff.txt"
+          cat > "$BTS_QA_OUT/product-paths-expected.txt" <<'PATHS'
+          A	public/equipment-prototypes/02-03/current/README.md
+          A	public/equipment-prototypes/02-03/current/app.mjs
+          A	public/equipment-prototypes/02-03/current/index.html
+          A	public/equipment-prototypes/02-03/current/rig.mjs
+          A	public/equipment-prototypes/02-03/current/session.mjs
+          A	public/equipment-prototypes/02-03/current/state.mjs
+          A	public/equipment-prototypes/02-03/current/station.css
+          A	scripts/equipment-models/02-03/browser-qa.py
+          A	tests/equipment-02-03-current.mjs
+          PATHS
+          git diff --name-status --no-renames "$base" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
+          diff "$BTS_QA_OUT/product-paths-expected.txt" "$BTS_QA_OUT/product-diff.txt"
+          { cat "$BTS_QA_OUT/product-paths-expected.txt"; printf 'A\t%s\n' "$expected_workflow"; } | LC_ALL=C sort > "$BTS_QA_OUT/cumulative-expected.txt"
+          git diff --name-status --no-renames "$base" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/cumulative-diff.txt"
+          diff "$BTS_QA_OUT/cumulative-expected.txt" "$BTS_QA_OUT/cumulative-diff.txt"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Verify all original assets and nine exact candidate files
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_QA_OUT/source-check.log") 2>&1
+          cat > "$BTS_QA_OUT/pinned-sources.tsv" <<'PINNED'
+          candidate	02ce717fc1867c116249e386296aa637784b60b9	9d954b25db5aea77b32e8f0c6411d446b2cbd336ac64936979e5ce6d38a7d4a2	8809	public/equipment-prototypes/02-03/current/README.md
+          candidate	f7f59b9eae43423e49356db27394942e7948dfba	ae100b9d6f4ee3ee203d8fcc5b8dbc51f197b51659255c632bae516b6b4b03bc	11239	public/equipment-prototypes/02-03/current/app.mjs
+          candidate	d3970f5166cfb41222718335b62bbff008eaf42c	2ba6ab4fb8527c5ff5befdf940c08d344c12246db6a747d0ccb21d06449a4caf	7570	public/equipment-prototypes/02-03/current/index.html
+          candidate	b677979fef58f8303861a7a9d4fdec78e98b291d	1bfb8b6d914848833814f5a8f10316bbcb1d566f6afda9b0c9bf89047bfd4192	14272	public/equipment-prototypes/02-03/current/rig.mjs
+          candidate	dabca8f05a85452ff640029ce17e67c6979a6ed7	e02c93e2c4c860414ef430272555070638850324f6ee6469795d00d31123febc	6161	public/equipment-prototypes/02-03/current/session.mjs
+          candidate	f6b00ef42b40e418a6f381eb116da0383f684c85	4f719ceb96dde76b68fc86f11bc6c81fcd99b21df44be49ea638a46f3a22e900	5418	public/equipment-prototypes/02-03/current/state.mjs
+          candidate	aa30e696057cc9703a8caefdbf4da63377415d3a	a9a5f24ebb76d7bce84f6681e1db7deb10a90c4ad0a8640b2141bb2dec7c2935	5494	public/equipment-prototypes/02-03/current/station.css
+          candidate	c985809634a51c2170c5a88481d901906c532582	aa91e78d941df01c3ebfd209b35f73eb1ef172e06f2d24fc20795b0abf070f0b	15418	scripts/equipment-models/02-03/browser-qa.py
+          candidate	188909f83e9f2137fad277d12959938b1f9b2d34	f3c1f13cddc5f04c996576c21a31a8cd61eca3cea493b431e8999ad7d9ad0132	14797	tests/equipment-02-03-current.mjs
+          original	d5465bb8956ea4be817368c73d4f07583f67f3dc	b53488392c04793fd866ebd96537a9fc5720681353499bfba05a9374d96aec93	2259	public/equipment/02-03/example-exposure.json
+          original	e87012a6384303a04b1666a06f932e500b9b2978	d286551b191851c4f125dff8d0cbb86da2ef49636995c8ee01c9c38ea2f6fd90	727	public/equipment/02-03/example-job.json
+          original	b1ddb02cb7b55141d2fcb992d9c5a3f05b4515aa	57363bb6f0bbf568e562097d5c21489ffa6e20ed289972f981ac51b3d27594f4	37923	public/equipment/02-03/mla150.gltf
+          original	1a3090606bf23baa536c2ab0872b18034bc42a72	92a1d6d7163f815587e466ae2a586b71d706098884c3ca7ec439bde32893063e	9133	public/equipment/02-03/model-source.mjs
+          original	a6defc161ee6f30eb81879e599da207f0b5b910e	126bd4742321cd6435e1392196359726f9b09c15051d30b79bc701421a36d980	7472	public/equipment/02-03/output-schema.json
+          original	9eadc06bb4026d57ab901a8140e80977ce9186d0	ba9117971567e9ae9e3468c774607f7de27c5dcf7b04cf21dd952499e9edb7c9	5365	public/equipment/02-03/solver.mjs
+          original	694efb046aafdbe69884d547993e6b40e7fdbb84	43c0d6195a8c6b223d01c415f617fa64b5f4119e28dd1324b99855ab936de897	1374	public/equipment/02-03/verification.json
+          original	9eadc06bb4026d57ab901a8140e80977ce9186d0	ba9117971567e9ae9e3468c774607f7de27c5dcf7b04cf21dd952499e9edb7c9	5365	src/lib/equipment/02-03/solver.mjs
+          original	010cd56f8db20cc8addf8d1ee0a5b2b32b23cb89	ada6fefa2cc92e2eac9f06bd78c40b6e95ecb80afe29fc0dfc2fc1530f4d035d	11871	src/lib/equipment/02-03/client.mjs
+          original	5341dbbfa1af9521e346fa4229ed1adac2289b60	8ecb2388cb18cb2cf6c5ba0c44f033dd7047914bc5e9e62505810971a6ed50d5	1742	tests/equipment-02-03.mjs
+          original	2bc60e47cc60facae55651b9c916f2cac42b0d72	7b7b2114a078e2a01bedd760674bd2427991bdef4ccfe23d45fbe838c649235b	84033	public/simulations/crystal-palace/working-models/02-03.glb.gz
+          original	7116812350e046ca1bdbcd4cfc1db831446980ca	283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90	1408569	public/vendor/three/three.core.js
+          original	08dd84044224ad57e10b3edbe7dcaf3a99c89341	d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f	631039	public/vendor/three/three.module.js
+          original	26fa6c874463439ff90d211fd91d1882af7286fe	6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48	38797	public/vendor/three/OrbitControls.js
+          original	2dd7db5253491207e8e65014f3c9f9186b0fc47e	0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843	80580	public/fonts/bodoni/BodoniMT-Compressed.ttf
+          original	62761b3de40f7fd71c8322a7d7a59577d6556d6f	c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c	206044	public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          original	14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e	5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae	83580	public/fonts/urw-base35/URWGothic-Demi.otf
+          original	c3109483c0897da0f2bc01db2f3a02d8dbb5a10b	7293fb942819e8bf173c86ff749da39e98b989ad11998a5b1dc12bc8c5d1ad63	817	package.json
+          PINNED
+          base='d7148d536aef8aa5fa58dd9117982abd22049fe8'
+          while IFS=$'\t' read -r kind blob sha bytes path; do
+            test -f "$path"
+            test "$(git rev-parse "HEAD:$path")" = "$blob"
+            test "$(git hash-object "$path")" = "$blob"
+            test "$(sha256sum "$path" | cut -d ' ' -f 1)" = "$sha"
+            test "$(wc -c < "$path")" -eq "$bytes"
+            if test "$kind" = original; then test "$(git rev-parse "$base:$path")" = "$blob"; fi
+            printf '%s\t%s\t%s\t%s\t%s\n' "$kind" "$blob" "$sha" "$bytes" "$path"
+          done < "$BTS_QA_OUT/pinned-sources.tsv"
+          decoded="$(gzip -dc public/simulations/crystal-palace/working-models/02-03.glb.gz | sha256sum | cut -d ' ' -f 1)"
+          printf 'decoded glb SHA-256: %s\n' "$decoded"
+          test "$decoded" = 'b6d1f0fb9f39c4ee5943a7c69a60003dacacd66ffaf5e7150a657640af04ec21'
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: '3.12.10'
+      - name: Prepare exact Python packages and actual system Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_QA_OUT/dependencies.log") 2>&1
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_QA_OUT/chrome-version.txt"
+          printf 'BTS_CHROME=%s\n' "$chrome" >> "$GITHUB_ENV"
+          uname -a
+          cat /etc/os-release
+          python --version
+          node --version
+          python -m pip install --disable-pip-version-check --no-input --retries 0 --timeout 60 playwright==1.57.0 Pillow==12.1.0 pyee==13.0.0 greenlet==3.2.4 typing-extensions==4.15.0
+          python -m pip check
+          python - <<'PY_DEPS'
+          import importlib.metadata as md
+          from PIL import Image, ImageStat
+          from playwright.sync_api import sync_playwright
+          pinned={"playwright":"1.57.0","Pillow":"12.1.0","pyee":"13.0.0","greenlet":"3.2.4","typing-extensions":"4.15.0"}
+          for key,expected in pinned.items():
+              actual=md.version(key); assert actual == expected,(key,actual,expected)
+              print(key,actual)
+          PY_DEPS
+      - name: Verify unchanged maintained and reviewed Node tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap tests/equipment-02-03.mjs tests/equipment-02-03-current.mjs | tee "$BTS_QA_OUT/node-tests.log"
+          grep -Fqx '# tests 29' "$BTS_QA_OUT/node-tests.log"
+          grep -Fqx '# pass 29' "$BTS_QA_OUT/node-tests.log"
+          grep -Fqx '# fail 0' "$BTS_QA_OUT/node-tests.log"
+      - name: Run exactly one actual standalone Chrome WebGL evidence capture
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$BTS_QA_OUT/browser"
+          set +e
+          timeout --signal=TERM --kill-after=30s 15m python scripts/equipment-models/02-03/browser-qa.py --chrome "$BTS_CHROME" --public "$GITHUB_WORKSPACE/public" --out "$BTS_QA_OUT/browser" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+          result=("${PIPESTATUS[@]}")
+          set -e
+          printf 'browser_exit=%s\ntee_exit=%s\n' "${result[0]}" "${result[1]}" > "$BTS_QA_OUT/browser-exit.txt"
+          test "${result[0]}" -eq 0
+          test "${result[1]}" -eq 0
+          python - "$BTS_QA_OUT/browser" <<'PY_EVIDENCE'
+          import hashlib,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          result=json.loads((root/"evidence.json").read_text())
+          assert not result["errors"]
+          assert result["events"][-1]["step"]=="no page errors or external asset requests"
+          assert len(result["screens"])==18
+          for screen in result["screens"]:
+              image=root/(screen["name"]+".png")
+              assert hashlib.sha256(image.read_bytes()).hexdigest()==screen["sha256"],image
+          for name in ("session.json","solver-result.json","tamper.json","damaged-exact.utf16le.bin"):
+              assert (root/name).stat().st_size>0,name
+          print("Actual harness completed; all 18 PNG hashes verified.")
+          PY_EVIDENCE
+      - name: Always inventory full or partial evidence and record status
+        if: always()
+        shell: bash
+        env:
+          BTS_JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-02-03-current-qa}"
+          mkdir -p "$out"
+          printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$out/final-status.txt"
+          python3 - "$out" <<'PY_INVENTORY'
+          import hashlib,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          entries=[]
+          for file in sorted(root.rglob("*")):
+              if file.is_file() and file.name!="artifact-inventory.json":
+                  data=file.read_bytes()
+                  entries.append({"path":str(file.relative_to(root)),"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()})
+          (root/"artifact-inventory.json").write_text(json.dumps(entries,indent=2)+"\n")
+          PY_INVENTORY
+      - name: Always upload retained evidence even on initialization or test failure
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: equipment-02-03-current-qa-d7148
+          path: ${{ runner.temp }}/bts-02-03-current-qa
+          if-no-files-found: error
+          retention-days: 14
