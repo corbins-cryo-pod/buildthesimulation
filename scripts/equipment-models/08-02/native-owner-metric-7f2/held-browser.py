@@ -166,10 +166,59 @@ def main():
    setup('Seat inert coupon');wait('seat',lambda s:runstate(s).get('setup',{}).get('mounted') is True and pose(s,'reset'))
    physical('mode');wait('actual MANUAL mode',lambda s:runstate(s).get('setup',{}).get('panel',{}).get('mode')=='manual' and pose(s,'reset'))
    def apex(s):return runstate(s).get('setup',{}).get('apex')
+   def cursor(channel,field='powerHundredth'):return {'screen':'channel','wire':0,'channel':channel,'field':field}
+   def raw_run(s):
+    z=json.loads(s['raw'])
+    if z['schema']=='bts.ks4523d.station.v1':run=z['activeRun']
+    else:
+     req(z['schema']=='bts.ks4523d-session.v2','exact standalone coupon envelope before SAVE');run=z
+    req(run==runstate(s),'actual raw and live coupon custody exact');return z
+   def program_key(key,k,delta,selected,loop,ok=True,notice=None):
+    before=read();b=runstate(before);bp=program(before);br=raw_run(before)
+    req(ready(before) and pose(before,'reset') and b['revision']==0 and not b['operations'] and locks()==lease,'parked exclusive source before programming')
+    cfg=json.loads(json.dumps(bp['screen']['config']));req(len(cfg['wires'])==1 and len(cfg['wires'][0]['channels'])==2,'exact one two-contact wire')
+    if ok and k=='loop':cfg['wires'][0]['loopUm']=loop
+    surfaces={'loopMinus':'Key_LOOP_MINUS','loopPlus':'Key_LOOP_PLUS','keyDown':'Key_DOWN','keyUp':'Key_UP'}
+    req(audit(before)['worldRays'][key]['surface']==surfaces[key],'named original first-hit physical programming control')
+    physical(key)
+    pointer=[e for e in result['actions'][-1]['events'] if e['type'] in ('pointerdown','pointerup')]
+    req(len(pointer)==2 and all(e['trusted'] and e['canvas'] and e['primary'] for e in pointer) and pointer[0]['pointerId']==pointer[1]['pointerId'],'same trusted primary physical key pointer')
+    after=wait('actual program journal '+key,lambda s:len(runstate(s).get('events',[]))>len(b['events']) and pose(s,'reset'))
+    ar=raw_run(after);a=runstate(after);ap=program(after);ev=a['events'][-1]
+    # Keep the actual before/after snapshot even if a later exact gate fails.
+    result.setdefault('programNavigation',[]).append({'key':key,'expected':{'action':k,'delta':delta,'cursor':selected,'loopUm':loop,'ok':ok},'before':before,'after':after,'beforeRawSHA':sha(before['raw'].encode()),'afterRawSHA':sha(after['raw'].encode()),'journal':ev});save()
+    req(a['events'][:-1]==b['events'] and len(a['events'])==len(b['events'])+1 and ev['index']==b['events'][-1]['index']+1 and ev['action']=='programKey' and ev['ok'] is ok and ev['payload']['key']==k and ev['payload'].get('delta')==delta and ev['phaseBefore']==ev['phaseAfter']=='reset' and ev['revisionBefore']==ev['revisionAfter']==0,'exact actual one program journal event')
+    req(not notice or ev['notice']==notice,'actual source refusal notice')
+    req(ap['screen']['cursor']==selected and ap['screen']['config']==cfg and apex(after)==loop and ap['memory']==bp['memory'] and ap['screen']['dialog'] is None,'actual selected cursor, full program config, apex and bank')
+    req(all(a[x]==b[x] for x in ('revision','padMap','operations','orientationWitnesses','programWitnesses')) and after['bench']==before['bench'] and locks()==lease and ar.get('programBank')==br.get('programBank'),'unchanged assembly/witness/bench and exact bank custody')
+    writes=after['writes'][len(before['writes']):]
+    req(after['writes'][:len(before['writes'])]==before['writes'] and len(writes)==1 and writes[0]['kind']=='setItem' and writes[0]['key']==KEY,'one legitimate journal write, no unrelated state write')
+    if not ok:req(a['setup']==b['setup'] and ap==bp,'refused action changes neither setup nor program; refusal journal only')
+    return after
+   fields=['powerHundredth','timeTenth','forceTenth']
+   def cursor_to(channel):
+    # The original physical UP/DOWN rows only. Stop for any unknown cursor;
+    # never directly alter program state or synthesize a reducer dispatch.
+    expected=cursor(channel);positions=[cursor(c,f) for c in (0,1) for f in fields]
+    s=read();current=program(s)['screen']['cursor'];req(current in positions and expected in positions,'known two-channel physical navigation')
+    start,target=positions.index(current),positions.index(expected)
+    direction=1 if target>start else -1
+    for i in range(start+direction,target+direction,direction):
+     key,k=('keyDown','down') if direction==1 else ('keyUp','up')
+     s=program_key(key,k,None,positions[i],apex(s))
+    req(program(s)['screen']['cursor']==expected and runstate(s)['setup']['panel']['channel']==channel,'exact physical channel selected')
+    return s
    def loop_to(start,end,key):
     req(apex(read())==start,'exact original loop')
+    cursor_to(1)
     for n in range(start+(10 if end>start else -10),end+(10 if end>start else -10),10 if end>start else -10):
-     physical(key);wait('actual loop '+str(n),lambda s,n=n:apex(s)==n and pose(s,'reset'))
+     program_key(key,'loop',1 if end>start else -1,cursor(1),n)
+    cursor_to(0)
+   # Reproduce the first natural run's genuine source-correct negative case
+   # before navigating to the final channel. It persists a refusal journal
+   # event, not a successful loop change or an unchanged entire raw string.
+   req(program(read())['screen']['cursor']==cursor(0) and apex(read())==160,'exact original first-channel program')
+   program_key('loopMinus','loop',-1,cursor(0),160,False,'Loop and Tail are available on the final channel of the selected wire.')
    loop_to(160,120,'loopMinus')
    physical('keySave');wait('physical SAVE prompt',lambda s:program(s).get('screen',{}).get('dialog')=='save');physical('enter')
    seed=wait('actual bank r1 at reset',lambda s:ready(s) and runstate(s).get('revision')==0 and program(s).get('memory',{}).get('revision')==1 and pose(s,'reset'))

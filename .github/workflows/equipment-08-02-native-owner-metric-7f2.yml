@@ -1,7 +1,7 @@
-name: Isolated current7f2 native installed-owner parked and held Manual Z metric evidence
+name: Isolated current7f2 installed-owner held Manual Z metric with physical program channels
 on:
   push:
-    branches: [equipment/qa-08-02-native-held-macro-7f2]
+    branches: [equipment/qa-08-02-native-held-channel-7f2]
     paths:
       - 'scripts/equipment-models/08-02/native-owner-metric-7f2/**'
       - '.github/workflows/equipment-08-02-native-owner-metric-7f2.yml'
@@ -23,7 +23,7 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/native-owner-metric-evidence/head-sha.txt"
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 7
+          fetch-depth: 8
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -36,13 +36,14 @@ jobs:
         run: |
           set -euo pipefail
           parent=7f2b0e034d6d07bc640d8a1397847e7ef7a4bb18
+          heldred=20538387a61648906dd37764f238614cdeb1d0e2
           priorqa=866db14902773bd3af0a43cea3f63b6222ddbef8
           deepqa=7e3c1fcf1b6eeaaa5ae5508913560f34817717b8
           alignmentqa=1d90704b881db94ba34fea20f20abe0b20581625
           browserqa=7bd53f2ec8097c6fa832ed02f6da01649708866e
           firstqa=5bdba5d0aa4d4da47c25b160eb58366f7ac2eac4
           qa=scripts/equipment-models/08-02/native-owner-metric-7f2
-          test "$GITHUB_REF" = refs/heads/equipment/qa-08-02-native-held-macro-7f2
+          test "$GITHUB_REF" = refs/heads/equipment/qa-08-02-native-held-channel-7f2
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
           python - <<'PY'
@@ -55,7 +56,11 @@ jobs:
           assert event['created'] is True and event['forced'] is False and event['deleted'] is False
           PY
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $priorqa"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $heldred"
+          test "$(git rev-list --parents -n 1 "$heldred")" = "$heldred $priorqa"
+          test "$(git rev-parse "$heldred^{tree}")" = 99675b0c814f071ab0d11ed8f34767642e64bcd4
+          test "$(git rev-parse "$heldred:$qa/held-browser.py")" = 3626e270ac3f4460ef501631432d80b5f27b8388
+          test "$(git rev-parse "$heldred:.github/workflows/equipment-08-02-native-owner-metric-7f2.yml")" = 0917d629b2226d7dc18df9b470639c8790956940
           test "$(git rev-list --parents -n 1 "$priorqa")" = "$priorqa $deepqa"
           test "$(git rev-list --parents -n 1 "$deepqa")" = "$deepqa $alignmentqa"
           test "$(git rev-list --parents -n 1 "$alignmentqa")" = "$alignmentqa $browserqa"
@@ -77,10 +82,10 @@ jobs:
           test "$(git rev-parse "$browserqa:.github/workflows/equipment-08-02-native-owner-metric-7f2.yml")" = 535d8ea317a588ced5b336d70d11b3a93c0b1169
           test "$(git rev-parse "$firstqa:$qa/browser-qa.py")" = bcf92fe84afe766f0048f589bc2d12cbdec3471d
           test "$(git rev-parse "$firstqa:.github/workflows/equipment-08-02-native-owner-metric-7f2.yml")" = 8403c4d1c882be4f5772c95c847e420c7ce5f177
-          git diff --name-status --no-renames "$priorqa" HEAD | tee "$BTS_QA_OUT/prior-qa-diff.txt"
-          printf 'M\t%s\nA\t%s\nA\t%s\nA\t%s\nM\t%s\n' .github/workflows/equipment-08-02-native-owner-metric-7f2.yml "$qa/held-browser.py" "$qa/held-review.mjs" "$qa/held-review.test.mjs" "$qa/project.py" > "$BTS_QA_OUT/prior-qa-expected-diff.txt"
+          git diff --name-status --no-renames "$heldred" HEAD | tee "$BTS_QA_OUT/prior-qa-diff.txt"
+          printf 'M\t%s\nM\t%s\n' .github/workflows/equipment-08-02-native-owner-metric-7f2.yml "$qa/held-browser.py" > "$BTS_QA_OUT/prior-qa-expected-diff.txt"
           cmp "$BTS_QA_OUT/prior-qa-expected-diff.txt" "$BTS_QA_OUT/prior-qa-diff.txt"
-          printf 'prior-source-basis-green-run=52614748265\nprior-source-basis-green-job=162813794146\nprior-source-basis-green-artifact=18184762517\nprior-source-basis-green-head=%s\nprior-deep-red-run=52610056934\nprior-deep-red-job=162797669567\nprior-deep-red-artifact=18182037983\nprior-deep-red-head=%s\nprior-alignment-observer-red-run=52605461838\nprior-alignment-observer-red-job=162781911063\nprior-alignment-observer-red-artifact=18181256845\nprior-alignment-observer-red-head=%s\nprior-alignment-red-run=52601357923\nprior-alignment-red-job=162767799704\nprior-alignment-red-artifact=18179705975\nprior-alignment-red-head=%s\nprior-version-red-run=52598069384\nprior-version-red-job=162756490301\nprior-version-red-artifact=18178501190\nprior-version-red-head=%s\nbase-product=%s\n' "$priorqa" "$deepqa" "$alignmentqa" "$browserqa" "$firstqa" "$parent" > "$BTS_QA_OUT/prior-red-lineage.txt"
+          printf 'prior-held-red-run=52622221055\nprior-held-red-job=162839347512\nprior-held-red-artifact=18188732054\nprior-held-red-head=%s\nprior-source-basis-green-run=52614748265\nprior-source-basis-green-job=162813794146\nprior-source-basis-green-artifact=18184762517\nprior-source-basis-green-head=%s\nprior-deep-red-run=52610056934\nprior-deep-red-job=162797669567\nprior-deep-red-artifact=18182037983\nprior-deep-red-head=%s\nprior-alignment-observer-red-run=52605461838\nprior-alignment-observer-red-job=162781911063\nprior-alignment-observer-red-artifact=18181256845\nprior-alignment-observer-red-head=%s\nprior-alignment-red-run=52601357923\nprior-alignment-red-job=162767799704\nprior-alignment-red-artifact=18179705975\nprior-alignment-red-head=%s\nprior-version-red-run=52598069384\nprior-version-red-job=162756490301\nprior-version-red-artifact=18178501190\nprior-version-red-head=%s\nbase-product=%s\n' "$heldred" "$priorqa" "$deepqa" "$alignmentqa" "$browserqa" "$firstqa" "$parent" > "$BTS_QA_OUT/prior-red-lineage.txt"
           git diff --name-status --no-renames "$parent" HEAD | tee "$BTS_QA_OUT/parent-diff.txt"
           cat > "$BTS_QA_OUT/expected-diff.txt" <<'EOF'
           A	.github/workflows/equipment-08-02-native-owner-metric-7f2.yml
@@ -97,7 +102,7 @@ jobs:
           cmp "$BTS_QA_OUT/expected-diff.txt" "$BTS_QA_OUT/parent-diff.txt"
           test "$(git hash-object "$qa/review.mjs")" = d36deef57d7f8a45461db18cd94ca81ec849b1f6
           test "$(git hash-object "$qa/project.py")" = 11eed7f0ce151e73a8cc39bca2cf09b1e84b0f13
-          test "$(git hash-object "$qa/held-browser.py")" = 3626e270ac3f4460ef501631432d80b5f27b8388
+          test "$(git hash-object "$qa/held-browser.py")" = f558033376a56eddf78ff765e9061451a4db855c
           test "$(git hash-object "$qa/held-review.mjs")" = f440978eeafb2d370a0607571a2719f57c0edeb7
           test "$(git hash-object "$qa/held-review.test.mjs")" = 4ef98995a363d7043b4c5cff858f6496e4334696
           test "$(git hash-object "$qa/browser-qa.py")" = 01b794a129fcc91d0f1f98d9af8bccca8d133500
@@ -117,7 +122,7 @@ jobs:
           expected={
             qa+b'browser-qa.py':'01b794a129fcc91d0f1f98d9af8bccca8d133500',
             qa+b'project.py':'11eed7f0ce151e73a8cc39bca2cf09b1e84b0f13',
-            qa+b'held-browser.py':'3626e270ac3f4460ef501631432d80b5f27b8388',
+            qa+b'held-browser.py':'f558033376a56eddf78ff765e9061451a4db855c',
             qa+b'held-review.mjs':'f440978eeafb2d370a0607571a2719f57c0edeb7',
             qa+b'held-review.test.mjs':'4ef98995a363d7043b4c5cff858f6496e4334696',
             qa+b'review.mjs':'d36deef57d7f8a45461db18cd94ca81ec849b1f6',
@@ -193,6 +198,21 @@ jobs:
           node "$BTS_QA_CODE/source-basis.mjs" "$PWD" "$BTS_QA_OUT/source-frame-proof.json" | tee "$BTS_QA_OUT/source-frame-proof.log"
           BTS_PRODUCT_ROOT="$PWD" node --test "$BTS_QA_CODE/review.test.mjs" | tee "$BTS_QA_OUT/observer-pure.log"
           BTS_PRODUCT_ROOT="$PWD" node --test "$BTS_QA_CODE/held-review.test.mjs" | tee "$BTS_QA_OUT/held-observer-pure.log"
+          node --input-type=module - <<'JS' | tee "$BTS_QA_OUT/physical-program-channel-pure.log"
+          import assert from 'node:assert/strict';
+          import {createProgram,firstCursor,moveCursor,dedicatedDelta} from './public/equipment-prototypes/08-02/current/program.mjs';
+          let p=createProgram([90,90],160),c=firstCursor();
+          assert.throws(()=>dedicatedDelta(p,c,'loop',-1),/Loop and Tail are available on the final channel/);
+          for(let i=0;i<3;i++){c=moveCursor(p,c,'down');assert.deepEqual(c,{screen:'channel',wire:0,channel:i===2?1:0,field:['timeTenth','forceTenth','powerHundredth'][i]});}
+          for(const n of [150,140,130,120]){p=dedicatedDelta(p,c,'loop',-1);assert.equal(p.wires[0].loopUm,n);}
+          for(let i=0;i<3;i++){c=moveCursor(p,c,'up');assert.deepEqual(c,{screen:'channel',wire:0,channel:0,field:['forceTenth','timeTenth','powerHundredth'][i]});}
+          assert.deepEqual(c,firstCursor());assert.throws(()=>dedicatedDelta(p,c,'loop',1),/Loop and Tail/);
+          for(let i=0;i<3;i++)c=moveCursor(p,c,'down');
+          for(const n of [130,140,150,160]){p=dedicatedDelta(p,c,'loop',1);assert.equal(p.wires[0].loopUm,n);}
+          for(let i=0;i<3;i++)c=moveCursor(p,c,'up');
+          assert.deepEqual(c,firstCursor());assert.equal(p.wires.length,1);assert.equal(p.wires[0].channels.length,2);
+          console.log('Frozen source physical program channel navigation pure PASS; not browser evidence');
+          JS
           node --test --test-name-pattern='actual full furniture private reference presentation QA lifecycle|actual full furniture QA presentation old closure' tests/palace-native-wedge-host.test.mjs | tee "$BTS_QA_OUT/source-tests.log"
           python scripts/equipment-models/08-02/test-palace-active-reference.py --pure | tee "$BTS_QA_OUT/prior-pure.log"
           npm run build --ignore-scripts 2>&1 | tee "$BTS_QA_OUT/stock-build.log"
@@ -314,7 +334,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: current7f2-native-installed-owner-held-manual-z-metric
+          name: current7f2-native-installed-owner-held-manual-z-channel-metric
           path: ${{ runner.temp }}/native-owner-metric-evidence
           if-no-files-found: warn
           retention-days: 14
