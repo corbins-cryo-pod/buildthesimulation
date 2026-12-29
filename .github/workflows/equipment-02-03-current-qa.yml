@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   qa:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - name: Initialize evidence before checkout
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v4.2.2
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
           lfs: false
           submodules: false
@@ -52,6 +52,9 @@ jobs:
           exec > >(tee "$BTS_QA_OUT/revision-check.log") 2>&1
           base='d7148d536aef8aa5fa58dd9117982abd22049fe8'
           product_tree='090ef4f7b5cf3f24290cf74c239529ca2b44c8a6'
+          failed_predecessor='bbc0fdade4a5079d726ecf0e75dc7ede9a53b2f8'
+          failed_tree='e031d4645f7f44318e9b5d39b669b82b8bab0d9d'
+          expected_product='6961ff0a114a49446129c208cd095e35e6dea219'
           expected_workflow='.github/workflows/equipment-02-03-current-qa.yml'
           test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
           test "$GITHUB_EVENT_NAME" = push
@@ -62,15 +65,21 @@ jobs:
           head_line="$(git rev-list --parents -n 1 HEAD)"
           read -r head parent extra <<< "$head_line"
           test "$head" = "$GITHUB_SHA"
-          test -n "$parent"
+          test "$parent" = "$failed_predecessor"
           test -z "${extra:-}"
-          parent_line="$(git rev-list --parents -n 1 "$parent")"
-          read -r product direct_base extra <<< "$parent_line"
-          test "$product" = "$parent"
+          test "$(git rev-parse "$parent^{tree}")" = "$failed_tree"
+          prior_line="$(git rev-list --parents -n 1 "$parent")"
+          read -r prior product extra <<< "$prior_line"
+          test "$prior" = "$failed_predecessor"
+          test "$product" = "$expected_product"
+          test -z "${extra:-}"
+          product_line="$(git rev-list --parents -n 1 "$product")"
+          read -r reviewed direct_base extra <<< "$product_line"
+          test "$reviewed" = "$product"
           test "$direct_base" = "$base"
           test -z "${extra:-}"
-          test "$(git rev-parse "$parent^{tree}")" = "$product_tree"
-          printf '%s\n%s\n' "$head_line" "$parent_line" | tee "$BTS_QA_OUT/ancestry.txt"
+          test "$(git rev-parse "$product^{tree}")" = "$product_tree"
+          printf '%s\n%s\n%s\n' "$head_line" "$prior_line" "$product_line" | tee "$BTS_QA_OUT/ancestry.txt"
           git rev-parse 'HEAD^{tree}' | tee "$BTS_QA_OUT/qa-tree.txt"
           python3 - "$parent" <<'PY_EVENT'
           import json, os, sys
@@ -78,11 +87,13 @@ jobs:
           assert event["after"] == os.environ["GITHUB_SHA"]
           assert event["ref"] == os.environ["GITHUB_REF"]
           assert not event["deleted"] and not event["forced"]
-          assert event["before"] in (sys.argv[1], "0"*40)
+          assert event["before"] == sys.argv[1]
           print("event exact branch/head, not forced or deleted")
           PY_EVENT
           git diff --name-status --no-renames "$parent" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/successor-diff.txt"
-          printf 'A\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/successor-diff.txt"
+          printf 'M\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/successor-diff.txt"
+          git diff --name-status --no-renames "$product" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/failed-predecessor-diff.txt"
+          printf 'A\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/failed-predecessor-diff.txt"
           cat > "$BTS_QA_OUT/product-paths-expected.txt" <<'PATHS'
           A	public/equipment-prototypes/02-03/current/README.md
           A	public/equipment-prototypes/02-03/current/app.mjs
@@ -94,7 +105,7 @@ jobs:
           A	scripts/equipment-models/02-03/browser-qa.py
           A	tests/equipment-02-03-current.mjs
           PATHS
-          git diff --name-status --no-renames "$base" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
+          git diff --name-status --no-renames "$base" "$product" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
           diff "$BTS_QA_OUT/product-paths-expected.txt" "$BTS_QA_OUT/product-diff.txt"
           { cat "$BTS_QA_OUT/product-paths-expected.txt"; printf 'A\t%s\n' "$expected_workflow"; } | LC_ALL=C sort > "$BTS_QA_OUT/cumulative-expected.txt"
           git diff --name-status --no-renames "$base" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/cumulative-diff.txt"
