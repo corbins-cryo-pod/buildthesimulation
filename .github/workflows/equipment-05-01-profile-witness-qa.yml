@@ -1,13 +1,13 @@
 name: 05-01 isolated profile witness browser evidence
 on:
   push:
-    branches: [equipment/qa-05-01-profile-witness-v3-trusted-select]
+    branches: [equipment/qa-05-01-profile-witness-v4-corrupt-units]
     paths:
       - '.github/workflows/equipment-05-01-profile-witness-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-05-01-profile-witness-v3-trusted-select
+  group: equipment-05-01-profile-witness-v4-corrupt-units
   cancel-in-progress: false
 jobs:
   evidence:
@@ -24,9 +24,9 @@ jobs:
           printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
-      - name: Verify exact product, failed V2 and QA-only correction, natural first attempt and source bytes
+      - name: Verify exact product, failed V2/V3 and QA-only correction, natural first attempt and source bytes
         shell: bash
         run: |
           set -euo pipefail
@@ -37,9 +37,11 @@ jobs:
           expected_product='041f247a53b81d6639a68fd08222250bb605279a'
           failed='61c3855e8d1df14da90ae65db0f02ca445f53b1d'
           failed_tree='46f21455d28a834280e3986294deeb9de92301cd'
+          previous='195e562bd7ce591899262560a633f7322ee3b113'
+          previous_tree='38759b853829f21b6ef18f2e5737900382f425da'
           workflow='.github/workflows/equipment-05-01-profile-witness-qa.yml'
           harness='scripts/equipment-models/05-01/browser-qa.py'
-          branch='refs/heads/equipment/qa-05-01-profile-witness-v3-trusted-select'
+          branch='refs/heads/equipment/qa-05-01-profile-witness-v4-corrupt-units'
           head="$(git rev-parse HEAD)"
           test "$GITHUB_REPOSITORY" = 'corbins-cryo-pod/buildthesimulation'
           test "$GITHUB_EVENT_NAME" = push
@@ -52,7 +54,17 @@ jobs:
           test "$head" = "$GITHUB_SHA"
           jq -e --arg ref "$branch" --arg after "$head" --arg repo "$GITHUB_REPOSITORY" '.ref == $ref and .after == $after and .repository.full_name == $repo and .deleted == false and .created == true and .forced == false and .before == "0000000000000000000000000000000000000000"' "$GITHUB_EVENT_PATH" >/dev/null
           jq '{ref, before, after, created, deleted, forced}' "$GITHUB_EVENT_PATH" > "$BTS_OUT/event.json"
-          test "$(git show -s --format=%P "$head")" = "$failed"
+          test "$(git show -s --format=%P "$head")" = "$previous"
+          test "$(git cat-file -t "$previous")" = commit
+          test "$(git rev-parse "${previous}^{tree}")" = "$previous_tree"
+          test "$(git show -s --format=%P "$previous")" = "$failed"
+          test "$(git rev-parse "$previous:$workflow")" = 4407a828686bd7e758082e662f470c15b3d8cdac
+          test "$(git rev-parse "$previous:$harness")" = 2ad29a326e8f62d4546497c51adbc27cf2ab6447
+          actual_previous_workflow="$(git cat-file blob "$previous:$workflow" | sha256sum | cut -d' ' -f1)"
+          test "$actual_previous_workflow" = fc1f270a54dcd8e884e744ce9ab25768b9513b5b6895fef7ef5ef31e8bfc40ca
+          actual_previous_harness="$(git cat-file blob "$previous:$harness" | sha256sum | cut -d' ' -f1)"
+          test "$actual_previous_harness" = 3cbb2c673e634f830a68fef396850ce391e4946404ad4b4292786ee8667da330
+          printf '%s\n' "$actual_previous_workflow" "$actual_previous_harness" > "$BTS_OUT/failed-v3-sha256.txt"
           test "$(git cat-file -t "$failed")" = commit
           test "$(git rev-parse "${failed}^{tree}")" = "$failed_tree"
           product="$(git show -s --format=%P "$failed")"
@@ -69,13 +81,15 @@ jobs:
           test "$(git show -s --format=%P "$product")" = "$base"
           test "$(git cat-file -t "$base")" = commit
           test "$(git rev-parse "${base}^{tree}")" = "$base_tree"
-          printf '%s\n' "$base" "$product" "$failed" "$head" > "$BTS_OUT/revision-chain.txt"
+          printf '%s\n' "$base" "$product" "$failed" "$previous" "$head" > "$BTS_OUT/revision-chain.txt"
           git rev-list --parents -n 1 "$head" | tee "$BTS_OUT/qa-parent.txt"
           git rev-list --parents -n 1 "$product" | tee "$BTS_OUT/product-parent.txt"
           git rev-list --parents -n 1 "$failed" | tee "$BTS_OUT/failed-v2-parent.txt"
-          git rev-parse "${head}^{tree}" "${failed}^{tree}" "${product}^{tree}" "${base}^{tree}" | tee "$BTS_OUT/tree-ids.txt"
+          git rev-list --parents -n 1 "$previous" | tee "$BTS_OUT/failed-v3-parent.txt"
+          git rev-parse "${head}^{tree}" "${previous}^{tree}" "${failed}^{tree}" "${product}^{tree}" "${base}^{tree}" | tee "$BTS_OUT/tree-ids.txt"
           git ls-tree -r "$head" > "$BTS_OUT/checked-out-tree.txt"
           git ls-tree -r "$failed" > "$BTS_OUT/failed-v2-tree.txt"
+          git ls-tree -r "$previous" > "$BTS_OUT/failed-v3-tree.txt"
           git ls-tree -r "$product" > "$BTS_OUT/product-tree.txt"
           git ls-tree -r "$base" > "$BTS_OUT/base-tree.txt"
           cat > "$BTS_OUT/qa-expected-paths.txt" <<'QA_PATHS'
@@ -87,10 +101,13 @@ jobs:
           git diff --name-status --no-renames "$product" "$head" | tee "$BTS_OUT/qa-paths.txt"
           diff -u "$BTS_OUT/qa-expected-paths.txt" "$BTS_OUT/qa-paths.txt"
           printf 'M\t%s\nM\t%s\n' "$workflow" "$harness" > "$BTS_OUT/qa-correction-expected-paths.txt"
-          git diff --name-status --no-renames "$failed" "$head" | tee "$BTS_OUT/qa-correction-paths.txt"
+          git diff --name-status --no-renames "$failed" "$previous" | tee "$BTS_OUT/failed-v3-paths.txt"
+          diff -u "$BTS_OUT/qa-correction-expected-paths.txt" "$BTS_OUT/failed-v3-paths.txt"
+          git diff --name-status --no-renames "$previous" "$head" | tee "$BTS_OUT/qa-correction-paths.txt"
           diff -u "$BTS_OUT/qa-correction-expected-paths.txt" "$BTS_OUT/qa-correction-paths.txt"
           git diff --no-ext-diff "$product" "$failed" -- "$harness" > "$BTS_OUT/qa-narrow-only.diff"
-          git diff --no-ext-diff "$failed" "$head" -- "$harness" > "$BTS_OUT/qa-trusted-select-only.diff"
+          git diff --no-ext-diff "$failed" "$previous" -- "$harness" > "$BTS_OUT/qa-trusted-select-only.diff"
+          git diff --no-ext-diff "$previous" "$head" -- "$harness" > "$BTS_OUT/qa-corrupt-units-only.diff"
           cat > "$BTS_OUT/product-expected-paths.txt" <<'PRODUCT_PATHS'
           A	public/equipment/05-01/current/README.md
           A	public/equipment/05-01/current/app.mjs
@@ -160,7 +177,7 @@ jobs:
           e2846859a90e14bc82f1a4b9cfdad6a86951554f	public/equipment/05-01/current/session.mjs
           4699e823def69f0d626d68c6b8c2795e5dbbddb4	public/equipment/05-01/current/state.mjs
           39ceac9ffcc1fdd187b7e1b3a4720c09b5b7f408	public/equipment/05-01/current/station.css
-          2ad29a326e8f62d4546497c51adbc27cf2ab6447	scripts/equipment-models/05-01/browser-qa.py
+          acafb319f6d2a8b9ee11de843f7d1590df0c0823	scripts/equipment-models/05-01/browser-qa.py
           26b9e6f837bb4168358b312985d6260201d0e61f	tests/equipment-05-01-current.test.mjs
           ea8422b417ce2b6a6eaf4eee9bf22d6ab1574cec	public/equipment/05-01/dektakxt.glb
           4f5666582fa337eb96ef6f0a9be23dea40ee0793	public/equipment/05-01/solver.mjs
@@ -198,7 +215,7 @@ jobs:
           80569fd06bf205056a9615a782a508c7ede012a7f59817f446148bc9d38448a3  public/equipment/05-01/current/session.mjs
           7d39b7e8c6af6436332508372f5926795b4f9fd0c980eb795a1960ec3046b7a5  public/equipment/05-01/current/state.mjs
           a1ff02b46d6b3cd93a30292aae5ffea433fdf6746eb5ca88fa79198f82486ded  public/equipment/05-01/current/station.css
-          3cbb2c673e634f830a68fef396850ce391e4946404ad4b4292786ee8667da330  scripts/equipment-models/05-01/browser-qa.py
+          fb9209fd84e10f06a80434211c0e89fa9448bed2a5f7216eaf590307f3450627  scripts/equipment-models/05-01/browser-qa.py
           8491c6cc1f1575c51eb0f12c05c439b56ff419c27b9a659240a7012acc54df7a  tests/equipment-05-01-current.test.mjs
           f8e8c74e0ec9bf7221a6d7a5723e0c8977e7f4af195a229b1dcea63d48347cef  public/equipment/05-01/dektakxt.glb
           1a0b2a3c379362c8740252f9bd483cfd732d39a3b728f91f7ca0ee3c79a83042  public/equipment/05-01/solver.mjs
@@ -266,7 +283,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          product="$(git rev-parse HEAD^^)"
+          product="$(git rev-parse HEAD^^^)"
           xvfb-run -a -s "-screen 0 1920x1440x24" python scripts/equipment-models/05-01/browser-qa.py --public "$GITHUB_WORKSPACE/public" --out "$BTS_OUT/browser" --chrome "$BTS_CHROME" --revision "$product" --headful 2>&1 | tee "$BTS_OUT/browser.log"
           jq -e --arg revision "$product" '.pass == true and .revision == $revision' "$BTS_OUT/browser/evidence.json" >/dev/null
       - name: Always retain partial evidence and fallback diagnostic
@@ -282,7 +299,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: equipment-05-01-profile-witness-v3-trusted-select-evidence
+          name: equipment-05-01-profile-witness-v4-corrupt-units-evidence
           path: ${{ runner.temp }}/bts-05-01-evidence
           if-no-files-found: error
           retention-days: 14

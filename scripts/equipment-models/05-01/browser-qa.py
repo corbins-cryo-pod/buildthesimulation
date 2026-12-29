@@ -162,14 +162,72 @@ def main():
         log('denied startup saved read leaves all custody/scene/diagnostics unknown, no writes or export',a);cap(denied,'11-denied-read-unknown',True)
         denied.reload(wait_until='networkidle');a=settled(denied);assert a['raw']==mounted_raw and a['state']['eventCount']==mounted_count and a['state']['loaded'] and a['state']['down'] and not a['unknownSaved'] and a['source'] is not None
         log('reload after denied-read retrieves exact prior mounted journal without mutation',a);dc.close()
-        rc=b.new_context(viewport={'width':1200,'height':900},accept_downloads=True);bad='invalid raw '+chr(0)+chr(0xd800)+chr(13)+chr(10)+chr(0xdc00)+' profile'
-        rc.add_init_script(f'if(!sessionStorage.getItem("__qaSeed")){{localStorage.setItem({json.dumps(STORE)},{json.dumps(bad)});sessionStorage.setItem("__qaSeed","1")}}')
-        repair=open_page(rc,'repair');a=settled(repair,False);assert a['repairOnly'] and a['raw']==bad and a['unknownSaved'] and a['state'] is None and a['source'] is None and a['targets']=={}
-        assert repair.locator('#graph').is_hidden() and repair.locator('#sample-id').inner_text()=='Saved coupon unknown' and repair.locator('#custody-status').inner_text()=='Unknown'
-        assert repair.locator('#labels .tag').count()==0 and repair.locator('#power').is_disabled() and repair.locator('#import').is_disabled()
-        corrupt_export=export(repair,'#export','corrupt-raw.utf16le.bin');assert corrupt_export.read_bytes()==bad.encode('utf-16le','surrogatepass')
-        qinfo=quota(repair);repair.once('dialog',lambda d:d.accept());repair.locator('#repair-journal').click();repair.wait_for_function('document.querySelector("#action-status").textContent.includes("Repair refused")');assert audit(repair)['raw']==bad and audit(repair)['repairOnly'] and audit(repair)['state'] is None and audit(repair)['source'] is None
-        repair.evaluate('localStorage.removeItem("__qaFill")');repair.once('dialog',lambda d:d.accept());repair.locator('#repair-journal').click();a=settled(repair);assert a['state']['eventCount']==0 and not a['unknownSaved'] and a['source'] is not None and repair.locator('#graph').is_visible();log('explicit corrupt raw repair after actual quota refusal',a,qinfo);rc.close()
+        rc=b.new_context(viewport={'width':1200,'height':900},accept_downloads=True)
+        # Fixed adversarial UTF-16 code units. Transport only numbers through
+        # Playwright, not a JS string containing isolated surrogates.
+        units=[*map(ord,'invalid raw '),0,0xd800,13,10,0xdc00,*map(ord,' profile')]
+        bad=''.join(chr(x) for x in units)
+        expected_bytes=b''.join(x.to_bytes(2,'little') for x in units)
+        assert expected_bytes==bad.encode('utf-16le','surrogatepass')
+        rc.add_init_script(f"""(()=>{{if(!sessionStorage.getItem('__qaSeed')){{
+          const key={json.dumps(STORE)},expected={json.dumps(units)},raw=String.fromCharCode(...expected);
+          localStorage.setItem(key,raw);sessionStorage.setItem('__qaSeed','1');
+          const live=localStorage.getItem(key);window.__qaCorruptSeedUnits=Array.from({{length:live.length}},(_,i)=>live.charCodeAt(i));
+        }}}})()""")
+        def corrupt_observation(page):
+            # Copy every audit field except the raw string. Its exact code units
+            # are retained as numeric arrays, with a same-browser equality test.
+            d=page.evaluate("""key=>{const a=window.bts0501Audit(),safe={...a};delete safe.raw;
+              const raw=a.raw,stored=localStorage.getItem(key),code=s=>typeof s==='string'?Array.from({length:s.length},(_,i)=>s.charCodeAt(i)):null;
+              return {audit:safe,rawCodeUnits:code(raw),storageCodeUnits:code(stored),seedCodeUnits:window.__qaCorruptSeedUnits??null,
+                rawLength:typeof raw==='string'?raw.length:null,storageLength:typeof stored==='string'?stored.length:null,seedLength:window.__qaCorruptSeedUnits?.length??null,
+                rawSameAsStorage:typeof raw==='string'&&raw===stored,
+                authority:document.querySelector('#authority').textContent,authorityFault:document.querySelector('#authority').dataset.fault,
+                status:document.querySelector('#action-status').textContent,statusFault:document.querySelector('#action-status').dataset.fault,
+                writerText:document.querySelector('#writer').textContent};
+            }""",STORE)
+            d['expectedCodeUnits']=units
+            d['graphHidden']=page.locator('#graph').is_hidden();d['sampleText']=page.locator('#sample-id').inner_text();d['custodyText']=page.locator('#custody-status').inner_text()
+            d['labelCount']=page.locator('#labels .tag').count();d['powerDisabled']=page.locator('#power').is_disabled();d['importDisabled']=page.locator('#import').is_disabled()
+            d['exportDisabled']=page.locator('#export').is_disabled();d['repairVisible']=page.locator('#repair-journal').is_visible()
+            return d
+        def log_corrupt(name,proof):
+            log(name,proof['audit'],{k:v for k,v in proof.items() if k!='audit'})
+        repair=open_page(rc,'repair')
+        proof=corrupt_observation(repair);log_corrupt('corrupt startup before exclusive repair readiness',proof)
+        cap(repair,'12-corrupt-initial-observation',True)
+        # Generic settled(False) only means no writer; healthy is set before
+        # awaiting the lease. Wait for true repair-only authority or the app's
+        # definitive explicit refusal, still requiring repair-only to proceed.
+        try:
+            repair.wait_for_function("""()=>{const a=window.bts0501Audit?.(),msg=document.querySelector('#authority')?.textContent??'';
+                return !!(a&&a.sourceOK&&a.healthy&&a.frameCount>0&&!a.transition&&!a.writer&&a.repairOnly)||
+                  /no exclusive repair lease|^Persistent journal inaccessible:|^Startup refused:|^Persistent storage unreadable/.test(msg)
+               }""",timeout=20000)
+        except Exception:
+            proof=corrupt_observation(repair);log_corrupt('corrupt repair readiness timeout',proof);raise
+        proof=corrupt_observation(repair);log_corrupt('corrupt saved state exact independent code-unit and terminal authority observation',proof)
+        cap(repair,'13-corrupt-terminal-observation',True)
+        a=proof['audit']
+        assert proof['seedCodeUnits']==units and proof['seedLength']==len(units),proof
+        assert proof['storageCodeUnits']==units and proof['storageLength']==len(units),proof
+        assert proof['rawCodeUnits']==units and proof['rawLength']==len(units) and proof['rawSameAsStorage'],proof
+        assert a['repairOnly'] and not a['writer'] and proof['writerText']=='REPAIR ONLY' and proof['repairVisible'],proof
+        assert a['unknownSaved'] and a['state'] is None and a['source'] is None and a['targets']=={},proof
+        assert proof['graphHidden'] and proof['sampleText']=='Saved coupon unknown' and proof['custodyText']=='Unknown',proof
+        assert proof['labelCount']==0 and proof['powerDisabled'] and proof['importDisabled'] and not proof['exportDisabled'],proof
+        corrupt_export=export(repair,'#export','corrupt-raw.utf16le.bin')
+        actual_bytes=corrupt_export.read_bytes();proof['downloadedByteHex']=actual_bytes.hex();proof['expectedByteHex']=expected_bytes.hex()
+        log_corrupt('corrupt forensic download exact original code-unit bytes',proof)
+        assert actual_bytes==expected_bytes,proof
+        qinfo=quota(repair);repair.once('dialog',lambda d:d.accept());repair.locator('#repair-journal').click();repair.wait_for_function('document.querySelector("#action-status").textContent.includes("Repair refused")')
+        proof=corrupt_observation(repair);proof['quota']=qinfo;log_corrupt('actual quota refused corrupt repair with exact raw retained',proof)
+        a=proof['audit']
+        assert proof['storageCodeUnits']==units and proof['storageLength']==len(units) and proof['rawCodeUnits']==units and proof['rawLength']==len(units) and proof['rawSameAsStorage'],proof
+        assert a['repairOnly'] and not a['writer'] and a['unknownSaved'] and a['state'] is None and a['source'] is None and a['targets']=={},proof
+        repair.evaluate('localStorage.removeItem("__qaFill")');repair.once('dialog',lambda d:d.accept());repair.locator('#repair-journal').click();a=settled(repair)
+        log('explicit corrupt raw repair after actual quota refusal',a,{'quota':qinfo,'authority':repair.locator('#authority').inner_text(),'status':repair.locator('#action-status').inner_text(),'graphVisible':repair.locator('#graph').is_visible()})
+        assert a['state']['eventCount']==0 and not a['unknownSaved'] and a['source'] is not None and repair.locator('#graph').is_visible();rc.close()
         # Exact model pin rejection with delayed legitimate solver response; no unhandled errors.
         mc=b.new_context(viewport={'width':1200,'height':900},accept_downloads=True);mc.add_init_script(f'localStorage.setItem({json.dumps(STORE)},{json.dumps(saved)})')
         badmodel=(root/'dektakxt.glb').read_bytes();badmodel=badmodel[:80]+bytes([badmodel[80]^1])+badmodel[81:]
