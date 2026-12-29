@@ -6,7 +6,7 @@ import {supported,overlaps} from '../foundry/layout.js';
 export const NATIVE_WEDGE_ID='08-02';
 export const NATIVE_WEDGE_METRIC=Object.freeze([.68,.53,.70]); // W,H,D, recovered donor GLB
 const clearance=.025;
-const computedPlans=new WeakSet(),certificates=new WeakSet();
+const computedPlans=new WeakSet(),certificates=new WeakSet(),registeredRowSnapshots=new WeakMap();
 export const isNativeWedgeMount=mount=>certificates.has(mount)&&mount.allowed===true;
 const legacyMount=[-5.53953,-6.26030,.34,.24,.71157,1.64,.9];
 const shift=-.08;
@@ -113,7 +113,7 @@ export function nativeWedgePhaseLayout(ownerPlan,nav){
     reason,row:Object.freeze([...row]),clearanceM:clearance,operator});
   certificates.add(wedgeMount);
   const result={...teaching,pilotBlocked,revisedFootprints:{...teaching.revisedFootprints,stations},wedgeMount};
-  computedPlans.add(result);
+  computedPlans.add(result);rememberReferenceRows(result);
   return result;
 }
 // The installed visit is deliberately separate from the Phase III teaching
@@ -135,6 +135,39 @@ export const INSTALLED_WEDGE_CONTROLS=Object.freeze([
  ['stitch',.233,.19000001],['origin',0,.16400001],['LCD',-.184,.04585001]
 ].map(Object.freeze));
 const installedPlans=new WeakSet();
+// Private producer-owned nominal row snapshot for the later local
+// reference observer. Existing plans remain mutable for their existing
+// callers: this separate read-only witness retires a changed certificate.
+function referenceRows(plan){
+ try{
+  const data=(o,k)=>{const d=Object.getOwnPropertyDescriptor(o,k);return d&&Object.hasOwn(d,'value')?d.value:undefined;};
+  const rows=data(data(plan,'revisedFootprints'),'stations'),ids=Reflect.ownKeys(rows);
+  if(Object.getPrototypeOf(rows)!==Object.prototype||ids.length!==199||ids.some(id=>typeof id!=='string'||!/^\d\d-\d\d$/.test(id)))return null;
+  const result={};
+  for(const id of ids){
+   const r=data(rows,id);
+   if(!Array.isArray(r)||Object.getPrototypeOf(r)!==Array.prototype||r.length!==7||Reflect.ownKeys(r).length!==8)return null;
+   const copy=Array.from({length:7},(_,i)=>data(r,String(i)));
+   if(!copy.every(v=>typeof v==='number'&&Number.isFinite(v)))return null;
+   result[id]=Object.freeze(copy);
+  }
+  return Object.freeze(result);
+ }catch{return null;}
+}
+function rememberReferenceRows(plan){
+ const rows=referenceRows(plan);
+ if(rows)registeredRowSnapshots.set(plan,rows);
+}
+export function observedNativeWedgeRegisteredRows(plan,mount){
+ try{
+  const mountField=plan&&Object.getOwnPropertyDescriptor(plan,'wedgeMount');
+  if(!plan||!(computedPlans.has(plan)||installedPlans.has(plan))||!mountField||!Object.hasOwn(mountField,'value')||mountField.value!==mount||!isNativeWedgeMount(mount))return null;
+  const saved=registeredRowSnapshots.get(plan),current=referenceRows(plan);
+  if(!saved||!current||Object.keys(saved).some(id=>!Object.hasOwn(current,id)||
+    saved[id].some((v,i)=>!Object.is(v,current[id][i])))||saved['08-02']?.some((v,i)=>!Object.is(v,mount.row[i])))return null;
+  return saved;
+ }catch{return null;}
+}
 const fullMetric=row=>Array.isArray(row)&&row.length===7&&row.every(Number.isFinite)&&
   Math.abs(row[2]*2-NATIVE_WEDGE_METRIC[0])<1e-5&&Math.abs(row[3]*2-NATIVE_WEDGE_METRIC[2])<1e-5&&Math.abs(row[5]-row[6]-NATIVE_WEDGE_METRIC[1])<1e-5;
 export function installedOwnerWedgeLayout(ownerPlan,nav,{settling=[],viewBlocked=false}={}){
@@ -167,7 +200,7 @@ export function installedOwnerWedgeLayout(ownerPlan,nav,{settling=[],viewBlocked
   // Do not invent a missing owner row or suppress any nonmember equipment.
   const result={...ownerPlan,pilotBlocked,revisedFootprints:{...ownerPlan?.revisedFootprints,stations},wedgeMount:mount,
     installedWedgeOnly:true};
-  installedPlans.add(result);return result;
+  installedPlans.add(result);rememberReferenceRows(result);return result;
 }
 export function nativeWedgeView(id,row){
   return id===NATIVE_WEDGE_ID?[0,row[3]+.73,0,.22,.164]:assemblyView(id,row);

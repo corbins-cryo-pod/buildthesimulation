@@ -19,7 +19,7 @@ on:
       - 'docs/equipment-development/08-02-source/**'
       - '.github/workflows/equipment-08-02-browser.yml'
   push:
-    branches: [main, equipment/rebuild-08-02-reference]
+    branches: [main, equipment/rebuild-08-02-reference, equipment/qa-08-02-core-hand-desktop-1504]
     paths:
       - 'public/equipment-prototypes/08-02/**'
       - 'public/vendor/three/**'

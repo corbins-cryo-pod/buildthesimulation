@@ -106,7 +106,7 @@ test('actual app bridge refuses machine, specimen and imported operations while 
  // adapter. Genuine WebGL/source ray and actual browser are separate tests.
  const base=new URL('../public/equipment-prototypes/08-02/current/',import.meta.url),app=new URL('app.mjs?source-inspection-test',base).href;
  const planUrl=new URL('../public/simulations/foundry/cleanroom-64d-pcb-plan.js',import.meta.url).href;
- const sceneSource='import {nominal64DPlanPair} from '+JSON.stringify(planUrl)+';export async function buildScene(){let active=false,pair=null;return {sync(){},setProgramMemory(){},checkGraphicsAvailable(){return true},sourceActive(){return active},openSource(ch,face){pair=nominal64DPlanPair(ch,face);active=true;return {ok:true,notice:"source demonstration"}},closeSource(){active=false;return true},sourceSelect(ch,face){pair=nominal64DPlanPair(ch,face);return true},audit(){return {sourceInspection:active?{mode:"top",face:pair.face,channel:pair.channel,pair,fit:{fieldWidthMm:25,fieldHeightMm:15,viewedLayer:"top"},topMask:true,bottomMask:true,drillOnly:false}:null}}}}';
+ const sceneSource='import {nominal64DPlanPair} from '+JSON.stringify(planUrl)+';export async function buildScene(){let active=false,pair=null;return {sync(){},restoreParkedPose(){},cyclePoseReady(){return true},setProgramMemory(){},checkGraphicsAvailable(){return true},sourceActive(){return active},openSource(ch,face){pair=nominal64DPlanPair(ch,face);active=true;return {ok:true,notice:"source demonstration"}},closeSource(){active=false;return true},sourceSelect(ch,face){pair=nominal64DPlanPair(ch,face);return true},audit(){return {sourceInspection:active?{mode:"top",face:pair.face,channel:pair.channel,pair,fit:{fieldWidthMm:25,fieldHeightMm:15,viewedLayer:"top"},topMask:true,bottomMask:true,drillOnly:false}:null}}}}';
  const hook=registerHooks({resolve(spec,ctx,next){return spec==='./scene.mjs'&&ctx.parentURL===app?{url:'data:text/javascript,'+encodeURIComponent(sceneSource),shortCircuit:true}:next(spec,ctx);}});
  const nodes=new Map(),ctx=new Proxy({},{get:()=>()=>{}});
  function node(id){if(!nodes.has(id))nodes.set(id,{value:id==='compat-channel'?'1':id==='compat-face'?'top':'',width:520,height:180,textContent:'',classList:{toggle(){}},setAttribute(){},replaceChildren(){},append(){},remove(){},scrollIntoView(){},getContext(){return ctx}});return nodes.get(id);}
@@ -116,7 +116,8 @@ test('actual app bridge refuses machine, specimen and imported operations while 
  const oldLocks=Object.getOwnPropertyDescriptor(navigator,'locks');if(!navigator.locks)Object.defineProperty(navigator,'locks',{value:locks,configurable:true});
  const events=new Map();
  try{
-  set('document',{getElementById:node,documentElement:{},querySelectorAll:()=>[],fonts:{ready:Promise.resolve()},createElement:()=>({click(){}})});
+  const keys=Object.fromEntries(['down','stitch','enter','escape','add'].map(k=>[k,{dataset:{programKey:k}}]));
+  set('document',{getElementById:node,documentElement:{},querySelectorAll:selector=>selector==='[data-program-key]'?Object.values(keys):[],fonts:{ready:Promise.resolve()},createElement:()=>({click(){}})});
   set('window',globalThis);set('addEventListener',(k,f)=>events.set(k,f));set('getComputedStyle',()=>({getPropertyValue:()=>''}));set('Option',class{constructor(t,v){this.text=t;this.value=v}});set('localStorage',storage);
   URL.createObjectURL=blob=>{exported=blob;return 'blob:test-source';};URL.revokeObjectURL=()=>{};
   await import(app);
@@ -137,6 +138,59 @@ test('actual app bridge refuses machine, specimen and imported operations while 
   node('source-close').onclick();assert.equal(globalThis.wedgeAudit().scene.sourceInspection,null);assert.match(node('source-pick').textContent,/Returned to the instrument/);
   node('power').onclick();assert.notEqual(storage.getItem(STORAGE_KEY),raw);assert.equal(storage.writes,writes+1);
   assert.equal(globalThis.wedgeAudit().revision,1);assert.equal(globalThis.wedgeAudit().accepted,1);
+  // Ordinary accessible controls on a fresh teaching coupon, same actual
+  // app and durable store. The injected scene is not a rendered witness.
+  node('load-example').onclick();node('power').onclick();node('mount').onclick();
+  const literal=()=>JSON.parse(storage.getItem(STORAGE_KEY));
+  const audit=()=>globalThis.wedgeAudit(),bank=literal().programBank;
+  const checkTrialOnly=(before,after)=>{
+   const {events:oldEvents,...oldState}=before.activeRun,{events:newEvents,...newState}=after.activeRun;
+   assert.deepEqual(after.programBank,before.programBank);
+   assert.deepEqual(newState,oldState);
+   assert.deepEqual(newEvents.slice(0,-1),oldEvents);
+   assert.equal(newEvents.length,oldEvents.length+1);
+   const event=newEvents.at(-1);
+   assert.equal(event.action,'trial');assert.equal(event.payload.type,'trial');assert.equal(event.ok,true);
+   assert.equal(event.phaseBefore,'reset');assert.equal(event.phaseAfter,'reset');
+   assert.equal(event.revisionBefore,0);assert.equal(event.revisionAfter,0);
+   assert.equal(event.notice,'Virtual route evaluated; the assembly is unchanged.');
+   assert.deepEqual(snapshotSession(createSessionStore(storage).initial),after.activeRun);
+  };
+  assert.equal(audit().revision,0);assert.equal(audit().phase,'reset');
+  assert.equal(node('trial').textContent,'Check clearance');
+  node('trial').onclick();assert.match(node('result').textContent,/^Clearance passes · 26\.10 µm minimum gap/);
+  assert.equal(audit().result.ok,true);
+  const pair=audit().result;
+  for(let i=0;i<3;i++)keys.down.onclick();
+  keys.stitch.onclick();keys.enter.onclick();
+  assert.equal(audit().program.config.wires[0].channels.length,3);
+  assert.equal(node('trial').textContent,'Check selected pair');
+  assert.match(node('result').textContent,/Full multi-wire\/stitch schedule not evaluated or executable/);
+  let beforeTrial=literal();node('trial').onclick();checkTrialOnly(beforeTrial,literal());
+  assert.deepEqual(audit().result,pair);
+  assert.match(node('result').textContent,/^Two-pad teaching comparator passes · 26\.10 µm minimum gap.*Full multi-wire\/stitch schedule not evaluated or executable\.$/);
+  node('apex').onchange({target:{valueAsNumber:120}});beforeTrial=literal();node('trial').onclick();checkTrialOnly(beforeTrial,literal());
+  assert.equal(audit().result.ok,false);
+  assert.match(node('result').textContent,/^Two-pad teaching comparator blocked · -12\.30 µm minimum gap.*Full multi-wire\/stitch schedule not evaluated or executable\.$/);
+  node('apex').onchange({target:{valueAsNumber:160}});
+  node('semi').onclick();assert.match(node('status').textContent,/multi-wire\/stitch schedules/i);
+  assert.equal(audit().phase,'reset');assert.equal(audit().revision,0);assert.equal(audit().accepted,0);assert.equal(audit().pending,false);
+  keys.escape.onclick();assert.equal(node('trial').textContent,'Check clearance');
+  // Separate added wire is programming-only too, never a complete preview.
+  assert.equal(audit().program.config.wires.length,1);
+  keys.add.onclick();assert.equal(audit().program.config.wires.length,2);
+  beforeTrial=literal();node('trial').onclick();checkTrialOnly(beforeTrial,literal());
+  assert.match(node('result').textContent,/^Two-pad teaching comparator passes.*not evaluated or executable\.$/);
+  node('semi').onclick();assert.match(node('status').textContent,/multi-wire\/stitch schedules/i);
+  assert.equal(audit().revision,0);assert.equal(audit().accepted,0);assert.equal(audit().pending,false);
+  assert.deepEqual(literal().programBank,bank);
+  keys.escape.onclick();node('trial').onclick();
+  assert.match(node('result').textContent,/^Clearance passes · 26\.10 µm minimum gap/);
+  assert.equal(node('result').textContent.includes('not evaluated or executable'),false);
+  node('apex').onchange({target:{valueAsNumber:120}});node('trial').onclick();
+  assert.match(node('result').textContent,/^Route blocked · -12\.30 µm minimum gap/);
+  assert.equal(node('result').textContent.includes('not evaluated or executable'),false);
+  assert.deepEqual(literal().programBank,bank);
  }finally{
   events.get('pagehide')?.();hook.deregister();URL.createObjectURL=oldCreate;URL.revokeObjectURL=oldRevoke;
   for(const k of ['wedgeAudit','wedgeControlPoint','wedgeInventoryWitness','wedgeSourcePoint','wedgeManualPressurePoint','wedgeFixturePoint','wedgeOpticalPoint','wedgeLCDGlyph'])delete globalThis[k];

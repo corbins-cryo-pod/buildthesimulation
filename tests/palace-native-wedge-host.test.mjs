@@ -14,7 +14,7 @@ import {navigationFromData} from '../src/lib/crystal-palace/palace-navigation.js
 import {pilotLayout} from '../src/lib/crystal-palace/pilot/layout.js';
 import {foundryLayout,supported,overlaps} from '../src/lib/crystal-palace/foundry/layout.js';
 import {assemblyLayout} from '../src/lib/crystal-palace/assembly/layout.js';
-import {nativeWedgePhaseLayout,metricWedgeRow,installedOwnerWedgeLayout,isNativeWedgeMount,INSTALLED_WEDGE_CONTROLS} from '../src/lib/crystal-palace/assembly/wedge-native-layout.js';
+import {nativeWedgePhaseLayout,metricWedgeRow,installedOwnerWedgeLayout,isNativeWedgeMount,observedNativeWedgeRegisteredRows,INSTALLED_WEDGE_CONTROLS} from '../src/lib/crystal-palace/assembly/wedge-native-layout.js';
 import {createRoutes,routePlan,installedWedgeStop,installedBondMap,drawRouteMap,pickMapStop} from '../src/lib/crystal-palace/culture/routes.js';
 import {createPalacePhysics} from '../src/lib/crystal-palace/palace-physics.js';
 import {getEquipmentMass} from '../src/lib/crystal-palace/equipment-masses.js';
@@ -327,9 +327,9 @@ async function routeFixture(t,actual,roomNav=nav,archiveRun,graphicsAvailable=()
   t.after(()=>globalThis.fetch=originalFetch);
   const noop=()=>{},ctx=new Proxy({},{get:(_,p)=>p==='createLinearGradient'?()=>({addColorStop:noop}):p==='measureText'?s=>({width:s.length*10}):
     p==='fillText'&&observe?.drawText?(...args)=>observe.drawText.push(args):noop});
-  const element=tag=>({getContext:()=>ctx,remove:noop,querySelector:()=>({}),addEventListener:noop,setAttribute:noop,
+  const element=tag=>({getContext:()=>ctx,remove:noop,querySelector:()=>({}),addEventListener:observe?.listeners?function(type,callback){observe.listeners.push({element:this,type,callback});}:noop,...(observe?.focus?{focus(){observe.focus.count++;}}:{}),setAttribute:noop,
     ...(tag==='a'&&observe?.downloads?{click(){observe.downloads.push(this.download);URL.revokeObjectURL(this.href);throw Error('Node fixture does not perform a browser download');}}:{})});
-  const storage=memory(),locks=editorLocks();
+  const storage=memory(),locks=observe?.locks??editorLocks();
   const loc=profile?{href:'https://example.test/simulations/crystal-palace/?route=bond&stop=4&wedgePlacement='+profile}:null;
   const globals={document:{createElement:element},localStorage:storage,...(loc?{location:loc,history:{state:null,replaceState(_s,_t,url){loc.href=String(url);}}}:{})};
   for(const [name,value] of Object.entries(globals)){
@@ -353,19 +353,21 @@ async function routeFixture(t,actual,roomNav=nav,archiveRun,graphicsAvailable=()
   scene.add(frame);
   let time=0,feet=roomNav.spawn??{x:0,y:0,z:0,yaw:0},note='',xr=false,eyeHeight=1.64;
   const targets={portFrame:id=>id==='08-02'?frame:null,coverInstrument(id,value){if(id==='08-02')proxy.visible=!value;}};
-  const detail=createWorkingDetail({scene,targets,loader:new GLTFLoader(),disposeModel:noop,base:new URL('https://example.test/models/'),
-    nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,graphicsAvailable,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi,program:programApi}})});
+  const fixtureLamps=observe?.lampPrepared?(await import('../src/lib/crystal-palace/palace-lamps.js')).createPalaceLamps(scene):null;
+  if(fixtureLamps)t.after(()=>fixtureLamps.dispose());
+  const detail=createWorkingDetail({scene,targets,loader:new GLTFLoader(),disposeModel:noop,prepareLighting:fixtureLamps?.prepare,base:new URL('https://example.test/models/'),
+    nativeWedgeFactory:args=>createNativeWedgeDetail({...args,T,storage,locks,now:()=>time,graphicsAvailable,observeGraphics:observe?.graphics,observationScene:scene,modules:{asset,rig:rigApi,session:sessionApi,raw:rawRecovery,device:deviceApi,program:programApi}})});
   const covered=new Set();
   const cover=(id,on)=>{on?covered.add(id):covered.delete(id);detail.replace(id,on);};
   const manager=createNativeWedgeRoute({getDetail:()=>detail,cover,announce:s=>note=s,blocked:(...args)=>roomNav.blocksGrab(...args)});
-  const room=createCultureRoom({scene,plan,nav:roomNav,layout,stage,canvas:element(),cover,nativeWedge:manager,
+  const room=createCultureRoom({scene,plan,nav:roomNav,layout,stage,canvas:observe?.canvas??element(),cover,nativeWedge:manager,
     announce:s=>note=s,disposeModel:noop,onRoute:noop,archiveRun,
     go(p){feet=p;camera.position.set(p.x,eyeHeight,p.z);camera.rotation.set(Math.atan2(p.aimHeight-eyeHeight,p.aimRange),p.yaw,0,'YXZ');camera.updateMatrixWorld();},
     view:()=>({xr,feet,eye:camera.position,yaw:feet.yaw,direction:camera.getWorldDirection(new T.Vector3())})});
   t.after(()=>{room.dispose();detail.dispose();});
   function step(n=1){for(let i=0;i<n;i++){time+=33;detail.update(time,camera.position,true);room.update(.033,true,[]);scene.updateMatrixWorld(true);}}
   async function ready(){for(let i=0;i<250;i++){step();if(manager.ready&&room.nativeWedgeAudit(camera)?.ready)return;await new Promise(r=>setTimeout(r,10));}assert.fail('Native stop did not mount: '+note);}
-  return {room,detail,scene,manager,camera,storage,locks,proxy,step,ready,noop,frame,covered,note:()=>note,
+  return {room,detail,scene,manager,camera,storage,locks,proxy,step,ready,noop,frame,covered,fixtureLamps,note:()=>note,
     setXR(value){xr=value;},setEyeHeight(value){eyeHeight=value;},advanceClock(ms){time+=ms;}};
 }
 test('actual CultureRoom/workbench stop4 uses native seat, selected dry receipt and isolated comparator on route travel',async t=>{
@@ -2304,4 +2306,1535 @@ test('actual in-world Bond4 placement card is a discrete source-owned XR choice,
   assert.equal(raw(),accepted);assert.deepEqual(JSON.parse(raw()).programBank,bank);
   assert.equal(pkg(),canonicalCarrier);
   adapter.close();setXR(false);room.end();assert.equal(room.nativeXRPlacementClaim(),null);
+});
+
+
+// The two observation validity tests use the real recovered donor,
+// WorkingDetail, actual route, source frame and native editor/reducer. The
+// renderer-free raw-context callback below is an explicit fixture: no
+// physical WebGL loss or headset result is claimed by this Node suite.
+test('pure native validity observes an actual moved installed owner without retiring or touching raw; old operation gate cancels once',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  let observations=0,lateObservation=null;
+  const graphics=()=>{observations++;if(lateObservation)lateObservation(observations);return true;};
+  const f=await routeFixture(t,actual,nav,undefined,()=>true,'installed',{graphics,locks:navigator.locks}),
+    {room,detail,manager,scene,storage,locks,ready,advanceClock,frame,camera}=f,key=sessionApi.STORAGE_KEY;
+  room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner;
+  const advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+  const actualRay=name=>{
+    const p=room.nativeWedgeAudit(camera).controls[name];assert.ok(p,name);
+    const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);return ray;
+  };
+  const healthy=manager.observeValidity(owner);assert.equal(healthy.valid,true,healthy.reason);
+  assert.ok(Object.isFrozen(healthy));assert.equal(healthy.inputAuthority,false);assert.equal(healthy.editorVerified,false);
+  assert.equal(manager.observeValidity(Symbol()).valid,false);
+  // A valid claim alone cannot admit a moved current donor or ancestor.
+  const gWorld=h.group.matrixWorld.toArray(),gPos=h.group.position.clone(),sceneWorld=scene.matrixWorld.toArray();
+  h.group.position.x+=.001;assert.equal(manager.observeValidity(owner).reason,'source-root-transform-mismatch');
+  assert.deepEqual(h.group.matrixWorld.toArray(),gWorld);h.group.position.copy(gPos);
+  scene.position.z+=.001;assert.equal(manager.observeValidity(owner).valid,false);
+  assert.deepEqual(scene.matrixWorld.toArray(),sceneWorld);scene.position.z-=.001;
+  h.anchor.visible=false;assert.equal(manager.observeValidity(owner).reason,'source-root-unavailable');h.anchor.visible=true;
+  h.group.matrixWorldAutoUpdate=false;assert.equal(manager.observeValidity(owner).valid,false);h.group.matrixWorldAutoUpdate=true;
+  assert.equal(manager.observeValidity(owner).valid,true);
+  // Same actual transforms are not scene ownership. Real Three.add removes
+  // the old parent edge; a detached identity Group preserves world geometry.
+  const detached=new T.Group(),foreignScene=new T.Scene(),rawBefore=storage.getItem(key),writesBefore=storage.writes(key);
+  detached.add(h.anchor);assert.equal(scene.getObjectById(h.anchor.id),undefined);
+  assert.equal(manager.observeValidity(owner).reason,'source-root-unavailable');scene.add(h.anchor);
+  detached.add(frame);assert.equal(scene.getObjectById(frame.id),undefined);
+  assert.equal(manager.observeValidity(owner).reason,'installed-frame-unavailable');scene.add(frame);
+  foreignScene.add(h.anchor);assert.equal(manager.observeValidity(owner).valid,false);scene.add(h.anchor);
+  foreignScene.add(frame);assert.equal(manager.observeValidity(owner).valid,false);scene.add(frame);
+  // Even if the first private geometry sample was valid, the second raw
+  // graphics observation cannot leave either changed actual chain admitted.
+  for(const node of [h.anchor,frame]){
+    const n=observations;lateObservation=count=>{if(count===n+2)detached.add(node);};
+    assert.equal(manager.observeValidity(owner).valid,false);
+    lateObservation=null;assert.equal(scene.getObjectById(node.id),undefined);scene.add(node);
+    assert.equal(manager.observeValidity(owner).valid,true);
+  }
+  assert.equal(storage.getItem(key),rawBefore);assert.equal(storage.writes(key),writesBefore);assert.equal(h.owner,owner);
+  assert.ok(h.press(owner,'mouse',actualRay('power')));
+  assert.ok(h.action(owner,{type:'mount'}).ok);advance(800);
+  assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(800);
+  assert.ok(h.press(owner,'mouse',actualRay('semi')));advance(800);
+  const raw=storage.getItem(key),writes=storage.writes(key),vis=h.anchor.visible,
+    before=JSON.parse(raw),matrix=h.anchor.matrix.toArray(),world=h.anchor.matrixWorld.toArray(),groupMatrix=h.group.matrixWorld.toArray();
+  assert.equal(h.holding,'mouse');assert.equal(h.cycleOwner,'mouse');
+  // Real source is moved WITHOUT updating its matrixWorld; pure observation
+  // must see pending actual local change without writing any scene cache.
+  const existingFrame=frame.matrixWorld.toArray();frame.matrix.elements[12]+=.015;
+  const moved=manager.observeValidity(owner);
+  assert.equal(moved.valid,false);assert.equal(moved.reason,'installed-frame-mismatch');
+  assert.equal(manager.observeValidity(owner).valid,false);
+  assert.equal(h.owner,owner);assert.equal(h.holding,'mouse');assert.equal(h.cycleOwner,'mouse');
+  assert.equal(h.anchor.visible,vis);assert.deepEqual(h.anchor.matrix.toArray(),matrix);
+  assert.deepEqual(h.anchor.matrixWorld.toArray(),world);assert.deepEqual(h.group.matrixWorld.toArray(),groupMatrix);
+  assert.deepEqual(frame.matrixWorld.toArray(),existingFrame);
+  assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);
+  const competitor=await sessionApi.acquireEditorLease(locks);assert.equal(competitor.held(),false);competitor.release();
+  // Existing mutation-capable operation still does all genuine protective
+  // retirement; observation wasn't its cancellation or lease authority.
+  assert.equal(h.action(owner,{type:'aim',index:1}).ok,false);assert.equal(h.owner,null);assert.equal(h.anchor.visible,false);
+  const after=JSON.parse(storage.getItem(key));assert.equal(after.revision,before.revision);assert.equal(after.operations.length,0);
+  assert.deepEqual(after.events.slice(0,before.events.length),before.events);
+  assert.equal(after.events.length,before.events.length+1);assert.equal(after.events.at(-1).action,'cancel');
+  assert.equal(storage.writes(key),writes+1);assert.equal(manager.observeValidity(owner).valid,false);
+  assert.equal(h.action(owner,{type:'aim',index:1}).ok,false);assert.equal(storage.writes(key),writes+1);
+  await new Promise(r=>setTimeout(r,0));const peer=await sessionApi.acquireEditorLease(locks);assert.ok(peer.held());peer.release();
+  room.end();
+});
+
+test('distinct raw graphics observation fixture refuses before any original loss interrupt, then old explicit gate interrupts exactly once',async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  let alive=true,interruptions=0,rawReads=0,f;
+  const graphicsAvailable=()=>{
+    if(alive)return true;
+    if(!interruptions++){f.room.cancelNative();f.manager.suspendNavigation();f.detail.update(0,f.camera.position,false);}
+    return false;
+  };
+  f=await routeFixture(t,actual,nav,undefined,graphicsAvailable,null,{locks:navigator.locks,graphics:()=>{rawReads++;return alive;}});
+  const {room,detail,manager,storage,locks,camera,scene,ready,advanceClock}=f,key=sessionApi.STORAGE_KEY;
+  room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner;
+  assert.equal(manager.observeValidity(owner).valid,true);
+  const advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+  const actualRay=name=>{
+    const p=room.nativeWedgeAudit(camera).controls[name];assert.ok(p,name);
+    const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);return ray;
+  };
+  assert.ok(h.press(owner,'mouse',actualRay('power')));
+  assert.ok(h.action(owner,{type:'mount'}).ok);advance(800);
+  assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(800);
+  assert.ok(h.press(owner,'mouse',actualRay('semi')));advance(800);
+  const raw=storage.getItem(key),before=JSON.parse(raw),writes=storage.writes(key),read0=rawReads;
+  alive=false;const invalid=manager.observeValidity(owner);
+  assert.equal(invalid.valid,false);assert.equal(invalid.reason,'graphics-observation-unavailable');
+  assert.equal(rawReads,read0+1);assert.equal(interruptions,0);
+  assert.equal(h.owner,owner);assert.equal(h.holding,'mouse');assert.equal(h.cycleOwner,'mouse');assert.equal(h.anchor.visible,true);
+  assert.equal(manager.suspended,false);assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);
+  const competitor=await sessionApi.acquireEditorLease(locks);assert.equal(competitor.held(),false);competitor.release();
+  assert.equal(h.action(owner,{type:'aim',index:1}).ok,false);
+  assert.equal(interruptions,1);assert.equal(h.owner,null);assert.equal(manager.suspended,true);assert.equal(h.anchor.visible,false);
+  const after=JSON.parse(storage.getItem(key));assert.equal(after.revision,before.revision);assert.equal(after.operations.length,0);
+  assert.deepEqual(after.events.slice(0,before.events.length),before.events);
+  assert.equal(after.events.length,before.events.length+1);assert.equal(after.events.at(-1).action,'cancel');
+  assert.equal(storage.writes(key),writes+1);assert.equal(manager.observeValidity(owner).valid,false);
+  await new Promise(r=>setTimeout(r,0));const peer=await sessionApi.acquireEditorLease(locks);assert.ok(peer.held());peer.release();
+  room.end();
+});
+
+test('scoped nearest opaque triangle helper is read-only actual recovered donor + real scene blocker, never full visibility',async t=>{
+  const {scopedOpaqueHit}=await import('../src/lib/crystal-palace/native-scoped-opaque-hit.js');
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,manager,scene,storage,ready,camera}=await routeFixture(t,actual,nav,undefined,()=>true,'installed',{graphics:()=>true,locks:navigator.locks});
+  room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner;
+  const p=room.nativeWedgeAudit(camera).controls.power;
+  const far=new T.Raycaster();far.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);
+  const ref=manager.pick(far);assert.equal(ref.action.surface,'Power_Rocker');
+  const dir=far.ray.direction.clone(),origin=ref.point.clone().addScaledVector(dir,-.02);
+  const args={T,scene,donor:h.group,roots:[h.group],origin:origin.toArray(),direction:dir.toArray(),length:.024,layerMask:camera.layers.mask};
+  const raw=storage.getItem(sessionApi.STORAGE_KEY),writes=storage.writes(sessionApi.STORAGE_KEY);
+  const caches=()=>{const rows=[];h.group.traverse(n=>rows.push([n.id,n.matrix.toArray(),n.matrixWorld.toArray(),n.matrixWorldNeedsUpdate,n.geometry?.boundingSphere?.radius??null]));return rows;};
+  const initial=caches(),now=performance.now(),q=scopedOpaqueHit(args);
+  console.log('scoped helper elapsed Node ms',performance.now()-now,q);
+  assert.equal(q.ok,true,q.reason);assert.equal(q.meshName,ref.object.name);assert.equal(q.faceIndex,ref.faceIndex);
+  assert.equal(q.completeScene,false);assert.equal(q.renderedVisibilityVerified,false);assert.equal(q.inputAuthority,false);
+  assert.ok(new T.Vector3().fromArray(q.pointWorldM).distanceTo(ref.point)<1e-7);
+  assert.deepEqual(caches(),initial);
+  const blocker=new T.Mesh(new T.BoxGeometry(.01,.01,.0002),new T.MeshBasicMaterial({side:T.DoubleSide}));
+  blocker.name='Actual stock scoped opaque blocker';blocker.position.copy(ref.point).addScaledVector(dir,-.001);
+  blocker.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),dir);scene.add(blocker); // DO NOT update world matrices
+  const oldMatrix=blocker.matrixWorld.toArray(),withBlock={...args,roots:[h.group,blocker]};
+  const blocked=scopedOpaqueHit(withBlock);assert.equal(blocked.reason,'nearer-scoped-blocker',blocked.reason);
+  assert.ok(Math.abs(blocked.distanceM-.0189)<1e-7);assert.deepEqual(blocker.matrixWorld.toArray(),oldMatrix);
+  blocker.visible=false;assert.equal(scopedOpaqueHit(withBlock).ok,true);blocker.visible=true;
+  blocker.material.visible=false;assert.equal(scopedOpaqueHit(withBlock).ok,true);blocker.material.visible=true;
+  // Actual nearer stock blocker must not be omitted through an ordinary
+  // visibility accessor that changes its result between legacy skips.
+  let reads=0;Object.defineProperty(blocker.material,'visible',{configurable:true,get(){reads++;return reads>2;}});
+  assert.equal(scopedOpaqueHit(withBlock).ok,false);assert.equal(reads,0);
+  Object.defineProperty(blocker.material,'visible',{value:true,writable:true,configurable:true,enumerable:true});
+  Object.defineProperty(blocker,'visible',{configurable:true,get(){reads++;return reads>1;}});
+  assert.equal(scopedOpaqueHit(withBlock).ok,false);assert.equal(reads,0);
+  Object.defineProperty(blocker,'visible',{value:true,writable:true,configurable:true,enumerable:true});
+  assert.equal(scopedOpaqueHit(withBlock).reason,'nearer-scoped-blocker');
+  blocker.layers.set(7);assert.equal(scopedOpaqueHit(withBlock).ok,true);blocker.layers.set(0);
+  // Actual stock Three nearer blocker cannot disappear through ordinary
+  // layer or drawn-range accessors returning different later values.
+  const layerObject=blocker.layers;
+  Object.defineProperty(layerObject,'mask',{configurable:true,get(){reads++;return reads===1?0:1;}});
+  assert.equal(scopedOpaqueHit(withBlock).ok,false);assert.equal(reads,0);
+  Object.defineProperty(layerObject,'mask',{value:1,writable:true,configurable:true,enumerable:true});
+  Object.defineProperty(blocker,'layers',{configurable:true,get(){reads++;return layerObject;}});
+  assert.equal(scopedOpaqueHit(withBlock).ok,false);assert.equal(reads,0);
+  Object.defineProperty(blocker,'layers',{value:layerObject,writable:true,configurable:true,enumerable:true});
+  blocker.geometry.setDrawRange(0,0);assert.equal(scopedOpaqueHit(withBlock).ok,true);
+  Object.defineProperty(blocker.geometry.drawRange,'count',{configurable:true,get(){reads++;return reads<=4?0:Infinity;}});
+  assert.equal(scopedOpaqueHit(withBlock).ok,false);assert.equal(reads,0);
+  Object.defineProperty(blocker.geometry.drawRange,'count',{value:Infinity,writable:true,configurable:true,enumerable:true});
+  Object.defineProperty(blocker.geometry.drawRange,'start',{configurable:true,get(){reads++;return 0;}});
+  assert.equal(scopedOpaqueHit(withBlock).ok,false);assert.equal(reads,0);
+  Object.defineProperty(blocker.geometry.drawRange,'start',{value:0,writable:true,configurable:true,enumerable:true});
+  assert.equal(scopedOpaqueHit(withBlock).reason,'nearer-scoped-blocker');
+  const actualGroups=blocker.geometry.groups.slice(),actualMat=blocker.material;
+  blocker.material=[actualMat];blocker.geometry.clearGroups();blocker.geometry.addGroup(0,blocker.geometry.index.count,0);
+  const group=blocker.geometry.groups[0],groupCount=group.count;
+  Object.defineProperty(group,'count',{configurable:true,get(){reads++;return 0;}});
+  assert.equal(scopedOpaqueHit(withBlock).ok,false);assert.equal(reads,0);
+  Object.defineProperty(group,'count',{value:groupCount,writable:true,configurable:true,enumerable:true});
+  assert.equal(scopedOpaqueHit(withBlock).reason,'nearer-scoped-blocker');
+  blocker.geometry.groups=actualGroups;blocker.material=actualMat;
+  blocker.material.transparent=true;assert.equal(scopedOpaqueHit(withBlock).reason,'unsupported-nearest-material');blocker.material.transparent=false;
+  blocker.position.addScaledVector(dir,.03);assert.equal(scopedOpaqueHit(withBlock).ok,true);
+  assert.equal(scopedOpaqueHit({...args,roots:Array(1)}).ok,false);
+  assert.equal(scopedOpaqueHit({...args,roots:[h.group,h.group]}).ok,false);
+  assert.equal(scopedOpaqueHit({...args,length:.055}).ok,false);
+  const ambiguous=new T.Mesh(new T.BoxGeometry(.01,.01,.0002),new T.MeshBasicMaterial({side:T.DoubleSide}));
+  ambiguous.position.copy(ref.point).addScaledVector(dir,.0001);ambiguous.quaternion.copy(blocker.quaternion);scene.add(ambiguous);
+  assert.equal(scopedOpaqueHit({...args,roots:[h.group,ambiguous]}).reason,'ambiguous-nearest-surface');
+  scene.remove(ambiguous);ambiguous.geometry.dispose();ambiguous.material.dispose();
+  const unknown=new T.InstancedMesh(new T.BoxGeometry(.001,.001,.001),new T.MeshBasicMaterial(),1);scene.add(unknown);
+  assert.match(scopedOpaqueHit({...args,roots:[h.group,unknown]}).reason,/unsupported-visible-geometry/);
+  scene.remove(unknown);unknown.geometry.dispose();unknown.material.dispose();unknown.dispose();
+  // Current pending transform (without any scene cache updates) changes
+  // actual target; an old source ray cannot still be reported as that point.
+  const initialPosition=h.group.position.clone();h.group.position.addScaledVector(dir,.05);
+  const moved=scopedOpaqueHit(args);assert.equal(moved.ok,false,moved.reason);h.group.position.copy(initialPosition);
+  const foreign=new T.Scene();foreign.add(blocker);assert.equal(scopedOpaqueHit(withBlock).reason,'foreign-or-overlapping-scope');
+  scene.add(blocker);scene.remove(blocker);assert.equal(scopedOpaqueHit(withBlock).ok,false);
+  assert.equal(manager.observeValidity(owner).valid,true);assert.equal(storage.getItem(sessionApi.STORAGE_KEY),raw);assert.equal(storage.writes(sessionApi.STORAGE_KEY),writes);
+  assert.deepEqual(caches(),initial);blocker.geometry.dispose();blocker.material.dispose();room.end();
+});
+
+test('scoped opaque geometry refuses wireframe/displacement, inside/near-origin exits and conflicting overlapping groups',async()=>{
+  const {scopedOpaqueHit}=await import('../src/lib/crystal-palace/native-scoped-opaque-hit.js');
+  const scene=new T.Scene(),donor=new T.Mesh(new T.PlaneGeometry(.01,.01),new T.MeshBasicMaterial());
+  donor.position.z=-.02;scene.add(donor);
+  const q={T,scene,donor,roots:[donor],origin:[.001,.002,0],direction:[0,0,-1],length:.024,layerMask:1};
+  assert.equal(scopedOpaqueHit(q).ok,true);
+  donor.material.wireframe=true;assert.equal(scopedOpaqueHit(q).reason,'unsupported-nearest-material');donor.material.wireframe=false;
+  const original=donor.material,displacement=new T.Texture(),standard=new T.MeshStandardMaterial({displacementMap:displacement});
+  donor.material=standard;assert.match(scopedOpaqueHit(q).reason,/unsupported-vertex-displacement/);
+  donor.position.x=.1;assert.match(scopedOpaqueHit(q).reason,/unsupported-vertex-displacement/);
+  donor.position.x=0;donor.material=original;standard.dispose();displacement.dispose();
+  original.onBeforeCompile=()=>{throw Error('must not be invoked');};
+  assert.match(scopedOpaqueHit(q).reason,/unsupported-vertex-displacement-or-material-hook/);
+  delete original.onBeforeCompile;assert.equal(scopedOpaqueHit(q).ok,true);
+  const inside=new T.Mesh(new T.BoxGeometry(.01,.01,.01),new T.MeshBasicMaterial({side:T.FrontSide}));scene.add(inside);
+  assert.equal(scopedOpaqueHit({...q,roots:[donor,inside]}).reason,'backface-or-inside-ambiguous');
+  scene.remove(inside);inside.geometry.dispose();inside.material.dispose();
+  const close=new T.Mesh(new T.PlaneGeometry(.01,.01),new T.MeshBasicMaterial({side:T.DoubleSide}));close.position.z=-.0000005;scene.add(close);
+  assert.equal(scopedOpaqueHit({...q,roots:[donor,close]}).reason,'origin-contact-ambiguous');
+  close.position.z=0;assert.equal(scopedOpaqueHit({...q,roots:[donor,close]}).reason,'origin-contact-ambiguous');
+  scene.remove(close);close.geometry.dispose();close.material.dispose();
+  const transparent=new T.MeshBasicMaterial({transparent:true,opacity:.5});
+  donor.material=[original,transparent];donor.geometry.clearGroups();donor.geometry.addGroup(0,6,0);donor.geometry.addGroup(0,6,1);
+  assert.equal(scopedOpaqueHit(q).reason,'unsupported-nearest-material');
+  donor.geometry.clearGroups();donor.geometry.addGroup(0,6,0);donor.geometry.addGroup(0,6,0);
+  assert.equal(scopedOpaqueHit(q).ok,true); // same stock material and exact duplicated face remain geometry-equivalent
+  donor.material=original;donor.geometry.clearGroups();
+  assert.equal(scopedOpaqueHit({...q,origin:[0,0,0]}).ok,true); // same known adjacent shared-edge triangles
+  donor.geometry.dispose();original.dispose();transparent.dispose();
+});
+
+test('scoped actual registered rocker, keypad and lifter source attribution is fresh/read-only, no authority or name fallback',async t=>{
+  const {scopedOpaqueHit,attributeScopedHit}=await import('../src/lib/crystal-palace/native-scoped-opaque-hit.js');
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,manager,scene,storage,ready,camera}=await routeFixture(t,actual,nav,undefined,()=>true,'installed',{graphics:()=>true,locks:navigator.locks});
+  room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner;
+  const audits=room.nativeWedgeAudit(camera),make=name=>{
+    const p=audits.controls[name];assert.ok(p,name);const far=new T.Raycaster();
+    far.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);
+    const ref=manager.pick(far);assert.ok(ref,name);
+    const dir=far.ray.direction.clone(),origin=ref.point.clone().addScaledVector(dir,-.02);
+    return {ref,args:{T,scene,donor:h.group,roots:[h.group],origin:origin.toArray(),direction:dir.toArray(),length:.024,layerMask:camera.layers.mask}};
+  };
+  const fixtures=['power','loopPlus','toolLifter'].map(make);
+  const caches=()=>{const rows=[];h.group.traverse(n=>rows.push([n.id,n.matrix.toArray(),n.matrixWorld.toArray(),n.matrixWorldNeedsUpdate,n.geometry?.boundingSphere?.radius??null]));return rows;};
+  const initial=caches(),raw=storage.getItem(sessionApi.STORAGE_KEY),writes=storage.writes(sessionApi.STORAGE_KEY);
+  const positive=[];
+  for(const {ref,args} of fixtures){
+    const triangle=scopedOpaqueHit(args);assert.equal(triangle.ok,true,triangle.reason);
+    const q=attributeScopedHit(triangle,h.rig,rigApi.isNativeSourceAttribution);console.log('actual attribution',ref.action.surface,q);
+    assert.equal(q.ok,true,q.reason);assert.deepEqual(q.action,ref.action);assert.equal(q.faceIndex,triangle.faceIndex);
+    assert.deepEqual(q.pointMachineM,triangle.pointMachineM);assert.equal(q.inputAuthority,false);assert.equal(q.renderedVisibilityVerified,false);
+    assert.ok(Object.isFrozen(q)&&Object.isFrozen(q.action));assert.equal(q.kind,'scoped-source-attribution');assert.equal(q.scopeReobserved,true);
+    assert.equal(q.registryAttribution.kind,'registry-triangle-attribution');
+    assert.equal(rigApi.isNativeSourceAttribution(q.registryAttribution,h.rig),true);
+    assert.equal(rigApi.isNativeSourceAttribution(q,h.rig),false);positive.push({triangle,ref,args,attribution:q});
+  }
+  const {triangle,ref,args}=positive[0];
+  assert.equal(attributeScopedHit({...triangle},h.rig,rigApi.isNativeSourceAttribution).ok,false);
+  const impostor={root:h.rig.root,observeRegisteredTriangle:()=>({ok:true,action:{type:'power'}})};
+  assert.equal(attributeScopedHit(triangle,impostor,rigApi.isNativeSourceAttribution).reason,'unrecognized-native-registry-observation');
+  const wrapper={root:h.rig.root,observeRegisteredTriangle:h.rig.observeRegisteredTriangle};
+  assert.equal(attributeScopedHit(triangle,wrapper,rigApi.isNativeSourceAttribution).reason,'unrecognized-native-registry-observation');
+  // A genuine older branded result cannot replace the actual new
+  // method or be presented through a fake wrapper of the same root.
+  const nativeMethod=h.rig.observeRegisteredTriangle,cached=positive[0].attribution.registryAttribution;
+  assert.equal(Reflect.set(h.rig,'observeRegisteredTriangle',()=>cached),false);
+  assert.equal(Reflect.defineProperty(h.rig,'observeRegisteredTriangle',{value:()=>cached}),false);
+  assert.equal(h.rig.observeRegisteredTriangle,nativeMethod);
+  const staleWrapper={root:h.rig.root,observeRegisteredTriangle:()=>cached};
+  assert.equal(attributeScopedHit(positive[1].triangle,staleWrapper,rigApi.isNativeSourceAttribution).reason,'unrecognized-native-registry-observation');
+  assert.equal(attributeScopedHit(triangle,h.rig,rigApi.isNativeSourceAttribution).ok,true);
+  const pos=ref.object.position.clone();
+  // Genuine authored source identity permits current mechanism-node motion.
+  // Move the actual existing mesh by 0.5 mm along the real short ray
+  // without updating source caches; the stale hit must fail, fresh succeeds.
+  const parentInv=ref.object.parent.matrixWorld.clone().invert(),rayDirection=new T.Vector3().fromArray(args.direction);
+  const deltaLocal=ref.point.clone().addScaledVector(rayDirection,.0005).applyMatrix4(parentInv).sub(ref.point.clone().applyMatrix4(parentInv));
+  ref.object.position.add(deltaLocal);
+  assert.equal(attributeScopedHit(triangle,h.rig,rigApi.isNativeSourceAttribution).reason,'current-scoped-triangle-changed');
+  const moved=scopedOpaqueHit(args);assert.equal(moved.ok,true,moved.reason);assert.ok(Math.abs(moved.distanceM-triangle.distanceM-.0005)<1e-8);
+  assert.equal(attributeScopedHit(moved,h.rig,rigApi.isNativeSourceAttribution).ok,true);
+  ref.object.position.copy(pos);
+  ref.object.position.z+=.015;assert.equal(attributeScopedHit(triangle,h.rig,rigApi.isNativeSourceAttribution).reason,'current-scoped-triangle-changed');ref.object.position.copy(pos);
+  const parent=ref.object.parent;parent.remove(ref.object);assert.equal(attributeScopedHit(triangle,h.rig,rigApi.isNativeSourceAttribution).ok,false);parent.add(ref.object);
+  assert.equal(attributeScopedHit(triangle,h.rig,rigApi.isNativeSourceAttribution).ok,true);
+  const bridge=new T.Group();parent.add(bridge);bridge.add(ref.object); // world transform unchanged, ancestry differs
+  assert.equal(attributeScopedHit(triangle,h.rig,rigApi.isNativeSourceAttribution).reason,'current-scoped-triangle-changed');
+  parent.add(ref.object);parent.remove(bridge);
+  assert.equal(attributeScopedHit(triangle,h.rig,rigApi.isNativeSourceAttribution).ok,true);
+  // Foreign same-name actual geometry cannot acquire private registry action.
+  const clone=ref.object.clone();clone.name=ref.object.name;h.group.add(clone);
+  const direct={scene,object:clone,geometry:clone.geometry,material:clone.material,faceIndex:ref.faceIndex,
+    pointMachineM:triangle.pointMachineM.slice(),layerMask:1};
+  assert.equal(h.rig.observeRegisteredTriangle(direct).reason,'unsupported-or-unregistered-source');h.group.remove(clone);
+  assert.equal(h.rig.observeRegisteredTriangle({...direct,object:ref.object,pointMachineM:[99,99,99]}).reason,'machine-point-not-on-current-source-face');
+  const semi=h.rig.hitArea,collar=h.group.getObjectByName('Rotary_Collar_Grip').children[0];
+  for(const o of [semi,collar])assert.equal(h.rig.observeRegisteredTriangle({...direct,object:o,geometry:o.geometry,material:o.material,faceIndex:0}).ok,false);
+  const other=new T.Scene();other.add(h.anchor);assert.equal(attributeScopedHit(triangle,h.rig,rigApi.isNativeSourceAttribution).ok,false);scene.add(h.anchor);
+  assert.equal(attributeScopedHit(triangle,h.rig,rigApi.isNativeSourceAttribution).ok,true);
+  assert.equal(manager.observeValidity(owner).valid,true);assert.equal(h.owner,owner);
+  assert.equal(storage.getItem(sessionApi.STORAGE_KEY),raw);assert.equal(storage.writes(sessionApi.STORAGE_KEY),writes);
+  // Removing/reattaching changes child order but no cached transforms.
+  const sorted=rows=>rows.sort((a,b)=>a[0]-b[0]);assert.deepEqual(sorted(caches()),sorted(initial));
+  // Existing host registerAction still drives the legacy compatibility
+  // picker, but externally authored/replaced records cannot be a native
+  // physical-source attribution. Use a genuine new opaque accessibility
+  // plate in this disposable fixture, not a fabricated action result.
+  const dir=new T.Vector3().fromArray(args.direction),start=new T.Vector3().fromArray(args.origin);
+  const inverse=h.group.matrixWorld.clone().invert();
+  const plate=new T.Mesh(new T.PlaneGeometry(.01,.01),new T.MeshBasicMaterial({side:T.DoubleSide}));
+  plate.name='External accessibility source fixture';
+  plate.position.copy(ref.point.clone().addScaledVector(dir,-.005).applyMatrix4(inverse));
+  plate.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),dir.clone().transformDirection(inverse));h.group.add(plate);
+  h.rig.registerAction(plate,{type:'power',surface:plate.name});scene.updateMatrixWorld(true);
+  const plateCaches=caches(),plateHit=scopedOpaqueHit(args);
+  assert.equal(plateHit.ok,true,plateHit.reason);assert.equal(plateHit.meshName,plate.name);
+  assert.equal(attributeScopedHit(plateHit,h.rig,rigApi.isNativeSourceAttribution).reason,'unsupported-or-unregistered-source');
+  assert.deepEqual(caches(),plateCaches);
+  const short=new T.Raycaster(start,dir,1e-5,args.length);
+  assert.equal(h.rig.pick(short).surface,plate.name,'Existing compatibility picker still honors externally registered accessibility surface.');
+  h.group.remove(plate);plate.geometry.dispose();plate.material.dispose();
+  const authoredPower=h.rig.physicalControl('power');
+  // Ordinary stock opaque child attached under the original authored
+  // rocker is not itself a constructor-authored source mesh.
+  const foreignChild=new T.Mesh(new T.PlaneGeometry(.01,.01),new T.MeshBasicMaterial({side:T.DoubleSide}));
+  foreignChild.name='Unregistered foreign opaque child';
+  const parentInverse=authoredPower.matrixWorld.clone().invert();
+  foreignChild.position.copy(ref.point.clone().addScaledVector(dir,-.005).applyMatrix4(parentInverse));
+  foreignChild.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),dir.clone().transformDirection(parentInverse));authoredPower.add(foreignChild);
+  scene.updateMatrixWorld(true);const childCaches=caches(),childHit=scopedOpaqueHit(args);
+  assert.equal(childHit.ok,true,childHit.reason);assert.equal(childHit.meshName,foreignChild.name);
+  assert.equal(attributeScopedHit(childHit,h.rig,rigApi.isNativeSourceAttribution).reason,'unrecognized-authored-source-mesh');
+  assert.deepEqual(caches(),childCaches);assert.equal(h.rig.pick(short).surface,'Power_Rocker');
+  authoredPower.remove(foreignChild);foreignChild.geometry.dispose();foreignChild.material.dispose();
+  // Same-content replacement geometry/material remain foreign identities,
+  // while real in-place material state keeps the authored material identity.
+  const actualGeometry=ref.object.geometry,actualMaterial=ref.object.material;
+  const replacementGeometry=actualGeometry.clone();ref.object.geometry=replacementGeometry;
+  let substituted=scopedOpaqueHit(args);assert.equal(substituted.ok,true,substituted.reason);
+  assert.equal(attributeScopedHit(substituted,h.rig,rigApi.isNativeSourceAttribution).reason,'unrecognized-authored-source-mesh');
+  ref.object.geometry=actualGeometry;replacementGeometry.dispose();
+  const replacementMaterial=actualMaterial.clone();ref.object.material=replacementMaterial;
+  substituted=scopedOpaqueHit(args);assert.equal(substituted.ok,true,substituted.reason);
+  assert.equal(attributeScopedHit(substituted,h.rig,rigApi.isNativeSourceAttribution).reason,'unrecognized-authored-source-mesh');
+  ref.object.material=actualMaterial;replacementMaterial.dispose();
+  const color=actualMaterial.color.clone();actualMaterial.color.set(0x555555);
+  assert.equal(attributeScopedHit(scopedOpaqueHit(args),h.rig,rigApi.isNativeSourceAttribution).ok,true);
+  actualMaterial.color.copy(color);
+  h.rig.registerAction(authoredPower,{type:'power',surface:'Power_Rocker'});
+  const replacementCaches=caches(),freshPower=scopedOpaqueHit(args);
+  assert.equal(freshPower.ok,true,freshPower.reason);
+  assert.equal(attributeScopedHit(freshPower,h.rig,rigApi.isNativeSourceAttribution).reason,'unsupported-or-unregistered-source');
+  assert.deepEqual(caches(),replacementCaches);
+  assert.equal(h.rig.pick(short).surface,'Power_Rocker','Legacy exact same source action remains available.');
+  assert.equal(storage.getItem(sessionApi.STORAGE_KEY),raw);assert.equal(storage.writes(sessionApi.STORAGE_KEY),writes);assert.equal(h.owner,owner);
+  room.end();h.rig.dispose();
+  assert.equal(rigApi.isNativeSourceAttribution(positive[0].attribution.registryAttribution,h.rig),false);
+});
+
+test('actual recovered donor Palace lamp/probe hook identities attest stock nominal vertex semantics only; no live visibility or input',async t=>{
+  const {createPalaceLamps}=await import('../src/lib/crystal-palace/palace-lamps.js');
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,manager,scene,storage,ready}=await routeFixture(t,actual,nav,undefined,()=>true,'installed',{graphics:()=>true,locks:navigator.locks});
+  room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner;
+  const raw=storage.getItem(sessionApi.STORAGE_KEY),writes=storage.writes(sessionApi.STORAGE_KEY);
+  const started=performance.now(),lamps=createPalaceLamps(scene);let lampsDisposed=false;t.after(()=>{if(!lampsDisposed)lamps.dispose();});
+  lamps.prepare(h.group);
+  const actualDonor=[];
+  h.group.traverse(n=>{if(n.isMesh)for(const material of [].concat(n.material)){
+    const q=lamps.observeNominalVertexHook(material);if(q.ok)actualDonor.push({n,material,q});
+  }});
+  console.log('actual known donor lamp materials',actualDonor.length,'probe count',actualDonor.filter(q=>q.q.fragmentProbe).length,'Node setup ms',performance.now()-started);
+  assert.ok(actualDonor.length>0);assert.ok(actualDonor.some(q=>q.q.fragmentProbe));
+  for(const name of ['Line_power_rocker','LOOP_PLUS_keycap','Tool_Lifter_•_Anodized_charcoal']){
+    const n=h.group.getObjectByName(name);assert.ok(n?.isMesh,name);
+    const q=lamps.observeNominalVertexHook(n.material);assert.equal(q.ok,true,name+' '+q.reason);
+  }
+  const real=actualDonor.find(q=>q.q.fragmentProbe),stock=actualDonor.find(q=>!q.q.fragmentProbe);
+  assert.ok(stock);
+  for(const {material,q} of [real,stock]){
+    assert.equal(q.stockBase,true);assert.equal(q.lampWorldPositionVaryingOnly,true);assert.equal(q.inputAuthority,false);
+    assert.equal(q.renderedVisibilityVerified,false);assert.ok(Object.isFrozen(q));
+    const vertex='void main(){\n#include <project_vertex>\n}';
+    const fragment='#include <common>\nvoid main(){\n#include <lights_fragment_maps>\n#include <lights_fragment_end>\n}';
+    const shader={uniforms:{},vertexShader:vertex,fragmentShader:fragment};
+    // Actual already-verified hook invoked only in a separate fixture
+    // with known stock synthetic shader text, never by the observer.
+    material.onBeforeCompile(shader,null);
+    assert.ok(shader.vertexShader.startsWith('varying vec3 vPalaceLampPosition;\n'));
+    assert.ok(shader.vertexShader.includes('#include <project_vertex>\n            vec4 lampPosition=vec4(transformed,1.0);'));
+    assert.ok(shader.vertexShader.includes('vPalaceLampPosition=(modelMatrix*lampPosition).xyz;'));
+    assert.equal(/\b(?:transformed|gl_Position)\s*[+*-/]?=/.test(shader.vertexShader),false);
+    assert.ok(shader.fragmentShader.includes('palaceFieldContribution'));
+    assert.equal(shader.fragmentShader.includes('palaceLocalReflection'),q.fragmentProbe);
+  }
+  const m=real.material,compile=m.onBeforeCompile,key=m.customProgramCacheKey,prior=lamps.observeNominalVertexHook(m);
+  const originalColor=m.color.clone();m.color.offsetHSL(0,0,.01);assert.equal(lamps.observeNominalVertexHook(m).ok,true);m.color.copy(originalColor); // actual in-place material state
+  m.onBeforeCompile=()=>{throw Error('must not be invoked');};assert.equal(lamps.observeNominalVertexHook(m).reason,'current-hook-chain-changed');m.onBeforeCompile=compile;
+  m.customProgramCacheKey=()=>{throw Error('must not be invoked');};assert.equal(lamps.observeNominalVertexHook(m).reason,'current-hook-chain-changed');m.customProgramCacheKey=key;
+  let reads=0;Object.defineProperty(m,'onBeforeCompile',{configurable:true,get(){reads++;return compile;}});
+  assert.equal(lamps.observeNominalVertexHook(m).ok,false);assert.equal(reads,0);Object.defineProperty(m,'onBeforeCompile',{value:compile,writable:true,configurable:true,enumerable:true});
+  m.onBeforeRender=()=>{throw Error('must not be invoked');};assert.equal(lamps.observeNominalVertexHook(m).reason,'current-hook-chain-changed');delete m.onBeforeRender;
+  let opacityReads=0;Object.defineProperty(m,'opacity',{configurable:true,get(){opacityReads++;return 1;}});
+  assert.equal(lamps.observeNominalVertexHook(m).ok,false);assert.equal(opacityReads,0);
+  Object.defineProperty(m,'opacity',{value:1,writable:true,configurable:true,enumerable:true});
+  const displacement=new T.Texture();m.displacementMap=displacement;assert.equal(lamps.observeNominalVertexHook(m).reason,'unsupported-nominal-material');m.displacementMap=null;displacement.dispose();
+  const clone=m.clone();assert.equal(lamps.observeNominalVertexHook(clone).ok,false);clone.dispose();
+  const other=createPalaceLamps(new T.Scene());assert.equal(other.observeNominalVertexHook(m).ok,false);
+  const independent=new T.Group(),normalMaterial=new T.MeshStandardMaterial(),normalMesh=new T.Mesh(new T.BoxGeometry(.01,.01,.01),normalMaterial);
+  independent.add(normalMesh);lamps.prepare(independent);assert.equal(lamps.observeNominalVertexHook(normalMaterial).ok,true);
+  other.prepare(independent);assert.equal(lamps.observeNominalVertexHook(normalMaterial).ok,false);assert.equal(other.observeNominalVertexHook(normalMaterial).ok,false);
+  other.dispose();normalMaterial.dispose();normalMesh.geometry.dispose();
+  assert.equal(lamps.observeNominalVertexHook(m).ok,true);assert.ok(prior.ok);
+  const synthetic=new T.Group(),unknown=new T.MeshStandardMaterial();let calls=0;
+  unknown.onBeforeCompile=()=>{calls++;};synthetic.add(new T.Mesh(new T.BoxGeometry(.01,.01,.01),unknown));
+  lamps.prepare(synthetic);assert.equal(calls,0);assert.equal(lamps.observeNominalVertexHook(unknown).ok,false);
+  unknown.dispose();synthetic.children[0].geometry.dispose();
+  assert.equal(manager.observeValidity(owner).valid,true);assert.equal(h.owner,owner);assert.equal(storage.getItem(sessionApi.STORAGE_KEY),raw);assert.equal(storage.writes(sessionApi.STORAGE_KEY),writes);
+  lamps.dispose();lampsDisposed=true;assert.equal(lamps.observeNominalVertexHook(m).ok,false);room.end();
+});
+
+test('actual lamp-prepared donor scope and private native identity-only attribution use genuine source owner, strictly nonauthoritative',async t=>{
+  const {createPalaceLamps,observeOwnedNominalVertexHook}=await import('../src/lib/crystal-palace/palace-lamps.js');
+  const {scopedOpaqueHit,attributeScopedHit}=await import('../src/lib/crystal-palace/native-scoped-opaque-hit.js');
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,manager,scene,storage,ready,camera}=await routeFixture(t,actual,nav,undefined,()=>true,'installed',{graphics:()=>true,locks:navigator.locks});
+  room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner;
+  const audit=room.nativeWedgeAudit(camera),fixtures=['power','loopPlus','toolLifter'].map(name=>{
+    const xy=audit.controls[name];assert.ok(xy);const far=new T.Raycaster();far.setFromCamera(new T.Vector2(xy[0]*2-1,1-xy[1]*2),camera);
+    const ref=manager.pick(far);assert.ok(ref);const direction=far.ray.direction.clone();
+    return {ref,args:{T,scene,donor:h.group,roots:[h.group],origin:ref.point.clone().addScaledVector(direction,-.02).toArray(),direction:direction.toArray(),length:.024,layerMask:camera.layers.mask}};
+  });
+  const lamps=createPalaceLamps(scene);t.after(()=>lamps.dispose());lamps.prepare(h.group);
+  const raw=storage.getItem(sessionApi.STORAGE_KEY),writes=storage.writes(sessionApi.STORAGE_KEY);
+  const caches=()=>{const rows=[];h.group.traverse(n=>rows.push([n.id,n.matrix.toArray(),n.matrixWorld.toArray(),n.matrixWorldNeedsUpdate,n.geometry?.boundingSphere?.radius??null]));return rows;};
+  const initial=caches(),positives=[];
+  for(const {ref,args} of fixtures){
+    assert.equal(scopedOpaqueHit(args).ok,false,'Lit non-stock shader cannot be accepted without actual source owner');
+    const q=scopedOpaqueHit({...args,lightingOwner:lamps});console.log('lamp scoped actual',ref.action.surface,q);
+    assert.equal(q.ok,true,q.reason);
+    const a=attributeScopedHit(q,h.rig,rigApi.isNativeSourceAttribution);
+    assert.equal(a.ok,true,a.reason);assert.equal(a.materialHook,'source-owned-lamp');assert.equal(a.registryAttribution.kind,'registry-triangle-identity-only');
+    assert.equal(a.registryAttribution.materialHookVerified,false);assert.deepEqual(a.action,ref.action);assert.deepEqual(a.pointMachineM,q.pointMachineM);
+    assert.equal(a.inputAuthority,false);assert.equal(a.operationQualified,false);assert.equal(a.renderedVisibilityVerified,false);
+    assert.equal(rigApi.isNativeSourceAttribution(a.registryAttribution,h.rig),true);
+    positives.push({q,ref,args,a});
+  }
+  const {q,ref,args}=positives[0];
+  const identityRequest={scene,object:ref.object,geometry:ref.object.geometry,material:ref.object.material,faceIndex:q.faceIndex,pointMachineM:q.pointMachineM.slice(),layerMask:1};
+  assert.equal(h.rig.observeRegisteredTriangle(identityRequest).ok,false,'Stock registration cannot silently accept non-stock hook');
+  const identity=h.rig.observeRegisteredTriangleIdentity(identityRequest);
+  assert.equal(identity.ok,true);assert.equal(identity.kind,'registry-triangle-identity-only');assert.equal(identity.materialHookVerified,false);
+  assert.equal(identity.inputAuthority,false);assert.equal(identity.renderedVisibilityVerified,false);
+  const fake={observeNominalVertexHook:()=>({ok:true})};
+  assert.equal(observeOwnedNominalVertexHook(fake,ref.object.material).ok,false);
+  assert.equal(scopedOpaqueHit({...args,lightingOwner:fake}).ok,false);
+  const realMaterial=ref.object.material,compile=realMaterial.onBeforeCompile,original=lamps.observeNominalVertexHook;
+  // An actual owner's replaced public method cannot manufacture proof.
+  lamps.observeNominalVertexHook=()=>({ok:true});realMaterial.onBeforeCompile=()=>{};
+  assert.equal(observeOwnedNominalVertexHook(lamps,realMaterial).ok,false);
+  assert.equal(attributeScopedHit(q,h.rig,rigApi.isNativeSourceAttribution).ok,false);
+  assert.equal(scopedOpaqueHit({...args,lightingOwner:lamps}).ok,false);
+  realMaterial.onBeforeCompile=compile;lamps.observeNominalVertexHook=original;
+  assert.equal(attributeScopedHit(q,h.rig,rigApi.isNativeSourceAttribution).ok,true);
+  for(const [key,bad] of [['defines',{STANDARD:'',UNKNOWN:'1'}],['blending',T.AdditiveBlending],['colorWrite',false],
+    ['stencilWrite',true],['clipIntersection',true],['depthFunc',T.AlwaysDepth],['polygonOffset',true]]){
+    const old=realMaterial[key];realMaterial[key]=bad;
+    assert.equal(scopedOpaqueHit({...args,lightingOwner:lamps}).ok,false,key);
+    assert.equal(attributeScopedHit(q,h.rig,rigApi.isNativeSourceAttribution).ok,false,key);
+    assert.equal(h.rig.observeRegisteredTriangleIdentity(identityRequest).ok,false,key);
+    realMaterial[key]=old;
+  }
+  assert.equal(attributeScopedHit(q,h.rig,rigApi.isNativeSourceAttribution).ok,true);
+  let hookReads=0;Object.defineProperty(realMaterial,'onBeforeCompile',{configurable:true,get(){hookReads++;return T.Material.prototype.onBeforeCompile;}});
+  assert.equal(scopedOpaqueHit({...args,lightingOwner:lamps}).ok,false);
+  assert.equal(h.rig.observeRegisteredTriangle(identityRequest).ok,false);assert.equal(hookReads,0);
+  Object.defineProperty(realMaterial,'onBeforeCompile',{value:compile,writable:true,configurable:true,enumerable:true});
+  Object.defineProperty(ref.object,'visible',{configurable:true,get(){hookReads++;return true;}});
+  assert.equal(scopedOpaqueHit({...args,lightingOwner:lamps}).ok,false);
+  assert.equal(h.rig.observeRegisteredTriangleIdentity(identityRequest).ok,false);assert.equal(hookReads,0);
+  Object.defineProperty(ref.object,'visible',{value:true,writable:true,configurable:true,enumerable:true});
+  const mask=ref.object.layers.mask,range=ref.object.geometry.drawRange,rangeCount=range.count;
+  Object.defineProperty(ref.object.layers,'mask',{configurable:true,get(){hookReads++;return mask;}});
+  assert.equal(scopedOpaqueHit({...args,lightingOwner:lamps}).ok,false);
+  assert.equal(h.rig.observeRegisteredTriangleIdentity(identityRequest).ok,false);assert.equal(hookReads,0);
+  Object.defineProperty(ref.object.layers,'mask',{value:mask,writable:true,configurable:true,enumerable:true});
+  Object.defineProperty(range,'count',{configurable:true,get(){hookReads++;return rangeCount;}});
+  assert.equal(scopedOpaqueHit({...args,lightingOwner:lamps}).ok,false);
+  assert.equal(h.rig.observeRegisteredTriangleIdentity(identityRequest).ok,false);assert.equal(hookReads,0);
+  Object.defineProperty(range,'count',{value:rangeCount,writable:true,configurable:true,enumerable:true});
+  assert.equal(attributeScopedHit(q,h.rig,rigApi.isNativeSourceAttribution).ok,true);
+  assert.deepEqual(caches(),initial);assert.equal(manager.observeValidity(owner).valid,true);assert.equal(h.owner,owner);
+  assert.equal(storage.getItem(sessionApi.STORAGE_KEY),raw);assert.equal(storage.writes(sessionApi.STORAGE_KEY),writes);room.end();
+});
+
+
+test('active reference fixed plane actual installed and temporary source/bench/route-card geometry, detached only',async t=>{
+ const {createTableModel}=await import('../src/lib/crystal-palace/table-model.js');
+ const {measureNativeReferenceAnchor,createDetachedNativeReferenceSurface,observeNativeReferenceBenchSegment}=await import('../src/lib/crystal-palace/native-reference-geometry.js');
+ const {scopedInventoryReferenceHit,scopedOpaqueHit}=await import('../src/lib/crystal-palace/native-scoped-opaque-hit.js');
+ for(const profile of ['installed','temporary'])await t.test(profile,async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,manager,scene,storage,ready,camera,setXR,step}=await routeFixture(t,actual,nav,undefined,()=>true,profile,{graphics:()=>true,locks:navigator.locks});
+  room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner;
+  const nativePlan=profile==='installed'?installedOwnerWedgeLayout(plan,nav):native,mount=nativePlan.wedgeMount;
+  const table=plan.tables.find(x=>x.id===mount.operator.tableId),model=createTableModel({tables:[table]});
+  scene.add(model.group);model.updateLights();t.after(()=>model.dispose());setXR(true);step(3);
+  const card=scene.getObjectByName('Pilot route card');assert.ok(card?.visible);
+  const args={T,scene,placement:mount,donor:h.group,bench:model.group,routeCard:card,registeredPlan:nativePlan};
+  const raw=storage.getItem(sessionApi.STORAGE_KEY),writes=storage.writes(sessionApi.STORAGE_KEY);
+  const caches=()=>{const rows=[];scene.traverse(n=>rows.push([n.id,n.matrix.toArray(),n.matrixWorld.toArray(),n.matrixWorldNeedsUpdate,n.geometry?.boundingSphere?.radius??null]));return rows;};
+  const before=caches(),q=measureNativeReferenceAnchor(args);console.log('actual nominal fixed reference',profile,q);
+  assert.equal(measureNativeReferenceAnchor({...args,registeredPlan:{...nativePlan}}).reason,'registered-source-plan-unavailable');
+  const registered=nativePlan.revisedFootprints.stations,original08=registered['08-01'];
+  assert.ok(observedNativeWedgeRegisteredRows(nativePlan,mount));
+  try{
+   registered['08-01']=[500,500,.34,.35,0,1.43,.9];
+   assert.equal(observedNativeWedgeRegisteredRows(nativePlan,mount),null);
+   assert.equal(measureNativeReferenceAnchor(args).reason,'registered-source-plan-unavailable');
+   delete registered['08-01'];registered['99-99']=original08;
+   assert.equal(Object.keys(registered).length,199);
+   assert.equal(observedNativeWedgeRegisteredRows(nativePlan,mount),null);
+   assert.equal(measureNativeReferenceAnchor(args).reason,'registered-source-plan-unavailable');
+   delete registered['99-99'];registered['08-01']=original08;
+   let reads=0;Object.defineProperty(registered,'08-01',{configurable:true,enumerable:true,get(){reads++;return original08;}});
+   assert.equal(observedNativeWedgeRegisteredRows(nativePlan,mount),null);assert.equal(reads,0);
+  }finally{delete registered['99-99'];Object.defineProperty(registered,'08-01',{value:original08,enumerable:true,writable:true,configurable:true});}
+  assert.ok(observedNativeWedgeRegisteredRows(nativePlan,mount));
+  const mountDescriptor=Object.getOwnPropertyDescriptor(nativePlan,'wedgeMount');let mountReads=0;
+  try{Object.defineProperty(nativePlan,'wedgeMount',{configurable:true,get(){mountReads++;return mount;}});
+   assert.equal(observedNativeWedgeRegisteredRows(nativePlan,mount),null);assert.equal(mountReads,0);
+  }finally{Object.defineProperty(nativePlan,'wedgeMount',mountDescriptor);}
+  const fresh=profile==='installed'?installedOwnerWedgeLayout({...plan},nav):nativeWedgePhaseLayout({...plan},nav);
+  assert.notEqual(fresh,nativePlan);assert.ok(observedNativeWedgeRegisteredRows(fresh,fresh.wedgeMount));
+
+  assert.deepEqual(caches(),before);assert.equal(q.completeScene,false);assert.equal(q.renderedVisibilityVerified,false);
+  if(profile==='installed'){
+   assert.equal(q.ok,true,q.reason);assert.equal(q.tableId,mount.operator.tableId);
+   assert.ok(q.aisleGapM>=.025&&q.minimumM.source>.13&&q.minimumM.bench>.19&&q.minimumM['route-card']>.25);
+   assert.equal(q.eyes.every(e=>e.clear&&e.sampled===5),true);
+   const texture=new T.CanvasTexture({width:1800,height:1240});let texDisposed=0;texture.addEventListener('dispose',()=>texDisposed++);
+   const d=createDetachedNativeReferenceSurface(T,q,texture);assert.equal(d.node.parent,null);assert.equal(d.node.visible,false);
+   assert.equal(d.node.material.depthTest,true);assert.equal(d.node.material.depthWrite,true);assert.equal(d.node.material.map,texture);
+   assert.deepEqual(d.node.matrix.toArray(),q.worldMatrix);assert.throws(()=>createDetachedNativeReferenceSurface(T,q,texture));
+   let gd=0,md=0;d.node.geometry.addEventListener('dispose',()=>gd++);d.node.material.addEventListener('dispose',()=>md++);
+   d.dispose();d.dispose();assert.deepEqual([gd,md,texDisposed],[1,1,0]);
+   const m=h.group.position.clone();h.group.position.x+=.015;
+   assert.equal(measureNativeReferenceAnchor(args).ok,false);
+   assert.throws(()=>createDetachedNativeReferenceSurface(T,q,texture),/geometry changed/);
+   h.group.position.copy(m);texture.dispose();
+  }else{
+   assert.equal(q.ok,false);assert.equal(q.reason,'nominal-panel-clearance-registered');assert.equal(q.stationId,'08-01');
+   const texture=new T.CanvasTexture({width:1800,height:1240});assert.throws(()=>createDetachedNativeReferenceSurface(T,q,texture));texture.dispose();
+  }
+  // Actual nameplate surface, not an arbitrary control/body. The ordinary
+  // long ray is distinct from the preserved direct-contact short cap.
+  const tag=h.rig.identity,point=tag.enclosure.localToWorld(new T.Vector3(.205,.046,.35));
+  const eye=camera.position.clone(),dir=point.clone().sub(eye).normalize(),len=eye.distanceTo(point)+.0005;
+  const ray={T,scene,donor:h.group,roots:[h.group,card],origin:eye.toArray(),direction:dir.toArray(),length:len,layerMask:1};
+  const tagResult=scopedInventoryReferenceHit(ray,h.rig,rigApi.isNativeInventorySource);console.log('actual inventory reference ray',profile,tagResult);
+  assert.equal(tagResult.ok,true,tagResult.reason);assert.ok([208,209].includes(tagResult.faceIndex));assert.equal(tagResult.inputAuthority,false);
+  assert.equal(scopedOpaqueHit(ray).ok,false,'direct-hand short segment still bounded');
+  assert.equal(observeNativeReferenceBenchSegment({T,scene,bench:model.group,origin:eye.toArray(),point:point.toArray()}).ok,true);
+  const off=tag.enclosure.localToWorld(new T.Vector3(.145,.029,.35)),offDirection=off.clone().sub(eye).normalize();
+  assert.equal(scopedInventoryReferenceHit({...ray,direction:offDirection.toArray(),length:eye.distanceTo(off)+.0005},h.rig,rigApi.isNativeInventorySource).ok,false);
+  assert.equal(scopedInventoryReferenceHit({...ray,direction:offDirection.toArray(),length:eye.distanceTo(off)+.0005},h.rig,()=>true).ok,false);
+  assert.throws(()=>{h.rig.observeInventoryTriangle=()=>true;},TypeError);
+  const power=room.nativeWedgeAudit(camera).controls.power;
+  // Changing the viewed target to a real different control is no reference.
+  const pr=new T.Raycaster();pr.setFromCamera(new T.Vector2(power[0]*2-1,1-power[1]*2),camera);
+  assert.equal(scopedInventoryReferenceHit({...ray,origin:pr.ray.origin.toArray(),direction:pr.ray.direction.toArray(),length:2.3},h.rig,rigApi.isNativeInventorySource).ok,false);
+  // Actual route card mesh moved in the isolated fixture, no proxy or trim.
+  const pos=card.position.clone(),quat=card.quaternion.clone();
+  card.position.copy(point).addScaledVector(dir,-.12);card.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),dir.clone().negate());
+  const blocked=scopedInventoryReferenceHit(ray,h.rig,rigApi.isNativeInventorySource);assert.equal(blocked.ok,false);assert.match(blocked.reason,/nearer-scoped-blocker|unsupported/);
+  if(profile==='installed'){card.position.setFromMatrixPosition(new T.Matrix4().fromArray(q.worldMatrix));card.quaternion.setFromRotationMatrix(new T.Matrix4().fromArray(q.worldMatrix));
+  assert.match(measureNativeReferenceAnchor(args).reason,/nominal-panel-clearance-route-card/);}
+  card.position.copy(pos);card.quaternion.copy(quat);
+  // Move the actual bench source geometry into the candidate envelope,
+  // not an invented fixture rectangle; conservative instance bounds refuse.
+  const original=model.group.position.clone();model.group.position.y+=.50;
+  assert.equal(measureNativeReferenceAnchor(args).ok,false);
+  model.group.position.copy(original);model.group.position.y+=.08;
+  assert.equal(observeNativeReferenceBenchSegment({T,scene,bench:model.group,origin:eye.toArray(),point:point.toArray()}).reason,'nominal-bench-blocker');
+  model.group.position.copy(original);
+  assert.equal(measureNativeReferenceAnchor(args).ok,profile==='installed');
+  assert.equal(h.owner,owner);assert.equal(storage.getItem(sessionApi.STORAGE_KEY),raw);assert.equal(storage.writes(sessionApi.STORAGE_KEY),writes);
+  room.end();
+ });
+});
+
+test('active reference observes actual current parked route without canceling, writing or releasing',async t=>{
+ const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+ let alive=true,interruptions=0;
+ const {room,detail,manager,storage,ready,camera,step,advanceClock}=await routeFixture(t,actual,nav,undefined,()=>{if(!alive)interruptions++;return alive;},'installed',{graphics:()=>alive,locks:navigator.locks});
+ room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner,key=sessionApi.STORAGE_KEY;
+ const check=(want,token=owner,overlay=false)=>{
+  const raw=storage.getItem(key),writes=storage.writes(key),state=JSON.stringify(h.report()),before=h.owner;
+  const q=room.observeReferenceParked(token,overlay);console.log('reference parked',q);
+  assert.equal(q.valid,want,q.reason);assert.equal(q.inputAuthority,false);assert.equal(q.operationQualified,false);
+  assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);assert.equal(JSON.stringify(h.report()),state);assert.equal(h.owner,before);
+ };
+ check(true);const genuineReady=h.rig.cyclePoseReady;let readinessCalls=0;h.rig.cyclePoseReady=()=>{readinessCalls++;return true;};check(false);assert.equal(readinessCalls,0);h.rig.cyclePoseReady=genuineReady;check(true);check(false,Symbol('other'));check(false,owner,true);check(false,owner,null);
+ assert.equal(room.observeReferenceParked(owner).valid,false);
+ const peer=await sessionApi.acquireEditorLease(navigator.locks);assert.equal(peer.held(),false);peer.release();
+ alive=false;check(false);assert.equal(interruptions,0);alive=true;check(true);
+ const ray=name=>{const a=room.nativeWedgeAudit(camera).controls[name];assert.ok(a,name);const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(a[0]*2-1,1-a[1]*2),camera);return ray;};
+ assert.ok(h.press(owner,'mouse',ray('power')));step(10);check(true);
+ assert.ok(h.action(owner,{type:'mount'}).ok);advanceClock(1000);step(20);
+ assert.ok(h.action(owner,{type:'aim',index:0}).ok);advanceClock(1000);step(20);check(true);
+ assert.ok(h.press(owner,'mouse',ray('semi')));advanceClock(1000);step(20);check(false);assert.equal(h.holding,'mouse');
+ h.release(owner,'mouse');advanceClock(1000);step(20);assert.equal(h.poseWitness()?.phase,'loop');check(false);
+ h.cancel(null);advanceClock(1000);step(20);check(true);
+ assert.ok(h.press(owner,'mouse',ray('keySave')));check(false);assert.ok(h.programStatus().screen.dialog);
+ h.cancel(null);advanceClock(1000);step(20);check(true);
+ room.command('map');check(false);room.command('map');step(5);check(true);
+ room.end();assert.equal(h.owner,null);
+});
+
+test('host-only active reference modality parks actual accepted coupon and programme bank without touching ownership or controls',async t=>{
+ const {createTableModel}=await import('../src/lib/crystal-palace/table-model.js');
+ const {measureNativeReferenceAnchor,observeNativeReferenceAnchorCurrent}=await import('../src/lib/crystal-palace/native-reference-geometry.js');
+ const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+ let alive=true,interruptions=0,lossOwner=null,f,rawReads=0,lateObservation=null;
+ f=await routeFixture(t,actual,nav,undefined,()=>{if(!alive){if(!interruptions++&&lossOwner)f.detail.releaseNative('08-02',lossOwner);return false;}return true;},'installed',{graphics:()=>{rawReads++;lateObservation?.(rawReads);return alive;}});
+ const {room,detail,scene,storage,locks,ready,advanceClock,manager,frame,setXR,step}=f;
+ room.start('bond',3);await ready();let h=detail.get('08-02'),owner=h.owner;const key=sessionApi.STORAGE_KEY;
+ let hostOnly=false;const advance=ms=>{advanceClock(ms);if(hostOnly)h.advance();else manager.refresh();scene.updateMatrixWorld(true);};
+ const ray=name=>{const p=room.nativeWedgeAudit(f.camera).controls[name];assert.ok(p,name);const r=new T.Raycaster();r.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),f.camera);return r;};
+ assert.ok(h.press(owner,'mouse',ray('power')));advance(800);
+ assert.ok(h.action(owner,{type:'mount'}).ok);advance(800);
+ assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(800);
+ const semi=ray('semi');
+ assert.ok(h.press(owner,'mouse',semi));advance(800);assert.ok(h.release(owner,'mouse'));advance(800);
+ assert.ok(h.action(owner,{type:'aim',index:1}).ok);advance(800);
+ assert.ok(h.press(owner,'mouse',semi));advance(800);assert.ok(h.release(owner,'mouse'));advance(800);
+ assert.equal(h.report().revision,1);assert.equal(h.report().operations.length,1);
+ assert.ok(h.press(owner,'mouse',ray('keySave')));assert.equal(h.programStatus().screen.dialog,'save');
+ assert.ok(h.press(owner,'mouse',ray('enter')));advance(800);
+ assert.equal(h.programStatus().memory.revision,1);
+ const nativePlan=installedOwnerWedgeLayout(plan,nav),mount=nativePlan.wedgeMount;
+ const table=plan.tables.find(x=>x.id===mount.operator.tableId),model=createTableModel({tables:[table]});
+ scene.add(model.group);model.updateLights();t.after(()=>model.dispose());setXR(true);step(3);
+ const card=scene.getObjectByName('Pilot route card');assert.ok(card?.visible);
+ const args={T,scene,placement:mount,donor:h.group,bench:model.group,routeCard:card,registeredPlan:nativePlan};
+ let p=measureNativeReferenceAnchor(args);assert.equal(p.ok,true,p.reason);
+ assert.equal(observeNativeReferenceAnchorCurrent(p,args),true);
+ assert.equal(observeNativeReferenceAnchorCurrent({...p},args),false);
+ assert.equal(observeNativeReferenceAnchorCurrent(p,{...args,donor:new T.Group()}),false);
+ const physical=Object.fromEntries(['power','semi','manual','mode','toolLifter','focusLeft','gross','collar','mouse','keySave','keyLoad','enter','escape','keyPlus'].map(name=>[name,ray(name)]));
+ const snapshot=()=>({raw:storage.getItem(key),writes:storage.writes(key),owner:h.owner,state:JSON.stringify(h.report()),pose:JSON.stringify(h.poseWitness()),notice:h.notice,
+   matrices:h.group.getObjectsByProperty('isObject3D',true).map(n=>[n.id,n.matrix.toArray(),n.matrixWorld.toArray(),n.matrixWorldNeedsUpdate])});
+ const raw=storage.getItem(key),beforeBank=JSON.parse(raw);assert.equal(beforeBank.activeRun.revision,1);assert.equal(beforeBank.programBank.revision,1);
+ // This is a host-only fixture, not live route integration. The routed
+ // plan was created privately by CultureRoom from a distinct mapped plan.
+ // Explicitly end that setup owner BEFORE the modal test and bind this
+ // exact authenticated placement object to the same actual host.
+ const setupOwner=owner;assert.equal(detail.releaseNative('08-02',setupOwner),true);
+ owner=Symbol('host-only exact installed reference test');
+ const mounted=await detail.claimNative('08-02',owner,{mode:'coupon',placement:mount});
+ assert.ok(mounted.ok,mounted.notice);h=mounted.handle;hostOnly=true;
+ assert.equal(storage.getItem(key),raw);assert.equal(h.observeReferenceParked(owner,mount).valid,true);
+ p=measureNativeReferenceAnchor(args);assert.ok(p.ok,p.reason);
+ 
+ assert.equal(h.beginReferenceModal(Symbol('foreign'),p),null);assert.equal(h.beginReferenceModal(owner,{...p}),null);
+ const cardPos=card.position.clone();card.position.setFromMatrixPosition(new T.Matrix4().fromArray(p.worldMatrix));
+ assert.equal(h.beginReferenceModal(owner,p),null);card.position.copy(cardPos);
+ const original=physical.semi;
+ assert.ok(h.press(owner,'mouse',original));assert.equal(h.beginReferenceModal(owner,p),null);
+ h.cancel(null);advance(800);
+ assert.ok(h.press(owner,'mouse',physical.keySave));assert.equal(h.beginReferenceModal(owner,p),null);
+ h.cancel(null);advance(800);
+ const baseline=snapshot(),precise=measureNativeReferenceAnchor(args);assert.ok(precise.ok,precise.reason);
+ const during=rawReads;
+ lateObservation=count=>{if(count===during+4)card.position.setFromMatrixPosition(new T.Matrix4().fromArray(precise.worldMatrix));};
+ assert.equal(h.beginReferenceModal(owner,precise),null,'actual geometry changed during final raw observation');
+ lateObservation=null;assert.notDeepEqual(card.position.toArray(),cardPos.toArray());card.position.copy(cardPos);
+ assert.deepEqual(snapshot(),baseline);
+ const modal=h.beginReferenceModal(owner,precise);assert.ok(modal,'exact parked existing source modal');assert.equal(modal.inputAuthority,false);
+ assert.equal(h.observeReferenceModal(owner,modal.token).valid,true);assert.equal(h.observeReferenceModal(Symbol('foreign'),modal.token).valid,false);
+ assert.equal(h.beginReferenceModal(owner,precise),null);assert.equal(h.endReferenceModal(owner,Symbol('other')),null);
+ let peer=await sessionApi.acquireEditorLease(locks);assert.equal(peer.held(),false);peer.release();
+ for(const ray of Object.values(physical)){
+  assert.equal(h.pick(owner,ray),null);assert.equal(h.press(owner,'mouse',ray),false);assert.equal(h.move(owner,'mouse',ray),false);
+ }
+ for(const command of [{type:'mount'},{type:'aim',index:0},{type:'rotate',value:0},{type:'grossJog',step:[1,0]},{type:'ids'},{type:'height',value:100},{type:'trial'},{type:'cancel'},{type:'toolLifter'},{type:'scopeLock'},{type:'scopeSet',field:'focusTick',value:1},{type:'areaLight'},{type:'scopeView'},...['save','load','enter','escape','plus','add','stitch'].map(key=>({type:'programKey',key}))])
+   assert.equal(h.action(owner,command).ok,false,command.type);
+ assert.equal(h.release(owner,'mouse'),false);assert.equal(h.release(owner,'mouse',{lost:true}),false);assert.equal(h.opticalDragTarget(physical.focusLeft,'focusLeft',1),null);
+ advanceClock(800);h.advance(); // actual host update must not mutate parked pose or persistence.
+ assert.deepEqual(snapshot(),baseline);
+ alive=false;assert.equal(h.observeReferenceModal(owner,modal.token).valid,false);assert.equal(h.endReferenceModal(owner,modal.token),null);assert.equal(interruptions,0);
+ alive=true;assert.equal(h.observeReferenceModal(owner,modal.token).reason,'reference-modal-retired');
+ const closed=h.endReferenceModal(owner,modal.token);assert.ok(closed);assert.equal(closed.inputAuthority,false);
+ assert.equal(h.endReferenceModal(owner,modal.token),null);assert.equal(h.observeReferenceModal(owner,modal.token).valid,false);
+ assert.equal(h.press(owner,'mouse',physical.power),false);assert.equal(h.action(owner,{type:'mount'},Symbol('old')).ok,false);
+ assert.deepEqual(snapshot(),baseline);
+ peer=await sessionApi.acquireEditorLease(locks);assert.equal(peer.held(),false);peer.release();
+ assert.ok(h.press(owner,'mouse',physical.power,[],closed.epoch));advance(800);assert.equal(h.report().revision,1);
+ const p2=measureNativeReferenceAnchor(args);assert.ok(p2.ok,p2.reason);
+ const m2=h.beginReferenceModal(owner,p2);assert.ok(m2);assert.equal(h.endReferenceModal(owner,modal.token),null);
+ card.position.setFromMatrixPosition(new T.Matrix4().fromArray(p2.worldMatrix));
+ assert.equal(h.observeReferenceModal(owner,m2.token).valid,false);card.position.copy(cardPos);
+ assert.equal(h.observeReferenceModal(owner,m2.token).reason,'reference-modal-retired');
+ const close2=h.endReferenceModal(owner,m2.token);assert.ok(close2);assert.notEqual(close2.epoch,closed.epoch);
+ assert.equal(h.press(owner,'mouse',physical.power,[],closed.epoch),false);
+ assert.equal(h.action(owner,{type:'mount'},closed.epoch).ok,false);
+ const m3=h.beginReferenceModal(owner,measureNativeReferenceAnchor(args));assert.ok(m3);
+ const accepted=storage.getItem(key),acceptedWrites=storage.writes(key);
+ frame.matrix.elements[12]+=.015; // actual owner moved, not a synthetic signal.
+ assert.equal(h.observeReferenceModal(owner,m3.token).valid,false);
+ assert.equal(h.endReferenceModal(owner,m3.token),null);
+ assert.equal(storage.getItem(key),accepted);assert.equal(h.owner,owner);assert.equal(storage.writes(key),acceptedWrites);
+ // Original real host frame-advance is the external safety boundary; it
+ // retires moved installed owner without granting any new input.
+ h.advance();assert.equal(h.owner,null);assert.equal(h.anchor.visible,false);
+ assert.equal(storage.getItem(key),accepted);assert.equal(storage.writes(key),acceptedWrites);
+ await new Promise(r=>setTimeout(r,0));peer=await sessionApi.acquireEditorLease(locks);assert.equal(peer.held(),true);peer.release();
+ // Separate real recovered host claim, same accepted bytes, actual external
+ // graphics-liveness callback wired to the original detail release path.
+ assert.equal(detail.releaseNative('08-02',owner),true);
+ frame.matrix.elements[12]-=.015;frame.updateMatrixWorld(true);
+ owner=Symbol('fresh exact installed graphics-loss fixture');
+ const restored=await detail.claimNative('08-02',owner,{mode:'coupon',placement:mount});assert.ok(restored.ok);h=restored.handle;
+ assert.equal(storage.getItem(key),accepted);assert.equal(h.report().revision,1);assert.equal(h.programStatus().memory.revision,1);
+ const current=measureNativeReferenceAnchor({...args,donor:h.group});assert.ok(current.ok,current.reason);
+ const fourth=h.beginReferenceModal(owner,current);assert.ok(fourth);
+ lossOwner=owner;alive=false;assert.equal(h.observeReferenceModal(owner,fourth.token).valid,false);
+ assert.equal(h.owner,owner);assert.equal(interruptions,0);assert.equal(storage.writes(key),acceptedWrites);
+ h.advance();assert.equal(interruptions,1);assert.equal(h.owner,null);assert.equal(storage.getItem(key),accepted);
+ assert.equal(storage.writes(key),acceptedWrites);alive=true;
+ assert.equal(h.observeReferenceModal(owner,fourth.token).valid,false);
+ await new Promise(r=>setTimeout(r,0));peer=await sessionApi.acquireEditorLease(locks);assert.equal(peer.held(),true);peer.release();
+ // Actual external literal bytes, not a newer fake program or inferred
+ // revision. Each case starts with a fresh actual installed editor and
+ // identical accepted r1/bank1. The holder's own code must never write.
+ for(const order of ['observe-advance-close','advance-close','close-first','observe-restore-close']){
+  // Await the prior peer's actual asynchronous lease callback settlement.
+  await new Promise(r=>setTimeout(r,0));
+  owner=Symbol('actual literal storage drift '+order);
+  const rebound=await detail.claimNative('08-02',owner,{mode:'coupon',placement:mount});assert.ok(rebound.ok);h=rebound.handle;
+  assert.equal(h.readonly,false);assert.equal(h.report().revision,1);assert.equal(h.programStatus().memory.revision,1);
+  const currentGeometry=measureNativeReferenceAnchor({...args,donor:h.group});assert.ok(currentGeometry.ok,currentGeometry.reason);
+  const receipt=h.beginReferenceModal(owner,currentGeometry);assert.ok(receipt);
+  const originalRaw=storage.getItem(key),originalWrites=storage.writes(key),state=JSON.stringify(h.report());
+  assert.equal(h.observeReferenceModal(owner,receipt.token).valid,true);
+  const changedRaw=originalRaw+' ';storage.setItem(key,changedRaw);
+  const changedWrites=storage.writes(key);assert.equal(changedWrites,originalWrites+1);
+  if(order.startsWith('observe')){
+   assert.equal(h.observeReferenceModal(owner,receipt.token).reason,'reference-storage-retired');
+   assert.equal(h.readonly,false,'observation only retires local authority, not editor state');
+   assert.equal(h.owner,owner);assert.equal(JSON.stringify(h.report()),state);
+  }
+  if(order.includes('advance')){
+   h.advance();assert.equal(h.readonly,true);assert.equal(h.observeReferenceModal(owner,receipt.token).reason,'reference-storage-retired');
+  }
+  if(order==='observe-restore-close'){
+   storage.setItem(key,originalRaw);assert.equal(h.observeReferenceModal(owner,receipt.token).reason,'reference-storage-retired');
+  }
+  const expectedRaw=storage.getItem(key),expectedWrites=storage.writes(key);
+  assert.equal(expectedRaw,order==='observe-restore-close'?originalRaw:changedRaw);
+  const safeClose=h.endReferenceModal(owner,receipt.token);assert.deepEqual(safeClose,{epoch:null,readonly:true,inputAuthority:false,operationQualified:false});
+  assert.equal(h.readonly,true);assert.equal(h.owner,owner);assert.equal(h.report().revision,1);assert.equal(JSON.stringify(h.report()),state);
+  assert.equal(h.press(owner,'mouse',physical.power),false);
+  assert.equal(h.action(owner,{type:'mount'},closed.epoch).ok,false);
+  assert.equal(h.beginReferenceModal(owner,currentGeometry),null);assert.equal(h.endReferenceModal(owner,receipt.token),null);
+  assert.equal(storage.getItem(key),expectedRaw);assert.equal(storage.writes(key),expectedWrites);
+  peer=await sessionApi.acquireEditorLease(locks);assert.equal(peer.held(),false);peer.release();
+  assert.ok(detail.releaseNative('08-02',owner));
+  assert.equal(storage.getItem(key),expectedRaw);assert.equal(storage.writes(key),expectedWrites);
+  await new Promise(r=>setTimeout(r,0));peer=await sessionApi.acquireEditorLease(locks);assert.ok(peer.held());peer.release();
+ }
+ room.end();
+});
+
+test('local route reference modality preserves real installed workbench and exact custody, without ordinary update or route fallback',async t=>{
+ const {createTableModel}=await import('../src/lib/crystal-palace/table-model.js');
+ const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+ let alive=true,interruptions=0,f;
+ const listeners=[],focus={count:0};
+ f=await routeFixture(t,actual,nav,undefined,()=>{if(!alive){if(!interruptions++){f.room.cancelNative();f.manager.suspendNavigation();f.detail.update(0,f.camera.position,false);}return false;}return true;},'installed',{graphics:()=>alive,listeners,focus});
+ const {room,detail,manager,scene,storage,locks,ready,advanceClock,camera,setXR,step,frame}=f;
+ room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner,key=sessionApi.STORAGE_KEY;
+ const advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+ const ray=name=>{const p=room.nativeWedgeAudit(camera).controls[name];assert.ok(p,name);const r=new T.Raycaster();r.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);return r;};
+ assert.ok(h.press(owner,'mouse',ray('power')));advance(800);
+ assert.ok(h.action(owner,{type:'mount'}).ok);advance(800);assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(800);
+ const semi=ray('semi');assert.ok(h.press(owner,'mouse',semi));advance(800);assert.ok(h.release(owner,'mouse'));advance(800);
+ assert.ok(h.action(owner,{type:'aim',index:1}).ok);advance(800);assert.ok(h.press(owner,'mouse',semi));advance(800);
+ assert.ok(h.release(owner,'mouse'));advance(800);assert.equal(h.report().revision,1);assert.equal(h.report().operations.length,1);
+ assert.ok(h.press(owner,'mouse',ray('keySave')));assert.ok(h.press(owner,'mouse',ray('enter')));advance(800);
+ assert.equal(h.programStatus().memory.revision,1);
+ const nativePlan=installedOwnerWedgeLayout(plan,nav),table=plan.tables.find(x=>x.id===nativePlan.wedgeMount.operator.tableId);
+ const tableModel=createTableModel({tables:[table]});scene.add(tableModel.group);tableModel.updateLights();t.after(()=>tableModel.dispose());
+ setXR(true);step(3);const card=scene.getObjectByName('Pilot route card'),layer=card?.parent,roomRoot=layer?.parent;
+ assert.ok(card?.visible&&layer?.visible&&roomRoot?.visible);
+ const panel=manager.panel('prior source panel'),rays=Object.fromEntries(['power','semi','keySave','enter','gross','mouse'].map(name=>[name,ray(name)]));
+ const routeBar=listeners.find(x=>x.type==='click'&&x.element.className==='culture-strip');assert.ok(routeBar);
+ const allStorage=()=>Array.from({length:storage.length},(_,i)=>storage.key(i)).sort().map(k=>[k,storage.getItem(k),storage.writes(k)]);
+ assert.ok(room.observeReferenceParked(owner,false).valid);
+ assert.equal(room.beginReferenceModal(Symbol('foreign'),tableModel.group,false),null);
+ assert.equal(room.beginReferenceModal(owner,tableModel.group,true),null);
+ assert.equal(room.beginReferenceModal(owner,new T.Group(),false),null);
+ assert.ok(h.press(owner,'mouse',rays.keySave));assert.equal(room.beginReferenceModal(owner,tableModel.group,false),null);h.cancel(null);advance(800);
+ assert.ok(h.press(owner,'mouse',semi));assert.equal(room.beginReferenceModal(owner,tableModel.group,false),null);h.cancel(null);advance(800);
+ room.command('map');assert.equal(room.beginReferenceModal(owner,tableModel.group,false),null);room.command('map');step(4);
+ const raw0=storage.getItem(key),r0=JSON.parse(raw0);assert.equal(r0.activeRun.revision,1);assert.equal(r0.programBank.revision,1);
+ const before=allStorage(),state0=JSON.stringify(h.report()),notice=h.notice,location0=location.href;
+ const visibility=[card,layer,roomRoot,h.anchor,h.group].map(x=>[x.id,x.visible,x.matrix.toArray(),x.matrixWorld.toArray()]);
+ const focus0=focus.count;
+ let hostAdv=0,rigAdv=0,cancels=0;
+ const origAdvance=h.advance,origRigAdvance=h.rig.advance,origCancel=h.cancel;
+ h.advance=(...a)=>{hostAdv++;return origAdvance(...a);};h.rig.advance=(...a)=>{rigAdv++;return origRigAdvance(...a);};h.cancel=(...a)=>{cancels++;return origCancel(...a);};
+ t.after(()=>{h.advance=origAdvance;h.rig.advance=origRigAdvance;h.cancel=origCancel;});
+ const modal=room.beginReferenceModal(owner,tableModel.group,false);assert.ok(modal,'actual private current CultureRoom placement and card identity');
+ assert.equal(modal.inputAuthority,false);assert.equal(room.referenceOpen,true);assert.equal(room.observeReferenceModal(owner,modal.token).valid,true);
+ assert.equal(room.endReferenceModal(owner,Symbol('foreign')),null);assert.equal(room.beginReferenceModal(owner,tableModel.group,false),null);
+ for(const a of ['next','back','cycle','wedgeMode','wedgePlacement','wedgeComparator','controls','map','log','reset','exit','cancel','runExport','wedgeExport','wedgeProgramExport','instrument','probes','handoff',3]){
+   room.command(a);routeBar.callback({target:{dataset:{route:a}},preventDefault(){}});
+ }
+ for(const c of panel.controls)c.run(1);
+ const ev={pointerId:1,clientX:0,clientY:0,shiftKey:false};
+ const controller=new T.Group();scene.add(controller);
+ for(const r of Object.values(rays)){
+   assert.equal(room.pointer('down',ev,r),true);assert.equal(room.pointer('move',ev,r),true);assert.equal(room.pointer('up',ev,r),true);
+   assert.equal(room.select(controller,r),true);assert.equal(room.grip(controller,r),true);assert.equal(room.drop(controller,false),true);
+   assert.equal(manager.pick(r),null);assert.equal(manager.press('mouse',r,[]),false);
+   assert.equal(room.nativeXRTarget(controller,r),null);assert.equal(room.nativeXRPress(Symbol(),controller,r),false);
+ }
+ assert.equal(manager.canSeatCarrier().ok,false);assert.equal(manager.canLiftCarrier().ok,false);assert.equal(manager.switchMode('phase-dry').ok,false);
+ assert.equal(manager.exportFile('program-bank'),null);assert.equal(manager.panel('during').controls.length,0);
+ assert.equal(manager.cancel(),false);assert.equal(room.nativeXRCancel(Symbol('old source')),false);assert.equal(room.nativeXRCancel(null),false);
+ assert.equal(room.nativeXREligible(),false);assert.equal(room.nativeXRClaim(),null);assert.equal(room.nativeXRPlacementClaim(),null);
+ assert.equal(room.save(),false);assert.equal(room.start('bond',4),false);assert.equal(room.openProbe(null,'03'),false);
+ for(let i=0;i<3;i++){advanceClock(1200);room.update(1.2,true,[]);}
+ assert.equal(room.referenceOpen,true);assert.equal(room.active,true);assert.equal(h.owner,owner);assert.equal(manager.ready,true);
+ assert.deepEqual(allStorage(),before);assert.equal(JSON.stringify(h.report()),state0);assert.equal(h.notice,notice);assert.equal(location.href,location0);
+ assert.deepEqual([card,layer,roomRoot,h.anchor,h.group].map(x=>[x.id,x.visible,x.matrix.toArray(),x.matrixWorld.toArray()]),visibility);
+ assert.equal(hostAdv,0);assert.equal(rigAdv,0);assert.equal(cancels,0);assert.equal(focus.count,focus0);
+ let peer=await sessionApi.acquireEditorLease(locks);assert.equal(peer.held(),false);peer.release();
+ const closed=room.endReferenceModal(owner,modal.token);assert.ok(closed?.epoch);assert.equal(room.referenceOpen,false);assert.equal(h.owner,owner);
+ assert.deepEqual(allStorage(),before);assert.equal(hostAdv,0);assert.equal(rigAdv,0);assert.equal(cancels,0);
+ assert.equal(room.endReferenceModal(owner,modal.token),null);
+ room.command('next');room.pointer('down',ev,rays.power);for(const c of panel.controls)c.run(1);
+ assert.deepEqual(allStorage(),before);assert.equal(location.href,location0);
+ // First fresh physical action passes the existing source gate, no old
+ // unqualified dispatch; instrument software proof only.
+ assert.equal(room.pointer('down',ev,rays.power,closed.epoch),true);assert.equal(room.pointer('up',ev,rays.power,closed.epoch),false,'discrete power rocker has no captured release');
+ advance(800);assert.equal(h.report().revision,1);assert.equal(h.programStatus().memory.revision,1);assert.notEqual(storage.getItem(key),raw0);
+ const second=room.beginReferenceModal(owner,tableModel.group,false,closed.epoch);assert.ok(second);
+ // Actual raw literal drift: current safety-only route update freezes and
+ // permits a safe read-only close; no tick, pose update, receipt or write.
+ const raw=storage.getItem(key),ownWrites=storage.writes(key);storage.setItem(key,raw+' ');
+ const afterExternal=allStorage(),hBefore=hostAdv,rBefore=rigAdv,cBefore=cancels;
+ assert.equal(room.observeReferenceModal(owner,second.token).valid,false);
+ room.update(4,true,[]);assert.equal(h.readonly,true);
+ const readonlyClose=room.endReferenceModal(owner,second.token);assert.equal(readonlyClose?.epoch,null);assert.equal(readonlyClose?.readonly,true);
+ assert.equal(h.owner,owner);assert.equal(storage.writes(key),ownWrites+1);assert.deepEqual(allStorage(),afterExternal);
+ assert.equal(hostAdv,hBefore);assert.equal(rigAdv,rBefore);assert.equal(cancels,cBefore);
+ room.command('wedgePlacement',closed.epoch);assert.equal(h.owner,owner);assert.deepEqual(allStorage(),afterExternal);
+ // Actual external exit (not the gated command) preserves old release.
+ room.end();assert.equal(h.owner,null);assert.equal(room.active,false);
+ await new Promise(r=>setTimeout(r,0));peer=await sessionApi.acquireEditorLease(locks);assert.ok(peer.held());peer.release();
+});
+
+
+test('local route reference actual external deactivation, owner frame move and graphics safety retain the original route interlocks',async t=>{
+ const {createTableModel}=await import('../src/lib/crystal-palace/table-model.js');
+ for(const kind of ['deactivate','moved','graphics','released','successor','successor-end','successor-refresh','successor-inactive','successor-cancel','successor-suspend','successor-leave'])await t.test(kind,async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  let alive=true,interruptions=0,f;
+  const listeners=[];
+  f=await routeFixture(t,actual,nav,undefined,()=>{if(!alive){if(!interruptions++){f.room.cancelNative();f.manager.suspendNavigation();f.detail.update(0,f.camera.position,false);}return false;}return true;},'installed',{graphics:()=>alive,listeners});
+  const {room,detail,manager,scene,storage,locks,ready,frame,setXR,step}=f;
+  room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner,key=sessionApi.STORAGE_KEY;
+  const nativePlan=installedOwnerWedgeLayout(plan,nav),table=plan.tables.find(x=>x.id===nativePlan.wedgeMount.operator.tableId);
+  const tableModel=createTableModel({tables:[table]});scene.add(tableModel.group);tableModel.updateLights();t.after(()=>tableModel.dispose());
+  setXR(kind!=='deactivate');step(3);
+  const card=scene.getObjectByName('Pilot route card'),layer=card?.parent,bar=listeners.find(x=>x.type==='click'&&x.element.className==='culture-strip').element;
+  assert.ok(layer.visible);assert.equal(card.visible,kind!=='deactivate');assert.equal(bar.hidden,kind!=='deactivate');
+  const modal=room.beginReferenceModal(owner,tableModel.group,false);assert.ok(modal);
+  room.update(3,true,[]);assert.equal(layer.visible,true);assert.equal(card.visible,kind!=='deactivate');assert.equal(bar.hidden,kind!=='deactivate');
+  const raw=storage.getItem(key),writes=storage.writes(key),rawRun=storage.getItem('palace.foundry.1');
+  let successor=null,successorOwner=null;
+  if(kind==='deactivate'){
+   room.update(0,false,[]);assert.equal(room.referenceOpen,false);assert.equal(h.owner,owner,'original route deactivation retains owner');
+   assert.equal(layer.visible,false);assert.equal(bar.hidden,true);assert.equal(room.endReferenceModal(owner,modal.token),null);assert.equal(storage.getItem(key),raw);
+   room.end();assert.equal(h.owner,null);
+  }else if(kind==='moved'){
+   frame.matrix.elements[12]+=.015;assert.equal(room.observeReferenceModal(owner,modal.token).valid,false);assert.equal(h.owner,owner);
+   room.update(0,true,[]);assert.equal(room.referenceOpen,false);assert.equal(h.owner,null);assert.equal(manager.ready,false);assert.equal(h.anchor.visible,false);
+   assert.equal(room.endReferenceModal(owner,modal.token),null);assert.equal(storage.getItem(key),raw);assert.equal(storage.getItem('palace.foundry.1'),rawRun);
+   room.end();
+  }else if(kind==='released'||kind.startsWith('successor')){
+   assert.equal(detail.releaseNative('08-02',owner),true);assert.equal(h.owner,null);
+   if(kind.startsWith('successor')){
+    successorOwner=Symbol('different actual independently acquired owner');const fresh=await detail.claimNative('08-02',successorOwner,{mode:'coupon',placement:nativePlan.wedgeMount});
+    assert.ok(fresh.ok,fresh.notice);successor=fresh.handle;assert.equal(successor.owner,successorOwner);assert.equal(successor.readonly,false);assert.equal(successor.anchor.visible,true);
+   }
+   assert.equal(room.referenceOpen,true,'old route record has not yet seen independent release');
+   assert.equal(room.observeReferenceModal(owner,modal.token).valid,false);
+   let calls=null,restore=null;
+   if(successor){
+    calls={cancel:0,advance:0,cover:0,release:0};
+    const oc=successor.cancel,oa=successor.advance,orp=detail.replace,orl=detail.releaseNative;
+    successor.cancel=(...v)=>{calls.cancel++;return oc(...v);};successor.advance=(...v)=>{calls.advance++;return oa(...v);};
+    detail.replace=(id,...v)=>{if(id==='08-02')calls.cover++;return orp(id,...v);};
+    detail.releaseNative=(id,...v)=>{if(id==='08-02')calls.release++;return orl(id,...v);};
+    restore=()=>{successor.cancel=oc;successor.advance=oa;detail.replace=orp;detail.releaseNative=orl;};t.after(restore);
+   }
+   if(kind==='successor-end')room.end();
+   else if(kind==='successor-refresh')manager.refresh();
+   else if(kind==='successor-inactive')room.update(0,false,[]);
+   else if(kind==='successor-cancel')room.cancelNative();
+   else if(kind==='successor-suspend')manager.suspendNavigation();
+   else if(kind==='successor-leave')manager.leave();
+   else room.update(0,true,[]);
+   assert.equal(room.referenceOpen,false);assert.equal(manager.ready,false);
+   assert.equal(room.endReferenceModal(owner,modal.token),null);assert.equal(storage.getItem(key),raw);
+   if(successor){
+    assert.equal(successor.owner,successorOwner);assert.equal(successor.anchor.visible,true);assert.equal(successor.readonly,false);
+    const contender=await sessionApi.acquireEditorLease(locks);assert.equal(contender.held(),false);contender.release();
+   }else assert.equal(h.anchor.visible,false);
+   room.end();
+   if(successor){
+    assert.deepEqual(calls,{cancel:0,advance:0,cover:0,release:0},kind);assert.equal(successor.owner,successorOwner);assert.equal(successor.anchor.visible,true);
+    restore();assert.equal(detail.releaseNative('08-02',successorOwner),true);
+   }
+  }else{
+   alive=false;assert.equal(room.observeReferenceModal(owner,modal.token).valid,false);assert.equal(interruptions,0);assert.equal(h.owner,owner);
+   room.update(0,true,[]);assert.equal(interruptions,1);assert.equal(h.owner,null);assert.equal(manager.suspended,true);assert.equal(room.referenceOpen,false);
+   assert.equal(room.endReferenceModal(owner,modal.token),null);assert.equal(storage.getItem(key),raw);assert.equal(storage.getItem('palace.foundry.1'),rawRun);
+   alive=true;room.end();
+  }
+  assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);
+  await new Promise(r=>setTimeout(r,0));const peer=await sessionApi.acquireEditorLease(locks);assert.ok(peer.held());peer.release();
+ });
+});
+
+test('local fixed reference presentation reuses one actual plane and rights-safe source; no route or input authority',async t=>{
+ const {createTableModel}=await import('../src/lib/crystal-palace/table-model.js');
+ const {measureNativeReferenceAnchor}=await import('../src/lib/crystal-palace/native-reference-geometry.js');
+ const {createPalaceInroomReference}=await import('../src/lib/crystal-palace/palace-inroom-reference.js');
+ const {projectPalaceEquipment}=await import('../src/lib/crystal-palace/palace-equipment-projection.js');
+ const {RECOVERED_LINK_ONLY_REFERENCES:references}=await import('../src/data/recovered-desktop-reference-links.js');
+ const {OEM,KTH}=await import('../src/lib/crystal-palace/palace-08-02-rights.js');
+ // Use exact existing source register + approved link-only rows and real
+ // reviewed projection. Sparse local fixture omits unrelated model metadata.
+ const json=async p=>JSON.parse(await readFile(new URL('../'+p,import.meta.url),'utf8'));
+ const projection=projectPalaceEquipment({equipment:await json('src/data/equipment/zones/08.json'),
+   zones:await json('src/data/equipment/zones.json'),referenceRows:references});
+ const record=projection.records.get('08-02'),other=projection.records.get('08-03'),rawRecord=JSON.stringify(record);
+ assert.deepEqual(record.handbooks.map(x=>x.url),[OEM]);assert.deepEqual(record.photos.map(x=>x.url),[KTH]);
+ assert.deepEqual(record.media,[]);
+ for(const profile of ['installed','temporary'])await t.test(profile,async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  const {room,detail,scene,storage,ready,camera,setXR,step}=await routeFixture(t,actual,nav,undefined,()=>true,profile,{graphics:()=>true,locks:navigator.locks});
+  room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner;
+  const nativePlan=profile==='installed'?installedOwnerWedgeLayout(plan,nav):native,mount=nativePlan.wedgeMount;
+  const model=createTableModel({tables:[plan.tables.find(x=>x.id===mount.operator.tableId)]});
+  scene.add(model.group);model.updateLights();t.after(()=>model.dispose());setXR(true);step(3);
+  const card=scene.getObjectByName('Pilot route card');
+  const args={T,scene,placement:mount,donor:h.group,bench:model.group,routeCard:card,registeredPlan:nativePlan};
+  const p=measureNativeReferenceAnchor(args),scope={T,placement:mount,donor:h.group};
+  const texts=[],painted=[],measured=[],notices=[],calls=[],requests=[],canvases=[];
+  let closeCount=0,delayed=null,custom=null;
+  const ctx={measureText(s){const size=parseInt(this.font?.split(' ')[1])||35;const m={width:String(s).length*14,actualBoundingBoxLeft:-2,actualBoundingBoxRight:String(s).length*14,actualBoundingBoxAscent:size*.74,actualBoundingBoxDescent:2};measured.push({text:String(s),font:this.font,...m});return m;},fillText(s,x,y,max){texts.push(String(s));painted.push({text:String(s),x,y,max,font:this.font,colour:this.fillStyle});},fillRect(){},strokeRect(){},drawImage(){assert.fail('no hosted media for source fixture');}};
+  class PointerFixture{constructor(x){Object.assign(this,x);}}
+  class KeyFixture{constructor(x){Object.assign(this,x);}}
+  const doc={createElement(type){assert.equal(type,'canvas');const c={getContext:()=>ctx,width:0,height:0};canvases.push(c);return c;},
+   defaultView:{PointerEvent:PointerFixture,KeyboardEvent:KeyFixture,navigator:{userActivation:{isActive:true}},open(...a){calls.push(a);}}};
+  const sourceCanvas={ownerDocument:doc,matches:s=>s==='.palace-stage > canvas'};
+  const event=new PointerFixture({isTrusted:true,type:'pointerdown',button:0,isPrimary:true,currentTarget:sourceCanvas,target:sourceCanvas});
+  const key=new KeyFixture({isTrusted:true,type:'keydown',code:'Enter',repeat:false,currentTarget:sourceCanvas,target:sourceCanvas});
+  const localFetch=globalThis.fetch;
+  globalThis.fetch=async(url,options)=>{
+   if(!url.startsWith('/simulations/crystal-palace/equipment/'))return localFetch(url,options);
+   requests.push({url,credentials:options.credentials,signal:options.signal});
+   const payload=custom??(url.endsWith('/08-02.json')?record:other);
+   if(delayed)await delayed.promise;
+   return {ok:true,json:async()=>structuredClone(payload)};
+  };
+  t.after(()=>{globalThis.fetch=localFetch;});
+  const panel=createPalaceInroomReference({scene,doc,announce:s=>notices.push(s),onClose:()=>closeCount++});
+  t.after(()=>panel.dispose());
+  const flush=()=>new Promise(r=>setTimeout(r,0));
+  const keyStorage=sessionApi.STORAGE_KEY,raw=storage.getItem(keyStorage),writes=storage.writes(keyStorage),
+   sceneNodes=scene.children.length;
+  if(profile==='temporary'){
+   assert.equal(p.ok,false);assert.equal(panel.openFixedFixture(p,scope),false);
+   assert.equal(canvases.length,0);assert.equal(requests.length,0);assert.equal(scene.children.length,sceneNodes);
+   room.end();return;
+  }
+  assert.equal(p.ok,true,p.reason);
+  assert.equal(panel.openFixedFixture({...p},scope),false);assert.equal(panel.openFixedFixture(p,{...scope,donor:new T.Group()}),false);
+  const moved=h.group.position.clone();h.group.position.x+=.015;
+  assert.equal(panel.openFixedFixture(p,scope),false);h.group.position.copy(moved);
+  assert.equal(canvases.length,0);assert.equal(requests.length,0);
+  // The generic static plane retains its original camera-relative mode.
+  assert.ok(panel.open({stationId:'08-03',label:other.name},camera));await flush();
+  const n=scene.getObjectByName('Equipment reference · in-room'),g=n.geometry,m=n.material,tex=m.map;
+  assert.equal(scene.children.length,sceneNodes+1);assert.equal(canvases.length,1);
+  assert.equal(tex.image,canvases[0]);assert.deepEqual([tex.image.width,tex.image.height],[1800,1240]);
+  assert.equal(n.matrixAutoUpdate,true);assert.equal(m.depthTest,false);assert.equal(m.depthWrite,false);assert.equal(n.renderOrder,80);
+  assert.equal(panel.openFixedFixture(p,scope),false,'cannot displace the existing generic static reader');
+  const staticSnapshot={matrix:n.matrix.toArray(),world:n.matrixWorld.toArray(),auto:n.matrixAutoUpdate,
+   needs:n.matrixWorldNeedsUpdate,order:n.renderOrder,depthTest:m.depthTest,depthWrite:m.depthWrite,
+   position:n.position.toArray(),quaternion:n.quaternion.toArray(),scale:n.scale.toArray()};
+  panel.close();assert.equal(closeCount,1);
+  const gotSnapshot=()=>({matrix:n.matrix.toArray(),world:n.matrixWorld.toArray(),auto:n.matrixAutoUpdate,
+   needs:n.matrixWorldNeedsUpdate,order:n.renderOrder,depthTest:m.depthTest,depthWrite:m.depthWrite,
+   position:n.position.toArray(),quaternion:n.quaternion.toArray(),scale:n.scale.toArray()});
+  const counts=[0,0,0];g.addEventListener('dispose',()=>counts[0]++);m.addEventListener('dispose',()=>counts[1]++);tex.addEventListener('dispose',()=>counts[2]++);
+  // A real source model and exact certified world matrix, one reused mesh.
+  assert.ok(panel.openFixedFixture(p,scope));
+  const pending={valid:false,geometryValid:true,contentReady:false,reason:'fixed-content-pending',inputAuthority:false,operationQualified:false,renderedVisibilityVerified:false},
+   readyContent={...pending,valid:true,contentReady:true,reason:'fixed-content-ready'},
+   unavailable={...pending,geometryValid:false,reason:'fixed-presentation-unavailable'};
+  assert.deepEqual(panel.observeFixedFixture(),pending);await flush();
+  assert.deepEqual(panel.observeFixedFixture(),readyContent);
+  assert.equal(n.geometry,g);assert.equal(n.material,m);assert.equal(n.material.map,tex);assert.equal(canvases.length,1);
+  assert.equal(scene.children.length,sceneNodes+1);assert.equal(n.matrixAutoUpdate,false);
+  assert.equal(m.depthTest,true);assert.equal(m.depthWrite,true);assert.equal(n.renderOrder,0);
+  const expected=new T.Matrix4().fromArray(p.worldMatrix).multiply(new T.Matrix4().makeScale(.50/2.05,.50/2.05,.50/2.05));
+  assert.deepEqual(n.matrix.toArray(),expected.toArray());
+  assert.deepEqual(n.matrixWorld.toArray(),expected.toArray());
+  const corners=[[-1,-1],[-1,1],[1,-1],[1,1]].map(([x,y])=>new T.Vector3(x*2.05/2,y*2.05*1240/1800/2,0).applyMatrix4(n.matrixWorld));
+  close(corners[0].distanceTo(corners[2]),.50,1e-10);close(corners[0].distanceTo(corners[1]),.50*1240/1800,1e-10);
+  const beforeMatrix=n.matrix.toArray(),beforeWorld=n.matrixWorld.toArray(),textCount=texts.length;
+  // Actual draw calls on the one reused source canvas. Exact prior CI
+  // 8371 world/projection matrices permit a conservative projected nominal
+  // cap-height check, not a claim about this fixture's unrendered glyphs.
+  const reading=painted.slice(-6);
+  // Actual invocation of the same source-owned mock Canvas2D measureText
+  // and fillText method; fake metrics are only a local protocol fixture.
+  assert.deepEqual(measured.slice(-6).map(a=>[a.text,a.font]),reading.map(a=>[a.text,a.font]));
+  assert.ok(measured.slice(-6).every(a=>Number.isFinite(a.actualBoundingBoxAscent)&&Number.isFinite(a.actualBoundingBoxDescent)));
+  assert.deepEqual(reading.map(a=>a.text),['08-02 · K&S 4523D','MANUAL WEDGE BONDER','READ-ONLY · NO MEDIA','NO LICENSED COPY','K&S MANUAL PORTAL','KTH PHOTO GALLERY']);
+  assert.deepEqual(reading.map(a=>a.y),[240,420,600,780,960,1140]);
+  assert.deepEqual(reading.map(a=>parseInt(a.font.split(' ')[1])),[150,128,140,150,150,150]);
+  assert.ok(reading.every(a=>a.x===55&&a.max===1690&&['#f7ebd5','#dbc395'].includes(a.colour)));
+  assert.ok(reading.every(a=>!a.text.includes('http')&&!a.text.includes('Close')));
+  const actualWorld=new T.Matrix4().fromArray([0.9486708235174331,0,-0.31626518715589796,0,-0.15152918519986144,0.8777490490893227,-0.45452779107053043,0,0.2776014672861461,0.4791206599832548,0.8326949132412116,0,9.131557920712657,1.62,3.094035130576418,1]);
+  const actualProjection=new T.Matrix4().fromArray([0.843720783658329,0,0,0,0,1.5398649638145827,0,0,0,0,-1.0002143086759296,-1,0,0,-0.09000964389041682,0]);
+  const cssY=(u,v)=>{const q=new T.Vector3((u/1800-.5)*2.05,(.5-v/1240)*2.05*1240/1800,0).applyMatrix4(expected).applyMatrix4(actualWorld.clone().invert()).applyMatrix4(actualProjection);return 117.484375+(1-q.y)*566/2;};
+  for(const a of reading){const size=parseInt(a.font.split(' ')[1]);for(const u of [55,900,1745]){
+    assert.ok(cssY(u,a.y)-cssY(u,a.y-.72*size)>=12,'nominal uppercase cap target on original actual operator view');
+    assert.ok(cssY(u,a.y-size)>198,'essential line below actual previous toolbar lower edge');
+  }}
+  assert.equal(texts.some(s=>/apachepersonal\.miun\.se|device\.report/.test(s)),false);
+  const hit=(x,y)=>{const point=new T.Vector3((x/1800-.5)*2.05,(.5-y/1240)*2.05*1240/1800,0).applyMatrix4(n.matrixWorld);
+    const origin=point.clone().add(new T.Vector3(0,0,1).transformDirection(n.matrixWorld));return new T.Raycaster(origin,point.clone().sub(origin).normalize(),.01,2);};
+  assert.equal(hit(400,1050).intersectObject(n,false).length>0,true);
+  assert.equal(panel.select(hit(400,1050),event),true);assert.equal(panel.select({intersectObject(){assert.fail('fixed input must not repick');}},event),true);
+  for(const code of ['ArrowRight','Enter','Space','Escape','KeyW'])assert.equal(panel.key(code,key),true);
+  assert.equal(calls.length,0);assert.equal(texts.length,textCount);
+  assert.equal(panel.open({stationId:'08-03',label:other.name},camera),false);
+  camera.position.x+=.21;camera.rotateY(.3);camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);
+  assert.deepEqual(n.matrix.toArray(),beforeMatrix);assert.deepEqual(n.matrixWorld.toArray(),beforeWorld);
+  panel.close();assert.equal(closeCount,1,'no generic route-reset callback from fixed mode');
+  assert.deepEqual(gotSnapshot(),staticSnapshot);assert.equal(n.visible,false);assert.deepEqual(counts,[0,0,0]);
+  // Actual own-data scene membership, not a surviving parent pointer or a
+  // caller-supplied includes. Every injected callback must stay uncalled.
+  const corrupt=async(owner,alter,restore)=>{
+   assert.ok(panel.openFixedFixture(p,scope));await flush();assert.deepEqual(panel.observeFixedFixture(),readyContent);
+   let callbacks=0;const children=owner.children,call=()=>{callbacks++;return true;};
+   try{
+    alter(children,call);
+    assert.deepEqual(panel.observeFixedFixture(),unavailable);
+    assert.equal(panel.isOpen,false);assert.equal(callbacks,0);
+   }finally{restore(children);}
+   assert.deepEqual(gotSnapshot(),staticSnapshot);
+  };
+  const childIndex=scene.children.indexOf(n);
+  await corrupt(scene,(a,call)=>{a.splice(childIndex,1);Object.defineProperty(a,'includes',{configurable:true,value:call});},
+   a=>{delete a.includes;a.splice(childIndex,0,n);});
+  // A hidden/accessor index and accessor children field are refused without
+  // reading them; a sparse, duplicate or foreign child cannot qualify.
+  await corrupt(scene,(a,call)=>Object.defineProperty(a,String(childIndex),{configurable:true,get:call}),
+   a=>Object.defineProperty(a,String(childIndex),{configurable:true,enumerable:true,writable:true,value:n}));
+  const parentField=Object.getOwnPropertyDescriptor(n,'parent');
+  await corrupt(scene,(_a,call)=>Object.defineProperty(n,'parent',{configurable:true,get:call}),
+   ()=>Object.defineProperty(n,'parent',parentField));
+  const childField=Object.getOwnPropertyDescriptor(scene,'children');
+  await corrupt(scene,(_a,call)=>Object.defineProperty(scene,'children',{configurable:true,get:call}),
+   ()=>Object.defineProperty(scene,'children',childField));
+  await corrupt(scene,a=>{delete a[childIndex];},a=>{a[childIndex]=n;});
+  await corrupt(scene,a=>{a.push(n);},a=>{a.pop();});
+  await corrupt(scene,a=>{a.push(new T.Group());},a=>{a.pop();});
+  await corrupt(scene,(a,call)=>Object.defineProperty(a,Symbol.iterator,{configurable:true,value:call}),
+   a=>{delete a[Symbol.iterator];});
+  // Actual source and intermediate anchored ownership have the same check.
+  const sourceParent=h.group.parent,sourceIndex=sourceParent.children.indexOf(h.group);
+  assert.ok(sourceIndex>=0);
+  await corrupt(sourceParent,(a,call)=>{a.splice(sourceIndex,1);Object.defineProperty(a,'includes',{configurable:true,value:call});},
+   a=>{delete a.includes;a.splice(sourceIndex,0,h.group);});
+  const sourceField=Object.getOwnPropertyDescriptor(h.group,'parent');
+  await corrupt(sourceParent,(_a,call)=>Object.defineProperty(h.group,'parent',{configurable:true,get:call}),
+   ()=>Object.defineProperty(h.group,'parent',sourceField));
+  const anchorParent=sourceParent.parent,anchorIndex=anchorParent?.children.indexOf(sourceParent);
+  assert.ok(anchorParent&&anchorIndex>=0);
+  await corrupt(anchorParent,(a,call)=>{a.splice(anchorIndex,1);Object.defineProperty(a,'includes',{configurable:true,get:call});},
+   a=>{delete a.includes;a.splice(anchorIndex,0,sourceParent);});
+  // A fresh fixed open with a malformed owner list is refused before any
+  // data fetch or canvas allocation. The original actual source restores.
+  const beforeBadOpen=requests.length;let badOpenReads=0;
+  Object.defineProperty(scene.children,'includes',{configurable:true,get(){badOpenReads++;return ()=>true;}});
+  try{assert.equal(panel.openFixedFixture(p,scope),false);assert.equal(badOpenReads,0);assert.equal(requests.length,beforeBadOpen);}
+  finally{delete scene.children.includes;}
+  assert.ok(panel.openFixedFixture(p,scope));await flush();assert.deepEqual(panel.observeFixedFixture(),readyContent);
+  panel.close();assert.deepEqual(gotSnapshot(),staticSnapshot);assert.equal(canvases.length,1);assert.deepEqual(counts,[0,0,0]);
+  // Delayed local data with a genuinely moved source is retired before
+  // painting. Closing/reopening must never paint the old promise into new mode.
+  let resolve;delayed={promise:new Promise(r=>{resolve=r;})};
+  assert.ok(panel.openFixedFixture(p,scope));assert.deepEqual(panel.observeFixedFixture(),pending);h.group.position.x+=.015;const beforeStale=texts.length;
+  delayed=null;resolve();await flush();assert.equal(panel.isOpen,false);assert.equal(texts.length,beforeStale);
+  assert.deepEqual(gotSnapshot(),staticSnapshot);h.group.position.copy(moved);
+  assert.deepEqual(panel.observeFixedFixture(),unavailable);
+  // A genuine current fixed plane also retires if its own cached transform
+  // no longer matches the certified world matrix; old static state returns.
+  assert.ok(panel.openFixedFixture(p,scope));assert.deepEqual(panel.observeFixedFixture(),pending);await flush();
+  assert.deepEqual(panel.observeFixedFixture(),readyContent);
+  n.matrixWorld.elements[12]+=.02;
+  assert.deepEqual(panel.observeFixedFixture(),unavailable);assert.equal(panel.isOpen,false);
+  assert.deepEqual(gotSnapshot(),staticSnapshot);
+  let resolve2;delayed={promise:new Promise(r=>{resolve2=r;})};
+  assert.ok(panel.openFixedFixture(p,scope));assert.deepEqual(panel.observeFixedFixture(),pending);const oldSignal=requests.at(-1).signal;
+  panel.close();assert.equal(oldSignal.aborted,true);delayed=null;
+  assert.ok(panel.open({stationId:'08-03',label:other.name},camera));await flush();
+  const newTextCount=texts.length;resolve2();await flush();assert.equal(texts.length,newTextCount);assert.deepEqual(panel.observeFixedFixture(),unavailable);
+  assert.equal(panel.isOpen,true);assert.equal(n.matrixAutoUpdate,true);assert.equal(m.depthTest,false);assert.equal(n.renderOrder,80);
+  panel.close();assert.equal(closeCount,2);
+  custom={...record,handbooks:[{...record.handbooks[0],url:'https://example.test/unreviewed.pdf'}]};
+  assert.ok(panel.openFixedFixture(p,scope));assert.deepEqual(panel.observeFixedFixture(),pending);await flush();assert.equal(panel.isOpen,false);assert.deepEqual(panel.observeFixedFixture(),unavailable);custom=null;
+  let resolve3;delayed={promise:new Promise(r=>{resolve3=r;})};
+  assert.ok(panel.openFixedFixture(p,scope));assert.deepEqual(panel.observeFixedFixture(),pending);await flush();
+  assert.deepEqual(panel.observeFixedFixture(),pending);delayed=null;resolve3();await flush();
+  assert.deepEqual(panel.observeFixedFixture(),readyContent);panel.close();assert.deepEqual(panel.observeFixedFixture(),unavailable);
+  assert.equal(calls.length,0);
+  // The exact previous static source viewer still uses its original
+  // camera-relative ray and explicit source actions. The window is a fake
+  // local sink, not an external request or actual browser activation claim.
+  assert.ok(panel.open({stationId:'08-02',label:record.name},camera));await flush();
+  const oldClick=(x,y,e)=>{const point=n.localToWorld(new T.Vector3((x/1800-.5)*2.05,(.5-y/1240)*2.05*1240/1800,0));
+   return panel.select(new T.Raycaster(camera.getWorldPosition(new T.Vector3()),point.sub(camera.getWorldPosition(new T.Vector3())).normalize(),.035,5),e);};
+  assert.ok(oldClick(500,200,event));assert.ok(oldClick(300,395,event));assert.equal(calls.length,0);
+  assert.ok(oldClick(400,1050,event));assert.deepEqual(calls,[[KTH,'_blank','noopener,noreferrer']]);
+  assert.ok(oldClick(100,195,event));assert.ok(oldClick(900,200,event));assert.ok(oldClick(300,515,event));
+  panel.key('ArrowRight');panel.key('ArrowRight');panel.key('ArrowRight');panel.key('Enter',key);
+  assert.deepEqual(calls,[[KTH,'_blank','noopener,noreferrer'],[OEM,'_blank','noopener,noreferrer']]);
+  panel.close();assert.equal(closeCount,3);
+  assert.equal(canvases.length,1);assert.ok(requests.every(x=>x.credentials==='omit'&&x.url.startsWith('/simulations/crystal-palace/equipment/')));
+  assert.equal(JSON.stringify(record),rawRecord);assert.equal(h.owner,owner);assert.equal(storage.getItem(keyStorage),raw);assert.equal(storage.writes(keyStorage),writes);
+  panel.dispose();panel.dispose();assert.deepEqual(counts,[1,1,1]);assert.equal(scene.children.length,sceneNodes);
+  assert.equal(panel.openFixedFixture(p,scope),false);assert.equal(panel.open({stationId:'08-03',label:other.name},camera),false);
+  room.end();
+ });
+});
+
+test('actual full furniture private reference presentation QA lifecycle retains r1/bank/owner and never exposes input',async t=>{
+ const {createTableModel}=await import('../src/lib/crystal-palace/table-model.js');
+ const {createPalaceInroomReference}=await import('../src/lib/crystal-palace/palace-inroom-reference.js');
+ const {projectPalaceEquipment}=await import('../src/lib/crystal-palace/palace-equipment-projection.js');
+ const {RECOVERED_LINK_ONLY_REFERENCES:references}=await import('../src/data/recovered-desktop-reference-links.js');
+ const json=async p=>JSON.parse(await readFile(new URL('../'+p,import.meta.url),'utf8'));
+ const record=projectPalaceEquipment({equipment:await json('src/data/equipment/zones/08.json'),zones:await json('src/data/equipment/zones.json'),referenceRows:references}).records.get('08-02');
+ const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+ const {room,detail,manager,scene,storage,locks,ready,camera,advanceClock,step}=await routeFixture(t,actual,nav,undefined,()=>true,'installed',{graphics:()=>true,locks:navigator.locks});
+ room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner,key=sessionApi.STORAGE_KEY;
+ const advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+ const ray=name=>{const p=room.nativeWedgeAudit(camera).controls[name];assert.ok(p,name);const r=new T.Raycaster();r.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);return r;};
+ assert.ok(h.press(owner,'mouse',ray('power')));advance(800);
+ assert.ok(h.action(owner,{type:'mount'}).ok);advance(800);assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(800);
+ const semi=ray('semi');assert.ok(h.press(owner,'mouse',semi));advance(800);assert.ok(h.release(owner,'mouse'));advance(800);
+ assert.ok(h.action(owner,{type:'aim',index:1}).ok);advance(800);assert.ok(h.press(owner,'mouse',semi));advance(800);
+ assert.ok(h.release(owner,'mouse'));advance(800);assert.ok(h.press(owner,'mouse',ray('keySave')));assert.ok(h.press(owner,'mouse',ray('enter')));advance(800);
+ const furniture=createTableModel(plan);scene.add(furniture.group);furniture.updateLights();t.after(()=>furniture.dispose());step(3);
+ const card=scene.getObjectByName('Pilot route card'),layer=card.parent,roomRoot=layer.parent;
+ assert.ok(layer.visible&&roomRoot.visible&&h.anchor.visible);
+ const raw=storage.getItem(key),bank=JSON.parse(raw);assert.equal(bank.activeRun.revision,1);assert.equal(bank.programBank.revision,1);
+ const allStorage=()=>Array.from({length:storage.length},(_,i)=>storage.key(i)).sort().map(k=>[k,storage.getItem(k),storage.writes(k)]);
+ const text=[],canvases=[],ctx={measureText(s){return {width:String(s).length*14};},fillText(s){text.push(s);},fillRect(){},strokeRect(){}};
+ const doc={createElement(type){assert.equal(type,'canvas');const c={getContext:()=>ctx,width:0,height:0};canvases.push(c);return c;}};
+ const localFetch=globalThis.fetch,requests=[];let settle;
+ globalThis.fetch=async(url,options)=>{
+  if(url!=='/simulations/crystal-palace/equipment/08-02.json')return localFetch(url,options);
+  requests.push(url);await new Promise(r=>{settle=r;});return {ok:true,json:async()=>structuredClone(record)};
+ };
+ t.after(()=>{globalThis.fetch=localFetch;});
+ const panel=createPalaceInroomReference({scene,doc});t.after(()=>panel.dispose());
+ const foreignPanel=createPalaceInroomReference({scene:new T.Scene(),doc});t.after(()=>foreignPanel.dispose());
+ let fakeCalls=0;const fake={get openFixedFixture(){fakeCalls++;return ()=>true;}};
+ assert.equal(room.beginReferencePresentationFixture(furniture.group,false,fake),null);assert.equal(fakeCalls,0);
+ assert.equal(room.beginReferencePresentationFixture(furniture.group,false,foreignPanel),null);
+ assert.equal(room.beginReferencePresentationFixture(furniture.group,true,panel),null);
+ assert.equal(room.beginReferencePresentationFixture(new T.Group(),false,panel),null);
+ assert.equal(canvases.length,0);assert.equal(requests.length,0);
+ const before=allStorage(),report=JSON.stringify(h.report()),locationBefore=location.href,
+  sourceRays=Object.fromEntries(['power','semi','keySave'].map(name=>[name,ray(name)]));
+ let hostAdv=0,rigAdv=0,cancels=0;
+ const origAdvance=h.advance,origRigAdvance=h.rig.advance,origCancel=h.cancel;
+ h.advance=(...a)=>{hostAdv++;return origAdvance(...a);};h.rig.advance=(...a)=>{rigAdv++;return origRigAdvance(...a);};h.cancel=(...a)=>{cancels++;return origCancel(...a);};
+ t.after(()=>{h.advance=origAdvance;h.rig.advance=origRigAdvance;h.cancel=origCancel;});
+ const started=performance.now(),fixture=room.beginReferencePresentationFixture(furniture.group,false,panel),openMs=performance.now()-started;
+ assert.ok(fixture);assert.deepEqual(Object.keys(fixture).sort(),['armDraw','close','inputAuthority','observe','operationQualified','panelState','sourceState']);
+ assert.equal(fixture.inputAuthority,false);assert.equal(fixture.operationQualified,false);
+ assert.equal(room.referenceOpen,true);assert.equal(room.nativeWedgeAudit(camera),null);
+ let q=fixture.observe();assert.equal(q.valid,false);assert.equal(q.modalCurrent,true);assert.equal(q.geometryValid,true);assert.equal(q.contentReady,false);
+ const node=scene.getObjectByName('Equipment reference · in-room'),geometry=node.geometry,material=node.material,tex=material.map,matrix=node.matrix.toArray();
+ assert.equal(node.parent,scene);assert.equal(canvases.length,1);assert.equal(requests.length,1);assert.equal(material.depthTest,true);
+ settle();await new Promise(r=>setTimeout(r,0));
+ q=fixture.observe();assert.equal(q.valid,true);assert.equal(q.contentReady,true);assert.equal(q.operationQualified,false);
+ assert.equal(q.source.revision,1);assert.equal(q.source.accepted,1);assert.equal(q.source.bankRevision,1);assert.equal(q.source.visible,true);assert.equal(q.source.readonly,false);
+ assert.ok(text.includes('NO LICENSED COPY'));assert.ok(text.includes('READ-ONLY · NO MEDIA'));
+ const ev={pointerId:1,clientX:0,clientY:0,shiftKey:false};
+ for(const r of Object.values(sourceRays)){
+  assert.equal(room.pointer('down',ev,r),true);assert.equal(room.pointer('up',ev,r),true);
+  assert.equal(manager.pick(r),null);assert.equal(panel.select(r),true);
+ }
+ for(const action of ['next','controls','wedgeMode','wedgePlacement','wedgeExport','wedgeProgramExport','reset','exit'])room.command(action);
+ assert.equal(panel.key('Enter'),true);assert.equal(room.save(),false);
+ const frames=[];
+ for(let i=0;i<4;i++){
+  advanceClock(1000);const t=performance.now();room.update(1,true,[]);const safetyMs=performance.now()-t;
+  const start=performance.now();assert.equal(fixture.observe().valid,true);frames.push({safetyMs,observeMs:performance.now()-start});
+ }
+ assert.equal(node.visible,true);assert.equal(layer.visible,true);assert.equal(roomRoot.visible,true);assert.equal(h.anchor.visible,true);
+ assert.equal(node.geometry,geometry);assert.equal(node.material,material);assert.equal(material.map,tex);assert.deepEqual(node.matrix.toArray(),matrix);
+ assert.equal(h.owner,owner);assert.equal(h.readonly,false);assert.equal(JSON.stringify(h.report()),report);
+ assert.deepEqual(allStorage(),before);assert.equal(location.href,locationBefore);assert.deepEqual([hostAdv,rigAdv,cancels],[0,0,0]);
+ let peer=await sessionApi.acquireEditorLease(locks);assert.equal(peer.held(),false);peer.release();
+ assert.equal(fixture.armDraw(null,camera,1),null);
+ const beforePanel=fixture.panelState();assert.equal(beforePanel.mode,'fixed');
+ assert.equal(fixture.close(),true);assert.equal(fixture.close(),false);assert.equal(fixture.observe().valid,false);
+ const afterPanel=fixture.panelState();assert.equal(afterPanel.mode,'static-closed');assert.deepEqual(fixture.sourceState(),q.source);
+ for(const k of ['nodeId','geometryId','materialId','textureId'])assert.equal(afterPanel[k],beforePanel[k]);
+ assert.equal(room.referenceOpen,false);assert.equal(node.visible,false);assert.equal(node.matrixAutoUpdate,true);assert.equal(material.depthTest,false);assert.equal(material.depthWrite,false);assert.equal(node.renderOrder,80);
+ assert.equal(node.geometry,geometry);assert.equal(node.material,material);assert.equal(material.map,tex);assert.equal(canvases.length,1);
+ assert.equal(h.owner,owner);assert.deepEqual(allStorage(),before);assert.deepEqual([hostAdv,rigAdv,cancels],[0,0,0]);
+ // No fresh operation epoch reaches the QA caller; old unqualified input denied.
+ room.command('next');room.pointer('down',ev,sourceRays.power);assert.deepEqual(allStorage(),before);assert.equal(location.href,locationBefore);
+ assert.equal(room.beginReferencePresentationFixture(furniture.group,false,panel),null);
+ peer=await sessionApi.acquireEditorLease(locks);assert.equal(peer.held(),false);peer.release();
+ console.log('Actual full furniture private panel QA fixture CPU timings',JSON.stringify({openMs,frames,sourceBounds:'full 17 tables'}));
+ room.end();assert.equal(h.owner,null);
+});
+
+test('actual full furniture QA presentation old closure cannot close or cancel a distinct successor or stale raw after synthetic draw callback',async t=>{
+ for(const kind of ['successor','raw'])await t.test(kind,async t=>{
+ const {createTableModel}=await import('../src/lib/crystal-palace/table-model.js');
+ const {createPalaceInroomReference}=await import('../src/lib/crystal-palace/palace-inroom-reference.js');
+ const {projectPalaceEquipment}=await import('../src/lib/crystal-palace/palace-equipment-projection.js');
+ const {RECOVERED_LINK_ONLY_REFERENCES:references}=await import('../src/data/recovered-desktop-reference-links.js');
+ const json=async p=>JSON.parse(await readFile(new URL('../'+p,import.meta.url),'utf8'));
+ const record=projectPalaceEquipment({equipment:await json('src/data/equipment/zones/08.json'),zones:await json('src/data/equipment/zones.json'),referenceRows:references}).records.get('08-02');
+ const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+ const {room,detail,manager,scene,storage,locks,ready,step,camera}=await routeFixture(t,actual,nav,undefined,()=>true,'installed',{graphics:()=>true,locks:navigator.locks});
+ room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner;
+ const furniture=createTableModel(plan);scene.add(furniture.group);furniture.updateLights();t.after(()=>furniture.dispose());step(3);
+ const registeredPlan=installedOwnerWedgeLayout(plan,nav),placement=registeredPlan.wedgeMount;
+ const ctx={measureText(s){const size=parseInt(this.font?.split(' ')[1])||35;return {width:String(s).length*14,actualBoundingBoxLeft:-2,actualBoundingBoxRight:String(s).length*14,actualBoundingBoxAscent:size*.74,actualBoundingBoxDescent:2};},fillText(){},fillRect(){},strokeRect(){}};
+ const doc={createElement(type){assert.equal(type,'canvas');return {getContext:()=>ctx,width:0,height:0};}};
+ const localFetch=globalThis.fetch;globalThis.fetch=async(url,options)=>url==='/simulations/crystal-palace/equipment/08-02.json'?{ok:true,json:async()=>structuredClone(record)}:localFetch(url,options);
+ t.after(()=>{globalThis.fetch=localFetch;});
+ const panel=createPalaceInroomReference({scene,doc});t.after(()=>panel.dispose());
+ const old=room.beginReferencePresentationFixture(furniture.group,false,panel);assert.ok(old);
+ await new Promise(r=>setTimeout(r,0));assert.equal(old.observe().valid,true);
+ const key=sessionApi.STORAGE_KEY,raw=storage.getItem(key),writes=storage.writes(key);
+ // Synthetic renderer callback protocol ONLY (no actual WebGL/browser
+ // witness). The donor, panel, route, lease and storage below are genuine.
+ const node=scene.getObjectByName('Equipment reference · in-room');
+ const stockHook=node.onAfterRender,gl={drawingBufferWidth:1100,drawingBufferHeight:800,isContextLost:()=>false};
+ const mock=Object.create(T.WebGLRenderer.prototype);
+ Object.assign(mock,{domElement:{width:1100,height:800,getBoundingClientRect:()=>({left:0,top:0,width:1100,height:800})},
+   xr:{isPresenting:false},getContext:()=>gl,getCurrentViewport:v=>v.set(0,0,1100,800)});
+ const invoke=()=>node.onAfterRender.call(node,mock,scene,camera,node.geometry,node.material,null);
+ const live=old.armDraw(mock,camera,1);assert.ok(live);invoke();
+ const liveReceipt=live.finish();assert.ok(liveReceipt,'synthetic callback protocol positive while actual modal owner/raw is current');assert.equal(live.finish(),null);assert.equal(node.onAfterRender,stockHook);
+ // Only controlled Canvas2D metrics and synthetic callback here, never a real browser claim.
+ assert.equal(liveReceipt.typography.textureVersion,liveReceipt.textureVersion);assert.equal(liveReceipt.typography.lines.length,6);
+ assert.deepEqual(liveReceipt.typography.lines.map(a=>a.text),['08-02 · K&S 4523D','MANUAL WEDGE BONDER','READ-ONLY · NO MEDIA','NO LICENSED COPY','K&S MANUAL PORTAL','KTH PHOTO GALLERY']);
+ assert.ok(Object.isFrozen(liveReceipt.typography)&&Object.isFrozen(liveReceipt.typography.lines)&&liveReceipt.typography.lines.every(a=>Object.isFrozen(a)&&Object.isFrozen(a.baseline)));
+ const oldPaint=old.armDraw(mock,camera,3);assert.ok(oldPaint);invoke();node.material.map.needsUpdate=true;
+ assert.equal(oldPaint.finish(),null);assert.equal(node.onAfterRender,stockHook);
+ assert.equal(old.armDraw(mock,camera,4),null,'texture version without same actual paint is not current');
+ // Restoring the exact synthetic version counter is test fixture cleanup only.
+ node.material.map.version=liveReceipt.textureVersion;
+
+ const stale=old.armDraw(mock,camera,2);assert.ok(stale);invoke();
+ if(kind==='raw'){
+   // The exact actual browser-store representation changes after callback
+   // but before finish; underlying source geometry stays current.
+   storage.setItem(key,(raw??'')+' ');const external=storage.getItem(key),afterExternal=storage.writes(key);
+   assert.equal(panel.observeFixedFixture().valid,true);
+   assert.equal(stale.finish(),null);assert.equal(stale.finish(),null);assert.equal(node.onAfterRender,stockHook);
+   assert.equal(storage.getItem(key),external);assert.equal(storage.writes(key),afterExternal);
+   assert.equal(h.owner,owner);room.update(.033,true,[]);
+   assert.equal(h.readonly,true);assert.equal(old.close(),false);assert.equal(panel.isOpen,false);
+   assert.equal(h.owner,owner);assert.equal(storage.getItem(key),external);assert.equal(storage.writes(key),afterExternal);
+   room.end();return;
+ }
+ assert.ok(detail.releaseNative('08-02',owner));
+ const successor=Symbol('independent actual QA successor');
+ const acquired=await detail.claimNative('08-02',successor,{mode:'coupon',placement});assert.ok(acquired.ok);
+ const current=detail.get('08-02');assert.equal(current.owner,successor);assert.equal(current.readonly,false);
+ let cancel=0,advance=0,replace=0,releases=0;
+ const oc=current.cancel,oa=current.advance,orp=detail.replace,orl=detail.releaseNative;
+ current.cancel=(...a)=>{cancel++;return oc(...a);};current.advance=(...a)=>{advance++;return oa(...a);};
+ detail.replace=(...a)=>{if(a[0]==='08-02')replace++;return orp(...a);};detail.releaseNative=(...a)=>{if(a[0]==='08-02')releases++;return orl(...a);};
+ t.after(()=>{current.cancel=oc;current.advance=oa;detail.replace=orp;detail.releaseNative=orl;});
+ assert.equal(panel.observeFixedFixture().valid,true,'same geometric panel remains independently current after actual successor acquisition');
+ assert.equal(stale.finish(),null);assert.equal(stale.finish(),null);assert.equal(node.onAfterRender,stockHook);
+ assert.equal(old.observe().valid,false);assert.equal(old.close(),false);assert.equal(panel.isOpen,false);
+ assert.equal(old.sourceState(),null);
+ room.end();assert.equal(current.owner,successor);assert.equal(current.anchor.visible,true);assert.equal(current.readonly,false);
+ assert.deepEqual([cancel,advance,replace,releases],[0,0,0,0]);assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);
+ const peer=await sessionApi.acquireEditorLease(locks);assert.equal(peer.held(),false);peer.release();
+ detail.releaseNative('08-02',successor);
+ });
+});
+
+
+test('typed nonphysical virtual source reader blocks native input without continuous clearance claims',async t=>{
+ const {createTableModel,observeTableReferenceEpoch}=await import('../src/lib/crystal-palace/table-model.js');
+ for(const kind of ['healthy-known-motion','raw','foreign','graphics-loss','source-move','bench-move','source-id','external-exit'])await t.test(kind,async t=>{
+  const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+  let alive=true,lossOwner=null,lossCalls=0,detailRef;
+  const graphics=()=>{if(!alive&&lossOwner){const o=lossOwner;lossOwner=null;lossCalls++;detailRef.releaseNative('08-02',o);}return alive;};
+  const {room,detail,manager,scene,camera,storage,locks,ready,step,advanceClock,frame}=await routeFixture(t,actual,nav,undefined,graphics,'installed',{graphics:()=>alive,locks:navigator.locks});detailRef=detail;
+  room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner;
+  const key=sessionApi.STORAGE_KEY,advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+  const ray=name=>{const p=room.nativeWedgeAudit(camera).controls[name];assert.ok(p,name);const r=new T.Raycaster();r.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);return r;};
+  assert.ok(h.press(owner,'mouse',ray('power')));advance(800);
+  assert.ok(h.action(owner,{type:'mount'}).ok);advance(800);assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(800);
+  const semi=ray('semi');assert.ok(h.press(owner,'mouse',semi));advance(800);assert.ok(h.release(owner,'mouse'));advance(800);
+  assert.ok(h.action(owner,{type:'aim',index:1}).ok);advance(800);assert.ok(h.press(owner,'mouse',semi));advance(800);assert.ok(h.release(owner,'mouse'));advance(800);
+  assert.ok(h.press(owner,'mouse',ray('keySave')));assert.ok(h.press(owner,'mouse',ray('enter')));advance(800);
+  const furniture=createTableModel(plan);scene.add(furniture.group);furniture.updateLights();t.after(()=>furniture.dispose());step(3);
+  const registeredPlan=installedOwnerWedgeLayout(plan,nav),args={T,scene,bench:furniture.group,routeCard:scene.getObjectByName('Pilot route card'),registeredPlan};
+  const rays=Object.fromEntries(['power','semi','keySave'].map(name=>[name,ray(name)]));
+  const raw=storage.getItem(key),bank=JSON.parse(raw);assert.equal(bank.activeRun.revision,1);assert.equal(bank.programBank.revision,1);
+  assert.equal(room.beginVirtualReferenceModal(Symbol('foreign'),furniture.group,false),null);
+  assert.equal(room.beginVirtualReferenceModal(owner,new T.Group(),false),null);assert.equal(room.beginVirtualReferenceModal(owner,furniture.group,true),null);
+  assert.equal(manager.beginVirtualReferenceModal(owner,args),null,'caller equivalent plan not actual private pilot plan');
+  const oldPanel=manager.panel('prior native');
+  if(kind==='healthy-known-motion'){
+   assert.ok(h.press(owner,'mouse',rays.keySave));assert.equal(room.beginVirtualReferenceModal(owner,furniture.group,false),null);h.cancel(null);advance(800);
+   assert.ok(h.press(owner,'mouse',semi));assert.equal(room.beginVirtualReferenceModal(owner,furniture.group,false),null);h.cancel(null);advance(800);
+  }
+  const before=storage.getItem(key),writes=storage.writes(key),report=JSON.stringify(h.report());
+  let hostAdv=0,rigAdv=0,cancels=0;const oldAdvance=h.advance,oldRig=h.rig.advance,oldCancel=h.cancel;
+  h.advance=(...a)=>{hostAdv++;return oldAdvance(...a);};h.rig.advance=(...a)=>{rigAdv++;return oldRig(...a);};h.cancel=(...a)=>{cancels++;return oldCancel(...a);};
+  t.after(()=>{h.advance=oldAdvance;h.rig.advance=oldRig;h.cancel=oldCancel;});
+  const started=performance.now(),m=room.beginVirtualReferenceModal(owner,furniture.group,false),openMs=performance.now()-started;assert.ok(m);assert.equal(m.kind,'08-02-virtual-source-reference');assert.equal(m.nonphysical,true);assert.equal(m.clearanceCurrent,false);
+  assert.equal(room.referenceOpen,true);assert.equal(h.observeReferenceModal(owner,m.token).valid,false);assert.equal(manager.observeReferenceModal(owner,m.token).valid,false);assert.equal(manager.endReferenceModal(owner,m.token),null);
+  const result=manager.observeVirtualReferenceModal(owner,m.token);assert.equal(result.valid,true);assert.equal(result.clearanceCurrent,false);assert.equal(result.completeScene,false);assert.equal(result.renderedVisibilityVerified,false);assert.equal(result.inputAuthority,false);assert.equal(result.operationQualified,false);
+  assert.equal(manager.observeVirtualReferenceModal(Symbol('foreign'),m.token).valid,false);assert.equal(manager.endVirtualReferenceModal(owner,Symbol('foreign')),null);
+  assert.equal(room.beginVirtualReferenceModal(owner,furniture.group,false),null);assert.equal(room.nativeWedgeAudit(camera),null);
+  const ev={pointerId:1,clientX:0,clientY:0,shiftKey:false};
+  for(const r of Object.values(rays)){assert.equal(room.pointer('down',ev,r),true);assert.equal(room.pointer('up',ev,r),true);assert.equal(manager.pick(r),null);assert.equal(manager.press('mouse',r,[]),false);assert.equal(h.press(owner,'mouse',r),false);}
+  for(const c of oldPanel.controls)c.run(1);assert.equal(h.action(owner,{type:'mount'}).ok,false);
+  for(const action of ['next','controls','wedgeMode','wedgePlacement','wedgeExport','wedgeProgramExport','reset','exit'])room.command(action);
+  assert.equal(room.save(),false);assert.equal(manager.xrClaim(true),null);assert.equal(manager.panel('during').controls.length,0);assert.equal(manager.canSeatCarrier().ok,false);assert.equal(manager.cancel(),false);
+  const timings=[];for(let i=0;i<5;i++){const at=performance.now();assert.equal(manager.referenceFrameSafety(),true);const safety=performance.now()-at;const start=performance.now();assert.equal(manager.observeVirtualReferenceModal(owner,m.token).valid,true);timings.push({safety,observe:performance.now()-start});}
+  assert.equal(h.owner,owner);assert.equal(h.anchor.visible,true);assert.equal(storage.getItem(key),before);assert.equal(storage.writes(key),writes);assert.equal(JSON.stringify(h.report()),report);assert.deepEqual([hostAdv,rigAdv,cancels],[0,0,0]);
+  let peer=await sessionApi.acquireEditorLease(locks);assert.equal(peer.held(),false);peer.release();
+  console.log('VIRTUAL_REFERENCE_SCOPE_CPU',kind,JSON.stringify({openMs,timings,scope:'no renderer or complete scene claim'}));
+  if(kind==='healthy-known-motion'){
+   // Raw arbitrary furniture bytes are NOT a current clearance proof. The
+   // virtual reference cannot claim it or grant an input even if unknown.
+   let batch=null;furniture.group.traverseVisible(o=>{if(!batch&&o.isInstancedMesh&&o.material.visible)batch=o});assert.ok(batch);
+   const mat=batch.instanceMatrix,first=mat.array[12],version=mat.version,known=observeTableReferenceEpoch(furniture.group);mat.array[12]+=7;
+   try{assert.equal(mat.version,version);assert.equal(observeTableReferenceEpoch(furniture.group),known);const unknown=manager.observeVirtualReferenceModal(owner,m.token);assert.equal(unknown.clearanceCurrent,false);assert.equal(unknown.inputAuthority,false);assert.equal(manager.xrClaim(true),null);}finally{mat.array[12]=first;}
+   const close=manager.endVirtualReferenceModal(owner,m.token);assert.ok(close?.epoch);assert.equal(close.revisitRequired,false);assert.equal(manager.referenceOpen,false);assert.equal(manager.xrClaim(true),null);assert.equal(manager.xrClaim(true,close.epoch),owner);
+   const second=room.beginVirtualReferenceModal(owner,furniture.group,false,close.epoch);assert.ok(second);const drawer=furniture.controls.find(x=>x.stationId==='prop-table-custom-25-bay-1'&&x.partId==='drawer1');assert.ok(drawer);
+   const initial=drawer.object.position.clone();drawer.object.position.addScaledVector(new T.Vector3(...drawer.axis).applyQuaternion(drawer.object.quaternion),drawer.max);drawer.object.updateWorldMatrix(true,true);furniture.updateLights();assert.notEqual(observeTableReferenceEpoch(furniture.group),known);
+   assert.equal(manager.observeVirtualReferenceModal(owner,second.token).valid,false);assert.equal(manager.referenceFrameSafety(),false);
+   drawer.object.position.copy(initial);drawer.object.updateWorldMatrix(true,true);furniture.updateLights();assert.equal(manager.observeVirtualReferenceModal(owner,second.token).valid,false);
+   const retired=manager.endVirtualReferenceModal(owner,second.token);assert.ok(retired?.revisitRequired);assert.equal(retired.epoch,null);assert.equal(manager.referenceOpen,false);
+   assert.equal(manager.xrClaim(true,close.epoch),null);assert.equal(h.action(owner,{type:'mount'},close.epoch).ok,false);assert.equal(storage.getItem(key),before);assert.equal(storage.writes(key),writes);
+   // Normal explicit route exit and revisit obtains a distinct actual editor.
+   room.end();assert.equal(h.owner,null);await new Promise(r=>setTimeout(r,0));room.start('bond',3);await ready();const current=detail.get('08-02');assert.notEqual(current.owner,owner);assert.equal(current.report().revision,1);assert.equal(current.programStatus().memory.revision,1);assert.equal(storage.getItem(key),before);assert.ok(manager.xrClaim(true));room.end();return;
+  }
+  if(kind==='source-move'){
+   frame.matrix.elements[12]+=.015;assert.equal(manager.observeVirtualReferenceModal(owner,m.token).valid,false);assert.equal(h.owner,owner);
+   manager.referenceFrameSafety();assert.equal(h.owner,null);assert.equal(h.anchor.visible,false);assert.equal(storage.getItem(key),before);assert.equal(storage.writes(key),writes);assert.equal(manager.endVirtualReferenceModal(owner,m.token),null);room.end();return;
+  }
+  if(kind==='bench-move'||kind==='source-id'){
+   if(kind==='bench-move'){furniture.group.position.x+=.015;assert.equal(manager.observeVirtualReferenceModal(owner,m.token).valid,false);furniture.group.position.x-=.015;}
+   else{const sha=h.anchor.userData.modelSha256;h.anchor.userData.modelSha256='foreign';assert.equal(manager.observeVirtualReferenceModal(owner,m.token).valid,false);h.anchor.userData.modelSha256=sha;}
+   assert.equal(manager.observeVirtualReferenceModal(owner,m.token).valid,false);const retired=manager.endVirtualReferenceModal(owner,m.token);assert.ok(retired?.revisitRequired);assert.equal(retired.epoch,null);assert.equal(h.owner,owner);assert.equal(manager.xrClaim(true),null);assert.equal(storage.getItem(key),before);assert.equal(storage.writes(key),writes);room.end();return;
+  }
+  if(kind==='external-exit'){room.end();assert.equal(h.owner,null);assert.equal(room.referenceOpen,false);assert.equal(manager.endVirtualReferenceModal(owner,m.token),null);assert.equal(storage.getItem(key),before);assert.equal(storage.writes(key),writes);return;}
+  if(kind==='raw'){
+   storage.setItem(key,before+' ');assert.equal(manager.observeVirtualReferenceModal(owner,m.token).valid,false);assert.equal(h.readonly,false);room.update(.033,true,[]);assert.equal(h.readonly,true);
+   const closed=manager.endVirtualReferenceModal(owner,m.token);assert.equal(closed?.epoch,null);assert.equal(closed?.readonly,true);assert.equal(storage.getItem(key),before+' ');assert.equal(storage.writes(key),writes+1);assert.equal(manager.xrClaim(true),null);room.end();return;
+  }
+  if(kind==='foreign'){
+   assert.equal(detail.releaseNative('08-02',owner),true);await new Promise(r=>setTimeout(r,0));const successor=Symbol('actual different virtual-route editor');
+   const q=await detail.claimNative('08-02',successor,{mode:'coupon',placement:registeredPlan.wedgeMount});assert.ok(q.ok);const next=q.handle,old=next.cancel;let touched=0;next.cancel=(...a)=>{touched++;return old(...a);};
+   manager.refresh();room.end();assert.equal(next.owner,successor);assert.equal(next.anchor.visible,true);assert.equal(touched,0);assert.equal(storage.getItem(key),before);assert.equal(storage.writes(key),writes);next.cancel=old;detail.releaseNative('08-02',successor);return;
+  }
+  lossOwner=owner;alive=false;assert.equal(manager.observeVirtualReferenceModal(owner,m.token).valid,false);assert.equal(lossCalls,0);assert.equal(h.owner,owner);
+  manager.referenceFrameSafety();assert.equal(lossCalls,1);assert.equal(h.owner,null);assert.equal(storage.getItem(key),before);assert.equal(storage.writes(key),writes);alive=true;assert.equal(manager.endVirtualReferenceModal(owner,m.token),null);room.end();
+ });
+});
+
+
+test('local synthetic desktop source edges on actual donor inventory and virtual plane Close remain nonauthoritative',async t=>{
+ for(const scenario of ['healthy','lamp-prepared','stale-texture','reentrant-texture','known-motion','raw','foreign-owner','graphics-loss'])await t.test(scenario,async t=>{
+ const {createTableModel,observeTableReferenceEpoch}=await import('../src/lib/crystal-palace/table-model.js');
+ const {createPalaceInroomReference}=await import('../src/lib/crystal-palace/palace-inroom-reference.js');
+ const {virtualReferenceDrawGeometry}=await import('../src/lib/crystal-palace/native-reference-desktop.js');
+ const {projectPalaceEquipment}=await import('../src/lib/crystal-palace/palace-equipment-projection.js');
+ const {RECOVERED_LINK_ONLY_REFERENCES:references}=await import('../src/data/recovered-desktop-reference-links.js');
+ const json=async p=>JSON.parse(await readFile(new URL('../'+p,import.meta.url),'utf8'));
+ const record=projectPalaceEquipment({equipment:await json('src/data/equipment/zones/08.json'),zones:await json('src/data/equipment/zones.json'),referenceRows:references}).records.get('08-02');
+ const actual=packageAtWedge(0,createBench());actual.route='bond';assert.ok(place(actual,'pkg','08-03').ok);
+ // Synthetic DOM event protocol only: no trusted browser event or renderer
+ // is asserted by this local test. Actual route, meshes, source hit, raw
+ // owner/lease and ray geometry are genuine recovered Three fixtures.
+ class PointerFixture{constructor(fields){Object.assign(this,fields);}}
+ const rect={left:26,top:117.484375,width:1033,height:566};let domHit=true;
+ const canvas={isConnected:true,matches:s=>s==='.palace-stage > canvas',getBoundingClientRect:()=>rect,width:1033,height:566};
+ const paint=[],ctx={measureText(s){const size=parseInt(this.font.split(' ')[1])||35;const widths={'08-02 · K&S 4523D':1590,'MANUAL WEDGE BONDER':1664,'VIRTUAL · READ-ONLY':1523,'CLEARANCE UNKNOWN':1640,'NO LICENSED COPY':1472,'K&S PORTAL':834,'KTH GALLERY':939,'CLOSE':538};const width=widths[s]??s.length*14;return {width,actualBoundingBoxLeft:-4,actualBoundingBoxRight:width,actualBoundingBoxAscent:size*.75,actualBoundingBoxDescent:2};},fillText(s,x,y,max){paint.push([s,x,y,max,this.font]);},fillRect(){},strokeRect(){}};
+ const doc={hidden:false,pointerLockElement:null,defaultView:{PointerEvent:PointerFixture},elementFromPoint(){return domHit?canvas:null;},createElement(type){assert.equal(type,'canvas');return {getContext:()=>ctx,width:0,height:0};}};canvas.ownerDocument=doc;
+ let alive=true,lossOwner=null,lossCalls=0,detailRef;const graphics=()=>{if(!alive&&lossOwner){const o=lossOwner;lossOwner=null;lossCalls++;detailRef.releaseNative('08-02',o);}return alive;};
+ let blockerProbe=null;const observedNav={...nav,blocksGrab(...args){const callback=blockerProbe;if(callback){blockerProbe=null;callback();}return nav.blocksGrab(...args);}};
+ const {room,detail,scene,manager,camera,storage,locks,ready,step,advanceClock,fixtureLamps}=await routeFixture(t,actual,observedNav,undefined,graphics,'installed',{graphics:()=>alive,locks:navigator.locks,canvas,lampPrepared:scenario==='lamp-prepared'});detailRef=detail;
+ room.start('bond',3);await ready();const h=detail.get('08-02'),owner=h.owner;
+ const key=sessionApi.STORAGE_KEY,advance=ms=>{advanceClock(ms);manager.refresh();scene.updateMatrixWorld(true);};
+ const ray=name=>{const p=room.nativeWedgeAudit(camera).controls[name];assert.ok(p,name);const r=new T.Raycaster();r.setFromCamera(new T.Vector2(p[0]*2-1,1-p[1]*2),camera);return r;};
+ assert.ok(h.press(owner,'mouse',ray('power')));advance(800);assert.ok(h.action(owner,{type:'mount'}).ok);advance(800);assert.ok(h.action(owner,{type:'aim',index:0}).ok);advance(800);
+ const semi=ray('semi');assert.ok(h.press(owner,'mouse',semi));advance(800);assert.ok(h.release(owner,'mouse'));advance(800);assert.ok(h.action(owner,{type:'aim',index:1}).ok);advance(800);assert.ok(h.press(owner,'mouse',semi));advance(800);assert.ok(h.release(owner,'mouse'));advance(800);assert.ok(h.press(owner,'mouse',ray('keySave')));assert.ok(h.press(owner,'mouse',ray('enter')));advance(800);
+ const furniture=createTableModel(plan);scene.add(furniture.group);furniture.updateLights();t.after(()=>furniture.dispose());step(3);
+ const localFetch=globalThis.fetch;globalThis.fetch=async(url,options)=>url==='/simulations/crystal-palace/equipment/08-02.json'?{ok:true,json:async()=>structuredClone(record)}:localFetch(url,options);t.after(()=>globalThis.fetch=localFetch);
+ const panel=createPalaceInroomReference({scene,doc});t.after(()=>panel.dispose());
+ // Reproduce exact prior actual desktop operator pose locally, not a live
+ // forced camera or a new browser result. Recompute stock world/inverse.
+ const priorWorld=new T.Matrix4().fromArray([0.9486708235174331,0,-0.31626518715589796,0,-0.15152918519986144,0.8777490490893227,-0.45452779107053043,0,0.2776014672861461,0.4791206599832548,0.8326949132412116,0,9.131557920712657,1.62,3.094035130576418,1]);
+ priorWorld.decompose(camera.position,camera.quaternion,camera.scale);camera.updateMatrixWorld(true);camera.projectionMatrix.fromArray([0.843720783658329,0,0,0,0,1.5398649638145827,0,0,0,0,-1.0002143086759296,-1,0,0,-0.09000964389041682,0]);camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+ const tag=h.rig.identity,[x0,y0,x1,y1]=tag.rect.print,z=tag.rect.face[4];
+ const target=tag.enclosure.localToWorld(new T.Vector3(x0+(x1-x0)*.3,y0+(y1-y0)*.6,z));
+ const css=point=>{const q=point.clone().project(camera);return [rect.left+(q.x+1)*rect.width/2,rect.top+(1-q.y)*rect.height/2];};
+ const point=css(target),event=(phase,p=point,over={})=>new PointerFixture({type:phase,isTrusted:true,currentTarget:canvas,target:canvas,button:0,buttons:phase==='pointerdown'?1:0,isPrimary:true,pointerId:7,clientX:p[0],clientY:p[1],...over});
+ const raw=storage.getItem(key),writes=storage.writes(key);assert.equal(JSON.parse(raw).activeRun.revision,1);assert.equal(JSON.parse(raw).programBank.revision,1);
+ const edge=(phase,e=event(phase),epoch)=>room.virtualReferenceDesktopEdge(owner,furniture.group,camera,e,phase,panel,false,epoch,fixtureLamps);
+ assert.equal(edge('pointerdown',event('pointerdown',point,{isTrusted:false})),null);domHit=false;assert.equal(edge('pointerdown'),null);domHit=true;
+ const freshPowerRay=ray('power'),freshSemiRay=ray('semi');const power=room.nativeWedgeAudit(camera).controls.power;assert.ok(power);assert.equal(edge('pointerdown',event('pointerdown',[rect.left+power[0]*rect.width,rect.top+power[1]*rect.height])),null);
+ const card=scene.getObjectByName('Pilot route card'),cpos=card.position.clone(),cq=card.quaternion.clone(),cv=card.visible,direction=target.clone().sub(camera.position).normalize();
+ // Desktop normally hides this actual in-world route card. Deliberately
+ // expose the existing source mesh in this geometric negative fixture;
+ // never call a hidden card an obstruction or insert fake geometry.
+ card.visible=true;card.position.copy(target).addScaledVector(direction,-.12);card.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),direction.clone().negate());card.updateWorldMatrix(true,false);
+ const directCard=new T.Raycaster(camera.position,direction,.035,2.3).intersectObject(card,false)[0];assert.ok(directCard&&directCard.distance<camera.position.distanceTo(target));
+ try{assert.equal(edge('pointerdown'),null,'known real visible route-card obstruction must refuse');}finally{card.visible=cv;card.position.copy(cpos);card.quaternion.copy(cq);card.updateWorldMatrix(true,false);}
+ assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);
+ if(scenario==='lamp-prepared'){
+  const {createPalaceLamps,observeOwnedNominalVertexHook}=await import('../src/lib/crystal-palace/palace-lamps.js');
+  const actualMaterial=tag.mesh.material[1];assert.ok(observeOwnedNominalVertexHook(fixtureLamps,actualMaterial).ok);
+  const attempt=l=>room.virtualReferenceDesktopEdge(owner,furniture.group,camera,event('pointerdown'),'pointerdown',panel,false,undefined,l);
+  assert.equal(attempt(undefined),null);assert.equal(attempt({}),null);
+  const wrong=createPalaceLamps(scene);try{assert.equal(attempt(wrong),null);}finally{wrong.dispose();}
+  const hook=actualMaterial.onBeforeCompile;actualMaterial.onBeforeCompile=()=>{};try{assert.equal(attempt(fixtureLamps),null);}finally{actualMaterial.onBeforeCompile=hook;}
+  assert.ok(observeOwnedNominalVertexHook(fixtureLamps,actualMaterial).ok);assert.equal(room.referenceOpen,false);assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);
+ }
+ const d=edge('pointerdown');assert.ok(d,'actual source nameplate down on synthetic desktop edge');assert.equal(d.inputAuthority,false);
+ assert.equal(edge('pointerup',event('pointerup',point,{pointerId:8})),null);assert.equal(room.referenceOpen,false);
+ assert.ok(edge('pointerdown'));room.cancelVirtualReferenceDesktopPair();assert.equal(edge('pointerup'),null);
+ assert.ok(edge('pointerdown'));assert.equal(room.virtualReferenceDesktopEdge(owner,furniture.group,camera,event('pointerup'),'pointerup',panel,true),null);assert.equal(edge('pointerup'),null);
+ assert.ok(edge('pointerdown'));camera.position.x+=.01;camera.updateMatrixWorld(true);assert.equal(edge('pointerup'),null);camera.position.x-=.01;camera.updateMatrixWorld(true);
+ if(scenario==='healthy'){
+  assert.ok(edge('pointerdown'));const initial=furniture.group.position.clone(),initialEpoch=observeTableReferenceEpoch(furniture.group);furniture.group.position.x+=.001;furniture.group.updateWorldMatrix(true,true);
+  assert.ok(initialEpoch);assert.equal(observeTableReferenceEpoch(furniture.group),initialEpoch);
+  assert.equal(edge('pointerup'),null,'actual directly moved bench between edges must refuse even without producer epoch update');
+  assert.equal(room.referenceOpen,false);assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);
+  assert.ok(edge('pointerdown'),'fresh nameplate remains reachable after actual bench move');room.cancelVirtualReferenceDesktopPair();
+  furniture.group.position.copy(initial);furniture.group.updateWorldMatrix(true,true);
+ }
+ assert.ok(edge('pointerdown'));const u=edge('pointerup');assert.ok(u?.presentation,'actual source pair and private route grant');assert.equal(u.inputAuthority,false);assert.equal(room.referenceOpen,true);
+ const view=u.presentation;await new Promise(r=>setTimeout(r,0));assert.equal(view.observe().valid,true);assert.equal(view.observe().clearanceCurrent,false);assert.equal(view.observe().geometryValid,false);
+ const node=scene.getObjectByName('Equipment reference · in-room');assert.ok(node.visible);assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);
+ const closePoint=css(new T.Vector3((1450/1800-.5)*2.05,(.5-1000/1240)*2.05*1240/1800,0).applyMatrix4(node.matrixWorld));
+ assert.equal(view.closeEdge(event('pointerdown',closePoint),'pointerdown'),null,'no actual current draw receipt');
+ // Synthetic renderer callback only; same actual source plane, source
+ // texture and exact pose/projection. No new headful/browser claim.
+ let glLost=false;const gl={drawingBufferWidth:1033,drawingBufferHeight:566,isContextLost:()=>glLost},mock=Object.create(T.WebGLRenderer.prototype);
+ Object.assign(mock,{domElement:canvas,xr:{isPresenting:false},getContext:()=>gl,getCurrentViewport:v=>v.set(0,0,1033,566)});
+ const arm=view.armDraw(mock,camera,1);assert.ok(arm);node.onAfterRender.call(node,mock,scene,camera,node.geometry,node.material,null);const drawn=arm.finish();assert.ok(drawn);const boxes=virtualReferenceDrawGeometry(T,drawn);assert.ok(boxes);assert.ok(boxes.close.width>=44&&boxes.close.height>=44);assert.equal(boxes.lines.length,8);assert.ok(boxes.lines.every(a=>a.height>=12));
+ assert.equal(virtualReferenceDrawGeometry(T,{...drawn,cssRect:[0,0,200,100]}),null);
+ assert.equal(virtualReferenceDrawGeometry(T,{...drawn,typography:{...drawn.typography,textureVersion:drawn.textureVersion-1}}),null);
+ const wrong=structuredClone(drawn);wrong.typography.lines[7].text='FAKE CLOSE';assert.equal(virtualReferenceDrawGeometry(T,wrong),null);
+ console.log('VIRTUAL_DESKTOP_FIXTURE_PROJECTION',JSON.stringify({face:u.faceIndex,close:boxes.close,lines:boxes.lines.map(x=>({text:x.text,height:x.height})),scope:'synthetic DOM/draw protocol actual source geometry'}));
+ assert.equal(view.closeEdge(event('pointerdown',point),'pointerdown'),null,'non-Close UV never selects an action');
+ assert.ok(view.closeEdge(event('pointerdown',closePoint),'pointerdown'));assert.equal(view.closeEdge(event('pointerup',closePoint,{pointerId:8}),'pointerup'),null);assert.equal(room.referenceOpen,true);
+ assert.ok(view.closeEdge(event('pointerdown',closePoint),'pointerdown'));view.cancelCloseEdge();assert.equal(view.closeEdge(event('pointerup',closePoint),'pointerup'),null);
+ if(scenario==='reentrant-texture'){
+  assert.ok(view.closeEdge(event('pointerdown',closePoint),'pointerdown'));let probes=0;blockerProbe=()=>{probes++;node.material.map.needsUpdate=true;};
+  assert.equal(view.closeEdge(event('pointerup',closePoint),'pointerup'),null);assert.equal(probes,1);assert.equal(node.visible,false);assert.equal(room.referenceOpen,false);assert.equal(manager.xrClaim(true),null);assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);room.end();return;
+ }
+ if(scenario==='stale-texture'){
+  assert.ok(view.closeEdge(event('pointerdown',closePoint),'pointerdown'));node.material.map.needsUpdate=true;
+  assert.equal(view.closeEdge(event('pointerup',closePoint),'pointerup'),null);assert.equal(node.visible,false);assert.equal(room.referenceOpen,false);assert.equal(manager.xrClaim(true),null);assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);room.end();return;
+ }
+ if(scenario==='known-motion'){
+  const drawer=furniture.controls.find(x=>x.stationId==='prop-table-custom-25-bay-1'&&x.partId==='drawer1');assert.ok(drawer);drawer.object.position.addScaledVector(new T.Vector3(...drawer.axis).applyQuaternion(drawer.object.quaternion),drawer.max);drawer.object.updateWorldMatrix(true,true);furniture.updateLights();assert.equal(view.observe().valid,false);assert.equal(node.visible,false);assert.equal(room.referenceOpen,false);assert.equal(manager.xrClaim(true),null);assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);room.end();return;
+ }
+ if(scenario==='raw'){
+  storage.setItem(key,raw+' ');assert.equal(view.observe().valid,false);assert.equal(node.visible,false);assert.equal(room.referenceOpen,false);assert.equal(h.readonly,true);assert.equal(storage.getItem(key),raw+' ');assert.equal(storage.writes(key),writes+1);room.end();return;
+ }
+ if(scenario==='foreign-owner'){
+  assert.ok(detail.releaseNative('08-02',owner));await new Promise(r=>setTimeout(r,0));const successor=Symbol('distinct actual reader successor');const q=await detail.claimNative('08-02',successor,{mode:'coupon',placement:installedOwnerWedgeLayout(plan,nav).wedgeMount});assert.ok(q.ok);const next=q.handle,old=next.cancel;let touched=0;next.cancel=(...a)=>{touched++;return old(...a);};
+  assert.equal(view.observe().valid,false);assert.equal(node.visible,false);manager.refresh();room.end();assert.equal(next.owner,successor);assert.equal(next.anchor.visible,true);assert.equal(touched,0);assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);next.cancel=old;detail.releaseNative('08-02',successor);return;
+ }
+ if(scenario==='graphics-loss'){
+  assert.ok(view.closeEdge(event('pointerdown',closePoint),'pointerdown'));lossOwner=owner;alive=false;glLost=true;
+  assert.equal(view.closeEdge(event('pointerup',closePoint),'pointerup'),null);assert.equal(node.visible,false);assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);// The stale virtual presentation already retired its token; the existing ordinary route refresh now owns the real external safety release.
+  manager.refresh();assert.equal(lossCalls,1);assert.equal(h.owner,null);alive=true;room.end();return;
+ }
+ assert.ok(view.closeEdge(event('pointerdown',closePoint),'pointerdown'));const closed=view.closeEdge(event('pointerup',closePoint),'pointerup');assert.ok(closed?.epoch);assert.equal(room.referenceOpen,false);assert.equal(node.visible,false);
+ assert.equal(manager.xrClaim(true),null);assert.equal(manager.xrClaim(true,closed.epoch),owner);assert.equal(storage.getItem(key),raw);assert.equal(storage.writes(key),writes);
+ // Explicit separate fresh ordinary action, never a modal/queued edge.
+ assert.equal(room.virtualReferenceFreshPower(owner,freshPowerRay),false);
+ assert.equal(room.virtualReferenceFreshPower(Symbol('foreign fresh'),freshPowerRay,closed.epoch),false);
+ assert.equal(room.virtualReferenceFreshPower(owner,freshSemiRay,closed.epoch),false);
+ assert.equal(room.virtualReferenceFreshPower(owner,freshPowerRay,closed.epoch),true);
+ assert.ok(room.pointer('down',event('pointerdown'),freshPowerRay,closed.epoch));room.pointer('up',event('pointerup'),freshPowerRay,closed.epoch);
+ const off=JSON.parse(storage.getItem(key));assert.equal(off.activeRun.setup.power,false);assert.equal(off.activeRun.revision,1);assert.deepEqual(off.programBank,JSON.parse(raw).programBank);assert.equal(storage.writes(key),writes+1);
+ room.end();
+ });
 });

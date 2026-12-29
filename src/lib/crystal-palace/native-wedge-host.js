@@ -1,5 +1,7 @@
 // Palace host for the single 08-02 metric root. No renderer, canvas, iframe,
 // globe-wide state, fit-to-box scale or copy of the instrument reducer.
+import {observeNativeReferenceAnchorCurrent,hasNativeReferenceSceneMembership} from './native-reference-geometry.js';
+import {scopedInventoryReferenceHit} from './native-scoped-opaque-hit.js';
 import {inspectPhaseWedge} from './assembly/wedge-native-witness.js';
 import {NATIVE_WEDGE_ID,NATIVE_WEDGE_METRIC,isNativeWedgeMount} from './assembly/wedge-native-layout.js';
 
@@ -18,6 +20,7 @@ const discardMeshGroup=group=>{group.traverse(o=>{if(o.geometry)o.geometry.dispo
 
 export async function createNativeWedgeDetail({T,loader,modules,station,disposeModel,prepareLighting,
   invalidateShadows,announce=()=>{},storage,locks,signal,graphicsAvailable=()=>true,
+  observeGraphics=()=>false,observationScene=null,
   leaseScope={retired:Promise.resolve()},now=()=>performance.now()}){
   const interrupted=()=>{if(signal?.aborted||!graphicsAvailable())throw Error('Native 08-02 source load canceled.');};
   interrupted();
@@ -37,7 +40,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     const size=neutral.getSize(new T.Vector3());
     if(!NATIVE_WEDGE_METRIC.every((value,i)=>closeEnough(size.toArray()[i],value)))
       throw Error('The recovered 4523D is not its metric donor envelope.');
-    const center=neutral.getCenter(new T.Vector3()),base=group.position.clone();
+    const center=neutral.getCenter(new T.Vector3()),base=group.position.clone(),sourceLocal=group.matrix.clone();
     const anchor=new T.Group();
     anchor.name='08-02 · K&S 4523D · native metric geometry';
     anchor.userData={stationId:NATIVE_WEDGE_ID,stationKey:'palace.bench.v1.08-02',nativeWedge:true,modelSha256:api.asset.MODEL_SHA256};
@@ -48,6 +51,10 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     // The actual LCD's memory provider follows the current verified
     // coupon editor. A Phase III dry visit never reads or writes its bank.
     let installed=station,owner=null,lease=null,journal=null,session=null,claim=null,hold=null,cycleOwner=null;
+    let referenceBlock=null,inputEpoch=null,referenceStorageRetired=false;
+    const retiredReferences=new WeakSet(),staleReferenceJournals=new WeakSet();
+    const inputAllowed=epoch=>referenceBlock===null&&!referenceStorageRetired&&(inputEpoch===null?epoch===undefined:epoch===inputEpoch);
+    const blockedInput=()=>({ok:false,notice:'Close the equipment reference and acquire a fresh physical input.'});
     let readonly=true,disposed=false,notice='',dryWitness=null,dryKey='',dryMotionRefusal=null,dryProgramRefusal=null,opticalObservation=null,installedFrameLost=false;
     const programScreen=d=>api.program.programScreen(d,api.device.panelOf(d));
     function memoryFor(d){
@@ -55,6 +62,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       return journal.programInfo(programScreen(d).slot);
     }
     rig=api.rig.createNativeRig(T,group,{programMemory:memoryFor});
+    const referenceCycleReady=rig.cyclePoseReady,referenceGrossReady=rig.grossPoseReady;
     // Prepare the Palace lamp fields exactly once AFTER the rig binds its
     // source-owned print material, so both original porcelain and the
     // actual cloned printed face receive room light without another finish,
@@ -98,15 +106,15 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     }
     // The certified installed row is a witness of the live actual scene
     // frame, not permission to put a second root at the certificate numbers.
-    function matchesInstalledFrame(row){
+    function matchesInstalledFrame(row,observedWorld=null){
       if(!installed||!finiteRow(row))return false;
       const b=installed.userData?.equipmentLocalBounds,basis=installed.userData?.equipmentBasis;
       if(!Array.isArray(b)||b.length!==6||!b.every(Number.isFinite)||
          !Array.isArray(basis)||basis.length!==16||!basis.every(Number.isFinite))return false;
       if(!closeEnough(b[3]-b[0],NATIVE_WEDGE_METRIC[0])||!closeEnough(b[5]-b[2],NATIVE_WEDGE_METRIC[2])||
          !closeEnough(b[4]-b[1],NATIVE_WEDGE_METRIC[1]))return false;
-      installed.updateWorldMatrix(true,false);
-      const m=new T.Matrix4().fromArray(basis).premultiply(installed.matrixWorld),e=m.elements,
+      if(!observedWorld)installed.updateWorldMatrix(true,false);
+      const m=new T.Matrix4().fromArray(basis).premultiply(observedWorld??installed.matrixWorld),e=m.elements,
         point=new T.Vector3((b[0]+b[3])/2,b[1],(b[2]+b[5])/2).applyMatrix4(m);
       const yaw=Math.atan2(e[8],e[0]),expected=new T.Matrix4().makeRotationY(row[4]).elements;
       // The original GLB basis is rounded relative to the source register;
@@ -114,6 +122,248 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       return point.distanceTo(new T.Vector3(row[0],row[6],row[1]))<.0001&&
         Math.abs(Math.atan2(Math.sin(yaw-row[4]),Math.cos(yaw-row[4])))<1e-5&&
         [0,1,2,4,5,6,8,9,10].every(i=>Math.abs(e[i]-expected[i])<1e-5);
+    }
+    // Pure current frame observation: compose stock local transforms into
+    // private matrices instead of updating scene caches. Unsupported manual
+    // world matrices are not a positive direct-observation witness.
+    function observedChain(node){
+      if(!node?.isObject3D||!observationScene?.isScene||observationScene.parent!==null)return null;
+      const chain=[];
+      for(let n=node;n;n=n.parent){
+        if(!n.isObject3D||chain.includes(n))return null;
+        chain.push(n);
+        if(n===observationScene)return chain;
+        // Require the actual scene graph edge, not only a parent pointer or
+        // identical world matrix on some unrelated detached subtree.
+        if(!n.parent?.children.includes(n))return null;
+      }
+      return null;
+    }
+    function observedMatrix(node){
+      const chain=observedChain(node);
+      if(!chain||chain.some(n=>n.matrixWorldAutoUpdate!==true))return null;
+      const result=new T.Matrix4();
+      for(let i=chain.length-1;i>=0;i--){
+        const n=chain[i],local=n.matrixAutoUpdate===true
+          ?new T.Matrix4().compose(n.position,n.quaternion,n.scale):n.matrix;
+        if(!local?.elements||!local.elements.every(Number.isFinite))return null;
+        result.multiply(local);
+      }
+      return result.elements.every(Number.isFinite)?result:null;
+    }
+    // This is not an editor, operational or input permit. In particular,
+    // never call the existing interruption-capable graphics/placement gates,
+    // the lease, journal, pose, pick, or render/update from this observation.
+    const observation=(valid,reason)=>Object.freeze({
+      kind:'08-02-observational-validity',valid,reason,inputAuthority:false,
+      operationQualified:false,editorVerified:false
+    });
+    const sameMatrix=(x,y)=>x&&y&&x.elements.every((v,i)=>Math.abs(v-y.elements[i])<=1e-8);
+    const sameChain=(a,b)=>a&&b&&a.length===b.length&&a.every((n,i)=>n===b[i]);
+    function observeGeometry(placement){
+      const aChain=observedChain(anchor),gChain=observedChain(group),fChain=observedChain(installed);
+      // The exact WorkingDetail scene is injected by its actual Palace
+      // owner. A replacement Scene or detached identity Group is not it.
+      if(anchor.parent!==observationScene||group.parent!==anchor||rig.root!==group||
+         !aChain||!gChain||gChain.some(n=>!n.visible))return {reason:'source-root-unavailable'};
+      if(!fChain)return {reason:'installed-frame-unavailable'};
+      const row=placement.row;
+      if(!finiteRow(row)||installedFrameLost)return {reason:'current-placement-unavailable'};
+      const frame=observedMatrix(installed);
+      if(!frame)return {reason:'installed-frame-unavailable'};
+      let expectedAnchor,expectedOffset,b=null,basis=null;
+      if(placement.placementMode==='installed-owner'){
+        if(!matchesInstalledFrame(row,frame))return {reason:'installed-frame-mismatch'};
+        b=installed.userData.equipmentLocalBounds.slice();
+        basis=installed.userData.equipmentBasis.slice();
+        expectedAnchor=new T.Matrix4().fromArray(basis).premultiply(frame);
+        const local=new T.Box3(new T.Vector3().fromArray(b,0),new T.Vector3().fromArray(b,3));
+        expectedOffset=local.getCenter(new T.Vector3()).sub(center);expectedOffset.y=local.min.y-neutral.min.y;
+      }else{
+        expectedAnchor=new T.Matrix4().makeRotationY(row[4]).setPosition(row[0],row[6],row[1]);
+        expectedOffset=new T.Vector3(-center.x,-neutral.min.y,-center.z);
+      }
+      const a=observedMatrix(anchor),g=observedMatrix(group);
+      const expectedLocal=sourceLocal.clone().setPosition(base.clone().add(expectedOffset));
+      const expectedGroup=expectedAnchor.clone().multiply(expectedLocal);
+      if(!sameMatrix(a,expectedAnchor)||!sameMatrix(g,expectedGroup))
+        return {reason:'source-root-transform-mismatch'};
+      return {aChain,gChain,fChain,a,g,frame,b,basis};
+    }
+    function observeValidity(expectedToken,expectedPlacement){
+      try{
+        const currentOwner=owner,currentClaim=claim,currentSession=session,currentInstalled=installed;
+        if(disposed||signal?.aborted||typeof expectedToken!=='symbol'||currentOwner!==expectedToken||
+           !currentSession||!currentClaim||!isNativeWedgeMount(currentClaim.placement)||
+           !isNativeWedgeMount(expectedPlacement)||
+           (currentClaim.placement!==expectedPlacement&&JSON.stringify(currentClaim.placement)!==JSON.stringify(expectedPlacement)))
+          return observation(false,'current-owner-or-certificate-unavailable');
+        if(observeGraphics()!==true)return observation(false,'graphics-observation-unavailable');
+        const placement=currentClaim.placement,first=observeGeometry(placement);
+        if(first.reason)return observation(false,first.reason);
+        if(observeGraphics()!==true||owner!==currentOwner||claim!==currentClaim||session!==currentSession||
+           installed!==currentInstalled||disposed||signal?.aborted||currentClaim.placement!==placement)
+          return observation(false,'current-observation-changed');
+        // Recheck the complete scene membership and pending transform after
+        // the raw graphics callback. The previous sample grants no authority.
+        const second=observeGeometry(placement);
+        if(second.reason)return observation(false,second.reason);
+        const exactArray=(a,b)=>a===b||a&&b&&a.length===b.length&&a.every((v,i)=>v===b[i]);
+        if(!sameChain(first.aChain,second.aChain)||!sameChain(first.gChain,second.gChain)||!sameChain(first.fChain,second.fChain)||
+           !first.a.equals(second.a)||!first.g.equals(second.g)||!first.frame.equals(second.frame)||
+           !exactArray(first.b,second.b)||!exactArray(first.basis,second.basis))
+          return observation(false,'current-observation-changed');
+        return observation(true,'current-metric-scene-observed');
+      }catch{return observation(false,'current-observation-unavailable');}
+    }
+    // Local reference prerequisite only. Never interrupt/cancel, acquire or
+    // inspect a lease, apply a reducer, save, advance, or update scene caches.
+    function observeReferenceParked(expectedToken,expectedPlacement){
+      const invalid=reason=>Object.freeze({kind:'08-02-parked-reference-observation',valid:false,reason,inputAuthority:false,operationQualified:false});
+      const observed=session,currentClaim=claim;
+      if(!observed||!currentClaim||owner!==expectedToken||hold!==null||cycleOwner!==null)
+        return invalid('current-parked-owner-unavailable');
+      const d=observed.device,parked=()=>d.phase==='reset'&&!d.assembly.pending&&
+        (d.manualDemand??0)===0&&!d.program?.dialog&&!api.device.panelOf(d).stitchPending&&
+        now()>=Math.max(d.headReadyAt,d.stageReadyAt)&&rig.cyclePoseReady===referenceCycleReady&&rig.grossPoseReady===referenceGrossReady&&
+        referenceCycleReady(d)&&referenceGrossReady(d);
+      if(!parked())return invalid('source-not-parked');
+      const first=observeValidity(expectedToken,expectedPlacement);
+      if(!first.valid)return invalid(first.reason);
+      if(session!==observed||claim!==currentClaim||owner!==expectedToken||hold!==null||cycleOwner!==null||
+         !parked())return invalid('parked-source-changed');
+      return Object.freeze({kind:'08-02-parked-reference-observation',valid:true,reason:'current-source-parked',
+        phase:'reset',inputAuthority:false,operationQualified:false,editorVerified:false});
+    }
+    // Host-only modal interlock fixture. No live panel, input or route wiring.
+    // Do not change owner, lease, journal, source pose or reducer on open/close.
+    const currentReferenceJournal=()=>!journal||journal.isCurrent();
+    function retireReferenceJournal(r){
+      if(!r||referenceBlock!==r||owner!==r.owner||claim!==r.claim||journal!==r.journal)return;
+      retiredReferences.add(r);staleReferenceJournals.add(r);referenceStorageRetired=true;
+    }
+    function parkStaleStorage(){
+      if(readonly)return;
+      readonly=true;session=api.session.abortForStorage(session,now());hold=null;cycleOwner=null;opticalObservation=null;
+      say('Station storage changed. Head parked; inspect or export before reload.');
+    }
+    function observeReferenceModal(expectedOwner,modalToken){
+      const r=referenceBlock,invalid=reason=>Object.freeze({valid:false,reason,inputAuthority:false,operationQualified:false});
+      if(!r||r.virtual===true||r.token!==modalToken||r.owner!==expectedOwner||owner!==expectedOwner||claim!==r.claim||journal!==r.journal)
+        return invalid('reference-modal-identity-unavailable');
+      if(staleReferenceJournals.has(r)||!currentReferenceJournal()){
+        // Observation revokes only local modal/input authority. The old
+        // storage-current safety path still owns the parked readonly state.
+        retireReferenceJournal(r);return invalid('reference-storage-retired');
+      }
+      if(session!==r.session)return invalid('reference-modal-identity-unavailable');
+      const parked=()=>observeReferenceParked(expectedOwner,r.placement).valid;
+      const geometry=()=>observeNativeReferenceAnchorCurrent(r.plan,{T,scene:observationScene,placement:r.placement,donor:group});
+      if(retiredReferences.has(r))return invalid('reference-modal-retired');
+      const fresh=parked()&&geometry()&&parked();
+      if(!currentReferenceJournal()){retireReferenceJournal(r);return invalid('reference-storage-retired');}
+      if(!fresh||!geometry()||referenceBlock!==r||owner!==r.owner||claim!==r.claim||session!==r.session||journal!==r.journal){
+        retiredReferences.add(r);return invalid('reference-source-no-longer-current');
+      }
+      return Object.freeze({valid:true,reason:'parked-reference-modal-current',inputAuthority:false,operationQualified:false});
+    }
+    function beginReferenceModal(expectedOwner,plan){
+      const c=claim,s=session,j=journal;
+      if(referenceBlock!==null||referenceStorageRetired||typeof expectedOwner!=='symbol'||owner!==expectedOwner||!c||!s||
+         c.placement?.placementMode!=='installed-owner'||!currentReferenceJournal())return null;
+      const parked=()=>observeReferenceParked(expectedOwner,c.placement).valid;
+      const geometry=()=>observeNativeReferenceAnchorCurrent(plan,{T,scene:observationScene,placement:c.placement,donor:group});
+      if(!parked()||!geometry()||!parked()||!currentReferenceJournal()||!geometry()||
+         owner!==expectedOwner||claim!==c||session!==s||journal!==j||referenceBlock!==null||referenceStorageRetired)return null;
+      const token=Symbol('08-02 reference modality');
+      referenceBlock=Object.freeze({token,owner:expectedOwner,claim:c,session:s,journal:j,placement:c.placement,plan});
+      return Object.freeze({token,inputAuthority:false,operationQualified:false});
+    }
+    const virtualReferenceReceipt=(valid,reason)=>Object.freeze({kind:'08-02-virtual-source-reference',valid,reason,
+      nonphysical:true,clearanceCurrent:false,completeScene:false,renderedVisibilityVerified:false,inputAuthority:false,operationQualified:false});
+    function virtualSourceCurrent(expectedOwner,placement,expectedLease){
+      try{
+        const own=(o,k)=>{const d=Object.getOwnPropertyDescriptor(o,k);if(!d||!Object.hasOwn(d,'value'))throw Error('unsupported');return d.value;};
+        const stable=()=>{const data=own(anchor,'userData');return owner===expectedOwner&&claim?.mode==='coupon'&&claim.placement===placement&&readonly===false&&lease===expectedLease&&lease?.held()===true&&
+          own(data,'stationId')===NATIVE_WEDGE_ID&&own(data,'stationKey')==='palace.bench.v1.08-02'&&own(data,'modelSha256')===api.asset.MODEL_SHA256&&
+          hasNativeReferenceSceneMembership(observationScene,anchor,{direct:true})&&hasNativeReferenceSceneMembership(observationScene,group)&&
+          hasNativeReferenceSceneMembership(observationScene,installed);};
+        return stable()&&observeReferenceParked(expectedOwner,placement).valid&&stable();
+      }catch{return false;}
+    }
+    // Distinct unbound, nonphysical reader modality. The existing certified
+    // physical modal remains unchanged and cannot consume this token. The
+    // initial nominal plan is admission only, never a current clearance claim.
+    // Read-only local attribution; never returns a machine action or
+    // substitutes caller-supplied inventory verification for the actual rig.
+    function observeVirtualReferenceNameplate(expectedOwner,{scene,roots,origin,direction,layerMask,lightingOwner}={},epoch){
+      const c=claim,s=session,j=journal,l=lease;
+      if(!inputAllowed(epoch)||scene!==observationScene||!c||!s||!j||!currentReferenceJournal()||!virtualSourceCurrent(expectedOwner,c.placement,l)||
+         !Array.isArray(roots)||roots.some(r=>r===group||!hasNativeReferenceSceneMembership(scene,r)))return null;
+      const hit=scopedInventoryReferenceHit({T,scene,donor:group,roots:[group,...roots],origin,direction,length:2.3,layerMask,lightingOwner},rig,api.rig.isNativeInventorySource);
+      if(!hit.ok||!virtualSourceCurrent(expectedOwner,c.placement,l)||!currentReferenceJournal()||claim!==c||session!==s||journal!==j||!inputAllowed(epoch))return null;
+      return hit;
+    }
+    function beginVirtualReferenceModal(expectedOwner,plan,epoch){
+      const c=claim,s=session,j=journal,l=lease;
+      if(!inputAllowed(epoch)||typeof expectedOwner!=='symbol'||owner!==expectedOwner||!c||!s||!j||c.placement?.placementMode!=='installed-owner'||
+         !currentReferenceJournal()||!virtualSourceCurrent(expectedOwner,c.placement,l)||
+         !observeNativeReferenceAnchorCurrent(plan,{T,scene:observationScene,placement:c.placement,donor:group})||
+         !virtualSourceCurrent(expectedOwner,c.placement,l)||!currentReferenceJournal()||claim!==c||session!==s||journal!==j||referenceBlock!==null)return null;
+      const token=Symbol('08-02 virtual source reader');
+      referenceBlock=Object.freeze({virtual:true,token,owner:expectedOwner,claim:c,session:s,journal:j,placement:c.placement,lease:l});
+      return Object.freeze({token,kind:'08-02-virtual-source-reference',nonphysical:true,clearanceCurrent:false,inputAuthority:false,operationQualified:false});
+    }
+    function observeVirtualReferenceModal(expectedOwner,modalToken){
+      const r=referenceBlock;
+      if(!r||r.virtual!==true||r.token!==modalToken||r.owner!==expectedOwner||owner!==expectedOwner||claim!==r.claim||journal!==r.journal||session!==r.session)
+        return virtualReferenceReceipt(false,'virtual-reference-identity-unavailable');
+      if(staleReferenceJournals.has(r)||!currentReferenceJournal()){
+        retireReferenceJournal(r);return virtualReferenceReceipt(false,'reference-storage-retired');
+      }
+      if(retiredReferences.has(r))return virtualReferenceReceipt(false,'virtual-reference-retired');
+      if(!virtualSourceCurrent(expectedOwner,r.placement,r.lease)||referenceBlock!==r||owner!==expectedOwner||claim!==r.claim||journal!==r.journal||session!==r.session){
+        retiredReferences.add(r);return virtualReferenceReceipt(false,'virtual-reference-source-unavailable');
+      }
+      if(!currentReferenceJournal()){retireReferenceJournal(r);return virtualReferenceReceipt(false,'reference-storage-retired');}
+      if(referenceBlock!==r||owner!==expectedOwner||claim!==r.claim||journal!==r.journal||session!==r.session||lease!==r.lease||lease?.held()!==true){
+        retiredReferences.add(r);return virtualReferenceReceipt(false,'virtual-reference-source-unavailable');
+      }
+      return virtualReferenceReceipt(true,'current-readonly-virtual-source-no-clearance-claim');
+    }
+    function retireVirtualReferenceModal(expectedOwner,modalToken){
+      const r=referenceBlock;if(!r||r.virtual!==true||r.token!==modalToken||r.owner!==expectedOwner||owner!==expectedOwner||claim!==r.claim||journal!==r.journal)return false;
+      retiredReferences.add(r);return true;
+    }
+    function endVirtualReferenceModal(expectedOwner,modalToken){return finishReferenceModal(expectedOwner,modalToken,true);}
+    function endReferenceModal(expectedOwner,modalToken){return finishReferenceModal(expectedOwner,modalToken,false);}
+    function finishReferenceModal(expectedOwner,modalToken,virtual){
+      const r=referenceBlock;
+      const current=()=>r&&((r.virtual===true)===virtual)&&referenceBlock===r&&r.token===modalToken&&r.owner===expectedOwner&&owner===expectedOwner&&claim===r.claim&&journal===r.journal;
+      if(!current())return null;
+      const readonlyClose=()=>{
+        if(!current())return null;
+        retireReferenceJournal(r);parkStaleStorage();referenceBlock=null;
+        // Safely close the local panel, but do not mint a usable epoch.
+        // Reload/release the now-readonly editor through its existing path.
+        inputEpoch=null;
+        return Object.freeze({epoch:null,readonly:true,inputAuthority:false,operationQualified:false});
+      };
+      if(staleReferenceJournals.has(r)||!currentReferenceJournal())return readonlyClose();
+      if(session!==r.session)return null;
+      const parked=virtual?virtualSourceCurrent(expectedOwner,r.placement,r.lease):observeReferenceParked(expectedOwner,r.placement).valid;
+      if(!current())return null;
+      if(!currentReferenceJournal())return readonlyClose();
+      if(virtual&&current()&&session===r.session&&(!parked||retiredReferences.has(r))){
+        // Retired virtual display can close without an input epoch. A new
+        // ordinary visit/lease claim must be explicitly acquired; no writer
+        // is unblocked merely because the nonphysical graphic disappeared.
+        referenceBlock=null;inputEpoch=Symbol('08-02 retired virtual reference (unissued)');
+        return Object.freeze({epoch:null,readonly:readonly===true,revisitRequired:true,inputAuthority:false,operationQualified:false});
+      }
+      if(!parked||!current()||session!==r.session)return null;
+      referenceBlock=null;inputEpoch=Symbol('08-02 fresh post-reference input');
+      return Object.freeze({epoch:inputEpoch,inputAuthority:false,operationQualified:false});
     }
     function placementAvailable(){
       if(claim?.placement?.placementMode!=='installed-owner')return true;
@@ -239,6 +489,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       }catch(e){say('Instrument programme bank export refused: '+e.message);return null;}
     }
     function apply(action,{cancellation=false}={}){
+      if(referenceBlock!==null&&!cancellation)return blockedInput();
       // WebGL can already be lost before its queued loss event. The host
       // checks the actual context and synchronously withdraws ownership.
       // Only the existing internally initiated park/ESC transition may
@@ -324,7 +575,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       if(installedMode&&!matchesInstalledFrame(options.placement.row))return fail('Installed owner frame differs from its verified placement.');
       if(installedMode)place(installed); // exact current scene transform, no teleport
       installedFrameLost=false;
-      owner=token;claim=options;readonly=true;session=null;lease=null;journal=null;hold=null;cycleOwner=null;dryMotionRefusal=null;dryProgramRefusal=null;opticalObservation=null;
+      referenceBlock=null;inputEpoch=null;referenceStorageRetired=false;owner=token;claim=options;readonly=true;session=null;lease=null;journal=null;hold=null;cycleOwner=null;dryMotionRefusal=null;dryProgramRefusal=null;opticalObservation=null;
       if(!installedMode)placeRoute(options.placement.row);
       // The previous owner may have withdrawn this exact scene's claim while
       // Web Locks is still settling its callback. Do not mistake that known
@@ -372,7 +623,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
     function releaseOwner(token,reason='Station owner released.',{restoreInstalled=true}={}){
       if(owner!==token)return false;
       cancel(null,reason);
-      lease?.release();owner=null;lease=null;journal=null;session=null;claim=null;
+      referenceBlock=null;inputEpoch=null;referenceStorageRetired=false;lease?.release();owner=null;lease=null;journal=null;session=null;claim=null;
       readonly=true;hold=null;cycleOwner=null;dryKey='';dryWitness=null;dryProgramRefusal=null;opticalObservation=null;discardMeshGroup(dry);
       // Restore the exact neutral rig without rebinding a moved donor.
       // A subsequent owner obtains a fresh typed session, not a stale pose.
@@ -380,12 +631,34 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       if(installed&&restoreInstalled)place(installed);
       invalidateShadows?.();return true;
     }
-    function advance(time){
-      if(disposed||!owner||!session||!graphicsAvailable()||!placementAvailable())return;
-      if(journal&&!journal.isCurrent()&&!readonly){
-        readonly=true;session=api.session.abortForStorage(session,now());hold=null;cycleOwner=null;opticalObservation=null;
-        say('Station storage changed. Head parked; inspect or export before reload.');
+    function frameSafety(){
+      if(disposed||!owner||!session||!graphicsAvailable()||!placementAvailable())return false;
+      if(journal&&!journal.isCurrent()){
+        if(referenceBlock!==null)retireReferenceJournal(referenceBlock);
+        parkStaleStorage();
       }
+      if(referenceBlock!==null){
+        // Do not suppress the existing literal storage safety preflight.
+        // Even a later restored literal cannot revive a known stale input.
+        if(staleReferenceJournals.has(referenceBlock))parkStaleStorage();
+      }
+      return true;
+    }
+    // Named actual safety-only route path: never calls advance/rig.advance.
+    function referenceModalSafety(expectedOwner,modalToken){
+      const r=referenceBlock;
+      if(!r||r.virtual===true||r.token!==modalToken||r.owner!==expectedOwner||owner!==expectedOwner)
+        return Object.freeze({valid:false,reason:'reference-modal-identity-unavailable',inputAuthority:false,operationQualified:false});
+      if(!frameSafety())return Object.freeze({valid:false,reason:'reference-modal-interrupted',inputAuthority:false,operationQualified:false});
+      return observeReferenceModal(expectedOwner,modalToken);
+    }
+    function virtualReferenceModalSafety(expectedOwner,modalToken){
+      const r=referenceBlock;if(!r||r.virtual!==true||r.token!==modalToken||r.owner!==expectedOwner||owner!==expectedOwner)return virtualReferenceReceipt(false,'virtual-reference-identity-unavailable');
+      if(!frameSafety())return virtualReferenceReceipt(false,'reference-modal-interrupted');
+      return observeVirtualReferenceModal(expectedOwner,modalToken);
+    }
+    function advance(time){
+      if(!frameSafety()||referenceBlock!==null)return;
       if(claim.mode==='phase-dry')dryRefresh();
       rig.advance(session.device,Number.isFinite(time)?time:now());
       // Contact is never an effect of restoring or importing demand=1.
@@ -397,12 +670,14 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       }
       updateBounds();
     }
-    function pick(token,ray,occluders=[]){
+    function pick(token,ray,occluders=[],epoch){
+      if(!inputAllowed(epoch))return null;
       if(owner!==token||!session||!anchor.visible||disposed||!graphicsAvailable()||!placementAvailable())return null;
       return rig.pick(ray,occluders);
     }
-    function press(token,key,ray,occluders=[]){
-      const action=pick(token,ray,occluders);
+    function press(token,key,ray,occluders=[],epoch){
+      if(!inputAllowed(epoch))return false;
+      const action=pick(token,ray,occluders,epoch);
       if(!action)return false;
       // Ocular inspection is a read-only observation, available on an
       // already replayed parked model even when another tab owns the editor.
@@ -462,7 +737,8 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       }
       return true;
     }
-    function move(token,key,ray){
+    function move(token,key,ray,epoch){
+      if(!inputAllowed(epoch))return false;
       if(owner!==token||hold?.key!==key||readonly||!graphicsAvailable()||!placementAvailable())return false;
       if(hold.kind==='manual'){
         const demand=rig.manualDragDemand(ray,hold.drag);
@@ -507,7 +783,8 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       if(delta?.some(x=>x!==0))apply({type:'jog',step:delta});
       return true;
     }
-    function release(token,key,{lost=false}={}){
+    function release(token,key,{lost=false,epoch}={}){
+      if(!inputAllowed(epoch))return false;
       if(owner!==token)return false;
       if(lost&&(hold?.key===key||cycleOwner===key)){cancel(key,'Tracked input lost. No additional bond committed.');return true;}
       if(hold?.key!==key||!graphicsAvailable()||!placementAvailable())return false;
@@ -516,7 +793,8 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       else if(kind==='manual')apply({type:'manualRelease'});
       return true;
     }
-    function action(token,command){
+    function action(token,command,epoch){
+      if(!inputAllowed(epoch))return blockedInput();
       if(!graphicsAvailable())return fail('Actual Palace graphics interrupted. Reload before operating.');
       if(!placementAvailable())return fail('Installed owner frame interrupted. Revisit before operating.');
       if(owner!==token)return fail('08-02 owner mismatch.');
@@ -539,7 +817,8 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       }
       return apply(command);
     }
-    function opticalDragTarget(ray,control,delta){
+    function opticalDragTarget(ray,control,delta,epoch){
+      if(!inputAllowed(epoch))return null;
       if(!owner||!session||readonly||!anchor.visible||!graphicsAvailable()||!placementAvailable()||!accessoryParked(session.device)||!Number.isInteger(delta))return null;
       const drag=rig.optics.beginTurn(control,ray,session.device);
       return drag?rig.optics.turnTarget(drag,drag.base+delta):null;
@@ -557,7 +836,7 @@ export async function createNativeWedgeDetail({T,loader,modules,station,disposeM
       return {draws,triangles};
     }
     if(station)place(station);
-    return {native:true,anchor,group,rig,bounds,pickBounds,place,acquire,releaseOwner,advance,pick,press,move,release,action,cancel,accessories,opticalDragTarget,
+    return {native:true,anchor,group,rig,bounds,pickBounds,place,acquire,releaseOwner,advance,pick,press,move,release,action,cancel,accessories,opticalDragTarget,observeValidity,observeReferenceParked,beginReferenceModal,observeReferenceModal,endReferenceModal,referenceModalSafety,beginVirtualReferenceModal,observeVirtualReferenceNameplate,observeVirtualReferenceModal,retireVirtualReferenceModal,endVirtualReferenceModal,virtualReferenceModalSafety,
       reset(){cancel(null);},setLive(){throw Error('08-02 native root may not be replaced by a hidden renderer or mirror.');},dispose,
       get owner(){return owner;},get readonly(){return readonly;},get holding(){return hold?.key??null;},get cycleOwner(){return cycleOwner;},
       get draws(){return cost().draws;},get triangles(){return cost().triangles;},

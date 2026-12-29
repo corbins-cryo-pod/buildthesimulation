@@ -1,16 +1,18 @@
 import {
   Color, Data3DTexture, Group, InstancedMesh, LatheGeometry, LinearFilter,
-  Matrix4, MeshStandardMaterial, RGBAFormat, Vector2,
+  Matrix4, MeshStandardMaterial, Material, RGBAFormat, Vector2,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BENCH_FIELD, createBenchField } from './task-light-field.js';
 import { fixtures } from './palace-fixtures.js';
 import { createPalaceIrradiance, irradianceGLSL } from './palace-irradiance.js';
-import { createPalaceProbes } from './palace-probes.js';
+import { createPalaceProbes, observedMaterialHook, hasStockMaterialHookChain, hasStockMaterialRenderHook } from './palace-probes.js';
 
 const TAU = Math.PI * 2;
 const WARM = 0xffce95;
 const TASK = 0xffefd5;
+const stockAlphaGetter=Object.getOwnPropertyDescriptor(Material.prototype,'alphaTest').get;
+const ownData=(object,key)=>{const d=Object.getOwnPropertyDescriptor(object,key);return d&&Object.hasOwn(d,'value')?d.value:undefined;};
 
 // Build profiles around a vertical axis. The shallow moulded ribs catch the
 // environment on unlit opal glass and break up the highlights around lit shades.
@@ -155,6 +157,15 @@ if (palaceLampLevel > 0.001 || palaceBenchLevel > 0.001) {
 }
 `;
 
+// Actual module-private owner instance binding. A caller-provided object
+// or mutable public observation method cannot manufacture this provenance.
+const lampObservationOwners=new WeakMap();
+export function observeOwnedNominalVertexHook(owner,material){
+  const observe=lampObservationOwners.get(owner);
+  return observe?observe(material):Object.freeze({kind:'palace-lamp-nominal-vertex-hook',ok:false,
+    reason:'unrecognized-lamp-owner',renderedVisibilityVerified:false,operationQualified:false,inputAuthority:false});
+}
+
 export function createPalaceLamps(scene) {
   const group=new Group();
   group.name='Palace interior lighting';
@@ -195,7 +206,7 @@ export function createPalaceLamps(scene) {
   const bench=createBenchField(),benchTexture=new Data3DTexture(bench.bytes,BENCH_FIELD.nx,BENCH_FIELD.ny,BENCH_FIELD.nz);
   benchTexture.format=RGBAFormat;benchTexture.minFilter=benchTexture.magFilter=LinearFilter;benchTexture.needsUpdate=true;
   const level={value:0}, benchLevel={value:1}, warm={value:new Color(WARM)}, neutral={value:new Color(TASK)}, benchColour={value:new Color(0xffe7c2)};
-  const prepared=new WeakSet();
+  const prepared=new WeakSet(),nominalVertexHooks=new WeakMap();let observationDisposed=false;
   const serviceDiffusers=new Set();
   function prepare(root) {
     root.traverse(node=>{
@@ -207,6 +218,8 @@ export function createPalaceLamps(scene) {
           serviceDiffusers.add(surface);
           surface.emissiveIntensity = level.value * 2.4;
         }
+        const stockBase=hasStockMaterialHookChain(surface);
+        const capturedPrevious=observedMaterialHook(surface,'onBeforeCompile');
         const previous=surface.onBeforeCompile, previousKey=surface.customProgramCacheKey();
         surface.customProgramCacheKey=()=>previousKey+'|palace-world-fields-v3';
         surface.onBeforeCompile=function(shader,renderer) {
@@ -224,10 +237,44 @@ export function createPalaceLamps(scene) {
             vPalaceLampPosition=(modelMatrix*lampPosition).xyz;`);
           shader.fragmentShader=fieldGLSL+'\n'+shader.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+lightGLSL);
         };
+        const lampCompile=observedMaterialHook(surface,'onBeforeCompile'),lampKey=observedMaterialHook(surface,'customProgramCacheKey');
         probes.prepare(surface);
+        // Existing rendering/prepare calls above are unchanged. This
+        // instance-owned observation records only a known stock base plus
+        // exact actual lamp and optional fragment-only probe chain.
+        const finalCompile=observedMaterialHook(surface,'onBeforeCompile'),finalKey=observedMaterialHook(surface,'customProgramCacheKey');
+        const probe=finalCompile!==lampCompile||finalKey!==lampKey;
+        if(stockBase&&previous===capturedPrevious&&lampCompile&&lampKey&&finalCompile&&finalKey&&
+          (!probe||probes.observeFragmentHook(surface,lampCompile,lampKey)))
+          nominalVertexHooks.set(surface,Object.freeze({lampCompile,lampKey,finalCompile,finalKey,probe}));
         surface.needsUpdate=true;
       }
     });
+  }
+  function observeNominalVertexHook(surface){
+    const refuse=reason=>Object.freeze({kind:'palace-lamp-nominal-vertex-hook',ok:false,reason,
+      renderedVisibilityVerified:false,operationQualified:false,inputAuthority:false});
+    try{
+      const q=nominalVertexHooks.get(surface);
+      if(observationDisposed||!q||Object.getPrototypeOf(surface)!==MeshStandardMaterial.prototype)
+        return refuse('unrecognized-stock-material-owner');
+      if(observedMaterialHook(surface,'onBeforeCompile')!==q.finalCompile||
+         observedMaterialHook(surface,'customProgramCacheKey')!==q.finalKey||!hasStockMaterialRenderHook(surface)||
+         q.probe&&!probes.observeFragmentHook(surface,q.lampCompile,q.lampKey))
+        return refuse('current-hook-chain-changed');
+      // This local prerequisite is intentionally limited to ordinary opaque
+      // stock materials. Geometry/scene/render/input provenance is separate.
+      const clip=ownData(surface,'clippingPlanes');
+      if(ownData(surface,'visible')!==true||ownData(surface,'transparent')!==false||ownData(surface,'opacity')!==1||
+         ownData(surface,'alphaMap')!==null||Object.hasOwn(surface,'alphaTest')||Object.hasOwn(MeshStandardMaterial.prototype,'alphaTest')||
+         Object.getOwnPropertyDescriptor(Material.prototype,'alphaTest')?.get!==stockAlphaGetter||ownData(surface,'_alphaTest')!==0||
+         ownData(surface,'alphaHash')!==false||ownData(surface,'displacementMap')!==null||ownData(surface,'wireframe')!==false||
+         !(clip===null||Array.isArray(clip)&&clip.length===0)||ownData(surface,'depthTest')!==true||ownData(surface,'depthWrite')!==true)
+        return refuse('unsupported-nominal-material');
+      return Object.freeze({kind:'palace-lamp-nominal-vertex-hook',ok:true,reason:'exact-stock-lamp-hook-chain',
+        stockBase:true,lampWorldPositionVaryingOnly:true,fragmentProbe:q.probe,
+        renderedVisibilityVerified:false,operationQualified:false,inputAuthority:false});
+    }catch{return refuse('material-hook-observation-unavailable');}
   }
   prepare(group);
   scene.add(group);
@@ -258,6 +305,7 @@ export function createPalaceLamps(scene) {
   }
   function diagnostics(){return {hallSources:sources.length,benchSources:bench.sourceCount,nativeArtificialLights:0,level:level.value,benchLevel:benchLevel.value,benchTextureVersion:benchTexture.version};}
   function dispose() {
+    observationDisposed=true;
     group.removeFromParent();
     group.traverse(node=>{if (node.isInstancedMesh) node.dispose();});
     for (const geo of geometries) geo.dispose();
@@ -267,6 +315,7 @@ export function createPalaceLamps(scene) {
     bounce.dispose();
     probes.dispose();
   }
-  return {prepare,setLevel,setBenchLevel,setBenchSources,update,diagnostics,dispose,
+  const result={prepare,observeNominalVertexHook,setLevel,setBenchLevel,setBenchSources,update,diagnostics,dispose,
     setDaylight,probeUniforms:probes.uniforms,setLocalReflections:probes.setEnabled};
+  lampObservationOwners.set(result,observeNominalVertexHook);return result;
 }

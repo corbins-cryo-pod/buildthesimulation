@@ -15,6 +15,6 @@ export function studioReflection(T,renderer){
  add([.35,2.8,-1.8],2.2,1.5,[1.45,1.45,1.5]);
  add([0,-2,0],3.8,3.8,[.20,.19,.17]);
  let pmrem;
- try{pmrem=new T.PMREMGenerator(renderer);return pmrem.fromScene(room,.045,.1,16);}
+ try{pmrem=new T.PMREMGenerator(renderer);return pmrem.fromScene(room,.045,.1,16,{size:128});}
  finally{pmrem?.dispose();for(const mesh of panels){mesh.geometry.dispose();mesh.material.dispose();}}
 }

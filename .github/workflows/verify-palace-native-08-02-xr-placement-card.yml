@@ -3,7 +3,7 @@ on:
   # First execution on the isolated review branch; manual dispatch needs
   # the workflow on the default branch and is retained for later use.
   push:
-    branches: ['equipment/08-02-palace-native-integration', 'equipment/qa-08-02-common-4f69-ed27']
+    branches: ['equipment/08-02-palace-native-integration', 'equipment/qa-08-02-common-4f69-ed27', 'equipment/qa-08-02-core-hand-desktop-1504']
     paths:
       - '.github/workflows/verify-palace-native-08-02-xr-placement-card.yml'
       - 'scripts/equipment-models/08-02/test-palace-native-xr-placement-card.py'

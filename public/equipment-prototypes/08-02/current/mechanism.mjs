@@ -66,6 +66,20 @@ export function bindMechanism(root){
  function grossPoseReady(s){const e=stageErrors(s);return previous!==null&&Math.hypot(...e.g)<=6*UM;}
  function headMotionReady(s){const lever=(toolLiftedOf(s)?TOOL_LIFTER_LEVER_DEG:0)*Math.PI/180;return previous!==null&&Math.abs(actualH-headTargetUm(s)*UM)<=12*UM&&Math.abs(lifterAngle-lever)<=.0005;}
  function cyclePoseReady(s){return stagePoseReady(s)&&headMotionReady(s);}
+ // Hand-only pre-acquisition witness. The actual source thumb cap is a
+ // child of the metric Multi Mouse: stage fine displacement is multiplied
+ // by six. The remaining monotone translation to its neutral modeled
+ // target must fit the caller's stricter hand sweep budget. Do not advance,
+ // snap or change the ordinary micrometre stage/head readiness.
+ function directHandNeutralCapResidualM(s){
+  if(previous===null||!['reset','loop'].includes(s.phase)||(s.manualDemand??0)!==0||manual.parent!==mouse||
+     !manual.position.equals(manual0))return null;
+  const expectedMouse=mouse0.clone().set(mouse0.x+(stage.position.x-stage0.x)*6,mouse0.y,mouse0.z+(stage.position.z-stage0.z)*6);
+  if(!mouse.position.equals(expectedMouse))return null;
+  const targetMouse=mouse0.clone().set(mouse0.x+s.offset[0]*UM*6,mouse0.y,mouse0.z-s.offset[1]*UM*6);
+  const residual=Math.max(6*Math.hypot(...stageErrors(s).fine),mouse.position.distanceTo(targetMouse));
+  return Number.isFinite(residual)&&residual>=0?residual:null;
+ }
  function motionReady(s){return stagePoseReady(s)&&Math.abs(actualH-searchHeight(s)*UM)<=HEAD_SETTLE_UM*UM;}
  // Exact rendered tip relative to the selected physical pad in its rotating
  // workpiece frame; a low analytical head variable alone is insufficient.
@@ -90,6 +104,6 @@ export function bindMechanism(root){
   jaw.position.x=jaw0;spool.quaternion.copy(spool0);power.quaternion.copy(power0);lifter.quaternion.copy(lifter0);lifterAngle=0;
   actualH=RESET_M;contactUntil=0;lastPhase='reset';previous=null;
  }
- return {parts:{stage,head,origin,tip,semi,mouse,jaw,spool,power,manual,gross,holder,lifter},advance,motionReady,stagePoseReady,grossPoseReady,headMotionReady,cyclePoseReady,manualContactReady,restoreNeutral,
+ return {parts:{stage,head,origin,tip,semi,mouse,jaw,spool,power,manual,gross,holder,lifter},advance,motionReady,stagePoseReady,grossPoseReady,headMotionReady,cyclePoseReady,directHandNeutralCapResidualM,manualContactReady,restoreNeutral,
   get actualH(){return actualH;}};
 }

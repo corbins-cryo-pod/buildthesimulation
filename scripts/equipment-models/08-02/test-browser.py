@@ -445,12 +445,32 @@ with sync_playwright() as w:
   page.wait_for_function("wedgeAudit().panel.stitchCount===1&&wedgeAudit().panel.searchUm.length===3&&wedgeAudit().scene.lcdRows[0].includes('B3')")
   saved_program=download(page,'run-export');assert saved_program['setup']['panel']['stitchCount']==1
   click(page,'mount');ready(page)
+  # Existing physical STITCH/ADD controls only program the schedule. The
+  # ordinary accessible trial still evaluates the two selected pads.
+  def multi_pair_trial():
+   assert page.locator('#trial').inner_text()=='Check selected pair'
+   before=page.evaluate("JSON.parse(localStorage.getItem('bts.instrument.08-02.session.v2'))")
+   click(page,'trial')
+   comparator=page.locator('#result').inner_text()
+   assert comparator.startswith('Two-pad teaching comparator passes · 26.10 µm minimum gap') and comparator.endswith('Full multi-wire/stitch schedule not evaluated or executable.'),comparator
+   assert page.evaluate("wedgeAudit().result.ok&&wedgeAudit().revision===0&&wedgeAudit().accepted===0&&!wedgeAudit().pending")
+   after=page.evaluate("JSON.parse(localStorage.getItem('bts.instrument.08-02.session.v2'))")
+   assert after['programBank']==before['programBank']
+   assert {k:v for k,v in after['activeRun'].items() if k!='events'}=={k:v for k,v in before['activeRun'].items() if k!='events'}
+   events=after['activeRun']['events']
+   assert len(events)==len(before['activeRun']['events'])+1 and events[:-1]==before['activeRun']['events']
+   event=events[-1]
+   assert event['action']=='trial' and event['payload']['type']=='trial' and event['ok'] is True and event['notice']=='Virtual route evaluated; the assembly is unchanged.'
+   assert event['phaseBefore']==event['phaseAfter']=='reset' and event['revisionBefore']==event['revisionAfter']==0
+   return after['programBank']
+  stitch_comparator_bank=multi_pair_trial()
   click(page,'semi');assert 'multi-wire/stitch schedules' in page.locator('#status').inner_text().lower()
   assert page.evaluate("wedgeAudit().phase==='reset'&&wedgeAudit().revision===0")
   show_view(page,'controls');physical_click(page,'escape')
   assert page.evaluate('wedgeAudit().panel.stitchCount===0')
   program_channel(page,1);physical_click(page,'keyAdd')
   assert page.evaluate('wedgeAudit().program.config.wires.length===2')
+  assert multi_pair_trial()==stitch_comparator_bank
   click(page,'semi');assert 'multi-wire/stitch schedules' in page.locator('#status').inner_text().lower()
   show_view(page,'controls');physical_click(page,'escape')
   assert page.evaluate('wedgeAudit().program.config.wires.length===1')
@@ -565,6 +585,9 @@ with sync_playwright() as w:
   set_input(page,'apex',120);click(page,'trial');assert '-12.30' in page.locator('#result').inner_text()
   cycle(page);assert page.evaluate('wedgeAudit().revision===0&&wedgeAudit().accepted===0')
   set_input(page,'apex',160);click(page,'trial');assert '26.10' in page.locator('#result').inner_text()
+  assert page.locator('#trial').inner_text()=='Check clearance'
+  assert page.locator('#result').inner_text().startswith('Clearance passes · 26.10 µm minimum gap')
+  assert 'not evaluated or executable' not in page.locator('#result').inner_text()
   show_view(page,'threeQuarter')
   pointer_bond(page,'aim-a','search1');assert page.evaluate('wedgeAudit().pending')
   show_view(page,'contact');page.wait_for_function("wedgeAudit().scene.contactFrame?.phase==='loop'&&Math.abs(wedgeAudit().scene.contactFrame.tipNDC[0])<.5")

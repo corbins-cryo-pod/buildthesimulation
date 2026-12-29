@@ -13,7 +13,7 @@ on:
       - '.github/workflows/verify-palace-native-08-02.yml'
       - 'package*.json'
   push:
-    branches: [main]
+    branches: [main, equipment/qa-08-02-core-hand-desktop-1504]
     paths:
       - 'src/lib/crystal-palace/**'
       - 'public/models/crystal-palace-vr/**'

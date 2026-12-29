@@ -7,6 +7,8 @@ import {
   localMediaUrl, nonempty, notesPath, revisedPath,
 } from './palace-equipment-contract.js';
 
+import {reviewedReferenceUrl} from './palace-08-02-rights.js';
+
 const sha = /^[0-9a-f]{64}$/;
 const refFields = ['title','publisher','edition','kind','scope','credit','rights','imageOrigin'];
 const mediaFields = ['title','author','credit','rights','scope'];
@@ -26,14 +28,15 @@ function unique(rows, getKey) {
 function own(table, id) {
   return table && Object.hasOwn(table,id) ? table[id] : undefined;
 }
-function references(items) {
+function references(id,group,items) {
   return (Array.isArray(items) ? items : []).flatMap(item => {
     if (item?.render !== 'link-only' || !nonempty(item.title)) return [];
-    const url = externalSourceUrl(item.url);
+    const url = reviewedReferenceUrl(id,group,item);
     return url ? [{...copyText(item,refFields),url}] : [];
   });
 }
 function approvedMedia(id, items) {
+  if(id==='08-02')return [];
   const seen = new Set();
   return (Array.isArray(items) ? items : []).flatMap(item => {
     if (!mediaFields.every(key => nonempty(item?.[key]))) return [];
@@ -75,7 +78,7 @@ export function projectPalaceEquipment({equipment,zones,revisions,manifest,refer
     records.set(id,{
       schema:PALACE_EQUIPMENT_SCHEMA,...identity,name:station.name,model,kind:backed ? r.kind : null,
       scope:r && nonempty(r.scope) ? r.scope : '',entry:backed ? r.entry : null,
-      photos:references(external?.photos),handbooks:references(external?.handbooks),
+      photos:references(id,'photo',external?.photos),handbooks:references(id,'document',external?.handbooks),
       media:approvedMedia(id,own(media,id)),
       project:projectLinks(identity,getProject?.(id,model)?.sources,payload),
     });
