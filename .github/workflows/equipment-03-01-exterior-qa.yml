@@ -1,13 +1,13 @@
 name: 03-01 exact exterior and authority actual browser evidence
 on:
   push:
-    branches: [equipment/qa-03-01-exterior-authority-v2-metric-view-button]
+    branches: [equipment/qa-03-01-exterior-authority-v2-metric-trusted-scroll]
     paths:
       - '.github/workflows/equipment-03-01-exterior-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-03-01-exterior-authority-v2-metric-view-button
+  group: equipment-03-01-exterior-authority-v2-metric-trusted-scroll
   cancel-in-progress: false
 jobs:
   evidence:
@@ -24,7 +24,7 @@ jobs:
           printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          fetch-depth: 11
+          fetch-depth: 12
           persist-credentials: false
       - name: Prove exact visual and authority source trees, prior green/red lineage and QA-only correction
         shell: bash
@@ -43,11 +43,13 @@ jobs:
           authority_tree='901d0b75785c4d3c493a83d259fd02d440c10e44'
           expected_product='3538593fd8730ca2ac6b52d60b25af136dd45ba3'
           expected_visual='b8cb9d87bdc98098b28d1cefe7619bacb4c8991c'
-          failed='153215b205eda6708d70f7a542940ac09630863b'
-          failed_tree='3bac93b5022f390d12a40ad6a39ce4b006ab0e60'
+          metric_red='153215b205eda6708d70f7a542940ac09630863b'
+          metric_red_tree='3bac93b5022f390d12a40ad6a39ce4b006ab0e60'
+          failed='6b7a31128b801ffa42691391e8e1863df71884f3'
+          failed_tree='16e912f2defc16888f677484b4108f580af5194c'
           workflow='.github/workflows/equipment-03-01-exterior-qa.yml'
           visual_harness='scripts/equipment-models/03-01/exterior-browser-qa.py'
-          branch='refs/heads/equipment/qa-03-01-exterior-authority-v2-metric-view-button'
+          branch='refs/heads/equipment/qa-03-01-exterior-authority-v2-metric-trusted-scroll'
           head="$(git rev-parse HEAD)"
           test "$GITHUB_REPOSITORY" = 'corbins-cryo-pod/buildthesimulation'
           test "$GITHUB_EVENT_NAME" = push
@@ -63,14 +65,20 @@ jobs:
           test "$(git show -s --format=%P "$head")" = "$failed"
           test "$(git cat-file -t "$failed")" = commit
           test "$(git rev-parse "${failed}^{tree}")" = "$failed_tree"
-          test "$(git rev-parse "$failed:$workflow")" = f3c10cd6990378b7d67db68e96be9bf07db76ad8
-          test "$(git rev-parse "$failed:$visual_harness")" = 0748545f44cfb6f08ea8a125ec2912327d6bcd85
+          test "$(git rev-parse "$failed:$workflow")" = 5b0bcc3a5a0fa5f89244e50668fa2de2e37f19c6
+          test "$(git rev-parse "$failed:$visual_harness")" = 54d28f3c4014850787e6a82079a5e331095e93de
           actual_failed_workflow="$(git cat-file blob "$failed:$workflow" | sha256sum | cut -d' ' -f1)"
           actual_failed_harness="$(git cat-file blob "$failed:$visual_harness" | sha256sum | cut -d' ' -f1)"
-          test "$actual_failed_workflow" = 1436079e3a1c5b6bdcb04e33e130f3599025885ceb631a8f25c6f01edca9bd53
-          test "$actual_failed_harness" = bf86167edf2dbe3fd4d128c5cc72467143d0d799ce19105512b3b25d8ea85112
+          test "$actual_failed_workflow" = 4c9664810ea22228d81f0a215247d607b866cb22dae2d294914717e6e4efe64c
+          test "$actual_failed_harness" = d09625bd3a07c5f7482e9994682318858f8437df4c6db68ae00b34ee77f165a5
           printf '%s\n' "$actual_failed_workflow" "$actual_failed_harness" > "$BTS_OUT/failed-qa-sha256.txt"
-          product="$(git show -s --format=%P "$failed")"
+          test "$(git show -s --format=%P "$failed")" = "$metric_red"
+          test "$(git rev-parse "${metric_red}^{tree}")" = "$metric_red_tree"
+          test "$(git rev-parse "$metric_red:$workflow")" = f3c10cd6990378b7d67db68e96be9bf07db76ad8
+          test "$(git rev-parse "$metric_red:$visual_harness")" = 0748545f44cfb6f08ea8a125ec2912327d6bcd85
+          test "$(git cat-file blob "$metric_red:$workflow" | sha256sum | cut -d' ' -f1)" = 1436079e3a1c5b6bdcb04e33e130f3599025885ceb631a8f25c6f01edca9bd53
+          test "$(git cat-file blob "$metric_red:$visual_harness" | sha256sum | cut -d' ' -f1)" = bf86167edf2dbe3fd4d128c5cc72467143d0d799ce19105512b3b25d8ea85112
+          product="$(git show -s --format=%P "$metric_red")"
           test "$product" = "$expected_product"
           test "$(git cat-file -t "$product")" = commit
           test "$(git rev-parse "${product}^{tree}")" = "$authority_tree"
@@ -90,8 +98,8 @@ jobs:
           test "$(git rev-parse "${original_product}^{tree}")" = c8c4ec41f41439796399f3e37dc0a5e7cc9e9077
           test "$(git show -s --format=%P "$original_product")" = "$base"
           test "$(git rev-parse "${base}^{tree}")" = "$base_tree"
-          printf '%s\n' "$base" "$original_product" "$first_red" "$second_red" "$prior_product" "$prior_green" "$visual" "$product" "$failed" "$head" > "$BTS_OUT/revision-chain.txt"
-          for rev in "$base" "$original_product" "$first_red" "$second_red" "$prior_product" "$prior_green" "$visual" "$product" "$failed" "$head"; do
+          printf '%s\n' "$base" "$original_product" "$first_red" "$second_red" "$prior_product" "$prior_green" "$visual" "$product" "$metric_red" "$failed" "$head" > "$BTS_OUT/revision-chain.txt"
+          for rev in "$base" "$original_product" "$first_red" "$second_red" "$prior_product" "$prior_green" "$visual" "$product" "$metric_red" "$failed" "$head"; do
             test "$(git cat-file -t "$rev")" = commit
             git rev-list --parents -n 1 "$rev"; git rev-parse "${rev}^{tree}"
           done | tee "$BTS_OUT/lineage.txt"
@@ -99,6 +107,7 @@ jobs:
           git ls-tree -r "$prior_green" > "$BTS_OUT/prior-green-tree.txt"
           git ls-tree -r "$visual" > "$BTS_OUT/visual-tree.txt"
           git ls-tree -r "$product" > "$BTS_OUT/authority-tree.txt"
+          git ls-tree -r "$metric_red" > "$BTS_OUT/metric-red-qa-tree.txt"
           git ls-tree -r "$failed" > "$BTS_OUT/failed-qa-tree.txt"
           git ls-tree -r "$head" > "$BTS_OUT/checked-out-tree.txt"
           verify_diff(){
@@ -157,9 +166,11 @@ jobs:
           M	scripts/equipment-models/03-01/exterior-browser-qa.py
           A	scripts/equipment-models/03-01/exterior-metric-preflight.mjs
           EXPECTED_PATHS
+          verify_diff "$product" "$metric_red" 'qa'
           verify_diff "$product" "$failed" 'qa'
           verify_diff "$product" "$head" 'qa'
           printf 'M\t%s\nM\t%s\n' "$workflow" "$visual_harness" > "$BTS_OUT/qa-correction-expected.txt"
+          verify_diff "$metric_red" "$failed" 'qa-correction'
           verify_diff "$failed" "$head" 'qa-correction'
           cat > "$BTS_OUT/cumulative-from-green-expected.txt" <<'EXPECTED_PATHS'
           A	.github/workflows/equipment-03-01-exterior-qa.yml
@@ -260,7 +271,7 @@ jobs:
           7116812350e046ca1bdbcd4cfc1db831446980ca	283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90	public/vendor/three/three.core.js
           08dd84044224ad57e10b3edbe7dcaf3a99c89341	d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f	public/vendor/three/three.module.js
           b53dbd13698863aac900b3a8e8040c98575ea577	275782508aad2c3c0f3804c3d628aa96ede43171ce67420b445bfc09f2e08f62	scripts/equipment-models/03-01/browser-qa.py
-          54d28f3c4014850787e6a82079a5e331095e93de	d09625bd3a07c5f7482e9994682318858f8437df4c6db68ae00b34ee77f165a5	scripts/equipment-models/03-01/exterior-browser-qa.py
+          7800e3683ee9b7d4ba35e7e13fbeddded29b6bdf	776c463623cc82748f11b3cbfcd780ef7dfdfdd1c3fcd75b756a6cccf28db120	scripts/equipment-models/03-01/exterior-browser-qa.py
           b85afc3da0ddcedda84b93b715bd8dd272fde92a	bbe2672a5f9d1cb9a643eaf117a694ff819bf6dab8448ca58a2cee975eb93f50	scripts/equipment-models/03-01/exterior-metric-preflight.mjs
           e94211e09624d8ea7272dc7953cdaaaad0827a70	662f5916d5cf5e010f69fd9a78fa99b520310fa32968a0315431db549885c458	src/lib/equipment/03-01/client.mjs
           0d0339f12df44dda3f372a5782135e8994a6f63a	9b53273379937229867c6d436aad17efc0a5cb9cd4c6a239a5b63b6fa9d9cf6b	src/lib/equipment/03-01/solver.mjs
@@ -273,8 +284,9 @@ jobs:
           decoded="$(gzip -cd public/simulations/crystal-palace/working-models/03-01.glb.gz | sha256sum | cut -d' ' -f1)"
           test "$decoded" = e4b043e9e0d310fad0efc003ec83bbc0284ca17e6e89c0024462e56be46b42c1
           printf '%s\n' "$decoded" > "$BTS_OUT/native-decoded-sha256.txt"
-          git diff --no-ext-diff "$product" "$failed" -- "$visual_harness" > "$BTS_OUT/qa-only-metric-harness.diff"
-          git diff --no-ext-diff "$failed" "$head" -- "$visual_harness" > "$BTS_OUT/qa-only-view-button-correction.diff"
+          git diff --no-ext-diff "$product" "$metric_red" -- "$visual_harness" > "$BTS_OUT/qa-only-metric-harness.diff"
+          git diff --no-ext-diff "$metric_red" "$failed" -- "$visual_harness" > "$BTS_OUT/qa-only-view-button-correction.diff"
+          git diff --no-ext-diff "$failed" "$head" -- "$visual_harness" > "$BTS_OUT/qa-only-trusted-scroll-correction.diff"
           git diff --exit-code
           git diff --cached --exit-code
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -320,14 +332,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          product="$(git rev-parse HEAD^^)"
+          product="$(git rev-parse HEAD^^^)"
           # Both are independent natural-run test suites. A red visual suite
           # does not prevent retention of the normal V5/authority evidence,
           # but any red suite or projection validation fails the entire job.
           visual_status=0
           xvfb-run -a -s "-screen 0 2560x1800x24" python scripts/equipment-models/03-01/exterior-browser-qa.py --public "$GITHUB_WORKSPACE/public" --out "$BTS_OUT/exterior-browser" --chrome "$BTS_CHROME" --revision "$product" --headful 2>&1 | tee "$BTS_OUT/exterior-browser.log" || visual_status=$?
           if [ "$visual_status" -eq 0 ]; then
-            jq -e --arg revision "$product" '.pass == true and .revision == $revision and (.pageErrors|length)==0 and (.consoleErrors|length)==0 and (.captures|length)==33 and any(.actions[]; .step=="metric QA fixture removed; normal layout restored")' "$BTS_OUT/exterior-browser/exterior-evidence.json" >/dev/null || visual_status=$?
+            jq -e --arg revision "$product" '.pass == true and .revision == $revision and (.pageErrors|length)==0 and (.consoleErrors|length)==0 and (.captures|length)==33 and (.trustedInputAttempts|length)==21 and ([.trustedInputAttempts[]|select(.kind=="canvas" and .actualPoint.owned==true and .actualPoint.inViewport==true and (.events|length)==2 and all(.events[]; .trusted==true and .targetMatches==true))]|length)==17 and ([.trustedInputAttempts[]|select(.kind=="button" and (.events|length)==1 and all(.events[]; .trusted==true and .targetMatches==true))]|length)==4 and any(.actions[]; .step=="trusted exact optical 45") and any(.actions[]; .step=="trusted exact optical 60") and any(.actions[]; .step=="trusted exact optical 0") and any(.actions[]; .step=="trusted real theme dark") and any(.actions[]; .step=="identical integral metric fixture reapplied for dark") and any(.actions[]; .step=="metric QA fixture removed; normal layout restored")' "$BTS_OUT/exterior-browser/exterior-evidence.json" >/dev/null || visual_status=$?
           fi
           metric_status=0
           if [ -f "$BTS_OUT/exterior-browser/exterior-evidence.json" ]; then
@@ -361,7 +373,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: equipment-03-01-exterior-authority-v2-metric-view-button-evidence
+          name: equipment-03-01-exterior-authority-v2-metric-trusted-scroll-evidence
           path: ${{ runner.temp }}/bts-03-01-exterior-evidence
           if-no-files-found: error
           retention-days: 14
