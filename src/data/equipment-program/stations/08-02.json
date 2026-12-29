@@ -6,117 +6,131 @@
   "assignment": {
     "id": "reference-08-02",
     "owner": "08-02 development",
-    "branch": "equipment/rebuild-08-02-reference",
+    "branch": "equipment/qa-08-02-common-4f69-ed27",
     "active": true
   },
   "candidate": {
     "href": "/equipment-prototypes/08-02/current/",
-    "revision": "94d35197c4a0b2da6004bd2b8c5877f067f5df76",
+    "revision": "1504fa7db7af490827f47ea210a6772406c8283f",
     "public": false
   },
   "gates": {
     "visual": {
       "status": "in-progress",
-      "scope": "Current standalone donor model inspected in actual Chrome; native host matched views and independent standard render review remain incomplete.",
+      "scope": "Exact combined draft 1504fa7: actual standalone and native Fast browser captures of the detailed source machine and dry source design are available. The standardized matched eight-pose independent visual review is still incomplete.",
       "evidence": [
         "1e885fd · 12 browser screenshots, artifact 18008950916; direct Back occlusion and exposed Back oblique verified.",
-        "94d3519 · 15 actual browser screenshots including gross/rotary views, artifact 18010370500; standardized digest-pinned eight-pose render set still pending."
+        "94d3519 · 15 actual browser screenshots including gross/rotary views, artifact 18010370500; standardized digest-pinned eight-pose render set still pending.",
+        "1504fa7 · combined standalone actual run 52424278605, artifact 18103938457: 51 named screenshots including actual native-scale bonder, PCB and independently referenced short die; native Fast artifacts 18103249917 and 18104972208 include actual source/operation views. Not a standard renderSet or visual acceptance."
       ]
     },
     "dimensions": {
       "status": "in-progress",
-      "scope": "Documented nominal instrument and authored model dimensions, not measured as-built tolerances.",
+      "scope": "Nominal source dimensions and actual virtual installed support/clearance checked in the draft; fabricated as-built tolerances, real tool clearance and full matched dimensional review remain unverified.",
       "evidence": [
         "OEM model 4523D manual; donor metric W × D × H 680 × 700 × 530 mm.",
-        "94d3519 · authored support radius 60 mm, directional cabinet and captive-screw limits; actual browser reachable forward 60 mm vs blocked lateral path. OEM travel differs; no manufacturer CAD or measured fixture accuracy."
+        "94d3519 · authored support radius 60 mm, directional cabinet and captive-screw limits; actual browser reachable forward 60 mm vs blocked lateral path. OEM travel differs; no manufacturer CAD or measured fixture accuracy.",
+        "1504fa7 · actual native installed-owner route and mandatory obstruction/recovery run 52424278674. Source nominal 64D PCB/die design geometry is separate from actual mounted pose, bond-plane delta-Z and electrical qualification."
       ]
     },
     "mechanics": {
       "status": "in-progress",
-      "scope": "Detailed named-body motions and conservative teaching collision checks verified in current standalone; native holder adoption and complete mechanics review incomplete.",
+      "scope": "Shared source-owned rig exercised in actual standalone and explicit native Fast routes. Two-contact virtual geometry, real rendered control motion, protective interlocks, obstruction and parked restoration are scoped evidence, not complete mechanism acceptance.",
       "evidence": [
         "1e885fd · rendered Semi-Auto, Manual Z pressure and stage interactions in headful Chrome, blocked/accepted two-contact examples.",
-        "94d3519 · 41 independent local focused results + 19 legacy cases; actual gross 1:1 drag, blocked lateral/reachable forward 60 mm, witnessed rotary collar and atomic parked-pose restore in headful Chrome 52193830873."
+        "94d3519 · 41 independent local focused results + 19 legacy cases; actual gross 1:1 drag, blocked lateral/reachable forward 60 mm, witnessed rotary collar and atomic parked-pose restore in headful Chrome 52193830873.",
+        "1504fa7 · standalone actual 52424278605 and native temporary/installed-owner 52424278674 passed source mechanical actions and virtual coupon checks; actual trusted owner displacement refuses installed support, raw retained, explicit reset recertifies (artifact 18105976744)."
       ]
     },
     "controls": {
       "status": "in-progress",
-      "scope": "Source-mapped virtual controls verified in current standalone; full completeness and native control behavior not accepted.",
+      "scope": "Detailed source-derived physical controls and accessible alternatives exercised in standalone and native Fast desktop, with separate actual software controller evidence. Complete operation, cables and all process/control behavior are not accepted.",
       "evidence": [
         "1e885fd · rendered model keys, LCD, stage drag, rocker, Manual Z, reset, light and clamp; extra Stitch channels schedule but cannot execute >2 contacts.",
-        "94d3519 · actual gross and rotary manipulation, fine stage/mouse unchanged, unreachable fine aim refused, rear occlusion updated to 20 named modeled controls; standalone browser gate passed, native integration pending."
+        "94d3519 · actual gross and rotary manipulation, fine stage/mouse unchanged, unreachable fine aim refused, rear occlusion updated to 20 named modeled controls; standalone browser gate passed; native integration was not then verified.",
+        "1504fa7 · actual 18 D keys, program bank, source LCD, rocker, Manual Z and interlocks; extra Stitch/ADD schedule edits retained but >2-contact execution remains unavailable. Exact native program witnesses and dry refusal in run 52424278674."
       ]
     },
     "science": {
       "status": "awaiting-evidence",
-      "scope": "Geometric teaching prediction only; no calibrated process, ultrasonic bond, electrical or material validation.",
+      "scope": "Source-derived nominal geometry and geometric teaching predictions only. No calibrated tool force, ultrasonic process, thermal response, real bond strength, electrical continuity or material validation.",
       "evidence": [
-        "OEM sequence and authored ribbon geometry; modeled Phase III pad and 64D aperture fit checks are dry-only incompatibility evidence.",
-        "No matched force, ultrasound, bond strength, resistance or measured process dataset."
+        "OEM sequence and authored ribbon geometry; modeled Phase III pad and 64D die bond-opening fit checks are dry-only incompatibility evidence.",
+        "No matched force, ultrasound, bond strength, resistance or measured process dataset.",
+        "1504fa7 · pinned original 64D Gerber/maps/GDS deterministic extraction checks and actual read-only PCB/die viewer pass; 150 × 127 µm teaching ribbon cannot fit the nominal 169.340 × 60.963 µm die bond openings or intended D17 203.2 × 50.8 µm copper landings. The common D18 negative soldermask opening (1797 × 3770.229 µm) exposes the landings and adjoining conductor; it is not an individual landing aperture. Author connector identity is not measured continuity; real registration/endpoint height/round stock remain unqualified."
       ]
     },
     "workpiece": {
       "status": "in-progress",
-      "scope": "Standalone persistent typed workpiece and draft native carrier link are separately scoped; closed-chain end-to-end native continuity not established.",
+      "scope": "Exact shared standalone/native station teaching-coupon journal and program-bank behavior verified in scoped actual browsers. Separate isolated receiver-custody experiment is not integrated; live end-to-end one-workpiece authority remains incomplete.",
       "evidence": [
         "1e885fd · actual import/export, reload, lease, atomic commit and raw recovery verified.",
         "PR 696 at e2654097 / 6c6f7e9 uses pinned 1e885fd; 59/59 focused native scene and custody tests; browser 52192086208 timed out waiting for coupon revision1; diagnostic 52193427675 did not reach ready state.",
-        "94d3519 · current browser verifies same loaded rig imports divergent verified coarse/fine/yaw snapshots and restores parked poses atomically, no interpolated screw crossing; native migration still requires end-to-end review."
+        "94d3519 · prior standalone browser verifies same loaded rig imports divergent verified coarse/fine/yaw snapshots and restores parked poses atomically, no interpolated screw crossing; native migration was not then verified.",
+        "1504fa7 · native Fast temporary and installed-owner run 52424278674: each archived teaching coupon r1, one accepted virtual operation, bank r1; stored contact witnesses, exact retained operation/bank through return/reload and actual deliberately lost/restored graphics with successor lease. Actual both placement directions retain exact raw. Phase III carrier remains dry and does not create an edge.",
+        "Separate disposable receiver fixture bd5611a3, run 52422247306: normal actual local v2 logical dispatch/nominal 12-01 seat and fresh read-only reopen passed (artifact 18103442573), as did original-row refusal, stale, actual loss and seat-quota modes. Dispatch-quota mode timed out during source extraction before quota exercise (artifact 18104306755); matrix incomplete. No live Palace transfer, inspect/unseat/return chain, physical insertion, optical measurement or current candidate integration."
       ]
     },
     "desktop": {
       "status": "in-progress",
-      "scope": "Current standalone desktop/mobile headful browser gate passed; unified native Palace desktop behavior incomplete.",
+      "scope": "Combined actual standalone desktop/mobile and explicit native Fast desktop/narrow routes passed. Default Balanced queryless narrow passed, but desktop and QA telemetry lost their graphics context after initial readiness, before confirmed capture; default full usability remains incomplete.",
       "evidence": [
         "1e885fd · green 52190347463, actual headful Chrome/SwiftShader, 390px, light/dark, physical pointer, trusted blur/loss and reload.",
-        "94d3519 CI 52193830873 green: actual built-entry headful Chrome (WebGL software), desktop/mobile390, current fixture, lease/focus/reload checks. Native diagnostic 6c6f7e9 CI 52193427675 failed initial coupon readiness (route DOM present, WebGL CONTEXT_LOST_WEBGL, audit unavailable)."
+        "94d3519 CI 52193830873 green: actual built-entry headful Chrome (WebGL software), desktop/mobile390, current fixture, lease/focus/reload checks. Native diagnostic 6c6f7e9 CI 52193427675 failed initial coupon readiness (route DOM present, WebGL CONTEXT_LOST_WEBGL, audit unavailable).",
+        "1504fa7 · standalone actual 52424278605, native Fast 52424278674 (both temporary and installed-owner); 390 × 844 default Balanced narrow passed full route/read-only control/export/Garden/return observation (artifact 18103029457). Default desktop and QA telemetry reached initial readiness (8.529 s / 9.357 s), then lost the actual graphics context before confirmed capture (artifacts 18103766720 / 18104170920); no general desktop acceptance."
       ]
     },
     "controllers": {
-      "status": "awaiting-evidence",
-      "scope": "Controller routing and cancellation are modeled; no completed current XR controller acceptance.",
+      "status": "in-progress",
+      "scope": "Actual software-emulated native WebXR controller and installed placement-card tests passed on the combined draft. Physical Quest 3 controllers and complete current immersive operation remain unverified.",
       "evidence": [
-        "PR 696 · local scene/custody input regression evidence is not a physical or complete emulated XR session."
+        "PR 696 · local scene/custody input regression evidence is not a physical or complete emulated XR session.",
+        "1504fa7 · exact software IWER native controller run 52422049898 (artifact 18103429548) and actual stereo installed placement-card run 52422049878 (artifact 18104611798) green. Genuine software XR source events, cancellation/loss and placement transitions are not physical headset or general controller acceptance."
       ]
     },
     "hands": {
       "status": "in-progress",
-      "scope": "Tracked hand reach, pinch/grasp, articulated manipulation and cancellation require direct verification.",
+      "scope": "Separate source-specific software-emulated XRHand tests are verified only on an isolated sibling, not integrated into the combined candidate. Direct physical tracking, articulated operation and recovery on Quest 3 remain unverified.",
       "evidence": [
-        "Standalone optional hand-tracking session request and native route input scaffolding; no physical tracked-hand operation or pressure calibration."
+        "Standalone optional hand-tracking session request and native route input scaffolding; no physical tracked-hand operation or pressure calibration.",
+        "Sibling 7a81d0fb · isolated direct Manual Z hand-source run 52414992424: source job and eight actual software IWER hand scenarios green, including left/right, backoff, foreign/end, source/graphics/visibility loss and reference. Evidence only; not physical pressure, tracked hands or current combined-candidate operation."
       ]
     },
     "performance": {
-      "status": "awaiting-evidence",
-      "scope": "Software browser operation verified for current standalone; no matched native Palace or Quest performance budget acceptance.",
+      "status": "in-progress",
+      "scope": "Actual standalone idle callback/draw evidence and explicit native Fast route observations are available. Default Balanced desktop and QA telemetry context-loss failures remain a blocker; no desktop GPU, Quest performance budget, sustained frame-time or hardware certification.",
       "evidence": [
-        "Recovered detailed donor 2,761,576 bytes; documentary geometry 48,749 triangles; no current Palace frame/latency or Quest render-budget result."
+        "Recovered detailed donor 2,761,576 bytes; documentary geometry 48,749 triangles; no current Palace frame/latency or Quest render-budget result.",
+        "1504fa7 · actual standalone strict idle witness over 0.614 s: draws 2→2, station skips 4→41, independent window RAF 0→37; same healthy context/visible/focused page with no page errors. This is idle draw behavior, not FPS or hardware speed.",
+        "1504fa7 · both native Fast explicit scenery restoration checks report verified, forest and HDR loaded (run 52424278674). Default Balanced run 52422049934: narrow passed, desktop and telemetry lost WebGL after initial readiness, before confirmed capture. No inferred GPU cause or performance fix."
       ]
     },
     "documentation": {
       "status": "in-progress",
-      "scope": "Exact sources, recovered geometry, supported controls, compatibility and model assumptions are documented; final revision-bound review and handbook synchronization pending.",
+      "scope": "Exact source and scoped behavior records, original MIT notice publication and limitations are retained. Final combined candidate manual/handbook, complete connected workflow and independent standard review remain pending.",
       "evidence": [
-        "1e885fd and 94d3519 station reports; PR 696 separate host scope and legacy comparator; OEM manual and source artwork linked below."
+        "1e885fd and 94d3519 station reports; PR 696 separate host scope and legacy comparator; OEM manual and source artwork linked below.",
+        "1504fa7 · exact combined technical record and source-only dry design documentation; rights-only main 4f69e0f retains pinned original MIT source notice without altering historical raw artwork. Separate future evidence fixtures are not installed product features."
       ]
     },
     "regression": {
       "status": "in-progress",
-      "scope": "Independent focused checks and current standalone actual browser green; native integration and latest full-site gate remain open.",
+      "scope": "Combined draft normal-site, directory, standalone, native route/reset and two software XR workflows passed; default Balanced matrix failed. Independent full reference acceptance is not complete.",
       "evidence": [
         "1e885fd: 39/39 focused Node results plus 19 legacy analytic cases, stand-alone browser and all four PR CI checks green.",
         "94d3519: 41/41 independent local plus 19 legacy cases; dedicated actual browser 52193830873 green with 42/42 CI Node results + 19 embedded cases. Astro 52193831042 and program 52193830932 green; full site 52193830988 pending.",
-        "e2654097: 59/59 native scene tests; initial push readiness fail 52192056295 and PR second-contact coupon revision timeout 52192086208. Diagnostics-only 6c6f7e9 rerun 52193427675 failed initial readiness with observed WebGL context loss; cause/focus hypothesis not confirmed."
+        "e2654097: 59/59 native scene tests; initial push readiness fail 52192056295 and PR second-contact coupon revision timeout 52192086208. Diagnostics-only 6c6f7e9 rerun 52193427675 failed initial readiness with observed WebGL context loss; cause/focus hypothesis not confirmed.",
+        "1504fa7 / draft PR 702 · Verify site 52424278608, Astro 52424278622, equipment program 52424278660, standalone 52424278605, Palace reset 52424278598 and native route 52424278674 all passed; software XR 52422049898 and card 52422049878 passed. Balanced 52422049934 failed (desktop/telemetry context loss, narrow pass). Prior failed evidence retained; no automatic gate promotion."
       ]
     }
   },
   "physicalHeadset": {
     "status": "not-tested",
-    "scope": "No actual Meta Quest 3 or physical hand-tracking run has been completed. Headful Chrome software WebGL and local scene tests are not headset evidence."
+    "scope": "No actual Meta Quest 3 or physical tracking run has been completed. Scoped headful Chrome WebGL and actual software IWER controller/hand scenarios do not constitute hardware evidence."
   },
   "experimentalValidation": {
     "status": "awaiting-evidence",
-    "scope": "No matched experimental device dimensions, bonding-force/ultrasound, bond strength, electrical measurement or yield validation. The dry geometry result is not a real bonded sample."
+    "scope": "No matched measured as-built geometry, force/ultrasound, thermal, bond strength, electrical continuity, process or yield validation. Nominal source geometry and virtual teaching-coupon results are not fabricated or experimentally validated samples."
   },
   "sources": [
     {
@@ -155,12 +169,12 @@
       "scope": "12 browser screenshots and results; not the standard digest-pinned current review set."
     },
     {
-      "title": "Current gross/rotary fixture candidate 94d3519",
+      "title": "Prior gross/rotary fixture candidate 94d3519",
       "url": "https://github.com/corbins-cryo-pod/buildthesimulation/blob/94d35197c4a0b2da6004bd2b8c5877f067f5df76/docs/equipment-development/08-02.md",
-      "scope": "Isolated PR 692 latest revision; independent local focused 41/41 plus 19 legacy cases; actual standalone browser run separately linked."
+      "scope": "Isolated prior PR 692 revision; independent local focused 41/41 plus 19 legacy cases; actual standalone browser run separately linked."
     },
     {
-      "title": "Current gross candidate browser CI",
+      "title": "Prior gross candidate browser CI",
       "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52193830873",
       "scope": "Exact 94d3519 built-entry headful Chrome software WebGL gate passed; 42/42 CI Node results plus 19 legacy cases. No physical headset or native Palace acceptance."
     },
@@ -190,20 +204,71 @@
       "scope": "Actual headful SwiftShader WebGL CONTEXT_LOST_WEBGL at initial readiness; route DOM present, audit null and native readiness unverified. Not verified focus repair or proof of underlying cause."
     },
     {
-      "title": "Current gross/rotary standalone browser evidence",
+      "title": "Prior gross/rotary standalone browser evidence",
       "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52193830873/artifacts/18010370500",
       "scope": "15 actual browser screenshots and verification report, including gross stage/rotary holder and parked-pose restore. Not the standard digest-pinned acceptance render set."
+    },
+    {
+      "title": "Exact combined 08-02 draft PR 702",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/pull/702",
+      "scope": "Head 1504fa7db7af490827f47ea210a6772406c8283f, isolated evidence only; main does not publish this current instrument candidate."
+    },
+    {
+      "title": "Combined source and engineering record",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/blob/1504fa7db7af490827f47ea210a6772406c8283f/docs/equipment-development/08-02.md",
+      "scope": "Source-backed nominal PCB/die, instrument assumptions and limitations. No hardware calibration or fabricated measurements."
+    },
+    {
+      "title": "Combined standalone actual browser",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52424278605/artifacts/18103938457",
+      "scope": "Exact current draft, 28 browser check groups and 51 named screenshots; source-camera/read-only geometry and standalone virtual operation. Not standardized review renders."
+    },
+    {
+      "title": "Combined native Fast and installed-owner actual browser",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52424278674",
+      "scope": "Temporary and installed-owner actual desktop/narrow route, scoped source mechanics, program bank, journal handoff, deliberate context loss and explicit scenery restoration. Not default Balanced."
+    },
+    {
+      "title": "Combined installed live-owner obstruction and recovery",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52424278674/artifacts/18105976744",
+      "scope": "Actual trusted software pointer/key owner move, refusal, raw retention, lease release and reset recertification in a disposable visit; no real saved-world mutation."
+    },
+    {
+      "title": "Combined default Balanced cold-start observation",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52422049934",
+      "scope": "Actual narrow pass; desktop and telemetry failed on actual context loss after initial readiness, before confirmed capture. No all-mode pass or established GPU cause."
+    },
+    {
+      "title": "Combined native software XR controller",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52422049898/artifacts/18103429548",
+      "scope": "Actual source-specific IWER controller events and cancellation/recovery; physical hardware untested."
+    },
+    {
+      "title": "Combined native stereo installed-placement XR card",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52422049878/artifacts/18104611798",
+      "scope": "Actual software stereo card/source interactions and placement transitions; no physical headset or hand tracking."
+    },
+    {
+      "title": "Separate direct Manual Z XRHand evidence",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52414992424",
+      "scope": "Exact sibling 7a81d0fb; source job and eight actual emulated scenarios, not integrated into combined 1504fa7 and not physical tracking."
+    },
+    {
+      "title": "Separate disposable logical custody experiment",
+      "url": "https://github.com/corbins-cryo-pod/buildthesimulation/actions/runs/52422247306",
+      "scope": "Exact sibling bd5611a3; normal candidate and four other modes pass, dispatch-quota mode times out before quota exercise. No live receiver, physical insertion, measurement or completed return chain."
     }
   ],
   "limits": [
-    "Existing prototype is an inert teaching coupon and alignment exercise. It is not a production bonding model.",
-    "Current 94d3519 station gross/rotary candidate is draft-only. Current standalone browser passes do not establish native Palace/Foundry integration or full program acceptance.",
-    "Separate native host draft PR 696 pins 1e885fd: virtual workpiece commit and closed-chain release are not yet verified. Latest diagnostic reports actual WebGL context loss during initial readiness; no confirmed cause or public current route.",
-    "Selected authored 150 × 127 µm teaching ribbon does not fit 63–82 µm modeled Phase III pads or the studied 64D narrow apertures. Travelling virtual carrier remains dry-only; do not create a conductive edge.",
-    "Extra Stitch channels can be scheduled but >2-contact execution, uncalibrated process controls, cable/full interference and measured process qualification remain incomplete.",
-    "Current standard render manifest, headset/hand and controller tests, performance budget and experimental validation remain open."
+    "Existing original prototype and combined draft are teaching geometry/controls, not production bonding or a qualified instrument. All 12 formal independent engineering acceptance gates remain open.",
+    "Exact combined 1504fa7 draft PR 702 remains unpublished as current product. Scoped standalone/native Fast/actual software XR successes do not substitute for default Balanced, standardized render review, physical Quest or experimental validation.",
+    "Default Balanced desktop and QA telemetry lost the actual graphics context after initial readiness, before confirmed capture; one narrow success is not general stability or hardware performance evidence.",
+    "Selected authored 150 × 127 µm teaching ribbon cannot fit modeled Phase III pads, nominal 64D die bond openings or intended D17 copper landings. The common D18 negative soldermask opening is not a per-landing aperture. Source-only PCB/die geometry, real mounting/endpoint height/continuity and alternative stock are not qualified.",
+    "Extra Stitch channels can be scheduled but >2-contact execution, full cable/interference behavior, uncalibrated process/thermal controls and measured process qualification remain incomplete.",
+    "Separate software hand and 08-02→12-01 disposable logical custody evidence is not integrated into the combined draft. Live single-workpiece receiver/return authority, physical placement, optical/electrical measurement and hardware tracking remain unverified.",
+    "Standardized matched eight-pose render evidence, full source/hand/controller/desktop and performance verification, final documentation and physical/scientific evidence remain open."
   ],
-  "next": "Complete independent current fixture/render review and exact 94d3519 full-site checks. Resolve native initial readiness/WebGL context loss and second-contact coupon revision timeout in exact PR 696 (focus hypothesis not yet confirmed in browser), port validated gross/rotary parked-pose handling without mutating real carrier custody, then run unified Palace/Foundry/model regressions and standard render review. Keep 08-02 as the sole active station until all 12 engineering checks pass.",
+  "next": "Resolve actual default Balanced graphics failures without weakening the verified source geometry or input checks. Complete standardized revision-bound render and dimensional review; reconcile reviewed source-specific hand controls and single-workpiece receiver/return authority on an exact candidate, including the isolated dispatch-quota blocker. Complete actual combined browser, controls, performance and documentation reviews; maintain separate physical Quest 3 and measured experimental evidence. Keep 08-02 the sole active station until all 12 independent engineering gates pass.",
   "history": [
     {
       "date": "2026-12-27",
@@ -214,6 +279,11 @@
       "date": "2026-12-28",
       "status": "integrating",
       "summary": "Prior standalone 1e885fd passed all four CI workflows. Latest isolated 94d3519 gross/rotary candidate passed independent local 41/41 + 19 legacy and dedicated actual browser 52193830873 (42/42 CI Node + 19 embedded); Astro and program green, full site pending. Native draft PR 696 (pinned 1e885fd) local 59/59; initial push readiness and PR second-contact coupon revision failed, diagnostic 6c6f7e9 rerun failed initial readiness with observed WebGL context loss. Cause/focus hypothesis unconfirmed. No station candidate accepted or published."
+    },
+    {
+      "date": "2026-12-28",
+      "status": "integrating",
+      "summary": "Evening update (America/New_York): exact combined draft PR 702 at 1504fa7 unifies reviewed standalone dry PCB/die source viewer and native Palace reference. All six normal PR workflows and both software XR runs passed; default Balanced narrow passed, desktop and QA telemetry lost graphics after initial readiness, before confirmed capture. Separate hand sibling and disposable v2 logical receiver evidence remain non-integrated; dispatch-quota fixture incomplete. No public current instrument, standard render set, formal engineering gate pass, actual Quest 3 or experimental validation. 08-02 remains sole active reference; Phase B locked."
     }
   ]
 }
