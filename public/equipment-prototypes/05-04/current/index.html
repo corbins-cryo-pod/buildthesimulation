@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>05-04 · J.A. Woollam alpha-SE | Build the Simulation</title>
+<link rel="stylesheet" href="/styles/theme.css"><link rel="stylesheet" href="/styles/viewer-theme.css"><link rel="stylesheet" href="station.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js"}}</script><script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header class="mast"><a class="brand" href="/">BUILD THE SIMULATION</a><nav aria-label="Equipment navigation"><a href="/simulations/equipment/">Equipment register</a><a href="/simulations/equipment/05-04/simulator/">Original optical study</a><a href="#references">References</a><button id="theme" type="button">Dark</button></nav></header>
+<main>
+<div class="folio">05-04 &nbsp; / &nbsp; OPTICAL METROLOGY &nbsp; / &nbsp; LEGACY MODEL</div>
+<h1>J.A. Woollam alpha-SE</h1>
+<p class="lede">Spectroscopic ellipsometry. Mount one reference coupon, index both optical arms, and compare a single polarization datum with a three-angle spectrum before fitting film thickness.</p>
+<div class="status-strip"><span id="source-status" role="status">Verifying exact original sources…</span><span id="authority-status" role="status">Inspection only</span></div>
+<div class="workbench">
+<section class="model-panel" aria-labelledby="model-title">
+ <div class="panel-head"><h2 id="model-title">The ellipsometer</h2><span>Metric &nbsp; · &nbsp; 1:1</span></div>
+ <div id="view" class="model-stage"><canvas id="model" aria-label="Orbitable metric legacy ellipsometer with original named arms and one virtual coupon"></canvas><div id="labels" aria-hidden="true"></div><div id="hover" hidden></div><div id="view-tag">Overall · nominal world scale</div><div id="metric-bar" aria-hidden="true"><i></i><span>100 mm</span></div></div>
+ <div class="bar views"><button data-view="overall">Overall</button><button data-view="front">Front</button><button data-view="rear">Rear</button><button data-view="left">Left</button><button data-view="right">Right</button><button data-view="source">Source macro</button><button data-view="detector">Detector macro</button><button data-view="chuck">Chuck macro</button><button data-view="vacuum">Vacuum macro</button><button data-view="power">Power macro</button><button data-view="tray">Reference tray</button><button id="focus-view">Enlarge model</button><label class="inline"><input type="checkbox" id="show-labels" checked> Part labels</label></div>
+ <div class="instrument-values"><span>Source <strong id="source-angle">—</strong></span><span>Detector <strong id="detector-angle">—</strong></span><span>Coupon <strong id="custody">—</strong></span><span>Stage <strong id="stage-pose">—</strong></span></div>
+ <p class="small" id="path-info">No verified optical path.</p><p class="small" id="last-ray">Click a visible indexer, support grip, chuck or coupon; drag to orbit.</p>
+</section>
+<section class="operation" aria-labelledby="operation-title">
+ <div class="panel-head"><h2 id="operation-title">Operator's bench</h2><span id="revision">Revision —</span></div>
+ <p class="small">Virtual rehearsal only: no live USB, physical lamp, vacuum or calibration.</p>
+ <fieldset><legend>1 &nbsp; Reference specimen</legend><div class="bar"><button data-action="pick">Pick coupon</button><button data-action="seat">Seat on chuck</button><button data-action="lift">Lift coupon</button><button data-action="return">Return to tray</button></div><p class="small" id="sample-info">Current specimen unavailable.</p></fieldset>
+ <fieldset><legend>2 &nbsp; Lamp, chuck and nominal alignment</legend><div class="bar"><button id="power">Virtual power</button><button id="vacuum">Chuck vacuum</button><button data-action="align">Align stage</button><button data-action="park">Park stage</button></div><p class="small" id="stage-info">Current virtual alignment unavailable.</p></fieldset>
+ <fieldset><legend>3 &nbsp; Independently indexed arms</legend><p class="small">Pull one indexer, move the corresponding support grip, then release. The virtual stage must be parked; 90° is a straight-through inspection only.</p>
+ <div class="index-line"><span>Source</span><button data-pull="source">Pull indexer</button><div class="bar detents"><button data-index="source:65">65°</button><button data-index="source:70">70°</button><button data-index="source:75">75°</button><button data-index="source:90">90°</button></div><button data-release="source">Release</button></div>
+ <div class="index-line"><span>Detector</span><button data-pull="detector">Pull indexer</button><div class="bar detents"><button data-index="detector:65">65°</button><button data-index="detector:70">70°</button><button data-index="detector:75">75°</button><button data-index="detector:90">90°</button></div><button data-release="detector">Release</button></div>
+ <label>Support grip target <select id="target-angle"><option>65</option><option selected>70</option><option>75</option><option>90</option></select>°</label><p id="index-info" class="small">Current detents unavailable.</p></fieldset>
+ <fieldset><legend>4 &nbsp; Observe and fit</legend><div class="bar"><button class="primary" data-action="acquire">Acquire current angle</button><button id="fit-combined">Fit all three spectra</button><label>Single 600 nm <select id="single-angle"><option>65</option><option selected>70</option><option>75</option></select>°</label><button id="fit-single">Fit one datum</button></div><div class="bar"><button data-action="recover">Recover held session</button><button id="reacquire">Request writer lease</button></div><p class="small" id="journal-reserve">Current state unavailable.</p></fieldset>
+ <p class="operator-status" id="operator-status" role="status" aria-live="polite">Awaiting verified geometry and reference data.</p>
+</section>
+<section class="spectrum-panel" aria-labelledby="spectrum-title">
+ <div class="panel-head"><h2 id="spectrum-title">Polarization spectra</h2><span>Original independent synthetic rows</span></div>
+ <p id="spectrum-info" class="small">No current captures.</p>
+ <svg id="psi-chart" viewBox="0 0 640 218" role="img" aria-label="Psi amplitude ratio in degrees versus wavelength"></svg>
+ <svg id="delta-chart" viewBox="0 0 640 218" role="img" aria-label="Delta phase difference in degrees versus wavelength"></svg>
+ <div class="legend"><span>65° · solid</span><span>70° · dashed</span><span>75° · dotted</span><span>○ original observation</span><span>line · original solver prediction</span></div>
+ <div class="table-wrap"><table><thead><tr><th>Angle</th><th>Capture</th><th>Rows</th><th>λ (nm)</th></tr></thead><tbody id="captures"></tbody></table></div>
+ <div class="bar"><label>Captured angle <select id="capture-angle"><option>65</option><option selected>70</option><option>75</option></select></label><button id="export-capture">Capture JSON</button><button id="export-spectrum">Collected spectrum JSON</button></div>
+</section>
+<section class="results" aria-labelledby="result-title">
+ <div class="panel-head"><h2 id="result-title">Fixed-index thickness fit</h2><span>Not hardware calibrated</span></div>
+ <div class="bar"><label>Report <select id="report-select"><option value="active">Active record</option><option value="archive">Last archived record</option></select></label><button id="export-report">Report JSON</button><button id="export-csv">Residual CSV</button></div>
+ <p id="fit-info" class="readout" role="status">No fit report.</p>
+ <svg id="profile-chart" viewBox="0 0 640 242" role="img" aria-label="Thickness search profile, RMS residual versus thickness"></svg>
+ <svg id="residual-chart" viewBox="0 0 640 218" role="img" aria-label="Psi and wrapped Delta residuals versus wavelength"></svg>
+ <div class="table-wrap"><table><thead><tr><th>Comparable order (nm)</th><th>RMS (°)</th></tr></thead><tbody id="candidates"></tbody></table></div>
+ <p class="small">Multiple comparable thickness minima indicate model ambiguity, not a statistical confidence interval. The first-layer thickness is fit with fixed optical constants; no index, roughness or transmission fit.</p>
+</section>
+<section class="session-panel" aria-labelledby="session-title">
+ <div class="panel-head"><h2 id="session-title">Session and evidence</h2><span>Exclusive local journal</span></div>
+ <div class="bar"><button id="export-raw">Session JSON</button><button id="new-session">New empty session</button><label class="inline"><input id="repair-confirm" type="checkbox" disabled> Repair known invalid raw (export first)</label><label class="inline"><input id="replace-confirm" type="checkbox" disabled> Confirm terminal replacement</label><label class="file-label">Import session <input id="import-file" type="file" accept=".json,application/json" disabled></label></div>
+ <p class="small" id="replacement-info">Replacement requires the same coupon returned to tray, stage parked, power and clamp released, and both arms locked. An explicit imported saved pose is virtual replay, not a physical transfer.</p>
+ <h3>Operator journal</h3><ol id="journal" class="journal"></ol>
+ <p class="small">Unknown current storage suppresses pose, current sample identity, reports and exports. Known invalid raw can be exported losslessly as UTF-16LE code units, without a BOM, before separately consenting to repair.</p>
+</section>
+</div>
+<section id="references" class="references">
+<h2>Reference and scope</h2>
+<table><tbody>
+<tr><th>Instrument version</th><td>Legacy alpha-SE, not the modern alpha 2.0. Nominal 480 × 300 × 310 mm body. Original 11 named metric nodes and 36 draws retained; authored exterior details and tray added.</td></tr>
+<tr><th>Optical configuration</th><td>Legacy 380–900 nm range, 65°, 70°, 75° reflected positions and 90° straight-through. Real rotating-compensator instrument supports additional measurements not solved here.</td></tr>
+<tr><th>Control fidelity</th><td>Separate source and detector indexers and support knobs; removable vacuum chuck and nominal Z alignment. *5 mm* park and *8 mm* indexer pull are authored geometric rehearsal limits, not measured hardware travel. No actual calibration or operating procedure.</td></tr>
+<tr><th>Reference coupon</th><td>Original independent synthetic 81-row characteristic-matrix dataset, 27 wavelengths × three angles; modeled 123.4 nm film with fixed n = 1.46, k = 0, high-index substrate n = 3.85, k = 0.03. The authored 82 mm disc is not the OEM calibration wafer and no upstream deposition is asserted.</td></tr>
+<tr><th>References</th><td><a href="https://www.equipx.net/uploads/JAWoollam/JAWoollamalpha-SE-Manual-Hardware.pdf#page=17" target="_blank" rel="noopener">Legacy manufacturer hardware manual §3.1 and Fig.3-1</a> · <a href="https://www.equipx.net/uploads/JAWoollam/JAWoollamalpha-SE-Manual-Hardware.pdf#page=34" target="_blank" rel="noopener">Named components and AOI indexing §4.1</a> · <a href="https://www.equipx.net/uploads/JAWoollam/JAWoollamalpha-SE-Manual-Hardware.pdf#page=40" target="_blank" rel="noopener">Different OEM calibration wafer</a> · <a href="https://www.jawoollam.com/resources/ellipsometry-faq" target="_blank" rel="noopener">Manufacturer optical principles</a></td></tr>
+</tbody></table>
+</section>
+</main>
+</body>
+</html>

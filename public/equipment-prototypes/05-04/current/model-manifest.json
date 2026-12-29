@@ -1,0 +1,52 @@
+{
+  "stationId": "05-04",
+  "instrument": "J.A. Woollam legacy alpha-SE spectroscopic ellipsometer",
+  "registerBaseline": "2c44305c6cd29f606c10c401865101dc1592f492",
+  "original": {
+    "geometry": {"path": "/equipment/05-04/alpha-se.glb", "bytes": 322616, "gitBlob": "0c7f900cc28bc6b1bb10dc6d71484de857df3e59", "sha256": "fed44bde8f8d5ed55192577c255ffb9737b2c57bb9b20716f1b87f79e02061d5", "nodes": 11, "drawPrimitives": 36, "triangles": 6662, "materials": 11},
+    "solver": {"path": "/equipment/05-04/solver.mjs", "bytes": 9332, "gitBlob": "509e07f14e75ebce0162e3f765a9c5feb572f39b", "sha256": "88121cd011457433878e846685e13a423a75243b85db7cc9ea80ef6c7983bf52"},
+    "independentReference": {"path": "/equipment/05-04/independent-spectrum.json", "bytes": 11448, "gitBlob": "1edb2ea84b6c1fda25e6d35432f524cbd1de70aa", "sha256": "aaa31162f306223e159908f8d42597e5e69eceb0ba53ad478ad88302cf959b07", "rows": 81, "wavelengths": 27, "referenceMaterialRevision": 0}
+  },
+  "historicalInstalledComparator": {
+    "path": "/simulations/crystal-palace/working-models/05-04.glb.gz",
+    "gitBlob": "f62da164ee0d8d606eb33bbb33f7ab1053570e17",
+    "gzipBytes": 97153,
+    "gzipSHA256": "808329d788ecb5334440006b22b2fbab05a028f8353bab2d93c75541c0cc9e83",
+    "decodedGLBBytes": 606164,
+    "decodedGLBSHA256": "a76ee78bf63930a71c6335c4e172a57d5a0bb23b88f9936b00efe7a05987f3ca",
+    "nodes": 68,
+    "meshes": 68,
+    "triangles": 10614,
+    "role": "separate unchanged historical comparator; exterior-detail reference only, not merged or installed by current candidate"
+  },
+  "sourceFrame": {"coordinates": "metres +Y up +Z operator", "nominalWHDmm": [480,300,310], "pivotM": [0,0.089,0.037], "detentsDeg": [65,70,75,90], "sourceRotationZSign": -1, "detectorRotationZSign": 1},
+  "sourceReferences": [
+    {"url": "https://www.equipx.net/uploads/JAWoollam/JAWoollamalpha-SE-Manual-Hardware.pdf#page=17", "scope": "legacy OEM manual §3.1, Fig.3-1 nominal dimensions"},
+    {"url": "https://www.equipx.net/uploads/JAWoollam/JAWoollamalpha-SE-Manual-Hardware.pdf#page=34", "scope": "legacy OEM §4.1 Figs.4-1 to4-4 source/detector/support knobs and independent indexers"},
+    {"url": "https://www.equipx.net/uploads/JAWoollam/JAWoollamalpha-SE-Manual-Hardware.pdf#page=40", "scope": "actual OEM reference wafer distinct from our synthetic coupon"}
+  ],
+  "authoredScope": {
+    "sampleId": "DIELECTRIC-REF-1234",
+    "materialRevision": 0,
+    "authoredBodyDimensionsMm": [82,2.3],
+    "parkTravelMm": 5,
+    "indexerPullMm": 8,
+    "exterior": "same metric original 11 source nodes, authored detail grips, labels, seams, screws, guide and contact witnesses; no internal reconstruction",
+    "tray": "external authored teaching tray, not OEM or installed clearance",
+    "fit": "exact original independent synthetic observations and unchanged fixed-index recursive Fresnel first-layer fit; report revision distinct from material"
+  },
+  "authority": {
+    "key": "bts.instrument.05-04.ellipsometry.v1",
+    "exclusiveCooperativeWebLock": true,
+    "exactSourceLoading": "GLB SHA before decode; original solver SHA before same-page Blob import; independent synthetic dataset SHA before use",
+    "dynamicTerminalReserve": true,
+    "unknownState": "no pose, current sample identity, report, export, repair or lease",
+    "knownInvalidForensic": "exact UTF-16LE code units without BOM; separate repair and terminal consent",
+    "measuredPhysical": false,
+    "calibratedHardware": false,
+    "operationQualified": false,
+    "materialModified": false,
+    "nativePalace": false,
+    "physicalQuest": false
+  }
+}
