@@ -1,0 +1,500 @@
+name: 05-04 isolated alpha-SE portable V2 exact three-runtime production evidence (QA callable correction)
+on:
+  push:
+    branches: [equipment/qa-05-04-alpha-se-portable-v2-callable-b05fddd]
+    paths:
+      - '.github/workflows/equipment-05-04-alpha-se-portable-v2-callable-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: alpha-se-05-04-portable-v2-callable-b05fddd
+  cancel-in-progress: false
+jobs:
+  production-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Initialize evidence before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-05-04-alpha-se-portable-v2-callable-b05fddd"
+          mkdir -p "$out"
+          printf 'BTS_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+          printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
+          printf '%s\n' 'Exact frozen station/product dependency graph; not latest-main integration or deployment.' > "$out/scope.txt"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 5
+          persist-credentials: false
+      - name: Verify exact natural QA-only branch and immutable portable product chain
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_OUT/provenance.log") 2>&1
+          base='2c44305c6cd29f606c10c401865101dc1592f492'
+          expected_tree='7899708ee2299fbfc402ae62f2de56da546dbb92'
+          expected_old_product='ab64d1d7a7740bd2c6eebd74f03ca786a3aa83ef'
+          expected_old_tree='f9644ffe19b311cce5bf18b524321ba7cf2b6bbc'
+          workflow='.github/workflows/equipment-05-04-alpha-se-portable-v2-callable-qa.yml'
+          harness='scripts/equipment-models/05-04/browser-qa.py'
+          cross='scripts/equipment-models/05-04/cross-runtime-qa.mjs'
+          branch='refs/heads/equipment/qa-05-04-alpha-se-portable-v2-callable-b05fddd'
+          head="$(git rev-parse HEAD)"
+          test "$GITHUB_REPOSITORY" = 'corbins-cryo-pod/buildthesimulation'
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = "$branch"
+          test "$head" = "$GITHUB_SHA"
+          . /etc/os-release
+          test "$ID" = ubuntu
+          test "$VERSION_ID" = 24.04
+          cat /etc/os-release > "$BTS_OUT/os-release.txt"
+          jq -e --arg ref "$branch" --arg after "$head" --arg repo "$GITHUB_REPOSITORY" '.ref == $ref and .after == $after and .repository.full_name == $repo and .deleted == false and .forced == false and .created == true and .before == "0000000000000000000000000000000000000000"' "$GITHUB_EVENT_PATH" >/dev/null
+          jq '{ref,before,after,created,deleted,forced}' "$GITHUB_EVENT_PATH" > "$BTS_OUT/event.json"
+          prior_qa="$(git show -s --format=%P "$head")"
+          test "$prior_qa" = '9f6989fab3e68be40988f17e6b54c15831b6caec'
+          test "$(git rev-parse "${prior_qa}^{tree}")" = 'b05fdddc7634e2159020a948116658ddf78a85cd'
+          product="$(git show -s --format=%P "$prior_qa")"
+          test "$product" = 'c8f98c31b39e3c10e18bf94855cf45d61de6563d'
+          test "$(printf '%s' "$product" | wc -w)" -eq 1
+          test "$(git cat-file -t "$product")" = commit
+          test "$(git show -s --format=%P "$product")" = "$expected_old_product"
+          test "$(git rev-parse "${product}^{tree}")" = "$expected_tree"
+          test "$(git show -s --format=%P "$expected_old_product")" = "$base"
+          test "$(git rev-parse "${expected_old_product}^{tree}")" = "$expected_old_tree"
+          printf '%s\n' "$base" "$expected_old_product" "$product" "$prior_qa" "$head" > "$BTS_OUT/revision-chain.txt"
+          for commit in "$head" "$prior_qa" "$product" "$expected_old_product"; do git rev-list --parents -n 1 "$commit"; done | tee "$BTS_OUT/parent-chain.txt"
+          git rev-parse "${head}^{tree}" "${prior_qa}^{tree}" "${product}^{tree}" "${expected_old_product}^{tree}" | tee "$BTS_OUT/tree-ids.txt"
+          prior_workflow='.github/workflows/equipment-05-04-alpha-se-portable-v2-qa.yml'
+          test "$(git rev-parse "$prior_qa:$prior_workflow")" = '35532d5cf08c8da7a1b4ad794bc6c2f9156740cc'
+          test "$(git rev-parse "$head:$prior_workflow")" = '35532d5cf08c8da7a1b4ad794bc6c2f9156740cc'
+          test "$(git rev-parse "$prior_qa:$harness")" = '904efeeeb8d106d4bde0812e444775925d4a233c'
+          test "$(git rev-parse "$prior_qa:$cross")" = '3091cd73e3b44ddf4a5ce6d17a54002ebb60bf84'
+          printf 'A\t%s\nM\t%s\n' "$workflow" "$harness" > "$BTS_OUT/qa-expected-paths.txt"
+          git diff --name-status --no-renames "$prior_qa" "$head" | tee "$BTS_OUT/qa-paths.txt"
+          diff -u "$BTS_OUT/qa-expected-paths.txt" "$BTS_OUT/qa-paths.txt"
+          printf 'A\t%s\nA\t%s\nM\t%s\nA\t%s\n' "$workflow" "$prior_workflow" "$harness" "$cross" > "$BTS_OUT/qa-cumulative-expected-paths.txt"
+          git diff --name-status --no-renames "$product" "$head" | tee "$BTS_OUT/qa-cumulative-paths.txt"
+          diff -u "$BTS_OUT/qa-cumulative-expected-paths.txt" "$BTS_OUT/qa-cumulative-paths.txt"
+          test "$(git hash-object "$workflow")" = "$(git rev-parse "$head:$workflow")"
+          test "$(git hash-object "$harness")" = 'b246243cfdba9c6f45eb7b54873c75c9ff12fbb2'
+          test "$(git rev-parse "$head:$harness")" = 'b246243cfdba9c6f45eb7b54873c75c9ff12fbb2'
+          test "$(git hash-object "$cross")" = '3091cd73e3b44ddf4a5ce6d17a54002ebb60bf84'
+          test "$(git rev-parse "$head:$cross")" = '3091cd73e3b44ddf4a5ce6d17a54002ebb60bf84'
+          printf '%s  %s\n' '21e2b814d8074c91df355c440d756cf1b24e75c12457467ad953f2de2da22f24' "$harness" '14dc43b90b1b89fc14d00a596d38fd56aa52d8c5e863fb46a6ba002e6c84a0d8' "$cross" | sha256sum --check
+          cp "$workflow" "$BTS_OUT/workflow.yml"
+          cp "$harness" "$BTS_OUT/harness.py"
+          cp "$cross" "$BTS_OUT/cross-runtime-qa.mjs"
+          sha256sum "$BTS_OUT/workflow.yml" "$BTS_OUT/harness.py" "$BTS_OUT/cross-runtime-qa.mjs" > "$BTS_OUT/qa-input-sha256.txt"
+          cat > "$BTS_OUT/prior-product-paths-expected.txt" <<'PATHS'
+          A	docs/equipment-development/05-04.md
+          A	public/equipment-prototypes/05-04/current/app.mjs
+          A	public/equipment-prototypes/05-04/current/charts.mjs
+          A	public/equipment-prototypes/05-04/current/controller.mjs
+          A	public/equipment-prototypes/05-04/current/identity.mjs
+          A	public/equipment-prototypes/05-04/current/index.html
+          A	public/equipment-prototypes/05-04/current/model-manifest.json
+          A	public/equipment-prototypes/05-04/current/rig.mjs
+          A	public/equipment-prototypes/05-04/current/state.mjs
+          A	public/equipment-prototypes/05-04/current/station.css
+          A	scripts/equipment-models/05-04/browser-qa.py
+          A	tests/equipment-05-04-current.mjs
+          PATHS
+          git diff --name-status --no-renames "$base" "$expected_old_product" | tee "$BTS_OUT/prior-product-paths.txt"
+          diff -u "$BTS_OUT/prior-product-paths-expected.txt" "$BTS_OUT/prior-product-paths.txt"
+          cat > "$BTS_OUT/portable-product-delta-expected.txt" <<'DELTA'
+          M	docs/equipment-development/05-04.md
+          M	public/equipment-prototypes/05-04/current/app.mjs
+          M	public/equipment-prototypes/05-04/current/controller.mjs
+          M	public/equipment-prototypes/05-04/current/identity.mjs
+          M	public/equipment-prototypes/05-04/current/index.html
+          M	public/equipment-prototypes/05-04/current/model-manifest.json
+          A	public/equipment-prototypes/05-04/current/portable-fit-receipts.json
+          M	public/equipment-prototypes/05-04/current/state.mjs
+          M	scripts/equipment-models/05-04/browser-qa.py
+          A	scripts/equipment-models/05-04/generate-portable-receipts.mjs
+          A	scripts/equipment-models/05-04/portable-replay-evidence.mjs
+          M	tests/equipment-05-04-current.mjs
+          A	tests/fixtures/equipment-05-04-legacy-v1.json
+          A	tests/fixtures/equipment-05-04-portable-v2.json
+          DELTA
+          git diff --name-status --no-renames "$expected_old_product" "$product" | tee "$BTS_OUT/portable-product-delta.txt"
+          diff -u "$BTS_OUT/portable-product-delta-expected.txt" "$BTS_OUT/portable-product-delta.txt"
+          cat > "$BTS_OUT/product-expected-paths.txt" <<'PATHS'
+          A	docs/equipment-development/05-04.md
+          A	public/equipment-prototypes/05-04/current/app.mjs
+          A	public/equipment-prototypes/05-04/current/charts.mjs
+          A	public/equipment-prototypes/05-04/current/controller.mjs
+          A	public/equipment-prototypes/05-04/current/identity.mjs
+          A	public/equipment-prototypes/05-04/current/index.html
+          A	public/equipment-prototypes/05-04/current/model-manifest.json
+          A	public/equipment-prototypes/05-04/current/portable-fit-receipts.json
+          A	public/equipment-prototypes/05-04/current/rig.mjs
+          A	public/equipment-prototypes/05-04/current/state.mjs
+          A	public/equipment-prototypes/05-04/current/station.css
+          A	scripts/equipment-models/05-04/browser-qa.py
+          A	scripts/equipment-models/05-04/generate-portable-receipts.mjs
+          A	scripts/equipment-models/05-04/portable-replay-evidence.mjs
+          A	tests/equipment-05-04-current.mjs
+          A	tests/fixtures/equipment-05-04-legacy-v1.json
+          A	tests/fixtures/equipment-05-04-portable-v2.json
+          PATHS
+          git diff --name-status --no-renames "$base" "$product" | tee "$BTS_OUT/product-paths.txt"
+          diff -u "$BTS_OUT/product-expected-paths.txt" "$BTS_OUT/product-paths.txt"
+          cat > "$BTS_OUT/product-git-blobs.txt" <<'BLOBS'
+          e8f6df2d30f9a9376768d2f4636ec6db80e436aa	docs/equipment-development/05-04.md
+          700f43b2ffc72929ab9e74c5307c7e3a3bfb6159	public/equipment-prototypes/05-04/current/app.mjs
+          0f121584501b453d97086f9f65d7cd70d56619a1	public/equipment-prototypes/05-04/current/charts.mjs
+          54cfdbfa9e6beb87cae92af7a41b267e54d58853	public/equipment-prototypes/05-04/current/controller.mjs
+          22ab260ed43a4e228768de7abbbb09b52b8334b6	public/equipment-prototypes/05-04/current/identity.mjs
+          463df1b4db170e0fa9cc1d261ba44615ea0558ff	public/equipment-prototypes/05-04/current/index.html
+          146824af093b7d30ca4c83da6bdfd870d7f4bc74	public/equipment-prototypes/05-04/current/model-manifest.json
+          d4f5d0f7b3ee4825c1f5cb11f1a349ef0a5832f0	public/equipment-prototypes/05-04/current/portable-fit-receipts.json
+          9c845c56c9808bd4a944478c75e15607c724f31c	public/equipment-prototypes/05-04/current/rig.mjs
+          3a4a69ce2671b4ba3fb032742091d33d848c1cba	public/equipment-prototypes/05-04/current/state.mjs
+          0eb339cab4dc19980fc85212f518c790b2b85d8c	public/equipment-prototypes/05-04/current/station.css
+          86c58bb2955379dca2288d09945bcfa056389776	scripts/equipment-models/05-04/browser-qa.py
+          d445f5c4037f08d31e3870dc70d48e28330af742	scripts/equipment-models/05-04/generate-portable-receipts.mjs
+          4dec5659740910da4693b168ad86a6039366330b	scripts/equipment-models/05-04/portable-replay-evidence.mjs
+          ff0e28246a585798c8862af204b017fd3ad10528	tests/equipment-05-04-current.mjs
+          456b4100c0edcd13b64c4d378115c4bc16ece294	tests/fixtures/equipment-05-04-legacy-v1.json
+          cd1a8463e2c80cff97c935cf80f5e34c13358192	tests/fixtures/equipment-05-04-portable-v2.json
+          BLOBS
+          while IFS=$'\t' read -r blob filepath; do
+            test "$(git rev-parse "$product:$filepath")" = "$blob"
+            test "$(git ls-tree "$product" -- "$filepath" | cut -d' ' -f1)" = 100644
+            if [ "$filepath" != "$harness" ]; then
+              test "$(git rev-parse "$head:$filepath")" = "$blob"
+              test "$(git hash-object "$filepath")" = "$blob"
+            fi
+          done < "$BTS_OUT/product-git-blobs.txt"
+          cat > "$BTS_OUT/base-git-blobs.txt" <<'BASE_BLOBS'
+          8cc659952d6fcb86efb788749df697c3abd08407	astro.config.mjs
+          f09f076f9778c7792deb19a8e391138474a8f319	package-lock.json
+          c3109483c0897da0f2bc01db2f3a02d8dbb5a10b	package.json
+          2d170780f4fab3d93d13b8afe5e581362f5d13ef	public/_redirects
+          0c7f900cc28bc6b1bb10dc6d71484de857df3e59	public/equipment/05-04/alpha-se.glb
+          1edb2ea84b6c1fda25e6d35432f524cbd1de70aa	public/equipment/05-04/independent-spectrum.json
+          509e07f14e75ebce0162e3f765a9c5feb572f39b	public/equipment/05-04/solver.mjs
+          2dd7db5253491207e8e65014f3c9f9186b0fc47e	public/fonts/bodoni/BodoniMT-Compressed.ttf
+          821fcb84df25b46d8d762cc013a3634a0179440e	public/fonts/tex-gyre-schola/texgyreschola-bold.otf
+          62761b3de40f7fd71c8322a7d7a59577d6556d6f	public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          ce0f287a7dd413999ef7bc5c6a59fca3eaf84f7a	public/fonts/twentieth-century/Twentieth-Century-Bold.ttf
+          826c0b6fac0d8a86ca46b5ca3541f8dd3d5f00ee	public/scripts/theme.js
+          672f4c6c1284474c5ccd99e40e187baecc88e3af	public/scripts/viewer-theme.js
+          f62da164ee0d8d606eb33bbb33f7ab1053570e17	public/simulations/crystal-palace/working-models/05-04.glb.gz
+          5b6c8c409e978855ef0c50f532dfeebc162d6d00	public/styles/theme.css
+          7499b77c6046f66c9f8eb7da74b131be8eb7b02b	public/styles/viewer-theme.css
+          26fa6c874463439ff90d211fd91d1882af7286fe	public/vendor/three/OrbitControls.js
+          7116812350e046ca1bdbcd4cfc1db831446980ca	public/vendor/three/three.core.js
+          08dd84044224ad57e10b3edbe7dcaf3a99c89341	public/vendor/three/three.module.js
+          bfdf72c0c8eb0caf0a78fb2a58e14974e866e3b8	scripts/technical-publication.mjs
+          92c5d50cf7681f42f104b8e3082eb6132abdffaf	scripts/viewer-publication.mjs
+          ecbbe5ac16d7c92d5f5c4bb25684b7b95307d5be	src/lib/equipment-routes.mjs
+          e21ff62d210bc6c314d339d311b4d4998b403af3	src/pages/simulations/equipment/[id].astro
+          cd5460a5a523b86496caa299e4fa0923f20a689f	tests/equipment-05-04.mjs
+          BASE_BLOBS
+          while IFS=$'\t' read -r blob filepath; do
+            test "$(git rev-parse "$base:$filepath")" = "$blob"
+            test "$(git rev-parse "$expected_old_product:$filepath")" = "$blob"
+            test "$(git rev-parse "$product:$filepath")" = "$blob"
+            test "$(git rev-parse "$head:$filepath")" = "$blob"
+            test "$(git hash-object "$filepath")" = "$blob"
+          done < "$BTS_OUT/base-git-blobs.txt"
+          git checkout --detach "$product"
+          test "$(git rev-parse HEAD^{tree})" = "$expected_tree"
+          git diff --exit-code
+          git diff --cached --exit-code
+          cat > "$BTS_OUT/product-expected-sha256.txt" <<'SHAS'
+          d3bf8b03eca03b5da98ef84ff92709abb3434e5cae2719f305e6b6f65e89b4c5  docs/equipment-development/05-04.md
+          725b0afe53fd30a06eb250d7c4cedf2e336d22ce5c36c3e7d85dea5b1392af1b  public/equipment-prototypes/05-04/current/app.mjs
+          2141b9935ba3b1104c931597a7dc6d92421de0a8b281026a62ecbfa55348ed2e  public/equipment-prototypes/05-04/current/charts.mjs
+          b1d241443d3ad8ea05e95507897659dc56d492fba7d79d2b4fb1744541e3e1f4  public/equipment-prototypes/05-04/current/controller.mjs
+          45f2e2b8be54de777af900e691020b900d54f51a528ff852b1af0a73064eecb1  public/equipment-prototypes/05-04/current/identity.mjs
+          a2c438d45eeb425181d41d762da9a3ea77459b364a506bc717393de77648951a  public/equipment-prototypes/05-04/current/index.html
+          23bf65bf0a8c6a10ee7a18527f17020d879f7db164a7d3cce3cb4ffaedf5478e  public/equipment-prototypes/05-04/current/model-manifest.json
+          bb7e20f7f208c228592f9e4fa2b6e8bbe7beb44b97ffbfe83f21976701b1c751  public/equipment-prototypes/05-04/current/portable-fit-receipts.json
+          1b704daad6b8b5415228c11aa67bfa1d29150a3698bf59b2f4115f5dba306769  public/equipment-prototypes/05-04/current/rig.mjs
+          a36a1e8010768b3776aaef0242fe01602884cd2ee4b46069ecaad5bde402b635  public/equipment-prototypes/05-04/current/state.mjs
+          8b8ec8ed79b4a07e8a9d85093d3b5d6d1004b9959d35f4d77e3d657e42b1d1d2  public/equipment-prototypes/05-04/current/station.css
+          a1be0b0c0f017fc11b59f40dc92aefc527fd24d596c22ec9592f71b77b61329a  scripts/equipment-models/05-04/browser-qa.py
+          fc154e7aebc4160e4777958e973602e5491e7c665b168d2d52ecb68a3fae8fdf  scripts/equipment-models/05-04/generate-portable-receipts.mjs
+          a6ffc5c9561626d4cf666e352a94b4dffcff562401375228b3eff577f47298e2  scripts/equipment-models/05-04/portable-replay-evidence.mjs
+          85ede099462494ed4cecba0bc44a89755e9e8851e8cbe05a643468c85c1e1254  tests/equipment-05-04-current.mjs
+          ab65d3f792b4274980ea9d8b9be33806f9f8d8951a56cb97c9ac5598d739883b  tests/fixtures/equipment-05-04-legacy-v1.json
+          a68a7a22ba6a8a06049f07b44fd756640603f494d90de3e0c70ccb6ef3e22883  tests/fixtures/equipment-05-04-portable-v2.json
+          SHAS
+          sha256sum --check "$BTS_OUT/product-expected-sha256.txt"
+          cat > "$BTS_OUT/original-expected-sha256.txt" <<'ORIGINALS'
+          fed44bde8f8d5ed55192577c255ffb9737b2c57bb9b20716f1b87f79e02061d5  public/equipment/05-04/alpha-se.glb
+          88121cd011457433878e846685e13a423a75243b85db7cc9ea80ef6c7983bf52  public/equipment/05-04/solver.mjs
+          aaa31162f306223e159908f8d42597e5e69eceb0ba53ad478ad88302cf959b07  public/equipment/05-04/independent-spectrum.json
+          808329d788ecb5334440006b22b2fbab05a028f8353bab2d93c75541c0cc9e83  public/simulations/crystal-palace/working-models/05-04.glb.gz
+          ORIGINALS
+          sha256sum --check "$BTS_OUT/original-expected-sha256.txt"
+          test "$(stat -c%s public/equipment/05-04/alpha-se.glb)" = 322616
+          test "$(stat -c%s public/equipment/05-04/solver.mjs)" = 9332
+          test "$(stat -c%s public/equipment/05-04/independent-spectrum.json)" = 11448
+          test "$(stat -c%s public/equipment-prototypes/05-04/current/portable-fit-receipts.json)" = 173915
+          test "$(git rev-parse HEAD:scripts/viewer-publication.mjs)" = '92c5d50cf7681f42f104b8e3082eb6132abdffaf'
+          test "$(stat -c%s public/vendor/three/three.module.js)" = 631039
+          printf '%s  %s\n' 'd835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f' 'public/vendor/three/three.module.js' | sha256sum --check
+          test "$(stat -c%s public/vendor/three/OrbitControls.js)" = 38797
+          printf '%s  %s\n' '6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48' 'public/vendor/three/OrbitControls.js' | sha256sum --check
+          printf 'BTS_PRODUCT_TREE=%s\n' "$expected_tree" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12.10'
+      - name: Prepare actual system Chrome and pinned Python tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$BTS_OUT/node-version.txt"
+          test "$(node --version)" = v22.15.0
+          npm --version | tee "$BTS_OUT/npm-version.txt"
+          python --version | tee "$BTS_OUT/python-version.txt"
+          python -m pip install --disable-pip-version-check --no-input playwright==1.57.0 pyee==13.0.0 greenlet==3.2.4 typing_extensions==4.15.0 Pillow==12.1.0
+          python -m pip check
+          python -m pip freeze > "$BTS_OUT/python-packages.txt"
+          python -m py_compile "$BTS_OUT/harness.py"
+          node --check "$BTS_OUT/cross-runtime-qa.mjs"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          chrome="$(realpath "$chrome")"
+          "$chrome" --version | tee "$BTS_OUT/chrome-version.txt"
+          sha256sum "$chrome" > "$BTS_OUT/chrome-path-sha256.txt"
+          printf 'BTS_CHROME=%s\n' "$chrome" >> "$GITHUB_ENV"
+          command -v xvfb-run
+          command -v xauth
+      - name: Install locked site and run all 36 exact original and candidate Node tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci 2>&1 | tee "$BTS_OUT/npm-ci.log"
+          node --test --test-reporter=tap tests/equipment-05-04.mjs tests/equipment-05-04-current.mjs 2>&1 | tee "$BTS_OUT/node-tests.log"
+          grep -Fx '# tests 36' "$BTS_OUT/node-tests.log"
+          grep -Fx '# pass 36' "$BTS_OUT/node-tests.log"
+          grep -Fx '# fail 0' "$BTS_OUT/node-tests.log"
+          git diff --exit-code
+          git diff --cached --exit-code
+      - name: Actual independent Node22 canonical writer and original live fit evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.15.0
+          node scripts/equipment-models/05-04/portable-replay-evidence.mjs | tee "$BTS_OUT/node22-product-replay.json"
+          node "$BTS_OUT/cross-runtime-qa.mjs" --generate "$BTS_OUT/runtime-node22" --verify "$BTS_OUT/runtime-node22" --out "$BTS_OUT/node22-pre-verify.json" | tee "$BTS_OUT/node22-pre.log"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.24.0'
+      - name: Actual independent Node24 canonical writer and exact Node22 peer replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$BTS_OUT/node24-version.txt"
+          test "$(node --version)" = v24.24.0
+          node scripts/equipment-models/05-04/portable-replay-evidence.mjs | tee "$BTS_OUT/node24-product-replay.json"
+          node "$BTS_OUT/cross-runtime-qa.mjs" --generate "$BTS_OUT/runtime-node24" --verify "$BTS_OUT/runtime-node24" --peer "$BTS_OUT/runtime-node22" --out "$BTS_OUT/node24-pre-verify.json" | tee "$BTS_OUT/node24-pre.log"
+          # Exact historical table was generated on recorded local Node24; a different
+          # host's original live mathematical bytes are retained separately, not
+          # admitted as canonical state or required to equal the pinned receipt.
+          if node scripts/equipment-models/05-04/generate-portable-receipts.mjs > "$BTS_OUT/node24-receipt-regeneration.log" 2>&1; then
+            printf 'exact-regeneration-on-this-runner=true\n' > "$BTS_OUT/node24-receipt-regeneration-status.txt"
+          else
+            printf 'exact-regeneration-on-this-runner=false; original live runtime output retained, canonical receipt unchanged\n' > "$BTS_OUT/node24-receipt-regeneration-status.txt"
+          fi
+          git diff --exit-code
+          git diff --cached --exit-code
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.15.0'
+      - name: Complete actual standard production build with no bypass
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.15.0
+          npm run build 2>&1 | tee "$BTS_OUT/standard-build.log"
+          test "$(git rev-parse HEAD^{tree})" = "$BTS_PRODUCT_TREE"
+          git diff --exit-code
+          git diff --cached --exit-code
+          sha256sum --check "$BTS_OUT/product-expected-sha256.txt"
+          sha256sum --check "$BTS_OUT/original-expected-sha256.txt"
+          printf 'standard-build-exit=0\nproduct-tree=%s\n' "$BTS_PRODUCT_TREE" > "$BTS_OUT/standard-build-complete.txt"
+      - name: Derive expected published entry and vendor from the pinned actual publisher
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module - "$BTS_OUT" <<'JS'
+          import {readFile,writeFile} from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          import {adaptStaticDocument,adaptStaticScript} from './scripts/viewer-publication.mjs';
+          const out=process.argv[2],entry='equipment-prototypes/05-04/current/index.html',vendor='vendor/three/three.module.js';
+          const re=await readFile('public/'+entry,'utf8'),rv=await readFile('public/'+vendor,'utf8');
+          const e=adaptStaticDocument(re,entry),v=adaptStaticScript(rv,vendor);
+          const sha=x=>createHash('sha256').update(x).digest('hex');
+          await writeFile(out+'/expected-published-entry.html',e.code);
+          await writeFile(out+'/expected-published-vendor.mjs',v.code);
+          await writeFile(out+'/publisher-derived.json',JSON.stringify({entry:{bytes:Buffer.byteLength(e.code),sha256:sha(e.code),bundled:e.bundled,adapted:e.adapted},vendor:{bytes:Buffer.byteLength(v.code),sha256:sha(v.code),bundled:v.bundled}},null,2)+'\n');
+          if(sha(e.code)!=='312953be93b685d6630f67e9000479147495b4fedba23db5bee1b9169ef9154c'||Buffer.byteLength(e.code)!==11625||e.bundled!==0||e.adapted!==0||sha(v.code)!=='5808864a9b3b341b971e12018c2df30ffeb3ade38e78c3f34e9e6ee31a8eaa79'||Buffer.byteLength(v.code)!==631075||v.bundled!==1)throw Error('Pinned publisher differs from reviewed exact transform');
+          JS
+      - name: Retain and gate actual raw and published program and original binary bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "$BTS_OUT" <<'PYTHON'
+          import hashlib,json,pathlib,shutil,sys
+          out=pathlib.Path(sys.argv[1]); raw=pathlib.Path('public'); dist=pathlib.Path('dist')
+          current='equipment-prototypes/05-04/current/'
+          paths=['equipment/05-04/alpha-se.glb','equipment/05-04/solver.mjs','equipment/05-04/independent-spectrum.json','simulations/crystal-palace/working-models/05-04.glb.gz']+[current+x for x in ('index.html','app.mjs','charts.mjs','controller.mjs','identity.mjs','rig.mjs','state.mjs','station.css','model-manifest.json','portable-fit-receipts.json')]+['vendor/three/three.module.js','vendor/three/three.core.js','vendor/three/OrbitControls.js','styles/theme.css','styles/viewer-theme.css','scripts/theme.js','scripts/viewer-theme.js','fonts/bodoni/BodoniMT-Compressed.ttf','fonts/tex-gyre-schola/texgyreschola-bold.otf','fonts/tex-gyre-schola/texgyreschola-regular.otf','fonts/twentieth-century/Twentieth-Century-Bold.ttf']
+          def info(p):
+              b=p.read_bytes();return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          result={'paths':{},'missing':[],'requiredExact':[]}
+          for rel in paths:
+              row={}
+              for kind,root in [('raw',raw),('published',dist)]:
+                  p=root/rel
+                  if not p.is_file():result['missing'].append(kind+'/'+rel);continue
+                  row[kind]=info(p)
+                  dest=out/'byte-artifacts'/kind/rel;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,dest)
+              row['equal']=row.get('raw')==row.get('published') and 'raw' in row
+              result['paths'][rel]=row
+          ledger=dist/'technical-publication.json';coverage=dist/'viewer-theme-coverage.json'
+          for p in (ledger,coverage):
+              if p.is_file():shutil.copyfile(p,out/p.name)
+              else:result['missing'].append(str(p))
+          entry=current+'index.html';vendor='vendor/three/three.module.js'
+          if ledger.is_file() and coverage.is_file():
+              l=json.loads(ledger.read_text());c=json.loads(coverage.read_text())
+              result['entryLedgerDigest']=l.get('/'+entry)
+              result['vendorLedgerDigest']=l.get('/'+vendor)
+              result['entryCoverageRows']=[r for r in c.get('changed',[]) if r.get('file')==entry]
+              result['vendorCoverageRows']=[r for r in c.get('changed',[]) if r.get('file')==vendor]
+          exact=[p for p in paths if p not in (entry,vendor)]
+          result['requiredExact']=exact
+          result['originalBinarySHA']=result['paths'][paths[0]].get('published',{}).get('sha256')
+          result['originalSolverSHA']=result['paths'][paths[1]].get('published',{}).get('sha256')
+          result['originalReferenceSHA']=result['paths'][paths[2]].get('published',{}).get('sha256')
+          result['portableReceiptsSHA']=result['paths'][current+'portable-fit-receipts.json'].get('published',{}).get('sha256')
+          result['expectedPublisherGitBlob']='92c5d50cf7681f42f104b8e3082eb6132abdffaf'
+          publisher=pathlib.Path('scripts/viewer-publication.mjs').read_bytes()
+          result['actualPublisherGitBlob']=hashlib.sha1(b'blob '+str(len(publisher)).encode()+b'\0'+publisher).hexdigest()
+          result['expectedVendor']={'raw':{'bytes':631039,'sha256':'d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f'},'published':{'bytes':631075,'sha256':'5808864a9b3b341b971e12018c2df30ffeb3ade38e78c3f34e9e6ee31a8eaa79'}}
+          result['expectedEntry']={'raw':{'bytes':11462,'sha256':'a2c438d45eeb425181d41d762da9a3ea77459b364a506bc717393de77648951a'},'published':{'bytes':11625,'sha256':'312953be93b685d6630f67e9000479147495b4fedba23db5bee1b9169ef9154c'}}
+          if all((root/rel).is_file() for root in (raw,dist) for rel in (vendor,entry)):
+              rv=(raw/vendor).read_bytes();pv=(dist/vendor).read_bytes()
+              hook=b';globalThis.BTSViewer?.attach(this);';offset=626785
+              result['vendorTransform']={'offset':offset,'length':len(hook),'rawCount':rv.count(hook),'publishedCount':pv.count(hook),'insertExactly':pv==rv[:offset]+hook+rv[offset:],'reverseExactly':pv[:offset]+pv[offset+len(hook):]==rv}
+              re=(raw/entry).read_bytes();pe=(dist/entry).read_bytes()
+              head=b'<head>';themed=b'<head><script src="/scripts/theme.js?v=3"></script><link rel="stylesheet" href="/styles/viewer-theme.css"><script src="/scripts/viewer-theme.js"></script>'
+              source=b'<script type="module" src="app.mjs"></script>';query=b'<script type="module" src="app.mjs?viewer-theme=1"></script>'
+              result['entryTransform']={'rawHeadCount':re.count(head),'rawAppCount':re.count(source),'publishedThemeCount':pe.count(themed),'publishedQueryCount':pe.count(query),'exactExpected':pe==re.replace(head,themed,1).replace(source,query,1),'reverseExactly':pe.replace(themed,head,1).replace(query,source,1)==re}
+          result['actualMatchesDerived']={'entry':(dist/entry).is_file() and (dist/entry).read_bytes()==(out/'expected-published-entry.html').read_bytes(),'vendor':(dist/vendor).is_file() and (dist/vendor).read_bytes()==(out/'expected-published-vendor.mjs').read_bytes()}
+          (out/'production-byte-gate.json').write_text(json.dumps(result,indent=2)+'\n')
+          assert not result['missing'],result['missing']
+          assert all(result['paths'][p]['equal'] for p in exact),[p for p in exact if not result['paths'][p]['equal']]
+          assert result['originalBinarySHA']=='fed44bde8f8d5ed55192577c255ffb9737b2c57bb9b20716f1b87f79e02061d5'
+          assert result['originalSolverSHA']=='88121cd011457433878e846685e13a423a75243b85db7cc9ea80ef6c7983bf52'
+          assert result['originalReferenceSHA']=='aaa31162f306223e159908f8d42597e5e69eceb0ba53ad478ad88302cf959b07'
+          assert result['portableReceiptsSHA']=='bb7e20f7f208c228592f9e4fa2b6e8bbe7beb44b97ffbfe83f21976701b1c751'
+          assert result['actualMatchesDerived']=={'entry':True,'vendor':True}
+          assert result['actualPublisherGitBlob']==result['expectedPublisherGitBlob']
+          assert all(result['paths'][vendor].get(k)==v for k,v in result['expectedVendor'].items())
+          assert all(result['paths'][entry].get(k)==v for k,v in result['expectedEntry'].items())
+          assert result['vendorTransform']=={'offset':626785,'length':36,'rawCount':0,'publishedCount':1,'insertExactly':True,'reverseExactly':True}
+          assert result['entryTransform']=={'rawHeadCount':1,'rawAppCount':1,'publishedThemeCount':1,'publishedQueryCount':1,'exactExpected':True,'reverseExactly':True}
+          assert result['entryCoverageRows']==[{'file':entry,'bundled':0}]
+          assert result['vendorCoverageRows']==[{'file':vendor,'bundled':1}]
+          assert result['entryLedgerDigest'] is None and result['vendorLedgerDigest'] is None
+          PYTHON
+      - name: One actual production headful browser run; require all operator and visual evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 25m xvfb-run -a -s "-screen 0 1920x1440x24" python "$BTS_OUT/harness.py" --public "$GITHUB_WORKSPACE/dist" --out "$BTS_OUT/browser" --chrome "$BTS_CHROME" --headful --production --runtime22 "$BTS_OUT/runtime-node22" --runtime24 "$BTS_OUT/runtime-node24" 2>&1 | tee "$BTS_OUT/browser.log"
+          jq -e '.waitingStage=="complete" and (.checks|length>0 and all(.pass==true)) and .headfulRequested and (.actualWebGL.version|startswith("WebGL 2.0")) and (.externalRequests|length==0) and (.errors|length==0) and (.captureFailures|length==0) and (.requiredScreens|length==19) and (.screens|length==19) and (.responseIdentity.donor.actualSHA256=="fed44bde8f8d5ed55192577c255ffb9737b2c57bb9b20716f1b87f79e02061d5") and (.responseIdentity.solver.actualSHA256=="88121cd011457433878e846685e13a423a75243b85db7cc9ea80ef6c7983bf52") and (.responseIdentity.reference.actualSHA256=="aaa31162f306223e159908f8d42597e5e69eceb0ba53ad478ad88302cf959b07") and (.responseIdentity.entry.actualSHA256=="312953be93b685d6630f67e9000479147495b4fedba23db5bee1b9169ef9154c") and (.responseIdentity["current-app.mjs"].url|endswith("/app.mjs?viewer-theme=1")) and (.responseIdentity["vendor-module"].actualSHA256=="5808864a9b3b341b971e12018c2df30ffeb3ade38e78c3f34e9e6ee31a8eaa79") and (.responseIdentity["vendor-orbit"].actualBytes==38794) and (.responseIdentity["vendor-orbit"].actualSHA256=="a5844d3cda630c78ea4f6c55ee11a0bd2172ba9a79cafec6e3fa35ccb3157991") and (.responseIdentity["vendor-orbit"].pageArrayBuffer.bytes==38797) and (.responseIdentity["vendor-orbit"].pageArrayBuffer.sha256=="6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48") and (.responseIdentity["vendor-orbit"].literalBOMReversal==true) and (.portableCrossRuntime.portableExact==7) and (.portableCrossRuntime.legacyExact==14) and (.portableCrossRuntime.peerExact==14) and (.responseIdentity["portable-receipts"].actualSHA256=="bb7e20f7f208c228592f9e4fa2b6e8bbe7beb44b97ffbfe83f21976701b1c751") and .narrowDOM.root.scrollWidth==.narrowDOM.root.clientWidth and .narrowDOM.body.scrollWidth<=.narrowDOM.root.clientWidth' "$BTS_OUT/browser/result.json" >/dev/null
+          test "$(git rev-parse HEAD^{tree})" = "$BTS_PRODUCT_TREE"
+          git diff --exit-code
+          git diff --cached --exit-code
+      - name: Actual Node22 independently receives Chromium raw, both Node runtime peer sets and trusted operator history
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.15.0
+          node scripts/equipment-models/05-04/portable-replay-evidence.mjs --browser "$BTS_OUT/browser" | tee "$BTS_OUT/node22-product-browser-replay.json"
+          node "$BTS_OUT/cross-runtime-qa.mjs" --verify "$BTS_OUT/runtime-node22" --peer "$BTS_OUT/runtime-node24" --browser "$BTS_OUT/browser" --out "$BTS_OUT/node22-post-verify.json" | tee "$BTS_OUT/node22-post.log"
+      - name: Prove whole source geometry fits each actual common camera without changing it
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module - "$BTS_OUT" <<'JS'
+          import * as T from './public/vendor/three/three.module.js';
+          import {decodeOriginal,createRig} from './public/equipment-prototypes/05-04/current/rig.mjs';
+          import {initial} from './public/equipment-prototypes/05-04/current/state.mjs';
+          import {readFile,writeFile} from 'node:fs/promises';
+          const out=process.argv[2],actual=JSON.parse(await readFile(out+'/browser/result.json','utf8'));
+          const b=await readFile('public/equipment/05-04/alpha-se.glb');
+          const rig=createRig(T,await decodeOriginal(T,b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)));
+          rig.project(initial());rig.root.updateMatrixWorld(true);
+          const rows=[];
+          for(const name of ['front','rear','left','right','overall']){
+            const shot=actual.screens.find(s=>s.file==='metric-'+name+'.png');
+            if(!shot)throw Error('Missing actual camera '+name);
+            const {camera,layout}=shot,w=camera.horizontalWidthM,h=w*layout.canvas.height/layout.canvas.width;
+            const c=new T.OrthographicCamera(-w/2,w/2,h/2,-h/2,.002,8);
+            c.position.fromArray(camera.position);c.lookAt(new T.Vector3(...camera.target));c.updateMatrixWorld(true);
+            const lo=[Infinity,Infinity],hi=[-Infinity,-Infinity];let n=0;
+            rig.root.traverseVisible(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let j=0;j<a.count;j++){const v=new T.Vector3().fromBufferAttribute(a,j).applyMatrix4(o.matrixWorld).project(c);for(let i=0;i<2;i++){const u=i===0?v.x:v.y;lo[i]=Math.min(lo[i],u);hi[i]=Math.max(hi[i],u)}n++}});
+            rows.push({name,camera,actualCSSCanvas:layout.canvas,verticalWorldM:h,vertices:n,ndcMin:lo,ndcMax:hi,wholeVisibleGeometryInside:n===16988&&lo.every(x=>x>=-1)&&hi.every(x=>x<=1)});
+          }
+          await writeFile(out+'/actual-camera-geometry-framing.json',JSON.stringify({scope:'Independent source geometry projection using actual browser camera and canvas coordinates; no extra render or screenshot alteration. Mesh positions exact; texture is not relevant to projected extent.',rows},null,2)+'\n');
+          if(rows.length!==5||!rows.every(x=>x.wholeVisibleGeometryInside))throw Error('Actual common view clips a source/authoring mesh; retain evidence without auto-fitting');
+          JS
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.24.0'
+      - name: Actual Node24 independently receives Chromium raw, both Node runtime peer sets and trusted operator history
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.24.0
+          node scripts/equipment-models/05-04/portable-replay-evidence.mjs --browser "$BTS_OUT/browser" | tee "$BTS_OUT/node24-product-browser-replay.json"
+          node "$BTS_OUT/cross-runtime-qa.mjs" --verify "$BTS_OUT/runtime-node24" --peer "$BTS_OUT/runtime-node22" --browser "$BTS_OUT/browser" --out "$BTS_OUT/node24-post-verify.json" | tee "$BTS_OUT/node24-post.log"
+          for rt in node22 node24; do
+            jq -e '.actualBrowser.outputs|length==24' "$BTS_OUT/$rt-post-verify.json" >/dev/null
+            jq -e '.actualBrowser.imports|length==8' "$BTS_OUT/$rt-post-verify.json" >/dev/null
+            jq -e '.actualBrowser.live|length==4' "$BTS_OUT/$rt-post-verify.json" >/dev/null
+            jq -e '.actualBrowser.legacyExact==14 and .actualPeer.records==7 and .actualPeer.legacy==14 and .own.records==7' "$BTS_OUT/$rt-post-verify.json" >/dev/null
+          done
+          test "$(git rev-parse HEAD^{tree})" = "$BTS_PRODUCT_TREE"
+          git diff --exit-code
+          git diff --cached --exit-code
+      - name: Always retain failure and partial evidence inventory
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-05-04-alpha-se-portable-v2-callable-b05fddd"
+          mkdir -p "$out"
+          printf 'job-status=%s\nrun=%s\nref=%s\nsha=%s\n' '${{ job.status }}' "$GITHUB_RUN_ID" "$GITHUB_REF" "$GITHUB_SHA" > "$out/final-status.txt"
+          if [ ! -f "$out/production-byte-gate.json" ] && [ -d dist ]; then
+            for rel in equipment/05-04/alpha-se.glb equipment/05-04/solver.mjs equipment/05-04/independent-spectrum.json equipment-prototypes/05-04/current/index.html equipment-prototypes/05-04/current/app.mjs equipment-prototypes/05-04/current/controller.mjs equipment-prototypes/05-04/current/charts.mjs equipment-prototypes/05-04/current/identity.mjs equipment-prototypes/05-04/current/rig.mjs equipment-prototypes/05-04/current/state.mjs equipment-prototypes/05-04/current/station.css equipment-prototypes/05-04/current/portable-fit-receipts.json vendor/three/three.module.js technical-publication.json viewer-theme-coverage.json; do
+              if [ -f "dist/$rel" ]; then
+                mkdir -p "$out/partial-published/$(dirname "$rel")"
+                cp "dist/$rel" "$out/partial-published/$rel"
+              fi
+            done
+            if [ -d "$out/partial-published" ]; then find "$out/partial-published" -type f -print0 | sort -z | xargs -0 -r sha256sum > "$out/partial-published-sha256.txt"; fi
+          fi
+          find "$out" -type f -printf '%P\n' | sort > "$out/artifact-inventory.txt"
+      - name: Always upload evidence and partial failure artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: equipment-05-04-alpha-se-portable-v2-callable-b05fddd-evidence
+          path: ${{ runner.temp }}/bts-05-04-alpha-se-portable-v2-callable-b05fddd
+          if-no-files-found: error
+          retention-days: 14

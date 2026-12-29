@@ -343,9 +343,9 @@ try:
    ck('actual distinct runtime writer manifest '+tag,m['tag']==tag and m['runtime']==version and m['receiptTableSHA256']==SOURCES['portable-receipts'][2] and len(m['records'])==7 and len(m['legacy'])==14 and len(m['live'])==4)
    rows=[]
    for f in v2['records']:
-    meta=next(r for r in m['records'] if r['name']==f['name']);raw=(directory/('portable-'+f['name']+'.json')).read_bytes()
-    ck('actual independent runtime file bytes before browser receipt '+tag+' '+f['name'],raw==f['raw'].encode() and sha(raw)==f['sha256']==meta['sha256'] and len(raw)==meta['bytes'])
-    rows.append({'name':f['name'],'sha256':sha(raw),'raw':raw.decode('utf8')})
+    meta=next(r for r in m['records'] if r['name']==f['name']);record_bytes=(directory/('portable-'+f['name']+'.json')).read_bytes()
+    ck('actual independent runtime file bytes before browser receipt '+tag+' '+f['name'],record_bytes==f['raw'].encode() and sha(record_bytes)==f['sha256']==meta['sha256'] and len(record_bytes)==meta['bytes'])
+    rows.append({'name':f['name'],'sha256':sha(record_bytes),'raw':record_bytes.decode('utf8')})
    runtime_records[tag]=rows
   pc=context(b);p=pc.new_page();monitor(p);ready(p)
   cross=p.evaluate('''async a=>{
@@ -357,9 +357,9 @@ try:
   }''',{'v2':runtime_records['node24'],'v1':v1['records'],'peers':runtime_records})
   evidence=[]
   for x in cross['portable']:
-   expected=next(r for r in v2['records'] if r['name']==x['name']);raw=x['raw'].encode()
-   (args.out/('browser-portable-'+x['name']+'.json')).write_bytes(raw)
-   ck('actual Chromium generates exact same portable Node24 bytes '+x['name'],x['raw']==expected['raw'] and sha(raw)==expected['sha256'] and x['canonicalFit']['tableSHA256']==SOURCES['portable-receipts'][2])
+   expected=next(r for r in v2['records'] if r['name']==x['name']);record_bytes=x['raw'].encode()
+   (args.out/('browser-portable-'+x['name']+'.json')).write_bytes(record_bytes)
+   ck('actual Chromium generates exact same portable Node24 bytes '+x['name'],x['raw']==expected['raw'] and sha(record_bytes)==expected['sha256'] and x['canonicalFit']['tableSHA256']==SOURCES['portable-receipts'][2])
    if x['name'].startswith('fit-'):
     live=x['live'].encode();l=json.loads(live);canonical=json.loads(x['raw'])['snapshot']['report']['fit'];(args.out/('browser-live-'+x['name']+'.json')).write_bytes(live)
     ck('actual original runtime diagnostic separate from canonical fit '+x['name'],l['sampleId']==canonical['sampleId'] and l['rowCount']==canonical['rowCount'] and 123.38<=l['thicknessNm']<=123.42 and 123.38<=canonical['thicknessNm']<=123.42 and l['diagnostics']['status']==canonical['diagnostics']['status'] and l['diagnostics']['candidateCount']==canonical['diagnostics']['candidateCount'])
@@ -368,9 +368,9 @@ try:
    expected=next(r for r in v1['records'] if r['file']==x['file'])
    ck('actual Chromium exact historical V1 whole profile read-only '+x['file'],x['raw']==x['canonical']==expected['raw'] and sha(x['raw'].encode())==expected['sha256'] and x['legacy'] and x['readOnly'] and not x['invalid'])
   for x in cross['peers']:
-   expected=next(r for r in runtime_records[x['runtime']] if r['name']==x['name']);raw=x['raw'].encode()
-   (args.out/('browser-replayed-'+x['runtime']+'-'+x['name']+'.json')).write_bytes(raw)
-   ck('actual Chromium receives and replays exact independent runtime bytes '+x['runtime']+' '+x['name'],x['raw']==expected['raw'] and sha(raw)==expected['sha256'])
+   expected=next(r for r in runtime_records[x['runtime']] if r['name']==x['name']);record_bytes=x['raw'].encode()
+   (args.out/('browser-replayed-'+x['runtime']+'-'+x['name']+'.json')).write_bytes(record_bytes)
+   ck('actual Chromium receives and replays exact independent runtime bytes '+x['runtime']+' '+x['name'],x['raw']==expected['raw'] and sha(record_bytes)==expected['sha256'])
   result['portableCrossRuntime']={'fixtureWriter':v2['writerRuntime'],'browser':result['browser'],'portableExact':len(cross['portable']),'legacyExact':len(cross['legacy']),'liveDiagnostics':evidence,'peerExact':len(cross['peers']),'peerRuntimes':['node22','node24']};save();pc.close()
   for x in runtime_records['node24']:
    if not x['name'].startswith('fit-'):continue
