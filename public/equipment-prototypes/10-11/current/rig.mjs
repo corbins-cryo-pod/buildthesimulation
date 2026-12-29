@@ -38,7 +38,7 @@ export const VIEWS=Object.freeze({
  sensor:{p:[.1225,.16,.039001],t:[.1225,.0325,.039],w:.012},
  array:{p:[.124,.16,.040001],t:[.124,.0325,.04],w:.0046},
  parked:{p:[.36,.22,.28],t:[.177,.030,.049],w:.20},
- tray:{p:[.227,.18,.098],t:[.227,.017,.057],w:.045}
+ tray:{p:[.227,.18,.098],t:[.227,.017,.057],w:.09}
 });
 export function handlingPose(fromMounted,toMounted,f){
  // Authored lift, horizontal transfer, and seat. Identical source chip throughout.

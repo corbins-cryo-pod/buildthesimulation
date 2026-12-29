@@ -107,3 +107,34 @@ test("normal import refuses object-equivalent noncanonical text before consent, 
  const token=authority.beginImport(),prepared=authority.prepareImport(token,incoming,{contextReady:()=>true});
  authority.commitImport(prepared,{confirmed:true,contextReady:()=>true});assert.equal(store.raw,incoming);assert.equal(store.writes.length,1)
 });
+test("responsive chart extracted from actual app preserves desktop exact path and both five-tick physical domains",()=>{
+ const app=readFileSync(new URL("../public/equipment-prototypes/10-11/current/app.mjs",import.meta.url),"utf8"),body=app.slice(app.indexOf("function chartLayout("),app.indexOf('narrowChart.addEventListener("change"'));
+ class E{constructor(tag="div"){this.tag=tag;this.children=[];this.attrs={};this.style={setProperty(){}};this.textContent=""}append(...a){this.children.push(...a)}replaceChildren(...a){this.children=[...a]}setAttribute(k,v){this.attrs[k]=String(v)}}
+ const ids=Object.fromEntries(["curve","chart-key","result-table"].map(n=>[n,new E(n)])),d=machine.diagnostic(mounted.state),s=mounted.state,journal=raw(mounted),values=raw(d),mq={matches:false},doc={createElement:t=>new E(t),createElementNS:(_,t)=>new E(t)};
+ const run=Function("$","document","narrowChart","clearOutput",body+"\nreturn {chartLayout,plot};")(n=>ids[n],doc,mq,()=>Object.values(ids).forEach(x=>x.replaceChildren()));
+ assert.deepEqual(run.chartLayout(false),{width:720,height:330,left:74,right:678,top:62,bottom:278,tickX:64,tickY:299,xTitle:375,yTitleX:19,yTitleY:170,headerY:34});
+ const desktopExpected=d.originalOutput.channels.map(c=>c.samplesV.map((v,i)=>(i?"L":"M")+(74+i*d.originalOutput.dtS*1000/8*604).toFixed(3)+" "+(278-v*1e6/120*216).toFixed(3)).join(" "));
+ for(const narrow of [false,true]){
+  mq.matches=narrow;run.plot(d,s);const svg=ids.curve,L=run.chartLayout(narrow),texts=svg.children.filter(e=>e.tag==="text").map(e=>e.textContent),paths=svg.children.filter(e=>e.tag==="path").map(e=>e.attrs.d);
+  assert.equal(svg.attrs.viewBox,"0 0 "+L.width+" "+L.height);assert.deepEqual(texts,["0","0","30","2","60","4","90","6","120","8","Time (ms)","Synthetic voltage (µV)","20 kS/s · exact source samples"]);
+  assert.equal(paths.length,2);assert.ok(paths.every(p=>p.split(/[ML]/).length-1===161));assert.equal(raw(mounted),journal);assert.equal(raw(d),values);
+  if(!narrow)assert.deepEqual(paths,desktopExpected);
+  else{assert.equal(L.width,360);assert.equal(L.height,330);assert.ok(paths[0].startsWith("M62.000 278.000"));assert.ok(paths[0].includes("L203.000 62.000"));assert.ok(paths[0].endsWith("L344.000 278.000"));assert.ok(paths[1].includes("L203.000 278.000"))}
+ }
+ const css=readFileSync(new URL("../public/equipment-prototypes/10-11/current/station.css",import.meta.url),"utf8");assert.ok(css.includes('@media(max-width:540px){#curve text{font-size:15px}}'));assert.ok(css.includes('#curve text{fill:var(--ink);font:11px "BTS Gothic"'));
+});
+test("actual responsive media-change listener rechecks live saved authority and never writes or invokes station action",()=>{
+ const app=readFileSync(new URL("../public/equipment-prototypes/10-11/current/app.mjs",import.meta.url),"utf8"),start=app.indexOf('narrowChart.addEventListener("change"'),end=app.indexOf("function updateDiagnostic",start),body=app.slice(start,end);
+ const exact=raw(mounted);let changed=null,healthy=true,known=true,reads=0,writes=0,plots=0;const storageGuard=()=>{reads++;return known},layout=(d,s)=>{plots++;assert.equal(raw(s),raw(mounted.state));assert.equal(raw(d),raw(machine.diagnostic(mounted.state)))};
+ Function("narrowChart","liveContext","observedKnown","plot","diagnostic","state","session","act",body)({addEventListener(n,cb){assert.equal(n,"change");changed=cb}},()=>healthy,storageGuard,layout,machine.diagnostic(mounted.state),()=>mounted.state,{act(){writes++}},()=>{writes++});
+ changed();assert.equal(plots,1);assert.equal(reads,1);known=false;changed();assert.equal(plots,1);assert.equal(reads,2);healthy=false;changed();assert.equal(plots,1);assert.equal(reads,2);assert.equal(writes,0);assert.equal(raw(mounted),exact)
+});
+test("fixed supplemental tray camera includes entire authored plaque and source chip without changing pose or source geometry",()=>{
+ const r=makeRig(),park=apply(initial(),"mount").state;r.apply(park);const v=VIEWS.tray;assert.deepEqual(v.p,[.227,.18,.098]);assert.deepEqual(v.t,[.227,.017,.057]);assert.equal(v.w,.09);
+ for(const [n,w] of Object.entries({whole:.63,front:.62,rear:.62,side:.50,top:.64,hub:.32,ports:.32,recorder:.21,ring:.039,sensor:.012,array:.0046,parked:.20}))assert.equal(VIEWS[n].w,w);
+ const camera=width=>{const c=new T.OrthographicCamera(-width/2,width/2,width*3/8,-width*3/8,.0001,30);c.position.fromArray(v.p);c.lookAt(new T.Vector3(...v.t));c.updateMatrixWorld();return c},c=camera(.09),old=camera(.045);
+ const plaque=r.labels.find(x=>x.userData.legend==="DRY PARK*");assert.ok(plaque);const center=plaque.getWorldPosition(new T.Vector3());assert.ok(Math.abs(center.clone().project(old).y)>1);assert.ok(Math.abs(center.clone().project(c).y)<1);
+ const objects=[...r.parts.filter(x=>/park tray|tray support|tray lateral rim|tray end rim|dry tray legend/.test(x.name))];r.chip.traverse(o=>{if(o.isMesh&&o.userData.origin==="source")objects.push(o)});
+ for(const o of objects){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){const q=new T.Vector3().fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).project(c);assert.ok(Math.abs(q.x)<1&&Math.abs(q.y)<1,o.name+" clipped")}}
+ const labelHeight=plaque.userData.labelHeight,a=plaque.localToWorld(new T.Vector3(0,-labelHeight/2,0)).project(c),b=plaque.localToWorld(new T.Vector3(0,labelHeight/2,0)).project(c);assert.ok(Math.hypot((a.x-b.x)*800,(a.y-b.y)*600)*plaque.userData.inkFraction>12);assert.equal(r.metrics().chipUUID,r.chip.uuid);assert.equal(r.metrics().mounted,false)
+});
