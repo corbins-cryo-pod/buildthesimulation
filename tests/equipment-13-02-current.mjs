@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import {initial,reduce,receipt,restore,importFixture,importSessionWithAuthority,nextSerialAction,inventory,projection,section,fit,FIXTURE,voxel} from '../public/equipment-prototypes/13-02/current/state.mjs';
 import {surface} from '../public/equipment-prototypes/13-02/current/geometry.mjs';
+import {layoutStageCallouts,screenPlaneSize,intersects} from '../public/equipment-prototypes/13-02/current/callouts.mjs';
 const go=(s,...actions)=>actions.reduce((x,type)=>{const r=reduce(x,typeof type==='string'?{type}:type);assert.equal(r.ok,true,r.reason);return r.state},s);
 const loaded=()=>go(initial(),'open','load','close');
 const cut={type:'cut',x0:10,x1:50,y0:0,y1:10,z0:10,z1:30};
@@ -103,4 +104,43 @@ test('asynchronous import refuses stale lease, lost/restored context, mounted cu
  await assert.rejects(importSessionWithAuthority({read:async()=>incoming,getAuthority:()=>auth,confirm:()=>{auth={...auth,raw:raw+' '};return true},commit:()=>{commits++;return true}}),/Station changed/);
  assert.equal(commits,0);
  assert.equal(await importSessionWithAuthority({read:async()=>incoming,getAuthority:()=>auth,confirm:()=>false,commit:()=>{commits++;return true}}),false);assert.equal(commits,0);
+});
+
+test('actual stage-node projections place bounded compact callouts outside coupon at desktop and narrow widths',async()=>{
+ const T=await import('../public/vendor/three/three.module.js');
+ const {loadArchivedRig,updateRig,setCutaway}=await import('../public/equipment-prototypes/13-02/current/rig.mjs');
+ const b=fs.readFileSync('public/equipment-prototypes/13-02/current/instrument.glb');const rig=await loadArchivedRig(T,b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));
+ updateRig(rig,go(loaded(),'pump'));setCutaway(rig,true);rig.root.updateMatrixWorld(true);
+ for(const [width,height] of [[740,610],[366,390]]){
+  const camera=new T.PerspectiveCamera(36,width/height,.0001,30);camera.position.set(.085,1.20,.31);camera.lookAt(0,1.07,.23);camera.updateMatrixWorld(true);
+  const project=world=>{const p=world.clone().project(camera);return {x:(p.x+1)*width/2,y:(1-p.y)*height/2,inFrame:Math.abs(p.x)<=1&&Math.abs(p.y)<=1&&Math.abs(p.z)<=1}};
+  const anchors=[['stage','YawRoot',[.035,0,0]],['sem','SemLandmarkNose',[0,0,0]],['fib','FibLandmarkNose',[0,0,0]]].map(([id,n,offset])=>({id,...project(rig.named[n].localToWorld(new T.Vector3(...offset)))}));
+  const cube=new T.Box3().setFromObject(rig.named.CouponRoot),points=[];
+  for(const x of [cube.min.x,cube.max.x])for(const y of [cube.min.y,cube.max.y])for(const z of [cube.min.z,cube.max.z])points.push(project(new T.Vector3(x,y,z)));
+  const protectedBounds={left:Math.min(...points.map(p=>p.x))-14,right:Math.max(...points.map(p=>p.x))+14,top:Math.min(...points.map(p=>p.y))-14,bottom:Math.max(...points.map(p=>p.y))+14};
+  const placements=layoutStageCallouts({width,height,anchors,protectedBounds});assert.equal(placements.length,3);
+  for(const {box,leaderEnd,id} of placements){
+   assert.ok(box.right-box.left<=172&&box.bottom-box.top<=32);
+   assert.ok(box.left>=10&&box.top>=10&&box.right<=width-10&&box.bottom<=height-10);
+   assert.equal(intersects(box,protectedBounds,6),false);
+   assert.ok(leaderEnd.x>=box.left&&leaderEnd.x<=box.right&&leaderEnd.y>=box.top&&leaderEnd.y<=box.bottom);
+   assert.ok(anchors.find(a=>a.id===id).inFrame);
+   for(const other of placements.filter(q=>q.id!==id))assert.equal(intersects(box,other.box,6),false);
+  }
+ }
+});
+test('callout world size projects consistently over camera distance and refuses unsafe/no-room anchors',()=>{
+ for(const [width,height] of [[740,610],[366,390]])for(const depth of [.01,.025,.1,.4]){
+  const aspect=width/height,fovDeg=36,pixelWidth=160,pixelHeight=32;
+  const plane=screenPlaneSize({width,height,aspect,fovDeg,depth,pixelWidth,pixelHeight});
+  const projectedWidth=plane.worldWidth/(2*depth*Math.tan(fovDeg*Math.PI/360)*aspect)*width;
+  const projectedHeight=plane.worldHeight/(2*depth*Math.tan(fovDeg*Math.PI/360))*height;
+  assert.ok(Math.abs(projectedWidth-pixelWidth)<1e-9);assert.ok(Math.abs(projectedHeight-pixelHeight)<1e-9);
+ }
+ const anchors=[{id:'a',x:200,y:250,inFrame:true},{id:'offscreen',x:-20,y:5,inFrame:false}];
+ assert.deepEqual(layoutStageCallouts({width:90,height:390,anchors,protectedBounds:null}),[]);
+ assert.deepEqual(layoutStageCallouts({width:390,height:390,anchors,protectedBounds:{left:0,right:390,top:0,bottom:390}}),[]);
+ const one=layoutStageCallouts({width:390,height:390,anchors,protectedBounds:{left:150,right:250,top:150,bottom:250}});
+ assert.deepEqual(one.map(a=>a.id),['a']);
+ assert.throws(()=>screenPlaneSize({width:0,height:390,aspect:1,fovDeg:36,depth:.02,pixelWidth:160,pixelHeight:32}));
 });

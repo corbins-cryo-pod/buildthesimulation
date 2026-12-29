@@ -28,7 +28,39 @@ with sync_playwright() as p:
     click('load');click('close');page.wait_for_function('Math.abs(crossbeamStationStatus().drawerZ)<.002');page.locator('[data-view="console"]').click();model_click('CaptureKey','capture');page.locator('#preset').click();click('capture')
     assert status()['state']['events'][-1]['type']=='capture'
     click('crop');click('capture');click('home');click('pump')
-    page.locator('[data-view="stage"]').click();page.screenshot(path=OUT/'02-stage-light.png')
+    def stage_bounds():
+        page.wait_for_function("""() => {
+          const canvas=document.querySelector('#model'), d=crossbeamStationStatus().stageCallouts;
+          return d && d.canvas.width===canvas.clientWidth && d.canvas.height===canvas.clientHeight && d.labels.some(l=>l.id==='stage' && l.visible);
+        }""")
+        d=status()['stageCallouts'];w=d['canvas']['width'];h=d['canvas']['height'];protected=d['protectedBounds']
+        assert d['protectedSource']=='CouponRoot',d
+        expected={'stage':'YawRoot','sem':'SemLandmarkNose','fib':'FibLandmarkNose'}
+        visible=[l for l in d['labels'] if l['visible']]
+        assert len(visible)>=1 and any(l['id']=='stage' for l in visible),d
+        def overlap(a,b): return a['left']<b['right'] and a['right']>b['left'] and a['top']<b['bottom'] and a['bottom']>b['top']
+        for l in visible:
+            b=l['bounds'];assert l['sourceNode']==expected[l['id']] and l['anchor']['inFrame'] and l['leaderVisible'],l
+            assert 8<=b['left']<b['right']<=w-8 and 8<=b['top']<b['bottom']<=h-8 and 100<=b['right']-b['left']<=174 and 26<=b['bottom']-b['top']<=34,l
+            assert not overlap(b,protected),{'label':l,'protectedCoupon':protected}
+            start,end=l['leaderEndpoints'];anchor=l['anchor']
+            assert abs(start['x']-anchor['x'])<1 and abs(start['y']-anchor['y'])<1,l
+            assert b['left']-1<=end['x']<=b['right']+1 and b['top']-1<=end['y']<=b['bottom']+1 and min(abs(end['x']-b['left']),abs(end['x']-b['right']),abs(end['y']-b['top']),abs(end['y']-b['bottom']))<1,l
+            for other in visible:
+                if other['id']!=l['id']:assert not overlap(b,other['bounds']),{'first':l,'second':other}
+        return d
+    page.locator('[data-view="stage"]').click();desktop_stage=stage_bounds();assert len([l for l in desktop_stage['labels'] if l['visible']])==3
+    page.screenshot(path=OUT/'02-stage-light.png');page.locator('#model').screenshot(path=OUT/'07-stage-desktop.png')
+    # A real wheel zoom changes camera depth. Bounds are actual sprite corners, not expected CSS dimensions.
+    page.locator('#model').hover();page.mouse.wheel(0,160)
+    page.wait_for_function("(old) => {const d=crossbeamStationStatus().stageCallouts;return d && Math.hypot(...d.camera.position.map((v,i)=>v-old[i]))>0.001}",arg=desktop_stage['camera']['position'])
+    zoom_stage=stage_bounds()
+    assert abs(next(l for l in zoom_stage['labels'] if l['id']=='stage')['anchor']['depth']-next(l for l in desktop_stage['labels'] if l['id']=='stage')['anchor']['depth'])>0.001
+    page.set_viewport_size({'width':390,'height':844});page.locator('[data-view="stage"]').click()
+    narrow_stage=stage_bounds();assert narrow_stage['canvas']['width']<=390 and len([l for l in narrow_stage['labels'] if l['visible']])==3
+    page.locator('#model').screenshot(path=OUT/'08-stage-narrow.png')
+    (OUT/'stage-callout-bounds.json').write_text(json.dumps({'desktop':desktop_stage,'zoom':zoom_stage,'narrow':narrow_stage},indent=2))
+    page.set_viewport_size({'width':1500,'height':1000})
     page.locator('[data-view="macro"]').click();page.wait_for_timeout(300);page.screenshot(path=OUT/'03-macro-before.png')
     tri=status()['macroTriangles'];page.locator('#serial').click();assert status()['state']['revision']==0 and 'first material subtraction' in page.locator('#status').inner_text();page.locator('#preview').click();assert status()['state']['revision']==0
     click('cut');assert status()['state']['revision']==1;assert status()['macroTriangles']!=tri
@@ -76,6 +108,6 @@ with sync_playwright() as p:
     page.set_viewport_size({'width':390,'height':844});page.screenshot(path=OUT/'06-narrow-dark.png',full_page=True)
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     assert not errors,errors
-    print(json.dumps({'browser':browser.version,'initialNamed':len(initial['named']),'initialTriangles':tri,'changedTriangles':status()['macroTriangles'],'recoveredRevision':raw['revision'],'materialCounts':raw['counts'],'errors':errors,'physicalQuest':False,'screenshots':6,'staticEntryOnly':True}))
+    print(json.dumps({'browser':browser.version,'initialNamed':len(initial['named']),'initialTriangles':tri,'changedTriangles':status()['macroTriangles'],'recoveredRevision':raw['revision'],'materialCounts':raw['counts'],'errors':errors,'physicalQuest':False,'screenshots':8,'stageCalloutBounds':{'desktop':desktop_stage['canvas'],'zoom':zoom_stage['canvas'],'narrow':narrow_stage['canvas']},'staticEntryOnly':True}))
     browser.close()
 server.shutdown()
