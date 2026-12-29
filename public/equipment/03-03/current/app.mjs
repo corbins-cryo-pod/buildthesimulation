@@ -60,7 +60,7 @@ function action(type){
 }
 function choose(type,name){
  selectedPart=name;
- $("selected").textContent=(type?"Selected control: ":"Selected source part: ")+name;
+ $("selected").textContent=(type?"Selected control: ":name.startsWith("refined_")?"Selected exterior detail (inferred, static): ":"Selected source part: ")+name;
  $("float-label").textContent=name.replaceAll("_"," ");
  if(type)action(type);
 }
@@ -69,7 +69,7 @@ function updateAnnotation(){
  const obj=rig.object(selectedPart),label=$("float-label"),canvas=$("instrument");
  if(!obj){label.hidden=true;return;}
  const p=obj.getWorldPosition(obj.position.clone()).project(rig.camera),w=canvas.clientWidth,h=canvas.clientHeight;
- label.hidden=p.z<0||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1;
+ label.hidden=p.z< -1||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1||rig.firstHit(selectedPart)!==selectedPart;
  if(!label.hidden){label.style.left=Math.max(3,Math.min(w-label.offsetWidth-3,(p.x+1)*w/2+10))+"px";label.style.top=Math.max(3,Math.min(h-label.offsetHeight-3,(1-p.y)*h/2-24))+"px";}
 }
 function theme(dark){
@@ -79,6 +79,16 @@ function theme(dark){
 $("theme").addEventListener("click",()=>theme(document.documentElement.dataset.theme!=="dark"));
 for(const b of buttons){b.disabled=true;b.addEventListener("click",()=>action(b.dataset.action));}
 for(const b of document.querySelectorAll("[data-view]"))b.addEventListener("click",()=>rig?.view(b.dataset.view));
+for(const b of document.querySelectorAll("[data-metric-view]"))b.addEventListener("click",()=>rig?.metricView(b.dataset.metricView));
+const variantDescriptions={source:"Original named model surface · live dry pose and shared witness tray",prior:"Previously verified dry station exterior · shared pose and witness",refined:"Source-informed legacy exterior · authored dimensions and passive details"};
+function changeExterior(name){
+ if(!rig)return;
+ rig.setVariant(name);for(const b of document.querySelectorAll("[data-exterior]"))b.setAttribute("aria-pressed",String(b.dataset.exterior===name));
+ $("exterior-description").textContent=variantDescriptions[name];selectedPart=null;$("float-label").hidden=true;$("selected").textContent="Select an exposed named part, or use the controls.";
+}
+for(const b of document.querySelectorAll("[data-exterior]"))b.addEventListener("click",()=>changeExterior(b.dataset.exterior));
+$("exterior-label-toggle").addEventListener("click",()=>{if(!rig)return;const on=rig.setLabels($("exterior-label-toggle").getAttribute("aria-pressed")!=="true");$("exterior-label-toggle").setAttribute("aria-pressed",String(on));});
+
 for(const id of ["export","forensic","import","repair","export-result"])$(id).disabled=true;
 $("export").addEventListener("click",()=>{try{save("pvd75-session.json",session.export(),"application/json");}catch(e){say(e.message)}});
 $("forensic").addEventListener("click",()=>{try{save("pvd75-exact-utf16le.bin",forensicBytes(session.exportRaw()),"application/octet-stream");}catch(e){say(e.message)}});
@@ -118,6 +128,6 @@ window.addEventListener("pageshow",e=>{if(e.persisted){disposed=false;contextGen
   // Read-only diagnostics used by prospective browser QA; no mutation interfaces.
   Object.defineProperty(window,"bts0303Diagnostics",{value:Object.freeze({get source(){return SOURCE},get state(){return session.envelope},get authority(){return session.writable&&ready()},get ready(){return ready()},get partNames(){return [...rig.parts]},point(name){
    const o=rig.object(name);if(!o)return null;const p=o.getWorldPosition(o.position.clone()).project(rig.camera);const b=$("instrument").getBoundingClientRect();return {x:b.left+(p.x+1)*b.width/2,y:b.top+(1-p.y)*b.height/2,z:p.z};
-  },get couponParent(){return rig.object("sample_wafer").parent.name;}})});
+  },get couponParent(){return rig.object("sample_wafer").parent.name;},get exterior(){return rig.metrics();},firstHit(name,local){return rig.firstHit(name,local);}})});
  }catch(e){leaseStatus="Source or graphics refused: "+e.message;$("authority").textContent=leaseStatus;say("Inspection unavailable; no writes authorized.");}
 })();

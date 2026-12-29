@@ -8,3 +8,7 @@
 
 /* Station-owned consent: closed dialog has no layout footprint; modal is nonblocking. */
 #replacement-consent{box-sizing:border-box;width:min(420px,calc(100% - 2rem));max-width:calc(100% - 2rem);max-height:calc(100% - 2rem);min-width:0;margin:auto;padding:1.25rem;background:var(--panel);color:var(--ink);border:1px solid var(--line);overflow:auto}#replacement-consent::backdrop{background:rgba(15,14,12,.66)}#replacement-consent h2{font-size:2rem}#replacement-consent .buttons{justify-content:flex-end;margin-bottom:0}#replacement-consent button{min-width:0;max-width:100%}
+
+/* Exterior selector is presentation-only; retain the site typeface/theme and source controls. */
+.exterior-modes{display:flex;flex-wrap:wrap;gap:.42rem;margin:.5rem 0}.exterior-modes button[aria-pressed=true]{background:var(--fill);border-color:var(--accent)}.metric-views{margin:.25rem 0 .7rem}.metric-views summary{cursor:pointer;color:var(--accent);font: .83rem "BTS Gothic",Arial,sans-serif;padding:.35rem 0}.metric-views summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.exterior-labels{position:absolute;inset:0;pointer-events:none}.exterior-labels[hidden],.exterior-label[hidden]{display:none}.exterior-label,.float-label{position:absolute;pointer-events:none;font:14px/1.25 "BTS Gothic",Arial,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:.35rem .5rem;max-width:68%;overflow-wrap:anywhere}.exterior-label{white-space:normal}.float-label[hidden]{display:none}
