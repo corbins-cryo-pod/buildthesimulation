@@ -87,6 +87,97 @@ def chain_valid(events,origin,mounted,removed,dispatch,seat,mode):
             prior=new
         if prior is not None:return False
     return True
+def terminal_prefix(events,origin,mounted,removed,dispatch,seat,mode,quota=None):
+    """Classify actual observed prefix; never invent or remove an event."""
+    if mode not in MODES:return "invalid"
+    expected=[("domStorageItemAdded",None,mounted)]
+    if mode!="original-row":expected.append(("domStorageItemUpdated",mounted,removed))
+    if mode not in ("original-row","quota-dispatch"):
+        if not v2_record(dispatch,removed,1):return "invalid"
+        expected.append(("domStorageItemUpdated",removed,dispatch))
+    if mode=="candidate":
+        if not v2_record(seat,removed,2):return "invalid"
+        expected.append(("domStorageItemUpdated",dispatch,seat))
+    if mode=="stale":expected.append(("domStorageItemUpdated",dispatch,dispatch+" "))
+    padded=mode.startswith("quota-")
+    try:
+        writes=0
+        if padded:
+            attempts=quota["attempts"];failures=quota["quotaFailures"];length=quota["length"]
+            if any(type(x) is not int for x in (attempts,failures,length)) or not (0<failures<attempts<=25 and 0<length<=8*1024*1024):return "invalid"
+            writes=attempts-failures
+        terminal_count=len(expected)+(writes+1 if padded else 0)
+        if type(events) is not list or len(events)>terminal_count:return "invalid"
+        prior=None;previous_time=None
+        for i,row in enumerate(events):
+            q=row["event"];o=q["storageId"];kind=row["kind"];t=row["observed"]
+            if type(t) not in (int,float) or not math.isfinite(t) or (previous_time is not None and t<previous_time):return "invalid"
+            previous_time=t
+            if o.get("isLocalStorage") is not True or o.get("securityOrigin")!=origin or o.get("storageKey")!=origin+"/":return "invalid"
+            if i<len(expected):
+                if q.get("key")!=KEY or (kind,q.get("oldValue"),q.get("newValue"))!=expected[i]:return "invalid"
+                continue
+            if not padded or q.get("key")!=PAD_KEY:return "invalid"
+            n=i-len(expected);old=q.get("oldValue");new=q.get("newValue")
+            if n==writes:
+                if kind!="domStorageItemRemoved" or prior is None or prior["length"]!=length or new is not None or ("oldValue" in q and old!=prior):return "invalid"
+                continue
+            if kind!=("domStorageItemAdded" if n==0 else "domStorageItemUpdated") or old!=prior:return "invalid"
+            if type(new) is not dict or type(new.get("length")) is not int or not 0<new["length"]<=length or new.get("opaque") is not True:return "invalid"
+            if prior is not None and new["length"]<=prior["length"]:return "invalid"
+            if new.get("sha256")!=u16("X"*new["length"]):return "invalid"
+            if n==writes-1 and new["length"]!=length:return "invalid"
+            prior=new
+        if len(events)!=terminal_count:return "waiting"
+        return "complete" if chain_valid(events,origin,mounted,removed,dispatch,seat,mode) else "invalid"
+    except (KeyError,TypeError,ValueError,OverflowError):return "invalid"
+
+def terminal_observer_barrier(events,cdp,peer,origin,want,mounted,removed,dispatch,seat,mode,deadline,rec,save):
+    # Actual read-only protocol round trips pump Playwright's native CDP
+    # callbacks; no storage/source retry, fake event, or timing relaxation.
+    import copy
+    start=time.monotonic();end=min(deadline,start+30);quota=rec.get("quotaSetup")
+    evidence={"started":start,"deadline":end,"observations":[],"verified":False}
+    rec["terminalStorageObserver"]=evidence
+    def snapshot(label):
+        now=time.monotonic();rows=copy.deepcopy(events);state=terminal_prefix(rows,origin,mounted,removed,dispatch,seat,mode,quota)
+        evidence["observations"].append({"phase":label,"observed":now,"status":state,"events":rows})
+        save()
+        assert now<=end and time.monotonic()<=end and state!="invalid",(label,state)
+        return state,rows
+    def roundtrip(label):
+        assert time.monotonic()<end
+        t=time.monotonic()
+        # The actual top-level disposable peer emitted this precise key in
+        # each archived CDP receipt. Never query another storage partition.
+        storage_id={"securityOrigin":origin,"storageKey":origin+"/","isLocalStorage":True}
+        current=cdp.send("DOMStorage.getDOMStorageItems",{"storageId":storage_id})
+        assert current=={"entries":[[KEY,want]]},current
+        assert time.monotonic()<=end
+        native=peer.evaluate("""async k=>({raw:Storage.prototype.getItem.call(localStorage,k),keys:Object.keys(localStorage),locks:await navigator.locks.query()})""",KEY)
+        assert native=={"raw":want,"keys":[KEY],"locks":{"held":[],"pending":[]}},native
+        evidence["observations"].append({"phase":label,"issued":t,"returned":time.monotonic(),"storageId":storage_id,"cdp":current,"native":native})
+        return snapshot(label+"-callbacks")
+    try:
+        state,rows=snapshot("entry")
+        while state=="waiting":
+            state,rows=roundtrip("await-exact-prefix")
+            if state=="waiting":time.sleep(min(.05,max(0,end-time.monotonic())))
+        assert state=="complete"
+        for i in range(2):
+            state,after=roundtrip("terminal-readonly-"+str(i+1))
+            assert state=="complete" and strict_same(after,rows)
+        state,after=snapshot("at-assert")
+        assert state=="complete" and strict_same(after,rows)
+        assert time.monotonic()<=end
+        evidence["verified"]=True
+        return True
+    except BaseException:
+        evidence["verified"]=False
+        raise
+    finally:
+        evidence["ended"]=time.monotonic();save()
+
 def record_event(events,q,kind):
     # Keep exact source literals. Compression of large QA quota values is
     # lossless by construction (known repeated X + exact length + SHA).
@@ -303,6 +394,7 @@ def build_runner():
                 page.close();assert page.is_closed();rec["originalPageClosed"]=True
                 if args.mode in ("candidate","loss","quota-seat","stale"):
                     fresh_readonly_reopen(context,peer,observe_page,origin,want,2 if args.mode=="candidate" else 1,old_fp,cap,nonblank,capture_geometry,out,deadline,save,rec,expect_refused=args.mode=="stale")
+                assert terminal_observer_barrier(storage_events,cdp,peer,origin,want,mounted,removed,dispatch,seat,args.mode,deadline,rec,save)
                 assert chain_valid(storage_events,origin,mounted,removed,dispatch,seat,args.mode)''')
     rep('storage_events_valid(storage_events,origin,mounted,removed,args.mode))','chain_valid(storage_events,origin,mounted,removed,dispatch,seat,args.mode))')
     projection.inverse(s,original,rows)
@@ -358,7 +450,7 @@ console.log(JSON.stringify(out));
         d=json.loads(dispatch);mutate(d);assert not v2_record(json.dumps(d),removed,1)
     origin="http://127.0.0.1:54321"
     def event(kind,old,new,key=KEY):
-        q={"storageId":{"isLocalStorage":True,"securityOrigin":origin},"key":key}
+        q={"storageId":{"isLocalStorage":True,"securityOrigin":origin,"storageKey":origin+"/"},"key":key}
         if old is not None:q["oldValue"]=old
         if new is not None:q["newValue"]=new
         ls=[];record_event(ls,q,kind);return ls[0]
@@ -406,6 +498,55 @@ console.log(JSON.stringify(out));
           lambda x:x.__setitem__("sequence",True),
           lambda x:x["fingerprint"][1].__setitem__("geometry",x["fingerprint"][0]["geometry"])):
             bad=copy.deepcopy(q);mutate(bad);assert not reopen_draw_current(bad,want,seq,old_rows)
+    # Delayed event delivery only: synthetic transport, exact native
+    # readback-shaped receipts and original codec-generated raw.
+    quota={"length":11,"attempts":3,"quotaFailures":1}
+    good=rm+padding
+    for i in range(len(good)):
+        assert terminal_prefix(good[:i],origin,mounted,removed,None,None,"quota-dispatch",quota)=="waiting"
+    assert terminal_prefix(good,origin,mounted,removed,None,None,"quota-dispatch",quota)=="complete"
+    for i in range(len(good)):
+        bad=copy.deepcopy(good);bad[i]["event"]["storageId"]["storageKey"]="https://foreign-partition.invalid/"
+        assert terminal_prefix(bad[:i+1],origin,mounted,removed,None,None,"quota-dispatch",quota)=="invalid"
+        assert terminal_prefix(bad,origin,mounted,removed,None,None,"quota-dispatch",quota)=="invalid"
+    for bad in (good+[good[-1]],good[:2]+good[3:],good[:1]+good[2:],good[:3]+[good[2]],good[:2]+[good[-1]],se+padding+rm[1:]):
+        assert terminal_prefix(bad,origin,mounted,removed,None,None,"quota-dispatch",quota)=="invalid"
+    for mode,actual in (("candidate",st),("original-row",se),("loss",ds),("stale",ds+[event("domStorageItemUpdated",dispatch,dispatch+" ")]),("quota-seat",ds+padding)):
+        actual_quota=quota if mode=="quota-seat" else None
+        assert terminal_prefix(actual,origin,mounted,removed,dispatch,seat,mode,actual_quota)=="complete"
+        assert terminal_prefix(actual[:-1],origin,mounted,removed,dispatch,seat,mode,actual_quota)=="waiting"
+        for i in range(len(actual)):
+            for foreign in ("https://foreign-partition.invalid/",None,origin):
+                bad=copy.deepcopy(actual);o=bad[i]["event"]["storageId"]
+                if foreign is None:del o["storageKey"]
+                else:o["storageKey"]=foreign
+                assert terminal_prefix(bad[:i+1],origin,mounted,removed,dispatch,seat,mode,actual_quota)=="invalid"
+                assert terminal_prefix(bad,origin,mounted,removed,dispatch,seat,mode,actual_quota)=="invalid"
+    # Test actual barrier function protocol ordering with synthetic transport
+    # only. Missing event is supplied once during first native read-only call.
+    import types
+    pending=copy.deepcopy(good[:-1]);rec={"quotaSetup":quota};calls=[]
+    def cdpsend(method,args):
+        calls.append("cdp");assert method=="DOMStorage.getDOMStorageItems" and args=={"storageId":{"securityOrigin":origin,"storageKey":origin+"/","isLocalStorage":True}}
+        if len(calls)==1:pending.append(copy.deepcopy(good[-1]))
+        return {"entries":[[KEY,removed]]}
+    def native(query,key):
+        calls.append("peer");assert key==KEY
+        return {"raw":removed,"keys":[KEY],"locks":{"held":[],"pending":[]}}
+    assert terminal_observer_barrier(pending,types.SimpleNamespace(send=cdpsend),types.SimpleNamespace(evaluate=native),origin,removed,mounted,removed,None,None,"quota-dispatch",time.monotonic()+30,rec,lambda:None)
+    assert calls==["cdp","peer"]*3 and rec["terminalStorageObserver"]["verified"]
+    assert rec["terminalStorageObserver"]["observations"][0]["status"]=="waiting" and rec["terminalStorageObserver"]["observations"][-1]["status"]=="complete"
+    # Late extra event on second terminal read-only round trip is refused.
+    calls.clear();pending=copy.deepcopy(good);rec={"quotaSetup":quota}
+    def extra(query,key):
+        r=native(query,key)
+        if len(calls)==4:pending.append(copy.deepcopy(good[-1]))
+        return r
+    try:
+        terminal_observer_barrier(pending,types.SimpleNamespace(send=cdpsend),types.SimpleNamespace(evaluate=extra),origin,removed,mounted,removed,None,None,"quota-dispatch",time.monotonic()+30,rec,lambda:None)
+        assert False,"Extra event incorrectly admitted"
+    except AssertionError:assert not rec["terminalStorageObserver"]["verified"]
+    print("Exact terminal prefix, synthetic transport callback completion/extra-event refusal PASS (not browser evidence).")
     print("Exact typed structural source-v2 replay, six actual-event-shaped chain predicates and tamper/quota negatives PASS (pure; no browser events).")
 
 def self_test():
