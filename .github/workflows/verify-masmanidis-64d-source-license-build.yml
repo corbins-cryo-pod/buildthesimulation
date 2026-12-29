@@ -1,0 +1,64 @@
+name: Evidence - published Masmanidis 64D source license
+on:
+  push:
+    branches: [equipment/qa-masmanidis-64d-source-license-29183]
+    paths:
+      - '.github/workflows/verify-masmanidis-64d-source-license-build.yml'
+      - 'scripts/verify-masmanidis-64d-source-license-build.mjs'
+permissions:
+  contents: read
+jobs:
+  actual-built-source-license:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Prepare isolated evidence directory
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/masmanidis-source-license"
+          echo "BTS_LICENSE_EVIDENCE_DIR=$RUNNER_TEMP/masmanidis-source-license" >> "$GITHUB_ENV"
+      - name: Check out exact evidence head
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Record immutable head and parent
+        shell: bash
+        run: |
+          git rev-parse HEAD | tee "$BTS_LICENSE_EVIDENCE_DIR/head.txt"
+          git show -s --format=%P HEAD | tee "$BTS_LICENSE_EVIDENCE_DIR/parent.txt"
+          test "$(git show -s --format=%P HEAD)" = 29183c072b4edde0165f6af97d69dabed846459a
+          git diff-tree --no-commit-id --name-only -r HEAD | sort | tee "$BTS_LICENSE_EVIDENCE_DIR/paths.txt"
+          diff -u <(printf '%s\n' .github/workflows/verify-masmanidis-64d-source-license-build.yml scripts/verify-masmanidis-64d-source-license-build.mjs) "$BTS_LICENSE_EVIDENCE_DIR/paths.txt"
+      - name: Set up exact ordinary build runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        shell: bash
+        run: |
+          set -o pipefail
+          npm ci 2>&1 | tee "$BTS_LICENSE_EVIDENCE_DIR/install.log"
+      - name: Test evidence predicates and isolated fixture HTTP
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/verify-masmanidis-64d-source-license-build.mjs --self-test 2>&1 | tee "$BTS_LICENSE_EVIDENCE_DIR/pure.log"
+      - name: Build complete ordinary production site
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run build --ignore-scripts 2>&1 | tee "$BTS_LICENSE_EVIDENCE_DIR/build.log"
+      - name: Verify actual built static files and loopback GETs
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/verify-masmanidis-64d-source-license-build.mjs --verify "$BTS_LICENSE_EVIDENCE_DIR" 2>&1 | tee "$BTS_LICENSE_EVIDENCE_DIR/verify.log"
+      - name: Preserve exact evidence, including partial failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: actual-masmanidis-64d-published-source-license
+          path: ${{ runner.temp }}/masmanidis-source-license
+          if-no-files-found: error
+
