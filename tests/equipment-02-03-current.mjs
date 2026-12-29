@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import {EXAMPLE,expose,verify} from "../public/equipment/02-03/solver.mjs";
 import {makeStation,SOURCE,recoveryCost,terminal,JOURNAL_MAX} from "../public/equipment-prototypes/02-03/current/state.mjs";
 import {storeSession,acquireLease,KEY,forensicBytes} from "../public/equipment-prototypes/02-03/current/session.mjs";
-import {makeGeometry,T} from "../public/equipment-prototypes/02-03/current/rig.mjs";
+import {makeGeometry,T,motionProgress,transferSegment,createFrameMotion} from "../public/equipment-prototypes/02-03/current/rig.mjs";
 const machine=makeStation(expose,EXAMPLE);
 const flow=["window","mount","vacuum","aid","window","register","calculate"];
 const ready=()=>flow.reduce((e,t)=>machine.append(e,t),machine.make());
@@ -181,4 +181,82 @@ test("validated prepared import cannot commit after change while waiting for exp
  const fresh=storeSession(machine,memory());fresh.acquire();
  const p=fresh.prepareImport(fresh.beginImport(),incoming,consent);fresh.lose();fresh.restore();
  assert.throws(()=>fresh.commitImport(p,consent),/station changed/);
+});
+
+
+test("exact prior stale RAF expression reproduces clone error; new time and transfer clamps include both endpoints",()=>{
+ // Actual red rig SHA 1bfb8b6d914848833814f5a8f10316bbcb1d566f6afda9b0c9bf89047bfd4192.
+ // Expression recovered verbatim and reproduced from that immutable source.
+ const old=Function('time','begin','path','const t=Math.min(1,(time-begin)/1050),u=t*(path.length-1),i=Math.min(path.length-2,Math.floor(u)),v=u-i;return path[i].clone()');
+ const path=Array.from({length:5},()=>({clone(){return this}}));
+ assert.throws(()=>old(999.75,1000,path),/reading 'clone'/);
+ assert.equal(motionProgress(999.75,1000,1050),0);
+ assert.equal(motionProgress(1000,1000,1050),0);
+ assert.equal(motionProgress(1525,1000,1050),.5);
+ assert.equal(motionProgress(2050,1000,1050),1);
+ assert.equal(motionProgress(3000,1000,1050),1);
+ assert.deepEqual(transferSegment(-.25,5),{index:0,fraction:0});
+ assert.deepEqual(transferSegment(0,5),{index:0,fraction:0});
+ assert.deepEqual(transferSegment(.5,5),{index:2,fraction:0});
+ assert.deepEqual(transferSegment(1,5),{index:3,fraction:1});
+ assert.deepEqual(transferSegment(1.4,5),{index:3,fraction:1});
+ assert.throws(()=>motionProgress(NaN,1000,1050),/Invalid animation/);
+ assert.throws(()=>motionProgress(1000,1000,0),/Invalid animation/);
+ assert.throws(()=>transferSegment(.1,1),/Invalid transfer/);
+ for(const len of [2,3,5,100])for(const t of [-Infinity,-1,0,.0001,.25,.75,1,2,Infinity]){
+  if(!Number.isFinite(t)){assert.throws(()=>transferSegment(t,len));continue}
+  const seg=transferSegment(t,len);assert.ok(seg.index>=0&&seg.index<len-1&&seg.fraction>=0&&seg.fraction<=1);
+ }
+});
+function fakeFrames(){
+ let next=0,callbacks=new Map(),issued=new Map(),now=1000,available=true;
+ const driver=createFrameMotion({request:fn=>{let id=++next;callbacks.set(id,fn);issued.set(id,fn);return id},cancel:id=>callbacks.delete(id),now:()=>now,available:()=>available});
+ return {driver,setNow:v=>now=v,setAvailable:v=>available=v,
+  fire(time){const [id,fn]=callbacks.entries().next().value;callbacks.delete(id);fn(time);return id},
+  replay(id,time){issued.get(id)(time)},pending:()=>callbacks.size};
+}
+test("stale RAF timestamp uses exact start, normal frame interpolates, overrun settles once and clears busy",()=>{
+ const f=fakeFrames(),steps=[];let endpoints=0,errors=[];
+ f.driver.start(1050,t=>steps.push(transferSegment(t,5)),()=>endpoints++,e=>errors.push(e));
+ assert.equal(f.driver.busy,true);
+ const stale=f.fire(999.75);assert.deepEqual(steps,[{index:0,fraction:0}]);
+ f.fire(1525);assert.deepEqual(steps[1],{index:2,fraction:0});
+ const end=f.fire(3000);assert.equal(endpoints,1);assert.equal(f.driver.busy,false);assert.equal(f.pending(),0);
+ f.replay(stale,4000);f.replay(end,4001);
+ assert.equal(endpoints,1);assert.equal(steps.length,2);assert.deepEqual(errors,[]);
+});
+test("canceled prior generation cannot act; exception and unavailable graphics release busy and report once",()=>{
+ const f=fakeFrames(),calls=[];let oldSteps=0;
+ f.driver.start(530,()=>oldSteps++,()=>oldSteps++,e=>calls.push(e.message));const old=f.fire(999);
+ f.driver.start(1050,()=>{throw Error("synthetic render failure")},()=>calls.push("unexpected endpoint"),e=>calls.push(e.message));
+ f.replay(old,2000);assert.equal(oldSteps,1);
+ const failed=f.fire(1001);assert.equal(f.driver.busy,false);assert.equal(f.pending(),0);
+ f.replay(failed,2000);assert.deepEqual(calls,["synthetic render failure"]);
+ f.driver.start(530,()=>calls.push("unexpected step"),()=>calls.push("unexpected endpoint"),e=>calls.push(e.message));
+ f.setAvailable(false);f.fire(1100);
+ assert.deepEqual(calls,["synthetic render failure","Rendering context unavailable during virtual motion"]);assert.equal(f.driver.busy,false);
+});
+test("already durable mounted identity remains exact through interrupted motion; unavailable graphics hold subsequent mutation",()=>{
+ const storage=memory(),s=storeSession(machine,storage);s.acquire();s.act("window");s.act("mount");
+ const raw=s.export(),f=fakeFrames();let projected=null;
+ f.driver.start(1050,()=>{throw Error("animation exception")},()=>assert.fail("unexpected endpoint"),e=>{
+  // As the rig callback does, snap only from the existing validated state.
+  projected=s.envelope.state.custody;s.lose();assert.equal(e.message,"animation exception");
+ });
+ f.fire(1001);assert.equal(f.driver.busy,false);assert.equal(projected,"chuck");
+ assert.equal(s.envelope.state.job.sampleId,EXAMPLE.sampleId);assert.equal(s.envelope.state.job.parentRevision,0);
+ assert.equal(storage.getItem(KEY),raw);assert.equal(s.export(),raw);assert.throws(()=>s.act("vacuum"),/Read-only/);
+});
+
+
+test("endpoint exception exits busy and a recovered canonical display can preserve the same committed writer",()=>{
+ const storage=memory(),s=storeSession(machine,storage);s.acquire();s.act("window");s.act("mount");
+ const raw=s.export(),f=fakeFrames();let settleCount=0,recovered=0;
+ f.driver.start(1050,()=>assert.fail("overrun must not extrapolate"),()=>{settleCount++;throw Error("endpoint render interrupted")},e=>{
+  assert.equal(e.message,"endpoint render interrupted");assert.equal(s.envelope.state.custody,"chuck");recovered++;
+ });
+ const end=f.fire(2051);f.replay(end,3000);
+ assert.equal(settleCount,1);assert.equal(recovered,1);assert.equal(f.driver.busy,false);assert.equal(s.writable,true);
+ assert.equal(s.export(),raw);assert.equal(storage.getItem(KEY),raw);
+ s.act("vacuum");assert.equal(s.envelope.state.custody,"chuck");assert.equal(s.envelope.state.vacuum,true);
 });

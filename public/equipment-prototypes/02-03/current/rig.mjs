@@ -67,7 +67,48 @@ export function makeGeometry(original,installed){
  if(extra.length!==20)throw Error("Unexpected native detail count "+extra.length);
  return {root,n,extra};
 }
-const colors={dark:{bg:0x262725,floor:0x3b3832,grid:0x625d52},light:{bg:0xe7e0d4,floor:0xc6bfb0,grid:0x8c8579}};
+// rAF timestamps describe the start of a display frame, which can predate
+// performance.now() measured by the event handler in that very frame.
+const clampUnit=v=>Math.max(0,Math.min(1,v));
+export function motionProgress(time,begin,duration){
+ if(![time,begin,duration].every(Number.isFinite)||duration<=0)throw Error("Invalid animation timing");
+ return clampUnit((time-begin)/duration);
+}
+export function transferSegment(progress,length){
+ if(!Number.isFinite(progress)||!Number.isInteger(length)||length<2)throw Error("Invalid transfer path");
+ const t=clampUnit(progress);
+ if(t===0)return {index:0,fraction:0};
+ if(t===1)return {index:length-2,fraction:1};
+ const u=t*(length-1),index=Math.max(0,Math.min(length-2,Math.floor(u)));
+ return {index,fraction:clampUnit(u-index)};
+}
+// One cancellable motion generation. Older queued callbacks cannot mutate
+// geometry after stop, loss, new state, or recovery. Endpoints are snapped,
+// not extrapolated, and every failure exits busy before reporting it.
+export function createFrameMotion({request,cancel,now,available=()=>true}){
+ let generation=0,handle=null,busy=false;
+ function stop(){generation++;busy=false;if(handle!==null){cancel(handle);handle=null}}
+ function start(duration,step,settle,onError){
+  stop();const token=generation;busy=true;
+  function fail(e){if(token!==generation)return;stop();onError(e)}
+  try{
+   const begin=now();
+   function tick(time){
+    if(token!==generation)return;
+    handle=null;
+    try{
+     if(!available())throw Error("Rendering context unavailable during virtual motion");
+     const t=motionProgress(time,begin,duration);
+     if(t===1){settle();stop();return}
+     step(t);if(token===generation)handle=request(tick);
+    }catch(e){fail(e)}
+   }
+   handle=request(tick);
+  }catch(e){fail(e)}
+ }
+ return Object.freeze({start,cancel:stop,get busy(){return busy}});
+}
+const colors={dark:{bg:0x262725,floor:0x34332e,grid:0x555149},light:{bg:0xe7e0d4,floor:0xd5cec1,grid:0x9f978b}};
 export const POSES=Object.freeze({
  broad:{position:[3.9,2.5,4.4],target:[.13,1.02,0],width:3.3},
  front:{position:[0,1.15,5],target:[0,1.15,0],width:3.3},
@@ -85,7 +126,7 @@ function label(w,h,draw){
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
  return {texture,update(...args){draw(ctx,w,h,...args);texture.needsUpdate=true;}};
 }
-export function createRig(canvas,geometry,onAct){
+export function createRig(canvas,geometry,onAct,onFault=()=>{}){
  const {root,n}=geometry;
  const scene=new T.Scene();scene.add(root);
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
@@ -93,8 +134,8 @@ export function createRig(canvas,geometry,onAct){
  const orbit=new OrbitControls(camera,canvas);orbit.enableDamping=false;orbit.minZoom=.4;orbit.maxZoom=50;orbit.enablePan=true;
  scene.add(new T.HemisphereLight(0xe8e7dd,0x67533b,2.9));
  for(const [x,y,z,intensity] of [[3,4,4,4],[-4,3,-1,2],[1,5,-4,2]]){const l=new T.DirectionalLight(0xfff4e5,intensity);l.position.set(x,y,z);scene.add(l)}
- const floor=new T.Mesh(new T.PlaneGeometry(30,30),new T.MeshStandardMaterial({color:colors.dark.floor,roughness:.83}));floor.rotation.x=-Math.PI/2;floor.position.y=-.005;scene.add(floor);
- const grid=new T.GridHelper(14,28,colors.dark.grid,colors.dark.grid);grid.position.y=-.003;scene.add(grid);
+ const floor=new T.Mesh(new T.PlaneGeometry(30,30),new T.MeshBasicMaterial({color:colors.dark.floor,toneMapped:false}));floor.rotation.x=-Math.PI/2;floor.position.y=-.005;scene.add(floor);
+ const grid=new T.GridHelper(14,28,0xffffff,0xffffff);grid.material.color.setHex(colors.dark.grid);grid.material.toneMapped=false;grid.position.y=-.003;scene.add(grid);
  const stage=n("stage"),window=n("loading_window"),coupon=n("coupon"),aid=n("small_coupon_adjustment_aid"),sample=n("coupon_surface");
  const inspectionLamp=new T.PointLight(0xffdd9a,0,0.85,1.5);inspectionLamp.position.set(0,1.47,.36);root.add(inspectionLamp);
  const tray=new T.Group();tray.name="authored_transfer_tray";tray.position.set(.84,.954,.28);root.add(tray);
@@ -112,55 +153,96 @@ export function createRig(canvas,geometry,onAct){
  const lowerUI=label(1024,512,(c,w,h,s)=>{c.fillStyle="#272621";c.fillRect(0,0,w,h);c.fillStyle="#e1cdb0";c.font="bold 45px 'BTS Gothic',sans-serif";c.fillText("COMMANDED DOSE / MODEL",42,58);c.font="34px 'BTS Gothic',sans-serif";c.fillText("Dose  "+s.job.dose_mJ_cm2+" mJ/cm²",42,125);c.fillText("Stripe  "+s.job.offset_um+" µm   |   Overlay  "+s.job.overlay_um+" µm",42,185);c.fillText("PREDICTION ONLY",42,273);c.fillText(s.result?"OUTPUT AVAILABLE":"NO OUTPUT",42,330);c.fillText("NO UV • NO RESIST DEVELOPMENT",42,405)});
  const lower=plane(.56,.28,lowerUI.texture);lower.position.set(1.08,1.17,-.063);root.add(lower);
  n("vacuum_push").material=n("vacuum_push").material.clone();n("light_button").material=n("light_button").material.clone();
+ // Authored non-OEM plaques sit beside actual source control centers rather
+ // than replacing, relabeling, or changing the first-hit physical geometry.
+ const teachingLabels=[];
+ function controlPlaque(name,text,dy=0,header=false){
+  const anchor=n(name).getWorldPosition(new T.Vector3());
+  const tag=label(640,144,(c,w,h)=>{
+   c.fillStyle="#292721";c.fillRect(0,0,w,h);c.strokeStyle="#d0b891";c.lineWidth=5;c.strokeRect(3,3,w-6,h-6);
+   c.fillStyle="#f2e6cf";c.textAlign="center";c.textBaseline="middle";
+   c.font=header?"bold 48px 'BTS Gothic',sans-serif":"bold 60px 'BTS Gothic',sans-serif";
+   c.fillText(text,w/2,h/2,w-22);
+  });
+  const plaque=plane(.158,.0355,tag.texture);
+  plaque.name="authored_teaching_label_"+name+(header?"_header":"");
+  plaque.position.copy(anchor).add(new T.Vector3(.143,dy,.022));
+  plaque.raycast=()=>{};root.add(plaque);teachingLabels.push(tag);tag.update();
+ }
+ root.updateMatrixWorld(true);
+ controlPlaque("emergency_button","NON-OEM LABELS",.064,true);
+ controlPlaque("emergency_button","VIRTUAL HOLD");
+ controlPlaque("light_button","INSPECTION LIGHT");
+ controlPlaque("window_button","LOAD WINDOW");
  const controls=new Map([["window_button","window"],["vacuum_push","vacuum"],["light_button","light"],["emergency_button","stop"],["coupon_surface","transfer"],["authored_tray_base","mount"],["aid_handle","aid"],["aid_knob","aid"]]);
- let current, width=3.3, busy=false, raf=0, lost=false;
+ let current,width=3.3,lost=false,visualFault=false,staticLabelsReady=false;
+ const contextReady=()=>!lost&&!visualFault&&!renderer.getContext().isContextLost();
+ const motion=createFrameMotion({request:cb=>requestAnimationFrame(cb),cancel:id=>cancelAnimationFrame(id),now:()=>performance.now(),available:contextReady});
+ function render(){if(!contextReady())return false;renderer.render(scene,camera);return contextReady()}
+ function requireRender(){if(!render())throw Error("Rendering context unavailable")}
  function resize(){const r=canvas.getBoundingClientRect(),ratio=Math.max(.3,r.width/r.height);renderer.setSize(r.width,r.height,false);camera.left=-width/2;camera.right=width/2;camera.top=width/(2*ratio);camera.bottom=-camera.top;camera.updateProjectionMatrix();render();}
- function render(){if(!lost)renderer.render(scene,camera)}
  function setPose(name){const p=POSES[name];if(!p)throw Error("Unknown pose");width=p.width;camera.position.fromArray(p.position);orbit.target.fromArray(p.target);camera.zoom=1;orbit.update();resize();}
  function theme(name){const c=colors[name]||colors.dark;scene.background=new T.Color(c.bg);floor.material.color.setHex(c.floor);grid.material.color.setHex(c.grid);render()}
- function setState(s,animate=true){
-  current=s;screenUI.update(s);lowerUI.update(s);
+ function readouts(s){
+  screenUI.update(s);lowerUI.update(s);if(!staticLabelsReady){title.update();teachingLabels.forEach(tag=>tag.update());staticLabelsReady=true;}
   n("vacuum_push").material.emissive.setHex(s.vacuum?0x386f3b:0x000000);
   // Physical UV and emission indicators remain inert; only authored inspection illumination changes.
   n("light_button").material.emissive.setHex(s.light?0x998052:0x000000);inspectionLamp.intensity=s.light?2.0:0;
   aid.visible=s.aid;
-  const parent=s.custody==="rack"?tray:stage,goal=s.custody==="rack"?rackPoint:chuckPoint;
-  root.updateMatrixWorld(true);
-  const start={wy:window.position.y,sz:stage.position.z,cp:coupon.getWorldPosition(new T.Vector3())};
-  const target={wy:s.window?-.72:0,sz:.075+(s.window ? .12 : 0),cp:goal};
-  const changingParent=coupon.parent!==parent;
-  function settle(){window.position.y=target.wy;stage.position.z=target.sz;parent.add(coupon);coupon.position.copy(goal);root.updateMatrixWorld(true);render();}
-  const motion=Math.abs(start.wy-target.wy)+Math.abs(start.sz-target.sz);
-  cancelAnimationFrame(raf);busy=animate&&!s.stopped&&(motion>1e-6||changingParent);
-  if(!busy){settle();return}
-  if(changingParent){
-   // Authored transfer in front of the open aperture; no duplicate wafer and no
-   // direct shortcut through the cabinet side. This is a visual handling path only.
-   root.attach(coupon);root.updateMatrixWorld(true);
-   const end=parent.localToWorld(goal.clone());
-   const rackEnd=s.custody==="rack"?end:start.cp;
-   const chuckEnd=s.custody==="chuck"?end:start.cp;
-   const fromRack=[rackEnd,new T.Vector3(rackEnd.x,1.31,.82),new T.Vector3(chuckEnd.x,1.31,.82),new T.Vector3(chuckEnd.x,1.19,chuckEnd.z),chuckEnd];
-   const path=s.custody==="chuck"?fromRack:fromRack.reverse();
-   const begin=performance.now(),tick=time=>{if(lost){busy=false;return}const t=Math.min(1,(time-begin)/1050),u=t*(path.length-1),i=Math.min(path.length-2,Math.floor(u)),v=u-i;coupon.position.copy(root.worldToLocal(path[i].clone().lerp(path[i+1],v)));root.updateMatrixWorld(true);render();if(t<1)raf=requestAnimationFrame(tick);else{settle();busy=false}};raf=requestAnimationFrame(tick);
-  }else{
-   const step=t=>{window.position.y=T.MathUtils.lerp(start.wy,target.wy,t);stage.position.z=T.MathUtils.lerp(start.sz,target.sz,t);root.updateMatrixWorld(true);render()};
-   const begin=performance.now(),tick=time=>{if(lost){busy=false;return}let t=Math.min(1,(time-begin)/530);step(t*t*(3-2*t));if(t<1)raf=requestAnimationFrame(tick);else{settle();busy=false}};raf=requestAnimationFrame(tick);
-  }
+ }
+ function targetFor(s){return {parent:s.custody==="rack"?tray:stage,goal:s.custody==="rack"?rackPoint:chuckPoint,wy:s.window?-.72:0,sz:.075+(s.window ? .12 : 0)}}
+ function canonicalPose(s){
+  const target=targetFor(s);
+  window.position.y=target.wy;stage.position.z=target.sz;target.parent.add(coupon);coupon.position.copy(target.goal);root.updateMatrixWorld(true);
+ }
+ function recoverMotion(s,e){
+  motion.cancel();let recovered=false,secondary="";
+  // The passed state was already validated and, for an operator act, durably
+  // committed before any scene animation. Never invent a compensating event.
+  try{canonicalPose(s);readouts(s);requireRender();recovered=true}
+  catch(err){secondary=err.message;visualFault=true}
+  onFault(Object.freeze({recovered,message:e.message,secondary}));
+  return false;
+ }
+ function setState(s,animate=true){
+  motion.cancel();current=s;
+  try{
+   readouts(s);
+   root.updateMatrixWorld(true);
+   const start={wy:window.position.y,sz:stage.position.z,cp:coupon.getWorldPosition(new T.Vector3())};
+   const target=targetFor(s),changingParent=coupon.parent!==target.parent;
+   const settle=()=>{canonicalPose(s);requireRender()};
+   const movement=Math.abs(start.wy-target.wy)+Math.abs(start.sz-target.sz);
+   if(!animate||s.stopped||!(movement>1e-6||changingParent)){settle();return true}
+   let synchronousFailure=false;const onError=e=>{synchronousFailure=true;recoverMotion(s,e)};
+   if(changingParent){
+    // Authored transfer through the open front aperture. No clone or
+    // direct shortcut through the cabinet side; this is visual handling only.
+    root.attach(coupon);root.updateMatrixWorld(true);
+    const end=target.parent.localToWorld(target.goal.clone());
+    const rackEnd=s.custody==="rack"?end:start.cp,chuckEnd=s.custody==="chuck"?end:start.cp;
+    const fromRack=[rackEnd,new T.Vector3(rackEnd.x,1.31,.82),new T.Vector3(chuckEnd.x,1.31,.82),new T.Vector3(chuckEnd.x,1.19,chuckEnd.z),chuckEnd];
+    const path=s.custody==="chuck"?fromRack:fromRack.reverse();
+    motion.start(1050,t=>{const {index,fraction}=transferSegment(t,path.length);coupon.position.copy(root.worldToLocal(path[index].clone().lerp(path[index+1],fraction)));root.updateMatrixWorld(true);requireRender()},settle,onError);
+   }else{
+    motion.start(530,t=>{const eased=t*t*(3-2*t);window.position.y=T.MathUtils.lerp(start.wy,target.wy,eased);stage.position.z=T.MathUtils.lerp(start.sz,target.sz,eased);root.updateMatrixWorld(true);requireRender()},settle,onError);
+   }
+   return !visualFault&&!synchronousFailure;
+  }catch(e){return recoverMotion(s,e)}
  }
  let down=null;const ray=new T.Raycaster();
  canvas.addEventListener("pointerdown",e=>{if(e.isTrusted)down=[e.clientX,e.clientY]});
  canvas.addEventListener("pointerup",e=>{
-  if(!e.isTrusted||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5||lost){down=null;return}down=null;
+  if(!e.isTrusted||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5||!contextReady()){down=null;return}down=null;
   const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera);
   const first=ray.intersectObject(root,true).find(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent}return true});
   if(!first)return;let action=controls.get(first.object.name);
   if(first.object===screen&&first.uv?.y<.36)action=first.uv.x<.5?"register":"calculate";
   if(action==="transfer")action=current.custody==="rack"?"mount":"retrieve";
-  if(action&&(!busy||action==="stop"))onAct(action,null,"model:"+first.object.name);
+  if(action&&(!motion.busy||action==="stop"))onAct(action,null,"model:"+first.object.name);
  });
  orbit.addEventListener("change",render);
  new ResizeObserver(resize).observe(canvas);
  setPose("broad");theme("dark");
- return {setState,setPose,theme,get busy(){return busy},get contextReady(){return !lost&&!renderer.getContext().isContextLost()},lose(){lost=true;busy=false;cancelAnimationFrame(raf)},restore(){lost=false;setState(current,false);resize()},project(name,local=[0,0,0]){root.updateMatrixWorld(true);const p=n(name).localToWorld(new T.Vector3(...local)).project(camera);const r=canvas.getBoundingClientRect();return [r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2]},metrics(){return {windowY:window.position.y,stageZ:stage.position.z,couponParent:coupon.parent.name,couponUUID:sample.uuid,details:geometry.extra,webgl:renderer.getContext().getParameter(renderer.getContext().VERSION)}}};
+ return {setState,setPose,theme,get busy(){return motion.busy},get contextReady(){return contextReady()},lose(){lost=true;motion.cancel();if(current)try{canonicalPose(current)}catch{visualFault=true}},restore(){lost=false;visualFault=false;if(!setState(current,false)||!contextReady())throw Error("Canonical scene restore failed");resize()},project(name,local=[0,0,0]){root.updateMatrixWorld(true);const p=n(name).localToWorld(new T.Vector3(...local)).project(camera);const r=canvas.getBoundingClientRect();return [r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2]},metrics(){return {windowY:window.position.y,stageZ:stage.position.z,couponParent:coupon.parent.name,couponUUID:sample.uuid,details:geometry.extra,webgl:renderer.getContext().getParameter(renderer.getContext().VERSION)}}};
 }

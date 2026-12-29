@@ -27,8 +27,9 @@ function refresh(updateModel=true){
  if(session.corrupt){$("sample").textContent="Unknown saved sample";for(const id of ["window","custody","vacuum","registration"])$(id).textContent="Unknown saved state";}
  const items=env.journal.map(e=>{const li=document.createElement("li");li.textContent=String(e.seq).padStart(3,"0")+" / "+e.type+(e.payload?" / "+e.payload.name+" = "+e.payload.value:"");return li});
  $("journal").replaceChildren(...items);$("journal").scrollTop=$("journal").scrollHeight;
- if(updateModel)rig?.setState(s,!s.stopped);
+ const applied=updateModel?rig?.setState(s,!s.stopped):true;
  draw(s.result?.prediction);
+ return applied!==false;
 }
 function draw(p){
  const max=p?.job.dose_mJ_cm2??0;
@@ -46,11 +47,17 @@ function draw(p){
  const values=m?[m.peakDose_mJ_cm2.toFixed(3)+" mJ/cm²",m.exposedArea_um2+" µm²",m.integratedEnergy_mJ.toExponential(5)+" mJ",m.seamLeftCentroid_um?.toFixed(3)+" µm",m.seamRightCentroid_um?.toFixed(3)+" µm",m.seamDelta_um?.toFixed(3)+" µm"]:Array(6).fill("—");
  [...$("quantities").querySelectorAll("dd")].forEach((el,i)=>el.textContent=values[i]?.startsWith("undefined")?"—":values[i]);
 }
+function motionFailure(info){
+ if(!session)return;
+ if(!info.recovered){session.lose();authority("Scene recovery unavailable; input held. Reload or restore the rendering context.");}
+ else refresh(false);
+ show(info.recovered?"Virtual scene update interrupted; saved canonical coupon pose rendered. Motion not verified.":"Virtual scene update interrupted; saved journal retained, renderer unavailable. Input held.");
+}
 function act(type,payload=null,source="operator"){
- if(session&&rig&&!rig.contextReady){session.lose();authority("WebGL context lost; input held.");return}
+ if(session&&rig&&!rig.contextReady){session.lose();authority("Rendering context unavailable; input held.");return}
  if(!session||!session.writable){show("Read-only: no active writer.");return}
  if(rig.busy&&type!=="stop"){show("Wait for the virtual movement to settle.");refresh(false);return}
- try{session.act(type,payload);lastInput=source;refresh();show(type==="calculate"?"Prediction calculated. Coupon material remains R0.":type==="stop"?"Virtual station held; registration invalidated.":"Recorded "+type+" · "+source);}
+ try{session.act(type,payload);lastInput=source;if(!refresh())return;show(type==="calculate"?"Prediction calculated. Coupon material remains R0.":type==="stop"?"Virtual station held; registration invalidated.":"Recorded "+type+" · "+source);}
  catch(e){show(e.message);refresh(false);if(!session.writable)$("authority").textContent=session.error||"Read-only";}
 }
 function download(name,value,type="application/json"){const b=new Blob([value],{type}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
@@ -67,17 +74,17 @@ async function init(){
  try{solver=await import(url)}finally{URL.revokeObjectURL(url)}
  if(!solver.verify().every(row=>row.pass))throw Error("Maintained solver verification refused");
  const machine=makeStation(solver.expose,solver.EXAMPLE);
- rig=createRig($("instrument"),makeGeometry(modelBytes,installed),act);
+ rig=createRig($("instrument"),makeGeometry(modelBytes,installed),act,motionFailure);
  theme(initial);await document.fonts.ready;
  session=storeSession(machine,localStorage);
- rig.setState(session.envelope.state,false);
+ if(!rig.setState(session.envelope.state,false))throw Error("Initial canonical scene refused");
  // Install the synchronous loss barrier before acquiring the writer.
  $("instrument").addEventListener("webglcontextlost",e=>{e.preventDefault();session.lose();rig.lose();authority("WebGL context lost; input held.")});
- $("instrument").addEventListener("webglcontextrestored",()=>{try{rig.restore();session.restore();authority(session.error||"Context restored; "+(session.writable?"writer ready":"read-only"))}catch(e){session.lose();authority("Context recovery refused: "+e.message)}});
+ $("instrument").addEventListener("webglcontextrestored",()=>{try{rig.restore();if(!rig.contextReady)throw Error("Canonical renderer unavailable");session.restore();authority(session.error||"Context restored; "+(session.writable?"writer ready":"read-only"))}catch(e){session.lose();authority("Context recovery refused: "+e.message)}});
  addEventListener("storage",e=>{if(e.key===KEY){session.external();authority(session.error)}});
  addEventListener("pagehide",()=>{departed=true;session.lose();release()});
  release=await acquireLease(session,authority);if(departed)release();
- rig.setState(session.envelope.state,false);refresh(false);
+ if(!rig.setState(session.envelope.state,false)){release();throw Error("Leased canonical scene refused")};refresh(false);
  show(session.writable?"Verified source model and solver. Ready.":session.error||"Inspection only.");
  // Read-only test/inspection surface; no direct state mutator or hidden camera action.
  Object.defineProperty(window,"mla150Inspection",{value:Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(session.envelope)),metrics:()=>rig.metrics(),project:(name,local)=>rig.project(name,local),lastInput:()=>lastInput,writable:()=>session.writable,busy:()=>rig.busy,corrupt:()=>session.corrupt,canImport:()=>session.canImport,canRepair:()=>session.canRepair}),writable:false,configurable:false});
@@ -107,7 +114,7 @@ async function upload(e,repair){
   const confirmed=window.confirm(repair?"Replace the damaged saved record with this validated session? The original record will no longer be stored here. Export it first if needed.":"Replace this recovered terminal session with the selected validated journal? The current journal will be replaced.");
   if(!confirmed){show("Replacement canceled; existing record unchanged.");return}
   session.commitImport(prepared,{confirmed,contextReady});
-  rig.setState(session.envelope.state,false);refresh(false);
+  if(!rig.setState(session.envelope.state,false)){refresh(false);return}refresh(false);
   $("authority").textContent="Exclusive writer lease; validated session restored.";
   show(repair?"Damaged record repaired after explicit confirmation and complete journal replay.":"Session restored after explicit confirmation and complete journal replay.");
  }catch(err){show((repair?"Repair refused: ":"Import refused: ")+err.message);refresh(false)}

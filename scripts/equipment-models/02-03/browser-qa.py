@@ -96,7 +96,14 @@ try:
         for name in ["broad","front","rear","side"]:pose(page,name);capture(page,"02-metric-"+name,True)
         pose(page,"panel");capture(page,"03-front-panel",True);model_click(page,"window_button","window",[0,.01,0])
         assert abs(metrics(page)["windowY"]+.72)<1e-8 and abs(metrics(page)["stageZ"]-.195)<1e-8
-        pose(page,"tray");capture(page,"04-tray-coupon",True);model_click(page,"coupon_surface","mount",[0,.5,0])
+        pose(page,"tray");capture(page,"04-tray-coupon",True)
+        # Actual trusted mount with a deliberately stale animation-frame timestamp:
+        # intercept only the exact rig motion callback, not other browser RAF users.
+        page.evaluate("""()=>{const real=window.requestAnimationFrame;window.staleMotionRAF={count:0,restore:()=>{window.requestAnimationFrame=real}};window.requestAnimationFrame=function(cb){if(cb.name==="tick"&&Function.prototype.toString.call(cb).includes("motionProgress(time,begin,duration)")&&window.staleMotionRAF.count===0){window.staleMotionRAF.count++;return real.call(window,()=>cb(-1))}return real.call(window,cb)}}""")
+        model_click(page,"coupon_surface","mount",[0,.5,0])
+        assert page.evaluate("staleMotionRAF.count") == 1
+        page.evaluate("staleMotionRAF.restore()")
+        step("actual trusted mount recovered stale RAF start",injectedTimestamp=-1)
         assert metrics(page)["couponParent"]=="stage" and metrics(page)["couponUUID"]==start["couponUUID"]
         pose(page,"stage");capture(page,"05-open-stage",True);model_click(page,"vacuum_push","vacuum",[0,.5,0])
         # The named aid is a physical source mesh; accessibility equivalent remains visible.
