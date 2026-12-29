@@ -1,0 +1,107 @@
+{
+  "schema": "bts.01-04.source-preserving-workstation.v1",
+  "deviceId": "01-04",
+  "title": "Connectomics console, original custom workstation",
+  "source": {
+    "asset": "/equipment/01-04/connectomics-console.glb",
+    "sha256": "7b51ef9ae266106c1fc2dc57ce1329760df510c6d400e6f2ec8bc94ea763e385",
+    "gitBlob": "12a219db63d23bd039ae2fc7c61b20441e808caa",
+    "nodes": 51,
+    "meshes": 49,
+    "draws": 50,
+    "triangles": 2324,
+    "materials": 8,
+    "units": "metres, +Y up, +Z operator; no source scale/pose changes"
+  },
+  "controls": [
+    {
+      "name": "zoom_trackball",
+      "action": "zoom",
+      "diameterM": 0.084,
+      "firstSurfaceRequired": true
+    },
+    {
+      "name": "annotation_key",
+      "action": "add",
+      "boundsM": [
+        0.045,
+        0.017,
+        0.043
+      ],
+      "firstSurfaceRequired": true
+    },
+    {
+      "name": "primary_texture_anchor",
+      "authoredPlane": "primary_live_display",
+      "action": "select",
+      "sizeM": [
+        0.72,
+        0.407
+      ],
+      "firstSurfaceRequired": true
+    },
+    {
+      "name": "side_texture_anchor",
+      "authoredPlane": "side_live_display",
+      "action": "inspect only",
+      "sizeM": [
+        0.445,
+        0.279
+      ],
+      "firstSurfaceRequired": true
+    }
+  ],
+  "views": {
+    "commonWidthM": 2.86,
+    "screenWidthM": 1.48,
+    "controlsWidthM": 0.95,
+    "primaryWidthM": 0.92,
+    "sideWidthM": 0.62
+  },
+  "fixture": {
+    "id": "BTS-SYN-TILES-001",
+    "revision": "synthetic-r1",
+    "sha256": "da0ee73047a9c8b8d00a0f05b83b3c5cb12d90d9080381c6c682de53b45f9147",
+    "shape": [
+      16,
+      12,
+      8
+    ],
+    "tiles": [
+      [
+        8,
+        12,
+        8
+      ],
+      [
+        8,
+        12,
+        8
+      ]
+    ],
+    "originNm": [
+      1000,
+      -200,
+      500
+    ],
+    "pitchNm": [
+      8,
+      8,
+      40
+    ],
+    "coarsePitchNm": [
+      16,
+      16,
+      80
+    ]
+  },
+  "scope": {
+    "syntheticOnly": true,
+    "nativePalace": false,
+    "physicalHeadset": false,
+    "authenticTissue": false,
+    "serviceConnected": false,
+    "measuredBiology": false,
+    "hardwareConnected": false
+  }
+}
