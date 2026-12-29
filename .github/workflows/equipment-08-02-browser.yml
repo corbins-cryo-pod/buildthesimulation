@@ -6,6 +6,7 @@ on:
       - 'public/vendor/three/**'
       - 'public/simulations/foundry/cleanroom-64d-artwork.js'
       - 'public/simulations/foundry/cleanroom-64d-pcb-*.js'
+      - 'public/simulations/foundry/cleanroom-64d-die-*.js'
       - 'src/lib/crystal-palace/foundry/probe-publication.mjs'
       - 'tests/probe-publication.test.mjs'
       - 'public/simulations/foundry/cleanroom-gltf.js'
@@ -24,6 +25,7 @@ on:
       - 'public/vendor/three/**'
       - 'public/simulations/foundry/cleanroom-64d-artwork.js'
       - 'public/simulations/foundry/cleanroom-64d-pcb-*.js'
+      - 'public/simulations/foundry/cleanroom-64d-die-*.js'
       - 'src/lib/crystal-palace/foundry/probe-publication.mjs'
       - 'tests/probe-publication.test.mjs'
       - 'public/simulations/foundry/cleanroom-gltf.js'
@@ -58,8 +60,10 @@ jobs:
         run: npm ci
       - name: Regenerate exact pinned 64D PCB design evidence without writes
         run: python scripts/equipment-models/08-02/extract-64d-pcb.py --check
+      - name: Regenerate exact pinned 64D source die evidence without writes
+        run: python scripts/equipment-models/08-02/extract-64d-die.py --check
       - name: Test exact 08-02 geometry and workpiece replay
-        run: node --test tests/equipment-08-02-source-inspection.mjs tests/equipment-08-02-64d-common.mjs tests/probe-publication.test.mjs tests/equipment-08-02-64d-source.mjs tests/equipment-08-02-current.mjs tests/equipment-08-02-optics.mjs tests/equipment-08-02-visual.mjs tests/equipment-08-02-program.mjs tests/equipment-08-02-program-session.mjs tests/equipment-08-02-keypad-shape.mjs tests/equipment-08-02-lcd-glyph.mjs tests/equipment-08-02-identity-front.mjs tests/equipment-08-02-render-gate.mjs tests/equipment-08-02-startup.mjs tests/equipment-08-02-device.mjs tests/equipment-08-02-engine.mjs tests/equipment-prototypes-release.mjs
+        run: node --test tests/equipment-08-02-64d-die.mjs tests/equipment-08-02-source-inspection.mjs tests/equipment-08-02-64d-common.mjs tests/probe-publication.test.mjs tests/equipment-08-02-64d-source.mjs tests/equipment-08-02-current.mjs tests/equipment-08-02-optics.mjs tests/equipment-08-02-visual.mjs tests/equipment-08-02-program.mjs tests/equipment-08-02-program-session.mjs tests/equipment-08-02-keypad-shape.mjs tests/equipment-08-02-lcd-glyph.mjs tests/equipment-08-02-identity-front.mjs tests/equipment-08-02-render-gate.mjs tests/equipment-08-02-startup.mjs tests/equipment-08-02-device.mjs tests/equipment-08-02-engine.mjs tests/equipment-prototypes-release.mjs
       - name: Build production routes
         run: npm run build --ignore-scripts
       - name: Prepare Playwright and runner browser
