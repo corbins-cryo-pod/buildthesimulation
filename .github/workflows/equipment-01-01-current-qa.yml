@@ -1,0 +1,330 @@
+name: 01-01 isolated original dry mask console actual evidence
+on:
+  push:
+    branches: [equipment/qa-01-01-current-dc9ab8]
+    paths:
+      - '.github/workflows/equipment-01-01-current-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: equipment-qa-01-01-current-dc9ab8
+  cancel-in-progress: false
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Initialize evidence before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-01-01-current-dc9ab8"
+          mkdir -p "$out"
+          printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+          printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
+          printf '%s\n' 'Isolated raw standalone original dry rectangular GDSII teaching witness, no full CAD, vendor software, fabrication, physical mask, deployment, native Palace or XR.' > "$out/scope.txt"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify strict first-natural branch and exact immutable source ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_QA_OUT/provenance.log") 2>&1
+          base='dc9ab8b509a8d1e2cf091f4706b20c2c059c3fdc'
+          expected_tree='616c4e60cb95e6796d98e42e9858f42de497b596'
+          branch='refs/heads/equipment/qa-01-01-current-dc9ab8'
+          head="$(git rev-parse HEAD)"
+          test "$GITHUB_REPOSITORY" = 'corbins-cryo-pod/buildthesimulation'
+          test "$GITHUB_EVENT_NAME" = 'push'
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = "$branch"
+          test "$head" = "$GITHUB_SHA"
+          . /etc/os-release
+          test "$ID" = ubuntu
+          test "$VERSION_ID" = 24.04
+          cp /etc/os-release "$BTS_QA_OUT/os-release.txt"
+          jq -e --arg ref "$branch" --arg after "$head" --arg repo "$GITHUB_REPOSITORY" '.ref == $ref and .after == $after and .repository.full_name == $repo and .deleted == false and .forced == false and .created == true and .before == "0000000000000000000000000000000000000000"' "$GITHUB_EVENT_PATH" >/dev/null
+          jq '{ref,before,after,created,deleted,forced}' "$GITHUB_EVENT_PATH" > "$BTS_QA_OUT/event.json"
+          product="$(git show -s --format=%P "$head")"
+          test "$(printf '%s' "$product" | wc -w)" -eq 1
+          test "$(git show -s --format=%P "$product")" = "$base"
+          test "$(git rev-parse "$product^{tree}")" = "$expected_tree"
+          test "$(git rev-parse "$base^{tree}")" = '33fcd325f5930522e24f7b1dc93478919559a10d'
+          printf '%s\n' "$base" "$product" "$head" > "$BTS_QA_OUT/revision-chain.txt"
+          git rev-list --parents -n 1 "$head" | tee "$BTS_QA_OUT/parent-chain.txt"
+          git rev-list --parents -n 1 "$product" | tee -a "$BTS_QA_OUT/parent-chain.txt"
+          git rev-parse "$head^{tree}" "$product^{tree}" "$base^{tree}" | tee "$BTS_QA_OUT/tree-ids.txt"
+          test "$(git ls-tree -r "$base" | wc -l)" -eq 9544
+          test "$(git ls-tree -r "$product" | wc -l)" -eq 9556
+          test "$(git ls-tree -r "$head" | wc -l)" -eq 9561
+          cat > "$BTS_QA_OUT/product-expected-paths.txt" <<'PATHS'
+          A	public/equipment-prototypes/01-01/current/README.md
+          A	public/equipment-prototypes/01-01/current/app.mjs
+          A	public/equipment-prototypes/01-01/current/consent.mjs
+          A	public/equipment-prototypes/01-01/current/index.html
+          A	public/equipment-prototypes/01-01/current/layout.mjs
+          A	public/equipment-prototypes/01-01/current/map.mjs
+          A	public/equipment-prototypes/01-01/current/rig.mjs
+          A	public/equipment-prototypes/01-01/current/session.mjs
+          A	public/equipment-prototypes/01-01/current/state.mjs
+          A	public/equipment-prototypes/01-01/current/station.css
+          A	scripts/equipment-models/01-01/canonical-current.mjs
+          A	tests/equipment-01-01-current.mjs
+          PATHS
+          git diff --name-status --no-renames "$base" "$product" | tee "$BTS_QA_OUT/product-paths.txt"
+          diff -u "$BTS_QA_OUT/product-expected-paths.txt" "$BTS_QA_OUT/product-paths.txt"
+          cat > "$BTS_QA_OUT/qa-expected-paths.txt" <<'PATHS'
+          A	.github/workflows/equipment-01-01-current-qa.yml
+          A	scripts/equipment-models/01-01/browser-qa.py
+          A	scripts/equipment-models/01-01/evidence-check.py
+          A	scripts/equipment-models/01-01/independent-gds.py
+          A	scripts/equipment-models/01-01/parser-wheels.json
+          PATHS
+          git diff --name-status --no-renames "$product" "$head" | tee "$BTS_QA_OUT/qa-paths.txt"
+          diff -u "$BTS_QA_OUT/qa-expected-paths.txt" "$BTS_QA_OUT/qa-paths.txt"
+          cat > "$BTS_QA_OUT/original-git-pins.txt" <<'PINS'
+          9176eed8fefe13dd59f4a1b1bfe38203c57b7641	package-lock.json
+          afb6053b49e73f0967d71c992ec1227e1cabc73d	package.json
+          1499227aac782b0217c0fd02e906d6b1c8218452	public/equipment/01-01/build-model.py
+          23717c0e1fb2540dd103353933ce3af1d47843b3	public/equipment/01-01/example-intact.gds
+          529ee10964d4ff88597d4768164678bc55c20564	public/equipment/01-01/example-open.gds
+          dd08b0acc4219cf43900f1c08ad9c23c8dea9342	public/equipment/01-01/example-report.json
+          4c6d245eab21912c299b4fa71859ab01344c72bc	public/equipment/01-01/external-gds-check.json
+          8dfef560b56862a8778d1fe127b59490a719e771	public/equipment/01-01/layout.mjs
+          2758eba322be9c71c298ff7a9efdd7c0c90ef93a	public/equipment/01-01/mask-console.glb
+          1a68ed39af723049fcbdd7ffed61c6541ec101ff	public/equipment/01-01/xr.json
+          2dd7db5253491207e8e65014f3c9f9186b0fc47e	public/fonts/bodoni/BodoniMT-Compressed.ttf
+          62761b3de40f7fd71c8322a7d7a59577d6556d6f	public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e	public/fonts/urw-base35/URWGothic-Demi.otf
+          1b2a0a01743527710cbaadab998eeba2f08f0be2	public/simulations/crystal-palace/working-models/01-01.glb.gz
+          26fa6c874463439ff90d211fd91d1882af7286fe	public/vendor/three/OrbitControls.js
+          7116812350e046ca1bdbcd4cfc1db831446980ca	public/vendor/three/three.core.js
+          08dd84044224ad57e10b3edbe7dcaf3a99c89341	public/vendor/three/three.module.js
+          b2294387f13d7f9636ea408837b0544be360d6ee	scripts/equipment/01-01/check-gds.py
+          a5e7c2c68781a53abf79384203c843b2c829798e	scripts/equipment/01-01/geometry.mjs
+          4bc4b8bc04fe4bb74448f8322431993374f863c7	scripts/equipment/01-01/smoke.py
+          89419d90f8382edd9bba5331cb8aa48b71289a71	src/data/equipment-model-history.json
+          27db2fcd83e93d0fe37d27b322540afe13940dc2	src/data/equipment-program/ledger.json
+          4356ab6b0c9c524a3a13dbcbb419d290b3dbbf7e	src/data/equipment-prototypes-2026-11-27.json
+          86b69dc7c8ce7dab13cfc649d52bc16493ccd796	src/data/equipment/sources.json
+          5b7759617253e5496de3ed18f6b67f865b349d6a	src/data/equipment/zones/01.json
+          ff396457c79dc7ea06bd112251b99143273b00c1	src/data/palace-equipment-media.js
+          ac3686ed42368351a98d3d1c1032d8e25268686c	src/lib/crystal-palace/palace-inroom-reference.js
+          14dfa3e5ba34fc72eb81ea1e6932f91262e81021	src/lib/equipment/01-01/client.mjs
+          6588577ec21b2e5e223709ea897164d1d887e100	src/pages/simulations/equipment/01-01/simulator.astro
+          e76ff7e7cd0899aacfb4d5e3d6454187e5178457	tests/equipment-01-01-layout.mjs
+          PINS
+          while IFS=$'	' read -r blob path; do
+            test "$(git rev-parse "$base:$path")" = "$blob"
+            test "$(git rev-parse "$product:$path")" = "$blob"
+            test "$(git rev-parse "$head:$path")" = "$blob"
+            test "$(git hash-object "$path")" = "$blob"
+          done < "$BTS_QA_OUT/original-git-pins.txt"
+          cat > "$BTS_QA_OUT/product-git-pins.txt" <<'PINS'
+          0c0c39ebd874a2fc161658fb3e5a85b84c6d08a7	public/equipment-prototypes/01-01/current/README.md
+          de55fd2ffcea972c6bafc4f7c4a0d4a1328268d6	public/equipment-prototypes/01-01/current/app.mjs
+          689e976cad73e5ebc18f928a7225087365513733	public/equipment-prototypes/01-01/current/consent.mjs
+          4da09747f4e0088d42fad56ba5a99af7d7924e9b	public/equipment-prototypes/01-01/current/index.html
+          8dfef560b56862a8778d1fe127b59490a719e771	public/equipment-prototypes/01-01/current/layout.mjs
+          774aa6e2c788497f99704c23f54a2c2ce6c15d7e	public/equipment-prototypes/01-01/current/map.mjs
+          d25090870cb3d6ad87fb7adeaf1ed9eff3ca4c01	public/equipment-prototypes/01-01/current/rig.mjs
+          0bd17b04f67119304944bbc1a0943edfad95797e	public/equipment-prototypes/01-01/current/session.mjs
+          97516052fd541f78b6dd03e409bf9aca117ca933	public/equipment-prototypes/01-01/current/state.mjs
+          9ee50bf267800566c481766a16934aec13a19d61	public/equipment-prototypes/01-01/current/station.css
+          ef3fa9a728e2186a2a71e8615aebe42f1640c13c	scripts/equipment-models/01-01/canonical-current.mjs
+          443cee61800bf51367b60423f5cb98ca2d464da4	tests/equipment-01-01-current.mjs
+          PINS
+          while IFS=$'	' read -r blob path; do
+            test "$(git rev-parse "$product:$path")" = "$blob"
+            test "$(git rev-parse "$head:$path")" = "$blob"
+            test "$(git hash-object "$path")" = "$blob"
+          done < "$BTS_QA_OUT/product-git-pins.txt"
+          cat > "$BTS_QA_OUT/source-sha256.txt" <<'PINS'
+          2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d  package-lock.json
+          541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1  package.json
+          5544087f6f3217f131879158a4ecbda6f0d2a77d8f8c8c7ceebf431ded7c1afd  public/equipment-prototypes/01-01/current/README.md
+          0b0d0fe4c41c292c28db04e3e3f97283e629f91a753fe764b8adb97546662de4  public/equipment-prototypes/01-01/current/app.mjs
+          b14bce28aabf40dddcb9518f3e8be498f25d68c49cea912d8ca52f67db0dbf64  public/equipment-prototypes/01-01/current/consent.mjs
+          7a16210185a1b4862dda126a8b5b9076ea320a58a91b52e9a06ad5cecaf3212c  public/equipment-prototypes/01-01/current/index.html
+          b1a2ef94e0edab44db5dad025476568d529e7ad73bc03bffec89a3817a866f7f  public/equipment-prototypes/01-01/current/layout.mjs
+          d47079f4384395784eb905858a627bc5ba82ca5b3ac7cde63bc123b64e19d418  public/equipment-prototypes/01-01/current/map.mjs
+          f162e07e866d8d8dca7b7efaee89af2214288ed314593db86f48ca6ad9476711  public/equipment-prototypes/01-01/current/rig.mjs
+          a37ff39fa41ab0d34602df54520b82ee32d909fcad1eba440ec4b17727af4bca  public/equipment-prototypes/01-01/current/session.mjs
+          45753586e3e6b0549933b87bbb1f2b77eebddd39e98a73f2dcd3e9720842df50  public/equipment-prototypes/01-01/current/state.mjs
+          178fcb1a33b947dc02acf6ca980b338b61469f0c875401996e6b1b369b3c2ba9  public/equipment-prototypes/01-01/current/station.css
+          b791cabc709495624930f2d49c8203e30ffb595eb53d3ca9521847be20b0aa33  public/equipment/01-01/build-model.py
+          66b528c6c00e069b02e466ef9400435503d3c0df0f0e74151ad8c679364eb7bf  public/equipment/01-01/example-intact.gds
+          f867507b98379e85e16bafdfedc6767163f404dab5db33e1065126bd793e02e4  public/equipment/01-01/example-open.gds
+          8421cc90e390c7e3fde28187617cd2aac924da1c2c82698f9477940a5157cc9e  public/equipment/01-01/example-report.json
+          163da755f6028363eb1a92539b6ca8547b916aef4625b2a1afb7ce83c7aba359  public/equipment/01-01/external-gds-check.json
+          b1a2ef94e0edab44db5dad025476568d529e7ad73bc03bffec89a3817a866f7f  public/equipment/01-01/layout.mjs
+          d7dc0d8ee8fa535edc1facca633abd9407acd06a7b210fa162910466720b240a  public/equipment/01-01/mask-console.glb
+          2e660143c16bfb07ccb2f77a68eee161d7f00ce487e96d94ea80f2c2f9918ebf  public/equipment/01-01/xr.json
+          0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843  public/fonts/bodoni/BodoniMT-Compressed.ttf
+          c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c  public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae  public/fonts/urw-base35/URWGothic-Demi.otf
+          5302e5f362ccf4919bdb46434cf5ae5963aff1d152da497f78a6d16c181fd79a  public/simulations/crystal-palace/working-models/01-01.glb.gz
+          6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48  public/vendor/three/OrbitControls.js
+          283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
+          d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
+          b7589ff3fd44e1560638be739ff17236585bfde5cfd62013d4a5c651c31d376b  scripts/equipment-models/01-01/canonical-current.mjs
+          c341f8cc2ad22ec3688ac2f9358f03c6f98c2e27c5521b44a472865ee9bf21a0  scripts/equipment/01-01/check-gds.py
+          39ccb3044c8730134f8230c033e3543eebdb166f17e224cf9488e330275c09e4  scripts/equipment/01-01/geometry.mjs
+          92ba7c5442094cab0fe104cd2c26aa601aaed134e3c7c04e5c19444a4cf29f2d  scripts/equipment/01-01/smoke.py
+          7496b2e4b0053749719ba4f80aceb721f8d3b465fd31f7cfd0b24c8fca6ff74d  src/data/equipment-model-history.json
+          1955a012a0be863de4ced78a7ea35aac140b230066376e98dd73f94047f616ab  src/data/equipment-program/ledger.json
+          c7d8f596d1d4aa621b9e320f2e308e5fc04232c7b84f6154e9c191e964afaab3  src/data/equipment-prototypes-2026-11-27.json
+          cb0a28e39af11155f0465824944f4384dcbc2b61ff1b8e34894516df3080e8b0  src/data/equipment/sources.json
+          5cea86e238a51cfa5e6cf19b15192f30b6438001ca75eab90f2213f6461277b0  src/data/equipment/zones/01.json
+          ba423448fabe63ffd086ef1fbfb5e0a459435332bbaef659feb6873f8a8af280  src/data/palace-equipment-media.js
+          e8a0c40c0d7b093f92eac58511cdef6ec96303c1725a68b5d41a4afc77bb48a3  src/lib/crystal-palace/palace-inroom-reference.js
+          089ae2c20c8adb68a7195fd57d3d9053e790e703db4cb17c44b0978c18dfdc1d  src/lib/equipment/01-01/client.mjs
+          11257c753004eb4baa247c26cabe6b2e1c2f8f5b3d5796dd1742326a09c43d54  src/pages/simulations/equipment/01-01/simulator.astro
+          21673c616798b5380e9251836ae85b77fdaf90a677d0403e68af788b322ae8e5  tests/equipment-01-01-current.mjs
+          ea8531463fa526014a5e17caa440695237d3a1c47808556e945ca5ef3a63ea4d  tests/equipment-01-01-layout.mjs
+          PINS
+          sha256sum --check "$BTS_QA_OUT/source-sha256.txt"
+          test "$(git rev-parse "$head:scripts/equipment-models/01-01/browser-qa.py")" = 'ed9321effdfb6a198fbacec2048ce96aeabec92c'
+          test "$(git hash-object 'scripts/equipment-models/01-01/browser-qa.py')" = 'ed9321effdfb6a198fbacec2048ce96aeabec92c'
+          printf '%s  %s\n' 'ce744c5e097e89a80473e970b71ff3628fea24c0dc3427c02127251511c2d4be' 'scripts/equipment-models/01-01/browser-qa.py' | sha256sum --check
+          test "$(git rev-parse "$head:scripts/equipment-models/01-01/evidence-check.py")" = '515d75246cab51675d9c159286a4b4ae1f1091f3'
+          test "$(git hash-object 'scripts/equipment-models/01-01/evidence-check.py')" = '515d75246cab51675d9c159286a4b4ae1f1091f3'
+          printf '%s  %s\n' '469e0f0bdb41aef6e42ceb08f11aea195a84d97717f2162f634040dda2ca34b8' 'scripts/equipment-models/01-01/evidence-check.py' | sha256sum --check
+          test "$(git rev-parse "$head:scripts/equipment-models/01-01/independent-gds.py")" = 'ec4e52a748cab50935af0c458b454f77223e9941'
+          test "$(git hash-object 'scripts/equipment-models/01-01/independent-gds.py')" = 'ec4e52a748cab50935af0c458b454f77223e9941'
+          printf '%s  %s\n' 'd581cc500c620f293d7478165636d4c4a4eb24d534a7d5c8345d8c768039cbbf' 'scripts/equipment-models/01-01/independent-gds.py' | sha256sum --check
+          test "$(git rev-parse "$head:scripts/equipment-models/01-01/parser-wheels.json")" = '6e602ded07b3a8e8d50a2271e2648c6d7b9f1498'
+          test "$(git hash-object 'scripts/equipment-models/01-01/parser-wheels.json')" = '6e602ded07b3a8e8d50a2271e2648c6d7b9f1498'
+          printf '%s  %s\n' '9e439092ee7a9f00d104b5ca9df81b64f7cb2ea5772792438e4bcc79309149d7' 'scripts/equipment-models/01-01/parser-wheels.json' | sha256sum --check
+          cp ".github/workflows/equipment-01-01-current-qa.yml" "$BTS_QA_OUT/equipment-01-01-current-qa.yml"
+          cp "scripts/equipment-models/01-01/browser-qa.py" "$BTS_QA_OUT/browser-qa.py"
+          cp "scripts/equipment-models/01-01/evidence-check.py" "$BTS_QA_OUT/evidence-check.py"
+          cp "scripts/equipment-models/01-01/independent-gds.py" "$BTS_QA_OUT/independent-gds.py"
+          cp "scripts/equipment-models/01-01/parser-wheels.json" "$BTS_QA_OUT/parser-wheels.json"
+          git diff --exit-code
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: '3.12.10'
+      - name: Prepare exact Python packages, system Chrome and pinned independent parser wheels
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(python --version)" = 'Python 3.12.10'
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          command -v xvfb-run
+          command -v xauth
+          "$chrome" --version | tee "$BTS_QA_OUT/chrome-version.txt"
+          printf 'BTS_CHROME=%s\n' "$chrome" >> "$GITHUB_ENV"
+          python -m pip install --disable-pip-version-check --no-input --retries 0 --timeout 60 playwright==1.57.0 Pillow==12.1.0 pyee==13.0.0 greenlet==3.2.4 typing-extensions==4.15.0
+          wheels="$RUNNER_TEMP/bts-01-01-parser-wheels"
+          mkdir -p "$wheels"
+          printf 'BTS_PARSER_WHEELS=%s\n' "$wheels" >> "$GITHUB_ENV"
+          python - "$wheels" "$BTS_QA_OUT/parser-wheels-actual.json" <<'PY_WHEELS'
+          import json,hashlib,sys,urllib.request
+          from pathlib import Path
+          out=Path(sys.argv[1]);records=json.loads(Path("scripts/equipment-models/01-01/parser-wheels.json").read_text())
+          assert [r["version"] for r in records]==["0.9.61","1.26.4"]
+          for r in records:
+              assert r["url"].startswith("https://files.pythonhosted.org/")
+              b=urllib.request.urlopen(r["url"],timeout=90).read()
+              assert len(b)==r["size"] and hashlib.sha256(b).hexdigest()==r["sha256"]
+              (out/r["filename"]).write_bytes(b)
+          Path(sys.argv[2]).write_text(json.dumps(records,indent=2)+"\n")
+          PY_WHEELS
+          python -m pip install --disable-pip-version-check --no-input --no-index --no-deps "$wheels"/*.whl
+          python -m pip check
+          python -m pip freeze > "$BTS_QA_OUT/python-freeze.txt"
+          python -m py_compile "$BTS_QA_OUT/browser-qa.py" "$BTS_QA_OUT/evidence-check.py" "$BTS_QA_OUT/independent-gds.py"
+      - name: Actual old and current Node22 and exact GDS fixture rows
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.15.0
+          mkdir -p "$BTS_QA_OUT/browser"
+          node --test --test-reporter=tap tests/equipment-01-01-layout.mjs tests/equipment-01-01-current.mjs | tee "$BTS_QA_OUT/node22-tests.log"
+          grep -Fx '# tests 31' "$BTS_QA_OUT/node22-tests.log"
+          grep -Fx '# pass 31' "$BTS_QA_OUT/node22-tests.log"
+          grep -Fx '# fail 0' "$BTS_QA_OUT/node22-tests.log"
+          node scripts/equipment-models/01-01/canonical-current.mjs > "$BTS_QA_OUT/browser/node22-canonical.json"
+          printf '%s  %s\n' 'c5d58a7e60cfaf93f2a64c06be6e873524f9ee24532373dc444f3346ed101e06' "$BTS_QA_OUT/browser/node22-canonical.json" | sha256sum --check
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '24.24.0'
+      - name: Actual old and current Node24 and exact reciprocal GDS fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.24.0
+          node --test --test-reporter=tap tests/equipment-01-01-layout.mjs tests/equipment-01-01-current.mjs | tee "$BTS_QA_OUT/node24-tests.log"
+          grep -Fx '# tests 31' "$BTS_QA_OUT/node24-tests.log"
+          grep -Fx '# pass 31' "$BTS_QA_OUT/node24-tests.log"
+          grep -Fx '# fail 0' "$BTS_QA_OUT/node24-tests.log"
+          node scripts/equipment-models/01-01/canonical-current.mjs > "$BTS_QA_OUT/browser/node24-canonical.json"
+          cmp "$BTS_QA_OUT/browser/node22-canonical.json" "$BTS_QA_OUT/browser/node24-canonical.json"
+          node scripts/equipment-models/01-01/canonical-current.mjs --replay "$BTS_QA_OUT/browser/node22-canonical.json" | tee "$BTS_QA_OUT/node24-fixture-replay.log"
+      - name: Actual headful system Chrome on exact raw standalone source
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 2560x1800x24" python scripts/equipment-models/01-01/browser-qa.py --chrome "$BTS_CHROME" --public public --out "$BTS_QA_OUT/browser" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+      - name: Actual pinned independent GDS parser and retained evidence audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/equipment-models/01-01/independent-gds.py --public public --browser "$BTS_QA_OUT/browser" --canonical "$BTS_QA_OUT/browser/node22-canonical.json" --wheel-dir "$BTS_PARSER_WHEELS" --out "$BTS_QA_OUT/independent-gds.json" | tee "$BTS_QA_OUT/independent-gds.log"
+          python scripts/equipment-models/01-01/evidence-check.py "$BTS_QA_OUT/browser" public "$BTS_QA_OUT/independent-gds.json" | tee "$BTS_QA_OUT/evidence-consistency.log"
+      - name: Actual independent Node24 replay of browser raw and derived GDS
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.24.0
+          node scripts/equipment-models/01-01/canonical-current.mjs --replay "$BTS_QA_OUT/browser/browser-raw-rows.json" | tee "$BTS_QA_OUT/node24-browser-replay.log"
+          grep -Fx '{"runtime":"v24.24.0","rows":34,"exact":true}' "$BTS_QA_OUT/node24-browser-replay.log"
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '22.15.0'
+      - name: Actual independent Node22 replay of browser raw, GDS and reciprocal fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.15.0
+          node scripts/equipment-models/01-01/canonical-current.mjs --replay "$BTS_QA_OUT/browser/node24-canonical.json" | tee "$BTS_QA_OUT/node22-fixture-replay.log"
+          grep -Fx '{"runtime":"v22.15.0","rows":13,"exact":true}' "$BTS_QA_OUT/node22-fixture-replay.log"
+          node scripts/equipment-models/01-01/canonical-current.mjs --replay "$BTS_QA_OUT/browser/browser-raw-rows.json" | tee "$BTS_QA_OUT/node22-browser-replay.log"
+          grep -Fx '{"runtime":"v22.15.0","rows":34,"exact":true}' "$BTS_QA_OUT/node22-browser-replay.log"
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Always inventory full or partial retained evidence
+        if: always()
+        shell: bash
+        env:
+          BTS_JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-01-01-current-dc9ab8}"
+          mkdir -p "$out"
+          printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$out/final-status.txt"
+          python3 - "$out" <<'PY_INVENTORY'
+          import hashlib,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);rows=[]
+          for file in sorted(root.rglob("*")):
+              if file.is_file() and file.name!="artifact-inventory.json":
+                  data=file.read_bytes();rows.append({"path":str(file.relative_to(root)),"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()})
+          (root/"artifact-inventory.json").write_text(json.dumps(rows,indent=2)+"\n")
+          PY_INVENTORY
+      - name: Always upload full or partial artifact
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: equipment-01-01-current-dc9ab8
+          path: ${{ runner.temp }}/bts-01-01-current-dc9ab8
+          if-no-files-found: error
+          retention-days: 14
