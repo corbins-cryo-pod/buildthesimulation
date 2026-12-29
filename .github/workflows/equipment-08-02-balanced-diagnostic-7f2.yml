@@ -1,0 +1,281 @@
+name: Isolated frozen7f2 default Balanced actual cold-start passive diagnostics
+on:
+  push:
+    branches: [equipment/qa-08-02-balanced-diagnostic-7f2]
+    paths:
+      - 'scripts/equipment-models/08-02/balanced-diagnostic-7f2/**'
+      - '.github/workflows/equipment-08-02-balanced-diagnostic-7f2.yml'
+permissions:
+  contents: read
+concurrency:
+  group: equipment-08-02-balanced-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  balanced:
+    name: Actual Balanced default · ${{ matrix.mode }}
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [desktop, narrow, telemetry]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Preserve partial evidence before setup
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/balanced-7f2-diagnostic"
+          echo "BTS_QA_OUT=$RUNNER_TEMP/balanced-7f2-diagnostic" >> "$GITHUB_ENV"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/balanced-7f2-diagnostic/head-sha.txt"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - name: Exact first natural isolated QA-only source and frozen product
+        run: |
+          set -euo pipefail
+          parent=7f2b0e034d6d07bc640d8a1397847e7ef7a4bb18
+          qa=scripts/equipment-models/08-02/balanced-diagnostic-7f2
+          test "$GITHUB_REF" = refs/heads/equipment/qa-08-02-balanced-diagnostic-7f2
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          python - <<'PY'
+          import json,os,pathlib
+          event=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_bytes())
+          observed={k:event.get(k) for k in ('created','forced','deleted','before','after','ref')}
+          observed.update(eventName=os.environ['GITHUB_EVENT_NAME'],attempt=os.environ['GITHUB_RUN_ATTEMPT'])
+          pathlib.Path(os.environ['BTS_QA_OUT'],'first-natural-event.json').write_text(json.dumps(observed,indent=2))
+          assert observed=={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':os.environ['GITHUB_REF'],'eventName':'push','attempt':'1'},'not the first natural creation push'
+          assert event['created'] is True and event['forced'] is False and event['deleted'] is False
+          PY
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $parent"
+          test "$(git rev-parse "$parent^{tree}")" = 156e27f384a2de900cb7fe9037165d055ab94f33
+          git diff --name-status --no-renames "$parent" HEAD | tee "$BTS_QA_OUT/parent-diff.txt"
+          cat > "$BTS_QA_OUT/expected-diff.txt" <<'EOF'
+          A	.github/workflows/equipment-08-02-balanced-diagnostic-7f2.yml
+          A	scripts/equipment-models/08-02/balanced-diagnostic-7f2/balanced_trace.py
+          A	scripts/equipment-models/08-02/balanced-diagnostic-7f2/project.py
+          A	scripts/equipment-models/08-02/balanced-diagnostic-7f2/source-git-pins.json
+          A	scripts/equipment-models/08-02/balanced-diagnostic-7f2/test_diagnostic.py
+          EOF
+          cmp "$BTS_QA_OUT/expected-diff.txt" "$BTS_QA_OUT/parent-diff.txt"
+          test "$(git hash-object "$qa/balanced_trace.py")" = 22a9f6382ef022a061b04f10c505de18dcfe172e
+          test "$(git hash-object "$qa/project.py")" = c27d661b0a68b5e86e202bdc0e8a42cc39c448c8
+          test "$(git hash-object "$qa/test_diagnostic.py")" = 428f5048e5cdce03e656c4cf1a5ad485674c3f09
+          test "$(git hash-object "$qa/source-git-pins.json")" = e734d40f406f69da396bd7f822da347b4fb9eb4e
+          # Entire inherited 9449-leaf product tree unchanged. Exact workflow
+          # blob is bound by independent external prepublication manifest.
+          python - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          base='7f2b0e034d6d07bc640d8a1397847e7ef7a4bb18'
+          base_tree='156e27f384a2de900cb7fe9037165d055ab94f33'
+          qa=b'scripts/equipment-models/08-02/balanced-diagnostic-7f2/'
+          workflow=b'.github/workflows/equipment-08-02-balanced-diagnostic-7f2.yml'
+          expected={
+            qa+b'balanced_trace.py':'22a9f6382ef022a061b04f10c505de18dcfe172e',
+            qa+b'project.py':'c27d661b0a68b5e86e202bdc0e8a42cc39c448c8',
+            qa+b'test_diagnostic.py':'428f5048e5cdce03e656c4cf1a5ad485674c3f09',
+            qa+b'source-git-pins.json':'e734d40f406f69da396bd7f822da347b4fb9eb4e',
+          }
+          def git(*args):return subprocess.check_output(['git',*args])
+          def leaves(ref):
+            result={}
+            raw=git('ls-tree','-r','-z','--full-tree',ref)
+            assert raw.endswith(b'\0')
+            for row in raw[:-1].split(b'\0'):
+              meta,path=row.split(b'	',1);mode,kind,oid=meta.split()
+              assert path not in result and mode in (b'100644',b'100755',b'120000',b'160000')
+              assert kind==(b'commit' if mode==b'160000' else b'blob') and len(oid)==40
+              result[path]=(mode,kind,oid)
+            return result
+          def structural_tree(rows):
+            root={}
+            for path,(mode,kind,oid) in rows.items():
+              at=root
+              for part in path.split(b'/')[:-1]:
+                at=at.setdefault(part,{})
+                assert isinstance(at,dict)
+              name=path.split(b'/')[-1]
+              assert name not in at
+              at[name]=(mode,oid)
+            def calc(tree):
+              body=b''
+              for name,value in sorted(tree.items(),key=lambda pair:pair[0]+(b'/' if isinstance(pair[1],dict) else b'')):
+                mode,oid=(b'40000',calc(value).encode()) if isinstance(value,dict) else value
+                body+=mode+b' '+name+b'\0'+bytes.fromhex(oid.decode())
+              return hashlib.sha1(b'tree '+str(len(body)).encode()+b'\0'+body).hexdigest()
+            return calc(root)
+          before=leaves(base);after=leaves('HEAD')
+          assert len(before)==9449 and len(after)==9454 and structural_tree(before)==base_tree
+          assert set(after)-set(before)==set(expected)|{workflow} and set(before)<=set(after)
+          assert all(after[p]==row for p,row in before.items()),'inherited path/mode/kind/blob changed'
+          assert all(after[p]==(b'100644',b'blob',oid.encode()) for p,oid in expected.items())
+          assert after[workflow][:2]==(b'100644',b'blob')
+          w=pathlib.Path(workflow.decode()).read_bytes()
+          observed_workflow=hashlib.sha1(b'blob '+str(len(w)).encode()+b'\0'+w).hexdigest()
+          assert after[workflow][2].decode()==observed_workflow
+          additions=dict(expected);additions[workflow]=observed_workflow
+          reconstructed={**before,**{p:(b'100644',b'blob',oid.encode()) for p,oid in additions.items()}}
+          actual=git('rev-parse','HEAD^{tree}').decode().strip()
+          assert structural_tree(reconstructed)==actual==structural_tree(after)
+          proof={'parent':base,'baseTree':base_tree,'baseLeaves':len(before),'qaLeaves':len(after),
+            'structuralQATree':actual,'additions':{p.decode():oid for p,oid in sorted(additions.items())},
+            'inheritedExact':True,'workflowObservedSHA256':hashlib.sha256(w).hexdigest(),
+            'externalManifestGuardRequiredBeforePublish':True}
+          pathlib.Path(os.environ['BTS_QA_OUT'],'structural-tree-proof.json').write_text(json.dumps(proof,indent=2))
+          print(json.dumps(proof,indent=2))
+          PY
+          cp -a "$qa" "$RUNNER_TEMP/balanced-7f2-qa"
+          echo "BTS_QA_CODE=$RUNNER_TEMP/balanced-7f2-qa" >> "$GITHUB_ENV"
+          git checkout --detach "$parent"
+          test "$(git rev-parse HEAD)" = "$parent"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          # Frozen product from exact source. Source pins include prior 78
+          # installed/source pins plus Balanced asset/forest chunks and route.
+          python - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          p=pathlib.Path(os.environ['RUNNER_TEMP'],'balanced-7f2-qa','source-git-pins.json')
+          manifest=p.read_bytes()
+          assert hashlib.sha256(manifest).hexdigest()=='aad393ed7c362a6221f8b702b8dc1c790ae7df07068eb1f4fc67d1893bd04d06'
+          pins=json.loads(manifest);assert len(pins)==110
+          for name,oid in pins.items():
+            actual=subprocess.check_output(['git','hash-object',name]).decode().strip()
+            assert actual==oid,(name,actual,oid)
+          pathlib.Path(os.environ['BTS_QA_OUT'],'source-git-pins.json').write_bytes(manifest)
+          print('110 exact frozen source/asset pins')
+          PY
+          printf '%s\n' 'Prior actual unchanged original source test: 1504fa7db7af490827f47ea210a6772406c8283f, run52422049934, original Balanced source Git eec6d9a8c90c7ec5ea81fb28d202caf38e7fbaff' 'desktop RED job162160170839 artifact18103766720 SHA256 e28a86d5ab9cda32d500aa2b3cfeb40b345fb25d77c4285a636a1fbd0501bdd3' 'telemetry RED job162160171326 artifact18104170920 SHA256 1035a872241bb9a92f6cb1d563e8bffb7ce2124d33340dcd1093f4b3ad039ced' 'narrow GREEN job162160171299 artifact18103029457 SHA256 d7d4234254c8b0cbd213db8e4b998767ff4c8c9b39eecfecd6a7625f8edd6f85' 'Prior actual desktop and telemetry lost their same actual context after first readiness before confirmed capture; prior telemetry MeshDepthMaterial shader validation and invalid useProgram warnings observed, causal ordering across separate arrays unknown.' > "$BTS_QA_OUT/prior-balanced-lineage.txt"
+      - name: Exact stock build and unchanged original pure checks
+        run: |
+          set -euo pipefail
+          node --version | tee "$BTS_QA_OUT/node-version.txt"
+          python --version | tee "$BTS_QA_OUT/python-version.txt"
+          npm ci 2>&1 | tee "$BTS_QA_OUT/npm-ci.log"
+          python -m pip install playwright==1.57.0 2>&1 | tee "$BTS_QA_OUT/python-deps.log"
+          original=scripts/equipment-models/08-02/test-palace-balanced.py
+          test "$(git hash-object "$original")" = eec6d9a8c90c7ec5ea81fb28d202caf38e7fbaff
+          test "$(sha256sum "$original" | cut -d' ' -f1)" = 5cd41a24befdf6bb9bd3d481f636d7fc2fa1a17663ac59e6683b08f16d28ba6b
+          python "$original" --self-test | tee "$BTS_QA_OUT/original-pure.log"
+          python "$BTS_QA_CODE/test_diagnostic.py" "$original" 2>&1 | tee "$BTS_QA_OUT/sidecar-pure.log"
+          python "$BTS_QA_CODE/project.py" --original "$original" --artifacts "$BTS_QA_OUT/projection" --self-test | tee "$BTS_QA_OUT/projected-pure.log"
+          npm run build --ignore-scripts 2>&1 | tee "$BTS_QA_OUT/stock-build.log"
+          sha256sum dist/simulations/crystal-palace/index.html dist/models/crystal-palace-vr/{palace-detail.glb,machines-grab.glb,forest-detail.glb,hall-reflections.hdr} > "$BTS_QA_OUT/built-required-resource-sha256.txt"
+          stat -c '%s %n' dist/models/crystal-palace-vr/{palace-detail.glb,machines-grab.glb,forest-detail.glb,hall-reflections.hdr} > "$BTS_QA_OUT/built-required-resource-sizes.txt"
+          find dist/_astro -type f -print0 | sort -z | xargs -0 sha256sum > "$BTS_QA_OUT/stock-bundle-digests.txt"
+      - name: Exact official Chrome159 package and real headful prerequisites
+        run: |
+          set -euo pipefail
+          # Independently retrieved twice from the official exact version URL;
+          # the observed SHA is not a Google-signed historical checksum.
+          url='https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.58-1_amd64.deb'
+          prefix="$RUNNER_TEMP/native-owner-metric-chrome159"
+          test ! -e "$prefix"
+          mkdir -p "$prefix/extracted"
+          deb="$prefix/google-chrome-stable_159.0.8154.58-1_amd64.deb"
+          printf '%s\n' "$url" > "$BTS_QA_OUT/chrome159-package-url.txt"
+          curl --proto '=https' --tlsv1.2 --fail --show-error --silent --location --max-redirs 3 --retry 0 --connect-timeout 30 --max-time 300 --output "$deb" --write-out '%{http_code}\n%{url_effective}\n' "$url" > "$BTS_QA_OUT/chrome159-download.txt"
+          printf '200\n%s\n' "$url" > "$BTS_QA_OUT/chrome159-expected-download.txt"
+          cmp "$BTS_QA_OUT/chrome159-expected-download.txt" "$BTS_QA_OUT/chrome159-download.txt"
+          test "$(stat -c %s "$deb")" = 151925020
+          test "$(sha256sum "$deb" | cut -d' ' -f1)" = 5ab9d93f3a84a2b1d9b5f40ef0561a5f67a242c073988054654f97ba2fa98e9a
+          stat -c 'bytes=%s' "$deb" | tee "$BTS_QA_OUT/chrome159-package-size.txt"
+          sha256sum "$deb" | tee "$BTS_QA_OUT/chrome159-package-sha256.txt"
+          dpkg-deb -f "$deb" | tee "$BTS_QA_OUT/chrome159-package-control.txt"
+          test "$(dpkg-deb -f "$deb" Package)" = google-chrome-stable
+          test "$(dpkg-deb -f "$deb" Version)" = 159.0.8154.58-1
+          test "$(dpkg-deb -f "$deb" Architecture)" = amd64
+          # Unpack only into this runner's dedicated temporary directory.
+          # Never install into the host, substitute a system link, or use a personal profile.
+          dpkg-deb -x "$deb" "$prefix/extracted"
+          dir="$prefix/extracted/opt/google/chrome"
+          chrome="$dir/chrome"
+          test -x "$chrome"
+          test "$(realpath "$chrome")" = "$chrome"
+          cat > "$BTS_QA_OUT/chrome159-expected-files.tsv" <<'PINS'
+          311471432	092687bd554ab5982cee5f63fb2c3b447463591401fa182a7e31b4a130013c99	chrome
+          1034	aea09d69ce7f24d5901f6bfb15dd44d0c856e793e0a498f8d8393ec7d2c308ec	google-chrome
+          4582632	115f90e0c1d4e5749ecf8b7c5d6b1318be28110cac284c6721e2f3e66ee182cc	libvk_swiftshader.so
+          618776	ae5993eaabb8639a28d76fd5dd7d03f533931b66a853e34f7ecb515348881a1e	libvulkan.so.1
+          107	c9eef28b6b984fec220ef0abfecc40b502d46946706e47bfe97707027cb818bd	vk_swiftshader_icd.json
+          PINS
+          : > "$BTS_QA_OUT/chrome159-observed-files.tsv"
+          while IFS=$'\t' read -r size digest file; do
+            target="$dir/$file"
+            test -f "$target"
+            test ! -L "$target"
+            observed_size="$(stat -c %s "$target")"
+            observed_sha="$(sha256sum "$target" | cut -d' ' -f1)"
+            printf '%s\t%s\t%s\n' "$observed_size" "$observed_sha" "$file" >> "$BTS_QA_OUT/chrome159-observed-files.tsv"
+            test "$observed_size" = "$size"
+            test "$observed_sha" = "$digest"
+          done < "$BTS_QA_OUT/chrome159-expected-files.tsv"
+          cmp "$BTS_QA_OUT/chrome159-expected-files.tsv" "$BTS_QA_OUT/chrome159-observed-files.tsv"
+          find "$dir" -maxdepth 1 -type f -printf '%f\t%s\n' | sort > "$BTS_QA_OUT/chrome159-top-level-files.tsv"
+          cp "$dir/vk_swiftshader_icd.json" "$BTS_QA_OUT/chrome159-actual-icd.json"
+          : > "$BTS_QA_OUT/chrome159-ldd.txt"
+          for file in chrome libvk_swiftshader.so libvulkan.so.1; do
+            printf '\n%s\n' "$file" | tee -a "$BTS_QA_OUT/chrome159-ldd.txt"
+            ldd "$dir/$file" 2>&1 | tee -a "$BTS_QA_OUT/chrome159-ldd.txt"
+          done
+          if grep -F 'not found' "$BTS_QA_OUT/chrome159-ldd.txt"; then exit 1; fi
+          "$chrome" --version | tee "$BTS_QA_OUT/browser-version.txt"
+          test "$(sed -E 's/[[:space:]]+$//' "$BTS_QA_OUT/browser-version.txt")" = 'Google Chrome 159.0.8154.58'
+          printf 'CHROME_BIN=%s\n' "$chrome" >> "$GITHUB_ENV"
+          command -v xvfb-run
+          command -v xauth
+          cat /etc/os-release > "$BTS_QA_OUT/current-runner-os-release.txt"
+          uname -a > "$BTS_QA_OUT/current-runner-uname.txt"
+          ldd --version > "$BTS_QA_OUT/current-runner-ldd-version.txt"
+          cat > "$BTS_QA_OUT/paired-browser-provenance.txt" <<'PAIR'
+          Prior actual default Balanced 1504fa7 run52422049934, desktop/telemetry red after readiness; narrow green.
+          Prior actual log: Google Chrome 159.0.8154.58 on hosted Ubuntu 26.04.
+          This distinct exact frozen7f2 diagnostic uses the official exact observed Chrome159.0.8154.58-1 amd64 package extracted only into this runner temp on Ubuntu24.04.
+          Same exact version required; no claim historical binary SHA, OS/driver/GPU equality, causal explanation or physical Quest/RTX hardware.
+          Actual standard CDP Browser/GPU metadata and existing canvas GL descriptor recorded by diagnostic.
+          PAIR
+      - name: Actual original default walkthrough, same stage budget, passive sidecar only
+        env:
+          BTS_HEADFUL: '1'
+          BTS_MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          python -m http.server 4321 --bind 127.0.0.1 --directory dist > "$BTS_QA_OUT/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do curl --silent --fail http://127.0.0.1:4321/simulations/crystal-palace/ >/dev/null && break; sleep 1; done
+          curl --silent --fail http://127.0.0.1:4321/simulations/crystal-palace/ >/dev/null
+          xvfb-run -a -s "-screen 0 1600x1200x24" python "$BTS_QA_CODE/project.py" --original "$PWD/scripts/equipment-models/08-02/test-palace-balanced.py" --base http://127.0.0.1:4321 --artifacts "$BTS_QA_OUT/browser" --mode "$BTS_MODE" --stage-seconds 300 2>&1 | tee "$BTS_QA_OUT/browser.log"
+      - name: Verify diagnostic completeness separately from original successful predicate
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,pathlib
+          out=pathlib.Path(os.environ['BTS_QA_OUT'],'browser')
+          original=json.loads((out/'result.json').read_bytes())
+          trace=json.loads((out/'balanced-passive-summary.json').read_bytes())
+          cdp=json.loads((out/'balanced-passive-cdp.json').read_bytes())
+          proof=json.loads((out/'balanced-projection-proof.json').read_bytes())
+          assert original['verified'] is True and trace['originalVerified'] is True
+          assert original['budgetPerStageSeconds']==300 and original['mode']==trace['mode']
+          assert trace['sampleCount']>0 and trace['firstActualContextLostSample'] is None and trace['lastHealthy']
+          assert not trace['sidecarErrors'],'diagnostic sidecar failure, not an original source acceptance result'
+          assert cdp['browserVersion']=='159.0.8154.58' and cdp['version']['product']=='Chrome/159.0.8154.58'
+          assert isinstance(cdp['system']['gpu'],dict) and proof['inverseExact'] is True
+          assert proof['projectedSHA256']=='0a013b7e9d28999b0339cfcc21e774cb67a9ff8669b03782c1b791ae90fdbaad'
+          print('Original actual verification passed; bounded passive sidecar retained separately.')
+          PY
+      - name: Retain full and partial evidence without retry
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frozen7f2-balanced-diagnostic-${{ matrix.mode }}
+          path: ${{ runner.temp }}/balanced-7f2-diagnostic
+          if-no-files-found: warn
+          retention-days: 14
