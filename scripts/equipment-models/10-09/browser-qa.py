@@ -89,8 +89,9 @@ def context(browser,viewport=None,deny_start=False,gate_lease=False,no_locks=Fal
  // identity, current raw and write count. Independent File.arrayBuffer reads
  // cannot create a source event, set a value or change session authority.
  window.__qaImportEvents=[];window.__qaConsentEvents=[];
- for(const type of ['input','change','cancel'])document.addEventListener(type,e=>{if(e.target.id==='replace-confirm')window.__qaConsentEvents.push({type,trusted:e.isTrusted,checked:e.target.checked,raw:origGet.call(area,K),writes:window.__qaWrites});if(e.target.id!=='import-file')return;
- const files=[...(e.target.files??[])],row={type,trusted:e.isTrusted,raw:origGet.call(area,K),writes:window.__qaWrites,confirmed:document.querySelector('#replace-confirm').checked,files:files.map(f=>({name:f.name,size:f.size,type:f.type,sha256:null,error:null}))};window.__qaImportEvents.push(row);
+ const eventRaw=()=>{const raw=origGet.call(area,K);return raw===String.fromCharCode(120,0,55296,13,10)?{raw:null,rawTransportOmittedForExactNumericWitness:true,forensicUnits:Array.from({length:raw.length},(_,i)=>raw.charCodeAt(i))}:{raw}};
+ for(const type of ['input','change','cancel'])document.addEventListener(type,e=>{if(e.target.id==='replace-confirm')window.__qaConsentEvents.push({type,trusted:e.isTrusted,checked:e.target.checked,...eventRaw(),writes:window.__qaWrites});if(e.target.id!=='import-file')return;
+ const files=[...(e.target.files??[])],row={type,trusted:e.isTrusted,...eventRaw(),writes:window.__qaWrites,confirmed:document.querySelector('#replace-confirm').checked,files:files.map(f=>({name:f.name,size:f.size,type:f.type,sha256:null,error:null}))};window.__qaImportEvents.push(row);
  files.forEach((f,i)=>f.arrayBuffer().then(b=>crypto.subtle.digest('SHA-256',b)).then(b=>row.files[i].sha256=Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join(''),err=>row.files[i].error=String(err)));
  },true);
  let viewer;const observedRenderers=new WeakSet();window.__qaActualFrame=null;window.__qaRenderSequence=0;window.__qaTrackRenderWitness=false;window.__qaRenderWitnesses=[];window.__qaThemeRAF=[];
@@ -181,31 +182,78 @@ def retain(p,name):
 def download(p,selector,name):
  with p.expect_download(timeout=15000) as d:click(p,selector)
  f=args.out/name;d.value.save_as(f);return f.read_bytes()
-def file_checkpoint(p,live=True):
- row={'raw':session_raw(p),'writes':counts(p)['writes'],'consent':p.locator('#replace-confirm').is_checked(),'consentDisabled':p.locator('#replace-confirm').is_disabled(),'chooseDisabled':p.locator('#choose-import').is_disabled(),'status':p.locator('#action-status').text_content(),'eventCount':p.evaluate('window.__qaImportEvents.length'),'consentEvents':p.evaluate('window.__qaConsentEvents.length')}
+FORENSIC_UNITS=[120,0,55296,13,10]
+FORENSIC_BYTES=bytes.fromhex('7800000000d80d000a00')
+FORENSIC_SHA='e8433d464a8ca56235e740edb56a3d347879067db902ba8a76e4de67afb3c576'
+def units_encoding(units):
+ if not isinstance(units,list) or any(type(v) is not int or not 0<=v<=65535 for v in units):raise ValueError('Not exact UTF-16 code units')
+ return b''.join(v.to_bytes(2,'little') for v in units)
+def unit_observation(p,authority=False):
+ # Numeric UTF-16 code units inside the browser, not driver string transport.
+ obs=p.evaluate("""a=>{const measure=v=>v===null?null:{length:v.length,units:Array.from({length:v.length},(_,i)=>v.charCodeAt(i))};return {storage:measure(window.__qaPeek(a[0])),authority:a[1]?measure(window.__intanInspection().authority.session.raw):undefined}}""",[KEY,authority])
+ for k in ['storage','authority']:
+  if obs.get(k) is not None:
+   v=obs[k];binary=units_encoding(v['units']);v['byteLength']=len(binary);v['hex']=binary.hex();v['sha256']=sha(binary)
+ return obs
+def exact_forensic(obs,authority=False):
+ expected={'length':5,'units':FORENSIC_UNITS,'byteLength':10,'hex':FORENSIC_BYTES.hex(),'sha256':FORENSIC_SHA}
+ def same(v):
+  return isinstance(v,dict) and type(v.get('length')) is int and type(v.get('byteLength')) is int and v==expected and units_encoding(v['units'])==FORENSIC_BYTES
+ return same(obs.get('storage')) and (not authority or same(obs.get('authority')))
+def transport_diagnostic(p):
+ try:
+  v=session_raw(p)
+  return {'isNull':v is None,'pythonCodePoints':None if v is None else [ord(x) for x in v],'pythonUTF16LEHex':None if v is None else v.encode('utf-16le','surrogatepass').hex(),'pythonDirectEquality':v=='x\x00\ud800\r\n'}
+ except Exception as err:return {'exception':type(err).__name__,'error':str(err)}
+def forensic_authority(p):
+ # Sanitize the actual exact malformed raw in the page, before any driver
+ # transport. Preserve all other authority/session fields and a numeric
+ # raw witness; an unexpected raw is a hard QA failure, not hidden.
+ return p.evaluate("""()=>{const a=window.__intanInspection().authority,s=a.session,raw=s.raw;if(raw!==String.fromCharCode(120,0,55296,13,10))throw Error('Malformed repair authority raw differs from exact code-unit sentinel');return {...a,session:{...s,raw:null,rawTransportOmittedForExactNumericWitness:true,forensicUnits:Array.from({length:raw.length},(_,i)=>raw.charCodeAt(i))}}}""")
+def forensic_flags(p):
+ return p.evaluate("""()=>{const a=window.__intanInspection().authority,s=a.session;return {writer:a.writer,invalid:s.invalid,rawKnown:s.rawKnown,unknown:s.unknown,oversize:s.oversize}}""")
+def file_checkpoint(p,live=True,forensic=False):
+ numeric=unit_observation(p,authority=live) if forensic else None
+ malformed=forensic and exact_forensic(numeric)
+ # Do not require even a successful Python raw-string transport for this
+ # exact malformed fixture. Store separate diagnostic code points/bytes.
+ raw=None if malformed else session_raw(p)
+ row={'raw':raw,'writes':counts(p)['writes'],'consent':p.locator('#replace-confirm').is_checked(),'consentDisabled':p.locator('#replace-confirm').is_disabled(),'chooseDisabled':p.locator('#choose-import').is_disabled(),'status':p.locator('#action-status').text_content(),'eventCount':p.evaluate('window.__qaImportEvents.length'),'consentEvents':p.evaluate('window.__qaConsentEvents.length')}
  # Never call the authority/projection diagnostic between an external
  # raw drift and the pending actual native file event.
- if live:row['authority']=diag(p)['authority']
+ if live:row['authority']=forensic_authority(p) if malformed else diag(p)['authority']
+ if forensic:row['numericRaw']=numeric
+ if malformed:row['rawTransportOmittedForExactNumericWitness']=True;row['transportDiagnostic']=transport_diagnostic(p)
  return row
+def file_raw_match(row,event,prior,expected):
+ # Only the explicitly named malformed repair uses code units. The browser
+ # must have actually observed exactly that five-unit invalid raw. All
+ # ordinary canonical raw strings retain exact prior event equality.
+ if not row['forensicRepair']:return event==dict(expected,raw=prior['raw'])
+ return exact_forensic(prior['numericRaw']) and event.get('forensicUnits')==FORENSIC_UNITS and units_encoding(event['forensicUnits'])==FORENSIC_BYTES and event==dict(expected,raw=None,rawTransportOmittedForExactNumericWitness=True,forensicUnits=FORENSIC_UNITS)
 def file_event_proof(row,trusted):
  prior=row['preselection'];events=row['events'];want={'name':row['filename'],'size':row['size'],'type':'application/json','sha256':row['sha256'],'error':None}
- return len(events)==2 and all(e=={'type':type,'trusted':trusted,'raw':prior['raw'],'writes':prior['writes'],'confirmed':True,'files':[want]} for type,e in zip(['input','change'],events))
+ return len(events)==2 and all(file_raw_match(row,e,prior,{'type':type,'trusted':trusted,'writes':prior['writes'],'confirmed':True,'files':[want]}) for type,e in zip(['input','change'],events))
 def file_attempt(p,name,body,mode,expected=True,drift=None):
- before=file_checkpoint(p);filename=name+'.json';f=args.out/'uploads'/filename;f.parent.mkdir(exist_ok=True);f.write_bytes(body);assert f.read_bytes()==body
- row={'mode':mode,'filename':filename,'file':str(f.relative_to(args.out)),'size':len(body),'sha256':sha(body),'before':before};result.setdefault('nativeImportEvidence',[]).append(row);save()
+ forensic=name=='known-invalid-repair';before=file_checkpoint(p,forensic=forensic);filename=name+'.json';f=args.out/'uploads'/filename;f.parent.mkdir(exist_ok=True);f.write_bytes(body);assert f.read_bytes()==body
+ row={'mode':mode,'filename':filename,'file':str(f.relative_to(args.out)),'size':len(body),'sha256':sha(body),'before':before,'forensicRepair':forensic};result.setdefault('nativeImportEvidence',[]).append(row);save()
+ if forensic:ck('actual malformed repair starts from exact current authority and storage units',exact_forensic(before['numericRaw'],authority=True) and before['authority']['session']['invalid'] and before['authority']['session']['rawKnown'] and not before['authority']['session']['unknown'] and before['authority']['session']['raw'] is None and before['authority']['session']['rawTransportOmittedForExactNumericWitness'] is True and before['authority']['session']['forensicUnits']==FORENSIC_UNITS and before['authority']['writer'] and before['writes']==0)
  try:
   checkbox=p.locator('#replace-confirm')
   # The refused synthetic file can leave DOM checked, though consent was
   # cancelled. Obtain a fresh actual operator change, never assign checked.
   if checkbox.is_checked():checkbox.uncheck(timeout=15000)
   checkbox.check(timeout=15000)
-  row['consented']=file_checkpoint(p,False)
+  row['consented']=file_checkpoint(p,False,forensic=forensic)
   row['consentChanges']=p.evaluate('n=>window.__qaConsentEvents.slice(n)',before['consentEvents']);save()
   expected_flags=([False] if before['consent'] else [])+[True]
-  ck('actual trusted fresh file confirmation '+name,row['consentChanges']==[{'type':kind,'trusted':True,'checked':value,'raw':before['raw'],'writes':before['writes']} for value in expected_flags for kind in ['input','change']] and row['consented']['consent'] and not row['consented']['chooseDisabled'] and row['consented']['raw']==before['raw'] and row['consented']['writes']==before['writes'])
+  expected_changes=[{'type':kind,'trusted':True,'checked':value,'writes':before['writes']} for value in expected_flags for kind in ['input','change']]
+  same_consent=len(row['consentChanges'])==len(expected_changes) and all(file_raw_match(row,e,before,x) for e,x in zip(row['consentChanges'],expected_changes))
+  same_raw=exact_forensic(row['consented']['numericRaw']) if forensic else row['consented']['raw']==before['raw']
+  ck('actual trusted fresh file confirmation '+name,same_consent and row['consented']['consent'] and not row['consented']['chooseDisabled'] and same_raw and row['consented']['writes']==before['writes'])
   with p.expect_file_chooser(timeout=15000) as chooser:click(p,'#choose-import')
   if drift is not None:p.evaluate('x=>window.__qaExternalSet(x[0],x[1])',[KEY,drift])
-  row['preselection']=file_checkpoint(p,False);save()
+  row['preselection']=file_checkpoint(p,False,forensic=forensic);save()
   if mode=='synthetic negative':
    # The old exact buffer route invokes injected synthetic input/change.
    # Deliberately run that old API as a negative, never a positive.
@@ -225,13 +273,16 @@ def file_attempt(p,name,body,mode,expected=True,drift=None):
   elif mode=='valid native':p.wait_for_function('()=>!document.querySelector("#replace-confirm").checked',timeout=15000)
  finally:
   row['events']=p.evaluate('n=>window.__qaImportEvents.slice(n)',before['eventCount'])
-  row['postPassive']=file_checkpoint(p,False);save()
-  row['after']=file_checkpoint(p);save()
+  row['postPassive']=file_checkpoint(p,False,forensic=forensic);save()
+  row['after']=file_checkpoint(p,forensic=forensic);save()
  return row
 def import_bytes(p,name,body,expected=True):
  row=file_attempt(p,name,body,'valid native',expected=expected);b=row['before'];a=row['after']
  ck('trusted actual session archive selection '+name,(a['raw']==body.decode()) if expected else a['raw']==b['raw'])
  if expected:ck('actual native import exact one canonical write and live projection '+name,a['writes']==b['writes']+1 and a['authority']['session']['raw']==body.decode() and a['authority']['session']['snapshot']==json.loads(body)['snapshot'] and a['authority']['writer'] and not a['consent'] and a['status']=='Exact validated virtual session restored.')
+ if name=='known-invalid-repair' and expected:
+  e=body.decode().encode('utf-16le','surrogatepass');units=[int.from_bytes(e[i:i+2],'little') for i in range(0,len(e),2)];want={'length':len(units),'units':units,'byteLength':len(e),'hex':e.hex(),'sha256':sha(e)}
+  ck('actual explicit repair replaces malformed raw with exact valid storage and authority code units',a['numericRaw']['storage']==a['numericRaw']['authority']==want and a['raw']==body.decode() and a['writes']==b['writes']+1)
  return a['raw']
 def synthetic_file_negative(p,body):
  row=file_attempt(p,'synthetic-empty',body,'synthetic negative');b=row['before'];a=row['after']
@@ -475,8 +526,18 @@ try:
   stage('actual quota preserves only confirmed prior raw then later trusted clear becomes unknown')
   qc=context(browser);qp=page_new(qc);ready(qp);action(qp,'#read');before=session_raw(qp);n=counts(qp)['writes'];qp.evaluate('window.__qaQuota=true');action(qp,'#read',False);qstate=diag(qp);ck('actual quota no source mutation and exact known prior bytes',not qstate['authority']['writer'] and qstate['authority']['session']['raw']==before and counts(qp)['writes']==n and not qstate['poseVisible']);qb=page_new(qc);ready(qb,False);qb.evaluate('window.__qaExternalClear()');qp.wait_for_function('()=>window.__intanInspection().authority.session.unknown',timeout=15000);ck('actual postfault clear cached bytes withdrawn',unknown(qp) and session_raw(qp) is None and counts(qp)['writes']==n);qc.close()
   stage('actual malformed UTF16LE forensic, explicit known invalid repair')
-  fc=context(browser);fp=page_new(fc);ready(fp);bad='x\x00\ud800\r\n';fp.evaluate('x=>window.__qaExternalSet(x[0],x[1])',[KEY,bad]);fp.close();fp=page_new(fc);ready(fp)
-  ck('actual invalid source projection withheld and separate repair blocked before forensic',diag(fp)['authority']['session']['invalid'] and fp.locator('#model').is_hidden() and fp.locator('#replace-confirm').is_disabled());data=download(fp,'#export-forensic','invalid-raw-utf16le.bin');ck('actual exact NUL/surrogate/CRLF forensic bytes',data==bad.encode('utf-16le','surrogatepass') and session_raw(fp)==bad);import_bytes(fp,'known-invalid-repair',fixture['A1'].encode());ck('actual explicitly repaired raw and source recovered',session_raw(fp)==fixture['A1'] and diag(fp)['poseVisible']);fc.close()
+  fc=context(browser);fp=page_new(fc);ready(fp);bad='x\x00\ud800\r\n';fp.evaluate('x=>window.__qaExternalSet(x[0],String.fromCharCode(...x[1]))',[KEY,FORENSIC_UNITS])
+  forensic_row={'injected':unit_observation(fp),'injectionTransportDiagnostic':transport_diagnostic(fp),'injectionWrites':counts(fp)['writes'],'expectedHex':FORENSIC_BYTES.hex(),'expectedSHA':FORENSIC_SHA};result['forensicCodeUnits']=forensic_row;save()
+  ck('actual initially injected malformed exact UTF16 code units',exact_forensic(forensic_row['injected']) and forensic_row['injectionWrites']==0 and units_encoding(FORENSIC_UNITS)==bad.encode('utf-16le','surrogatepass')==FORENSIC_BYTES and sha(FORENSIC_BYTES)==FORENSIC_SHA)
+  fp.close();fp=page_new(fc);ready(fp)
+  ck('actual invalid source projection withheld and separate repair blocked before forensic',forensic_flags(fp)['invalid'] and fp.locator('#model').is_hidden() and fp.locator('#replace-confirm').is_disabled())
+  forensic_row['before']={'numeric':unit_observation(fp,authority=True),'transportDiagnostic':transport_diagnostic(fp),'writes':counts(fp)['writes'],**forensic_flags(fp)};save()
+  data=download(fp,'#export-forensic','invalid-raw-utf16le.bin')
+  forensic_row['download']={'bytes':len(data),'hex':data.hex(),'sha256':sha(data)}
+  forensic_row['after']={'numeric':unit_observation(fp,authority=True),'transportDiagnostic':transport_diagnostic(fp),'writes':counts(fp)['writes'],**forensic_flags(fp)};save()
+  ck('actual exact NUL/surrogate/CRLF forensic bytes',data==bad.encode('utf-16le','surrogatepass')==FORENSIC_BYTES and len(data)==10 and sha(data)==FORENSIC_SHA and exact_forensic(forensic_row['before']['numeric'],authority=True) and exact_forensic(forensic_row['after']['numeric'],authority=True))
+  ck('actual forensic current raw and authority unchanged without canonical write',forensic_row['before']['numeric']==forensic_row['after']['numeric'] and forensic_row['before']['writes']==forensic_row['after']['writes']==0 and forensic_row['before']['writer'] and forensic_row['after']['writer'] and forensic_row['before']['invalid'] and forensic_row['after']['invalid'] and forensic_row['before']['rawKnown'] and forensic_row['after']['rawKnown'] and not forensic_row['before']['unknown'] and not forensic_row['after']['unknown'] and not forensic_row['before']['oversize'] and not forensic_row['after']['oversize'] and fp.locator('#model').is_hidden() and not fp.locator('#replace-confirm').is_disabled())
+  import_bytes(fp,'known-invalid-repair',fixture['A1'].encode());ck('actual explicitly repaired raw and source recovered',session_raw(fp)==fixture['A1'] and diag(fp)['poseVisible']);fc.close()
   stage('actual oversize raw forensic-only source state')
   oc=context(browser);op=page_new(oc);ready(op);huge='x'*256001;op.evaluate('x=>window.__qaExternalSet(x[0],x[1])',[KEY,huge]);op.close();op=page_new(oc);ready(op)
   ck('actual oversize raw known invalid forensic-only without current projection',diag(op)['authority']['session']['oversize'] and op.locator('#model').is_hidden() and op.locator('#replace-confirm').is_disabled());hugefile=download(op,'#export-forensic','oversize-raw-utf16le.bin');ck('actual oversize forensic exact no repair',hugefile==huge.encode('utf-16le') and op.locator('#replace-confirm').is_disabled() and session_raw(op)==huge and counts(op)['writes']==0);oc.close()
