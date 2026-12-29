@@ -52,7 +52,21 @@ def mode(p,name,records):
     same_state(before,after);assert after['exterior']['mode']==name and after['writer']==(name!="source"),name
     assert sum(x['visible'] for x in after['exterior']['native'])==(0 if name=="source" else 20)
     return after
-def ray_click(p,name,local,expected_hit,expected_action,records,*,finish=True,detail=False):
+def arm_motion(p):
+    # Passive real-browser frame observer: no RAF replacement, no timestamp
+    # injection, no source mutation and no wait for expensive label snapshots.
+    p.evaluate("""()=>{if(window.mlaVisualMotionQA)throw Error('Motion witness already armed');
+      const x=window.mla150Inspection,q={initial:x.metrics(),started:performance.now(),frames:[],active:true,id:null};
+      function sample(timestamp){if(!q.active)return;const m=x.metrics();
+        q.frames.push({timestamp,observed:performance.now(),busy:x.busy(),scene:x.sceneVisible(),uuid:m?.couponUUID??null,parent:m?.couponParent??null,position:m?.couponPosition??null});
+        if(q.active)q.id=requestAnimationFrame(sample);}
+      window.mlaVisualMotionQA=q;q.id=requestAnimationFrame(sample);
+    }""")
+def take_motion(p):
+    return p.evaluate("""()=>{const q=window.mlaVisualMotionQA;if(!q)return {initial:null,started:null,frames:[]};
+      q.active=false;if(q.id!==null)cancelAnimationFrame(q.id);delete window.mlaVisualMotionQA;
+      return {initial:q.initial,started:q.started,frames:q.frames};}""")
+def ray_click(p,name,local,expected_hit,expected_action,records,*,finish=True,detail=False,watch_motion=False):
     row={'kind':'canvas','name':name,'beforeScroll':audit(p)};records.append(row)
     try:
         scroll_metric(p);before=audit(p);row['beforeClick']=before
@@ -60,7 +74,9 @@ def ray_click(p,name,local,expected_hit,expected_action,records,*,finish=True,de
         row['target']=t;assert t['inside'] and t['hit']==expected_hit and t['action']==expected_action,t
         owner=p.evaluate("""([x,y])=>({x,y,inside:x>=0&&x<innerWidth&&y>=0&&y<innerHeight,canvas:document.elementFromPoint(x,y)===document.querySelector('#instrument')})""",[t['x'],t['y']])
         row['owner']=owner;assert owner['inside'] and owner['canvas'],owner
-        arm_input(p,'#instrument',['pointerdown','pointerup']);p.mouse.click(t['x'],t['y'])
+        arm_input(p,'#instrument',['pointerdown','pointerup'])
+        if watch_motion:arm_motion(p)
+        p.mouse.click(t['x'],t['y'])
         after=settled(p) if finish else audit(p)
     finally:row['events']=take_input(p);row['after']=audit(p)
     assert [e['type'] for e in row['events']]==['pointerdown','pointerup'] and all(e['trusted'] and e['target'] and e['primary'] and e['button']==0 and e['pointerType']=='mouse' and abs(e['x']-t['x'])<=1 and abs(e['y']-t['y'])<=1 for e in row['events']),row
@@ -78,10 +94,12 @@ def width_check(p):
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--public',required=True,type=pathlib.Path);ap.add_argument('--out',required=True,type=pathlib.Path);ap.add_argument('--chrome',required=True);ap.add_argument('--revision',required=True);ap.add_argument('--headful',action='store_true');args=ap.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
-    result={'revision':args.revision,'captures':[],'actions':[],'inputs':[],'cameraComparisons':[],'pageErrors':[],'consoleErrors':[],'requests':[],'pass':False}
+    result={'revision':args.revision,'captures':[],'actions':[],'inputs':[],'cameraComparisons':[],'pageErrors':[],'consoleErrors':[],'requests':[],'responses':[],'pass':False}
     class H(http.server.SimpleHTTPRequestHandler):
       def log_message(self,*a):pass
       def do_GET(self):result['requests'].append(self.path);super().do_GET()
+      def send_response(self,code,message=None):
+       result['responses'].append({'path':self.path,'status':code});super().send_response(code,message)
     srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=str(args.public.resolve())))
     threading.Thread(target=srv.serve_forever,daemon=True).start();url=f'http://127.0.0.1:{srv.server_port}{PATH}'
     def open_page(ctx):
@@ -159,9 +177,27 @@ def main():
        for m in MODES:
         mode(p,m,inputs);pose(p,'stage',inputs);regs[m]={'stage':capture(p,m+'-stage-open',1.02)}
        compare(regs,['stage'])
-       mode(p,'refined',inputs);before=pose(p,'tray',inputs);a=ray_click(p,'coupon_surface',[0,.5,0],'coupon_surface','mount',inputs,finish=False)
-       p.wait_for_function("(b)=>{const x=mla150Inspection,m=x.metrics();return x.busy()&&m.couponUUID===b.couponUUID&&m.couponPosition.some((v,i)=>Math.abs(v-b.couponPosition[i])>.002)}",arg=before['metrics'],timeout=20000)
-       log('real same-body motion in progress',audit(p));a=settled(p);one_event(before,a,'mount','model:coupon_surface');assert a['metrics']['couponParent']=='stage';log('same physical source coupon mounted',a)
+       mode(p,'refined',inputs);before=pose(p,'tray',inputs)
+       witness={'before':before['metrics']};result['motionWitness']=witness
+       # Arm the passive RAF observer before the trusted real coupon ray. The
+       # full audit scans label ink and can consume the animation interval; a
+       # later polling wait is not evidence of whether that motion happened.
+       try:
+        a=ray_click(p,'coupon_surface',[0,.5,0],'coupon_surface','mount',inputs,finish=False,watch_motion=True)
+        a=settled(p)
+       finally:
+        witness.update(take_motion(p));witness['terminal']=audit(p)
+       assert witness['initial']['couponUUID']==before['metrics']['couponUUID'] and witness['initial']['couponPosition']==before['metrics']['couponPosition']
+       frames=witness['frames'];assert frames and all(f['uuid']==before['metrics']['couponUUID'] and f['scene'] and f['position'] is not None for f in frames)
+       assert all(frames[i]['timestamp']<frames[i+1]['timestamp'] and frames[i]['observed']<=frames[i+1]['observed'] for i in range(len(frames)-1))
+       moved=[f for f in frames if f['busy'] and any(abs(v-q)>.002 for v,q in zip(f['position'],before['metrics']['couponPosition']))]
+       witness['busyMoved']=moved;assert moved,{'frames':frames,'before':before['metrics'],'terminal':witness['terminal']['metrics']}
+       # Record an actual full in-progress audit if one was available; a
+       # lightweight actual frame is separately retained, never fabricated.
+       observed=inputs[-1]['after']
+       in_progress=observed if observed['busy'] and observed['metrics']['couponUUID']==before['metrics']['couponUUID'] and any(abs(v-q)>.002 for v,q in zip(observed['metrics']['couponPosition'],before['metrics']['couponPosition'])) else None
+       result['actions'].append({'step':'real same-body motion in progress','audit':in_progress,'extra':{'passiveActualFrame':moved[0],'frameCount':len(frames),'busyMovedCount':len(moved)}})
+       one_event(before,a,'mount','model:coupon_surface');assert a['metrics']['couponParent']=='stage' and a['metrics']['couponUUID']==before['metrics']['couponUUID'];log('same physical source coupon mounted',a)
        regs={}
        for m in MODES:
         mode(p,m,inputs);pose(p,'coupon',inputs);regs[m]={'couponAid':capture(p,m+'-coupon-with-aid',.12)}
@@ -198,6 +234,8 @@ def main():
         prior=audit(mob);mob.locator('button[data-act="'+command+'"]').tap();a=settled(mob);one_event(prior,a,command,'operator');width_check(mob)
        assert a['metrics']['couponParent']=='authored_transfer_tray' and not a['snapshot']['state']['window'];log('narrow real touch same-body full handling',a,width_check(mob));capture(mob,'narrow-recovered',None,metric=False,full=True)
        narrow.close();assert not result['pageErrors'] and not result['consoleErrors'],(result['pageErrors'],result['consoleErrors'])
+       assert result['responses'] and all(r['status'] in (200,304) for r in result['responses']),result['responses']
+       assert any(r['path']=='/favicon.ico' and r['status']==200 for r in result['responses']),result['responses']
        result['pass']=True;b.close()
     finally:
       (args.out/'exterior-evidence.json').write_text(json.dumps(result,indent=2)+'\n');srv.shutdown()

@@ -1,12 +1,12 @@
 name: 02-03 MLA150 exact exterior and saved-state actual browser evidence
 on:
   push:
-    branches: [equipment/qa-02-03-exterior-authority-v2-metric]
+    branches: [equipment/qa-02-03-exterior-authority-v2-metric-motion-favicon]
     paths: ['.github/workflows/equipment-02-03-exterior-qa.yml']
 permissions:
   contents: read
 concurrency:
-  group: equipment-02-03-exterior-authority-v2-metric
+  group: equipment-02-03-exterior-authority-v2-metric-motion-favicon
   cancel-in-progress: false
 jobs:
   qa:
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 10
+          fetch-depth: 11
           persist-credentials: false
           lfs: false
           submodules: false
@@ -44,6 +44,7 @@ jobs:
             /tests/equipment-02-03-authority.mjs
             /scripts/equipment-models/02-03/
             /public/vendor/three/
+            /public/favicon.ico
             /public/fonts/bodoni/BodoniMT-Compressed.ttf
             /public/fonts/tex-gyre-schola/texgyreschola-regular.otf
             /public/fonts/urw-base35/URWGothic-Demi.otf
@@ -66,7 +67,9 @@ jobs:
           old_green_tree='fffacc2ed3dc2dee9239b269f51b40488029bbd0'
           visual_tree='8a9c6d36c2e8953a58cd3e37b48e04dc7e89ef5f'
           authority_tree='5ce8b438dff5bf08d1621b5e0721b9b4314ca15e'
-          branch='refs/heads/equipment/qa-02-03-exterior-authority-v2-metric'
+          failed='e780e2e827cbf4bc7067cc0d4e049eb9f6201fd4'
+          failed_tree='044e276f379856d4e37bc6a2ea4dba9e572961ad'
+          branch='refs/heads/equipment/qa-02-03-exterior-authority-v2-metric-motion-favicon'
           head="$(git rev-parse HEAD)"
           test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
           test "$GITHUB_EVENT_NAME" = push
@@ -81,7 +84,9 @@ jobs:
           test "$VERSION_ID" = 24.04
           # A sole direct parent at each exact reviewed tree; never require a
           # self-referential QA commit SHA, and never accept an extra merge parent.
-          authority="$(git show -s --format=%P "$head")"
+          test "$(git show -s --format=%P "$head")" = "$failed"
+          test "$(git rev-parse "${failed}^{tree}")" = "$failed_tree"
+          authority="$(git show -s --format=%P "$failed")"
           test -n "$authority"
           test "$(git cat-file -t "$authority")" = commit
           test "$(git rev-parse "${authority}^{tree}")" = "$authority_tree"
@@ -101,12 +106,12 @@ jobs:
           test "$(git rev-parse "${reviewed}^{tree}")" = "$reviewed_tree"
           test "$(git show -s --format=%P "$reviewed")" = "$base"
           test "$(git rev-parse "${base}^{tree}")" = "$base_tree"
-          printf '%s\n' "$base" "$reviewed" "$initial_qa" "$old_red" "$old_fix" "$old_green" "$visual" "$authority" "$head" > "$BTS_OUT/revision-chain.txt"
-          for rev in "$base" "$reviewed" "$initial_qa" "$old_red" "$old_fix" "$old_green" "$visual" "$authority" "$head"; do
+          printf '%s\n' "$base" "$reviewed" "$initial_qa" "$old_red" "$old_fix" "$old_green" "$visual" "$authority" "$failed" "$head" > "$BTS_OUT/revision-chain.txt"
+          for rev in "$base" "$reviewed" "$initial_qa" "$old_red" "$old_fix" "$old_green" "$visual" "$authority" "$failed" "$head"; do
             test "$(git cat-file -t "$rev")" = commit
             git rev-list --parents -n 1 "$rev"; git rev-parse "${rev}^{tree}"
           done | tee "$BTS_OUT/lineage.txt"
-          for group in base old_green visual authority head; do
+          for group in base old_green visual authority failed head; do
             git ls-tree -r "${!group}" > "$BTS_OUT/$group-tree.txt"
           done
           verify_diff(){
@@ -188,7 +193,18 @@ jobs:
           A	.github/workflows/equipment-02-03-exterior-qa.yml
           A	scripts/equipment-models/02-03/exterior-metric-preflight.mjs
           EXPECTED_PATHS
-          verify_diff "$authority" "$head" 'qa-only'
+          verify_diff "$authority" "$failed" 'qa-only'
+          cat > "$BTS_OUT/qa-correction-expected.txt" <<'EXPECTED_PATHS'
+          M	.github/workflows/equipment-02-03-exterior-qa.yml
+          M	scripts/equipment-models/02-03/exterior-browser-qa.py
+          EXPECTED_PATHS
+          verify_diff "$failed" "$head" 'qa-correction'
+          cat > "$BTS_OUT/qa-cumulative-expected.txt" <<'EXPECTED_PATHS'
+          A	.github/workflows/equipment-02-03-exterior-qa.yml
+          M	scripts/equipment-models/02-03/exterior-browser-qa.py
+          A	scripts/equipment-models/02-03/exterior-metric-preflight.mjs
+          EXPECTED_PATHS
+          verify_diff "$authority" "$head" 'qa-cumulative'
           cat > "$BTS_OUT/cumulative-from-green-expected.txt" <<'EXPECTED_PATHS'
           A	.github/workflows/equipment-02-03-exterior-qa.yml
           M	public/equipment-prototypes/02-03/current/README.md
@@ -245,6 +261,7 @@ jobs:
           14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e	5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae	83580	public/fonts/urw-base35/URWGothic-Demi.otf
           c3109483c0897da0f2bc01db2f3a02d8dbb5a10b	7293fb942819e8bf173c86ff749da39e98b989ad11998a5b1dc12bc8c5d1ad63	817	package.json
           cf8522444938654dc4856c89b7c535624f8e92d1	cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a	249	.gitattributes
+          e8da43bf72c3ef25e07126aa67b28fd3f01d99c7	6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5	2630	public/favicon.ico
           EXPECTED_PINS
           verify_pins "$base" 'original-pins.tsv' | tee "$BTS_OUT/original-pins-verification.txt"
           cat > "$BTS_OUT/old-green-pins.tsv" <<'EXPECTED_PINS'
@@ -282,6 +299,12 @@ jobs:
           a4edcf668030ed0370b61aff2224b2590b5c721c	84647db902eb477ea7a3c89c07e4ef0d632f90468f7a974161f0afd6ddf099db	11592	tests/equipment-02-03-authority.mjs
           EXPECTED_PINS
           verify_pins "$authority" 'authority-pins.tsv' | tee "$BTS_OUT/authority-pins-verification.txt"
+          cat > "$BTS_OUT/failed-qa-pins.tsv" <<'EXPECTED_PINS'
+          10bba58f6fe5c2de6efbafe6b81e9b272296be3f	72b7e7f294862a626eaf1b89f426cefdea2cef85ce2e2e1f493a5c1acafdd67f	37823	.github/workflows/equipment-02-03-exterior-qa.yml
+          a30cbc23607972f7c187b54dc5b1cd723770cbfb	0cf4ce5b763b76b673b0755c88e8bb011d6154c9a99a37bb09349ba06eb6db9a	12283	scripts/equipment-models/02-03/exterior-metric-preflight.mjs
+          5a88f785e897811b991c4a01b26135d45bc5c247	a49220e3505be092512ab75d452d40aee47675742e7acb367c355b02a01359ea	19657	scripts/equipment-models/02-03/exterior-browser-qa.py
+          EXPECTED_PINS
+          verify_pins "$failed" 'failed-qa-pins.tsv' | tee "$BTS_OUT/failed-qa-pins-verification.txt"
           cat > "$BTS_OUT/head-pins.tsv" <<'EXPECTED_PINS'
           cf8522444938654dc4856c89b7c535624f8e92d1	cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a	249	.gitattributes
           283653a2438ce04e0f0f6a9686ea07e0e3d51785	c73f2d73feb459a67dcc9aae0a261f03e193cbea6963eea3035096ce5e7b6cd8	18139	.github/workflows/equipment-02-03-current-qa.yml
@@ -310,7 +333,7 @@ jobs:
           08dd84044224ad57e10b3edbe7dcaf3a99c89341	d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f	631039	public/vendor/three/three.module.js
           af5ba6574ab9ba7e3a5fe809d660157ae8001819	5ab09be1a58a2c4d6be534b12af100001f5f68488193ac52d87d3305c56932bf	16434	scripts/equipment-models/02-03/authority-browser-qa.py
           749baf0458a6c530ad47c7013dd6f592615b3272	e09aacde3c127980f578d41a4506ea32fbd1f25ad685673b709e411b3a18bd1b	16219	scripts/equipment-models/02-03/browser-qa.py
-          5a88f785e897811b991c4a01b26135d45bc5c247	a49220e3505be092512ab75d452d40aee47675742e7acb367c355b02a01359ea	19657	scripts/equipment-models/02-03/exterior-browser-qa.py
+          83cee652e45b9b304b98a3a208e8137207f77a1c	a49305817e4fec2f83fdce4c13dfb9990560010ebeed43888d02154729b308d5	22792	scripts/equipment-models/02-03/exterior-browser-qa.py
           010cd56f8db20cc8addf8d1ee0a5b2b32b23cb89	ada6fefa2cc92e2eac9f06bd78c40b6e95ecb80afe29fc0dfc2fc1530f4d035d	11871	src/lib/equipment/02-03/client.mjs
           9eadc06bb4026d57ab901a8140e80977ce9186d0	ba9117971567e9ae9e3468c774607f7de27c5dcf7b04cf21dd952499e9edb7c9	5365	src/lib/equipment/02-03/solver.mjs
           a4edcf668030ed0370b61aff2224b2590b5c721c	84647db902eb477ea7a3c89c07e4ef0d632f90468f7a974161f0afd6ddf099db	11592	tests/equipment-02-03-authority.mjs
@@ -318,6 +341,7 @@ jobs:
           c582e6d401e37c7114b511d381783d4d417bcf52	c31dfcad70233ec14ff7a5fe02edd84e81ece8cb3db4e2a91654afd1bd4475c3	10027	tests/equipment-02-03-exterior.mjs
           5341dbbfa1af9521e346fa4229ed1adac2289b60	8ecb2388cb18cb2cf6c5ba0c44f033dd7047914bc5e9e62505810971a6ed50d5	1742	tests/equipment-02-03.mjs
           a30cbc23607972f7c187b54dc5b1cd723770cbfb	0cf4ce5b763b76b673b0755c88e8bb011d6154c9a99a37bb09349ba06eb6db9a	12283	scripts/equipment-models/02-03/exterior-metric-preflight.mjs
+          e8da43bf72c3ef25e07126aa67b28fd3f01d99c7	6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5	2630	public/favicon.ico
           EXPECTED_PINS
           verify_pins "$head" 'head-pins.tsv' | tee "$BTS_OUT/head-pins-verification.txt"
           decoded="$(gzip -cd public/simulations/crystal-palace/working-models/02-03.glb.gz | sha256sum | cut -d' ' -f1)"
@@ -375,7 +399,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          product="$(git rev-parse HEAD^)"
+          product="$(git rev-parse HEAD^^)"
           mkdir -p "$BTS_OUT/normal-browser" "$BTS_OUT/visual-browser" "$BTS_OUT/authority-browser"
           normal_status=0
           timeout --signal=TERM --kill-after=30s 15m python scripts/equipment-models/02-03/browser-qa.py --chrome "$BTS_CHROME" --public "$GITHUB_WORKSPACE/public" --out "$BTS_OUT/normal-browser" 2>&1 | tee "$BTS_OUT/normal-browser.log" || normal_status=$?
@@ -412,6 +436,18 @@ jobs:
               vis=root/"visual-browser";v=json.loads((vis/"exterior-evidence.json").read_text())
               assert v["pass"] and v["revision"]==product and not v["pageErrors"] and not v["consoleErrors"]
               assert len(v["captures"])==59 and len(v["cameraComparisons"])==36
+              assert v["responses"] and all(r["status"] in (200,304) for r in v["responses"])
+              assert any(r["path"]=="/favicon.ico" and r["status"]==200 for r in v["responses"])
+              w=v["motionWitness"];before=w["before"];frames=w["frames"];terminal=w["terminal"]
+              assert w["initial"]["couponUUID"]==before["couponUUID"] and w["initial"]["couponPosition"]==before["couponPosition"]
+              assert frames and all(f["uuid"]==before["couponUUID"] and f["scene"] and f["position"] is not None for f in frames)
+              assert all(frames[i]["timestamp"]<frames[i+1]["timestamp"] and frames[i]["observed"]<=frames[i+1]["observed"] for i in range(len(frames)-1))
+              moved=[f for f in frames if f["busy"] and any(abs(x-y)>.002 for x,y in zip(f["position"],before["couponPosition"]))]
+              assert moved and moved==w["busyMoved"]
+              assert terminal["metrics"]["couponUUID"]==before["couponUUID"] and terminal["metrics"]["couponParent"]=="stage" and not terminal["busy"]
+              assert terminal["snapshot"]["state"]["custody"]=="chuck" and terminal["snapshot"]["journal"][-1]["type"]=="mount" and json.loads(terminal["raw"])==terminal["snapshot"]
+              mount=[i for i in v["inputs"] if i["kind"]=="canvas" and i["name"]=="coupon_surface" and i["target"]["action"]=="mount"]
+              assert len(mount)==1 and mount[0]["owner"]["canvas"] and all(e["trusted"] and e["target"] for e in mount[0]["events"]) and len(mount[0]["beforeClick"]["snapshot"]["journal"])+1==len(terminal["snapshot"]["journal"])
               hashes(vis,v["captures"])
               assert len([c for c in v["captures"] if c["layoutBefore"] is not None])==55
               q=json.loads((root/"actual-metric-validation.json").read_text());assert q["pass"] and len(q["actual"])==55 and len(q["planned"])==21 and not q["errors"]
@@ -459,7 +495,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: equipment-02-03-exterior-authority-v2-metric-evidence
+          name: equipment-02-03-exterior-authority-v2-metric-motion-favicon-evidence
           path: ${{ runner.temp }}/bts-02-03-exterior-evidence
           if-no-files-found: error
           retention-days: 14
