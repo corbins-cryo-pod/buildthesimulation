@@ -1,0 +1,90 @@
+name: Isolated current7f2 standalone technical visual evidence
+on:
+  push:
+    branches: [equipment/qa-08-02-visual-current7f2]
+    paths:
+      - 'scripts/equipment-models/08-02/visual-current7f2/capture.py'
+      - 'scripts/equipment-models/08-02/visual-current7f2/review.mjs'
+      - 'scripts/equipment-models/08-02/visual-current7f2/source-pure.mjs'
+      - 'scripts/equipment-models/08-02/visual-current7f2/source-git-pins.json'
+      - '.github/workflows/equipment-08-02-visual-current7f2.yml'
+permissions:
+  contents: read
+jobs:
+  standalone-visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Preserve evidence even on setup refusal
+        run: |
+          mkdir -p "$RUNNER_TEMP/visual-current7f2"
+          echo "BTS_QA_OUT=$RUNNER_TEMP/visual-current7f2" >> "$GITHUB_ENV"
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/visual-current7f2/head-sha.txt"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Exact isolated parent, five paths and four approved blobs
+        run: |
+          set -euo pipefail
+          parent=7f2b0e034d6d07bc640d8a1397847e7ef7a4bb18
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $parent"
+          test "$GITHUB_REF" = refs/heads/equipment/qa-08-02-visual-current7f2
+          test "$(git rev-parse "$parent^{tree}")" = 156e27f384a2de900cb7fe9037165d055ab94f33
+          git diff --name-status --no-renames "$parent" HEAD | tee "$BTS_QA_OUT/parent-diff.txt"
+          cat > "$BTS_QA_OUT/expected-diff.txt" <<'EOF'
+          A	.github/workflows/equipment-08-02-visual-current7f2.yml
+          A	scripts/equipment-models/08-02/visual-current7f2/capture.py
+          A	scripts/equipment-models/08-02/visual-current7f2/review.mjs
+          A	scripts/equipment-models/08-02/visual-current7f2/source-git-pins.json
+          A	scripts/equipment-models/08-02/visual-current7f2/source-pure.mjs
+          EOF
+          cmp "$BTS_QA_OUT/expected-diff.txt" "$BTS_QA_OUT/parent-diff.txt"
+          qa=scripts/equipment-models/08-02/visual-current7f2
+          test "$(git hash-object "$qa/capture.py")" = e00f2094aa37c908d7bf82eed0b8099572aa64c8
+          test "$(git hash-object "$qa/review.mjs")" = d4ae3dfd4e45aa53ef3b6bc5ceded8887750fabb
+          test "$(git hash-object "$qa/source-pure.mjs")" = 3d079e40333094f1dac0927fb1bca16758248846
+          test "$(git hash-object "$qa/source-git-pins.json")" = b078c3f38d90889771ef570466319b80e1c13ab6
+          git ls-tree -r HEAD -- "$qa" .github/workflows/equipment-08-02-visual-current7f2.yml > "$BTS_QA_OUT/qa-tree.txt"
+          cp "$qa/source-git-pins.json" "$BTS_QA_OUT/source-git-pins.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pure and real pinned source geometry checks only
+        run: |
+          set -euo pipefail
+          npm ci 2>&1 | tee "$BTS_QA_OUT/npm-ci.log"
+          node --version > "$BTS_QA_OUT/node-version.txt"
+          python --version > "$BTS_QA_OUT/python-version.txt"
+          qa=scripts/equipment-models/08-02/visual-current7f2
+          python "$qa/capture.py" --public public --pure 2>&1 | tee "$BTS_QA_OUT/pure.log"
+          node "$qa/source-pure.mjs" node_modules/three public/equipment-prototypes/08-02/index.html 2>&1 | tee "$BTS_QA_OUT/source-pure.log"
+      - name: Actual headful software Chrome prerequisites
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 pillow==11.3.0
+          chrome="$(command -v google-chrome || command -v google-chrome-stable)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_QA_OUT/browser-version.txt"
+          echo "CHROME_BIN=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+      - name: One bounded headful raw-source standalone capture
+        run: |
+          set -euo pipefail
+          qa=scripts/equipment-models/08-02/visual-current7f2
+          # Exact raw Git public source, not a production build or its MIT-annotated served artwork.
+          # No other active model, retry, installed/legacy comparison or formal renderSet acceptance.
+          timeout --signal=TERM --kill-after=30s 30m xvfb-run -a -s "-screen 0 2560x1800x24" python "$qa/capture.py" --public public --chrome "$CHROME_BIN" --out "$BTS_QA_OUT/capture" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+      - name: Preserve complete and partial evidence without retry
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: current7f2-standalone-technical-visual
+          path: ${{ runner.temp }}/visual-current7f2
+          if-no-files-found: warn
+          retention-days: 14
