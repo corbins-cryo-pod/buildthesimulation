@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {OrbitControls} from '/vendor/three/OrbitControls.js';
-import {engine,empty,STORE,PINS,MAX_RAW,LIMIT,HARD_LIMIT,reserve,terminal} from './state.mjs';
-import {loadSolver,verified,store,acquire,download,corruptStore,captureReplacement,validateReplacement} from './session.mjs';
+import {engine,empty,STORE,MAX_RAW,LIMIT,HARD_LIMIT,reserve,terminal} from './state.mjs';
+import {loadPinnedSources,store,acquire,download,corruptStore,captureReplacement,validateReplacement} from './session.mjs';
 import {loadRig,pose,applyPose,applyTransition,nodeAction,VIEWS} from './rig.mjs';
 const $=x=>document.getElementById(x), all=x=>[...document.querySelectorAll(x)], canvas=$('canvas');
 let e=null,session=null,journal=null,s=null,solver=null,rig=null,lease=null,renderer=null,scene=null,camera=null,orbit=null,grid=null,healthy=false,transition=null,raf=0,labels=true,view='overview',fatal='',down=null,sourceOK=false,rawFallback=null,frameCount=0,contextEvents=[],epoch=0,repairSession=null;
@@ -28,7 +28,7 @@ function setWriter(){const write=canWrite(),available=!!(s&&write&&!s.hold), ord
    $('capacity').textContent=s.sequence>=LIMIT?'Ordinary journal limit reached. Only safe return, closure or paused recovery remains; export and start fresh from terminal custody.':'Journal '+s.sequence+' / '+LIMIT+' ordinary events. Additional bounded recovery reserve protects safe closure.';
  }
 }
-function fault(message,show3D=false){fatal=message;release();authority(message+' · Inspection only. Export any recoverable raw journal.',true);if(show3D)$('viewport-fault').hidden=false;setWriter()}
+function fault(message,show3D=false){fatal=message;release();authority(message+' · Inspection only. Export any recoverable raw journal.',true);if(show3D){$('labels').replaceChildren();$('viewport-fault').hidden=false}setWriter()}
 function mm(v,n=4){return Number(v).toFixed(n).replace(/\.?0+$/,'')+' mm'}
 function chart(s){
  const a=s.configuration.angleDeg*Math.PI/180,shadow=90*Math.tan(a),left=100,right=440,y=175,top=85,edge=200;
@@ -113,7 +113,7 @@ $('config').addEventListener('submit',ev=>{ev.preventDefault();if(ev.isTrusted)d
 canvas.addEventListener('pointerdown',ev=>{if(ev.isTrusted&&ev.isPrimary&&ev.button===0)down={x:ev.clientX,y:ev.clientY,id:ev.pointerId}});
 canvas.addEventListener('pointercancel',()=>down=null);
 canvas.addEventListener('pointerup',ev=>{const a=down;down=null;if(!a||!ev.isTrusted||a.id!==ev.pointerId||Math.hypot(ev.clientX-a.x,ev.clientY-a.y)>6||!rig||!camera||!canWrite())return;const rect=canvas.getBoundingClientRect();pointer.set((ev.clientX-rect.left)/rect.width*2-1,1-(ev.clientY-rect.top)/rect.height*2);q.setFromCamera(pointer,camera);const hit=q.intersectObject(rig.root,true).find(h=>h.object.visible);const act=hit&&nodeAction(hit.object,rig.root);if(act?.startsWith('pocket:'))doCommand({type:'pocket',pocket:Number(act.slice(-1))});else if(act)doCommand({type:act});else if(hit)notice('Static equipment geometry. No powered control is modeled.')});
-canvas.addEventListener('webglcontextlost',contextLost);canvas.addEventListener('webglcontextrestored',event=>{contextEvents.push({type:'restored',trusted:event.isTrusted});healthy=true;if(rig&&s)applyPose(rig,pose(rig,s));requestDraw();authority('Graphics restored · inspection only. Reload to reacquire session.',true);setWriter()});
+canvas.addEventListener('webglcontextlost',contextLost);canvas.addEventListener('webglcontextrestored',event=>{contextEvents.push({type:'restored',trusted:event.isTrusted});healthy=true;$('viewport-fault').hidden=true;if(rig&&s)applyPose(rig,pose(rig,s));requestDraw();authority('Graphics restored · inspection only. Reload to reacquire session.',true);setWriter()});
 $('reload').addEventListener('click',event=>{if(event.isTrusted)location.reload()});
 $('export').addEventListener('click',event=>{if(!event.isTrusted)return;try{let raw=session?.raw()??rawFallback;if(raw===null&&journal)raw=e.serialize(journal);if(typeof raw==='string')download(raw)}catch(ex){notice('Export unavailable: '+ex.message,true)}});
 function applyImported(raw,token){const owner=validateReplacement(replacementAuthority,token);journal=owner.replace(raw);epoch++;s=e.replay(journal);applyPose(rig,pose(rig,s));update()}
@@ -146,7 +146,7 @@ function auditTargets(){
 Object.defineProperty(window,'bts0301Audit',{value:()=>Object.freeze({sourceOK,healthy,writer:canWrite(),repairOnly:canRepair(),epoch,frameCount,contextEvents:contextEvents.map(x=>({...x})),targets:auditTargets(),raw:session?.raw()??rawFallback,state:s?JSON.parse(JSON.stringify(s)):null,source:rig?{sha:rig.hash,triangles:rig.triangles,originalNodes:rig.nodes.map(x=>x.name),witnessObjects:rig.nodes.filter(x=>x.name==='witness').length,body:rig.witness.position.toArray(),bodyScale:rig.witness.scale.toArray(),cover:rig.cover.position.toArray(),bounds:rig.bounds.min.toArray().concat(rig.bounds.max.toArray()),screen:canvas.getBoundingClientRect().toJSON(),camera:camera.position.toArray(),background:scene.background.getHexString()}:null,transition:!!transition}),writable:false,configurable:false});
 (async()=>{
  try{rawFallback=localStorage.getItem(STORE)}catch(ex){fault('Persistent storage unavailable.');}
- try{const [model,exactSolver]=await Promise.all([verified(await fetch('../bjd-1800-witness.glb',{cache:'no-store'}),PINS.modelSha256,'Original model'),loadSolver(await fetch('../solver.mjs',{cache:'no-store'}))]);solver=exactSolver;e=engine(solver);
+ try{const [model,exactSolver]=await loadPinnedSources();solver=exactSolver;e=engine(solver);
   await initGraphics(model);sourceOK=true;
   // Do not obtain a lease before a successful original scene and source replay.
   let initialCorrupt=false;try{journal=rawFallback===null?empty():e.parse(rawFallback)}catch(ex){journal=empty();initialCorrupt=true;authority('Persistent journal refused: '+ex.message+' · exact raw export available.',true);}

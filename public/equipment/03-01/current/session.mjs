@@ -7,6 +7,14 @@ export async function loadSolver(response){
  const url=URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}));
  try{return await import(url)}finally{URL.revokeObjectURL(url)}
 }
+// Establish both task chains before the microtask queue runs, and attach both
+// rejection handlers in the same synchronous call. A fast integrity rejection
+// must not wait on the other network response before the aggregate owns it.
+export function loadPinnedSources(fetcher=fetch){
+ const model=Promise.resolve().then(()=>fetcher('../bjd-1800-witness.glb',{cache:'no-store'})).then(response=>verified(response,PINS.modelSha256,'Original model'));
+ const solver=Promise.resolve().then(()=>fetcher('../solver.mjs',{cache:'no-store'})).then(loadSolver);
+ return Promise.all([model,solver])
+}
 export function store(engine,storage){
  let raw=storage.getItem(STORE),journal=raw===null?empty():engine.parse(raw);
  let lost=false;

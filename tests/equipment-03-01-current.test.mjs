@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {spawnSync} from 'node:child_process';
 import * as T from '../public/vendor/three/three.module.js';
 import {engine,empty,SCHEMA,STORE,PINS,LIMIT,HARD_LIMIT,reserve,terminal} from '../public/equipment/03-01/current/state.mjs';
 import {sha,verified,loadSolver,store,acquire,corruptStore,captureReplacement,validateReplacement} from '../public/equipment/03-01/current/session.mjs';
@@ -28,6 +29,39 @@ test('source mismatch fails before execution or geometry construction',async()=>
  globalThis.__badSolverExecuted=false;const fake=new Response('globalThis.__badSolverExecuted=true;export default 0;');
  await assert.rejects(loadSolver(fake),/integrity/);assert.equal(globalThis.__badSolverExecuted,false);
  await assert.rejects(verified(new Response('error',{status:404}),PINS.modelSha256,'model'),/fetch failed/);
+});
+test('controlled delayed second fetch reproduces old unhandled rejection; new source pair attaches both handlers immediately',()=>{
+ const sessionUrl=new URL('../public/equipment/03-01/current/session.mjs',import.meta.url).href,stateUrl=new URL('../public/equipment/03-01/current/state.mjs',import.meta.url).href;
+ const child=`import {verified,loadSolver,loadPinnedSources} from ${JSON.stringify(sessionUrl)};
+import {PINS} from ${JSON.stringify(stateUrl)};
+const events={old:[],modelFirst:[],solverFirst:[]},caught={};let phase='old',resolveOld;
+const observedOld=new Promise(r=>resolveOld=r);
+process.on('unhandledRejection',error=>{events[phase].push(error.message);if(phase==='old')resolveOld()});
+process.on('rejectionHandled',()=>{});
+const badModel=()=>new Response('tampered model'),badSolver=()=>new Response('globalThis.__badSourceRan=true;export const x=1;');
+let releaseOld;const delayedOld=()=>new Promise(r=>releaseOld=()=>r(badSolver()));
+async function original(){try{await Promise.all([verified(await Promise.resolve(badModel()),PINS.modelSha256,'Original model'),loadSolver(await delayedOld())])}catch(ex){caught.old=ex.message}}
+const oldWork=original();let timer;
+await Promise.race([observedOld,new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('Old timing reproduction did not emit unhandled rejection')),3000))]);clearTimeout(timer);
+releaseOld();await oldWork;await new Promise(r=>setImmediate(r));
+for(const [name,first] of [['modelFirst','model'],['solverFirst','solver']]){
+ phase=name;let release;const calls=[];
+ const fetcher=(url,opts)=>{if(opts.cache!=='no-store')throw Error('Source cache guard changed');const kind=url.endsWith('.glb')?'model':'solver';calls.push(kind);
+  const response=kind==='model'?badModel:badSolver;
+  return kind===first?Promise.resolve(response()):new Promise(r=>release=()=>r(response()))
+ };
+ const p=loadPinnedSources(fetcher).catch(ex=>{caught[name]=ex.message});
+ await p;if(calls.join(',')!=='model,solver'||typeof release!=='function')throw Error('Both tasks were not started before aggregate rejection');
+ release();await new Promise(r=>setImmediate(r));
+}
+process.once('beforeExit',()=>{console.log(JSON.stringify({events,caught,unverified:globalThis.__badSourceRan??false}))});
+`;
+ const result=spawnSync(process.execPath,['--input-type=module','-e',child],{encoding:'utf8',timeout:10000});
+ assert.equal(result.status,0,result.stderr);const evidence=JSON.parse(result.stdout.trim());
+ assert.deepEqual(evidence.events.old,['Original model integrity mismatch.']);
+ assert.deepEqual(evidence.events.modelFirst,[]);assert.deepEqual(evidence.events.solverFirst,[]);
+ assert.equal(evidence.caught.modelFirst,'Original model integrity mismatch.');assert.equal(evidence.caught.solverFirst,'Original solver integrity mismatch.');
+ assert.equal(evidence.unverified,false)
 });
 test('one immutable source-bound journal, original numeric checks retained',()=>{
  const initial=empty(),j=go('cover',action('pocket',{pocket:4}),'transfer','observe',action('angle',{angleDeg:60}),'observe',action('angle',{angleDeg:0}),'observe','transfer','cover');

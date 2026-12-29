@@ -17,6 +17,7 @@ def click(page,selector):
     return settled(page)
 def view(page,name,writer=True):
     page.locator('[data-view="'+name+'"]').click()
+    page.locator('#viewport').scroll_into_view_if_needed()
     page.wait_for_timeout(180)
     return settled(page,writer)
 def ray(page,key,action):
@@ -136,9 +137,9 @@ def main():
         assert peer.evaluate("(()=>{const gl=document.querySelector('#canvas').getContext('webgl2');const ext=gl.getExtension('WEBGL_lose_context');if(!ext)return false;window.__qaLose=ext;ext.loseContext();return true})()")
         peer.wait_for_function('window.bts0301Audit?.().contextEvents.some(x=>x.type==="lost")',timeout=10000)
         a4=audit(peer);assert not a4['writer'] and not a4['healthy'] and a4['state']['hold'] and a4['state']['sequence']==prior+1 and a4['contextEvents'][-1]['trusted']
-        assert peer.locator('#transfer').is_disabled();held=a4['raw'];log('native WebGL loss and durable hold',a4);cap(peer,'09-context-hold')
+        assert peer.locator('#transfer').is_disabled() and peer.locator('#viewport-fault').is_visible() and peer.locator('#labels .tag').count()==0;held=a4['raw'];log('native WebGL loss and durable hold',a4);cap(peer,'09-context-hold')
         peer.evaluate('window.__qaLose.restoreContext()');peer.wait_for_function('window.bts0301Audit?.().contextEvents.some(x=>x.type==="restored")',timeout=15000)
-        a5=audit(peer);assert a5['healthy'] and not a5['writer'] and a5['raw']==held and a5['contextEvents'][-1]['trusted']
+        a5=audit(peer);assert a5['healthy'] and not a5['writer'] and a5['raw']==held and a5['contextEvents'][-1]['trusted'] and peer.locator('#viewport-fault').is_hidden()
         log('native context restoration remains inspection only',a5)
         peer.reload(wait_until='networkidle');a6=settled(peer);assert a6['state']['hold'] and a6['raw']==held
         click(peer,'#resume');a6=click(peer,'#transfer');a6=click(peer,'#cover');assert a6['state']['custody']=='parked' and a6['state']['cover']=='closed'
@@ -165,13 +166,13 @@ def main():
         assert not la['writer'] and not la['healthy'] and not la['state']['hold'] and la['state']['sequence']==loss_sequence
         assert la['raw']==loss_raw and la['source']['body']==loss_body and loss.evaluate('(k)=>localStorage.getItem(k)',STORE)==loss_raw
         assert 'Could not persist recovery hold' in loss.locator('#action-status').inner_text()
-        assert loss.locator('#transfer').is_disabled() and loss.locator('#cover').is_disabled()
+        assert loss.locator('#transfer').is_disabled() and loss.locator('#cover').is_disabled() and loss.locator('#viewport-fault').is_visible() and loss.locator('#labels .tag').count()==0
         log('native quota rejects genuine context-loss hold; exact seated raw retained without fabricated hold',la,combined_quota)
         cap(loss,'13-quota-loss-failed-hold')
         loss.evaluate('window.__qaQuotaLose.restoreContext()')
         loss.wait_for_function('window.bts0301Audit?.().contextEvents.some(x=>x.type==="restored")')
         la=audit(loss);assert la['contextEvents'][-1]=={'type':'restored','trusted':True} and la['healthy'] and not la['writer']
-        assert la['raw']==loss_raw and not la['state']['hold'] and loss.locator('#transfer').is_disabled()
+        assert la['raw']==loss_raw and not la['state']['hold'] and loss.locator('#transfer').is_disabled() and loss.locator('#viewport-fault').is_hidden()
         loss.evaluate('localStorage.removeItem("__qaFill")')
         assert not audit(loss)['writer'];assert loss.evaluate('(k)=>localStorage.getItem(k)',STORE)==loss_raw
         loss.reload(wait_until='networkidle');la=settled(loss);assert la['raw']==loss_raw and not la['state']['hold'] and la['state']['custody']=='seated'
@@ -227,12 +228,40 @@ def main():
         tam=open_page(tc,'tampered-solver');tam.wait_for_function('document.querySelector("#authority")?.dataset.fault==="true"')
         ta=audit(tam);assert not ta['writer'] and not ta['sourceOK'] and not tam.evaluate('window.__qaBadSolver') and ta['raw']==saved
         assert tam.locator('#cover').is_disabled() and not tam.locator('#export').is_disabled()
+        assert 'Original solver integrity mismatch.' in tam.locator('#authority').inner_text()
+        assert tam.locator('#import').is_disabled() and tam.locator('#reset-journal').is_disabled()
+        with tam.expect_download() as dl:tam.locator('#export').click()
+        tampered_solver_raw=args.out/'tampered-solver-retained-raw.json';dl.value.save_as(str(tampered_solver_raw));assert tampered_solver_raw.read_text()==saved
         log('tampered solver rejected before execution; raw export retained',ta);tc.close()
-        mc=b.new_context(viewport={'width':1200,'height':900})
+        # Force the exact V4 race: fail the model fast, but hold the real solver
+        # response until the model has been fulfilled and a recorded delay elapsed.
+        mc=b.new_context(viewport={'width':1200,'height':900},accept_downloads=True)
+        mc.add_init_script(f'localStorage.setItem({json.dumps(STORE)},{json.dumps(saved)})')
         bad=(args.public/'equipment/03-01/bjd-1800-witness.glb').read_bytes();bad=bad[:80]+bytes([bad[80]^1])+bad[81:]
-        mc.route('**/equipment/03-01/bjd-1800-witness.glb',lambda route:route.fulfill(status=200,content_type='model/gltf-binary',body=bad))
+        exact_solver=(args.public/'equipment/03-01/solver.mjs').read_bytes();assert digest(exact_solver)==SOLVER
+        timing={'modelFulfilled':False,'solverRoute':None,'solverDelayMs':None}
+        def finish_solver(route):
+            start=time.monotonic();time.sleep(.5);timing['solverDelayMs']=(time.monotonic()-start)*1000
+            route.fulfill(status=200,content_type='text/javascript',body=exact_solver)
+        def bad_model_route(route):
+            route.fulfill(status=200,content_type='model/gltf-binary',body=bad);timing['modelFulfilled']=True
+            if timing['solverRoute'] is not None:finish_solver(timing.pop('solverRoute'))
+        def delayed_solver_route(route):
+            if timing['modelFulfilled']:finish_solver(route)
+            else:timing['solverRoute']=route
+        mc.route('**/equipment/03-01/bjd-1800-witness.glb',bad_model_route)
+        mc.route('**/equipment/03-01/solver.mjs',delayed_solver_route)
         tam=open_page(mc,'tampered-model');tam.wait_for_function('document.querySelector("#authority")?.dataset.fault==="true"')
-        ta=audit(tam);assert not ta['writer'] and not ta['sourceOK'];log('tampered model rejected',ta);mc.close()
+        ta=audit(tam);assert not ta['writer'] and not ta['sourceOK'] and ta['raw']==saved and ta['state'] is None
+        assert timing['modelFulfilled'] and timing['solverDelayMs'] is not None and timing['solverDelayMs']>=500
+        assert 'Original model integrity mismatch.' in tam.locator('#authority').inner_text()
+        assert tam.locator('#cover').is_disabled() and tam.locator('#transfer').is_disabled() and tam.locator('#import').is_disabled() and tam.locator('#reset-journal').is_disabled()
+        assert not tam.locator('#export').is_disabled() and tam.locator('#viewport-fault').is_visible()
+        assert tam.evaluate('(k)=>localStorage.getItem(k)',STORE)==saved
+        with tam.expect_download() as dl:tam.locator('#export').click()
+        tampered_model_raw=args.out/'tampered-model-retained-raw.json';dl.value.save_as(str(tampered_model_raw));assert tampered_model_raw.read_text()==saved
+        assert not [x for x in result['pageErrors'] if x['page']=='tampered-model'],result['pageErrors']
+        log('tampered model rejected during delayed real solver fetch; no page error, exact raw retained',ta,{'delayMs':timing['solverDelayMs']});mc.close()
         nc=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1,color_scheme='dark')
         mob=open_page(nc,'narrow');ma=settled(mob);assert mob.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
         assert ma['source']['screen']['width']<=390 and ma['source']['screen']['height']>350
