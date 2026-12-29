@@ -1,4 +1,5 @@
 import {Box3, Matrix4, Ray, Raycaster, Vector3} from 'three';
+import {isNativeOptical} from './native-optical-pair.js';
 import {instrumentDefinition,stationIds} from './instrument-definitions.js';
 import {createProbeOperator} from './instrument-probe.js';
 import {hasFixtureShortcut} from './instrument-linked-controls.js';
@@ -9,7 +10,7 @@ import {accessControl,createInstrumentPanel,replayPanelControl} from './instrume
 import {createInstrumentClock,createBenchSave,savedBenchIds,stepMs} from './instrument-session.js';
 
 const up=new Vector3(0,1,0);
-export function createRoomInstruments({scene,targets,container,announce,blocked,onRunningChange,getDetail,getSpecimenAction,visitStation}) {
+export function createRoomInstruments({scene,targets,container,announce,blocked,onRunningChange,getDetail,getSpecimenAction,visitStation,nativeOptical}) {
   const inverse=new Matrix4(),nativeRay=new Ray();
   const anchor=new Vector3(),toward=new Vector3(),side=new Vector3();
   const runs=new Map(), waiting=new Map(), retryAfter=new Map();
@@ -22,6 +23,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   // Park a resident host in memory, including any unsaved local work. The
   // visit uses the same original document, model and clock in its own host.
   const probe=createProbeOperator({open,acquire(id,title){
+    if(isNativeOptical(id)&&nativeOptical)throw Error('Use the installed optical source station.');
     if(!instrumentDefinition(id))throw Error('Missing instrument package '+id);
     close();
     waiting.clear();
@@ -45,6 +47,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   function cover(id,owned){
     if(owned===covered.has(id))return;
     if(owned)covered.add(id);else covered.delete(id);
+    nativeOptical?.cover(id,owned);
     const run=runs.get(id);
     if(run&&!run.transient){
       if(owned){
@@ -69,6 +72,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     record(run,'release',index,cancelled);
   }
   function close() {
+    nativeOptical?.close();
     if(!active)return;
     for(const index of active.pressed.keys())releaseHand(active,index,true);
     active.panel?.dispose();active.panel=null;
@@ -103,6 +107,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     const id=hit.stationId;
     if(probe.id&&probe.id!==id)return;
     if(covered.has(id)||!instrumentDefinition(id))return;
+    if(nativeOptical&&isNativeOptical(id)){if(active)close();nativeOptical.open(hit);return;}
     if(active?.id===id){
       if(hit.recall)active.recall=true;
       return;
@@ -220,6 +225,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     }
   }
   function readyAt(id) {
+    if(nativeOptical&&isNativeOptical(id))return nativeOptical.readyAt(id);
     const panel=active?.panel?.mesh;
     return !!(panel && active.id===id && active.ready && active.operating &&
       panel.parent===scene && panel.visible && scene.visible && active.detail.anchor.visible);
@@ -289,7 +295,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     for(const run of runs.values())if(!run.ready)return;
     const detail=getDetail();
     for(const id of pendingRestore){
-      if(!instrumentDefinition(id)){pendingRestore.delete(id);continue;}
+      if(!instrumentDefinition(id)||(nativeOptical&&isNativeOptical(id))){pendingRestore.delete(id);continue;}
       if(!covered.has(id)&&detail?.get(id)?.anchor.visible){
         mount(id,targets.portFrame(id)?.userData.equipmentLabel||id);
         break;
@@ -297,6 +303,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     }
   }
   function update(time,eye,show=true) {
+    nativeOptical?.update(eye,show);
     if(show)restoreNearby(time);
     for(const run of runs.values())try {
       if(run.preview&&!waitingHas(run)&&(time-run.lastAim>5000||!show)){remove(run);continue;}
@@ -416,10 +423,13 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   function pick(ray,index=0) {
     const panel=panelHit(ray);
     const station=getDetail()?.pick(ray);
+    const native=probe.id?null:nativeOptical?.pick(ray);
+    if(native&&(!station||native.distance<=station.distance)&&(!panel||native.distance<=panel.distance))return native;
     if(panel&&(!station||panel.distance<=station.distance)){
       return blocked(ray.ray.origin,ray.ray.direction,panel.distance)?null:panel;
     }
     if(!station||covered.has(station.stationId)||(probe.id&&station.stationId!==probe.id)||blocked(ray.ray.origin,ray.ray.direction,station.distance))return null;
+    if(nativeOptical&&isNativeOptical(station.stationId))return nativeOptical.offer(station);
     const run=runs.get(station.stationId);
     if(run?.ready){
       run.lastAim=performance.now();
@@ -450,7 +460,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     ray.far=Math.min(limit,distance-.012);
     try{
       active?.panel?.mesh.raycast(ray,hits);
-      return hits.length>0||!!getDetail()?.pick(ray);
+      return hits.length>0||!!getDetail()?.pick(ray)||!!nativeOptical?.pick(ray);
     }finally{ray.far=limit;}
   }
   function release(index,cancelled=false) {
@@ -461,6 +471,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   }
   function offer(hit,ray) {
     if(covered.has(hit.stationId)||!instrumentDefinition(hit.stationId)||(probe.id&&hit.stationId!==probe.id))return null;
+    if(nativeOptical&&isNativeOptical(hit.stationId))return nativeOptical.offer(hit);
     if(ray&&!runs.get(hit.stationId)?.ready)return coldHit(hit,ray);
     const run=runs.get(hit.stationId);
     const fixture=run?.ready&&hasFixtureShortcut(hit.stationId);
@@ -470,7 +481,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
       fixtureAction:fixture?()=>toggleTrainingFixture(run):null,fixtureVisible:run?.fixtureVisible};
   }
   function checkpoint(){for(const run of runs.values())if(run.ready)run.saved.save(run.clock.step);}
-  function dispose(){probe.detach();for(const run of runs.values())remove(run);}
+  function dispose(){nativeOptical?.dispose();probe.detach();for(const run of runs.values())remove(run);}
   function catalog() {
     return stationIds.map(id=>({id:'instrument-'+id,instrument:id,
       label:id+' · '+(targets.portFrame(id)?.userData.equipmentLabel||id)}));
@@ -528,6 +539,6 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     }
     return fallback;
   }
-  function isRunning(id){const run=runs.get(id);return !covered.has(id)&&!!run?.ready&&!!run.operating;}
-  return {probe,cover,offer,pick,occludes,release,update,close,open,catalog,approach,checkpoint,dispose,isRunning,readyAt,get active(){return active?.id;}};
+  function isRunning(id){if(nativeOptical&&isNativeOptical(id))return nativeOptical.isRunning(id);const run=runs.get(id);return !covered.has(id)&&!!run?.ready&&!!run.operating;}
+  return {probe,cover,offer,pick,occludes,release,update,close,open,catalog,approach,checkpoint,dispose,isRunning,readyAt,get active(){return nativeOptical?.active??active?.id;}};
 }

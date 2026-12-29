@@ -26,6 +26,8 @@ import { createPalaceInroomReference } from './palace-inroom-reference.js';
 import { createEquipmentTargets } from './equipment-targets.js';
 import controlViewpoints from './control-viewpoints.json';
 import { createRoomInstruments } from './instrument-room.js';
+import {createNativeOpticalPair} from './native-optical-pair.js';
+import './native-optical-pair.css';
 import { createEquipmentGrab } from './equipment-grab.js';
 import { createEquipmentLOD } from './equipment-lod.js';
 import { createWorkingDetail } from './working-detail.js';
@@ -943,7 +945,16 @@ export default function initPalaceVR(root) {
     onCommit: () => worldSession?.edited(),
     constrainRelease: (id, bounds, delta) => nav?.constrainStationPlacement(id, bounds, delta, feet),
   });
-  const instruments=createRoomInstruments({scene,container:stage,targets:equipmentTargets,announce,getDetail:()=>workingDetail,
+  const nativeOptical=createNativeOpticalPair({scene,container:stage,targets:equipmentTargets,getDetail:()=>workingDetail,announce,
+    graphicsAvailable:()=>ready&&!closed&&!renderer.getContext().isContextLost()&&!construction?.active&&targetMenu.value==='parts',
+    canOperate:()=>ready&&!closed&&targetMenu.value==='parts'&&!construction?.active&&!commandMenu?.isOpen&&!referencePanel.isOpen&&!environmentControls.isOpen&&!research?.visible&&!validation?.visible&&!culture?.pilotActive,
+    visit:id=>{const i=destinations.findIndex(p=>p.instrument===id);if(i>=0)jumpTo(i);},
+    patched:id=>id==='11-07'&&!!patch?.state.snapshot().cables.some(c=>c.ends.some(e=>e.port?.deviceId===id)),
+    blocked:(origin,direction,distance,id)=>nav?.blocksGrab(origin,direction,distance,id)??false,
+    supportsOutline:points=>installedPlan?.supportsOutline(points),
+    observedBy:c=>c===camera||(renderer.xr.isPresenting&&renderer.xr.getCamera().cameras.includes(c)),
+    prepareLighting:lamps.prepare,invalidateShadows:daylight.invalidateShadows,signal:abort.signal});
+  const instruments=createRoomInstruments({scene,container:stage,targets:equipmentTargets,announce,getDetail:()=>workingDetail,nativeOptical,
     visitStation:visit=>{void startRoute(visit.key,visit.stop-1);},
     getSpecimenAction(id){
       if(id==='10-01')return {label:'Neuron validation',open:()=>{
@@ -1232,6 +1243,7 @@ export default function initPalaceVR(root) {
   listen(targetMenu, 'change', () => {
     culture?.end();
     instruments.close();
+    nativeOptical.leave();
     referencePanel.close();
     equipmentGrab.cancelAll();
     const inPatch=targetMenu.value==='patch';
@@ -1661,6 +1673,7 @@ export default function initPalaceVR(root) {
     if(!renderer.xr.isPresenting && (validation?.visible || research?.visible || !ready))return;
     if (benchmark) renderer.info.reset();
     renderPalace();
+    nativeOptical.afterDraw();
     benchmark?.record(time,performanceMode,workingDetail?.visibleCount ?? 0);
     if(ready && !loadingScreen.hidden)loadingScreen.hidden=true;
   });
@@ -1992,6 +2005,7 @@ export default function initPalaceVR(root) {
   };
   listen(canvas,'webglcontextlost',()=>{
     if (closed) return;
+    nativeOptical.loss();
     ready = false;
     const current = new URL(location.href);
     if (startup.direct || current.searchParams.get('route') === 'probes') {
