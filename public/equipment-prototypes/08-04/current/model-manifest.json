@@ -1,0 +1,45 @@
+{
+  "schema": "bts.equipment.current-draft.v1",
+  "deviceId": "08-04",
+  "displayName": "Finetech FINEPLACER lambda A7 (legacy manual VAS)",
+  "status": "isolated local draft pending independent source, browser and release verification",
+  "frozenBase": "5375aef97e4f41c3241986907a0c5644ebc294db",
+  "entry": "/equipment-prototypes/08-04/current/index.html",
+  "originalEntry": "/simulations/equipment/08-04/simulator/",
+  "authorityKey": "bts.instrument.08-04.dry-registration.v1",
+  "source": {
+    "path": "/equipment/08-04/fineplacer-lambda.glb",
+    "gitBlob": "2448f7dc94a97fe662798ea187c3b119cd9d6895",
+    "sha256": "530980cd7c58343aa60eb3d7779fe0e9ce77c09a0db6641b16e1602c92c96f82",
+    "bytes": 239692,
+    "nodes": 100,
+    "meshes": 97,
+    "draws": 97,
+    "triangles": 2900,
+    "materials": 10,
+    "scale": "meters, +Y up, +Z toward operator",
+    "sourceUnaltered": true
+  },
+  "originalSolver": {"path":"/equipment/08-04/solver.mjs","gitBlob":"020f72d785bda34b23304e1bd305e1c5c10fda79","sha256":"e5e23471819b24d1ca1fe0c98f6aba430f6f79ba05682fd0860593c02dea9fce","bytes":5698},
+  "originalReference": {"path":"/equipment/08-04/reference-cases.json","gitBlob":"7e72dd178357ea066176852afcaeee09b47033cc","sha256":"1977a45109d602e276a5a3e4d0362b2e17994239bd383e9620db45ae8dc05deb","bytes":1660},
+  "originalActionContract": {"path":"/equipment/08-04/xr-manifest.json","gitBlob":"464bbb3a40536324ed388d84b12afa8405c1f667","sha256":"07ea3553c8e40c22a6a8b54153fbf3894e56a69ba811176a78500f79b79a59e3","bytes":1357},
+  "historicalPalaceAsset": {"path":"/simulations/crystal-palace/working-models/08-04.glb.gz","gitBlob":"3c97329c279a919f575af28f1fc6b9db31eae0be","sha256":"ca811731542656b3a9db66d78cfc798330e4c18aae53f793aaa3db63b2dd5e3e","bytes":60065,"notLoadedByCurrent":true},
+  "sameBodies":{"dieId":"BTS-08-04-SYN-DIE","dieNode":"virtual_die","dieParent":"placer_arm","carrierId":"BTS-08-04-SYN-CARRIER","carrierNode":"carrier_teaching_coupon","carrierParent":"carrier_stage","designRevision":"registration-coupon-r1","materialRevision":0,"fixedBumpEDefectUm":120,"bodyDuplicates":0},
+  "authoredNominalCorrections":{"couponSeatOffsetM":0.0027,"nominalStageDropM":0.0031,"allowedStageDropM":[0.0031,0.0035],"nominalBodyGapM":0.0001,"opticsParkM":0.113,"pivotTravelDeg":90,"teachingGripLocalM":[0.065,0.114,0.037],"originalBuriedProxyKept":true,"originalBuriedProxyClickable":false,"featureDrawOffsetM":0.000001,"sourceScope":"Original rendered donor coordinates with reversible authored dry geometry corrections. No physical dimensional survey, precision, full collision clearance or contact calibration."},
+  "controls":[
+    {"kind":"optics","sourceNode":"optics_toggle","action":"park/restore optical carriage","inferredTravel":true},
+    {"kind":"arm","sourceNode":"placer_arm","action":"lower/raise same arm via visible authored pivot grip; original hidden proxy not through-clicked","authoredGrip":true},
+    {"kind":"light","sourceNode":"side_illumination_bezel","action":"virtual viewing light; no hardware illumination/power claim","authoredMapping":true},
+    {"kind":"x","sourceNode":"micrometer_right","action":"bounded registration X jog","authoredMapping":true},
+    {"kind":"y","sourceNode":"micrometer_front","action":"bounded registration Y jog","authoredMapping":true},
+    {"kind":"z","sourceNode":"micrometer_z","action":"bounded model dry clearance adjustment","authoredMapping":true},
+    {"kind":"theta","sourceNode":"carrier_stage","action":"typed table rotation, no physical angle calibration","authoredMapping":true}
+  ],
+  "portable":{"journalEventsMax":160,"rawCharsMax":256000,"poseIntegerUnits":["nm","nm","millidegrees"],"poseRanges":[[-250000,250000],[-250000,250000],[-5000,5000]],"canonicalJournalStoresTranscendentalResults":false,"scientificDiagnostic":"Unmodified original solver recomputed separately from exact recorded input, full-precision runtime report not a session import.","fixtureRepositoryPath":"tests/fixtures/equipment-08-04-portable.json","fixtureSHA256":"fef1af0aa069dcfabe298bd197bcf91dcf44d3a9fe413ddf58f7976342d34307"},
+  "referenceLinks":[
+    {"url":"https://mpt.eecs.yorku.ca/wp-content/uploads/2019/11/Operators-Manual.pdf","scope":"Manufacturer Rev.1.1 legacy operator manual §§2.2–2.3, 3.2, 5 and technical data. External original, not rehosted."},
+    {"url":"https://www.epfl.ch/research/facilities/cmi/wp-content/uploads/2023/11/FINEPLACER_lambda_specifications_en.pdf","scope":"Manufacturer legacy product description and data sheet; OEM performance not simulated validation."},
+    {"url":"https://www.epfl.ch/research/facilities/cmi/equipment/packaging-miscellaneous/finetech-fineplacer-lambda-die-bonder/","scope":"Actual facility configuration and link to photographs; may differ from source donor."}
+  ],
+  "validation":{"localNodeTests":30,"originalNodeTestsIncluded":2,"localGeometryProof":"actual source meshes, same body, dry gap, sampled nominal pivot sweep, first-surface rays; no hardware test","actualBrowserVerified":false,"productionBuildVerified":false,"nativePalace":false,"physicalHeadset":false,"measuredPhysical":false,"operationQualified":false,"physicalBond":false,"conductiveEdge":null,"materialModified":false,"fullCollisionCertification":false}
+}
