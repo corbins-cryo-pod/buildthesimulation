@@ -38,3 +38,5 @@ select{max-width:100%;padding:.3rem}#archives{max-width:12rem}
 #source-tools{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:6px 0}#source-map,#source-pick{font-size:.84rem}.source-layers{display:flex;flex-wrap:wrap;gap:0 12px}.source-layers label{white-space:normal}
 
 #source-pick:empty,#compat-source-status:empty{display:none}
+
+#source-tools [hidden]{display:none!important}#source-part-note{font:700 .78rem/1.4 var(--technical);color:var(--muted)}

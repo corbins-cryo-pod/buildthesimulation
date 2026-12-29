@@ -216,7 +216,7 @@ function assess(syncSource=true){const r=assess64D(Number($('compat-channel').va
  $('compat-result').textContent='Die channel '+r.channel+' · author connector channel '+r.connectorPin+' · Intan acquisition channel '+r.amplifierZero+' (zero-based). Source die opening '+r.openingUm.map(x=>x.toFixed(3)).join(' × ')+' µm; teaching ribbon footprint '+r.footprintUm.join(' × ')+' µm. '+r.conclusion+' Dry registration only.';
  $('compat-board').textContent=b.landingId+' · source D17 copper landing '+b.copperSizeUm.join(' × ')+' µm (fully exposed); common mask opening '+b.maskOpening.sizeUm.join(' × ')+' µm. Gerber region '+n.sourceRegion+' reaches same-side connector row '+n.connectorRow+' and its nominal registered via drill. D11/D12 land coordinates match both faces, not the entire trace polygons. Manufacturer pin orientation and measured continuity remain unverified. The teaching ribbon cannot fit the intended D17 landing. The installed Foundry board mesh remains illustrative.';
  $('compat-round').textContent='*Inferred symmetric registration: '+h.planSpanUm.toFixed(3)+' µm planar span; actual mounted contact heights and delta-Z unknown.* *Assumed round-wire imprint '+w.assumedImprintUm.join(' × ')+' µm: centered transverse clearance '+w.centeredTransverseClearancePerSideUm.toFixed(2)+' µm per side, '+w.centeredClearanceAtFeedTolerancePerSideUm.toFixed(3)+' µm at ±'+w.feedToleranceDeg+'°.* Generic coupon alignment tolerances do not qualify this landing. OEM alternative '+w.oemAlternative.manufacturerPart+' has a source-listed physical tool width '+w.oemAlternative.sourceFootWidthUm+' µm, distinct from the assumed imprint. Round stock is not enabled; tool clearance, actual deformation and process validation remain unknown.';
- if(syncSource&&g?.sourceActive()){g.sourceSelect(r.channel,r.face);$('source-pick').textContent='Choose exposed copper or a drill-opening plane in the drawing. Former source-ray results are cleared.';paintSource();}}
+ if(syncSource&&g?.sourceActive()){g.sourceSelect(r.channel,r.face);$('source-pick').textContent='Choose visible source geometry in the drawing. Former source-ray results are cleared.';paintSource();}}
 $('compat-channel').onchange=assess;$('compat-face').onchange=assess;assess();
 function paintSource(){
  const a=g?.audit().sourceInspection,active=!!a;
@@ -224,18 +224,26 @@ function paintSource(){
  if(graphicsLost&&g?.sourceActive()){$('source-view-note').textContent='SOURCE DESIGN · Graphics context lost. Rendering is frozen; reload before further inspection.';$('source-view-note').hidden=false;}
  $('source-open').disabled=active||!!startupFailure||graphicsLost||!g;$('source-open-top').disabled=$('source-open').disabled;
  $('source-close').hidden=!active;
- const buttons=document.querySelectorAll('[data-source-view]');
+ const buttons=document.querySelectorAll('[data-source-view]'),design=a?.design??'pcb';
  for(const b of buttons)b.setAttribute('aria-pressed',String(active&&a.mode===b.dataset.sourceView));
+ for(const b of document.querySelectorAll('[data-source-design]'))b.setAttribute('aria-pressed',String(active&&design===b.dataset.sourceDesign));
+ for(const item of document.querySelectorAll('[data-source-part]'))item.hidden=item.dataset.sourcePart!==design;
  if(!active)return;
  $('source-channel').value=String(a.channel);$('source-face').value=a.face;
- $('source-top-mask').checked=a.topMask;$('source-bottom-mask').checked=a.bottomMask;$('source-drills').checked=a.drillOnly;
- $('source-view-note').textContent='SOURCE DESIGN · READ-ONLY · '+a.mode.toUpperCase()+' · '+a.fit.fieldWidthMm.toFixed(3)+' × '+a.fit.fieldHeightMm.toFixed(3)+' mm geometric field. Native metric board; not this instrument’s specimen, an actual seat, or a bonded assembly.';
- $('source-map').textContent='Ch '+a.channel+' · '+a.face+' author connector map · '+a.pair.physicalLandingId+' · nominal plane span '+a.pair.planSpanUm.toFixed(3)+' µm. Viewed layer: '+a.fit.viewedLayer+'. Actual mount and delta-Z unknown.';
+ $('source-top-mask').checked=a.topMask;$('source-bottom-mask').checked=a.bottomMask;$('source-drills').checked=a.drillOnly;$('source-die-mask').checked=a.dieMask??true;
+ $('source-part-note').textContent=design==='die'?'Only the independently referenced source die is shown. No PCB, actual attachment or current specimen.':'Only the independent nominal PCB and its reticle plan guides are shown. No mounted die or current specimen.';
+ const field=a.fit.fieldWidthMm.toFixed(3)+' × '+a.fit.fieldHeightMm.toFixed(3)+' mm geometric field. ';
+ const reading=a.fit.sourceReadingProjection?' Author GDS lettering-reading projection (display reflection only).':'';
+ $('source-view-note').textContent='SOURCE DESIGN · READ-ONLY · '+(design==='die'?'DIE · ':'')+a.mode.toUpperCase()+' · '+field+(design==='die'?'Native nominal 21 µm silicon die; source planes only, not actual mounted stack or this instrument’s specimen.'+reading:'Native metric board; not this instrument’s specimen, an actual seat, or a bonded assembly.');
+ $('source-map').textContent=design==='die'?'Source-marked 64D short · Ch '+a.channel+' · '+a.face+' author connector '+a.pair.authorConnectorChannel+' · Intan '+a.pair.intanAcquisitionZero+' (zero-based). Site record '+a.dieSelection.siteOpeningRecordId+' · bond record '+a.dieSelection.bondOpeningRecordId+' · '+a.dieSelection.metalFragmentRecordIds.length+' source metal fragments. Actual stack/mount unknown.'
+  :'Ch '+a.channel+' · '+a.face+' author connector map · '+a.pair.physicalLandingId+' · nominal plane span '+a.pair.planSpanUm.toFixed(3)+' µm. Viewed layer: '+a.fit.viewedLayer+'. Actual mount and delta-Z unknown.';
 }
 function sourcePick(p){
- if(!p){$('source-pick').textContent='No exposed source copper or nominal drill opening was selected on that ray.';paintSource();return;}
+ if(!p){$('source-pick').textContent='No visible source metal or nominal PCB drill opening was selected on that ray.';paintSource();return;}
  if(p.channel!==null){$('compat-channel').value=String(p.channel);assess(false);}
- $('source-pick').textContent=p.kind==='source-dry-drill-opening'
+ if(p.kind==='source-die-unassigned-metal')$('source-pick').textContent='Unassigned source marking · layer 1 record '+p.sourceRecordIds.join(', ')+' · no neural channel, no measured or fabricated connection.';
+ else if(p.kind==='source-die-neural-metal-artwork')$('source-pick').textContent='Source die Ch '+p.channel+' · '+p.face+' author face map · '+(p.selectedOpening?'nominal '+p.selectedOpening+' opening record '+p.sourceOpeningRecordId:'source metal route (not a measured exposed conductor)')+' · source metal records '+p.sourceRecordIds.join(', ')+'. No actual contact or continuity.';
+ else $('source-pick').textContent=p.kind==='source-dry-drill-opening'
   ?'Nominal drill opening '+p.sourceDrillId+' · '+p.diameterUm+' µm diameter · '+p.layer+' opening plane. Source void only; no plating or electrical evidence.'
   :p.selectedLayer+' · '+p.selectedSourceRole+' · '+(p.selectedSourceRegion?'region '+p.selectedSourceRegion:'flash '+p.selectedSourceFlashOrdinal)+' · '+(p.channel===null?'unassigned copper, net unknown':'source channel '+p.channel)+'. Not a bond or measured continuity.';
  paintSource();
@@ -251,8 +259,10 @@ function closeSource(){
 B('source-open',openSource);B('source-open-top',openSource);B('source-close',closeSource);
  $('source-channel').onchange=e=>{$('compat-channel').value=e.target.value;assess();};
  $('source-face').onchange=e=>{$('compat-face').value=e.target.value;assess();};
-function sourceLayerChanged(){$('source-pick').textContent='Choose exposed source geometry in this view.';paintSource();}
-for(const b of document.querySelectorAll('[data-source-view]'))b.onclick=()=>{if(g?.sourceView(b.dataset.sourceView))sourceLayerChanged();};
+function sourceLayerChanged(){$('source-pick').textContent='Choose visible source geometry in this view.';paintSource();}
+for(const b of document.querySelectorAll('[data-source-design]'))b.onclick=()=>{const r=g?.sourceDesign(b.dataset.sourceDesign);if(r?.ok)sourceLayerChanged();else if(r?.notice)$('source-pick').textContent=r.notice;};
+for(const b of document.querySelectorAll('[data-source-view]'))b.onclick=()=>{if(g?.sourceView(b.dataset.sourceView)){sourceLayerChanged();if(['marks','baseMarks'].includes(b.dataset.sourceView))$('source-pick').textContent='Source insulation-opening artwork hidden to inspect original marking polygons. No fabricated exposure is inferred.';}};
+$('source-die-mask').onchange=e=>{if(g?.sourceDieMask(e.target.checked))sourceLayerChanged();};
 for(const layer of ['top','bottom'])$('source-'+layer+'-mask').onchange=e=>{if(g?.sourceMask(layer,e.target.checked))sourceLayerChanged();};
 $('source-drills').onchange=e=>{if(g?.sourceDrill(e.target.checked))sourceLayerChanged();};
 paintSource();
