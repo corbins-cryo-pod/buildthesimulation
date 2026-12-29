@@ -85,6 +85,14 @@ def context(browser,viewport=None,deny_start=False,gate_lease=False,no_locks=Fal
  // Passive capture before the product's own handler. Synthetic selectOption
  // is evidence of refusal only; trusted native keyboard input is the operator.
  window.__qaChannelEvents=[];for(const type of ['input','change'])document.addEventListener(type,e=>{if(e.target.id==='channel')window.__qaChannelEvents.push({type,trusted:e.isTrusted,value:e.target.value,raw:origGet.call(area,K),writes:window.__qaWrites})},true);
+ // Passive pre-handler evidence: actual browser File bytes, trusted event
+ // identity, current raw and write count. Independent File.arrayBuffer reads
+ // cannot create a source event, set a value or change session authority.
+ window.__qaImportEvents=[];window.__qaConsentEvents=[];
+ for(const type of ['input','change','cancel'])document.addEventListener(type,e=>{if(e.target.id==='replace-confirm')window.__qaConsentEvents.push({type,trusted:e.isTrusted,checked:e.target.checked,raw:origGet.call(area,K),writes:window.__qaWrites});if(e.target.id!=='import-file')return;
+ const files=[...(e.target.files??[])],row={type,trusted:e.isTrusted,raw:origGet.call(area,K),writes:window.__qaWrites,confirmed:document.querySelector('#replace-confirm').checked,files:files.map(f=>({name:f.name,size:f.size,type:f.type,sha256:null,error:null}))};window.__qaImportEvents.push(row);
+ files.forEach((f,i)=>f.arrayBuffer().then(b=>crypto.subtle.digest('SHA-256',b)).then(b=>row.files[i].sha256=Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join(''),err=>row.files[i].error=String(err)));
+ },true);
  let viewer;const observedRenderers=new WeakSet();window.__qaActualFrame=null;window.__qaRenderSequence=0;window.__qaTrackRenderWitness=false;window.__qaRenderWitnesses=[];window.__qaThemeRAF=[];
  Object.defineProperty(window,'BTSViewer',{configurable:true,get:()=>viewer,set(value){if(!value?.attach){viewer=value;return}
   viewer=Object.freeze({...value,attach(renderer){const r=value.attach(renderer);if(r.domElement?.id==='model'&&!observedRenderers.has(r)){
@@ -173,13 +181,61 @@ def retain(p,name):
 def download(p,selector,name):
  with p.expect_download(timeout=15000) as d:click(p,selector)
  f=args.out/name;d.value.save_as(f);return f.read_bytes()
+def file_checkpoint(p,live=True):
+ row={'raw':session_raw(p),'writes':counts(p)['writes'],'consent':p.locator('#replace-confirm').is_checked(),'consentDisabled':p.locator('#replace-confirm').is_disabled(),'chooseDisabled':p.locator('#choose-import').is_disabled(),'status':p.locator('#action-status').text_content(),'eventCount':p.evaluate('window.__qaImportEvents.length'),'consentEvents':p.evaluate('window.__qaConsentEvents.length')}
+ # Never call the authority/projection diagnostic between an external
+ # raw drift and the pending actual native file event.
+ if live:row['authority']=diag(p)['authority']
+ return row
+def file_event_proof(row,trusted):
+ prior=row['preselection'];events=row['events'];want={'name':row['filename'],'size':row['size'],'type':'application/json','sha256':row['sha256'],'error':None}
+ return len(events)==2 and all(e=={'type':type,'trusted':trusted,'raw':prior['raw'],'writes':prior['writes'],'confirmed':True,'files':[want]} for type,e in zip(['input','change'],events))
+def file_attempt(p,name,body,mode,expected=True,drift=None):
+ before=file_checkpoint(p);filename=name+'.json';f=args.out/'uploads'/filename;f.parent.mkdir(exist_ok=True);f.write_bytes(body);assert f.read_bytes()==body
+ row={'mode':mode,'filename':filename,'file':str(f.relative_to(args.out)),'size':len(body),'sha256':sha(body),'before':before};result.setdefault('nativeImportEvidence',[]).append(row);save()
+ try:
+  checkbox=p.locator('#replace-confirm')
+  # The refused synthetic file can leave DOM checked, though consent was
+  # cancelled. Obtain a fresh actual operator change, never assign checked.
+  if checkbox.is_checked():checkbox.uncheck(timeout=15000)
+  checkbox.check(timeout=15000)
+  row['consented']=file_checkpoint(p,False)
+  row['consentChanges']=p.evaluate('n=>window.__qaConsentEvents.slice(n)',before['consentEvents']);save()
+  expected_flags=([False] if before['consent'] else [])+[True]
+  ck('actual trusted fresh file confirmation '+name,row['consentChanges']==[{'type':kind,'trusted':True,'checked':value,'raw':before['raw'],'writes':before['writes']} for value in expected_flags for kind in ['input','change']] and row['consented']['consent'] and not row['consented']['chooseDisabled'] and row['consented']['raw']==before['raw'] and row['consented']['writes']==before['writes'])
+  with p.expect_file_chooser(timeout=15000) as chooser:click(p,'#choose-import')
+  if drift is not None:p.evaluate('x=>window.__qaExternalSet(x[0],x[1])',[KEY,drift])
+  row['preselection']=file_checkpoint(p,False);save()
+  if mode=='synthetic negative':
+   # The old exact buffer route invokes injected synthetic input/change.
+   # Deliberately run that old API as a negative, never a positive.
+   chooser.value.set_files({'name':filename,'mimeType':'application/json','buffer':body})
+  else:
+   # Existing on-disk fixture via local-path Chromium CDP file chooser.
+   # Trust is not assumed: both real event objects and bytes must match.
+   chooser.value.set_files(str(f.resolve()))
+  p.wait_for_function('n=>{const e=window.__qaImportEvents.slice(n);return e.length>=2&&e.every(x=>x.files.every(f=>f.sha256||f.error))}',arg=before['eventCount'],timeout=15000)
+  row['events']=p.evaluate('n=>window.__qaImportEvents.slice(n)',before['eventCount']);save()
+  ck('actual file input/change trust and exact File bytes '+name,file_event_proof(row,mode!='synthetic negative'))
+  if mode=='valid native' and expected:p.wait_for_function('a=>window.__qaPeek(a[0])===a[1]&&!document.querySelector("#replace-confirm").checked&&document.querySelector("#action-status").textContent==="Exact validated virtual session restored."',arg=[KEY,body.decode()],timeout=25000)
+  elif mode=='stale native':
+   # Observe product completion through passive DOM before a live diagnostic
+   # could itself revoke the stale authority. No allow-list/timeout waiver.
+   p.wait_for_function('old=>!document.querySelector("#replace-confirm").checked&&document.querySelector("#action-status").textContent!==old&&document.querySelector("#action-status").textContent!=="Exact validated virtual session restored."',arg=row['preselection']['status'],timeout=15000)
+  elif mode=='valid native':p.wait_for_function('()=>!document.querySelector("#replace-confirm").checked',timeout=15000)
+ finally:
+  row['events']=p.evaluate('n=>window.__qaImportEvents.slice(n)',before['eventCount'])
+  row['postPassive']=file_checkpoint(p,False);save()
+  row['after']=file_checkpoint(p);save()
+ return row
 def import_bytes(p,name,body,expected=True):
- before=session_raw(p);p.locator('#replace-confirm').check(timeout=15000)
- with p.expect_file_chooser(timeout=15000) as fc:click(p,'#choose-import')
- fc.value.set_files({'name':name+'.json','mimeType':'application/json','buffer':body})
- if expected:p.wait_for_function('a=>window.__qaPeek(a[0])===a[1]',arg=[KEY,body.decode()],timeout=25000)
- else:p.wait_for_function('()=>!document.querySelector("#replace-confirm").checked',timeout=15000)
- ck('trusted actual session archive selection '+name,(session_raw(p)==body.decode()) if expected else session_raw(p)==before);return session_raw(p)
+ row=file_attempt(p,name,body,'valid native',expected=expected);b=row['before'];a=row['after']
+ ck('trusted actual session archive selection '+name,(a['raw']==body.decode()) if expected else a['raw']==b['raw'])
+ if expected:ck('actual native import exact one canonical write and live projection '+name,a['writes']==b['writes']+1 and a['authority']['session']['raw']==body.decode() and a['authority']['session']['snapshot']==json.loads(body)['snapshot'] and a['authority']['writer'] and not a['consent'] and a['status']=='Exact validated virtual session restored.')
+ return a['raw']
+def synthetic_file_negative(p,body):
+ row=file_attempt(p,'synthetic-empty',body,'synthetic negative');b=row['before'];a=row['after']
+ ck('actual original synthetic file payload refuses canonical write',a['raw']==b['raw'] and a['writes']==b['writes'] and a['authority']['session']['snapshot']==b['authority']['session']['snapshot'] and a['authority']['writer'] and row['preselection']['raw']==b['raw'] and row['preselection']['writes']==b['writes'])
 def unknown(p):
  d=diag(p);return d['authority']['session']['unknown'] and not d['authority']['writer'] and d['authority']['session']['raw'] is None and d['authority']['session']['snapshot'] is None and not d['poseVisible'] and d['actual'] is None and all(p.locator('#'+k).is_hidden() for k in ['model','plot','labels']) and p.locator('#ports tr').count()==0 and p.locator('#samples tr').count()==0 and all(p.locator('#'+k).is_disabled() for k in ['report-json','report-csv','export-raw','export-forensic','lease']) and d['lastRay'] is None and d['lastAction'] is None and d['playback'] is None
 def unlock(p):p.wait_for_function('async k=>!(await navigator.locks.query()).held.some(x=>x.name===k)',arg=KEY,timeout=15000)
@@ -377,6 +433,9 @@ try:
    m=json.loads((folder/'runtime-manifest.json').read_text());ck('actual peer fixture identity '+runtime,m['runtime']==runtime and m['fixtureSHA256']==FIXTURE_SHA and len(m['records'])==10)
    for row in m['records']:
     raw=(folder/row['file']).read_bytes();ok=p.evaluate('v=>{const m=window.__qaCanonicalModel,q=m.parse(v);return m.serialize(q.events)===v&&JSON.stringify(q)===v}',raw.decode());ck('actual Chromium exact peer replay '+runtime+' '+row['name'],ok and raw.decode()==fixture[row['name']] and sha(raw)==row['sha256']);f='peer-'+runtime+'-'+row['name']+'.json';(args.out/f).write_bytes(raw);browser_index['peers'].append({'name':row['name'],'runtime':runtime,'file':f,'sha256':sha(raw)})
+  stage('actual original synthetic file payload refuses write')
+  synthetic_file_negative(p,fixture['empty'].encode())
+  stage('actual trusted local native file chooser exact ten canonical imports')
   for n,v in fixture.items():
    import_bytes(p,n,v.encode());out=download(p,'#export-raw','imported-'+n+'.json');ck('actual imported UI exact export '+n,out==v.encode());browser_index['imports'].append({'name':n,'file':'imported-'+n+'.json','sha256':sha(out)})
    if snapshot(p)['hold']:action(p,'#recover')
@@ -422,9 +481,10 @@ try:
   oc=context(browser);op=page_new(oc);ready(op);huge='x'*256001;op.evaluate('x=>window.__qaExternalSet(x[0],x[1])',[KEY,huge]);op.close();op=page_new(oc);ready(op)
   ck('actual oversize raw known invalid forensic-only without current projection',diag(op)['authority']['session']['oversize'] and op.locator('#model').is_hidden() and op.locator('#replace-confirm').is_disabled());hugefile=download(op,'#export-forensic','oversize-raw-utf16le.bin');ck('actual oversize forensic exact no repair',hugefile==huge.encode('utf-16le') and op.locator('#replace-confirm').is_disabled() and session_raw(op)==huge and counts(op)['writes']==0);oc.close()
   stage('actual async trusted replacement consent stale raw refuses file')
-  ac=context(browser);ap=page_new(ac);ready(ap);action(ap,'#read');n=counts(ap)['writes'];ap.locator('#replace-confirm').check()
-  with ap.expect_file_chooser(timeout=15000) as chooser:click(ap,'#choose-import')
-  ap.evaluate('x=>window.__qaExternalSet(x[0],x[1])',[KEY,fixture['B1']]);chooser.value.set_files({'name':'stale.json','mimeType':'application/json','buffer':fixture['C1'].encode()});ap.wait_for_function('()=>window.__intanInspection().authority.session.unknown',timeout=15000)
+  ac=context(browser);ap=page_new(ac);ready(ap);action(ap,'#read');n=counts(ap)['writes']
+  stale_row=file_attempt(ap,'stale',fixture['C1'].encode(),'stale native',expected=False,drift=fixture['B1'])
+  ck('actual native stale file processed before own diagnostic with external exact bytes',stale_row['preselection']['raw']==fixture['B1'] and stale_row['preselection']['writes']==n and stale_row['postPassive']['raw']==fixture['B1'] and stale_row['postPassive']['writes']==n and not stale_row['postPassive']['consent'] and stale_row['postPassive']['status']!=stale_row['preselection']['status'] and stale_row['postPassive']['status']!='Exact validated virtual session restored.')
+  ap.wait_for_function('()=>window.__intanInspection().authority.session.unknown',timeout=15000)
   ck('actual stale async replacement no overwrite or adoption',unknown(ap) and session_raw(ap)==fixture['B1'] and counts(ap)['writes']==n);ac.close()
   stage('actual narrow both themes, original source component views and signed charts')
   nc=context(browser,{'width':390,'height':844});np=page_new(nc);ready(np);nraw=session_raw(np);nw=counts(np)['writes']
