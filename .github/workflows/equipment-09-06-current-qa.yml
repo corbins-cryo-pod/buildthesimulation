@@ -1,13 +1,13 @@
-name: 09-06 Keysight 33622A corrected runtime profile and isolated virtual waveform evidence
+name: 09-06 Keysight 33622A corrected runtime profile and exact listener QA successor
 on:
   push:
-    branches: [equipment/qa-09-06-profile-fix-8a4b3]
+    branches: [equipment/qa-09-06-profile-listener-fix-3561c]
     paths:
       - '.github/workflows/equipment-09-06-current-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-09-06-profile-fix-8a4b3
+  group: equipment-09-06-profile-listener-fix-3561c
   cancel-in-progress: false
 jobs:
   qa:
@@ -18,14 +18,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-09-06-profile-fix"
+          out="$RUNNER_TEMP/bts-09-06-profile-listener-fix"
           mkdir -p "$out"
           printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
           printf 'run=%s\nattempt=%s\nsha=%s\nref=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/run.txt"
       - uses: actions/checkout@v4.2.2
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 5
+          fetch-depth: 6
           persist-credentials: false
           lfs: false
           submodules: false
@@ -88,30 +88,35 @@ jobs:
           base='8a9b130c6aa51914ef54037f74a316015ccd165a'
           old_product='61ff5aafbd1b1a3f2fd3c0c4609f6f3edf4bb6f1'
           prior='8a4b3a789cd4147059711847beb568e834e62f68'
+          failed='3561c7ac40d24cae30ea8b8f8f996fb8e0f51eab'
+          parent='944dd8ed721e62964f18b2d929beba5dbd27013a'
           workflow='.github/workflows/equipment-09-06-current-qa.yml'
           harness='scripts/equipment-models/09-06/browser-qa.py'
           test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = 'refs/heads/equipment/qa-09-06-profile-fix-8a4b3'
+          test "$GITHUB_REF" = 'refs/heads/equipment/qa-09-06-profile-listener-fix-3561c'
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse "$base^{tree}")" = '5cb1b2d6fd75e594387e81637a72e6d1677ce6a4'
-          read -r head parent extra <<< "$(git rev-list --parents -n 1 HEAD)"
-          test "$head" = "$GITHUB_SHA" && test -n "$parent" && test -z "${extra:-}"
+          read -r head prev extra <<< "$(git rev-list --parents -n 1 HEAD)"
+          test "$head" = "$GITHUB_SHA" && test "$prev" = "$failed" && test -z "${extra:-}"
+          test "$(git rev-list --parents -n 1 "$failed")" = "$failed $parent"
           test "$(git rev-list --parents -n 1 "$parent")" = "$parent $prior"
           test "$(git rev-list --parents -n 1 "$prior")" = "$prior $old_product"
           test "$(git rev-list --parents -n 1 "$old_product")" = "$old_product $base"
           test "$(git rev-parse "$old_product^{tree}")" = '223e0859b823944a52b86a92c1d6dfb87f92d7e9'
           test "$(git rev-parse "$prior^{tree}")" = '95f71b484c139200f177e1e6005c009d120ca02e'
           test "$(git rev-parse "$parent^{tree}")" = '4b8f5430e97e973fe17b9b0adfed4e0517151e8d'
+          test "$(git rev-parse "$failed^{tree}")" = 'acba749bfa6e2c157549024b6f05d70e79a5e9f9'
           test "$(git ls-tree -r "$base" | wc -l)" -eq 9491
           test "$(git ls-tree -r "$old_product" | wc -l)" -eq 9503
           test "$(git ls-tree -r "$prior" | wc -l)" -eq 9504
           test "$(git ls-tree -r "$parent" | wc -l)" -eq 9507
+          test "$(git ls-tree -r "$failed" | wc -l)" -eq 9507
           test "$(git ls-tree -r HEAD | wc -l)" -eq 9507
           . /etc/os-release
           test "$ID" = ubuntu && test "$VERSION_ID" = 24.04 && test "$(uname -m)" = x86_64
-          printf '%s\n%s\n%s\n%s\n' "$head $parent" "$parent $prior" "$prior $old_product" "$old_product $base" | tee "$BTS_QA_OUT/ancestry.txt"
+          printf '%s\n%s\n%s\n%s\n%s\n' "$head $failed" "$failed $parent" "$parent $prior" "$prior $old_product" "$old_product $base" | tee "$BTS_QA_OUT/ancestry.txt"
           git rev-parse 'HEAD^{tree}' | tee "$BTS_QA_OUT/qa-tree.txt"
           python3 - <<'PY_EVENT'
           import json,os
@@ -134,19 +139,22 @@ jobs:
           LC_ALL=C sort -o "$BTS_QA_OUT/product-expected.txt" "$BTS_QA_OUT/product-expected.txt"
           git diff --name-status --no-renames "$prior" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
           diff "$BTS_QA_OUT/product-expected.txt" "$BTS_QA_OUT/product-diff.txt"
-          git diff --name-status --no-renames "$parent" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/qa-diff.txt"
+          git diff --name-status --no-renames "$parent" "$failed" | LC_ALL=C sort | tee "$BTS_QA_OUT/failed-qa-diff.txt"
+          printf 'M\t%s\nM\t%s\n' "$workflow" "$harness" | LC_ALL=C sort | diff - "$BTS_QA_OUT/failed-qa-diff.txt"
+          git diff --name-status --no-renames "$failed" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/qa-diff.txt"
           printf 'M\t%s\nM\t%s\n' "$workflow" "$harness" | LC_ALL=C sort | diff - "$BTS_QA_OUT/qa-diff.txt"
           { cat "$BTS_QA_OUT/product-expected.txt"; printf 'M\t%s\n' "$workflow"; } | LC_ALL=C sort > "$BTS_QA_OUT/cumulative-expected.txt"
           git diff --name-status --no-renames "$prior" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/cumulative-diff.txt"
           diff "$BTS_QA_OUT/cumulative-expected.txt" "$BTS_QA_OUT/cumulative-diff.txt"
           test -z "$(git status --porcelain --untracked-files=no)"
-      - name: Pin all 50 reviewed historical/current source blobs including exact dependency lock and corrected harness
+      - name: Pin all 52 reviewed historical/current source blobs including exact dependency lock and listener successor
         shell: bash
         run: |
           set -euo pipefail
           exec > >(tee "$BTS_QA_OUT/source-check.log") 2>&1
           base='8a9b130c6aa51914ef54037f74a316015ccd165a'
-          parent="$(git rev-parse HEAD^)"
+          parent='944dd8ed721e62964f18b2d929beba5dbd27013a'
+          failed='3561c7ac40d24cae30ea8b8f8f996fb8e0f51eab'
           cat > "$BTS_QA_OUT/pinned-sources.tsv" <<'PINNED'
           product-workflow	d3724790c685ff95c680238048b522d5ff1c46e7	a31d99fa2952200c5ea9927d63218a7be81f8ccac92c15a3a8f8491f4835363f	50038	.github/workflows/equipment-09-06-current-qa.yml
           original	fa471c7b059e63ba97fe179a41b5492ed7eda073	c097dea722b880976f291a7655afcd077ac7b1f8e498acec6322fbded76fedad	1328	.github/workflows/verify-equipment-09-06.yml
@@ -197,20 +205,23 @@ jobs:
           product-harness	2cc917f9ea326b8efc87f8494d27b2e238df08f5	db9c789674d7d532594e3ec8579b1825eede46902925ca8d8fff70e20e08a15e	72092	scripts/equipment-models/09-06/browser-qa.py
           product	cc95eccc6c03c2612a881a1abb411cbec40c5c72	808ea700cc8f35aa3f6b27a8bc13bc122012f8f62381b4b4848cd8c7808a8d87	8671	scripts/equipment-models/09-06/canonical-replay.mjs
           product	415e2de60c141166be78029e26e42f7b99994bab	b8c7f52176aec70e94b29623fccd26ed4da103c87732b19a1aa9f83d2c1469d9	30548	tests/equipment-09-06-current.mjs
-          qa-harness	45bb0cc519195a191efd0a6c784679a937641607	aba53c797de29a6ad0b17497cbe4d8bfbeac3d70e6e72f1c1f049d692a211772	78243	scripts/equipment-models/09-06/browser-qa.py
+          failed-qa-harness	45bb0cc519195a191efd0a6c784679a937641607	aba53c797de29a6ad0b17497cbe4d8bfbeac3d70e6e72f1c1f049d692a211772	78243	scripts/equipment-models/09-06/browser-qa.py
+          failed-qa-workflow	88b7345654dce1081ea9f8fc88ddad11987f1008	9e32a58d821b3e4ab65050765ad26b05d1ff3601a27812b034792d61602f464b	58552	.github/workflows/equipment-09-06-current-qa.yml
+          qa-harness	d60c2b2548f9f43e71bfa6e28dd86eee71b59f98	74abce0d409b42eb84c83b803133945d53c21eaf04c13c0591005d42732a03d0	78251	scripts/equipment-models/09-06/browser-qa.py
           PINNED
-          test "$(wc -l < "$BTS_QA_OUT/pinned-sources.tsv")" -eq 50
+          test "$(wc -l < "$BTS_QA_OUT/pinned-sources.tsv")" -eq 52
           while IFS=$'\t' read -r kind blob sha size path; do
             case "$kind" in
               original) ref="$base" ;;
               product|product-harness|product-workflow) ref="$parent" ;;
+              failed-qa-harness|failed-qa-workflow) ref="$failed" ;;
               qa-harness) ref=HEAD ;;
               *) exit 1 ;;
             esac
             test "$(git rev-parse "$ref:$path")" = "$blob"
             test "$(git cat-file -s "$blob")" -eq "$size"
             test "$(git show "$ref:$path" | sha256sum | cut -d ' ' -f 1)" = "$sha"
-            if [[ "$kind" != product-harness && "$kind" != product-workflow ]]; then
+            if [[ "$kind" != product-harness && "$kind" != product-workflow && "$kind" != failed-qa-harness && "$kind" != failed-qa-workflow ]]; then
               test "$(git rev-parse "HEAD:$path")" = "$blob"
               test -f "$path"
               test "$(git hash-object "$path")" = "$blob"
@@ -235,6 +246,15 @@ jobs:
           assert sum(isinstance(n,ast.FunctionDef) for n in tree.body)==42
           assert len(functions)==len(set(functions))==51 and all(not bindings[k] for k in functions),(functions,bindings)
           assert len([n for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=="append" and isinstance(n.func.value,ast.Name) and n.func.value.id=="events"])==1
+          listeners=[]
+          for n in ast.walk(tree):
+              if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=="on" and len(n.args)==2 and isinstance(n.args[0],ast.Constant) and n.args[0].value in ("response","requestfailed"):
+                  event=n.args[0].value;fn=n.args[1];assert isinstance(fn,ast.Lambda)
+                  rt=[x for x in ast.walk(fn) if isinstance(x,ast.keyword) and x.arg=="resourceType"];assert len(rt)==1
+                  expected="r.request.resource_type" if event=="response" else "r.resource_type"
+                  assert ast.unparse(rt[0].value)==expected;listeners.append(event)
+          assert len(listeners)==6 and listeners.count("response")==3 and listeners.count("requestfailed")==3
+          print("All six resource provenance callbacks match Playwright 1.57 Request/Response API.") 
           print("All 16 accumulators single-bound; all 42 top-level and 9 nested helper names unique and not rebound; event recorder single append site.")
           PY_AST
       - uses: actions/setup-node@v4.4.0
@@ -623,7 +643,7 @@ jobs:
           BTS_JOB_STATUS: ${{ job.status }}
         run: |
           set -euo pipefail
-          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-09-06-profile-fix}"
+          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-09-06-profile-listener-fix}"
           mkdir -p "$out"
           printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$out/final-status.txt"
           python3 - "$out" <<'PY_INVENTORY'
@@ -641,8 +661,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: equipment-09-06-profile-fix-8a4b3
-          path: ${{ runner.temp }}/bts-09-06-profile-fix
+          name: equipment-09-06-profile-listener-fix-3561c
+          path: ${{ runner.temp }}/bts-09-06-profile-listener-fix
           if-no-files-found: error
           retention-days: 14
 
