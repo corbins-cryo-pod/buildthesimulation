@@ -1,13 +1,13 @@
-name: 03-08 Labcoter 2 isolated current browser evidence
+name: 03-08 Labcoter 2 isolated SI unit correction evidence
 on:
   push:
-    branches: [equipment/qa-03-08-current-2c443]
+    branches: [equipment/qa-03-08-unit-fix-13b5b]
     paths:
       - '.github/workflows/equipment-03-08-current-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-03-08-current-qa-2c443
+  group: equipment-03-08-unit-fix-qa-13b5b
   cancel-in-progress: false
 jobs:
   qa:
@@ -18,14 +18,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-03-08-current-qa"
+          out="$RUNNER_TEMP/bts-03-08-unit-fix-qa"
           mkdir -p "$out"
           printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
           printf 'run=%s\nattempt=%s\nsha=%s\nref=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/run.txt"
       - uses: actions/checkout@v4.2.2
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 3
+          fetch-depth: 5
           persist-credentials: false
           lfs: false
           submodules: false
@@ -55,12 +55,14 @@ jobs:
           set -euo pipefail
           exec > >(tee "$BTS_QA_OUT/revision-check.log") 2>&1
           base='2c44305c6cd29f606c10c401865101dc1592f492'
-          product_tree='024ec613f72a0106b8df74679da83b7648ae541a'
+          product_tree='c5f8a342b538edc8621b9ae2c6999349f425bf79'
+          prior_qa='13b5b900d6819ec4df91d055123523ea72baa582'
+          prior_product='6b1d3429ba09b4ed00606d502db0c2a51b5bbafe'
           expected_workflow='.github/workflows/equipment-03-08-current-qa.yml'
           test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = 'refs/heads/equipment/qa-03-08-current-2c443'
+          test "$GITHUB_REF" = 'refs/heads/equipment/qa-03-08-unit-fix-13b5b'
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse "$base^{tree}")" = '178c0842162476a20aadac703fab2aee16dc962c'
           head_line="$(git rev-list --parents -n 1 HEAD)"
@@ -69,12 +71,20 @@ jobs:
           test -n "$parent"
           test -z "${extra:-}"
           parent_line="$(git rev-list --parents -n 1 "$parent")"
-          read -r product direct_base extra <<< "$parent_line"
+          read -r product direct_prior extra <<< "$parent_line"
           test "$product" = "$parent"
-          test "$direct_base" = "$base"
+          test "$direct_prior" = "$prior_qa"
           test -z "${extra:-}"
           test "$(git rev-parse "$parent^{tree}")" = "$product_tree"
-          printf '%s\n%s\n' "$head_line" "$parent_line" | tee "$BTS_QA_OUT/ancestry.txt"
+          prior_line="$(git rev-list --parents -n 1 "$prior_qa")"
+          test "$prior_line" = "$prior_qa $prior_product"
+          original_line="$(git rev-list --parents -n 1 "$prior_product")"
+          test "$original_line" = "$prior_product $base"
+          test "$(git rev-parse "$prior_qa^{tree}")" = 'ff79aca0508c4fcedc7fe3b20ca11afcbec34111'
+          test "$(git rev-parse "$prior_product^{tree}")" = '024ec613f72a0106b8df74679da83b7648ae541a'
+          test "$(git rev-parse "$prior_qa:$expected_workflow")" = '6cb54d53de312fd8e72382d26b4f6b695bbc5435'
+          test "$(git show "$prior_qa:$expected_workflow" | sha256sum | cut -d ' ' -f 1)" = '9c27619b50da8024eadc08d44c8b3643569c15349f3b1d9932bf7dcd3dc44c53'
+          printf '%s\n%s\n%s\n%s\n' "$head_line" "$parent_line" "$prior_line" "$original_line" | tee "$BTS_QA_OUT/ancestry.txt"
           git rev-parse 'HEAD^{tree}' | tee "$BTS_QA_OUT/qa-tree.txt"
           python3 - "$parent" <<'PY_EVENT'
           import json, os, sys
@@ -86,7 +96,16 @@ jobs:
           print("event exact branch/head, not forced or deleted")
           PY_EVENT
           git diff --name-status --no-renames "$parent" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/successor-diff.txt"
-          printf 'A\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/successor-diff.txt"
+          printf 'M\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/successor-diff.txt"
+          git diff --name-status --no-renames "$prior_product" "$prior_qa" | LC_ALL=C sort | tee "$BTS_QA_OUT/prior-qa-diff.txt"
+          printf 'A\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/prior-qa-diff.txt"
+          cat > "$BTS_QA_OUT/correction-paths-expected.txt" <<'CORRECTION'
+          M	public/equipment-prototypes/03-08/current/index.html
+          M	public/equipment-prototypes/03-08/current/station.css
+          M	scripts/equipment-models/03-08/browser-qa.py
+          CORRECTION
+          git diff --name-status --no-renames "$prior_qa" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/correction-diff.txt"
+          diff "$BTS_QA_OUT/correction-paths-expected.txt" "$BTS_QA_OUT/correction-diff.txt"
           cat > "$BTS_QA_OUT/product-paths-expected.txt" <<'PATHS'
           A	public/equipment-prototypes/03-08/current/README.md
           A	public/equipment-prototypes/03-08/current/app.mjs
@@ -98,7 +117,7 @@ jobs:
           A	scripts/equipment-models/03-08/browser-qa.py
           A	tests/equipment-03-08-current.mjs
           PATHS
-          git diff --name-status --no-renames "$base" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
+          git diff --name-status --no-renames "$base" "$prior_product" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
           diff "$BTS_QA_OUT/product-paths-expected.txt" "$BTS_QA_OUT/product-diff.txt"
           { cat "$BTS_QA_OUT/product-paths-expected.txt"; printf 'A\t%s\n' "$expected_workflow"; } | LC_ALL=C sort > "$BTS_QA_OUT/cumulative-expected.txt"
           git diff --name-status --no-renames "$base" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/cumulative-diff.txt"
@@ -112,12 +131,12 @@ jobs:
           cat > "$BTS_QA_OUT/pinned-sources.tsv" <<'PINNED'
           candidate	1b3fcaeef6b9b12cd5c8b7c72103af5ec5c516cd	4ce2176413ba7a30c41ddea007d1d4d22b361da0afe904522bf7703174a9f79a	9478	public/equipment-prototypes/03-08/current/README.md
           candidate	7fe55fdfa437ae900df24d086b9a36592bfc780a	cb537e47be05d101da8b7f64f67c74b1c4f2aa074916adf17ffbe4e59ad22b6b	15404	public/equipment-prototypes/03-08/current/app.mjs
-          candidate	d932bf5f0bdfc314a80caa88441b61adba4178b4	1e9cbf68725ba5c6832e61186073dd79f27a594c71732df9d6af9c18438c79c0	7907	public/equipment-prototypes/03-08/current/index.html
+          candidate	0adf67824cf91934046acb59fef47bb5c3550857	1b72fcb86985703293c2e91adf3839437d87b36a3d218ac0441f9339b1187e52	7913	public/equipment-prototypes/03-08/current/index.html
           candidate	0292bd6a4219ae0744420b51da188e6aca6c1c4d	b6c4f3a199e27dcede311b2f5a59ac5459313234488b47091173b611ff9978c2	16604	public/equipment-prototypes/03-08/current/rig.mjs
           candidate	e7cbeddef4488d9061121037875309403fb22e6c	454aa383a6944ffc7657f3abdcac5c692ba754a37c0f96d569f76663687739ad	6235	public/equipment-prototypes/03-08/current/session.mjs
           candidate	c01834b8a12fd6e777f56a75ba30509d7a679d72	b46cb745bbfc9823edb0e491b8f7fcacf8293d201c804cc0d5fa38e63edf4d1b	4451	public/equipment-prototypes/03-08/current/state.mjs
-          candidate	18fef8002e88644affb40f4fcc37fdf1779069c4	99409e129fef274fbf01b35a855c9faa27fa40ba5f735817003ab28a55fd9619	6812	public/equipment-prototypes/03-08/current/station.css
-          candidate	fbc3b5e13fc2898ef42959257515b03fc6f3bc45	d2c88dacf571eb0a54f2af4e5581e95356f9a1685259a270647d971117f883ac	18432	scripts/equipment-models/03-08/browser-qa.py
+          candidate	b2363fdb8bbabbd49186c995c00e6e375d48f805	4db66c477fcc3815041335adee6554fbda0a6d91f84813836836e07795b8cfe8	6873	public/equipment-prototypes/03-08/current/station.css
+          candidate	8dcea8ac7ac6f8e1a4b8e6f28253056347c40fa9	dcf1362603a2641daf13848963e5677473f41692f1f87790df1715b8f4d51553	20254	scripts/equipment-models/03-08/browser-qa.py
           candidate	9430eab206c079949e02c866dd92c8375143554a	bb9c05247d0ccd1fe4051194839b4167ce1c849b39fdee7e40b3bd7690a48ecc	14146	tests/equipment-03-08-current.mjs
           original	c3109483c0897da0f2bc01db2f3a02d8dbb5a10b	7293fb942819e8bf173c86ff749da39e98b989ad11998a5b1dc12bc8c5d1ad63	817	package.json
           original	7c46ce85ebaed4267b8bb4a0fffebe46248b541c	50f77026db6901ae54f57bba8f8f5ddd1688b6283497d3957bf916c5539d3c2d	6024	public/equipment/03-08/build-model.py
@@ -218,7 +237,25 @@ jobs:
           assert any(event["step"]=="actual denied storage read hides unknown state; restored exact mounted W02 on reload" for event in result["events"])
           for name in ("W01-session.json","W01-report.json","W02-session.json","W02-report.json","tamper.json","damaged.utf16le.bin"):
               assert (root/name).stat().st_size>0,name
-          print("Actual harness completed; all 18 PNG hashes verified.")
+          # The previous 18 full-frame captures retain their original criteria.
+          # Four new table-specific crops have independent size/case checks.
+          units=result["unitScreens"]
+          assert len(units)==4
+          assert {s["name"] for s in units}=={"unit-report-desktop-dark","unit-report-desktop-light","unit-report-mobile-light","unit-report-mobile-dark"}
+          labels=["Face","Expected (µm)","Actual (µm)","Tangent (µm)","Check"]
+          for screen in units:
+              assert screen["theme"]==screen["name"].rsplit("-",1)[1]
+              assert screen["width"]>=260 and screen["height"]>=75
+              assert [h["text"] for h in screen["header"]]==labels
+              assert [h["rendered"] for h in screen["header"]]==labels
+              assert all(h["transform"]=="none" for h in screen["header"])
+              assert [c["text"] for c in screen["checks"]]==["MATCH","MATCH","FLAG"]
+              assert all(c["whiteSpace"]=="nowrap" for c in screen["checks"])
+              image=root/(screen["name"]+".png")
+              assert hashlib.sha256(image.read_bytes()).hexdigest()==screen["sha256"],image
+          assert len([e for e in result["events"] if e["step"].startswith("SI micrometre typography ")])==4
+          assert len([e for e in result["events"] if not e["step"].startswith("SI micrometre typography ")])==22
+          print("Actual harness completed; original 18 PNGs and four focused SI table PNG hashes verified.")
           PY_EVIDENCE
       - name: Always inventory full or partial evidence and record status
         if: always()
@@ -227,7 +264,7 @@ jobs:
           BTS_JOB_STATUS: ${{ job.status }}
         run: |
           set -euo pipefail
-          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-03-08-current-qa}"
+          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-03-08-unit-fix-qa}"
           mkdir -p "$out"
           printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$out/final-status.txt"
           python3 - "$out" <<'PY_INVENTORY'
@@ -245,7 +282,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: equipment-03-08-current-qa-2c443
-          path: ${{ runner.temp }}/bts-03-08-current-qa
+          name: equipment-03-08-unit-fix-qa-13b5b
+          path: ${{ runner.temp }}/bts-03-08-unit-fix-qa
           if-no-files-found: error
           retention-days: 14
