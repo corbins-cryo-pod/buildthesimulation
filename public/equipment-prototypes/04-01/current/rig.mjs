@@ -119,6 +119,12 @@ function scaleBoard(){const g=new T.Group();g.name="Authored_100mm_scale_group";
  const l=label("Authored_100mm_label","100 mm",.13,.027);l.position.set(0,-.013,.002);g.add(l);return g}
 export {scaleBoard};
 const palettes={dark:{bg:0x252623,floor:0x34332e,grid:0x514d43},light:{bg:0xe6e0d3,floor:0xd5cdc0,grid:0x978f84}};
+// Record restoration is inspection, not a new dry operation. This
+// display policy is also used by the actual app for normal operations.
+export function drawRecoveredState(rig,state,{updateModel=true,held=false,animateModel=true}={}){
+ if(!updateModel&&!held)return true;
+ return rig?.setState(state,updateModel&&animateModel&&!held&&!state.held)
+}
 export function createRig(canvas,model,onAction,onFault){
  const ren=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(1);ren.outputColorSpace=T.SRGBColorSpace;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.25;
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.00008,15),orbit=new OrbitControls(camera,canvas);orbit.enableDamping=false;orbit.zoomSpeed=.8;orbit.enablePan=true;orbit.maxZoom=11;orbit.minZoom=.22;

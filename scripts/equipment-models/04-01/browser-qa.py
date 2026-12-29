@@ -17,7 +17,7 @@ class Quiet(SimpleHTTPRequestHandler):
         provenance(dict(kind="http",url="http://"+str(self.headers.get("Host"))+self.path,method=self.command,status=int(code) if str(code).isdigit() else str(code)))
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(Path(args.public).resolve())));Thread(target=server.serve_forever,daemon=True).start()
 base=f"http://127.0.0.1:{server.server_port}";url=base+"/equipment-prototypes/04-01/current/";key="bts.instrument.04-01.current.v1"
-events=[];screens=[];errors=[];requests=[];console=[];dialogs=[];decisions=[];peer_evidence=[];restorations=[];layout=[];startup=[];metric_evidence=[];chart_evidence=[];context_authority=[];module_evidence=[]
+events=[];screens=[];errors=[];requests=[];console=[];dialogs=[];decisions=[];peer_evidence=[];restorations=[];layout=[];startup=[];metric_evidence=[];chart_evidence=[];context_authority=[];module_evidence=[];replacement_evidence=[]
 def sha(b):return hashlib.sha256(b).hexdigest()
 def hashraw(s):return sha(s.encode()) if s is not None else None
 def step(title,**facts):events.append(dict(step=title,**facts));print(title,json.dumps(facts,ensure_ascii=False),flush=True)
@@ -189,6 +189,36 @@ def upload(p,n,answer=None,repair=False):
     if answer is not None:decide(p,answer)
 def deferred(p,n):
     p.evaluate("""()=>{const original=File.prototype.text;File.prototype.text=function(){const f=this;return new Promise((resolve,reject)=>{window.releaseUpload=()=>{File.prototype.text=original;original.call(f).then(resolve,reject)}})}}""");upload(p,n);p.wait_for_function("typeof window.releaseUpload==='function'")
+def watch_replacement(p,expected):
+    # Capture in the microtask that observes the actual success text, not
+    # after arbitrary animation settling. The real next RAF is separate.
+    p.evaluate("""([k,expected])=>{const raf=window.requestAnimationFrame,set=Storage.prototype.setItem,event=document.querySelector('#event'),button=document.querySelector('#replacement-confirm');const q={orderedRequests:0,orderedCallbacks:0,writes:0,confirm:null,immediate:null};window.qaRecordReplace=q;q.read=()=>{const raw=localStorage.getItem(k);return {codes:raw===null?null:raw.split('').map(c=>c.charCodeAt(0)),snapshot:rieInspection.snapshot(),metrics:rieInspection.metrics(),busy:rieInspection.busy(),writable:rieInspection.writable(),focus:document.activeElement===event,actualLost:document.querySelector('#instrument').getContext('webgl2').isContextLost(),at:performance.now()}};q.before=q.read();window.requestAnimationFrame=function(cb){if(cb.name!=='orderedTick')return raf.call(window,cb);q.orderedRequests++;return raf.call(window,t=>{q.orderedCallbacks++;cb(t)})};Storage.prototype.setItem=function(x,v){if(this===localStorage&&x===k)q.writes++;return set.call(this,x,v)};button.addEventListener('click',e=>{q.confirm={trusted:e.isTrusted,target:e.target===button,detail:e.detail,open:document.querySelector('#replacement-consent').open}},{capture:true,once:true});const observer=new MutationObserver(()=>{if(q.immediate===null&&event.textContent.includes(expected))q.immediate=q.read()});observer.observe(event,{childList:true,characterData:true,subtree:true});q.finish=()=>new Promise(resolve=>raf.call(window,t=>{const observed=q.read();observed.rafTime=t;observer.disconnect();window.requestAnimationFrame=raf;Storage.prototype.setItem=set;resolve({before:q.before,immediate:q.immediate,observed,confirm:q.confirm,orderedRequests:q.orderedRequests,orderedCallbacks:q.orderedCallbacks,writes:q.writes,restored:window.requestAnimationFrame===raf&&Storage.prototype.setItem===set})}))}""",[key,expected])
+def replacement_receipt(p,name,prior,expected,keyboard=False,damaged=False):
+    p.wait_for_function("qaRecordReplace.immediate!==null",timeout=30000);row=p.evaluate("qaRecordReplace.finish()");row["case"]=name
+    for phase in ("before","immediate","observed"):
+        q=row[phase];codes=q.pop("codes");assert codes is not None
+        data=b"".join(c.to_bytes(2,"little") for c in codes);text=data.decode("utf-16le","surrogatepass")
+        is_damaged=damaged and phase=="before";b=data if is_damaged else text.encode("utf-8");file="replacement-"+name+"-"+phase+(".utf16le.bin" if is_damaged else ".json")
+        (out/file).write_bytes(b);q["rawFile"]=file;q["rawSHA256"]=sha(b);q["rawBytes"]=len(b)
+    replacement_evidence.append(row);(out/"replacement-evidence.json").write_text(json.dumps(replacement_evidence,indent=2));print("actual canonical replacement",json.dumps(row,ensure_ascii=True),flush=True)
+    old,now,later=row["before"],row["immediate"],row["observed"];assert row["confirm"]["trusted"] and row["confirm"]["target"] and row["confirm"]["open"] and (row["confirm"]["detail"]==0 if keyboard else row["confirm"]["detail"]>=1)
+    assert row["orderedRequests"]==row["orderedCallbacks"]==0 and row["writes"]==1 and row["restored"]
+    assert not old["busy"] and not old["actualLost"] and now["at"]<later["at"] and math.isfinite(later["rafTime"])
+    assert (out/old["rawFile"]).read_bytes()==prior
+    expected_bytes=expected.encode("utf-8");target=json.loads(expected);assert (out/now["rawFile"]).read_bytes()==(out/later["rawFile"]).read_bytes()==expected_bytes
+    sm=target["state"];custody=sm["custody"];assert not sm["hoistOpen"]
+    for q in (now,later):
+        g=q["metrics"];assert q["snapshot"]==target and not q["busy"] and not q["actualLost"] and q["writable"] and q["focus"]
+        assert g["waferVisible"] and g["hoistVisible"] and g["waferUUID"] and g["waferScale"]==[.1,.001,.1] and g["hoistY"]==1.13 and g["hoistAngle"]==0
+        assert g["waferParent"]==("Authored_source_wafer_datum" if custody=="stage" else "Authored_wafer_tray_mount") and math.dist(g["waferWorld"],[0,1.122,-.03] if custody=="stage" else [-.73,1.0305,.76])<1e-9
+    assert now["metrics"]["waferUUID"]==later["metrics"]["waferUUID"]
+    g0=old["metrics"]
+    if damaged:assert old["snapshot"] is None and g0["waferUUID"] is None and g0["waferParent"] is None and g0["waferWorld"] is None and g0["hoistY"] is None and not g0["waferVisible"] and not g0["hoistVisible"] and not old["writable"]
+    else:
+        old_state=json.loads(prior);assert old["snapshot"]==old_state and old_state["state"]["custody"]=="tray" and not old_state["state"]["hoistOpen"]
+        assert g0["waferUUID"]==now["metrics"]["waferUUID"] and g0["waferVisible"] and g0["hoistVisible"] and old["writable"] and g0["hoistY"]==1.13 and g0["hoistAngle"]==0
+        assert g0["waferScale"]==[.1,.001,.1] and g0["waferParent"]=="Authored_wafer_tray_mount" and math.dist(g0["waferWorld"],[-.73,1.0305,.76])<1e-9
+    return row
 try:
     with sync_playwright() as pw:
         flags=["--no-sandbox","--disable-dev-shm-usage","--enable-webgl","--use-angle=swiftshader","--enable-unsafe-swiftshader"]
@@ -256,7 +286,7 @@ try:
         deferred(p,"mounted-session.json");pairing(p);newer=raw(p);p.evaluate("releaseUpload();delete window.releaseUpload");p.wait_for_function("document.querySelector('#event').textContent.includes('station changed')");assert raw(p)==newer
         recover(p);terminal_new=raw(p);deferred(p,"mounted-session.json");p.evaluate("()=>{window.qaLoss=document.querySelector('#instrument').getContext('webgl2').getExtension('WEBGL_lose_context');qaLoss.loseContext()}");p.wait_for_function("!rieInspection.writable()");p.evaluate("qaLoss.restoreContext()");p.wait_for_function("rieInspection.writable()",timeout=30000);p.evaluate("releaseUpload();delete window.releaseUpload");p.wait_for_function("document.querySelector('#event').textContent.includes('station changed')");assert raw(p)==terminal_new
         step("stale file and context transition leave exact newer journal")
-        upload(p,"mounted-session.json","keyboard");p.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')");assert_mounted(p,mounted);assert p.evaluate("document.activeElement===document.querySelector('#event')");step("actual keyboard consent restores exact mounted raw")
+        watch_replacement(p,"Session restored");upload(p,"mounted-session.json","keyboard");p.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')");keyboard_record=replacement_receipt(p,"keyboard",terminal_new.encode(),mounted,keyboard=True);assert_mounted(p,mounted);assert p.evaluate("document.activeElement===document.querySelector('#event')");capture(p,"28-keyboard-canonical");step("actual keyboard consent restores exact mounted raw",replacement=keyboard_record)
         recover(p);assert raw(p)==terminal;pose(p,"overall");p.locator("#theme").click();viewport(p,"desktop-light","11-overview-light");chart(p,"desktop-light")
         mobile=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,color_scheme="light",has_touch=True,is_mobile=True,accept_downloads=True);narrow=mobile.new_page();init(narrow,"mobile");upload(narrow,"terminal-session.json",True);narrow.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')");viewport(narrow,"mobile-light","12-mobile-light");chart(narrow,"mobile-light");narrow.locator("#theme").click();viewport(narrow,"mobile-dark","13-mobile-dark");chart(narrow,"mobile-dark");assert raw(narrow)==terminal;mobile.close()
         # Exact original damaged UTF16 text, explicit repair only.
@@ -266,7 +296,7 @@ try:
         download(bad,"#export","damaged.utf16le.bin");assert (out/"damaged.utf16le.bin").read_bytes()==b"".join(c.to_bytes(2,"little") for c in codes)
         upload(bad,"tampered-session.json",repair=True);bad.wait_for_function("document.querySelector('#event').textContent.includes('Repair refused')")
         upload(bad,"mounted-session.json",False,True);assert bad.evaluate("(k)=>localStorage.getItem(k).split('').map(c=>c.charCodeAt(0))",key)==codes and bad.evaluate("qaRepairWrites===0")
-        upload(bad,"mounted-session.json",True,True);bad.wait_for_function("document.querySelector('#event').textContent.includes('Damaged record repaired')");assert_mounted(bad,mounted);assert bad.evaluate("qaRepairWrites===1");step("exact forensic UTF16 and explicit repair once",bytes=len(codes)*2,writesBefore=0,writesAfter=1);fc.close()
+        watch_replacement(bad,"Damaged record repaired");upload(bad,"mounted-session.json",True,True);bad.wait_for_function("document.querySelector('#event').textContent.includes('Damaged record repaired')");repaired_record=replacement_receipt(bad,"repair",b"".join(c.to_bytes(2,"little") for c in codes),mounted,damaged=True);assert_mounted(bad,mounted);assert bad.evaluate("qaRepairWrites===1");capture(bad,"29-repair-canonical");step("exact forensic UTF16 and explicit repair once",bytes=len(codes)*2,writesBefore=0,writesAfter=1,replacement=repaired_record);fc.close()
         # Actual initial denied read keeps exact preexisting record, no fake custody.
         denctx=browser.new_context(viewport={"width":1100,"height":900});denctx.add_init_script("""(()=>{if(location.origin!==ORIGIN)return;const key=KEY,g=Storage.prototype.getItem,s=Storage.prototype.setItem;if(!sessionStorage.getItem('qa-seeded')){s.call(localStorage,key,PRIOR);sessionStorage.setItem('qa-seeded','yes')}if(sessionStorage.getItem('qa-release'))return;window.qaDenied={read:()=>g.call(localStorage,key),writes:0};Storage.prototype.getItem=function(k){if(this===localStorage&&k===key)throw new DOMException('Injected read denial','SecurityError');return g.call(this,k)};Storage.prototype.setItem=function(k,v){if(this===localStorage&&k===key)qaDenied.writes++;return s.call(this,k,v)}})()""".replace("ORIGIN",json.dumps(base)).replace("KEY",json.dumps(key)).replace("PRIOR",json.dumps(mounted)))
         den=denctx.new_page();init(den,"denied");assert_unknown(den);assert not den.evaluate("rieInspection.canRepair()");assert den.evaluate("qaDenied.read()")==mounted and den.evaluate("qaDenied.writes===0");capture(den,"15-initial-read-denied")
@@ -346,7 +376,7 @@ try:
         capture(drifter,"26-drift-explicit-fresh-reload");context_authority[-1]["freshReloadSHA256"]=hashraw(raw(drifter));step("actual peer raw drift before GL restore refused until fresh page",receipt=context_authority[-1]);driftctx.close()
         capctx=browser.new_context(viewport={"width":1100,"height":900},accept_downloads=True);cap=capctx.new_page();init(cap,"cap");upload(cap,"node22-fixture-cap.json",True);cap.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')");assert len(snap(cap)["journal"])==124;action(cap,"release");old=raw(cap);cap.locator('[data-act="hold"]').click();wait(cap);assert raw(cap)==old and "recovery reserve" in cap.locator("#event").inner_text();recover(cap);assert len(snap(cap)["journal"])==128 and exact(cap,"capTerminal")==raw(cap);download(cap,"#export","cap-terminal-session.json");capture(cap,"22-terminal-cap");step("actual ordered recovery reserve at cap",events=128);capctx.close()
         assert p.evaluate("rieInspection.canImport()");prior_raw=raw(p);p.locator("#new-btn").click();wait_consent(p);assert "Start new dry witness" in p.locator("#replacement-consent-title").inner_text();decide(p,False);assert raw(p)==prior_raw
-        p.locator("#new-btn").click();wait_consent(p);decide(p,True);p.wait_for_function("document.querySelector('#event').textContent.includes('New dry witness started')");assert exact(p,"empty")==raw(p);download(p,"#export","new-witness.json");step("actual terminal new witness cancel then explicit start")
+        watch_replacement(p,"New dry witness started");p.locator("#new-btn").click();wait_consent(p);decide(p,True);p.wait_for_function("document.querySelector('#event').textContent.includes('New dry witness started')");new_raw=exact(p,"empty");new_record=replacement_receipt(p,"new",prior_raw.encode(),new_raw);download(p,"#export","new-witness.json");capture(p,"30-new-canonical");step("actual terminal new witness cancel then explicit start",replacement=new_record)
         for version in ("node22","node24"):
             rc=browser.new_context(viewport={"width":1100,"height":900},accept_downloads=True);rp=rc.new_page();init(rp,version+"-roundtrip");upload(rp,version+"-fixture-mounted.json",True);rp.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')");assert_mounted(rp,mounted)
             download(rp,"#export",version+"-browser-roundtrip-mounted.json");capture(rp,"23-"+version+"-roundtrip");recover(rp);assert raw(rp)==terminal;download(rp,"#export",version+"-browser-roundtrip-terminal.json");step("actual "+version+" exact fixture import and browser roundtrip",mountedSHA=hashraw(mounted),terminalSHA=hashraw(terminal));rc.close()
@@ -371,4 +401,4 @@ try:
 except Exception:
     (out/"failure.txt").write_text(traceback.format_exc());raise
 finally:
-    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,errors=errors,requests=requests,console=console,dialogs=dialogs,decisions=decisions,peerConsent=peer_evidence,restorations=restorations,layout=layout,startup=startup,metricEvidence=metric_evidence,chartEvidence=chart_evidence,contextAuthority=context_authority,moduleEvidence=module_evidence),indent=2));server.shutdown()
+    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,errors=errors,requests=requests,console=console,dialogs=dialogs,decisions=decisions,peerConsent=peer_evidence,restorations=restorations,layout=layout,startup=startup,metricEvidence=metric_evidence,chartEvidence=chart_evidence,contextAuthority=context_authority,moduleEvidence=module_evidence,replacementEvidence=replacement_evidence),indent=2));server.shutdown()

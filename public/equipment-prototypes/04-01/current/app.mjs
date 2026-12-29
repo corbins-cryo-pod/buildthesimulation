@@ -1,6 +1,6 @@
 import {SOURCE,makeStation,JOURNAL_MAX,recoveryCost,terminal,pairStep} from "./state.mjs";
 import {digest,verified,verifiedModule,storeSession,createLeaseSlot,createContextLifecycle,blockSyntheticContextEvent,KEY,forensicBytes,isLocalStorageMutation,canRevealHeldCanvas} from "./session.mjs";
-import {makeGeometry,createRig} from "./rig.mjs";
+import {makeGeometry,createRig,drawRecoveredState} from "./rig.mjs";
 import {createReplacementConsent} from "./consent.mjs";
 const $=id=>document.getElementById(id),decoder=new TextDecoder(),encoder=new TextEncoder();
 let machine,session,rig,lease,departed=false,lastInput="none",pending=false,pairIntent=null,sourceOutputBytes=null;
@@ -30,7 +30,7 @@ function report(s){const ready=!!s?.receipt,r=ready?machine.diagnostic:null;cons
  fillDL($("report"),r?[["Witness",r.sampleId+" / physical r0"],["Numerical revision only",r.revision],["Domain","100 × 50 µm local strip; 101 × 51 cells"],["Center depth",fmt(r.summary.centerDepthNm)+" nm"],["Protected edge depth",fmt(r.summary.edgeDepthNm)+" nm"],["Protected mask",fmt(r.summary.protectedMaskNm)+" nm"],["Center remaining layers",r.summary.centerRemainingNm.map(v=>fmt(v)+" nm").join(" / ")],["Breakthrough",r.summary.breakthrough?"Yes":"No"],["Provenance","Pinned source calculation; not metrology"]]:[]);
  graph(r);
 }
-function refresh(updateModel=true){
+function refresh(updateModel=true,animateModel=true){
  if(!session)return;const e=session.recoveredEnvelope,s=e?.state;$("reference-only").hidden=!!s;
  if(!s){clearPair();holdCanvas(true);disable();$("sample").textContent="Unknown saved wafer";$("custody").textContent=$("hoist").textContent=$("revision").textContent="Unknown saved state";$("pair-status").textContent="No recovered state or writer";$("journal").replaceChildren();$("journal-count").textContent="Unreadable record";$("record-status").textContent=session.corrupt?"Original damaged text retained. Export before explicit repair.":"No durable state recovered; reload after storage is available.";$("export").disabled=!session.canExport;$("export").textContent=session.corrupt?"Export damaged raw (exact UTF-16LE)":"Export unavailable";$("repair-btn").hidden=!session.corrupt;$("repair-btn").disabled=!session.canRepair;report(null);const ok=rig?.setState(null,false);if(canRevealHeldCanvas(ok,rig?.contextReady))holdCanvas(false);return true}
  $("sample").textContent=s.specimen.sampleId+" / physical r0";$("custody").textContent=s.custody==="stage"?"Source platen datum":"Staging support";$("hoist").textContent=s.hoistOpen?"Open dry access":"Closed dry access";$("revision").textContent=s.receipt?"Physical r0 / numerical r0-rie1":"Physical r0 / no receipt";
@@ -41,7 +41,7 @@ function refresh(updateModel=true){
  $("export-result").disabled=$("export-receipt").disabled=!s.receipt||!terminal(s)||!session.canExport;
  $("journal-count").textContent=e.journal.length+" / "+JOURNAL_MAX+" events";$("record-status").textContent=session.canImport?"Parked record; replacement only after explicit consent.":"Ordered terminal recovery reserve: "+recoveryCost(s)+" events. Return and close before replacement.";
  $("journal").replaceChildren(...e.journal.map(v=>{const li=document.createElement("li");li.textContent=String(v.seq).padStart(3,"0")+" / "+v.type;return li}));$("journal").scrollTop=$("journal").scrollHeight;
- const held=$("instrument").dataset.unrecoveredGraphics==="held",ok=updateModel||held?rig?.setState(s,updateModel&&!held&&!s.held):true;if(held&&canRevealHeldCanvas(ok,rig?.contextReady))holdCanvas(false);report(s);return ok!==false;
+ const held=$("instrument").dataset.unrecoveredGraphics==="held",ok=drawRecoveredState(rig,s,{updateModel,held,animateModel});if(held&&canRevealHeldCanvas(ok,rig?.contextReady))holdCanvas(false);report(s);return ok!==false;
 }
 function motionFault(info){clearPair();if(!session)return;if(!info.recovered){session.lose();relinquish();authority("Canonical graphics unavailable; writer released. Reload required.")}else refresh(false);show(info.recovered?"Dry motion interrupted; saved canonical pose restored, motion not verified.":"Saved journal retained; renderer unavailable and writer released.")}
 function safeReady(){if(session&&rig&&!rig.contextReady){session.lose();relinquish();authority("Renderer unavailable; writer released.");return false}if(!session?.writable){show("Read-only: no current writer.");return false}return true}
@@ -99,7 +99,7 @@ async function replaceRecord(file,repair=false,newWitness=false){
  try{const token=session.beginImport(repair);show("Reading and validating exact record…");const raw=newWitness?JSON.stringify(machine.make()):await file.text();
  const ready=()=>rig.contextReady&&!rig.busy&&!departed;const prepared=session.prepareImport(token,raw,{contextReady:ready});const confirmed=await consent.ask(repair,newWitness);
  if(!confirmed){show("Replacement canceled; original retained.");focus?.focus();return}
- session.commitImport(prepared,{confirmed:true,contextReady:ready});if(!refresh())throw Error("Canonical view unavailable after saved replacement");show(repair?"Damaged record repaired after explicit validation.":newWitness?"New dry witness started.":"Session restored after explicit consent and exact replay.");$("event").focus();}
+ session.commitImport(prepared,{confirmed:true,contextReady:ready});if(!refresh(true,false))throw Error("Canonical view unavailable after saved replacement");show(repair?"Damaged record repaired after explicit validation.":newWitness?"New dry witness started.":"Session restored after explicit consent and exact replay.");$("event").focus();}
  catch(err){storageHold();authority(session.error||"Replacement refused.");show((repair?"Repair refused: ":"Import refused: ")+err.message);focus?.focus()}
  finally{pending=false;$("import-file").value="";$("repair-file").value=""}
 }

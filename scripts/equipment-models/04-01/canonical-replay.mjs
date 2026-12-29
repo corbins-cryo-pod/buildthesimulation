@@ -18,6 +18,9 @@ else{
  const peer=fs.readdirSync(dir).filter(n=>/^consent-.*-(writer|peer)\.json$/.test(n)||n==="consent-immediate-peer-echo.json").sort();assert.equal(peer.length,11);for(const name of peer)exact(name,read(name));
  for(const n of ["motion-loss-prior.json","motion-loss-restored.json"])exact(n,read(n),loaded);assert.deepEqual(read("motion-loss-prior.json"),read("motion-loss-restored.json"));
  for(const [n,e] of Object.entries({"gl-drift-prior.json":mounted,"gl-drift-peer-exact.json":terminal,"gl-drift-after-restore.json":terminal,"gl-drift-explicit-reload.json":terminal}))exact(n,read(n),e);
+ const keyboardPrior=go(terminal,["hoist",pair],["hoist",pair]);
+ for(const [n,e] of Object.entries({"replacement-keyboard-before.json":keyboardPrior,"replacement-keyboard-immediate.json":mounted,"replacement-keyboard-observed.json":mounted,"replacement-repair-immediate.json":mounted,"replacement-repair-observed.json":mounted,"replacement-new-before.json":terminal,"replacement-new-immediate.json":empty,"replacement-new-observed.json":empty}))exact(n,read(n),e);
+ assert.deepEqual(read("replacement-repair-before.utf16le.bin"),read("damaged.utf16le.bin"));
  assert.deepEqual(read("original-local-strip.json"),original);assert.equal(sha(original),SOURCE.result);
  const receipt=JSON.parse(read("dry-receipt.json"));assert.deepEqual(receipt,{schema:"bts.dry-rie-receipt.v1",sourceStation:"04-01",...FIXED_RECEIPT,sourceFingerprints:SOURCE,flags:FLAGS});
  assert.deepEqual(read("damaged.utf16le.bin"),Buffer.from(forensicBytes("not JSON "+String.fromCharCode(0xd800,0,0xdc00,13,10))));

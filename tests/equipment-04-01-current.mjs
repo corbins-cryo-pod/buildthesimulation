@@ -2,12 +2,26 @@ import test from "node:test";import assert from "node:assert/strict";import fs f
 import * as M from "../public/equipment-prototypes/04-01/current/solver.mjs";
 import {SOURCE,SPECIMEN,FLAGS,FIXED_RECEIPT,JOURNAL_MAX,makeStation,terminal,recoveryPlan,recoveryCost,pairStep} from "../public/equipment-prototypes/04-01/current/state.mjs";
 import {storeSession,KEY,forensicBytes,acquireLease,createLeaseSlot,createContextLifecycle,blockSyntheticContextEvent,verifiedModule,isLocalStorageMutation,canRevealHeldCanvas} from "../public/equipment-prototypes/04-01/current/session.mjs";
-import {T,makeGeometry,setWaferDisplay,ORIGINAL_WAFER_SCALE,FIXED_WAFER_SCALE,DATUM,TRAY,PIVOT,LIFT,ANGLE,hoistPose,hoistPath,waferPath,POSES,firstVisibleHit,projectWhenRecovered,createFrameMotion,motionProgress,scaleBoard} from "../public/equipment-prototypes/04-01/current/rig.mjs";
+import {T,makeGeometry,drawRecoveredState,setWaferDisplay,ORIGINAL_WAFER_SCALE,FIXED_WAFER_SCALE,DATUM,TRAY,PIVOT,LIFT,ANGLE,hoistPose,hoistPath,waferPath,POSES,firstVisibleHit,projectWhenRecovered,createFrameMotion,motionProgress,scaleBoard} from "../public/equipment-prototypes/04-01/current/rig.mjs";
 import {createReplacementConsent} from "../public/equipment-prototypes/04-01/current/consent.mjs";
 const read=p=>fs.readFileSync(new URL(p,import.meta.url)),sha=b=>crypto.createHash("sha256").update(b).digest("hex"),j=p=>JSON.parse(read(p)),near=(a,b,e=1e-10)=>assert.ok(Math.abs(a-b)<=e,String([a,b,e]));
 const dir="../public/equipment-assets/04-01/",model=read(dir+"instrument.gltf"),result=j(dir+"example-result.json"),source=j(dir+"model-source.json"),native=read("../public/simulations/crystal-palace/working-models/04-01.glb.gz"),machine=makeStation(M,result),pair=["a","b"],make=()=>machine.make(),go=(e,...a)=>a.reduce((s,v)=>Array.isArray(v)?machine.append(s,...v):machine.append(s,v),e),open=e=>go(e,["hoist",pair]),mounted=()=>go(open(make()),"load",["hoist",pair],"checkpoint"),recover=e=>recoveryPlan(e.state).reduce((s,v)=>go(s,v),e),done=()=>recover(mounted()),geometry=()=>makeGeometry(model);
 function mem(initial=null){let raw=initial,denied=false,quota=false,writes=0;return {getItem(){if(denied)throw Error("read denied");return raw},setItem(k,v){writes++;if(quota)throw Error("quota");raw=v},raw:()=>raw,external:v=>{raw=v},deny:()=>denied=true,allow:()=>denied=false,quota:()=>quota=true,writes:()=>writes}}
 const consent={confirmed:true,contextReady:()=>true};
+test("actual display policy: canonical record restoration snaps same state, normal dry operations animate, unknown/held never invent travel",()=>{
+ const calls=[],f={setState(s,animate){calls.push({s,animate});return true}},prior=done().state,next=mounted().state;
+ assert.equal(prior.custody,"tray");assert.equal(next.custody,"stage");assert(!prior.hoistOpen&&!next.hoistOpen);
+ assert(drawRecoveredState(f,next,{animateModel:false}));assert.deepEqual(calls.pop(),{s:next,animate:false});
+ const live=open(make()).state;assert(drawRecoveredState(f,live));assert.deepEqual(calls.pop(),{s:live,animate:true});
+ const held=go(make(),"hold").state;assert(drawRecoveredState(f,held));assert.deepEqual(calls.pop(),{s:held,animate:false});
+ assert(drawRecoveredState(f,next,{updateModel:false}));assert.equal(calls.length,0);
+ assert(drawRecoveredState(f,next,{updateModel:false,held:true}));assert.deepEqual(calls.pop(),{s:next,animate:false});
+ const app=read("../public/equipment-prototypes/04-01/current/app.mjs").toString();
+ assert.match(app,/function refresh\(updateModel=true,animateModel=true\)/);
+ assert.match(app,/drawRecoveredState\(rig,s,\{updateModel,held,animateModel\}\)/);
+ assert.match(app,/session\.commitImport\(prepared,\{confirmed:true,contextReady:ready\}\);if\(!refresh\(true,false\)\)/);
+ assert.match(app,/session\.act\(type,payload\);lastInput=from;if\(!refresh\(\)\)/);
+});
 test("exact source, numerical result, original solver, source photo and independent historical model pinned",()=>{
  for(const [k,p] of Object.entries({model:dir+"instrument.gltf",modelSource:dir+"model-source.json",result:dir+"example-result.json",verification:dir+"verification.json",solver:"../src/lib/equipment/04-01.mjs",photo:"../public/equipment-reference/crystal-palace/04-01-oxford-plasmapro-80-rie-nist.webp"}))assert.equal(sha(read(p)),SOURCE[k],k);
  assert.deepEqual(read("../public/equipment-prototypes/04-01/current/solver.mjs"),read("../src/lib/equipment/04-01.mjs"));assert.equal(sha(native),SOURCE.installed);const d=zlib.gunzipSync(native);assert.equal(sha(d),SOURCE.decoded);assert.equal(JSON.parse(d.subarray(20,20+d.readUInt32LE(12))).nodes.length,90)
