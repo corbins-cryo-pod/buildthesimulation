@@ -13,7 +13,7 @@ class Quiet(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(Path(args.public).resolve())))
 Thread(target=server.serve_forever,daemon=True).start()
 base=f"http://127.0.0.1:{server.server_port}";url=base+"/equipment-prototypes/04-04/current/"
-events=[];screens=[];errors=[];requests=[];console=[];dialogs=[];decisions=[];peer_evidence=[];layout=[];startup=[]
+events=[];screens=[];errors=[];requests=[];console=[];dialogs=[];decisions=[];peer_evidence=[];restorations=[];layout=[];startup=[]
 key="bts.instrument.04-04.current.v1"
 def step(name,**facts):
     events.append(dict(step=name,**facts));print(name,json.dumps(facts,ensure_ascii=False),flush=True)
@@ -206,14 +206,32 @@ try:
         step("initial denied read no identity/export and exact raw after reload");denctx.close()
         casctx=browser.new_context(viewport={"width":1100,"height":900});cas=casctx.new_page();init(cas,"cas");upload(cas,"terminal-session.json",True);cas.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')")
         before=raw(cas);deferred(cas,"mounted-session.json")
-        cas.evaluate("""k=>{const g=Storage.prototype.getItem;window.qaPrior=()=>g.call(localStorage,k);window.qaRestore=()=>Storage.prototype.getItem=g;Storage.prototype.getItem=function(x){if(this===localStorage&&x===k)throw new DOMException('Injected active CAS read denial','SecurityError');return g.call(this,x)}}""",key)
+        cas.evaluate("""k=>{const g=Storage.prototype.getItem;window.qaPrior=()=>g.call(localStorage,k);window.qaOriginalGetRestored=()=>Storage.prototype.getItem===g;window.qaRestore=()=>{Storage.prototype.getItem=g;return Storage.prototype.getItem===g};Storage.prototype.getItem=function(x){if(this===localStorage&&x===k)throw new DOMException('Injected active CAS read denial','SecurityError');return g.call(this,x)}}""",key)
         cas.evaluate("releaseUpload();delete window.releaseUpload");cas.wait_for_function("document.querySelector('#event').textContent.includes('Storage hold')");assert_unknown(cas);assert cas.evaluate("qaPrior()")==before
         successor=casctx.new_page();init(successor,"cas-successor");assert successor.evaluate("nanoquestInspection.writable()") and raw(successor)==before;successor.close()
-        cas.evaluate("qaRestore()");cas.reload();wait(cas);assert raw(cas)==before and cas.evaluate("nanoquestInspection.writable()")
+        audit={"case":"active-read-denial","before":{"rawSHA256":hashraw(cas.evaluate("qaPrior()")),"writable":cas.evaluate("nanoquestInspection.writable()"),"nativeRestored":cas.evaluate("qaOriginalGetRestored()")}}
+        restorations.append(audit)
+        assert audit["before"]=={"rawSHA256":hashraw(before),"writable":False,"nativeRestored":False}
+        # Return a primitive boolean, not the native method. Playwright's
+        # string evaluate auto-invokes a function-valued expression result.
+        assert cas.evaluate("qaRestore()") is True
+        audit["after"]={"rawSHA256":hashraw(raw(cas)),"writable":cas.evaluate("nanoquestInspection.writable()"),"nativeRestored":cas.evaluate("qaOriginalGetRestored()")}
+        assert audit["after"]=={"rawSHA256":hashraw(before),"writable":False,"nativeRestored":True} and snap(cas) is None
+        cas.reload();wait(cas);assert raw(cas)==before and cas.evaluate("nanoquestInspection.writable()")
+        audit["reload"]={"rawSHA256":hashraw(raw(cas)),"writable":cas.evaluate("nanoquestInspection.writable()")}
+        print("exact storage method restoration",json.dumps(audit),flush=True)
         # Explicitly injected quota exception, not claimed as real quota saturation.
-        cas.evaluate("""k=>{const s=Storage.prototype.setItem;window.qaQuotaRestore=()=>Storage.prototype.setItem=s;Storage.prototype.setItem=function(x,v){if(this===localStorage&&x===k)throw new DOMException('Injected quota refusal','QuotaExceededError');return s.call(this,x,v)}}""",key)
+        cas.evaluate("""k=>{const s=Storage.prototype.setItem;window.qaQuotaAttempts=0;window.qaOriginalSetRestored=()=>Storage.prototype.setItem===s;window.qaQuotaRestore=()=>{Storage.prototype.setItem=s;return Storage.prototype.setItem===s};Storage.prototype.setItem=function(x,v){if(this===localStorage&&x===k){qaQuotaAttempts++;throw new DOMException('Injected quota refusal','QuotaExceededError')}return s.call(this,x,v)}}""",key)
         cas.locator('[data-act="door"]').click();cas.wait_for_function("document.querySelector('#event').textContent.includes('Storage hold')");assert_unknown(cas);assert raw(cas)==before
-        capture(cas,"16-injected-quota-held");cas.evaluate("qaQuotaRestore()");cas.reload();wait(cas);assert raw(cas)==before
+        capture(cas,"16-injected-quota-held")
+        audit={"case":"injected-quota","before":{"rawSHA256":hashraw(raw(cas)),"writable":cas.evaluate("nanoquestInspection.writable()"),"nativeRestored":cas.evaluate("qaOriginalSetRestored()")},"injectedAttempts":cas.evaluate("qaQuotaAttempts")}
+        restorations.append(audit);assert audit["before"]=={"rawSHA256":hashraw(before),"writable":False,"nativeRestored":False} and audit["injectedAttempts"]==1
+        assert cas.evaluate("qaQuotaRestore()") is True
+        audit["after"]={"rawSHA256":hashraw(raw(cas)),"writable":cas.evaluate("nanoquestInspection.writable()"),"nativeRestored":cas.evaluate("qaOriginalSetRestored()")}
+        assert audit["after"]=={"rawSHA256":hashraw(before),"writable":False,"nativeRestored":True} and snap(cas) is None
+        cas.reload();wait(cas);assert raw(cas)==before and cas.evaluate("nanoquestInspection.writable()")
+        audit["reload"]={"rawSHA256":hashraw(raw(cas)),"writable":cas.evaluate("nanoquestInspection.writable()")}
+        print("exact storage method restoration",json.dumps(audit),flush=True)
         step("active CAS denied read releases lease; injected quota refusal retains exact prior raw",sha256=hashraw(before))
         drift="external test raw"
         cas.evaluate("([k,v])=>localStorage.setItem(k,v)",[key,drift]);downloads=[]
@@ -290,4 +308,4 @@ try:
 except Exception:
     (out/"failure.txt").write_text(traceback.format_exc());raise
 finally:
-    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,errors=errors,requests=requests,dialogs=dialogs,decisions=decisions,peerConsent=peer_evidence,console=console,layout=layout,startup=startup),indent=2));server.shutdown()
+    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,errors=errors,requests=requests,dialogs=dialogs,decisions=decisions,peerConsent=peer_evidence,restorations=restorations,console=console,layout=layout,startup=startup),indent=2));server.shutdown()

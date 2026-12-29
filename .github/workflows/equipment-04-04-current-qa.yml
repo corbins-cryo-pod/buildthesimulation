@@ -1,13 +1,13 @@
-name: 04-04 Nanoquest I isolated current browser evidence
+name: 04-04 Nanoquest I isolated storage-restorer QA evidence
 on:
   push:
-    branches: [equipment/qa-04-04-current-2c443]
+    branches: [equipment/qa-04-04-restorer-ca6b0]
     paths:
       - '.github/workflows/equipment-04-04-current-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-04-04-current-qa-2c443
+  group: equipment-04-04-restorer-qa-ca6b0
   cancel-in-progress: false
 jobs:
   qa:
@@ -18,14 +18,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-04-04-current-qa"
+          out="$RUNNER_TEMP/bts-04-04-restorer-qa"
           mkdir -p "$out"
           printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
           printf 'run=%s\nattempt=%s\nsha=%s\nref=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/run.txt"
       - uses: actions/checkout@v4.2.2
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
           lfs: false
           submodules: false
@@ -58,11 +58,14 @@ jobs:
           exec > >(tee "$BTS_QA_OUT/revision-check.log") 2>&1
           base='2c44305c6cd29f606c10c401865101dc1592f492'
           product_tree='cda3a098a7cc91e97796e78ccc7c75c0cd6b7f8a'
+          prior_qa='ca6b0538d6f65767a1a83351a2b4b8f896dc0e30'
+          prior_product='7657e54edbfe7a3962817483c114eecbbe9890ac'
+          expected_harness='scripts/equipment-models/04-04/browser-qa.py'
           expected_workflow='.github/workflows/equipment-04-04-current-qa.yml'
           test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = 'refs/heads/equipment/qa-04-04-current-2c443'
+          test "$GITHUB_REF" = 'refs/heads/equipment/qa-04-04-restorer-ca6b0'
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse "$base^{tree}")" = '178c0842162476a20aadac703fab2aee16dc962c'
           head_line="$(git rev-list --parents -n 1 HEAD)"
@@ -70,13 +73,19 @@ jobs:
           test "$head" = "$GITHUB_SHA"
           test -n "$parent"
           test -z "${extra:-}"
+          test "$parent" = "$prior_qa"
           parent_line="$(git rev-list --parents -n 1 "$parent")"
-          read -r product direct_base extra <<< "$parent_line"
-          test "$product" = "$parent"
-          test "$direct_base" = "$base"
-          test -z "${extra:-}"
-          test "$(git rev-parse "$parent^{tree}")" = "$product_tree"
-          printf '%s\n%s\n' "$head_line" "$parent_line" | tee "$BTS_QA_OUT/ancestry.txt"
+          test "$parent_line" = "$prior_qa $prior_product"
+          product_line="$(git rev-list --parents -n 1 "$prior_product")"
+          test "$product_line" = "$prior_product $base"
+          test "$(git rev-parse "$parent^{tree}")" = 'f14e656a6ca53129037000fa964d6afb22b260ef'
+          test "$(git rev-parse "$prior_product^{tree}")" = "$product_tree"
+          test "$(git rev-parse "$parent:$expected_workflow")" = 'ffdd8759dfe1d286e913d0e1f15b6f06d4d56904'
+          test "$(git show "$parent:$expected_workflow" | sha256sum | cut -d ' ' -f 1)" = '1107d0f528877070a9dab25fea10c77bfbedfd14b1a47dbcebb4f20a8cd1ed6b'
+          test "$(git rev-parse "$parent:$expected_harness")" = 'e29fec08a6dfe96acf40132ce30200481a625851'
+          test "$(git rev-parse "$prior_product:$expected_harness")" = 'e29fec08a6dfe96acf40132ce30200481a625851'
+          test "$(git show "$parent:$expected_harness" | sha256sum | cut -d ' ' -f 1)" = 'ff46d40319899db602d77caad146161bc5a933f5e3fd3a7f29c54da2c0920d2a'
+          printf '%s\n%s\n%s\n' "$head_line" "$parent_line" "$product_line" | tee "$BTS_QA_OUT/ancestry.txt"
           git rev-parse 'HEAD^{tree}' | tee "$BTS_QA_OUT/qa-tree.txt"
           python3 - "$parent" <<'PY_EVENT'
           import json, os, sys
@@ -88,7 +97,9 @@ jobs:
           print("event exact branch/head, not forced or deleted")
           PY_EVENT
           git diff --name-status --no-renames "$parent" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/successor-diff.txt"
-          printf 'A\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/successor-diff.txt"
+          { printf 'M\t%s\n' "$expected_workflow"; printf 'M\t%s\n' "$expected_harness"; } | LC_ALL=C sort | diff - "$BTS_QA_OUT/successor-diff.txt"
+          git diff --name-status --no-renames "$prior_product" "$prior_qa" | LC_ALL=C sort | tee "$BTS_QA_OUT/prior-qa-diff.txt"
+          printf 'A\t%s\n' "$expected_workflow" | diff - "$BTS_QA_OUT/prior-qa-diff.txt"
           cat > "$BTS_QA_OUT/product-paths-expected.txt" <<'PATHS'
           A	public/equipment-prototypes/04-04/current/README.md
           A	public/equipment-prototypes/04-04/current/app.mjs
@@ -102,13 +113,13 @@ jobs:
           A	scripts/equipment-models/04-04/browser-qa.py
           A	tests/equipment-04-04-current.mjs
           PATHS
-          git diff --name-status --no-renames "$base" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
+          git diff --name-status --no-renames "$base" "$prior_product" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
           diff "$BTS_QA_OUT/product-paths-expected.txt" "$BTS_QA_OUT/product-diff.txt"
           { cat "$BTS_QA_OUT/product-paths-expected.txt"; printf 'A\t%s\n' "$expected_workflow"; } | LC_ALL=C sort > "$BTS_QA_OUT/cumulative-expected.txt"
           git diff --name-status --no-renames "$base" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/cumulative-diff.txt"
           diff "$BTS_QA_OUT/cumulative-expected.txt" "$BTS_QA_OUT/cumulative-diff.txt"
           test -z "$(git status --porcelain --untracked-files=no)"
-      - name: Verify all original assets and eleven exact candidate files
+      - name: Verify all original assets, ten frozen candidate files and exact corrected QA harness
         shell: bash
         run: |
           set -euo pipefail
@@ -123,7 +134,7 @@ jobs:
           candidate	f0e5676496bbb1dfd7ce1319582bc7f2fe9c6473	1a9d456b66794af2fe3c2561af3d049ea1d9e5932664e7f03dd2ad3ce1765fcc	4219	public/equipment-prototypes/04-04/current/solver.mjs
           candidate	b805d339311cf66e0409c54712c7c41b4e3bcfd0	7696ee4c0084e4e85687dbd20a321e8d3ba1dd2341f3a56c45ce78c9fde14b65	7721	public/equipment-prototypes/04-04/current/state.mjs
           candidate	b59f1a111084c356194c3f7b84db2b87a0ac3b4a	4f1fd6091d0aed2b22296ab0dac34992af52381799919e42b97e1e31bb705807	7848	public/equipment-prototypes/04-04/current/station.css
-          candidate	e29fec08a6dfe96acf40132ce30200481a625851	ff46d40319899db602d77caad146161bc5a933f5e3fd3a7f29c54da2c0920d2a	30877	scripts/equipment-models/04-04/browser-qa.py
+          candidate	9608f217fce5b7b34a1158bbb2a03d4c1c7eebc3	9a971d762295a77a5472e614a9b7dae0cd81a2aefe4188dc508770eba91e2cb5	33155	scripts/equipment-models/04-04/browser-qa.py
           candidate	aee88ed2763a840bc5edc028089bfa1f5c7f8c7f	8911f36f5ec5106823b00bffd2b7834ccdcd7e54deb5adeb88f303f1423e3127	20603	tests/equipment-04-04-current.mjs
           original	c3109483c0897da0f2bc01db2f3a02d8dbb5a10b	7293fb942819e8bf173c86ff749da39e98b989ad11998a5b1dc12bc8c5d1ad63	817	package.json
           original	a73b43910236f08a8e47b515bb0cf01ebe02526c	0e33f117edb7ae1fdf91c21326da0f6fdaec27feda322bdd974b1f3c9c1962ad	1130	public/equipment/04-04/README.md
@@ -292,7 +303,15 @@ jobs:
           assert observed["writer"]["dialogOpen"] and not after["writer"]["dialogOpen"]
           drift=next(e for e in result["events"] if e["step"].startswith("actual peer write and observed"))
           assert drift["writerWrites"]==0 and drift["externalSHA256"]==external_sha
-          print("Actual source/receiver/consent/authority/strict viewport evidence completed; all 24 PNG hashes verified.")
+          restorations=result["restorations"]
+          assert [a["case"] for a in restorations]==["active-read-denial","injected-quota"]
+          for a in restorations:
+              raw_sha=a["before"]["rawSHA256"]
+              assert a["before"]=={"rawSHA256":raw_sha,"writable":False,"nativeRestored":False}
+              assert a["after"]=={"rawSHA256":raw_sha,"writable":False,"nativeRestored":True}
+              assert a["reload"]=={"rawSHA256":raw_sha,"writable":True}
+          assert restorations[1]["injectedAttempts"]==1
+          print("Actual source/receiver/consent/authority/strict viewport evidence and storage restorer audits completed; all 24 PNG hashes verified.")
           PY_EVIDENCE
       - name: Always inventory full or partial evidence and record status
         if: always()
@@ -301,7 +320,7 @@ jobs:
           BTS_JOB_STATUS: ${{ job.status }}
         run: |
           set -euo pipefail
-          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-04-04-current-qa}"
+          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-04-04-restorer-qa}"
           mkdir -p "$out"
           printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$out/final-status.txt"
           python3 - "$out" <<'PY_INVENTORY'
@@ -319,7 +338,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: equipment-04-04-current-qa-2c443
-          path: ${{ runner.temp }}/bts-04-04-current-qa
+          name: equipment-04-04-restorer-qa-ca6b0
+          path: ${{ runner.temp }}/bts-04-04-restorer-qa
           if-no-files-found: error
           retention-days: 14
