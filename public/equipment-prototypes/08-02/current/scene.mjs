@@ -299,7 +299,9 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{},dire
  });
  const rig=new T.Group();rig.position.set(0,0,1.02);scene.add(rig);
  let activeSession=null,lastRef=null,xrHeld=null,xrOptics=null;
+ let handGuidance=null,phaseReadout='';
  const handQA=directQA?createDirectHandXRQA(T,{machine,scene,get,dispatch:directQA.dispatch,
+  guide:text=>{handGuidance=text;updateStatus(text??phaseReadout);},
   admission:()=>{
    const a=directQA.admission();rig.updateWorldMatrix(true,false);
    return {...a,active:currentDirectHandSession(renderer.xr,activeSession,lastRef)&&!life.closed,
@@ -450,7 +452,7 @@ export async function buildScene(host,get,act,profile,onGraphicsLost=()=>{},dire
    drawActual(advanced,t,settled,scopeCamera);
   }else{if(!renderer.xr.isPresenting&&activePreset==='contact'&&!manualCamera&&(!physicalHeld()||frozenManualContact()))actualContactFrame();const drawn=drawActual(advanced,t,settled,camera);if(handQA&&activeSession)handQA.afterDraw(frame,drawn,advanced);}
  });
- const sync=(state,readout)=>{updateStatus(readout);plan.needsUpdate=true;invalidate(220);};
+ const sync=(state,readout)=>{phaseReadout=readout;updateStatus(handGuidance??readout);plan.needsUpdate=true;invalidate(220);};
  function restoreParkedPose(state){
   // Retire any old transient input lease. Imported/new sample state is a
   // historical parked pose, not a command to move through the old machine.

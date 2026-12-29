@@ -24,6 +24,7 @@ JOINTS=['wrist']+[f'{finger}-{suffix}' for finger in ('thumb','index-finger','mi
 # evaluation itself isn't hard-cancelled, outer process caps remain explicit.
 BUDGET=45.0
 TOL=1e-7 # Same source-patch witness tolerance, not a physical accuracy claim.
+NEUTRAL_CAP_MAX=5e-9 # Strict half-budget of unchanged 10 nm sweep epsilon.
 
 INIT=r'''
 globalThis.qaDevice=new IWER.XRDevice(IWER.metaQuest3,{stereoEnabled:true});
@@ -65,6 +66,7 @@ POSE=r'''async q=>{
  const plan=(__EXACT_PURE_PLAN__)(T,{targetRay:f.targetRay,rigWorld:f.rigWorld,machineWorld:f.machineWorld,
   handPosition:[p.x,p.y,p.z],handQuaternion:[k.x,k.y,k.z,k.w],thumb:q.thumb,quat:q.quat,stockThumb:q.stockThumb,
   normal:q.normal,objective:q.objective});
+ if(q.closing&&(localStorage.getItem('bts.instrument.08-02.session.v2')!==q.closing.raw||wedgeAudit()?.phase!==q.closing.phase||wedgeDirectHandQA()?.source!==f.source))throw Error('Fresh-pinch raw/phase/source changed before actual command');
  const receipt={issuedAt:performance.now(),timeOrigin:performance.timeOrigin,serial:wedgeDirectHandQA().serial,
   sourceFrame:f.frame,source:f.source,hand:q.side,target:q.thumb,pinch:q.pinch,plan,kind:'stock-pending-pinch'};
  h.quaternion.set(...plan.quaternion);h.position.set(...plan.position);
@@ -129,6 +131,28 @@ def event_suffix(a,b):
     aa,ab=run_of(a);bb,cb=run_of(b)
     assert bb['events'][:len(aa['events'])]==aa['events'] and ab==cb
     return bb['events'][len(aa['events']):]
+def close_raw_ok(raw,phase,expected,expected_phase,final=False):
+    # Actual current literal remains unchanged through open/closing samples.
+    # Only the existing same-phase manualStart suffix may advance a fresh
+    # fully closed pinch. Unexpected loop cancellation must not reacquire r0.
+    try:
+        if raw==expected:return phase==expected_phase
+        if not final:return False
+        suffix=event_suffix(expected,raw);run,_=run_of(raw)
+        wanted='manualApproach2' if expected_phase=='loop' else 'manualApproach1'
+        return phase==wanted and run['setup']['phase']==wanted and len(suffix)==1 and suffix[0]['action']=='manualStart' and suffix[0]['ok'] is True and suffix[0]['phaseBefore']==expected_phase and suffix[0]['phaseAfter']==wanted and suffix[0]['revisionBefore']==suffix[0]['revisionAfter']
+    except (AssertionError,KeyError,TypeError,ValueError):return False
+def neutral_open_frame(f,side,phase,event_count,serial):
+    return observed_frame(f,side) and f['serial']==serial and f['phaseBefore']==f['phaseAfter']==phase and f['eventsBefore']==f['eventsAfter']==event_count and f['demandAfter']==0 and f['held'] is False and f.get('neutralCapReady') is True and all(type(f.get(k)) in (int,float) and math.isfinite(f[k]) and 0<=f[k]<=NEUTRAL_CAP_MAX for k in ('neutralCapResidualM','neutralCapResidualAfterM')) and (f.get('gate') or {}).get('state')=='open'
+def approved_second_aim(q,prior):
+    # One genuine keyboard aim; unchanged loop can still be waiting. A
+    # foreign suffix, cancellation or phase change fails immediately.
+    if q['raw']==prior:
+        assert q['app']['phase']=='loop','loop canceled before exact aim'
+        return False
+    suffix=event_suffix(prior,q['raw']);run,_=run_of(q['raw'])
+    assert len(suffix)==1 and suffix[0]['action']=='aim' and suffix[0]['ok'] is True and type(suffix[0]['payload']['index']) is int and suffix[0]['payload']['index']==1 and suffix[0]['phaseBefore']==suffix[0]['phaseAfter']=='loop' and suffix[0]['revisionBefore']==suffix[0]['revisionAfter'] and run['setup']['phase']==q['app']['phase']=='loop','unexpected raw phase/cancel after second-pad aim'
+    return q['app']['scene']['cyclePoseReady'] and q['app']['now']>=q['app']['readyAt']
 def poll(page,fn,deadline,description,since=None):
     last=None
     while time.monotonic()<deadline:
@@ -157,13 +181,13 @@ class Case:
         q=self.page.evaluate(OBSERVE,True);self.checkpoints.append({'label':label,'raw':q['raw'],'app':q['app'],'frameCount':(q['hand'] or {}).get('counts'),'actual':q['actual']})
         save(self.out,'actual-observation.json',q);save(self.out,'command-receipts.json',self.receipts);save(self.out,'checkpoints.json',self.checkpoints)
         return q
-    def command(self,point,pinch,predicate,label,objective='nearest'):
+    def command(self,point,pinch,predicate,label,objective='nearest',closing=None):
         previous=self.last
         assert observed_frame(previous,self.side),previous
         row={'label':label,'hostIssued':time.monotonic(),'matched':False}
         self.receipts.append(row);deadline=row['hostIssued']+BUDGET
         q={'side':self.side,'frame':previous,'thumb':point,'pinch':pinch,'quat':QUATS[self.side],
-           'stockThumb':self.stock['poses'][self.side][str(pinch).rstrip('0').rstrip('.') if pinch==1.0 else str(pinch)]['thumb-tip']['matrix'][12:15],'normal':NORMAL,'objective':objective}
+           'stockThumb':self.stock['poses'][self.side][str(pinch).rstrip('0').rstrip('.') if pinch==1.0 else str(pinch)]['thumb-tip']['matrix'][12:15],'normal':NORMAL,'objective':objective,'closing':closing}
         try:
             row['command']=self.page.evaluate(POSE,q);row['hostReturned']=time.monotonic()
             assert row['hostReturned']<deadline,row
@@ -175,6 +199,8 @@ class Case:
             if objective in ('full-travel','neutral'):assert abs(plan['difference'][0])<=1e-8
             def matches(obs):
                 if not health(obs):raise AssertionError(f'actual graphics/source/lease lost during {label}')
+                if closing is not None and not close_raw_ok(obs['raw'],obs['app']['phase'],closing['raw'],closing['phase'],pinch==1):
+                    raise AssertionError(f'unexpected raw phase/cancel during {label}')
                 for f in (obs['hand'] or {}).get('frames',[]):
                     if (observed_frame(f,self.side) and f['serial']>c['serial'] and f['t']>=c['issuedAt'] and
                         same_frame_owner(previous,f) and distance(local_joint(f,'thumb-tip'),point)<=TOL and predicate(f)):
@@ -187,16 +213,27 @@ class Case:
             assert row['hostMatched']<deadline and c['returnedAt']>=c['issuedAt'] and f['t']>=c['issuedAt']
             self.last=f;return f,obs
         finally:save(self.out,'command-receipts.json',self.receipts)
-    def close(self):
-        self.last=poll(self.page,lambda q:next((f for f in reversed((q.get('hand') or {}).get('frames',[])) if health(q) and q['app']['scene']['cyclePoseReady'] and q['app']['now']>=q['app']['readyAt'] and observed_frame(f,self.side)),None),time.monotonic()+180,'actual settled source before fresh pinch')[0]
-        self.neutral_cap=self.last['capLocal'];point=plus(self.neutral_cap,OFFSET)
+    def close(self,expected_phase='reset',expected_raw=None):
         start_raw=self.page.evaluate('k=>localStorage.getItem(k)',KEY)
+        run,_=run_of(start_raw)
+        assert run['setup']['phase']==expected_phase and (expected_raw is None or start_raw==expected_raw),'unexpected raw phase/cancel before fresh pinch'
+        if expected_phase=='loop':
+            assert expected_raw is not None and run['events'][-1]['action']=='aim' and run['events'][-1]['payload']['index']==1
+        def settled(q):
+            if not health(q):raise AssertionError('actual graphics/source/lease lost before fresh pinch')
+            assert close_raw_ok(q['raw'],q['app']['phase'],start_raw,expected_phase),'unexpected raw phase/cancel while cap settles'
+            frames=q['hand'].get('frames') or []
+            if frames and q['app']['scene']['cyclePoseReady'] and q['app']['now']>=q['app']['readyAt'] and neutral_open_frame(frames[-1],self.side,expected_phase,len(run['events']),q['hand']['serial']):
+                return frames[-1]
+        self.last=poll(self.page,settled,time.monotonic()+180,'actual settled source before fresh pinch')[0]
+        self.neutral_cap=self.last['capLocal'];point=plus(self.neutral_cap,OFFSET)
         for p,d in ((.7,.03),(.75,.025),(.8,.020),(.85,.015),(.9,.010),(.95,.005),(1,0)):
             expected='open' if p==.7 else 'acquired' if p==1 else 'closing'
-            f,q=self.command(plus(point,scale(NORMAL,d)),p,lambda x:x.get('gate',{}).get('state')==expected,'close-'+str(p),'outward-tangent' if p==1 else 'nearest')
+            f,q=self.command(plus(point,scale(NORMAL,d)),p,lambda x:x.get('gate',{}).get('state')==expected and x['phaseAfter']==(('manualApproach2' if expected_phase=='loop' else 'manualApproach1') if p==1 else expected_phase),'close-'+str(p),'outward-tangent' if p==1 else 'nearest',closing={'raw':start_raw,'phase':expected_phase})
             assert f['demandAfter']==0 and f['revisionAfter']==f['revisionBefore']
             if p!=1:assert q['raw']==start_raw,'raw pinch/edge must not operate reducer before actual closed cap acquisition'
         assert self.last['phaseAfter'].startswith('manualApproach') and self.last['held']
+        assert self.last['phaseAfter']==('manualApproach2' if expected_phase=='loop' else 'manualApproach1')
         return local_joint(self.last,'thumb-tip')
     def demand(self,start,v):
         point=plus(start,[TRAVEL*v,0,0])
@@ -330,6 +367,23 @@ def pure():
        'joints':[[name,i+100,[*eye[:12],.01*i,0,0,1],.005] for i,name in enumerate(JOINTS)]}
     assert observed_frame(f,'right') and local_joint(f,'thumb-tip')==[.04,0,0]
     import copy
+    rest={**f,'phaseBefore':'reset','held':False,'neutralCapReady':True,'neutralCapResidualM':3.192905606574925e-9,'neutralCapResidualAfterM':2.532017595591185e-9,'gate':{'state':'open'}}
+    assert neutral_open_frame(rest,'right','reset',0,1)
+    for k,v in [('neutralCapReady',False),('neutralCapResidualM',22.997820314785145e-9),('neutralCapResidualM',True),('neutralCapResidualAfterM',float('nan')),('held',True),('serial',2),('phaseBefore','loop'),('eventsAfter',1)]:
+        assert not neutral_open_frame({**rest,k:v},'right','reset',0,1),k
+    raw=lambda phase,events:json.dumps({'schema':'bts.ks4523d-session.v2','stationId':'08-02','setup':{'phase':phase},'events':events})
+    first=raw('loop',[{'action':'manualRelease','ok':True}])
+    aim={'action':'aim','ok':True,'payload':{'index':1},'phaseBefore':'loop','phaseAfter':'loop','revisionBefore':0,'revisionAfter':0}
+    aimed=raw('loop',[*run_of(first)[0]['events'],aim])
+    begin={'action':'manualStart','ok':True,'phaseBefore':'loop','phaseAfter':'manualApproach2','revisionBefore':0,'revisionAfter':0}
+    after=raw('manualApproach2',[*run_of(aimed)[0]['events'],begin])
+    cancelled=raw('reset',[*run_of(aimed)[0]['events'],{'action':'cancel','ok':True}])
+    assert close_raw_ok(aimed,'loop',aimed,'loop') and close_raw_ok(after,'manualApproach2',aimed,'loop',True)
+    assert not close_raw_ok(cancelled,'reset',aimed,'loop',True) and not close_raw_ok(aimed,'reset',aimed,'loop') and not close_raw_ok(after,'manualApproach2',aimed,'loop')
+    assert approved_second_aim({'raw':aimed,'app':{'phase':'loop','scene':{'cyclePoseReady':True},'now':1,'readyAt':1}},first)
+    try:approved_second_aim({'raw':cancelled,'app':{'phase':'reset'}},first)
+    except AssertionError:pass
+    else:raise AssertionError('unexpected post-aim cancellation accepted')
     for key,val in [('source',0),('drawn',False),('graphicsHealthy',False),('leaseObserved',False),('journalCurrent',False),('capSourceVerified',False),('paintedSameCurrent',False),('paintedRevision',2),('paintedRevision',False),('phaseAfter','unknown'),('revisionAfter',False),('t',float('nan')),('headM',float('inf')),('eventsAfter',-1),('targetRay',None),('machineWorld',[0]*16),('capLocal',[0,0,float('nan')]),('cap',[1,0,0]),('inputSources',[99]),('hand','left')]:
         q=copy.deepcopy(f);q[key]=val;assert not observed_frame(q,'right'),key
     for field,val in [(0,'other'),(1,100),(2,None),(3,0),(3,float('nan'))]:
@@ -477,16 +531,20 @@ def main():
             if a.mode in ('left','right'):
                 contact_frames=[]
                 for index in (0,1):
+                    expected_raw=None
                     if index:
                         wait_app(page,lambda q:q['app']['phase']=='loop' and q['app']['scene']['cyclePoseReady'] and q['app']['now']>=q['app']['readyAt'])
                         # IWER moves the real renderer canvas into a full
                         # viewport overlay. Existing accessible aim remains
                         # a genuine keyboard action, not a forced DOM click.
+                        prior=page.evaluate('k=>localStorage.getItem(k)',KEY)
+                        assert run_of(prior)[0]['setup']['phase']=='loop'
                         page.locator('#aim-b').focus()
                         assert page.evaluate("()=>document.activeElement?.id==='aim-b'")
                         page.keyboard.press('Enter')
-                        wait_app(page,lambda q:q['app']['phase']=='loop' and q['app']['scene']['cyclePoseReady'] and q['app']['now']>=q['app']['readyAt'])
-                    start=case.close();contact_frames.append(case.contact(start,index));shots.append(screenshot(page,out,'actual-contact-'+str(index+1)))
+                        aimed=wait_app(page,lambda q:approved_second_aim(q,prior))
+                        expected_raw=aimed['raw']
+                    start=case.close('loop' if index else 'reset',expected_raw);contact_frames.append(case.contact(start,index));shots.append(screenshot(page,out,'actual-contact-'+str(index+1)))
                     case.release(start,'loop' if index==0 else 'reset')
                 final=case.park();run,bank=run_of(final['raw'])
                 assert run['revision']==1 and len(run['operations'])==1 and bank==initial_bank

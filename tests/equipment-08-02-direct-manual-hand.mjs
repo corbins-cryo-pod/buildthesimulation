@@ -9,7 +9,7 @@ import {detailedModel,createDetailedStockLoader,isVerifiedDetailedModelRoot,isVe
 import {createNativeRig} from '../public/equipment-prototypes/08-02/current/native-rig.mjs';
 import {createSessionStore,acquireEditorLease,applyDurably,STORAGE_KEY,snapshotSession,restoreSession} from '../public/equipment-prototypes/08-02/current/session.mjs';
 import {createDirectManualFixture,HAND_JOINTS} from '../public/equipment-prototypes/08-02/current/direct-manual-hand.mjs';
-import {createDirectHandXRQA,directHandEvidenceURL,createDirectHandEntryGuard,currentDirectHandSession} from '../public/equipment-prototypes/08-02/current/direct-manual-xr-qa.mjs';
+import {createDirectHandXRQA,DIRECT_HAND_NEUTRAL_CAP_MAX_M,directHandEvidenceURL,createDirectHandEntryGuard,currentDirectHandSession} from '../public/equipment-prototypes/08-02/current/direct-manual-xr-qa.mjs';
 const stock=JSON.parse(readFileSync(new URL('./fixtures/4523d-iwer-stock-hand-pose.json',import.meta.url)));
 const thumbPoint=new T.Vector3(.16933027292146485,.1068629486197087,.22756779563263244);
 const normal=new T.Vector3(-.25845349051449906,.966023702214843,0);
@@ -68,10 +68,10 @@ async function fixture(t){
   const r=applyDurably(run,{...a,now:time,poseReady,...(a.type==='manualContact'?{recordProgram:true}:{})},journal);
   run=r.session;return r.ok;
  }
- function qaFrame(qa,frame,raw=[]){
+ function qaFrame(qa,frame,raw=[],dt=1000){
   // Synthetic protocol only: one ordinary source advance per modeled callback.
   // Never claim a real draw occurred in this Node source fixture.
-  time+=1000;if(!frame.getPose)frame.getPose=()=>null;
+  time+=dt;if(!frame.getPose)frame.getPose=()=>null;
   for(const [kind,source] of raw)qa.raw(kind,{inputSource:source,frame,isTrusted:false});
   qa.prepare(frame,time);rig.advance(run.device,time);scene.updateMatrixWorld(true);qa.afterAdvance(frame);qa.afterDraw(frame,false,run.device);
  }
@@ -593,4 +593,61 @@ test('actual held source retires on current renderer session/reference/visibilit
   assert.equal(f.run.events.some(e=>e.action==='manualContact'),false);
   current=f.session;ref=f.reference;f.session.visibilityState='visible';f.settle();
  }
+});
+
+// Exact actual 2448 right frames79–82 and left82–85 had these measured
+// natural dt intervals. Replay their genuine modeled source stage motion
+// on the same checksum donor/reducer, with synthetic stock joint-frame
+// protocol only. No special advance/snap, no physical hand fit claim.
+for(const [side,firstDt,nextDt,finalDt,expectedBefore,expectedAfter] of [
+ ['right',553.6000000000058,583.3999999999942,593.4000000000015,.21949998665813214,.21950000965585886],
+ ['left',646.4000000000233,10.899999999965075,1420.5,.21950000646304685,.21950000712393486]
+])test('archive '+side+' natural cap-settle race is bounded before fresh same-source second acquisition, actual donor/reducer synthetic frame protocol',async t=>{
+ const f=await fixture(t);prepare(f);const source=f.hands[side],guides=[];
+ f.session.inputSources=[source];
+ const qa=createDirectHandXRQA(T,{machine:f.rig,scene:f.scene,admission:f.admission,get:()=>f.run.device,dispatch:f.dispatchOne,now:f.clock,guide:x=>guides.push(x)});
+ const first=qaClose(f,qa,side);
+ qaDemand(f,qa,side,first,.5);qaDemand(f,qa,side,first,1);
+ f.qaFrame(qa,f.frame(source,1,first.clone().add(new T.Vector3(.0028,0,0))));
+ f.qaFrame(qa,f.frame(source,1,first.clone().add(new T.Vector3(.0028,0,0))));
+ assert.equal(f.run.device.phase,'manualContact1');
+ qaDemand(f,qa,side,first,.5);qaDemand(f,qa,side,first,0);qaOpen(f,qa,side,first);
+ assert.equal(f.run.device.phase,'loop');
+ f.go('aim',{index:1});const aimed=f.storage.getItem(STORAGE_KEY),events=f.run.events.length;
+ const open=()=>f.frame(source,.7,f.currentThumb().addScaledVector(normal,.03));
+ // Before the first natural settle callback, no baseline may be acquired.
+ f.qaFrame(qa,open(),[],firstDt);
+ let frame=qa.audit(true).frames.at(-1);
+ assert.equal(frame.neutralCapReady,false);assert.equal(frame.gate,undefined);assert.equal(f.storage.getItem(STORAGE_KEY),aimed);
+ assert.ok(Math.abs(frame.capLocal[2]-expectedBefore)<=1e-12,JSON.stringify(frame.capLocal));
+ const before=frame.neutralCapResidualAfterM;
+ assert.ok(side==='right'?before>1e-8:before<=DIRECT_HAND_NEUTRAL_CAP_MAX_M,JSON.stringify({before,side}));
+ // Right actually tried to sample while another 22.9977 nm remained;
+ // now it waits with same loop and refuses an early raw arm. Left can
+ // begin on its naturally settled model without any changed tolerance.
+ f.qaFrame(qa,open(),side==='right'?[['selectstart',source]]:[],nextDt);
+ frame=qa.audit(true).frames.at(-1);
+ assert.equal(f.storage.getItem(STORAGE_KEY),aimed);assert.equal(f.run.events.length,events);
+ assert.ok(Math.abs(frame.capLocal[2]-expectedAfter)<=1e-12,JSON.stringify(frame.capLocal));
+ assert.equal(frame.neutralCapReady,side==='left');
+ if(side==='right'){
+  assert.equal(frame.gate,undefined);assert.equal(qa.audit(true).edges.at(-1).reason,'wait-for-neutral-cap-settle');
+  assert.ok(frame.neutralCapResidualM>1e-8&&frame.neutralCapResidualAfterM<=DIRECT_HAND_NEUTRAL_CAP_MAX_M);
+ }else assert.equal(frame.gate.state,'open');
+ f.qaFrame(qa,open(),[],finalDt);
+ frame=qa.audit(true).frames.at(-1);
+ assert.equal(frame.phaseAfter,'loop');assert.equal(frame.neutralCapReady,true);assert.equal(frame.gate.state,'open');
+ assert.ok(frame.neutralCapResidualM<=DIRECT_HAND_NEUTRAL_CAP_MAX_M);
+ assert.equal(f.storage.getItem(STORAGE_KEY),aimed);
+ assert.ok(guides.includes('Hand open · wait for cap')&&guides.includes('Cap steady · fresh pinch'));
+ const second=qaClose(f,qa,side);assert.equal(f.run.device.phase,'manualApproach2');
+ qaDemand(f,qa,side,second,.5);qaDemand(f,qa,side,second,1);
+ f.qaFrame(qa,f.frame(source,1,second.clone().add(new T.Vector3(.0028,0,0))));
+ f.qaFrame(qa,f.frame(source,1,second.clone().add(new T.Vector3(.0028,0,0))));
+ assert.equal(f.run.device.phase,'manualContact2');assert.equal(f.run.device.assembly.revision,1);
+ qaDemand(f,qa,side,second,.5);qaDemand(f,qa,side,second,0);qaOpen(f,qa,side,second);
+ assert.equal(f.run.device.phase,'reset');assert.equal(f.run.device.assembly.bonds.length,1);
+ assert.ok(!f.run.events.some(e=>e.action==='cancel'));
+ assert.equal(qa.audit(true).held,false);assert.equal(qa.audit(true).rawReleasePending,false);
+ console.log('actual source archived cap-settle regression (synthetic frame)',side,before,frame.neutralCapResidualM);
 });

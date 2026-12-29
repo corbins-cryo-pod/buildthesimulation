@@ -46,9 +46,20 @@ export function currentDirectHandSession(xr,session,reference){
  try{return !!session&&!!reference&&xr?.isPresenting===true&&xr.getSession()===session&&
   xr.getReferenceSpace()===reference&&session.visibilityState==='visible';}catch{return false;}
 }
-export function createDirectHandXRQA(T,{machine,scene,admission,get,dispatch,now=()=>performance.now()}){
+// Half of the existing 10 nm source sweep epsilon, not a physical
+// accuracy/control setting. Residual is observed from the actual model.
+export const DIRECT_HAND_NEUTRAL_CAP_MAX_M=5e-9;
+export function createDirectHandXRQA(T,{machine,scene,admission,get,dispatch,now=()=>performance.now(),guide=()=>{}}){
  const gate=createDirectManualFixture(T,{rig:machine,scene,admission});
  let source=null,hold=false,rawSuccess=null,rawEnd=false,pending=null,current=null,loopRun=null,serial=0,overflow=false;
+ let guidance=null;
+ const setGuidance=text=>{if(text!==guidance){guidance=text;guide(text);}};
+ function neutralCap(){
+  const d=get(),residual=machine.mechanism.directHandNeutralCapResidualM(d);
+  const known=typeof residual==='number'&&Number.isFinite(residual)&&residual>=0;
+  return {residualM:known?residual:null,ready:known&&residual<=DIRECT_HAND_NEUTRAL_CAP_MAX_M&&
+   machine.cyclePoseReady(d)&&now()>=Math.max(d.headReadyAt,d.stageReadyAt)};
+ }
  const ids=new WeakMap();let nextId=0;const frames=[],edges=[],steps=[];
  const id=o=>{if(!o||typeof o!=='object')return null;if(!ids.has(o))ids.set(o,++nextId);return ids.get(o);};
  function record(list,row){if(list.length>=2048){overflow=true;return;}list.push(row);}
@@ -61,7 +72,7 @@ export function createDirectHandXRQA(T,{machine,scene,admission,get,dispatch,now
  let bound=null;
  function retire(reason){
   const old=bound,previousSource=id(source),had=hold||!!source&&get().phase==='loop';gate.cancel();source=bound=null;hold=rawEnd=false;rawSuccess=pending=loopRun=null;
-  detail('retired',{reason,had,previousSource});
+  setGuidance(null);detail('retired',{reason,had,previousSource});
   if(!had||get().phase==='reset'||!old)return;
   const a=admission();
   if(a?.owner===old.owner&&a.lease===old.lease&&a.journal===old.journal&&a.lease.held()&&
@@ -88,7 +99,7 @@ export function createDirectHandXRQA(T,{machine,scene,admission,get,dispatch,now
   let r;
   if(type==='selectstart'){
    if(hold||rawSuccess){row.reason='already-held';record(edges,row);return;}
-   r=gate.arm(frame,s);
+   r=neutralCap().ready?gate.arm(frame,s):{ok:false,reason:'wait-for-neutral-cap-settle'};
   }else if(type==='select'){
    if(hold&&!rawSuccess){r=gate.rawRelease(s,frame,true);if(r.ok)rawSuccess=frame;}
    else r={ok:false,reason:'no-current-hand-hold'};
@@ -123,20 +134,24 @@ export function createDirectHandXRQA(T,{machine,scene,admission,get,dispatch,now
   // control may move the source mouse/cap. Reacquire only after natural
   // modeled stage and head settlement, never through an earlier pose.
   if(!hold&&loopRun){
-   if(a.run===loopRun)return;
+   if(a.run===loopRun){setGuidance('Hand open · aim second pad');return;}
    const e=a.run.events.at(-1);
    if(a.run.epoch!==loopRun.epoch||a.run.events.length!==loopRun.events.length+1||
       !loopRun.events.every((v,i)=>JSON.stringify(v)===JSON.stringify(a.run.events[i]))||
       e.action!=='aim'||e.ok!==true||e.payload.index!==1||e.phaseAfter!=='loop'||
       e.revisionBefore!==e.revisionAfter){retire('second-pad-aim-suffix-required');return;}
   }
-  if(!hold&&(!machine.cyclePoseReady(get())||now()<Math.max(get().headReadyAt,get().stageReadyAt)))return;
+  if(!hold){
+   const ready=neutralCap();current.neutralCapResidualM=ready.residualM;current.neutralCapReady=ready.ready;
+   if(!ready.ready){setGuidance('Hand open · wait for cap');return;}
+   setGuidance('Cap steady · fresh pinch');
+  }
   loopRun=null;
   let r;
   if(!hold){
    r=gate.acquire(frame,source);current.gate=r;detail('acquire',{result:r});
    if(r.ok&&r.state==='acquired'){
-    hold=true;if(!apply({type:'manualStart'})){retire('manual-start-refused');return;}
+    setGuidance(null);hold=true;if(!apply({type:'manualStart'})){retire('manual-start-refused');return;}
    }else if(!r.ok&&get().phase==='loop'){retire(r.reason);}
    return;
   }
@@ -190,6 +205,7 @@ export function createDirectHandXRQA(T,{machine,scene,admission,get,dispatch,now
    paintedSameCurrent:paintedState===d,paintedPhase:paintedState?.phase??null,
    paintedRevision:paintedState?.assembly.revision??null,paintedDemand:paintedState?.manualDemand??null,
    phaseAfter:d.phase,revisionAfter:d.assembly.revision,demandAfter:d.manualDemand??0,eventsAfter:a.run.events.length,
+   neutralCapResidualAfterM:machine.mechanism.directHandNeutralCapResidualM(d),
    held:hold,leaseObserved:a.lease.held(),journalCurrent:a.journal.matchesCurrent(a.run)&&a.journal.isWritable(),
    capSourceVerified:!!src,machineWorld:src?.root.matrixWorld.toArray()??null,rigWorld:a.rigWorld.toArray(),
    capLocal:src?src.root.worldToLocal(src.slider.getWorldPosition(new T.Vector3())).toArray():null,
@@ -202,7 +218,7 @@ export function createDirectHandXRQA(T,{machine,scene,admission,get,dispatch,now
   // No mutable scene/session/source or actuator object escapes. The actual
   // cap/root matrices are the last natural callback's captured values.
   return JSON.parse(JSON.stringify({scope:'actual-current-XR-source/model-triangle-proxy-only; not physical hand fit, force, or hardware',
-   active:active(),owned:owned(),serial,source:id(source),held:hold,rawReleasePending:!!rawSuccess,overflow,
+   active:active(),owned:owned(),serial,source:id(source),held:hold,rawReleasePending:!!rawSuccess,overflow,guidance,
    session:id(admission().xrSession),reference:id(admission().reference),
    counts:{frames:frames.length,edges:edges.length,steps:steps.length},
    frames:full===true?frames:Number.isInteger(full)?frames.filter(f=>f.serial>=full):frames.slice(-3),edges,steps:full===true?steps:Number.isInteger(full)?steps.filter(f=>f.serial>=full):steps.slice(-5)}));
