@@ -1,8 +1,8 @@
 // All anchor coordinates in metres, original authored source geometry.
-export const SOURCE=Object.freeze({html:'/equipment-prototypes/11-07/index.html',htmlSha256:'f4953a40b23d787daaa0cd4d4aa3a5d3b1530a422a3384e36ec8ea11c7524f3a',glbSha256:'3436a444c99284dd91c41f161f82d1e9d9c66f92d0db2dfe0056e196ed369ee0',bytes:2122488,nodes:303});
+export const SOURCE=Object.freeze({viewerHtml:'/equipment-prototypes/11-07/index.html',archive:'/equipment-prototypes/11-07/source/sha256-f4953a40b23d787daaa0cd4d4aa3a5d3b1530a422a3384e36ec8ea11c7524f3a.html.txt',htmlSha256:'f4953a40b23d787daaa0cd4d4aa3a5d3b1530a422a3384e36ec8ea11c7524f3a',glbSha256:'3436a444c99284dd91c41f161f82d1e9d9c66f92d0db2dfe0056e196ed369ee0',bytes:2122488,nodes:303});
 const hex=a=>Array.from(new Uint8Array(a),x=>x.toString(16).padStart(2,'0')).join('');
 export async function loadOriginal(T,fetcher=fetch){
- const response=await fetcher(SOURCE.html);if(!response.ok)throw Error('Original model unavailable.');
+ const response=await fetcher(SOURCE.archive);if(!response.ok)throw Error('Original model unavailable.');
  const bytes=await response.arrayBuffer();if(hex(await crypto.subtle.digest('SHA-256',bytes))!==SOURCE.htmlSha256)throw Error('Original prototype integrity mismatch.');
  const doc=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'text/html'),tag=doc.getElementById('glb');
  if(!tag)throw Error('Missing embedded authored GLB.');
