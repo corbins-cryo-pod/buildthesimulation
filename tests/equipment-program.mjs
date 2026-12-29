@@ -10,13 +10,14 @@ const ledger=read('src/data/equipment-program/ledger.json');
 const prototypes=read('src/data/equipment-prototypes-2026-11-27.json');
 const records=readdirSync(new URL('../src/data/equipment-program/stations/',import.meta.url)).filter(f=>f.endsWith('.json')).map(f=>read('src/data/equipment-program/stations/'+f));
 const fixture={equipment,zones:read(base+'zones.json'),prototypes,revisions:read('src/data/equipment-revisions.generated.json').records,history:read('src/data/equipment-model-history.json'),packages:read('src/lib/crystal-palace/instrument-packages.json'),ledger,records};
-const build=(changes={})=>buildEquipmentProgram({...fixture,...changes});
+const {preparatoryWork:recordedPreparatory,...legacyLedger}=ledger;
+const build=(changes={})=>buildEquipmentProgram({...fixture,ledger:legacyLedger,...changes});
 const sha='0'.repeat(40);
 const refRecord={schema:'bts.equipment-program.station.v1',id:'08-02',status:'researching',updated:'2026-12-27',assignment:{id:'test-08-02',owner:'builder',branch:'equipment/test-08-02',active:true},candidate:{href:'/equipment-prototypes/08-02/current/',revision:sha,public:false},gates:{}};
 const allPassed=()=>Object.fromEntries(Object.keys(GATES).map(k=>[k,{status:'passed',revision:sha,reviewer:'independent QA',scope:'Fixture review only',evidence:['fixture result']}]));
 function accepted(){return {...structuredClone(refRecord),status:'engineering-accepted',assignment:{...refRecord.assignment,active:false},candidate:{...refRecord.candidate,public:true},gates:allPassed(),sources:[{title:'fixture source',url:'https://example.com/reference',scope:'Fixture only'}],renderSet:RENDER_POSES.map((pose,i)=>({pose,revision:sha,status:'captured',href:'/equipment-prototypes/08-02/review/'+pose+'.webp',sha256:i.toString(16).padStart(64,'0'),camera:{position:[[0,0,1],[0,0,-1],[1,0,0],[1,.3,1],[0,.4,1],[.4,.2,1],[0,.7,.5],[.8,.1,.4]][i],target:[0,0,0],projection:'orthographic',scale:1,units:'m'}}))};}
 test('program ledger covers every authoritative station and retains exact original prototype release',()=>{
- const p=build();
+ const p=build({ledger});
  assert.equal(p.stats.total,equipment.length);
  assert.equal(new Set(p.rows.map(r=>r.id)).size,equipment.length);
  assert.deepEqual(p.rows.filter(r=>r.prototype).map(r=>r.id).sort(),prototypes.devices.map(r=>r.id).sort());
@@ -51,6 +52,60 @@ test('historical prototypes and revised exercise packages never confer new-progr
  assert.ok(p.rows.every(x=>x.status==='unstarted'&&x.reviewedGates===0&&x.physicalHeadset.status==='not-assessed'));
  assert.equal(p.rows.filter(r=>r.prototype).length,18);
  assert.deepEqual(p.next.map(r=>r.id),['08-02']);
+});
+test('preparatory snapshot reserves three isolated scopes without changing the formal program',()=>{
+ const legacy=build(), current=build({ledger});
+ assert.deepEqual(legacy.preparatoryWork,[]);
+ assert.deepEqual(current.preparatoryWork.map(x=>x.id),['04-05','13-02','11-03']);
+ assert.deepEqual(current.rows,legacy.rows);
+ assert.deepEqual(current.stats,legacy.stats);
+ assert.deepEqual(current.phases,legacy.phases);
+ assert.deepEqual(current.next,legacy.next);
+ assert.equal(current.stats.active,1);
+ assert.equal(current.stats.engineeringAccepted,0);
+ assert.equal(current.stats.accepted,0);
+ assert.equal(current.stats.total,199);
+ assert.equal(current.stats.remainingEngineering,199);
+ assert.equal(current.stats.originalPrototypes,18);
+ assert.ok(current.phases.slice(1).every(p=>!p.available));
+ for(const {id} of current.preparatoryWork){
+   const row=current.rows.find(r=>r.id===id);
+   assert.equal(row.status,'unstarted');
+   assert.equal(row.active,false);
+   assert.equal(row.reviewedGates,0);
+   assert.equal(row.record,undefined);
+ }
+ assert.deepEqual(build({ledger:{...legacyLedger,preparatoryWork:[]}}),legacy);
+});
+test('preparatory snapshot refuses duplicate, unknown, formal collision, unlocked, malformed and over-capacity scopes',()=>{
+ const [work]=recordedPreparatory;
+ const withWork=preparatoryWork=>({...legacyLedger,preparatoryWork});
+ assert.throws(()=>build({ledger:withWork([work,work]),records:[refRecord]}),/Duplicate preparatory station/);
+ assert.throws(()=>build({ledger:withWork([{...work,id:'99-99'}]),records:[refRecord]}),/Unknown preparatory station/);
+ assert.throws(()=>build({ledger:withWork([{...work,id:'08-02'}]),records:[refRecord]}),/collides with formal assignment/);
+ const contaminated={...structuredClone(refRecord),id:work.id,status:'unstarted',assignment:{...refRecord.assignment,active:false},
+   candidate:{href:'/equipment-prototypes/'+work.id+'/current/',revision:sha,public:true},gates:{dimensions:allPassed().dimensions}};
+ assert.throws(()=>build({ledger:withWork([work]),records:[refRecord,contaminated]}),/cannot have a formal station record/);
+ const neutral={schema:refRecord.schema,id:work.id,status:'unstarted',updated:refRecord.updated,gates:{}};
+ assert.throws(()=>build({ledger:withWork([work]),records:[refRecord,neutral]}),/cannot have a formal station record/);
+ assert.throws(()=>build({ledger:withWork([work]),records:[accepted()]}),/locked prerequisites/);
+ assert.throws(()=>build({ledger:withWork([work,{...work,id:'11-03',date:'2026-02-30'}])}),/Malformed preparatory/);
+ assert.throws(()=>build({ledger:withWork([{...work,candidate:{public:true}}])}),/Malformed preparatory/);
+ assert.throws(()=>build({ledger:withWork(null)}),/Malformed preparatory/);
+ assert.throws(()=>build({ledger:{...withWork(recordedPreparatory),maxActive:3},records:[refRecord]}),/scope limit/);
+});
+test('preparatory reservations reduce formal recommendations when an earlier phase opens',()=>{
+ const legacy=build({records:[accepted()]});
+ const later=['11-03','11-05','11-07'].map(id=>({id,date:'2026-12-29',scope:'isolated pre-prerequisite development'}));
+ const reserved=build({ledger:{...legacyLedger,preparatoryWork:later},records:[accepted()]});
+ assert.deepEqual(legacy.next.map(x=>x.id),['04-05','13-02']);
+ assert.deepEqual(reserved.next.map(x=>x.id),['04-05']);
+ assert.equal(reserved.preparatoryWork.length+reserved.next.length,ledger.maxActive);
+ assert.deepEqual(reserved.stats,legacy.stats);
+ assert.deepEqual(reserved.rows,legacy.rows);
+ assert.deepEqual(reserved.phases,legacy.phases);
+ assert.equal(reserved.phases[1].available,true);
+ assert.equal(reserved.phases[2].available,false);
 });
 test('reference phase blocks new assignments until independent reference acceptance',()=>{
  const next={...structuredClone(refRecord),id:'04-05',assignment:{id:'station-04-05',owner:'developer B',branch:'equipment/test-04-05',active:true},candidate:{href:'/equipment-prototypes/04-05/current/',revision:null,public:false}};
@@ -140,4 +195,8 @@ test('directory source preserves the previous prototype link, contains a single 
  assert.match(page,/register\/viewer\.js/);
  assert.equal([...page.matchAll(/<canvas /g)].length,1);
  assert.doesNotMatch(page,/<iframe|placeholder\.png|stock-image/i);
+ assert.match(page,/Formal assignments/);
+ assert.match(page,/Formal next eligible/);
+ assert.match(page,/Parallel preparatory development/);
+ assert.match(page,/not live agent presence/);
 });

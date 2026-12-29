@@ -24,7 +24,7 @@ for(const record of records)if(record.candidate?.public===true){
     if(shot.cameraMatch){const file='public'+shot.cameraMatch.manifest;if(!existsSync(file)||createHash('sha256').update(readFileSync(file)).digest('hex')!==shot.cameraMatch.sha256)throw Error('Missing or changed camera-match manifest '+record.id+' '+shot.pose);}
   }
 }
-const {rows,stats,phases,next}=program;
+const {rows,stats,phases,next,preparatoryWork}=program;
 const current=rows.filter(r=>r.active);
 const groups=[...new Set(rows.flatMap(r=>r.routes.map(v=>v.group)))];
 const filters=rows.map(r=>({id:r.id,name:r.name,model:r.model,zone:r.zone,zoneName:r.zoneName,description:r.description,phase:r.phase,status:r.status,
@@ -49,7 +49,7 @@ const readable=(value)=>value.replaceAll('-',' ');
         <div><dt>Original prototypes</dt><dd>{stats.originalPrototypes}</dd></div>
         <div><dt>Engineering accepted</dt><dd>{stats.engineeringAccepted}</dd></div>
         <div><dt>Overall accepted</dt><dd>{stats.accepted}</dd></div>
-        <div><dt>In development</dt><dd>{stats.active}</dd></div>
+        <div><dt>Formally in development</dt><dd>{stats.active}</dd></div>
         <div><dt>Awaiting review/evidence</dt><dd>{stats.awaiting}</dd></div>
         <div><dt>Requires correction</dt><dd>{stats.corrections}</dd></div>
         <div><dt>Engineering remaining</dt><dd>{stats.remainingEngineering}</dd></div>
@@ -57,9 +57,13 @@ const readable=(value)=>value.replaceAll('-',' ');
       </dl>
       <p class="prototype-note"><strong>New-program acceptance:</strong> Previous models and browser exercises are useful starting points, not evidence that all 12 checks passed. Engineering acceptance requires the 12 independent program checks; physical headset tests and experimental validation remain separate requirements for overall acceptance. Progress is the checked-in ledger snapshot, not a live agent-presence indicator.</p>
       <div class="current-work">
-        <div><h2>Assigned</h2>{current.length? <ul>{current.map(r=><li><a href={'#prototype-'+r.id}>{r.id} · {r.name}</a> — {STATUSES[r.status]}</li>)}</ul>:<p>No active station assignment recorded.</p>}</div>
-        <div><h2>Next eligible</h2>{next.length?<ul>{next.map(r=><li><a href={'#prototype-'+r.id}>{r.id} · {r.name}</a></li>)}</ul>:<p>Resume assigned work and complete the prerequisite phase before opening another assignment. External validation is tracked separately and need not hold the engineering sequence once independent engineering acceptance is complete.</p>}</div>
+        <div><h2>Formal assignments</h2>{current.length? <ul>{current.map(r=><li><a href={'#prototype-'+r.id}>{r.id} · {r.name}</a> — {STATUSES[r.status]}</li>)}</ul>:<p>No active station assignment recorded.</p>}</div>
+        <div><h2>Formal next eligible</h2>{next.length?<ul>{next.map(r=><li><a href={'#prototype-'+r.id}>{r.id} · {r.name}</a></li>)}</ul>:<p>Resume assigned work and complete the prerequisite phase before opening another assignment. External validation is tracked separately and need not hold the engineering sequence once independent engineering acceptance is complete.</p>}</div>
       </div>
+      {preparatoryWork.length>0&&<section class="current-work" aria-label="Parallel preparatory development">
+        <div><h2>Parallel preparatory development</h2><p>Isolated work ahead of the formal prerequisite sequence. These stations remain formally unstarted and are not accepted or published candidates.</p></div>
+        <div><ul>{preparatoryWork.map(work=><li><a href={'#prototype-'+work.id}>{work.id} · {work.name}</a> — {work.scope} ({work.date})</li>)}</ul><p>This is a dated record of development scope, not live agent presence.</p></div>
+      </section>}
       <details>
         <summary>Development sequence and acceptance</summary>
         <ol class="phase-list">{phases.map(p=><li><b>{p.id} · {p.label}</b><span>{p.engineeringAccepted}/{p.stations.length} engineering accepted · {p.accepted}/{p.stations.length} overall · {p.available?'Open':'Engineering prerequisite not accepted'}</span></li>)}</ol>

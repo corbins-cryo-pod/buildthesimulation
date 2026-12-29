@@ -4,6 +4,11 @@
   "created": "2026-12-27",
   "originalPrototypeRelease": "fe52f97f28ba54ee27e61f549d03ee43a4435945",
   "maxActive": 4,
+  "preparatoryWork": [
+    {"id":"04-05","date":"2026-12-29","scope":"isolated pre-prerequisite development"},
+    {"id":"13-02","date":"2026-12-29","scope":"isolated pre-prerequisite development"},
+    {"id":"11-03","date":"2026-12-29","scope":"isolated pre-prerequisite development"}
+  ],
   "phaseEOrder": "First, explicitly named core workpiece stations (Phase I–IX examples, reference fabrication and recording); then existing P1/P2/P3 order, then station ID. Coordinator may reprioritize unstarted station rows after reviewing actual workflow/fixture counts.",
   "phases": [
     {

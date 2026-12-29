@@ -164,6 +164,21 @@ export function buildEquipmentProgram({equipment,zones,prototypes,revisions,hist
   }
   need(activeIds.size<=ledger.maxActive,'Parallel assignment limit exceeded');
   const phaseDone=phase=>phase.stations.every(id=>engineeringStates.has(recordMap.get(id)?.status));
+  // Preparatory scopes are not formal assignments or candidate records. They
+  // reserve capacity but never alter the accepted/unstarted states or queue.
+  const preparatory=ledger.preparatoryWork===undefined?[]:ledger.preparatoryWork;
+  need(Array.isArray(preparatory),'Malformed preparatory work list');
+  const preparatoryIds=new Set();
+  for(const work of preparatory){
+    need(work&&typeof work==='object'&&!Array.isArray(work)&&Object.keys(work).sort().join(',')==='date,id,scope'&&isoDate(work.date)&&work.scope==='isolated pre-prerequisite development','Malformed preparatory work entry');
+    need(ids.has(work.id),'Unknown preparatory station '+work.id);
+    need(!preparatoryIds.has(work.id),'Duplicate preparatory station '+work.id);
+    preparatoryIds.add(work.id);
+    const record=recordMap.get(work.id);
+    need(!record?.assignment?.active,'Preparatory station collides with formal assignment '+work.id);
+    need(!record,'Preparatory station cannot have a formal station record '+work.id);
+  }
+  need(activeIds.size+preparatoryIds.size<=ledger.maxActive,'Parallel preparatory and formal scope limit exceeded');
   const phaseStates=[];
   for(const phase of phases){
     const earlier=phases.slice(0,phases.indexOf(phase));
@@ -178,6 +193,7 @@ export function buildEquipmentProgram({equipment,zones,prototypes,revisions,hist
         need(!available&&valid,id+': invalid or resolved dependency regression hold');
       }
       if(!available&&record&&record.status!=='unstarted')need(Boolean(hold),id+': progressed station before prerequisite phase accepted');
+      if(preparatoryIds.has(id))need(!available,id+': preparatory station must have locked prerequisites');
     }
     phaseStates.push({...phase,available,engineeringAccepted:phase.stations.filter(id=>engineeringStates.has(recordMap.get(id)?.status)).length,accepted:phase.stations.filter(id=>recordMap.get(id)?.status==='accepted').length});
   }
@@ -203,8 +219,9 @@ export function buildEquipmentProgram({equipment,zones,prototypes,revisions,hist
   const stats={total:rows.length,originalPrototypes:prototypeMap.size,accepted,engineeringAccepted,remaining:rows.length-accepted,remainingEngineering:rows.length-engineeringAccepted,
     active:activeIds.size,corrections:rows.filter(r=>['requires-correction','regression-detected'].includes(r.status)).length,
     awaiting:rows.filter(r=>['testing','awaiting-headset','awaiting-external-evidence','engineering-accepted'].includes(r.status)).length};
-  const next=rows.filter(r=>r.phaseAvailable&&r.status==='unstarted').slice(0,Math.max(0,ledger.maxActive-activeIds.size));
-  return {rows,stats,phases:phaseStates,next};
+  const next=rows.filter(r=>r.phaseAvailable&&r.status==='unstarted').slice(0,Math.max(0,ledger.maxActive-activeIds.size-preparatoryIds.size));
+  const preparatoryWork=preparatory.map(work=>({...work,name:byId.get(work.id).name}));
+  return {rows,stats,phases:phaseStates,next,preparatoryWork};
 }
 export function matchesEquipment(row,filter={}){
   const id=norm(row.id);
