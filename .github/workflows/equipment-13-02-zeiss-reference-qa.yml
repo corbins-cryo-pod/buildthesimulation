@@ -21,15 +21,22 @@ jobs:
   frozen-static-entry:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      BTS_EVIDENCE: ${{ runner.temp }}/bts-13-02-frozen-reference
     steps:
+      - name: Initialize runner evidence path
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/bts-13-02-frozen-reference"
+          mkdir -p "$evidence"
+          printf 'BTS_EVIDENCE=%s\n' "$evidence" >> "$GITHUB_ENV"
+          printf '%s\n' 'Runner evidence initialized; prior run 52469039705 failed workflow validation before any runner.' > "$evidence/runner-initialization.txt"
+
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
 
-      - name: Verify isolated parent, addition-only scope and exact reviewed source pins
+      - name: Verify workflow-only successor, original candidate scope and exact reviewed source pins
         shell: bash
         run: |
           set -euo pipefail
@@ -38,8 +45,17 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git rev-list --parents -n 1 HEAD | tee "$BTS_EVIDENCE/revision.txt"
           test "$(git rev-list --parents -n 1 HEAD | awk '{print NF}')" = 2
-          test "$(git rev-parse HEAD^)" = e122248e781a148ce8cb3909d93921b4a41ec970
-          git diff --name-status HEAD^ HEAD | LC_ALL=C sort | tee "$BTS_EVIDENCE/changed-paths.txt"
+          test "$(git rev-parse HEAD^)" = c439fdefd01a087d4b64109dbfa727db7f349128
+          test "$(git rev-list --parents -n 1 HEAD^ | awk '{print NF}')" = 2
+          test "$(git rev-parse HEAD^^)" = e122248e781a148ce8cb3909d93921b4a41ec970
+          test "$(git rev-parse HEAD^1^{tree})" = 345e843cec409cab4307baa5d44c392c39f0fa40
+          git rev-list --parents -n 1 HEAD^ | tee "$BTS_EVIDENCE/previous-revision.txt"
+          git diff --name-status HEAD^ HEAD | LC_ALL=C sort | tee "$BTS_EVIDENCE/successor-changed-paths.txt"
+          printf 'M\t.github/workflows/equipment-13-02-zeiss-reference-qa.yml\n' | diff -u - "$BTS_EVIDENCE/successor-changed-paths.txt"
+          git show HEAD^:.github/workflows/equipment-13-02-zeiss-reference-qa.yml | sha256sum | tee "$BTS_EVIDENCE/previous-workflow-sha256.txt"
+          printf '%s  -\n' '6107d12bdd6453b2aeb478cba1a3c8e950ef449c161e7ac7a96ad50b6c16ccec' | diff -u - "$BTS_EVIDENCE/previous-workflow-sha256.txt"
+          git diff --name-status HEAD^^ HEAD^ | LC_ALL=C sort | tee "$BTS_EVIDENCE/previous-changed-paths.txt"
+          git diff --name-status HEAD^^ HEAD | LC_ALL=C sort | tee "$BTS_EVIDENCE/changed-paths.txt"
           cat > "$BTS_EVIDENCE/expected-paths.txt" <<'PATHS'
           .github/workflows/equipment-13-02-zeiss-reference-qa.yml
           public/equipment-prototypes/13-02/current/README.md
@@ -53,6 +69,7 @@ jobs:
           tests/equipment-13-02-current.mjs
           tests/equipment-13-02/browser.py
           PATHS
+          awk '{print "A\t" $0}' "$BTS_EVIDENCE/expected-paths.txt" | LC_ALL=C sort | diff -u - "$BTS_EVIDENCE/previous-changed-paths.txt"
           awk '{print "A\t" $0}' "$BTS_EVIDENCE/expected-paths.txt" | LC_ALL=C sort | diff -u - "$BTS_EVIDENCE/changed-paths.txt"
           test "$(git hash-object public/equipment-prototypes/13-02/index.html)" = 43863273585eeab869a5e39543d68aadf1f08a1a
           cat > "$BTS_EVIDENCE/source-sha256.txt" <<'HASHES'
@@ -152,6 +169,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          BTS_EVIDENCE="${BTS_EVIDENCE:-$RUNNER_TEMP/bts-13-02-frozen-reference}"
           mkdir -p "$BTS_EVIDENCE/browser-capture"
           if test -d .git/qa-13-02; then cp -a .git/qa-13-02/. "$BTS_EVIDENCE/browser-capture/"; fi
           find "$BTS_EVIDENCE" -type f -printf '%P\n' | LC_ALL=C sort | tee "$BTS_EVIDENCE/artifact-file-list.txt"
