@@ -10,6 +10,7 @@ STORE='bts.equipment.03-01.cold-witness.v1'
 MODEL='a249afcf5cb5c7ad90d58d2efc2847404da54ebce53e496b0765f1e6c329074a'
 SOLVER='9b53273379937229867c6d436aad17efc0a5cb9cd4c6a239a5b63b6fa9d9cf6b'
 VIEWS=['front','rear','side','quarter','overview']
+WHOLE_ZOOM=.95**4 # one real +400 wheel event, same in both modes; no per-object fit
 MACROS={'rack':1.45,'module':.3375,'cabinet':.85,'chamber':.60}
 PATH='/equipment/03-01/current/'
 def dig(b):return hashlib.sha256(b).hexdigest()
@@ -41,6 +42,23 @@ def click_target(p,key,category='targets',finish=True):
     return settled(p) if finish else audit(p)
 def label_stats(p):
     return p.evaluate("""()=>{const v=document.querySelector('#viewport').getBoundingClientRect();return [...document.querySelectorAll('#labels .tag')].map(e=>{const b=e.getBoundingClientRect();return {text:e.textContent,fontPx:parseFloat(getComputedStyle(e).fontSize),x:b.x-v.x,y:b.y-v.y,w:b.width,h:b.height,inside:b.left>=v.left&&b.right<=v.right&&b.top>=v.top&&b.bottom<=v.bottom}})}""")
+def metric_layout(p):
+    return p.evaluate("""()=>{const v=document.querySelector('#viewport'),c=document.querySelector('#canvas'),r=v.getBoundingClientRect(),q=c.getBoundingClientRect();
+      const rr=e=>{const b=e.getBoundingClientRect();return {left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height,docLeft:b.left+scrollX,docTop:b.top+scrollY,docRight:b.right+scrollX,docBottom:b.bottom+scrollY}};
+      const vs=rr(v),cs=rr(c),adjacent=[];
+      for(const sel of ['.mast','.notice','#authority','.viewer-panel .section-head','.model-modes','.views','.viewer-note','.controls','.optics','.ledger','.documentation','footer']){
+        const e=document.querySelector(sel);if(!e)continue;const a=e.getBoundingClientRect();adjacent.push({selector:sel,rect:rr(e),overlap:a.width>0&&a.height>0&&a.right>r.left&&a.left<r.right&&a.bottom>r.top&&a.top<r.bottom});
+      }
+      const hits=[];for(const y of [.02,.50,.98])for(const x of [.02,.50,.98]){const px=r.left+x*r.width,py=r.top+y*r.height,top=document.elementFromPoint(px,py);hits.push({x:px,y:py,topId:top?.id??null,tag:top?.tagName??null,inside:!!top&&v.contains(top)});}
+      return {viewport:vs,canvas:cs,adjacent,hits,scrollX,scrollY,innerWidth,innerHeight,dpr:devicePixelRatio,
+        client:[c.clientWidth,c.clientHeight],backing:[c.width,c.height],computed:[getComputedStyle(c).width,getComputedStyle(c).height],
+        canvasVisible:getComputedStyle(c).visibility==='visible',elementOwned:hits.every(h=>h.inside),noAdjacentOverlap:adjacent.every(a=>!a.overlap)};
+    }""")
+def require_metric(d):
+    exact={'left':0,'top':0,'right':1600,'bottom':1200,'width':1600,'height':1200,'docLeft':0,'docTop':0,'docRight':1600,'docBottom':1200}
+    assert d['viewport']==exact and d['canvas']==exact,(d['viewport'],d['canvas'])
+    assert d['dpr']==1 and d['client']==[1600,1200] and d['backing']==[1600,1200] and d['computed']==['1600px','1200px'],d
+    assert d['scrollX']==0 and d['scrollY']==0 and d['canvasVisible'] and d['elementOwned'] and d['noAdjacentOverlap'] and len(d['hits'])==9,d
 def width_stats(p):
     return p.evaluate("""()=>{const r=document.documentElement,b=document.body;return {innerWidth,innerHeight,rootClientWidth:r.clientWidth,rootScrollWidth:r.scrollWidth,bodyClientWidth:b.clientWidth,bodyScrollWidth:b.scrollWidth,scrollX,scrollY,exactNoOverflow:r.clientWidth===r.scrollWidth&&b.scrollWidth<=r.clientWidth&&scrollX===0}}""")
 def main():
@@ -63,18 +81,27 @@ def main():
     def open_page(ctx,name):
         p=ctx.new_page();p.on('pageerror',lambda er:result['pageErrors'].append({'page':name,'error':str(er)}));p.on('console',lambda m:result['consoleErrors'].append({'page':name,'text':m.text}) if m.type=='error' else None)
         p.goto(url,wait_until='networkidle');p.evaluate('document.fonts.ready');return p
-    def image_cap(p,name,*,metric=True,span=None,macro=False,full=False):
+    def image_cap(p,name,*,metric=True,span=None,zoom=1,macro=False,full=False,known_clip=False,supplement=False):
         p.evaluate('document.fonts.ready');p.locator('#viewport').scroll_into_view_if_needed()
-        a=audit(p);info=a['inspection'];labs=label_stats(p);f=args.out/(name+'.png')
-        if metric:p.locator('#viewport').screenshot(path=str(f),animations='disabled')
+        if metric:p.evaluate('window.scrollTo(0,0)')
+        a=audit(p);info=a['inspection'];labs=label_stats(p);f=args.out/(name+'.png');layout=metric_layout(p) if metric else None
+        if metric:
+            # Before capture, retain exact layout proof. No screenshot crop or
+            # resize; the entire owned viewport must already be an integral rect.
+            result.setdefault('metricAttempts',[]).append({'file':f.name,'layout':layout,'camera':info,'mode':a['exterior']['mode']})
+            require_metric(layout);p.locator('#viewport').screenshot(path=str(f),animations='disabled')
         else:p.screenshot(path=str(f),full_page=full,animations='disabled')
         with Image.open(f) as im:
             w,h=im.size;assert len(im.convert('RGB').resize((80,80)).getcolors(6400) or [])>20
-        record={'file':f.name,'sha256':dig(f.read_bytes()),'width':w,'height':h,'mode':a['exterior']['mode'],'theme':p.evaluate('getComputedStyle(document.documentElement).getPropertyValue("--paper").trim()'),'camera':info,'scene':a['exterior'],'labels':labs,'metricCanvas':metric,'sourceBody':a['source']['body'],'sourceCover':a['source']['cover'],'sequence':a['state']['sequence']}
+        record={'file':f.name,'sha256':dig(f.read_bytes()),'width':w,'height':h,'mode':a['exterior']['mode'],'theme':p.evaluate('getComputedStyle(document.documentElement).getPropertyValue("--paper").trim()'),'camera':info,'scene':a['exterior'],'labels':labs,'metricCanvas':metric,'sourceBody':a['source']['body'],'sourceCover':a['source']['cover'],'sequence':a['state']['sequence'],'layoutBefore':layout,'layoutAfter':metric_layout(p) if metric else None,'knownClippedOverview':known_clip,'commonWholeBodySupplement':supplement,
+                'effectiveVerticalSpanM':(info['top']-info['bottom'])/info['zoom'],'effectiveHorizontalSpanM':(info['right']-info['left'])/info['zoom']}
         result['captures'].append(record)
         if metric:
+            require_metric(record['layoutAfter'])
             assert (w,h)==(1600,1200) and info['drawingBuffer']==[1600,1200] and info['canvas']['width']==1600 and info['canvas']['height']==1200,(name,record)
-            assert info['zoom']==1 and abs(info['top']-info['bottom']-span)<1e-10 and abs(info['right']-info['left']-span*4/3)<1e-10,(name,info)
+            assert abs(info['zoom']-zoom)<1e-12 and abs(info['top']-info['bottom']-span)<1e-10 and abs(info['right']-info['left']-span*4/3)<1e-10,(name,info)
+            assert abs(record['effectiveVerticalSpanM']-span/zoom)<1e-10 and abs(record['effectiveHorizontalSpanM']-span*4/3/zoom)<1e-10,record
+            post=audit(p)['inspection'];assert post['projection']==info['projection'] and post['worldInverse']==info['worldInverse'] and post['zoom']==info['zoom'],(name,post,info)
         if macro:
             assert labs and all(x['fontPx']>=14 and x['inside'] for x in labs),(name,labs)
             for i,x in enumerate(labs):
@@ -89,6 +116,13 @@ def main():
         for key in ['position','target','projection','worldInverse']:
             assert near(a[key],b[key],1e-12),(key,a[key],b[key])
         result.setdefault('cameraComparisons',[]).append({'view':a['view'],'positionResidualM':max(abs(x-y) for x,y in zip(a['position'],b['position'])),'targetResidualM':max(abs(x-y) for x,y in zip(a['target'],b['target'])),'projectionResidual':max(abs(x-y) for x,y in zip(a['projection'],b['projection'])),'worldInverseResidual':max(abs(x-y) for x,y in zip(a['worldInverse'],b['worldInverse']))})
+    def zoom_whole(p):
+        a=view(p,'overview');assert a['inspection']['zoom']==1
+        p.evaluate('window.scrollTo(0,0)');require_metric(metric_layout(p));before=a['inspection']
+        box=p.locator('#canvas').bounding_box();p.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2);p.mouse.wheel(0,400)
+        p.wait_for_function('window.bts0301Audit?.().inspection?.zoom<1',timeout=20000);a=settled(p)
+        assert abs(a['inspection']['zoom']-WHOLE_ZOOM)<1e-12 and near(a['inspection']['position'],before['position'],1e-12) and near(a['inspection']['target'],before['target'],1e-12),a['inspection']
+        return a
     try:
       with sync_playwright() as p:
         b=p.chromium.launch(executable_path=args.chrome,headless=not args.headful,args=['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
@@ -98,18 +132,29 @@ def main():
         assert a['source']['sha']==MODEL and a['source']['triangles']==7484 and a['source']['witnessObjects']==1 and a['exterior']['mode']=='refined' and a['raw'] is None
         # Actual CSS test fixture fixes only the canvas size. Camera math, model,
         # controls, rendering, source bits and journal remain production code.
-        pg.add_style_tag(content='#viewport{width:1600px!important;height:1200px!important;max-width:none!important;flex:none!important}.viewer-panel{width:1602px!important;max-width:none!important}.workspace{display:block!important}main{width:1650px!important;max-width:none!important}')
+        metric_style=pg.add_style_tag(content="""html,body{margin:0!important;padding:0!important;min-width:0!important}
+          .mast,.notice,#authority,.viewer-panel>.section-head{display:none!important}
+          main{width:1600px!important;max-width:none!important;margin:0!important;padding:0!important}
+          .workspace{display:block!important;width:1600px!important;margin:0!important;padding:0!important;gap:0!important}
+          .viewer-panel{width:1600px!important;max-width:none!important;border:0!important;margin:0!important;padding:0!important}
+          #viewport{width:1600px!important;height:1200px!important;max-width:none!important;flex:none!important;margin:0!important;border:0!important;padding:0!important}
+          #canvas{width:1600px!important;height:1200px!important;border:0!important;margin:0!important;padding:0!important}
+        """)
         pg.wait_for_function("()=>{const c=document.querySelector('#canvas');return c.clientWidth===1600&&c.clientHeight===1200&&c.width===1600&&c.height===1200}")
+        pg.evaluate('window.scrollTo(0,0)');first_layout=metric_layout(pg);result['initialMetricLayout']=first_layout;require_metric(first_layout)
         label_mode(pg,False)
-        original={};refined={}
+        original={};refined={};whole={}
         for name,records in [('source',original),('refined',refined)]:
             a=mode(pg,name);assert a['raw'] is None and a['state']['sequence']==0
             assert len(a['exterior']['replacedSourcePrimitives'])==11
             assert all(x['visible']==(name=='source') for x in a['exterior']['replacedSourcePrimitives'])
             for v in VIEWS:
-                view(pg,v);c=image_cap(pg,'metric-'+name+'-'+v,span=1.90);records[v]=c['camera']
+                view(pg,v);c=image_cap(pg,'metric-'+name+'-'+v,span=1.90,known_clip=(v=='overview'));records[v]=c['camera']
+            zoom_whole(pg);c=image_cap(pg,'metric-'+name+'-overview-whole',span=1.90,zoom=WHOLE_ZOOM,supplement=True);whole[name]=c['camera']
             log('closed matched metric '+name,audit(pg))
         for v in VIEWS:same_camera(original[v],refined[v])
+        same_camera(whole['source'],whole['refined'])
+        assert near(whole['source']['position'],original['overview']['position'],1e-12) and near(whole['source']['target'],original['overview']['target'],1e-12)
         for v,pos in [('front',[.07,.83,3]),('rear',[.07,.83,-3]),('side',[3,.83,-.015]),('quarter',[1.87,.83,2.385]),('overview',[1.8,1.95,2.5])]:
             assert near(original[v]['position'],pos,1e-12),(v,original[v]['position'])
         # Same camera and label condition for both visual variants in each macro.
@@ -160,10 +205,17 @@ def main():
         a=click(pg,'#cover');assert a['state']['cover']=='closed';log('same original body returned and cover replaced',a)
         # Real theme switch, matched dark scene in both modes.
         pg.locator('#theme').click();pg.locator('#theme').click();a=view(pg,'overview');old=a['raw']
-        dark={}
+        dark={};dark_whole={}
         for name in ['source','refined']:
-            mode(pg,name);view(pg,'overview');c=image_cap(pg,'metric-dark-'+name,span=1.90);dark[name]=c['camera'];assert audit(pg)['raw']==old
-        same_camera(dark['source'],dark['refined']);log('theme and mode switch retain raw',audit(pg))
+            mode(pg,name);view(pg,'overview');c=image_cap(pg,'metric-dark-'+name,span=1.90,known_clip=True);dark[name]=c['camera'];assert audit(pg)['raw']==old
+            zoom_whole(pg);c=image_cap(pg,'metric-dark-'+name+'-overview-whole',span=1.90,zoom=WHOLE_ZOOM,supplement=True);dark_whole[name]=c['camera'];assert audit(pg)['raw']==old
+        same_camera(dark['source'],dark['refined']);same_camera(dark_whole['source'],dark_whole['refined']);log('theme and mode switch retain raw',audit(pg))
+        # Remove the QA CSS exactly; return to normal site layout before any
+        # standard desktop/narrow or separate V5/authority browser suite.
+        metric_style.evaluate('(e)=>e.remove()')
+        pg.wait_for_function("()=>{const c=document.querySelector('#canvas');return c.clientWidth<1600&&c.clientHeight<1200&&document.querySelector('.mast').getBoundingClientRect().height>0}")
+        view(pg,'overview');a=settled(pg);normal={'rect':pg.locator('#canvas').bounding_box(),'mastVisible':pg.locator('.mast').is_visible(),'controlsVisible':pg.locator('.controls').is_visible(),'rawSame':a['raw']==old}
+        log('metric QA fixture removed; normal layout restored',a,normal);assert normal['rect']['width']<1600 and normal['rect']['height']<1200 and normal['mastVisible'] and normal['controlsVisible'] and normal['rawSame'],normal
         mc.close()
         nc=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1,color_scheme='dark')
         narrow=open_page(nc,'narrow-actual');a=settled(narrow)
