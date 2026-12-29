@@ -15,7 +15,7 @@ class Quiet(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(Path(args.public).resolve())))
 Thread(target=server.serve_forever,daemon=True).start()
 base=f"http://127.0.0.1:{server.server_port}";url=base+"/equipment-prototypes/03-08/current/"
-events=[];screens=[];unit_screens=[];metric_views=[];errors=[];requests=[];answers=[];dialogs=[]
+events=[];screens=[];unit_screens=[];metric_views=[];supplemental_views=[];metric_capture_geometry=[];errors=[];requests=[];answers=[];dialogs=[];actual_renderer={};narrow_observations={};label_observations={}
 key="bts.instrument.03-08.current.v1"
 def step(name,**facts):
     events.append(dict(step=name,**facts));print(name,json.dumps(facts,ensure_ascii=False),flush=True)
@@ -65,18 +65,169 @@ def exterior(page,variant):
     page.locator(f'[data-exterior="{variant}"]').click();wait(page)
     assert metrics(page)["exterior"]["variant"]==variant
     assert page.locator(f'[data-exterior="{variant}"]').get_attribute("aria-pressed")=="true"
+def observe_renderer(browser,page):
+    global actual_renderer
+    # Existing real WebGL2 context only, not a synthetic context or injected hook.
+    actual_renderer=page.evaluate("""()=>{const gl=document.querySelector('#instrument').getContext('webgl2');
+      if(!gl)throw Error('Existing WebGL2 unavailable');const ext=gl.getExtension('WEBGL_debug_renderer_info');
+      return {version:gl.getParameter(gl.VERSION),renderer:gl.getParameter(gl.RENDERER),vendor:gl.getParameter(gl.VENDOR),
+        debugExtensionAvailable:!!ext,unmaskedRenderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null,unmaskedVendor:ext?gl.getParameter(ext.UNMASKED_VENDOR_WEBGL):null}}""")
+    actual_renderer["browser"]=browser.version
+    actual_renderer["requestedFlags"]=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]
+    cdp=None
+    try:
+        cdp=browser.new_browser_cdp_session()
+        actual_renderer["observedFlags"]=cdp.send("Browser.getBrowserCommandLine")["arguments"]
+        actual_renderer["requiredFlagsObserved"]=all(f in actual_renderer["observedFlags"] for f in actual_renderer["requestedFlags"])
+    except Exception as e:actual_renderer["commandLineUnavailable"]=str(e)
+    finally:
+        if cdp:
+            try:cdp.detach()
+            except Exception as e:actual_renderer["cdpDetachError"]=str(e)
+    step("actual existing WebGL2 renderer and browser arguments",**actual_renderer)
+    assert actual_renderer["version"].startswith("WebGL 2.0")
+
+def observe_labels(page,name):
+    data=page.locator("#floating-labels .floating-label:visible").evaluate_all("""es=>{
+      const wrap=document.querySelector('#floating-labels').getBoundingClientRect();
+      const labels=es.map(e=>{const b=e.getBoundingClientRect();return {text:e.textContent,size:parseFloat(getComputedStyle(e).fontSize),
+        left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height}});
+      const overlap=labels.flatMap((a,i)=>labels.slice(i+1).filter(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top).map(b=>[a.text,b.text]));
+      const outside=labels.filter(a=>a.left<wrap.left-.5||a.right>wrap.right+.5||a.top<wrap.top-.5||a.bottom>wrap.bottom+.5).map(a=>a.text);
+      return {labels,overlap,outside,pointerEvents:getComputedStyle(document.querySelector('#floating-labels')).pointerEvents,wrap:{width:wrap.width,height:wrap.height}}
+    }""")
+    label_observations[name]=data
+    step("actual label geometry "+name,visible=len(data["labels"]),overlap=data["overlap"],outside=data["outside"],pointerEvents=data["pointerEvents"])
+    assert data["labels"] and not data["overlap"] and not data["outside"] and data["pointerEvents"]=="none"
+    assert all(x["size"]>=14 for x in data["labels"])
+    return data["labels"]
+
+def observe_narrow_before_assert(page):
+    global narrow_observations
+    narrow_observations=page.evaluate("""()=>{const r=document.documentElement,b=document.body,v=visualViewport;
+      const offenders=[...b.querySelectorAll('*')].filter(e=>{const x=e.getBoundingClientRect();return x.width&&x.height&&(x.left<-.5||x.right>r.clientWidth+.5)&&getComputedStyle(e).visibility!=='hidden'}).slice(0,30).map(e=>{const x=e.getBoundingClientRect(),c=getComputedStyle(e);return {tag:e.tagName,id:e.id,className:String(e.className),left:x.left,right:x.right,width:x.width,overflowX:c.overflowX,minWidth:c.minWidth}});
+      return {innerWidth,innerHeight,rootClient:r.clientWidth,rootScroll:r.scrollWidth,bodyClient:b.clientWidth,bodyScroll:b.scrollWidth,scrollX,scrollY,classicScrollbar:innerWidth-r.clientWidth,visualViewport:v?{width:v.width,height:v.height,scale:v.scale}:null,offenders}
+    }""")
+    # Capture before either the inherited or refined no-overflow assertion.
+    step("actual narrow measurements before width assertions",**narrow_observations)
+    capture(page,"narrow-before-width-assert")
+    return narrow_observations
+
+# The prescribed broad fixed camera is known clipped at 4:3. A single
+# predeclared common pan (-42 CSS px vertically) was calculated from the
+# union of actual Three source/prior/refined projected vertex bounds.
+# Width 1.85m, DPR1, same orthographic orientation/zoom, never per-model fit.
+COMMON_PAN_PX=-42
+COMMON_PAN_DELTA=[.0079770497887615,-.04589586320324641,.013720525636669777]
+
+def metric_measure(page):
+    return page.evaluate("""()=>{
+      const c=document.querySelector('#instrument'),w=c.parentElement,o=document.querySelector('.operator'),r=c.getBoundingClientRect(),wr=w.getBoundingClientRect(),op=o.getBoundingClientRect(),s=getComputedStyle(c);
+      const rect=b=>({left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height});
+      const samples=[];
+      for(const fx of [.05,.5,.95])for(const fy of [.05,.5,.95]){
+        const x=r.left+r.width*fx,y=r.top+r.height*fy,h=document.elementFromPoint(x,y);
+        samples.push({x,y,canvas:h===c,hit:h?.id||h?.tagName||null});
+      }
+      return {rect:rect(r),documentRect:{left:r.left+scrollX,top:r.top+scrollY,right:r.right+scrollX,bottom:r.bottom+scrollY,width:r.width,height:r.height},
+        wrapper:rect(wr),operator:rect(op),operatorOverlap:Math.max(0,Math.min(r.right,op.right)-Math.max(r.left,op.left))*Math.max(0,Math.min(r.bottom,op.bottom)-Math.max(r.top,op.top)),
+        buffer:[c.width,c.height],client:[c.clientWidth,c.clientHeight],css:[s.width,s.height],dpr:devicePixelRatio,scroll:[scrollX,scrollY],viewport:[innerWidth,innerHeight],
+        samples,camera:labcoterInspection.metrics().exterior};
+    }""")
+
+def metric_capture(page,name):
+    # Actual browser screenshot of the whole real canvas. The old 1600×1201
+    # locator screenshot enclosed fractional document bounds; do not crop it.
+    # Align only document origin by <1 CSS px, preserving buffer, width,
+    # orientation, camera and projection. The QA single-column fixture keeps
+    # neighboring operator controls entirely outside this canvas.
+    canvas=page.locator("#instrument");wrap=page.locator(".instrument-wrap")
+    canvas.scroll_into_view_if_needed()
+    before=metric_measure(page);entry={"name":name,"before":before}
+    metric_capture_geometry.append(entry)
+    old=wrap.get_attribute("style")
+    def exact(m):
+        assert m["buffer"]==[1600,1200] and m["client"]==[1600,1200] and m["css"]==["1600px","1200px"] and m["dpr"]==1,m
+        assert m["rect"]["width"]==1600 and m["rect"]["height"]==1200,m
+        assert m["operatorOverlap"]==0 and all(x["canvas"] for x in m["samples"]),m
+        assert m["camera"]==before["camera"],m
+    try:
+        exact(before)
+        d=before["documentRect"];dx=round(d["left"])-d["left"];dy=round(d["top"])-d["top"]
+        assert abs(dx)<=.5 and abs(dy)<=.5
+        entry["originAlignment"]=[dx,dy]
+        wrap.evaluate("(e,d)=>{e.style.transformOrigin='0 0';e.style.transform='translate('+d[0]+'px,'+d[1]+'px)'}",[dx,dy])
+        aligned=metric_measure(page);entry["aligned"]=aligned;exact(aligned)
+        d=aligned["documentRect"]
+        assert all(float(d[k]).is_integer() for k in ("left","top","right","bottom")),d
+        assert d["right"]-d["left"]==1600 and d["bottom"]-d["top"]==1200,d
+        capture(page,name,True)
+        after=metric_measure(page);entry["after"]=after;exact(after)
+        assert after["documentRect"]==aligned["documentRect"]
+        assert (screens[-1]["width"],screens[-1]["height"])==(1600,1200)
+    finally:
+        wrap.evaluate("(e,style)=>{if(style===null)e.removeAttribute('style');else e.setAttribute('style',style)}",old)
+        entry["restoredStyle"]=wrap.get_attribute("style")==old
+
+def geometry_projection(page,variant):
+    # Actual Three source decoder on a detached, non-rendered copy of the pinned
+    # donor/compatible vents/refinement, using observed real camera metrics.
+    # This is a geometric projection comparison, never an installed measurement
+    # or substitute for the actual browser screenshots.
+    return page.evaluate("""async variant=>{
+      const {makeGeometry,T}=await import('/equipment-prototypes/03-08/current/rig.mjs');
+      const {makeExterior}=await import('/equipment-prototypes/03-08/current/exterior.mjs');
+      const [o,gz]=await Promise.all(['/equipment/03-08/labcoter2.glb','/simulations/crystal-palace/working-models/03-08.glb.gz'].map(async u=>{const r=await fetch(u);if(!r.ok)throw Error('Geometry source refused');return r.arrayBuffer()}));
+      const native=await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      const g=makeGeometry(o,native),ex=makeExterior(g.root,g.get,g.extra);ex.setVariant(variant);
+      const v=labcoterInspection.metrics().exterior,canvas=document.querySelector('#instrument'),ratio=canvas.clientWidth/canvas.clientHeight;
+      const c=new T.OrthographicCamera(-v.width/2,v.width/2,v.width/(2*ratio),-v.width/(2*ratio),.0002,20);
+      c.position.fromArray(v.position);c.lookAt(new T.Vector3(...v.target));c.zoom=v.zoom;c.updateProjectionMatrix();c.updateMatrixWorld(true);
+      g.root.updateMatrixWorld(true);const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity],whichMin=[],whichMax=[],a=new T.Vector3();
+      g.root.traverseVisible(n=>{if(!n.isMesh)return;const p=n.geometry.attributes.position;for(let i=0;i<p.count;i++){
+       const x=a.fromBufferAttribute(p,i).applyMatrix4(n.matrixWorld).project(c).toArray();for(let k=0;k<3;k++){
+        if(x[k]<min[k]){min[k]=x[k];whichMin[k]=n.name}if(x[k]>max[k]){max[k]=x[k];whichMax[k]=n.name}
+       }
+      }});
+      return {method:'detached exact geometry, observed real camera, derived matrix',variant,min,max,whichMin,whichMax,camera:{position:v.position,target:v.target,width:v.width,zoom:v.zoom,ratio},projectionMatrix:c.projectionMatrix.toArray(),viewMatrix:c.matrixWorldInverse.toArray(),cameraWorldMatrix:c.matrixWorld.toArray(),wholeBody:min[0]>=-1&&max[0]<=1&&min[1]>=-1&&max[1]<=1};
+    }""",variant)
+
+def common_broad(page,variant,initial):
+    pose(page,"broad");canvas=page.locator("#instrument");canvas.scroll_into_view_if_needed()
+    before=metrics(page)["exterior"];box=canvas.bounding_box()
+    assert box and box["width"]==1600 and box["height"]==1200
+    x=box["x"]+800;y=box["y"]+600
+    # Trusted existing OrbitControls right-button screen-space pan; no private
+    # state mutation, resize, zoom, or camera fitting.
+    page.mouse.move(x,y);page.mouse.down(button="right")
+    page.mouse.move(x,y+COMMON_PAN_PX,steps=1);page.mouse.up(button="right");wait(page)
+    after=metrics(page)["exterior"]
+    assert after["width"]==before["width"]==1.85 and after["zoom"]==before["zoom"]==1
+    for k in range(3):
+        for key_name in ("position","target"):
+            assert abs((after[key_name][k]-before[key_name][k])-COMMON_PAN_DELTA[k])<2e-8,(variant,key_name,before,after)
+        assert abs((after["position"][k]-after["target"][k])-(before["position"][k]-before["target"][k]))<2e-8
+    bounds=geometry_projection(page,variant);assert bounds["wholeBody"],bounds
+    assert snap(page)["journal"]==[] and raw(page) is None and metrics(page)["couponUUID"]==initial["couponUUID"]
+    name="metric-"+variant+"-broad-common-pan";metric_capture(page,name)
+    supplemental_views.append(dict(name=name,variant=variant,pose="broad-common-pan",projection="orthographic",position=after["position"],target=after["target"],width=1.85,zoom=1,dpr=1,pixels=[1600,1200],panCssPx=COMMON_PAN_PX,commonDelta=COMMON_PAN_DELTA,geometryProjection=bounds,sha256=screens[-1]["sha256"]))
+
 def metric_compare(page,initial):
     # Dedicated metric inspection only: make the real canvas exactly 1600 ×
     # 1200 physical pixels at DPR1, with equal CSS length in every variant.
     # This is not a fitted box or a layout change to the product.
     initial_viewport=page.viewport_size
     canvas=page.locator("#instrument")
-    old_style=canvas.get_attribute("style")
+    elements={name:page.locator(selector) for name,selector in {"main":"main.wrap","workbench":".workbench","viewer":".viewer","wrap":".instrument-wrap","canvas":"#instrument"}.items()}
+    old_styles={name:e.get_attribute("style") for name,e in elements.items()}
     assert raw(page) is None and len(snap(page)["journal"])==0
     positions={}
     expected={"broad":1.85,"front":1.85,"rear":1.85,"side":1.85,"fascia":.56,"fasciaOblique":.56,"viewport":.22}
     try:
         page.set_viewport_size({"width":2000,"height":1480})
+        elements["main"].evaluate("e=>{e.style.width='1800px';e.style.maxWidth='none'}")
+        elements["workbench"].evaluate("e=>{e.style.display='grid';e.style.gridTemplateColumns='minmax(0,1fr)'}")
+        elements["wrap"].evaluate("e=>{e.style.width='1600px';e.style.maxWidth='none'}")
         canvas.evaluate("""e=>{e.style.width='1600px';e.style.height='1200px';e.style.maxWidth='none';e.style.border='0'}""")
         page.wait_for_function("document.querySelector('#instrument').width===1600 && document.querySelector('#instrument').height===1200")
         for variant in ("source","prior","refined"):
@@ -92,12 +243,18 @@ def metric_compare(page,initial):
                 assert actual["couponUUID"]==initial["couponUUID"] and actual["couponParent"]==initial["couponParent"] and actual["sleeveVisible"]
                 assert snap(page)["journal"]==[] and raw(page) is None
                 shot="metric-"+variant+"-"+camera_name
-                capture(page,shot,True)
+                projected=geometry_projection(page,variant) if camera_name in ("broad","front","rear","side") else None
+                if camera_name=="broad":
+                    assert projected and not projected["wholeBody"] and projected["min"][1]<-1
+                elif projected:assert projected["wholeBody"],projected
+                metric_capture(page,shot)
                 assert (screens[-1]["width"],screens[-1]["height"])==(1600,1200)
-                metric_views.append(dict(variant=variant,pose=camera_name,projection="orthographic",**descriptor,bounds=v["bounds"],pixels=[1600,1200],dpr=1,sha256=screens[-1]["sha256"],name=shot))
+                metric_views.append(dict(variant=variant,pose=camera_name,projection="orthographic",**descriptor,bounds=v["bounds"],geometryProjection=projected,frameNote="Prescribed original broad pose: lower body clipped at 4:3; see separately labeled common whole-body pan." if camera_name=="broad" else "Prescribed fixed metric view",pixels=[1600,1200],dpr=1,sha256=screens[-1]["sha256"],name=shot))
+            common_broad(page,variant,initial)
             pose(page,"front")
             assert page.evaluate("labcoterInspection.firstHit('view_window',[.012,0,0])")=="view_window"
-        assert len(metric_views)==21
+        assert len(metric_views)==21 and len(supplemental_views)==3
+        step("actual common whole-body broad supplemental views",panCssPx=COMMON_PAN_PX,commonDelta=COMMON_PAN_DELTA,count=3,originalBroadClipped=True)
         by_variant={v:next(s["bounds"] for s in metric_views if s["variant"]==v) for v in ("source","prior","refined")}
         def eq(a,b,tol=1e-7):return abs(a-b)<tol
         source,prior,refined=[by_variant[v] for v in ("source","prior","refined")]
@@ -119,13 +276,15 @@ def metric_compare(page,initial):
             assert snap(page)==before and raw(page) is None and page.evaluate("labcoterInspection.lastInput()")==before_input and page.evaluate("labcoterInspection.writable()")
             step("actual static first hit refused mutation "+part,hit=observed,point=point)
         pose(page,"fascia");page.locator("#labels").click();assert metrics(page)["exterior"]["labelsOn"]
-        font=page.locator("#floating-labels .floating-label:visible").evaluate_all("es=>es.map(e=>({text:e.textContent,size:parseFloat(getComputedStyle(e).fontSize)}))")
+        font=observe_labels(page,"metric-desktop-fascia")
         assert len(font)==4 and all(f["size"]>=14 for f in font),font
-        capture(page,"metric-refined-fascia-labels",True)
+        metric_capture(page,"metric-refined-fascia-labels")
         step("actual visible nonpickable controller labels",labels=font)
         page.locator("#labels").click();assert not metrics(page)["exterior"]["labelsOn"]
     finally:
-        canvas.evaluate("(e,style)=>{if(style===null)e.removeAttribute('style');else e.setAttribute('style',style)}",old_style)
+        for name in ("canvas","wrap","workbench","viewer","main"):
+            elements[name].evaluate("(e,style)=>{if(style===null)e.removeAttribute('style');else e.setAttribute('style',style)}",old_styles[name])
+            assert elements[name].get_attribute("style")==old_styles[name]
         page.set_viewport_size(initial_viewport)
         wait(page)
     exterior(page,"refined")
@@ -175,6 +334,7 @@ try:
         assert page.evaluate("labcoterInspection.writable()")
         m=metrics(page);assert m["couponParent"]=="authored_dry_transfer_tray" and m["sleeveVisible"] and len(m["details"])==32 and "WebGL 2" in m["webgl"]
         step("verified source donor initial geometry",**m)
+        observe_renderer(browser,page)
         metric_compare(page,m)
         pose(page,"broad");capture(page,"01-overview-dark-page")
         for name in ["broad","front","rear","side"]:pose(page,name);capture(page,"02-metric-"+name,True)
@@ -239,12 +399,12 @@ try:
         pose(page,"broad");page.locator("#theme").click();capture(page,"10-overview-light");capture_units(page,"unit-report-desktop-light")
         mobile=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,color_scheme="light",has_touch=True,is_mobile=True)
         narrow=mobile.new_page();init(narrow);upload(narrow,"W02-session.json",True);narrow.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')")
+        narrow_layout=observe_narrow_before_assert(narrow)
         assert raw(narrow)==exported and narrow.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
-        narrow_layout=narrow.evaluate("""()=>({innerWidth,rootClient:document.documentElement.clientWidth,rootScroll:document.documentElement.scrollWidth,bodyScroll:document.body.scrollWidth,scrollX})""")
         assert narrow_layout["rootScroll"]==narrow_layout["rootClient"] and narrow_layout["bodyScroll"]<=narrow_layout["rootClient"] and narrow_layout["scrollX"]==0,narrow_layout
         step("exact narrow exterior layout no horizontal overflow",**narrow_layout)
         pose(narrow,"fascia");narrow.locator("#labels").click()
-        labels=narrow.locator("#floating-labels .floating-label:visible").evaluate_all("es=>es.map(e=>({text:e.textContent,size:parseFloat(getComputedStyle(e).fontSize)}))")
+        labels=observe_labels(narrow,"narrow-fascia")
         assert labels and all(x["size"]>=14 for x in labels)
         capture(narrow,"narrow-exterior-fascia-labels",True)
         narrow.locator("#labels").click();pose(narrow,"broad")
@@ -311,5 +471,5 @@ try:
         assert all(r.startswith(base) or r.startswith("blob:") for r in requests),requests
         step("no page errors or external asset requests",requests=len(requests))
 finally:
-    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,unitScreens=unit_screens,metricViews=metric_views,errors=errors,requests=requests,dialogs=dialogs),indent=2))
+    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,unitScreens=unit_screens,metricViews=metric_views,supplementalViews=supplemental_views,metricCaptureGeometry=metric_capture_geometry,actualRenderer=actual_renderer,narrowObservations=narrow_observations,labelObservations=label_observations,errors=errors,requests=requests,dialogs=dialogs),indent=2))
     server.shutdown()
