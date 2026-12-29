@@ -3,8 +3,10 @@ import {OrbitControls} from '/vendor/three/OrbitControls.js';
 import {engine,empty,STORE,MAX_RAW,LIMIT,HARD_LIMIT,reserve,terminal} from './state.mjs';
 import {loadPinnedSources,store,acquire,download,corruptStore,captureReplacement,validateReplacement} from './session.mjs';
 import {loadRig,pose,applyPose,applyTransition,nodeAction,VIEWS} from './rig.mjs';
+import {makeExterior,firstVisibleHit,EXTERIOR_VIEWS} from './exterior.mjs';
+const VIEWPOINTS=Object.freeze({...VIEWS,...EXTERIOR_VIEWS});
 const $=x=>document.getElementById(x), all=x=>[...document.querySelectorAll(x)], canvas=$('canvas');
-let e=null,session=null,journal=null,s=null,solver=null,rig=null,lease=null,renderer=null,scene=null,camera=null,orbit=null,grid=null,healthy=false,transition=null,raf=0,labels=true,view='overview',fatal='',down=null,sourceOK=false,rawFallback=null,frameCount=0,contextEvents=[],epoch=0,repairSession=null;
+let e=null,session=null,journal=null,s=null,solver=null,rig=null,exterior=null,lease=null,renderer=null,scene=null,camera=null,orbit=null,grid=null,healthy=false,transition=null,raf=0,labels=true,view='overview',fatal='',down=null,sourceOK=false,rawFallback=null,frameCount=0,contextEvents=[],epoch=0,repairSession=null;
 const q=new T.Raycaster(), pointer=new T.Vector2();
 function authority(message,fault=false){$('authority').textContent=message;$('authority').dataset.fault=String(fault)}
 function notice(message,fault=false){$('action-status').textContent=message;$('action-status').dataset.fault=String(fault)}
@@ -17,6 +19,7 @@ function setWriter(){const write=canWrite(),available=!!(s&&write&&!s.hold), ord
  $('export').disabled=journal===null&&rawFallback===null;
  $('import').disabled=!replace;$('import-label').classList.toggle('disabled',!replace);$('reset-journal').disabled=!replace;
  $('repair-journal').hidden=!canRepair();$('repair-journal').disabled=!canRepair();
+ for(const b of all('[data-exterior]'))b.disabled=!exterior||!healthy||!sourceOK||!!transition;
  for(const b of all('[data-write], [data-pocket], [data-angle]'))b.disabled=!ordinary;
  $('sample').disabled=!ordinary||s?.custody!=='parked';$('diameter').disabled=$('sample').disabled;$('config').querySelector('button').disabled=$('sample').disabled;
  if(s){$('resume').hidden=!s.hold;$('resume').disabled=!write||!s.hold||s.sequence+1+reserve({...s,hold:false})>HARD_LIMIT;
@@ -71,21 +74,46 @@ function doCommand(c){if(!canWrite()){notice('Inspection only or witness movemen
 }
 function theme(){const style=getComputedStyle(document.documentElement);if(scene){scene.background=new T.Color(style.getPropertyValue('--bg3d').trim());grid?.material.color.set(style.getPropertyValue('--grid').trim());}requestDraw()}
 function resize(){if(!renderer||!camera)return;const rect=canvas.getBoundingClientRect();if(rect.width<1||rect.height<1)return;
- renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(rect.width,rect.height,false);const ratio=rect.width/rect.height, span=VIEWS[view].span;
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(rect.width,rect.height,false);const ratio=rect.width/rect.height, span=VIEWPOINTS[view].span;
  // Matched orthographic poses share vertical metric span; portrait extends it to retain complete overview.
  const h=span/Math.min(1,ratio*1.12),w=h*ratio;camera.left=-w/2;camera.right=w/2;camera.top=h/2;camera.bottom=-h/2;camera.updateProjectionMatrix();requestDraw()
 }
-function setView(v){if(!VIEWS[v]||!camera)return;view=v;const x=VIEWS[v];camera.position.fromArray(x.p);orbit.target.fromArray(x.t);camera.zoom=1;camera.lookAt(orbit.target);orbit.update();resize();for(const b of all('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===v));requestDraw()}
+function setView(v){if(!VIEWPOINTS[v]||!camera)return;view=v;$('viewport').dataset.view=v;const x=VIEWPOINTS[v];camera.position.fromArray(x.p);orbit.target.fromArray(x.t);camera.zoom=1;camera.lookAt(orbit.target);orbit.update();resize();for(const b of all('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===v));requestDraw()}
+function setExterior(mode){
+ if(!exterior)return;exterior.setMode(mode);
+ for(const b of all('[data-exterior]'))b.setAttribute('aria-pressed',String(b.dataset.exterior===mode));
+ $('pose-tag').textContent=mode==='refined'?'REFINED EXTERIOR':'EXACT SOURCE';
+ $('exterior-caption').textContent=mode==='refined'?'Photo-observed exterior motifs; authored dimensions, blank inactive panels. The same source witness and carrier remain.':'Exact original donor geometry and materials; teaching cradle and locator as previously authored.';
+ requestDraw()
+}
 function screen(p){const w=p.clone().project(camera),rect=canvas.getBoundingClientRect();return {x:(w.x+1)*rect.width/2,y:(1-w.y)*rect.height/2,z:w.z}}
-function tag(label,p,active=false,node=null){const v=screen(p),rect=canvas.getBoundingClientRect();if(v.z<-1||v.z>1||v.x<44||v.x>rect.width-44||v.y<56||v.y>rect.height-8)return;
- if(node){q.setFromCamera(new T.Vector2(v.x/rect.width*2-1,1-v.y/rect.height*2),camera);const dist=q.ray.origin.distanceTo(p);const hit=q.intersectObject(rig.root,true)[0];if(hit&&hit.distance<dist-.018&&!nodeAction(hit.object,rig.root)?.includes(node))return;}
- const el=document.createElement('div');el.className='tag'+(active?' active':'');el.textContent=label;el.style.left=v.x+'px';el.style.top=(v.y-9)+'px';$('labels').append(el)}
-function drawLabels(){const box=$('labels');box.replaceChildren();if(!labels||!s||!rig)return;
- const p=(x,y,z)=>new T.Vector3(x,y,z),cover=rig.cover.position.clone().add(p(0,.207,0));
+let labelRects=[];
+function tag(label,p,active=false,node=null){const v=screen(p),rect=canvas.getBoundingClientRect();if(v.z<-1||v.z>1||v.x<12||v.x>rect.width-12||v.y<56||v.y>rect.height-8)return;
+ if(node){q.setFromCamera(new T.Vector2(v.x/rect.width*2-1,1-v.y/rect.height*2),camera);const dist=q.ray.origin.distanceTo(p);const hit=firstVisibleHit(q,rig.root);if(hit&&hit.distance<dist-.018&&!nodeAction(hit.object,rig.root)?.includes(node))return;}
+ const el=document.createElement('div');el.className='tag'+(active?' active':'');el.textContent=label;el.style.visibility='hidden';$('labels').append(el);
+ const w=el.offsetWidth,h=el.offsetHeight;if(w>rect.width-12){el.remove();return}
+ const x=Math.max(w/2+6,Math.min(rect.width-w/2-6,v.x));let y=v.y-9,place=null;
+ for(let i=0;i<3;i++){const rr={left:x-w/2,right:x+w/2,top:y-h,bottom:y};if(rr.top>=54&&!labelRects.some(a=>rr.right+4>a.left&&rr.left-4<a.right&&rr.bottom+4>a.top&&rr.top-4<a.bottom)){place=rr;break}y-=h+6}
+ if(!place){el.remove();return}
+ labelRects.push(place);el.style.left=x+'px';el.style.top=y+'px';el.style.setProperty('--stem-x',(v.x-x)+'px');el.style.setProperty('--stem-height',(v.y-y)+'px');el.style.visibility='visible'}
+
+function drawLabels(){const box=$('labels');box.replaceChildren();labelRects=[];if(!labels||!s||!rig||!healthy)return;
+ const p=(x,y,z)=>new T.Vector3(x,y,z),cover=rig.cover.position.clone().add(p(0,.207,0)),refined=exterior?.mode==='refined';
  if(['overview','front','rear','side','quarter'].includes(view)){
-  tag('Static panels',p(-.44,1.45,.27));tag('Display cover',cover,s.cover==='open','cover');if(view!=='rear')tag('Bench enclosure',p(.33,.53,.37));}
- else{tag('Cover',cover,s.cover==='open','cover');if(s.cover==='open'&&['carrier','top'].includes(view))for(let i=0;i<6;i++)tag('P'+(i+1),rig.pockets[i].position.clone().add(p(0,.015,0)),i+1===s.configuration.pocket,'pocket:'+(i+1));}
- if(view!=='rear'){tag('Witness · '+s.custody,rig.witness.position.clone().add(p(0,.007,0)),true,'transfer');tag('Optical card',rig.card.position.clone().add(p(0,.019,0)),false,'observe')}
+  tag('Display cover',cover,s.cover==='open','cover');
+  if(view!=='rear'){tag('Witness · '+s.custody,rig.witness.position.clone().add(p(0,.007,0)),true,'transfer');tag('Optical card',rig.card.position.clone().add(p(0,.019,0)),false,'observe')}
+  tag(refined?'Static rack · exterior only':'Static panels',p(-.44,1.45,.27));if(view!=='rear')tag('Bench enclosure',p(.33,.53,.37));return}
+ else if(view==='rack'||view==='module'){
+  if(refined){tag('IC4 class · inactive',p(-.443,1.410,.28));if(view==='rack'){tag('Sweep-control class · inactive',p(-.443,1.200,.28));tag('Blank power-unit housing',p(-.443,.825,.28));}}
+  else tag('Original fixed panels',p(-.443,1.390,.27));
+ }
+ else if(view==='cabinet'){
+  if(refined){tag('Static instrument bay',p(.065,.786,.40));tag('Opaque round port motif',p(.535,.680,.40));tag('Static latch',p(.716,.554,.41));}
+  else tag('Original bench faces',p(.315,.67,.37));
+ }
+ else{tag('Cover',cover,s.cover==='open','cover');if(s.cover==='open'&&['carrier','top'].includes(view))for(let i=0;i<6;i++)tag('P'+(i+1),rig.pockets[i].position.clone().add(p(0,.015,0)),i+1===s.configuration.pocket,'pocket:'+(i+1));
+  if(view==='chamber'&&refined)tag('Opaque viewing-boss motif',exterior.targets.boss.node.localToWorld(exterior.targets.boss.point.clone()),false,'cover');}
+ if(!['rear','rack','module','cabinet'].includes(view)){tag('Witness · '+s.custody,rig.witness.position.clone().add(p(0,.007,0)),true,'transfer');tag('Optical card',rig.card.position.clone().add(p(0,.019,0)),false,'observe')}
 }
 function requestDraw(){if(renderer&&!raf)raf=requestAnimationFrame(draw)}
 function draw(now){raf=0;if(!renderer||!rig||!healthy)return;
@@ -95,15 +123,16 @@ function contextLost(event){event.preventDefault();contextEvents.push({type:'los
  fault('WebGL context lost; authority released. Reopen to inspect and resume committed custody.',true)}
 function initGraphics(bytes){
  return loadRig(T,bytes).then(r=>{
-  rig=r;scene=new T.Scene();scene.add(rig.root);camera=new T.OrthographicCamera(-1,1,1,-1,.01,30);renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:false});
+  rig=r;exterior=makeExterior(T,rig);scene=new T.Scene();scene.add(rig.root);camera=new T.OrthographicCamera(-1,1,1,-1,.01,30);renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,preserveDrawingBuffer:false});
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;
   orbit=new OrbitControls(camera,canvas);orbit.enableDamping=false;orbit.minZoom=.65;orbit.maxZoom=4;orbit.minPolarAngle=.02;orbit.maxPolarAngle=Math.PI*.92;orbit.addEventListener('change',requestDraw);
   scene.add(new T.HemisphereLight(0xfff2d8,0x66606a,2.35));for(const [color,intensity,pos] of [[0xfff3db,3.5,[2,3,3]],[0xc9dbec,2.2,[-2,3,-2]],[0xffe4ba,1,[1,.7,-1]]]){const light=new T.DirectionalLight(color,intensity);light.position.fromArray(pos);scene.add(light)}
   grid=new T.GridHelper(4,40,0x957c59,0x957c59);grid.position.y=-.003;grid.material.transparent=true;grid.material.opacity=.26;scene.add(grid);
-  new ResizeObserver(resize).observe($('viewport'));theme();setView('overview')
+  new ResizeObserver(resize).observe($('viewport'));theme();setView('overview');setExterior('refined')
  })
 }
 for(const b of all('[data-view]'))b.addEventListener('click',event=>{if(event.isTrusted)setView(b.dataset.view)});
+for(const b of all('[data-exterior]'))b.addEventListener('click',event=>{if(event.isTrusted&&healthy&&sourceOK&&!transition)setExterior(b.dataset.exterior)});
 $('labels-toggle').addEventListener('click',event=>{if(event.isTrusted){labels=!labels;$('labels-toggle').textContent='Labels '+(labels?'on':'off');$('labels-toggle').setAttribute('aria-pressed',String(labels));requestDraw()}});
 $('theme').addEventListener('click',event=>{if(!event.isTrusted)return;const h=document.documentElement,cur=h.dataset.theme??'system',next={system:'light',light:'dark',dark:'system'}[cur];if(next==='system')delete h.dataset.theme;else h.dataset.theme=next;$('theme').textContent='Theme: '+next[0].toUpperCase()+next.slice(1);theme()});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
 for(const b of all('[data-write]:not([data-write=configure])'))b.addEventListener('click',event=>{if(event.isTrusted)doCommand({type:b.dataset.write})});
@@ -112,7 +141,7 @@ for(const b of all('[data-angle]'))b.addEventListener('click',event=>{if(event.i
 $('config').addEventListener('submit',ev=>{ev.preventDefault();if(ev.isTrusted)doCommand({type:'configure',sampleId:$('sample').value,diameterMm:$('diameter').valueAsNumber})});
 canvas.addEventListener('pointerdown',ev=>{if(ev.isTrusted&&ev.isPrimary&&ev.button===0)down={x:ev.clientX,y:ev.clientY,id:ev.pointerId}});
 canvas.addEventListener('pointercancel',()=>down=null);
-canvas.addEventListener('pointerup',ev=>{const a=down;down=null;if(!a||!ev.isTrusted||a.id!==ev.pointerId||Math.hypot(ev.clientX-a.x,ev.clientY-a.y)>6||!rig||!camera||!canWrite())return;const rect=canvas.getBoundingClientRect();pointer.set((ev.clientX-rect.left)/rect.width*2-1,1-(ev.clientY-rect.top)/rect.height*2);q.setFromCamera(pointer,camera);const hit=q.intersectObject(rig.root,true).find(h=>h.object.visible);const act=hit&&nodeAction(hit.object,rig.root);if(act?.startsWith('pocket:'))doCommand({type:'pocket',pocket:Number(act.slice(-1))});else if(act)doCommand({type:act});else if(hit)notice('Static equipment geometry. No powered control is modeled.')});
+canvas.addEventListener('pointerup',ev=>{const a=down;down=null;if(!a||!ev.isTrusted||a.id!==ev.pointerId||Math.hypot(ev.clientX-a.x,ev.clientY-a.y)>6||!rig||!camera||!canWrite())return;const rect=canvas.getBoundingClientRect();pointer.set((ev.clientX-rect.left)/rect.width*2-1,1-(ev.clientY-rect.top)/rect.height*2);q.setFromCamera(pointer,camera);const hit=firstVisibleHit(q,rig.root);const act=hit&&nodeAction(hit.object,rig.root);if(act?.startsWith('pocket:'))doCommand({type:'pocket',pocket:Number(act.slice(-1))});else if(act)doCommand({type:act});else if(hit)notice('Static equipment geometry. No powered control is modeled.')});
 canvas.addEventListener('webglcontextlost',contextLost);canvas.addEventListener('webglcontextrestored',event=>{contextEvents.push({type:'restored',trusted:event.isTrusted});healthy=true;$('viewport-fault').hidden=true;if(rig&&s)applyPose(rig,pose(rig,s));requestDraw();authority('Graphics restored · inspection only. Reload to reacquire session.',true);setWriter()});
 $('reload').addEventListener('click',event=>{if(event.isTrusted)location.reload()});
 $('export').addEventListener('click',event=>{if(!event.isTrusted)return;try{let raw=session?.raw()??rawFallback;if(raw===null&&journal)raw=e.serialize(journal);if(typeof raw==='string')download(raw)}catch(ex){notice('Export unavailable: '+ex.message,true)}});
@@ -141,9 +170,18 @@ function auditTargets(){
  const point=(n,x=0,y=0,z=0)=>n.position.clone().add(new T.Vector3(x,y,z));
  const pts={cover:point(rig.cover,0,.205,0),witness:point(rig.witness,0,.002,0),card:point(rig.card,0,.012,0),...Object.fromEntries(rig.pockets.map((p,i)=>['P'+(i+1),point(p,0,.003,0)]))};
  const rect=canvas.getBoundingClientRect(),result={};
- for(const [name,p]of Object.entries(pts)){const v=screen(p),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(v.x/rect.width*2-1,1-v.y/rect.height*2),camera);const hit=ray.intersectObject(rig.root,true).find(h=>h.object.visible);result[name]={x:v.x,y:v.y,hit:hit?nodeAction(hit.object,rig.root):null,inside:v.x>=0&&v.x<=rect.width&&v.y>=0&&v.y<=rect.height}}return result;
+ for(const [name,p]of Object.entries(pts)){const v=screen(p),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(v.x/rect.width*2-1,1-v.y/rect.height*2),camera);const hit=firstVisibleHit(ray,rig.root);result[name]={x:v.x,y:v.y,hit:hit?nodeAction(hit.object,rig.root):null,inside:v.x>=0&&v.x<=rect.width&&v.y>=0&&v.y<=rect.height}}return result;
 }
-Object.defineProperty(window,'bts0301Audit',{value:()=>Object.freeze({sourceOK,healthy,writer:canWrite(),repairOnly:canRepair(),epoch,frameCount,contextEvents:contextEvents.map(x=>({...x})),targets:auditTargets(),raw:session?.raw()??rawFallback,state:s?JSON.parse(JSON.stringify(s)):null,source:rig?{sha:rig.hash,triangles:rig.triangles,originalNodes:rig.nodes.map(x=>x.name),witnessObjects:rig.nodes.filter(x=>x.name==='witness').length,body:rig.witness.position.toArray(),bodyScale:rig.witness.scale.toArray(),cover:rig.cover.position.toArray(),bounds:rig.bounds.min.toArray().concat(rig.bounds.max.toArray()),screen:canvas.getBoundingClientRect().toJSON(),camera:camera.position.toArray(),background:scene.background.getHexString()}:null,transition:!!transition}),writable:false,configurable:false});
+function auditDetails(){
+ if(!exterior||exterior.mode!=='refined'||!camera)return {};
+ const rect=canvas.getBoundingClientRect(),out={};for(const [name,t] of Object.entries(exterior.targets)){
+  const point=t.node.localToWorld(t.point.clone()),v=screen(point),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(v.x/rect.width*2-1,1-v.y/rect.height*2),camera);const hit=firstVisibleHit(ray,rig.root);
+  out[name]={x:v.x,y:v.y,inside:v.x>=0&&v.x<=rect.width&&v.y>=0&&v.y<=rect.height,expectedAction:t.expectedAction,hit:hit?nodeAction(hit.object,rig.root):null,object:hit?.object.name??null,refined:!!hit?.object.userData.btsExterior};
+ }return out
+}
+function auditView(){return camera?{view,position:camera.position.toArray(),target:orbit.target.toArray(),up:camera.up.toArray(),zoom:camera.zoom,
+ left:camera.left,right:camera.right,top:camera.top,bottom:camera.bottom,projection:camera.projectionMatrix.toArray(),worldInverse:camera.matrixWorldInverse.toArray(),canvas:canvas.getBoundingClientRect().toJSON(),drawingBuffer:[canvas.width,canvas.height]}:null}
+Object.defineProperty(window,'bts0301Audit',{value:()=>Object.freeze({sourceOK,healthy,writer:canWrite(),repairOnly:canRepair(),epoch,frameCount,contextEvents:contextEvents.map(x=>({...x})),targets:auditTargets(),detailTargets:auditDetails(),exterior:exterior?.summary()??null,inspection:auditView(),raw:session?.raw()??rawFallback,state:s?JSON.parse(JSON.stringify(s)):null,source:rig?{sha:rig.hash,triangles:rig.triangles,originalNodes:rig.nodes.map(x=>x.name),witnessObjects:rig.nodes.filter(x=>x.name==='witness').length,body:rig.witness.position.toArray(),bodyScale:rig.witness.scale.toArray(),cover:rig.cover.position.toArray(),bounds:rig.bounds.min.toArray().concat(rig.bounds.max.toArray()),screen:canvas.getBoundingClientRect().toJSON(),camera:camera.position.toArray(),background:scene.background.getHexString()}:null,transition:!!transition}),writable:false,configurable:false});
 (async()=>{
  try{rawFallback=localStorage.getItem(STORE)}catch(ex){fault('Persistent storage unavailable.');}
  try{const [model,exactSolver]=await loadPinnedSources();solver=exactSolver;e=engine(solver);
