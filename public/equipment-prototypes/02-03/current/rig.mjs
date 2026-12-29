@@ -1,5 +1,6 @@
 import * as T from "../../../vendor/three/three.module.js";
 import {OrbitControls} from "../../../vendor/three/OrbitControls.js";
+import {makeExterior,visibleHit} from "./exterior.mjs";
 export {T};
 const decode=new TextDecoder();
 function parseGltf(bytes){
@@ -118,7 +119,15 @@ export const POSES=Object.freeze({
  stage:{position:[.22,1.59,1.38],target:[-.07,1.13,.19],width:1.02},
  coupon:{position:[.08,1.37,.67],target:[-.10,1.143,.195],width:.12},
  tray:{position:[1.07,1.32,.8],target:[.84,.96,.28],width:.28},
- console:{position:[1.22,1.55,1.45],target:[1.08,1.34,-.06],width:.79}
+ console:{position:[1.22,1.55,1.45],target:[1.08,1.34,-.06],width:.79},
+ broadWhole:{position:[3.9,2.5,4.4],target:[.13,1.02,0],width:3.55},
+ auxiliaries:{position:[0,3.10,5],target:[.10,.97,0],width:3.3},
+ leftQuarter:{position:[-3.9,2.5,4.4],target:[.13,1.02,0],width:3.3},
+ cabinet:{position:[0,1.52,4],target:[0,1.47,.65],width:1.55},
+ service:{position:[3,1.77,.42],target:[.65,1.77,.42],width:.30},
+ rearService:{position:[.12,.34,-3],target:[.12,.34,-.65],width:1.25},
+ workstation:{position:[1.08,1.05,3],target:[1.08,.85,0],width:1.25},
+ chiller:{position:[-1.01,.55,2],target:[-1.01,.38,-.27],width:.72}
 });
 const plane=(w,h,map)=>new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,side:T.FrontSide}));
 function label(w,h,draw){
@@ -142,7 +151,7 @@ export function createRig(canvas,geometry,onAct,onFault=()=>{}){
  const trayBase=new T.Mesh(new T.BoxGeometry(.075,.006,.052),new T.MeshStandardMaterial({color:0x544d42,roughness:.68}));trayBase.position.y=.003;tray.add(trayBase);trayBase.name="authored_tray_base";
  const rackPoint=new T.Vector3(0,.006,0),chuckPoint=new T.Vector3(0,1.141,0);
  const title=label(1024,160,(c,w,h)=>{c.fillStyle="#e8e2d5";c.fillRect(0,0,w,h);c.fillStyle="#322a25";c.font="bold 78px 'BTS Gothic',sans-serif";c.fillText("HEIDELBERG MLA 150",35,91);c.font="34px 'BTS Gothic',sans-serif";c.fillText("02–03  /  MASKLESS ALIGNER",38,140)});
- title.update();let nameplate=plane(.72,.112,title.texture);nameplate.position.set(-.08,1.77,.651);root.add(nameplate);
+ title.update();let nameplate=plane(.72,.112,title.texture);nameplate.name="authored_prior_nameplate";nameplate.position.set(-.08,1.77,.651);root.add(nameplate);
  const screenUI=label(1024,512,(c,w,h,s)=>{
   c.fillStyle="#24231f";c.fillRect(0,0,w,h);c.fillStyle="#d7c4a5";c.font="bold 52px 'BTS Gothic',sans-serif";c.fillText("02–03 / JOB CONTROL",42,65);
   c.font="30px 'BTS Gothic',sans-serif";c.fillText("TEACHING UI • NOT OEM SOFTWARE",42,110);c.fillText(s.job.sampleId+" / R"+s.job.parentRevision,42,170);c.fillText("CUSTODY   "+s.custody.toUpperCase(),42,214);
@@ -155,7 +164,7 @@ export function createRig(canvas,geometry,onAct,onFault=()=>{}){
  n("vacuum_push").material=n("vacuum_push").material.clone();n("light_button").material=n("light_button").material.clone();
  // Authored non-OEM plaques sit beside actual source control centers rather
  // than replacing, relabeling, or changing the first-hit physical geometry.
- const teachingLabels=[];
+ const teachingLabels=[],teachingPlaques=[];
  function controlPlaque(name,text,dy=0,header=false){
   const anchor=n(name).getWorldPosition(new T.Vector3());
   const tag=label(640,144,(c,w,h)=>{
@@ -167,27 +176,28 @@ export function createRig(canvas,geometry,onAct,onFault=()=>{}){
   const plaque=plane(.158,.0355,tag.texture);
   plaque.name="authored_teaching_label_"+name+(header?"_header":"");
   plaque.position.copy(anchor).add(new T.Vector3(.143,dy,.022));
-  plaque.raycast=()=>{};root.add(plaque);teachingLabels.push(tag);tag.update();
+  plaque.raycast=()=>{};root.add(plaque);teachingLabels.push(tag);teachingPlaques.push(plaque);tag.update();
  }
  root.updateMatrixWorld(true);
  controlPlaque("emergency_button","NON-OEM LABELS",.064,true);
  controlPlaque("emergency_button","VIRTUAL HOLD");
  controlPlaque("light_button","INSPECTION LIGHT");
  controlPlaque("window_button","LOAD WINDOW");
+ const exterior=makeExterior(T,geometry,{priorOnly:[nameplate,screen,lower,...teachingPlaques],shared:[tray]});
  const controls=new Map([["window_button","window"],["vacuum_push","vacuum"],["light_button","light"],["emergency_button","stop"],["coupon_surface","transfer"],["authored_tray_base","mount"],["aid_handle","aid"],["aid_knob","aid"]]);
- let current,width=3.3,lost=false,visualFault=false,staticLabelsReady=false;
+ let current,width=3.3,poseName="broad",lost=false,visualFault=false,staticLabelsReady=false;
  const contextReady=()=>!lost&&!visualFault&&!renderer.getContext().isContextLost();
  const motion=createFrameMotion({request:cb=>requestAnimationFrame(cb),cancel:id=>cancelAnimationFrame(id),now:()=>performance.now(),available:contextReady});
  function render(){if(!contextReady())return false;renderer.render(scene,camera);return contextReady()}
  function requireRender(){if(!render())throw Error("Rendering context unavailable")}
  function resize(){const r=canvas.getBoundingClientRect(),ratio=Math.max(.3,r.width/r.height);renderer.setSize(r.width,r.height,false);camera.left=-width/2;camera.right=width/2;camera.top=width/(2*ratio);camera.bottom=-camera.top;camera.updateProjectionMatrix();render();}
- function setPose(name){const p=POSES[name];if(!p)throw Error("Unknown pose");width=p.width;camera.position.fromArray(p.position);orbit.target.fromArray(p.target);camera.zoom=1;orbit.update();resize();}
+ function setPose(name){const p=POSES[name];if(!p)throw Error("Unknown pose");poseName=name;width=p.width;camera.position.fromArray(p.position);orbit.target.fromArray(p.target);camera.zoom=1;orbit.update();resize();}
  function theme(name){const c=colors[name]||colors.dark;scene.background=new T.Color(c.bg);floor.material.color.setHex(c.floor);grid.material.color.setHex(c.grid);render()}
  function readouts(s){
   screenUI.update(s);lowerUI.update(s);if(!staticLabelsReady){title.update();teachingLabels.forEach(tag=>tag.update());staticLabelsReady=true;}
   n("vacuum_push").material.emissive.setHex(s.vacuum?0x386f3b:0x000000);
   // Physical UV and emission indicators remain inert; only authored inspection illumination changes.
-  n("light_button").material.emissive.setHex(s.light?0x998052:0x000000);inspectionLamp.intensity=s.light?2.0:0;
+  n("light_button").material.emissive.setHex(s.light?0x998052:0x000000);inspectionLamp.intensity=s.light?2.0:0;exterior.setLight(s.light);
   aid.visible=s.aid;
  }
  function targetFor(s){return {parent:s.custody==="rack"?tray:stage,goal:s.custody==="rack"?rackPoint:chuckPoint,wy:s.window?-.72:0,sz:.075+(s.window ? .12 : 0)}}
@@ -235,14 +245,49 @@ export function createRig(canvas,geometry,onAct,onFault=()=>{}){
  canvas.addEventListener("pointerup",e=>{
   if(!e.isTrusted||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5||!contextReady()){down=null;return}down=null;
   const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2(2*(e.clientX-r.left)/r.width-1,1-2*(e.clientY-r.top)/r.height),camera);
-  const first=ray.intersectObject(root,true).find(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent}return true});
-  if(!first)return;let action=controls.get(first.object.name);
+  const first=visibleHit(ray,root);
+  if(!first||exterior.mode==="source")return;let action=controls.get(first.object.name);
   if(first.object===screen&&first.uv?.y<.36)action=first.uv.x<.5?"register":"calculate";
   if(action==="transfer")action=current.custody==="rack"?"mount":"retrieve";
   if(action&&(!motion.busy||action==="stop"))onAct(action,null,"model:"+first.object.name);
  });
+ function setExterior(mode){if(motion.busy)throw Error("Wait for the virtual movement to settle.");exterior.setMode(mode);render();return exterior.mode;}
+ function rayTarget(name,local=[0,0,0]){
+  root.updateMatrixWorld(true);
+  const o=n(name),vp=o.localToWorld(new T.Vector3(...local)).project(camera),r=canvas.getBoundingClientRect(),q=new T.Raycaster();
+  q.setFromCamera(new T.Vector2(vp.x,vp.y),camera);const hit=visibleHit(q,root);
+  let action=hit?controls.get(hit.object.name):null;
+  if(hit?.object===screen&&hit.uv?.y<.36)action=hit.uv.x<.5?"register":"calculate";
+  if(action==="transfer")action=current?.custody==="rack"?"mount":"retrieve";
+  return {name,hit:hit?.object.name??null,action:action??null,authored:!!hit?.object.userData.authoredExterior,inside:Math.abs(vp.x)<=1&&Math.abs(vp.y)<=1,x:r.left+(vp.x+1)*r.width/2,y:r.top+(1-vp.y)*r.height/2};
+ }
+ function inspection(){
+  const gl=renderer.getContext(),debug=gl.getExtension("WEBGL_debug_renderer_info");
+  return {mode:exterior.mode,view:poseName,position:camera.position.toArray(),target:orbit.target.toArray(),zoom:camera.zoom,left:camera.left,right:camera.right,top:camera.top,bottom:camera.bottom,projection:camera.projectionMatrix.toArray(),worldInverse:camera.matrixWorldInverse.toArray(),canvas:canvas.getBoundingClientRect().toJSON(),drawingBuffer:[canvas.width,canvas.height],sceneBackground:scene.background.getHexString(),renderer:{version:gl.getParameter(gl.VERSION),renderer:gl.getParameter(gl.RENDERER),vendor:gl.getParameter(gl.VENDOR),unmaskedRenderer:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):null,unmaskedVendor:debug?gl.getParameter(debug.UNMASKED_VENDOR_WEBGL):null}};
+ }
+ function details(){return Object.fromEntries(Object.entries(exterior.targets).map(([id,t])=>[id,rayTarget(t.node.name,t.local)]))}
+ function labelInspection(){
+  root.updateMatrixWorld(true);const r=canvas.getBoundingClientRect(),labels=[];
+  root.traverse(o=>{
+   if(!o.isMesh||(!o.userData.authoredLegend&&!o.name.startsWith("authored_teaching_label_")))return;
+   for(let p=o;p;p=p.parent)if(!p.visible)return;
+   const img=o.material.map?.image;if(!img)return;let pixels,iw=img.width,ih=img.height;
+   if(img.data)pixels=img.data;
+   else pixels=img.getContext("2d").getImageData(0,0,iw,ih).data;
+   let minX=iw,minY=ih,maxX=-1,maxY=-1;
+   for(let y=0;y<ih;y++)for(let x=0;x<iw;x++){const k=4*(y*iw+x),ink=img.data?pixels[k+3]>127:(pixels[k]>=225&&pixels[k+1]>=210&&pixels[k+2]>=190);
+    if(ink){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}}
+   if(maxX<0)return;
+   const w=o.geometry.parameters.width,h=o.geometry.parameters.height;
+   const project=(x,y)=>{const pt=o.localToWorld(new T.Vector3((x/iw-.5)*w,(img.data?y/ih-.5:.5-y/ih)*h,0)).project(camera);return [(pt.x+1)*r.width/2,(1-pt.y)*r.height/2];};
+   const corners=[project(minX,minY),project(maxX+1,minY),project(minX,maxY+1),project(maxX+1,maxY+1)];
+   const xs=corners.map(x=>x[0]),ys=corners.map(x=>x[1]),left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+   labels.push({name:o.name,legend:o.userData.authoredLegend??o.name,inkRect:[left,top,right,bottom],inkHeightPx:Math.min(Math.hypot(corners[2][0]-corners[0][0],corners[2][1]-corners[0][1]),Math.hypot(corners[3][0]-corners[1][0],corners[3][1]-corners[1][1])),inside:left>=0&&top>=0&&right<=r.width&&bottom<=r.height});
+  });return labels;
+ }
+
  orbit.addEventListener("change",render);
  new ResizeObserver(resize).observe(canvas);
  setPose("broad");theme("dark");
- return {setState,setPose,theme,get busy(){return motion.busy},get contextReady(){return contextReady()},lose(){lost=true;motion.cancel();if(current)try{canonicalPose(current)}catch{visualFault=true}},restore(){lost=false;visualFault=false;if(!setState(current,false)||!contextReady())throw Error("Canonical scene restore failed");resize()},project(name,local=[0,0,0]){root.updateMatrixWorld(true);const p=n(name).localToWorld(new T.Vector3(...local)).project(camera);const r=canvas.getBoundingClientRect();return [r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2]},metrics(){return {windowY:window.position.y,stageZ:stage.position.z,couponParent:coupon.parent.name,couponUUID:sample.uuid,details:geometry.extra,webgl:renderer.getContext().getParameter(renderer.getContext().VERSION)}}};
+ return {setState,setPose,theme,setExterior,inspection,rayTarget,details,labelInspection,exterior:()=>exterior.summary(),get mode(){return exterior.mode},get busy(){return motion.busy},get contextReady(){return contextReady()},lose(){lost=true;motion.cancel();if(current)try{canonicalPose(current)}catch{visualFault=true}},restore(){lost=false;visualFault=false;if(!setState(current,false)||!contextReady())throw Error("Canonical scene restore failed");resize()},project(name,local=[0,0,0]){root.updateMatrixWorld(true);const p=n(name).localToWorld(new T.Vector3(...local)).project(camera);const r=canvas.getBoundingClientRect();return [r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2]},metrics(){return {windowY:window.position.y,stageZ:stage.position.z,couponParent:coupon.parent.name,couponUUID:sample.uuid,couponPosition:coupon.getWorldPosition(new T.Vector3()).toArray(),details:geometry.extra,webgl:renderer.getContext().getParameter(renderer.getContext().VERSION)}}};
 }

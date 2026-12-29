@@ -14,14 +14,15 @@ function refresh(updateModel=true){
  $("custody").textContent=s.custody==="rack"?"Transfer tray":"Chuck";
  $("vacuum").textContent=s.vacuum?"Held":"Released";
  $("registration").textContent=s.registered?"Authored frame":"Not registered";
+ const modelInspection=rig?.mode==="source";
  const limits={window:!s.stopped,mount:s.window&&s.custody==="rack",vacuum:s.window&&s.custody==="chuck",aid:s.window&&s.aid&&s.vacuum,retrieve:s.window&&s.custody==="chuck"&&!s.vacuum&&!s.aid,light:true,register:!s.window&&s.custody==="chuck"&&s.vacuum&&!s.aid,calculate:!!s.registered,stop:!s.stopped,reset:s.stopped};
  document.querySelector('[data-act="window"]').textContent=s.window?"Close window":"Open window";
  document.querySelector('[data-act="vacuum"]').textContent=s.vacuum?"Release vacuum":"Apply vacuum";
  document.querySelector('[data-act="light"]').textContent=s.light?"Inspection light off":"Inspection light on";
- for(const b of document.querySelectorAll("[data-act]"))b.disabled=!session.writable||!limits[b.dataset.act]||(s.stopped&&b.dataset.act!=="reset");
- for(const x of document.querySelectorAll("[data-param]")){x.value=s.job[x.dataset.param];x.disabled=!session.writable||s.stopped}
+ for(const b of document.querySelectorAll("[data-act]"))b.disabled=modelInspection||!session.writable||!limits[b.dataset.act]||(s.stopped&&b.dataset.act!=="reset");
+ for(const x of document.querySelectorAll("[data-param]")){x.value=s.job[x.dataset.param];x.disabled=modelInspection||!session.writable||s.stopped}
  $("export").disabled=!session.canExport;$("export").textContent=session.corrupt?"Export damaged record (exact UTF-16LE)":"Export session";
- $("import-btn").disabled=!session.canImport;$("repair-btn").hidden=!session.corrupt;$("repair-btn").disabled=!session.canRepair;$("export-dose").disabled=!s.result||session.corrupt;
+ $("import-btn").disabled=modelInspection||!session.canImport;$("repair-btn").hidden=!session.corrupt;$("repair-btn").disabled=modelInspection||!session.canRepair;$("export-dose").disabled=!s.result||session.corrupt;
  $("journal-count").textContent=session.corrupt?"Unreadable record":env.journal.length+" / "+JOURNAL_MAX+" events";
  $("record-status").textContent=session.corrupt?"Saved record unreadable. Inspection model only: saved custody is unknown. Export exact damaged text before deliberate repair.":session.canImport?"Replacement allowed only after explicit confirmation.":"Recover coupon to tray, close window and release virtual hold before replacing. Recovery reserve: "+recoveryCost(s)+" events.";
  if(session.corrupt){$("sample").textContent="Unknown saved sample";for(const id of ["window","custody","vacuum","registration"])$(id).textContent="Unknown saved state";}
@@ -54,6 +55,7 @@ function motionFailure(info){
  show(info.recovered?"Virtual scene update interrupted; saved canonical coupon pose rendered. Motion not verified.":"Virtual scene update interrupted; saved journal retained, renderer unavailable. Input held.");
 }
 function act(type,payload=null,source="operator"){
+ if(rig?.mode==="source"){show("Exact source geometry is inspection only. Select prior or refined to operate the virtual station.");return}
  if(session&&rig&&!rig.contextReady){session.lose();authority("Rendering context unavailable; input held.");return}
  if(!session||!session.writable){show("Read-only: no active writer.");return}
  if(rig.busy&&type!=="stop"){show("Wait for the virtual movement to settle.");refresh(false);return}
@@ -62,6 +64,13 @@ function act(type,payload=null,source="operator"){
 }
 function download(name,value,type="application/json"){const b=new Blob([value],{type}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function theme(value){document.documentElement.dataset.theme=value;$("theme").textContent=value==="dark"?"Light theme":"Dark theme";rig?.theme(value)}
+function exterior(mode){
+ if(!rig||!rig.contextReady||rig.busy)return;
+ rig.setExterior(mode);
+ for(const b of document.querySelectorAll("[data-exterior]"))b.setAttribute("aria-pressed",String(b.dataset.exterior===mode));
+ $("model-caption").textContent={source:"Exact source donor exterior; common teaching specimen and tray maintain saved pose. Inspection only.",prior:"Prior verified functional geometry, with the twenty existing historical details and teaching controls.",refined:"Authored manual-load family exterior, with passive trim and legends; exact prior source controls, fixture and specimen remain."}[mode];
+ refresh(false);
+}
 async function init(){
  const initial=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";theme(initial);
  for(const b of document.querySelectorAll("[data-act], [data-param], #import-btn, #repair-btn, #export, #export-dose"))b.disabled=true;
@@ -85,23 +94,25 @@ async function init(){
  addEventListener("pagehide",()=>{departed=true;session.lose();release()});
  release=await acquireLease(session,authority);if(departed)release();
  if(!rig.setState(session.envelope.state,false)){release();throw Error("Leased canonical scene refused")};refresh(false);
+ exterior("refined");
  show(session.writable?"Verified source model and solver. Ready.":session.error||"Inspection only.");
  // Read-only test/inspection surface; no direct state mutator or hidden camera action.
- Object.defineProperty(window,"mla150Inspection",{value:Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(session.envelope)),metrics:()=>rig.metrics(),project:(name,local)=>rig.project(name,local),lastInput:()=>lastInput,writable:()=>session.writable,busy:()=>rig.busy,corrupt:()=>session.corrupt,canImport:()=>session.canImport,canRepair:()=>session.canRepair}),writable:false,configurable:false});
+ Object.defineProperty(window,"mla150Inspection",{value:Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(session.envelope)),metrics:()=>rig.metrics(),project:(name,local)=>rig.project(name,local),inspection:()=>rig.inspection(),rayTarget:(name,local)=>rig.rayTarget(name,local),details:()=>rig.details(),labels:()=>rig.labelInspection(),exterior:()=>rig.exterior(),lastInput:()=>lastInput,writable:()=>session.writable&&rig.mode!=="source",leaseWritable:()=>session.writable,busy:()=>rig.busy,corrupt:()=>session.corrupt,canImport:()=>session.canImport&&rig.mode!=="source",canRepair:()=>session.canRepair&&rig.mode!=="source"}),writable:false,configurable:false});
 }
 for(const b of document.querySelectorAll("[data-act]"))b.addEventListener("click",e=>{if(e.isTrusted)act(b.dataset.act)});
 for(const x of document.querySelectorAll("[data-param]"))x.addEventListener("change",e=>{if(e.isTrusted){if(x.value.trim()===""){refresh(false);show("Enter a finite value.");return}act("set",{name:x.dataset.param,value:x.valueAsNumber})}});
 $("job").addEventListener("submit",e=>e.preventDefault());
+for(const b of document.querySelectorAll("[data-exterior]"))b.addEventListener("click",e=>{if(e.isTrusted)exterior(b.dataset.exterior)});
 for(const b of document.querySelectorAll("[data-pose]"))b.addEventListener("click",()=>rig?.setPose(b.dataset.pose));
 $("theme").addEventListener("click",()=>theme(document.documentElement.dataset.theme==="light"?"dark":"light"));
 $("export").addEventListener("click",()=>{if(!session?.canExport)return;const raw=session.export();if(session.corrupt)download("MLA150-damaged-storage.utf16le.bin",forensicBytes(raw),"application/octet-stream");else download("MLA150-session.json",raw)});
 $("export-dose").addEventListener("click",()=>session?.envelope.state.result&&download("MLA150-commanded-dose.json",JSON.stringify(session.envelope.state.result.prediction)));
-$("import-btn").addEventListener("click",()=>{if(session?.canImport)$("import-file").click()});
-$("repair-btn").addEventListener("click",()=>{if(session?.canRepair)$("repair-file").click()});
+$("import-btn").addEventListener("click",()=>{if(rig?.mode!=="source"&&session?.canImport)$("import-file").click()});
+$("repair-btn").addEventListener("click",()=>{if(rig?.mode!=="source"&&session?.canRepair)$("repair-file").click()});
 async function upload(e,repair){
  const input=e.target;
  try{
-  const f=input.files[0];if(!f)return;if(f.size>12000000)throw Error("File too large");
+  const f=input.files[0];if(!f)return;if(rig?.mode==="source")throw Error("Exact source geometry is inspection only.");if(f.size>12000000)throw Error("File too large");
   if(rig.busy)throw Error("Wait for motion to settle");
   if(!rig.contextReady){session.lose();throw Error("WebGL context lost")}
   const token=session.beginImport(repair);
@@ -109,7 +120,7 @@ async function upload(e,repair){
   const raw=await f.text();
   if(rig.busy)throw Error("Wait for motion to settle");
   if(!rig.contextReady){session.lose();throw Error("WebGL context lost")}
-  const contextReady=()=>rig.contextReady&&!rig.busy;
+  const contextReady=()=>rig.contextReady&&!rig.busy&&rig.mode!=="source";
   const prepared=session.prepareImport(token,raw,{contextReady});
   const confirmed=window.confirm(repair?"Replace the damaged saved record with this validated session? The original record will no longer be stored here. Export it first if needed.":"Replace this recovered terminal session with the selected validated journal? The current journal will be replaced.");
   if(!confirmed){show("Replacement canceled; existing record unchanged.");return}
