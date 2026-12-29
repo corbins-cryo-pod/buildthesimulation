@@ -1,0 +1,210 @@
+"""Actual standalone Labcoter 2 dry witness QA; source/geometry only, never process operation."""
+from pathlib import Path
+from functools import partial
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from threading import Thread
+import argparse, hashlib, json
+from PIL import Image, ImageStat
+from playwright.sync_api import sync_playwright
+
+parser=argparse.ArgumentParser()
+parser.add_argument("--chrome",required=True);parser.add_argument("--public",default="public");parser.add_argument("--out",required=True)
+args=parser.parse_args();out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*a):pass
+server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(Path(args.public).resolve())))
+Thread(target=server.serve_forever,daemon=True).start()
+base=f"http://127.0.0.1:{server.server_port}";url=base+"/equipment-prototypes/03-08/current/"
+events=[];screens=[];errors=[];requests=[];answers=[];dialogs=[]
+key="bts.instrument.03-08.current.v1"
+def step(name,**facts):
+    events.append(dict(step=name,**facts));print(name,json.dumps(facts,ensure_ascii=False),flush=True)
+def snap(page):return page.evaluate("labcoterInspection.snapshot()")
+def metrics(page):return page.evaluate("labcoterInspection.metrics()")
+def raw(page):return page.evaluate("(k)=>localStorage.getItem(k)",key)
+def wait(page):page.wait_for_function("window.labcoterInspection!==undefined&&!labcoterInspection.busy()",timeout=25000)
+def init(page):
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    page.on("request",lambda r:requests.append(r.url))
+    def consent(d):
+        dialogs.append(d.message)
+        if not answers:errors.append("Unexpected dialog: "+d.message);d.dismiss()
+        elif answers.pop(0):d.accept()
+        else:d.dismiss()
+    page.on("dialog",consent);page.goto(url);wait(page);page.evaluate("document.fonts.ready")
+def capture(page,name,canvas=False):
+    p=out/(name+".png")
+    if canvas:page.locator("#instrument").screenshot(path=p)
+    else:page.screenshot(path=p,full_page=True)
+    with Image.open(p) as im:
+        rgb=im.convert("RGB");std=ImageStat.Stat(rgb).stddev
+        assert rgb.width>300 and rgb.height>300 and max(std)>5,(name,rgb.size,std)
+        screens.append(dict(name=name,width=rgb.width,height=rgb.height,stddev=std,sha256=hashlib.sha256(p.read_bytes()).hexdigest()))
+def pose(page,name):page.locator(f'[data-pose="{name}"]').click();wait(page)
+def action(page,name):page.locator(f'[data-act="{name}"]').click();wait(page)
+def recover(page):
+    s=snap(page)["state"]
+    if s["held"]:action(page,"release");s=snap(page)["state"]
+    if s["custody"]=="holder":
+        if not s["cutaway"]:action(page,"cutaway")
+        action(page,"retrieve")
+    if snap(page)["state"]["cutaway"]:action(page,"cutaway")
+    assert page.evaluate("labcoterInspection.canImport()")
+def upload(page,name,answer=None,repair=False):
+    if answer is not None:answers.append(answer)
+    page.locator("#repair-file" if repair else "#import-file").set_input_files(str(out/name))
+def deferred_upload(page,name):
+    page.evaluate("""()=>{const original=File.prototype.text;File.prototype.text=function(){const f=this;return new Promise((resolve,reject)=>{window.releaseUpload=()=>{File.prototype.text=original;original.call(f).then(resolve,reject)}})}}""")
+    upload(page,name);page.wait_for_function("typeof window.releaseUpload==='function'")
+def model_click(page,name,expected,payload=None,local=None):
+    page.locator("#instrument").scroll_into_view_if_needed()
+    before=len(snap(page)["journal"])
+    point=page.evaluate("([name,local])=>labcoterInspection.project(name,local)",[name,local or [0,0,0]])
+    page.mouse.click(*point);wait(page)
+    s=snap(page);assert len(s["journal"])==before+1,(name,point,page.locator("#event").inner_text(),s["journal"][-1:])
+    event=s["journal"][-1];assert event["type"]==expected and event["payload"]==payload,(name,event)
+    assert page.evaluate("labcoterInspection.lastInput()")=="model:"+name
+    step("trusted source pointer "+name,point=point,event=event)
+def download(page,selector,name):
+    with page.expect_download() as d:page.locator(selector).click()
+    d.value.save_as(out/name)
+def result(page,which):
+    s=snap(page)["state"];r=s["report"]["result"];flags=s["report"]["flags"]
+    assert r["witnessId"]==("SCS-GEO-W01" if which=="masked" else "SCS-GEO-W02")
+    assert [f["offsetUm"] for f in r["faces"]]==([2.5,2.5,0] if which=="masked" else [2.5,2.5,.5])
+    assert [f["tangentUm"] for f in r["faces"]]==[0,0,0]
+    assert r["passed"]==(which=="masked") and r["faces"][2]["contactOpen"]==(which=="masked")
+    assert r["parentRevision"]==0 and r["revision"]==1 and s["specimen"]["materialRevision"]==0
+    assert flags["authoredGeometryComparison"] and not any(flags[k] for k in ("actualDeposition","materialRevisionChanged","physicalCoatingPrediction","measuredMetrology","calibrated","operationQualified","hardwareControl"))
+    step("authored read-only witness "+r["witnessId"],offsets=[f["offsetUm"] for f in r["faces"]],flags=flags,passed=r["passed"])
+    return r
+try:
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=args.chrome,headless=True,args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+        step("actual browser",version=browser.version)
+        ctx=browser.new_context(viewport={"width":1440,"height":1080},device_scale_factor=1,color_scheme="dark",accept_downloads=True)
+        page=ctx.new_page();init(page)
+        assert page.evaluate("labcoterInspection.writable()")
+        m=metrics(page);assert m["couponParent"]=="authored_dry_transfer_tray" and m["sleeveVisible"] and len(m["details"])==32 and "WebGL 2" in m["webgl"]
+        step("verified source donor initial geometry",**m)
+        capture(page,"01-overview-dark-page")
+        for name in ["broad","front","rear","side"]:pose(page,name);capture(page,"02-metric-"+name,True)
+        pose(page,"front");model_click(page,"view_window","cutaway",local=[.012,0,0])
+        assert not metrics(page)["sleeveVisible"]
+        pose(page,"tray");capture(page,"03-tray-witness",True)
+        page.evaluate("""()=>{const real=window.requestAnimationFrame;window.staleDryRAF={count:0,restore:()=>{window.requestAnimationFrame=real}};window.requestAnimationFrame=function(cb){if(cb.name==="tick"&&Function.prototype.toString.call(cb).includes("motionProgress(time,begin,duration)")&&!window.staleDryRAF.count){window.staleDryRAF.count++;return real.call(window,()=>cb(-1))}return real.call(window,cb)}}""")
+        model_click(page,"WITNESS_RECT","mount",local=[0,.00025,0])
+        assert page.evaluate("staleDryRAF.count")==1;page.evaluate("staleDryRAF.restore()")
+        assert metrics(page)["couponParent"]=="CHAMBER" and metrics(page)["couponUUID"]==m["couponUUID"]
+        step("actual dry mount retained same-body donor with stale RAF")
+        pose(page,"chamber");capture(page,"04-display-cutaway-holder",True)
+        pose(page,"coupon");capture(page,"05-coupon-tags",True)
+        model_click(page,"authored_tag_p1","face","P1")
+        pose(page,"panel");capture(page,"06-teaching-panel-before",True)
+        model_click(page,"authored_dry_teaching_panel","inspect",local=[.096,-.025,0])
+        a=result(page,"masked");capture(page,"07-matched-report-dark")
+        download(page,"#export-report","W01-report.json");assert json.loads((out/"W01-report.json").read_text())==a
+        download(page,"#export","W01-session.json");saved=(out/"W01-session.json").read_text();assert raw(page)==saved
+        assert page.locator("#import-btn").is_disabled()
+        upload(page,"W01-session.json");page.wait_for_function("document.querySelector('#event').textContent.includes('Import refused')")
+        assert raw(page)==saved
+        second=ctx.new_page();init(second);assert not second.evaluate("labcoterInspection.writable()");assert raw(second)==saved;second.close()
+        page.reload();wait(page);assert page.evaluate("labcoterInspection.writable()") and raw(page)==saved
+        step("same exact bytes reload and competing tab inspection-only",digest=hashlib.sha256(saved.encode()).hexdigest())
+        page.evaluate("""()=>{const gl=document.querySelector('#instrument').getContext('webgl2');window.testLoss=gl.getExtension('WEBGL_lose_context');if(!testLoss)throw Error('extension unavailable');testLoss.loseContext()}""")
+        page.wait_for_function("!labcoterInspection.writable()");assert raw(page)==saved
+        page.evaluate("testLoss.restoreContext()");page.wait_for_function("labcoterInspection.writable()",timeout=20000);assert raw(page)==saved
+        step("real same-canvas context loss and restoration exact stored bytes")
+        recover(page);terminal_raw=raw(page)
+        tamper=json.loads(saved);tamper["state"]["report"]["result"]["faces"][0]["offsetUm"]=9
+        (out/"tamper.json").write_text(json.dumps(tamper));upload(page,"tamper.json")
+        page.wait_for_function("document.querySelector('#event').textContent.includes('Import refused')");assert raw(page)==terminal_raw
+        upload(page,"W01-session.json",False);page.wait_for_function("document.querySelector('#event').textContent.includes('Replacement canceled')");assert raw(page)==terminal_raw
+        deferred_upload(page,"W01-session.json");action(page,"cutaway");action(page,"mount");newer=raw(page)
+        page.evaluate("releaseUpload();delete window.releaseUpload")
+        page.wait_for_function("document.querySelector('#event').textContent.includes('station changed')");assert raw(page)==newer
+        step("async upload cannot replace newer holder custody");recover(page)
+        terminal_raw=raw(page);deferred_upload(page,"W01-session.json")
+        page.evaluate("()=>{window.testLoss=document.querySelector('#instrument').getContext('webgl2').getExtension('WEBGL_lose_context');testLoss.loseContext()}")
+        page.wait_for_function("!labcoterInspection.writable()");page.evaluate("testLoss.restoreContext()");page.wait_for_function("labcoterInspection.writable()",timeout=20000)
+        page.evaluate("releaseUpload();delete window.releaseUpload");page.wait_for_function("document.querySelector('#event').textContent.includes('station changed')");assert raw(page)==terminal_raw
+        step("async upload invalidated through actual context change")
+        # Trusted native select key changes authored ID only at terminal.
+        page.locator("#which").press("ArrowDown")
+        assert snap(page)["state"]["which"]=="contact-mark" and snap(page)["state"]["specimen"]["id"]=="SCS-GEO-W02"
+        assert snap(page)["state"]["report"] is None
+        pose(page,"panel");model_click(page,"authored_dry_teaching_panel","cutaway",local=[-.096,-.026,0])
+        pose(page,"tray");model_click(page,"WITNESS_RECT","mount",local=[0,.00025,0])
+        pose(page,"coupon");model_click(page,"authored_tag_p1","face","P1");capture(page,"08-fault-tag-focus",True)
+        pose(page,"panel");model_click(page,"authored_dry_teaching_panel","inspect",local=[.096,-.025,0]);b=result(page,"contact-mark");capture(page,"09-fault-report-dark")
+        download(page,"#export-report","W02-report.json");assert json.loads((out/"W02-report.json").read_text())==b
+        download(page,"#export","W02-session.json");exported=(out/"W02-session.json").read_text();assert raw(page)==exported
+        recover(page);upload(page,"W02-session.json",True);page.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')");assert raw(page)==exported
+        pose(page,"broad");page.locator("#theme").click();capture(page,"10-overview-light")
+        mobile=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,color_scheme="light",has_touch=True,is_mobile=True)
+        narrow=mobile.new_page();init(narrow);upload(narrow,"W02-session.json",True);narrow.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')")
+        assert raw(narrow)==exported and narrow.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+        capture(narrow,"11-mobile-light");narrow.locator("#theme").click();capture(narrow,"12-mobile-dark");step("fresh narrow imported W02 with theme control",width=390);mobile.close()
+        forensic=browser.new_context(viewport={"width":1100,"height":900},accept_downloads=True)
+        bad=forensic.new_page();init(bad)
+        codes=bad.evaluate("(k)=>{const text='not JSON '+String.fromCharCode(0,0xd800,13,10);localStorage.setItem(k,text);return text.split('').map(c=>c.charCodeAt(0))}",key)
+        bad.reload();wait(bad);assert bad.evaluate("labcoterInspection.corrupt()&&labcoterInspection.canRepair()&&!labcoterInspection.writable()")
+        assert bad.locator("#custody").inner_text()=="Unknown saved state";capture(bad,"13-damaged-record")
+        download(bad,"#export","damaged.utf16le.bin");assert (out/"damaged.utf16le.bin").read_bytes()==b"".join(x.to_bytes(2,"little") for x in codes)
+        upload(bad,"tamper.json",repair=True);bad.wait_for_function("document.querySelector('#event').textContent.includes('Repair refused')")
+        assert bad.evaluate("(k)=>localStorage.getItem(k).split('').map(c=>c.charCodeAt(0))",key)==codes
+        upload(bad,"W02-session.json",False,True);bad.wait_for_function("document.querySelector('#event').textContent.includes('Replacement canceled')")
+        assert bad.evaluate("(k)=>localStorage.getItem(k).split('').map(c=>c.charCodeAt(0))",key)==codes
+        upload(bad,"W02-session.json",True,True);bad.wait_for_function("document.querySelector('#event').textContent.includes('Damaged record repaired')");assert raw(bad)==exported
+        step("exact forensic UTF-16LE bytes and explicit validated repair",bytes=len(codes)*2);forensic.close()
+        deniedctx=browser.new_context(viewport={"width":1100,"height":900})
+        # Test instrumentation only: seed exact prior mounted W02 bytes using
+        # native storage, then deny only the instrument's getItem calls.
+        deniedctx.add_init_script("""(()=>{
+            if(location.origin!==ORIGIN)return;
+            const key=KEY,originalGet=Storage.prototype.getItem,originalSet=Storage.prototype.setItem;
+            if(!sessionStorage.getItem('qa-denied-seeded')){
+                originalSet.call(localStorage,key,EXPORTED);
+                sessionStorage.setItem('qa-denied-seeded','yes');
+            }
+            if(sessionStorage.getItem('qa-denied-release'))return;
+            window.qaDenied={reads:0,writes:0,readOriginal:()=>originalGet.call(localStorage,key)};
+            Storage.prototype.getItem=function(k){if(this===localStorage&&k===key){qaDenied.reads++;throw new DOMException('Synthetic storage read denied','SecurityError')}return originalGet.call(this,k)};
+            Storage.prototype.setItem=function(k,v){if(this===localStorage&&k===key)qaDenied.writes++;return originalSet.call(this,k,v)};
+        })()""".replace("EXPORTED",json.dumps(exported)).replace("ORIGIN",json.dumps(base)).replace("KEY",json.dumps(key)))
+        denied=deniedctx.new_page();init(denied)
+        assert denied.evaluate("!labcoterInspection.writable()&&!labcoterInspection.canExport()&&!labcoterInspection.canImport()&&!labcoterInspection.canRepair()&&!labcoterInspection.corrupt()")
+        assert snap(denied) is None and denied.evaluate("qaDenied.reads>=2&&qaDenied.writes===0")
+        assert denied.evaluate("qaDenied.readOriginal()")==exported
+        assert denied.locator("#sample").inner_text()=="Unknown saved witness"
+        for id in ["sleeve","custody","revision","inspection"]:assert denied.locator("#"+id).inner_text()=="Unknown saved state"
+        for id in ["which","face"]:assert denied.locator("#"+id).input_value()=="" and denied.locator("#"+id).is_disabled()
+        for id in ["export","import-btn","repair-btn","export-report"]:assert denied.locator("#"+id).is_disabled()
+        assert denied.locator("#journal li").count()==0 and denied.locator("#faces tr").count()==0
+        assert "No durable state recovered" in denied.locator("#outcome").inner_text()
+        assert "no coordinates recovered" in denied.locator("#tag-readout").inner_text()
+        assert "No durable state recovered" in denied.locator("#record-status").inner_text()
+        dm=metrics(denied);assert dm["couponParent"] is None and dm["couponUUID"] is None and dm["sleeveVisible"] is None and not dm["witnessVisible"]
+        pose(denied,"front");point=denied.evaluate("labcoterInspection.project('view_window',[.012,0,0])");denied.mouse.click(*point)
+        assert denied.evaluate("qaDenied.readOriginal()")==exported and denied.evaluate("qaDenied.writes===0")
+        capture(denied,"14-storage-read-denied")
+        denied.evaluate("sessionStorage.setItem('qa-denied-release','yes')");denied.reload();wait(denied)
+        assert denied.evaluate("labcoterInspection.writable()") and raw(denied)==exported
+        assert snap(denied)["state"]["specimen"]["id"]=="SCS-GEO-W02" and metrics(denied)["couponParent"]=="CHAMBER" and metrics(denied)["witnessVisible"]
+        step("actual denied storage read hides unknown state; restored exact mounted W02 on reload",priorSHA256=hashlib.sha256(exported.encode()).hexdigest())
+        deniedctx.close()
+        capctx=browser.new_context(viewport={"width":1100,"height":900});cap=capctx.new_page();init(cap)
+        action(cap,"cutaway");action(cap,"mount")
+        for _ in range(122):action(cap,"cutaway")
+        assert len(snap(cap)["journal"])==124 and snap(cap)["state"]["cutaway"]
+        action(cap,"hold");action(cap,"release");assert len(snap(cap)["journal"])==126
+        action(cap,"cutaway");assert len(snap(cap)["journal"])==126 and "recovery reserve" in cap.locator("#event").inner_text()
+        recover(cap);assert len(snap(cap)["journal"])==128;capture(cap,"15-terminal-cap")
+        step("actual trusted controls recovered dry witness at journal cap",events=128)
+        capctx.close();ctx.close();browser.close()
+        assert not answers,answers;assert not errors,errors
+        assert all(r.startswith(base) or r.startswith("blob:") for r in requests),requests
+        step("no page errors or external asset requests",requests=len(requests))
+finally:
+    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,errors=errors,requests=requests,dialogs=dialogs),indent=2))
+    server.shutdown()
