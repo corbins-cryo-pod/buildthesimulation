@@ -3,6 +3,7 @@
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
+import {licensed64DArtwork,masmanidisNotice} from './masmanidis-publication.mjs';
 
 const root=join(process.cwd(),'public','simulations','foundry');
 const stems=[
@@ -15,7 +16,10 @@ const stems=[
   'cleanroom-models','cleanroom-peripheral','cleanroom-retinal-3d','cleanroom-retinal',
   'cleanroom-silicon','cleanroom-utah-3d'
 ];
-export const modules=new Map(stems.map(name=>[name,readFileSync(join(root,name+'.js'),'utf8')]));
+export const modules=new Map(stems.map(name=>{
+  const source=readFileSync(join(root,name+'.js'),'utf8');
+  return [name,name==='cleanroom-64d-artwork'?licensed64DArtwork(source,masmanidisNotice()):source];
+}));
 const hash=createHash('sha256');
 for(const [name,source] of modules)hash.update(name+'\0').update(source).update('\0');
 export const revision=hash.digest('hex').slice(0,16);

@@ -4,6 +4,7 @@ import DeviceExperiments from '../../components/DeviceExperiments.astro';
 import { equipmentRoutes } from '../../lib/equipment-routes.mjs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { masmanidisNotice } from '../../lib/crystal-palace/foundry/masmanidis-publication.mjs';
 const file = pathToFileURL(resolve('public/simulations/foundry/cleanroom-64d-artwork.js')).href;
 const { artwork64D: die, channelMapping64D, source64D } = await import(/* @vite-ignore */ file);
 const paths = die.sitesUm.map((point, i) => ({
@@ -69,6 +70,7 @@ const stops = [...byStation].flatMap(([id,visits]) =>
     <DeviceExperiments slug="masmanidis-64d" />
     <h3>Design sources</h3>
     <p><a href={source64D.sourceURL}>UCLA silicon microprobe layouts and mapping files</a> · <a href="https://doi.org/10.1088/1741-2552/ab581a">Yang et al. (2020), sections 2.2–2.5</a></p>
+    <details><summary>Source layout license (MIT)</summary><pre class="source-license">{masmanidisNotice()}</pre></details>
   </article>
 <script is:inline>
   // Bind before any deferred viewer modules load.
@@ -117,6 +119,7 @@ const stops = [...byStation].flatMap(([id,visits]) =>
   [data-site],summary{cursor:pointer}
   [data-site]:hover{color:var(--trace)}
   .note,nav,table{font-size:.92rem}
+  .source-license{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;line-height:inherit}
   figcaption,summary{font-style:italic}
   table{width:100%;border-collapse:collapse;text-align:center;margin-top:1rem}
   td,th,li{padding:.4rem 0;border-bottom:1px solid var(--border)}

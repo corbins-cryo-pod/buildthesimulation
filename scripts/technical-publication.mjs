@@ -9,6 +9,7 @@ import {dirname, join} from 'node:path';
 import postcss from 'postcss';
 import {correctArchive08ReferenceLinks} from './equipment-08-02-archive-publication.mjs';
 import {correctRevised08ReferenceLinks} from './equipment-08-02-revised-publication.mjs';
+import {artworkPath,foundryPath,licensePath,masmanidisNotice,licensed64DArtwork,licensed64DFoundry} from '../src/lib/crystal-palace/foundry/masmanidis-publication.mjs';
 
 const Mark = 'data-bts-technical';
 const paletteLink = '/styles/technical-publication.css';
@@ -118,6 +119,10 @@ export function restyleHTML(html,kind,themeScript,file='virtual.html'){
 }
 
 const hash = async path=>checksum(await readFile(path));
+const optionalBytes=async path=>{
+  try{return await readFile(path);}
+  catch(e){if(e.code==='ENOENT')return null;throw e;}
+};
 const atomic = async (path,text)=>{
   // Astro can copy or link static inputs; never mutate the original inode.
   const tmp=join(dirname(path),'.bts-publishing-'+path.split(/[\\/]/).at(-1));
@@ -152,13 +157,31 @@ export async function brandTechnicalPublication(root, out){
   const sheet=await readFile(join(root,'public'+paletteLink),'utf8');
   await atomic(join(out,paletteLink.slice(1)),aliases+'\n'+sheet);
   const verify={};
+  // Astro copies the historical public inputs before this hook. Annotate
+  // only the served copy, preserving its pinned source inode and bytes.
+  // Unrelated scoped publication fixtures do not contain this artwork.
+  const rawSource=await optionalBytes(join(root,'public',artworkPath));
+  const rawServed=await optionalBytes(join(out,artworkPath));
+  const hasFoundry=jobs.some(job=>job.path===foundryPath);
+  let sourceNotice=null;
+  if(rawSource!==null||rawServed!==null||hasFoundry){
+    if(rawSource===null||rawServed===null||!rawSource.equals(rawServed))throw new Error('Missing or changed Masmanidis source artwork copy');
+    sourceNotice=masmanidisNotice(root);
+    const servedNotice=await readFile(join(out,licensePath));
+    if(!servedNotice.equals(Buffer.from(sourceNotice,'utf8')))throw new Error('Masmanidis served source license drift');
+    const licensed=licensed64DArtwork(rawServed.toString('utf8'),sourceNotice);
+    await atomic(join(out,artworkPath),licensed);
+    verify['/'+artworkPath]=checksum(licensed);
+    verify['/'+licensePath]=checksum(servedNotice);
+  }
   for(const job of jobs){
     const file=join(out,job.path);
     const b=await readFile(file);
     // The pinned evidence is checked before the presentation layer is added.
     if(job.sha&&checksum(b)!==job.sha)throw new Error(`Technical source drift: ${job.path}`);
     const original=b.toString('utf8');
-    const corrected=correctRevised08ReferenceLinks(correctArchive08ReferenceLinks(original,job),job);
+    const licensed=job.path===foundryPath?licensed64DFoundry(original,sourceNotice):original;
+    const corrected=correctRevised08ReferenceLinks(correctArchive08ReferenceLinks(licensed,job),job);
     const dressed=job.path.endsWith('.css')?restyleCSS(corrected,{file:job.path}):restyleHTML(corrected,job.kind,theme,job.path);
     if(dressed!==original)await atomic(file,dressed);
     verify['/'+job.path]=checksum(dressed);
