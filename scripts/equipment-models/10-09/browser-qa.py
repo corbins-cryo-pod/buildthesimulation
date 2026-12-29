@@ -82,6 +82,9 @@ def context(browser,viewport=None,deny_start=False,gate_lease=False,no_locks=Fal
  Storage.prototype.getItem=function(k){if(this===area&&k===K){window.__qaReads++;if(window.__qaDenyRead)throw Error('test-only read denial')}return origGet.call(this,k)};
  Storage.prototype.setItem=function(k,v){if(this===area&&k===K){window.__qaAttempts++;if(window.__qaQuota)throw new DOMException('test-only quota','QuotaExceededError');const ret=origSet.call(this,k,v);window.__qaWrites++;return ret}return origSet.call(this,k,v)};
  window.__qaSuppressStorage=false;window.__qaGLEvents=[];window.__qaBlobModules=[];
+ // Passive capture before the product's own handler. Synthetic selectOption
+ // is evidence of refusal only; trusted native keyboard input is the operator.
+ window.__qaChannelEvents=[];for(const type of ['input','change'])document.addEventListener(type,e=>{if(e.target.id==='channel')window.__qaChannelEvents.push({type,trusted:e.isTrusted,value:e.target.value,raw:origGet.call(area,K),writes:window.__qaWrites})},true);
  let viewer;const observedRenderers=new WeakSet();window.__qaActualFrame=null;window.__qaRenderSequence=0;window.__qaTrackRenderWitness=false;window.__qaRenderWitnesses=[];window.__qaThemeRAF=[];
  Object.defineProperty(window,'BTSViewer',{configurable:true,get:()=>viewer,set(value){if(!value?.attach){viewer=value;return}
   viewer=Object.freeze({...value,attach(renderer){const r=value.attach(renderer);if(r.domElement?.id==='model'&&!observedRenderers.has(r)){
@@ -118,8 +121,46 @@ def ready(p,writer=True):
 def click(p,sel):p.locator(sel).click(timeout=15000)
 def action(p,sel,accepted=True):
  before=session_raw(p);click(p,sel);after=session_raw(p);ck('trusted accessible '+sel,(after!=before)==accepted);return after
+def channel_checkpoint(p):
+ return {'raw':session_raw(p),'writes':counts(p)['writes'],'snapshot':snapshot(p),'dom':p.locator('#channel').evaluate('(e)=>({value:e.value,index:e.selectedIndex,disabled:e.disabled,options:[...e.options].map(o=>o.value)})'),'eventCount':p.evaluate('window.__qaChannelEvents.length')}
+def channel_transition(before,after,event):
+ old=before['snapshot'];new=after['snapshot'];raw=json.loads(after['raw']) if after['raw'] is not None else None
+ previous=json.loads(before['raw'])['events'] if before['raw'] is not None else []
+ target=event.get('channelId',old['selected']);stored=target in FIXED;receipt=new['receipt']
+ expected_outcome='stored' if stored else 'empty-port' if target=='D-01' else 'no-stored-stream'
+ return bool(raw and raw['events']==previous+[event] and raw['snapshot']==new and after['writes']==before['writes']+1 and new['revision']==old['revision']+1 and new['selected']==target and after['dom']['value']==target and new['relative']==old['relative'] and new['hold']==old['hold'] and new['readCount']==old['readCount']+int(stored) and new['outcome']==expected_outcome and ((receipt and receipt['channelId']==target and receipt['readRevision']==new['readCount'] and receipt['sessionRevision']==new['revision']) if stored else receipt is None))
+def channel_attempt(p,id,mode,perform):
+ before=channel_checkpoint(p);row={'mode':mode,'target':id,'before':before};result.setdefault('nativeChannelEvidence',[]).append(row);save()
+ try:
+  perform(before,row)
+ finally:
+  row['events']=p.evaluate('n=>window.__qaChannelEvents.slice(n)',before['eventCount'])
+  row['after']=channel_checkpoint(p);save()
+ return row
 def select_channel(p,id):
- before=session_raw(p);p.locator('#channel').select_option(id,timeout=15000);after=session_raw(p);ck('actual catalogued channel selector '+id,after!=before and snapshot(p)['selected']==id);return after
+ def keyboard(before,row):
+  opts=before['dom']['options'];target=opts.index(id);row['targetIndex']=target
+  assert not before['dom']['disabled'] and before['dom']['value']==before['snapshot']['selected'] and before['dom']['value']!=id
+  # Open the actual native menu with a real pointer, then position its native
+  # keyboard highlight and commit with Enter. No select_option or JS mutation.
+  # An intermediate trusted change/write, if the native menu does not open,
+  # deliberately fails the exact one-event invariant below.
+  loc=p.locator('#channel');loc.scroll_into_view_if_needed();loc.click(timeout=15000)
+  if target<=len(opts)-1-target:keys=['Home']+['ArrowDown']*target
+  else:keys=['End']+['ArrowUp']*(len(opts)-1-target)
+  row['keys']=keys+['Enter'];save()
+  for key in row['keys']:p.keyboard.press(key)
+ r=channel_attempt(p,id,'trusted native pointer and keyboard',keyboard);before=r['before'];after=r['after']
+ changes=[e for e in r['events'] if e['type']=='change'];inputs=[e for e in r['events'] if e['type']=='input']
+ ck('actual trusted native selector event '+id,len(changes)==1 and changes[0]=={'type':'change','trusted':True,'value':id,'raw':before['raw'],'writes':before['writes']} and len(inputs)==1 and inputs[0]=={'type':'input','trusted':True,'value':id,'raw':before['raw'],'writes':before['writes']})
+ ck('actual catalogued channel selector '+id,channel_transition(before,after,{'type':'select','channelId':id}));retain(p,'native-channel-'+str(len(result['nativeChannelEvidence']))+'-'+id);return after['raw']
+def synthetic_selector_negative(p):
+ # Same original API and target as the first red helper, now expressly a
+ # negative. Its visibly selected DOM option is not a canonical operation.
+ r=channel_attempt(p,'A-01','synthetic Playwright select_option negative',lambda before,row:p.locator('#channel').select_option('A-01',timeout=15000));b=r['before'];a=r['after']
+ ck('actual original synthetic selector refuses canonical write',b['snapshot']['selected']=='C-01' and b['dom']['value']=='C-01' and a['dom']['value']=='A-01' and a['snapshot']==b['snapshot'] and a['raw']==b['raw'] and a['writes']==b['writes'] and r['events']==[{'type':t,'trusted':False,'value':'A-01','raw':b['raw'],'writes':b['writes']} for t in ['input','change']])
+ r=channel_attempt(p,'C-01','trusted source replay restores canonical selector DOM',lambda before,row:action(p,'#read'));before=r['before'];after=r['after']
+ ck('actual trusted same source replay restores selector without synthetic selection',before['dom']['value']=='A-01' and before['snapshot']['selected']=='C-01' and r['events']==[] and channel_transition(before,after,{'type':'read'}));retain(p,'native-selector-negative-restored-C-01')
 def set_view(p,name):
  click(p,'[data-view="'+name+'"]');p.locator('#model').scroll_into_view_if_needed();p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
 def ray(p,kind):
@@ -305,6 +346,8 @@ try:
    ray(p,k);retain(p,'ray-'+k);figure_state(p,prior)
    if k=='port_D':no_data(p,'empty-port')
   ck('all ten genuine source hits retained',len(result['rayHits'])==10 and set(x['kind'] for x in result['rayHits'])==set(LABEL_NAMES))
+  stage('actual original synthetic selector refusal and trusted same-source restore')
+  synthetic_selector_negative(p)
   stage('actual four signed source reports, chart and alignment')
   for id in FIXED:
    select_channel(p,id);figure_state(p,prior);s=snapshot(p);ck('actual selected stored exact receipt '+id,s['outcome']=='stored' and s['receipt']['channelId']==id and s['receipt']['readRevision']==s['readCount'] and p.locator('#samples tr').count()==121 and not p.locator('#report-json').is_disabled())
