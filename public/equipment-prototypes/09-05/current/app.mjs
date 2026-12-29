@@ -3,7 +3,7 @@ import {digest,verified,verifiedModule,storeSession,createLeaseSlot,createContex
 import {makeGeometry,createRig} from "./rig.mjs";
 import {createReplacementConsent} from "./consent.mjs";
 const $=id=>document.getElementById(id),decoder=new TextDecoder(),encoder=new TextEncoder(),NS="http://www.w3.org/2000/svg";
-let M,machine,session,rig,lease,departed=false,lastInput="none",lastHit=null,pending=false,pendingWave=false,waveEpoch=0,sourceCalBytes=null,sourcePackets=null,diagnosticReport=null,unknownPresentation=false;
+let M,machine,session,rig,lease,departed=false,lastInput="none",lastHit=null,pending=false,pendingWave=false,waveEpoch=0,sourceCalBytes=null,sourcePackets=null,diagnosticReport=null,unknownPresentation=false,unknownStatusKind=null,verifiedFileFixture=null;
 const consent=createReplacementConsent({dialog:$("replacement-consent"),title:$("replacement-consent-title"),message:$("replacement-consent-message"),cancel:$("replacement-cancel"),accept:$("replacement-confirm")});
 const show=msg=>$("event").textContent=msg;
 const named=(v)=>FIXTURES[v]?.title??v;
@@ -40,11 +40,14 @@ function checkVisibleRecord(){if(!session||!session.canExport)return true;if(ses
 function observeLive(){const exact=checkVisibleRecord();if(!exact||(!session.recoveredEnvelope&&!unknownPresentation))authority(session.error||"No durable state recovered");return session.canExport}
 function observedKnown(){return observeLive()&&session.recoveredEnvelope!==null}
 function beforeDraw(shown){if(!checkVisibleRecord()){queueMicrotask(()=>{if(!unknownPresentation)authority(session.error)});return false}return !session||!shown||session.recoveredEnvelope!==null}
+function currentUnknownStatus(corrupt){return corrupt?"Current saved record damaged; no recovered scope settings or trace. Export original text before explicit repair.":"Current saved state unavailable; no recovered scope settings or trace. Reload required."}
+function markUnknownPresentation(){const kind=session.corrupt?"damaged":"unavailable";if(!unknownPresentation||unknownStatusKind!==kind)show(currentUnknownStatus(session.corrupt));unknownPresentation=true;unknownStatusKind=kind;verifiedFileFixture=null}
+function fixtureFileStatus(k){const f=FIXTURES[k];if(!f)return "Choose a fixed source fixture. Known fixture bytes only; unsupported or ambiguous packets refused.";return verifiedFileFixture===k?"Exact known "+f.id+" source file verified for selected "+f.title+". Choose explicit named source and destination.":"Selected fixture: "+f.title+". No new waveform file verified for this selection. Choose explicit named source and destination."}
 function refresh(updateModel=true,animateModel=true){
  if(!session)return;if(!checkVisibleRecord())$("authority").textContent=session.error;const e=session.recoveredEnvelope,s=e?.state;$("reference-only").hidden=!!s;
- if(!s){unknownPresentation=true;lastHit=null;lastInput=null;holdCanvas(true);disable();for(const el of document.querySelectorAll("[data-field],#fixture,#source-channel,#target"))el.value="";$("source-file-status").textContent="No recovered source selection.";
+ if(!s){markUnknownPresentation();lastHit=null;lastInput=null;holdCanvas(true);disable();for(const el of document.querySelectorAll("[data-field],#fixture,#source-channel,#target"))el.value="";$("source-file-status").textContent="No recovered source selection.";
  $("power-state").textContent=$("channel-state").textContent=$("route-state").textContent=$("trace-state").textContent=$("armed-state").textContent="Unknown saved state";$("source-hit").textContent="No recovered control or port selection";$("journal").replaceChildren();$("journal-count").textContent="Unreadable record";$("record-status").textContent=session.corrupt?"Original damaged text retained. Export before explicit repair.":"No durable state recovered; reload required.";$("export").disabled=!session.canExport;$("export").textContent=session.corrupt?"Export damaged raw (exact UTF-16LE)":"Export unavailable";$("repair-btn").hidden=!session.corrupt;$("repair-btn").disabled=!session.canRepair;report(null);const ok=rig?.setState(null,null,false);if(canRevealHeldCanvas(ok,rig?.contextReady))holdCanvas(false);return true}
- unknownPresentation=false;const preview=machine.preview(s),result=preview.ok?preview.result:null,w=session.writable;
+ unknownPresentation=false;unknownStatusKind=null;const preview=machine.preview(s),result=preview.ok?preview.result:null,w=session.writable;
  $("power-state").textContent=s.power?"Virtual on":"Virtual off";$("channel-state").textContent=s.selected;$("route-state").textContent=s.route?sourceMeta(s.route):"No assigned source";$("trace-state").textContent=s.power?(result?.outcome??preview.message):"Standby";$("armed-state").textContent=s.armed?"SINGLE armed · virtual":"No single sweep armed";
  for(const el of document.querySelectorAll("[data-field]")){const q=el.dataset.target==="GLOBAL"?s.global:s.channels[el.dataset.target];el.value=String(q[el.dataset.field]);el.disabled=!w||!s.power}
  for(const b of document.querySelectorAll("[data-act]")){const a=b.dataset.act;b.disabled=!w||(a==="power"?false:a==="select-ch1"?s.selected==="CH1":a==="select-ch2"?s.selected==="CH2":a==="disconnect"?!s.route:!s.power)}
@@ -63,7 +66,7 @@ function act(type,p=null,from="operator"){
  try{session.act(type,p);lastInput=from;waveEpoch++;if(!refresh())return;show(type==="route"?"Named virtual source assigned explicitly. No hardware connection.":type==="sweep"?"Modeled A sweep captured, not measured.":"Recorded "+type+" · "+from)}
  catch(err){storageHold();show(err.message);refresh(false);if(!session.writable)$("authority").textContent=session.error||"Read-only"}
 }
-function setFixture(k){$("fixture").value=k;$("source-channel").replaceChildren(new Option("Choose a source channel",""));if(FIXTURES[k])$("source-channel").append(new Option(FIXTURES[k].id,FIXTURES[k].id));$("source-channel").value="";waveEpoch++;refresh(false)}
+function setFixture(k){if(verifiedFileFixture!==k)verifiedFileFixture=null;$("fixture").value=k;$("source-channel").replaceChildren(new Option("Choose a source channel",""));if(FIXTURES[k])$("source-channel").append(new Option(FIXTURES[k].id,FIXTURES[k].id));$("source-channel").value="";$("source-file-status").textContent=fixtureFileStatus(k);waveEpoch++;refresh(false)}
 function sourceInput(hit){
  if(!safeReady())return;lastHit=JSON.parse(JSON.stringify(hit));const a=hit.action;$("source-hit").textContent="Actual source hit: "+hit.node+" ("+hit.source+")";
  if(a.action==="port"){$("target").value=a.value;waveEpoch++;show("Destination "+a.value+" chosen; explicitly select fixture, named channel and assign.");refresh(false);return}
@@ -92,7 +95,7 @@ async function startup(){
  $("instrument").addEventListener("webglcontextlost",e=>{if(contextGate.accepted(e))contexts.lost(e)});$("instrument").addEventListener("webglcontextrestored",e=>{if(contextGate.accepted(e))contexts.restored(e)});
  addEventListener("storage",e=>{if(e.isTrusted!==true)return;let relevant=false;try{relevant=isLocalStorageMutation(e,localStorage)}catch{relevant=e.isTrusted===true&&(e.key===KEY||e.key===null)}if(relevant){session.external();relinquish();authority(session.error)}});
  addEventListener("pagehide",()=>{departed=true;session.lose();relinquish();consent.abort()});await lease.acquire();refresh(false);
- show(session.writable?"Exact original source, 12 fixed cases and named waveform assets verified.":"Inspection only.");
+ show(session.writable?"Exact original source, 12 fixed cases and named waveform assets verified.":session.recoveredEnvelope?"Inspection only.":currentUnknownStatus(session.corrupt));
  Object.defineProperty(window,"scopeInspection",{value:Object.freeze({snapshot:()=>observedKnown()?JSON.parse(JSON.stringify(session.recoveredEnvelope)):null,metrics:()=>{observeLive();return rig.metrics()},project:(n,l)=>observedKnown()?rig.project(n,l):null,lastHit:()=>observedKnown()?lastHit:null,lastInput:()=>observedKnown()?lastInput:null,writable:()=>observedKnown()&&session.writable,busy:()=>observedKnown()&&rig.busy,corrupt:()=>observeLive()&&session.corrupt,canExport:()=>observeLive(),canImport:()=>observedKnown()&&session.canImport,canRepair:()=>observeLive()&&session.canRepair,preview:()=>observedKnown()?machine.preview(session.recoveredEnvelope.state):null,receipt:()=>observedKnown()?session.recoveredEnvelope.state.receipt:null}),writable:false,configurable:false});
 }
 for(const b of document.querySelectorAll("[data-act]"))b.addEventListener("click",e=>{if(!e.isTrusted)return;const a=b.dataset.act;if(a==="select-ch1"||a==="select-ch2")act("select",a==="select-ch1"?"CH1":"CH2");else if(a==="mode-auto"||a==="mode-norm")act("set",{target:"GLOBAL",field:"mode",value:a==="mode-auto"?"AUTO":"NORM"});else act(a)});
@@ -104,7 +107,7 @@ $("load-waveform").addEventListener("click",e=>{if(e.isTrusted&&session?.writabl
 $("waveform-file").addEventListener("change",async e=>{
  const f=e.target.files[0];if(!f||pendingWave||!safeReady()||rig.busy)return;pendingWave=true;const epoch=++waveEpoch,prior=session.recoveredEnvelope;let raw;
  try{raw=session.export();if(f.size>500000)throw Error("Unsupported waveform file size");const bytes=await f.arrayBuffer(),sha=await digest(bytes);if(epoch!==waveEpoch||!session.writable||!rig.contextReady||rig.busy||prior!==session.recoveredEnvelope||raw!==session.export())throw Error("Waveform selection canceled: station changed");
- const k=Object.keys(sourcePackets).find(n=>sha===FIXTURES[n].sourceHash);if(!k)throw Error("Unsupported or ambiguous waveform. Use one of the exact known named fixtures.");setFixture(k);$("source-file-status").textContent="Exact known "+FIXTURES[k].id+" source file verified. Choose explicit named source and destination.";show("Known packet selected, not routed.")
+ const k=Object.keys(sourcePackets).find(n=>sha===FIXTURES[n].sourceHash);if(!k)throw Error("Unsupported or ambiguous waveform. Use one of the exact known named fixtures.");setFixture(k);verifiedFileFixture=k;$("source-file-status").textContent=fixtureFileStatus(k);show("Known packet selected, not routed.")
  }catch(err){storageHold();$("source-file-status").textContent=err.message;show(err.message)}finally{pendingWave=false;e.target.value="";refresh(false)}
 });
 function theme(v){document.documentElement.dataset.theme=v;$("theme").textContent=v==="dark"?"Light theme":"Dark theme";rig?.theme(v)}

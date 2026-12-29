@@ -168,3 +168,22 @@ test("capture before renderer rejects synthetic, trusted inconsistent and duplic
  assert.deepEqual(downstream,[realLoss,realRestore]);assert.deepEqual(app,[realLoss,realRestore]);
  const source=read(cur+"app.mjs").toString();assert(source.indexOf("const contextGate=installContextGate")<source.indexOf("rig=createRig"));assert.match(source,/webglcontextlost",e=>\{if\(contextGate.accepted\(e\)\)contexts.lost\(e\)/);assert.match(source,/webglcontextrestored",e=>\{if\(contextGate.accepted\(e\)\)contexts.restored\(e\)/)
 });
+
+test("exact presentation-only transitions clear stale verified-file and restore messages without raw mutation",()=>{
+ const app=read(cur+"app.mjs").toString(),lines=["currentUnknownStatus","markUnknownPresentation","fixtureFileStatus","setFixture"].map(n=>app.split("\n").find(l=>l.startsWith("function "+n+"(")));assert(lines.every(Boolean));
+ const exact=new Function("session","FIXTURES",`const nodes=Object.fromEntries(["fixture","source-channel","source-file-status","event"].map(k=>[k,{value:"",textContent:"",options:[],replaceChildren(...a){this.options=a},append(a){this.options.push(a)}}]));let unknownPresentation=false,unknownStatusKind=null,verifiedFileFixture=null,waveEpoch=0,draws=[];
+ const $=k=>nodes[k],show=s=>nodes.event.textContent=s,refresh=x=>draws.push(x);class Option{constructor(text,value){this.text=text;this.value=value}}
+ ${lines.join("\n")}
+ return {nodes,draws,setFixture,unknown:markUnknownPresentation,verified(k){verifiedFileFixture=k;nodes["source-file-status"].textContent=fixtureFileStatus(k)},known(){unknownPresentation=false;unknownStatusKind=null},proof(){return {verifiedFileFixture,waveEpoch,unknownPresentation}}};`);
+ const a=JSON.stringify(loaded()),b=JSON.stringify(done()),m=mem(a),session=storeSession(machine,m);assert(session.acquire());const q=exact(session,FIXTURES),status=()=>q.nodes["source-file-status"].textContent;
+ q.setFixture("generatorCH2");assert.equal(status(),"Selected fixture: Pinned 33622A CH2-only witness. No new waveform file verified for this selection. Choose explicit named source and destination.");
+ q.verified("generatorCH2");assert.equal(status(),"Exact known CH2 source file verified for selected Pinned 33622A CH2-only witness. Choose explicit named source and destination.");
+ q.setFixture("generatorCH2");assert(status().startsWith("Exact known CH2 source file verified"));
+ q.setFixture("register");assert.equal(status(),"Selected fixture: Register 2 Vpp nominal 1 kHz witness. No new waveform file verified for this selection. Choose explicit named source and destination.");assert.equal(q.proof().verifiedFileFixture,null);assert(q.draws.every(v=>v===false));
+ q.setFixture("generatorCH2");assert(status().startsWith("Selected fixture: Pinned 33622A"));assert(!status().includes("Exact known CH2"));assert.equal(m.raw(),a);assert.equal(m.writes(),0);assert.deepEqual(session.recoveredEnvelope.state.route,{fixture:"generatorCH2",sourceChannel:"CH2",target:"CH2"});
+ q.verified("generatorCH2");q.nodes.event.textContent="Session restored after explicit consent and exact replay.";m.external(b);session.external();q.unknown();assert.equal(q.nodes.event.textContent,"Current saved state unavailable; no recovered scope settings or trace. Reload required.");assert.equal(q.proof().verifiedFileFixture,null);assert.equal(session.recoveredEnvelope,null);assert(!session.writable&&!session.canExport);assert.equal(m.raw(),b);assert.equal(m.writes(),0);
+ q.nodes.event.textContent="Explicit later refusal";q.unknown();assert.equal(q.nodes.event.textContent,"Explicit later refusal");
+ q.known();q.unknown();assert(q.nodes.event.textContent.startsWith("Current saved state unavailable"));
+ const damaged="not JSON "+String.fromCharCode(0xd800),f=mem(damaged),bad=storeSession(machine,f),v=exact(bad,FIXTURES);assert(bad.acquire());v.unknown();assert(v.nodes.event.textContent.startsWith("Current saved record damaged"));assert.equal(bad.export(),damaged);f.external(b);bad.external();v.unknown();assert(v.nodes.event.textContent.startsWith("Current saved state unavailable"));assert.equal(f.raw(),b);assert.equal(f.writes(),0);
+ assert.match(app,/if\(!s\)\{markUnknownPresentation\(\);lastHit=null/);assert.match(app,/unknownPresentation=false;unknownStatusKind=null;const preview/);assert.match(app,/setFixture\(k\);verifiedFileFixture=k;\$\("source-file-status"\).textContent=fixtureFileStatus\(k\)/);
+});
