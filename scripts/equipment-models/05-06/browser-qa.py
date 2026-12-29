@@ -102,11 +102,19 @@ def metric_capture(p,name,screen,macro=False):
                 labels.append(dict(name=n,bounds=b,quad=q,crop=filename,cropSHA256=hashlib.sha256((out/filename).read_bytes()).hexdigest(),glyphHeight=gc,darkFraction=darkfrac))
             facts["pitchLabels"]=labels
             samples=[]
-            for i in range(13):
-                q=p.evaluate("v=>resmapInspection.project('Authored_1mm_pitch_bar',v)",[-.00045+i*.00090/12,0,.000018]);x,y=round(q[0]-rect["x"]),round(q[1]-rect["y"]);rgb=[im.getpixel((a,b)) for a in range(x-1,x+2) for b in range(y-1,y+2)];samples.append(sum(v[0]>=175 and v[1]>=150 and v[2]>=115 for v in rgb))
+            def sample(n,local):
+                q=p.evaluate("([n,v])=>resmapInspection.project(n,v)",[n,local]);xy=[q[0]-rect["x"],q[1]-rect["y"]];x,y=map(round,xy)
+                rgb=[im.getpixel((a,b)) for a in range(x-1,x+2) for b in range(y-1,y+2)]
+                samples.append({"name":n,"local":local,"xy":xy,"pixels":rgb,"bright":sum(v[0]>=175 and v[1]>=150 and v[2]>=115 for v in rgb)})
+            for i in range(13):sample("Authored_1mm_pitch_bar",[-.00045+i*.00090/12,0,.000018])
+            for n in ["Authored_pitch_tick_0","Authored_pitch_tick_1"]:
+                for y in [-.00008,0,.00008]:sample(n,[0,y,.000018])
             facts["barBrightSamples"]=samples
             assert all(1<l["bounds"][0]<l["bounds"][2]<1599 and 1<l["bounds"][1]<l["bounds"][3]<1339 and l["glyphHeight"]>=14 and l["darkFraction"]>=.40 for l in labels),labels
-            assert all(v>=3 for v in samples),samples
+            for i,l in enumerate(labels):
+                for other in labels[i+1:]:
+                    a,b=l["bounds"],other["bounds"];assert a[2]<b[0] or b[2]<a[0] or a[3]<b[1] or b[3]<a[1]
+            assert all(v["bright"]>=3 for v in samples),samples
         step("integral fixed-scale actual canvas "+name,metric=facts)
     finally:
         canvas.evaluate("(c,old)=>old===null?c.removeAttribute('style'):c.setAttribute('style',old)",style);p.set_viewport_size(original);wait(p)
@@ -241,6 +249,7 @@ try:
         pose(p,"host");capture(p,"09b-report-host","#instrument")
         capture(p,"10-report-dark")
         download(p,"#export","mounted-session.json");mounted=(out/"mounted-session.json").read_text();assert raw(p)==mounted
+        assert mounted==(out/"node22-fixture-mounted.json").read_text()==(out/"node24-fixture-mounted.json").read_text()
         upload(p,"mounted-session.json");p.wait_for_function("document.querySelector('#event').textContent.includes('Import refused')");assert raw(p)==mounted
         second=ctx.new_page();init(second,"competing");assert not second.evaluate("resmapInspection.writable()") and raw(second)==mounted;second.close()
         p.reload();wait(p);assert p.evaluate("resmapInspection.writable()") and raw(p)==mounted
@@ -251,6 +260,7 @@ try:
         step("actual same-canvas context loss/reacquire exact raw",sha256=hashraw(mounted))
         recover(p);terminal_raw=raw(p);assert metrics(p)["filmParent"]=="Authored_tray_film_mount"
         download(p,"#export","terminal-session.json");assert (out/"terminal-session.json").read_text()==terminal_raw
+        assert terminal_raw==(out/"node22-fixture-terminal.json").read_text()==(out/"node24-fixture-terminal.json").read_text()
         download(p,"#export-result","sheet-report.json");download(p,"#export-csv","sheet.csv");download(p,"#export-receipt","report-receipt.json")
         receipt=json.loads((out/"report-receipt.json").read_text());result=(out/"sheet-report.json").read_bytes();csv=(out/"sheet.csv").read_bytes()
         assert json.loads(result)==snap(p)["state"]["result"] and csv==(Path(args.public)/"equipment/05-06/example-map.csv").read_bytes()
@@ -452,12 +462,31 @@ try:
         pose(spot,"switch");model_click(spot,"run_switch","run",[.001,0,0])
         ss=snap(spot)["state"];rr=ss["result"]["rows"][0]
         assert rr["currentA"]==-.001 and rr["reversedVoltageV"] is None and rr["estimatedOffsetV"] is None and rr["sheetOhmSq"]<100 and rr["voltageV"]<0 and ss["physicalMaterialRevision"]==0 and metrics(spot)["filmUUID"]==uid
-        (out/"single-negative-spot-session.json").write_bytes(raw(spot).encode());step("actual negative signed unpaired spot with source probe and teaching hotspot",result=rr,physicalRevision=0);capture(spot,"22-negative-spot-report");recover(spot);spotctx.close()
+        assert raw(spot)==(out/"node22-fixture-negative.json").read_text()==(out/"node24-fixture-negative.json").read_text();(out/"single-negative-spot-session.json").write_bytes(raw(spot).encode());step("actual negative signed unpaired spot with source probe and teaching hotspot",result=rr,physicalRevision=0);capture(spot,"22-negative-spot-report");recover(spot);spotctx.close()
         ringctx=browser.new_context(viewport={"width":1440,"height":1080},device_scale_factor=1,color_scheme="dark")
         ring=ringctx.new_page();init(ring,"ring");ring.locator("#recipe").press("ArrowDown");wait(ring);assert snap(ring)["state"]["recipe"]=="ring"
         for command in ["lid","load","lid","scan"]:action(ring,command)
         rs=snap(ring)["state"];assert len(rs["result"]["rows"])==9 and all(abs(q["sheetOhmSq"]-100)<1e-9 for q in rs["result"]["rows"]) and rs["physicalMaterialRevision"]==0
-        (out/"ring-session.json").write_bytes(raw(ring).encode());step("actual source nine-site ring analytic report",rows=9,physicalRevision=0);capture(ring,"23-ring-report");recover(ring);ringctx.close()
+        assert raw(ring)==(out/"node22-fixture-ring.json").read_text()==(out/"node24-fixture-ring.json").read_text();(out/"ring-session.json").write_bytes(raw(ring).encode());step("actual source nine-site ring analytic report",rows=9,physicalRevision=0);capture(ring,"23-ring-report");recover(ring);ringctx.close()
+        # Bidirectional exact runtime proof: each actual independently
+        # generated Node fixture is deliberately imported into a fresh
+        # browser writer with real consent and exported from the UI, not
+        # seeded into localStorage or read from a mocked state.
+        for version in ("node22","node24"):
+            crossctx=browser.new_context(viewport={"width":1100,"height":900},accept_downloads=True)
+            crosspage=crossctx.new_page();init(crosspage,version+"-fixture-browser")
+            fixture_name=version+"-fixture-mounted.json";fixture=(out/fixture_name).read_text();assert fixture==mounted
+            assert raw(crosspage) is None and crosspage.evaluate("resmapInspection.writable()")
+            upload(crosspage,fixture_name,True);crosspage.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')")
+            assert_recovered_mounted(crosspage,fixture)
+            mounted_name=version+"-browser-roundtrip-mounted.json";download(crosspage,"#export",mounted_name)
+            assert (out/mounted_name).read_text()==fixture==raw(crosspage)
+            capture(crosspage,"24-"+version+"-actual-consent-roundtrip")
+            recover(crosspage);expected=(out/(version+"-fixture-terminal.json")).read_text();assert raw(crosspage)==expected==(out/"terminal-session.json").read_text()
+            terminal_name=version+"-browser-roundtrip-terminal.json";download(crosspage,"#export",terminal_name)
+            assert (out/terminal_name).read_text()==expected
+            step("actual "+version+" fixture consent, browser export and terminal exact replay",mountedSHA256=hashraw(fixture),terminalSHA256=hashraw(expected),mountedFile=mounted_name,terminalFile=terminal_name)
+            crossctx.close()
         ctx.close();browser.close();assert not dialogs,dialogs;assert not errors,errors;assert all(r.startswith(base) or r.startswith("blob:") for r in requests),requests
         step("no page errors or external asset requests",requests=len(requests))
 except Exception:
