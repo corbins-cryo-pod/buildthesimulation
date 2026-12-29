@@ -9,6 +9,26 @@
     {"id":"13-02","date":"2026-12-29","scope":"isolated pre-prerequisite development"},
     {"id":"11-03","date":"2026-12-29","scope":"isolated pre-prerequisite development"}
   ],
+  "boundedReviewEvidence": [
+    {"id":"08-02","date":"2026-12-29","revision":"7f2b0e034d6d07bc640d8a1397847e7ef7a4bb18","kind":"isolated-reference-qa","reference":52435147459},
+    {"id":"04-05","date":"2026-12-29","revision":"86e8fa486452b7bc8f9d915ab5002a626271a1fb","kind":"draft-standard-ci","reference":706},
+    {"id":"13-02","date":"2026-12-29","revision":"aaa06e554cf777d834e8621bdb8a7c8c83b89a3d","kind":"targeted-desktop-qa","reference":52472058078},
+    {"id":"11-03","date":"2026-12-29","revision":"7caa7f8ebca6c5dd998e8bed7400c0d3fe21381d","kind":"draft-standard-ci","reference":704},
+    {"id":"11-05","date":"2026-12-29","revision":"d197cffb9bae69530c2ae79fbab5cbfc1196544d","kind":"draft-standard-ci","reference":707},
+    {"id":"11-07","date":"2026-12-29","revision":"6f3427d2b32c01730d78275e52124969437705f2","kind":"draft-standard-ci","reference":708},
+    {"id":"03-06","date":"2026-12-29","revision":"28e7b1b22411e4605a4897c6944da7e9b2f2161e","kind":"draft-standard-ci","reference":709},
+    {"id":"03-07","date":"2026-12-29","revision":"f14afa78bddfeb35b4b475eb101fc834d8a0ea23","kind":"draft-standard-ci","reference":710},
+    {"id":"03-11","date":"2026-12-29","revision":"e5f1cba7520af42af4c59d7aa5d91325b23f3607","kind":"draft-standard-ci","reference":711},
+    {"id":"03-12","date":"2026-12-29","revision":"13118e859e0db31907ad144279ccac1d2b20c600","kind":"draft-standard-ci","reference":712},
+    {"id":"04-10","date":"2026-12-29","revision":"13b1b9ed6426f65dee896b026a8d886d91a0a4a6","kind":"draft-standard-ci","reference":713},
+    {"id":"04-12","date":"2026-12-29","revision":"382a4989370e04be1d86fa90ec7c71d020ec3cac","kind":"draft-standard-ci","reference":714},
+    {"id":"12-11","date":"2026-12-29","revision":"aef3032f18db652b5f42c7d8fdd9b553851a407b","kind":"draft-standard-ci","reference":715},
+    {"id":"13-04","date":"2026-12-29","revision":"86d4eefeafa87062452b0ea8a716dcb38f4b0f64","kind":"draft-standard-ci","reference":716},
+    {"id":"13-10","date":"2026-12-29","revision":"80413bc4ff678cd68899be28c092a64845951ecb","kind":"draft-standard-ci","reference":717},
+    {"id":"13-11","date":"2026-12-29","revision":"b98db307a4e9d0d308a01555e9ef8ba268585035","kind":"draft-standard-ci","reference":718},
+    {"id":"13-14","date":"2026-12-29","revision":"1869902785a207671fddddd5ba2081314a6cd4c8","kind":"draft-standard-ci","reference":719},
+    {"id":"15-08","date":"2026-12-29","revision":"63916c26a9fcedff28b5c48abb8f8c53888ea7b4","kind":"draft-standard-ci","reference":720}
+  ],
   "phaseEOrder": "First, explicitly named core workpiece stations (Phase I–IX examples, reference fabrication and recording); then existing P1/P2/P3 order, then station ID. Coordinator may reprioritize unstarted station rows after reviewing actual workflow/fixture counts.",
   "phases": [
     {

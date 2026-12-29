@@ -24,7 +24,7 @@ for(const record of records)if(record.candidate?.public===true){
     if(shot.cameraMatch){const file='public'+shot.cameraMatch.manifest;if(!existsSync(file)||createHash('sha256').update(readFileSync(file)).digest('hex')!==shot.cameraMatch.sha256)throw Error('Missing or changed camera-match manifest '+record.id+' '+shot.pose);}
   }
 }
-const {rows,stats,phases,next,preparatoryWork}=program;
+const {rows,stats,phases,next,preparatoryWork,boundedReviewEvidence}=program;
 const current=rows.filter(r=>r.active);
 const groups=[...new Set(rows.flatMap(r=>r.routes.map(v=>v.group)))];
 const filters=rows.map(r=>({id:r.id,name:r.name,model:r.model,zone:r.zone,zoneName:r.zoneName,description:r.description,phase:r.phase,status:r.status,
@@ -63,6 +63,11 @@ const readable=(value)=>value.replaceAll('-',' ');
       {preparatoryWork.length>0&&<section class="current-work" aria-label="Parallel preparatory development">
         <div><h2>Parallel preparatory development</h2><p>Isolated work ahead of the formal prerequisite sequence. These stations remain formally unstarted and are not accepted or published candidates.</p></div>
         <div><ul>{preparatoryWork.map(work=><li><a href={'#prototype-'+work.id}>{work.id} · {work.name}</a> — {work.scope} ({work.date})</li>)}</ul><p>This is a dated record of development scope, not live agent presence.</p></div>
+      </section>}
+      {boundedReviewEvidence.length>0&&<section class="prototype-note" aria-label="Historical bounded review evidence">
+        <h2>Historical bounded review evidence · {boundedReviewEvidence.length} of {stats.originalPrototypes} originals</h2>
+        <p>These dated, exact-revision records describe scoped source reviews or isolated QA, not formal acceptance, deployment, live agent activity, complete functionality, installed validation or physical measurement. Draft links identify standard CI; QA links identify dedicated browser evidence. None changes assignment capacity or the formal prerequisite sequence.</p>
+        <details><summary>View the {boundedReviewEvidence.length} original station evidence records</summary><ol class="phase-list">{boundedReviewEvidence.map(entry=><li><b><a href={'#prototype-'+entry.id}>{entry.id} · {entry.name}</a></b><span>{entry.date} · {entry.label} · <a href={entry.href}>Evidence {entry.reference}</a> · <a href={'https://github.com/corbins-cryo-pod/buildthesimulation/commit/'+entry.revision}>Revision {entry.revision.slice(0,7)}</a></span></li>)}</ol></details>
       </section>}
       <details>
         <summary>Development sequence and acceptance</summary>

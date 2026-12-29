@@ -31,6 +31,11 @@ const activeStages=new Set(['researching','modeling','implementing-controls','de
 const passStates=new Set(['passed','not-applicable']);
 const engineeringStates=new Set(['engineering-accepted','accepted']);
 const requiredGates=['visual','dimensions','mechanics','controls','desktop','performance','documentation','regression'];
+export const BOUNDED_REVIEW_KINDS=Object.freeze({
+  'draft-standard-ci':'Bounded source review; standard draft CI passed (site, Astro, equipment)',
+  'isolated-reference-qa':'Isolated reference QA; seven scoped workflows passed (linked standalone run)',
+  'targeted-desktop-qa':'Dedicated targeted desktop QA; stage-label run passed'
+});
 const originalPhaseMembers=Object.freeze([['08-02'],['04-05','13-02'],['11-03','11-05','11-07'],['03-06','03-07','03-11','03-12','04-10','04-12','12-11','13-04','13-10','13-11','13-14','15-08']]);
 const identity=s=>String(s??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
 export const RENDER_POSES=Object.freeze(['front','rear','side','three-quarter','operator','control','internal','operation']);
@@ -221,7 +226,21 @@ export function buildEquipmentProgram({equipment,zones,prototypes,revisions,hist
     awaiting:rows.filter(r=>['testing','awaiting-headset','awaiting-external-evidence','engineering-accepted'].includes(r.status)).length};
   const next=rows.filter(r=>r.phaseAvailable&&r.status==='unstarted').slice(0,Math.max(0,ledger.maxActive-activeIds.size-preparatoryIds.size));
   const preparatoryWork=preparatory.map(work=>({...work,name:byId.get(work.id).name}));
-  return {rows,stats,phases:phaseStates,next,preparatoryWork};
+  // Dated review evidence is descriptive only: it never reserves capacity,
+  // changes formal station state or qualifies an acceptance gate.
+  const historical=ledger.boundedReviewEvidence===undefined?[]:ledger.boundedReviewEvidence;
+  need(Array.isArray(historical),'Malformed bounded review evidence list');
+  const historicalIds=new Set(),historicalReferences=new Set();
+  const boundedReviewEvidence=historical.map(entry=>{
+    need(entry&&typeof entry==='object'&&!Array.isArray(entry)&&Object.keys(entry).sort().join(',')==='date,id,kind,reference,revision'&&isoDate(entry.date)&&typeof entry.revision==='string'&&sha.test(entry.revision)&&typeof entry.kind==='string'&&Object.hasOwn(BOUNDED_REVIEW_KINDS,entry.kind)&&Number.isSafeInteger(entry.reference)&&entry.reference>0,'Malformed bounded review evidence entry');
+    need(prototypeMap.has(entry.id),'Unknown or non-original bounded review station '+entry.id);
+    need(!historicalIds.has(entry.id),'Duplicate bounded review station '+entry.id);
+    const ref=(entry.kind==='draft-standard-ci'?'pull/':'actions/runs/')+entry.reference;
+    need(!historicalReferences.has(ref),'Duplicate bounded review reference '+ref);
+    historicalIds.add(entry.id);historicalReferences.add(ref);
+    return {...entry,name:byId.get(entry.id).name,label:BOUNDED_REVIEW_KINDS[entry.kind],href:'https://github.com/corbins-cryo-pod/buildthesimulation/'+ref};
+  });
+  return {rows,stats,phases:phaseStates,next,preparatoryWork,boundedReviewEvidence};
 }
 export function matchesEquipment(row,filter={}){
   const id=norm(row.id);
