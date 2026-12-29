@@ -178,3 +178,28 @@ test("authored transfer route approaches below known platen bottom without verti
  assert(overlaps>0);
 
 });
+
+test("terminal I–V presentation separates unit and signed endpoint labels without changing analytical axes or points",()=>{
+ const source=read("../public/equipment-prototypes/05-07/current/app.mjs").toString();
+ const start=source.indexOf("function graph(s){"),end=source.indexOf("function report(s){",start);assert(start>=0&&end>start);
+ // Exercise exactly the authored SVG graph function with a minimal text/point
+ // recorder. This is source-level layout semantics, not browser text ink.
+ const nodes=[],g={replaceChildren(){nodes.length=0}},put=(root,tag,attrs={},text)=>{assert.equal(root,g);nodes.push({tag,attrs,text})},
+  axesLine=(root,x1,y1,x2,y2)=>{assert.equal(root,g);nodes.push({tag:"axis",attrs:{x1,y1,x2,y2}})},fmt=(v,d=3)=>v===null?"—":Number(v).toFixed(d);
+ const render=new Function("$","put","axesLine","fmt",source.slice(start,end)+";return graph")(id=>{assert.equal(id,"iv");return g},put,axesLine,fmt);
+ for(const r of [contact,open,go(landed(),["source",1],"run").state.report,go(landed(),["source",2],"run").state.report]){
+  render({report:r});
+  const find=role=>nodes.find(v=>v.attrs["data-role"]===role),title=find("iv-title"),unit=find("iv-unit"),hi=find("iv-y-positive"),zero=find("iv-y-zero"),lo=find("iv-y-negative");
+  assert.equal(title.text,"Modeled terminal I–V");assert.equal(unit.text,"I (mA)");assert.deepEqual([title.attrs.x,title.attrs.y,unit.attrs.x,unit.attrs.y,unit.attrs["text-anchor"]],[22,35,730,35,"end"]);
+  const vm=Math.max(.001,...r.rows.map(x=>Math.abs(x.requestedV)),...r.rows.map(x=>Math.abs(x.terminalV))),im=Math.max(.000001,...r.rows.map(x=>Math.abs(x.currentA)));
+  assert.deepEqual([hi.text,zero.text,lo.text],["+"+fmt(im*1000,3),"0","−"+fmt(im*1000,3)]);
+  assert.deepEqual([hi.attrs.x,zero.attrs.x,lo.attrs.x,hi.attrs.y,zero.attrs.y,lo.attrs.y],[105,105,105,77,233,389]);
+  assert([hi,zero,lo].every(n=>n.attrs["text-anchor"]==="end"));assert(hi.attrs.y-title.attrs.y>=40&&unit.attrs.x-hi.attrs.x>=600);
+  assert.deepEqual(nodes.filter(n=>n.tag==="axis").map(n=>Object.values(n.attrs)),[[110,226,730,226],[420,70,420,382],[110,70,730,70],[110,382,730,382]]);
+  assert.equal(nodes.find(n=>n.tag==="polyline").attrs.points,r.rows.map(v=>(420+v.terminalV/vm*310)+","+(226-v.currentA/im*155)).join(" "));
+  assert.deepEqual(nodes.filter(n=>n.tag==="circle").map(n=>n.attrs),r.rows.map(v=>({cx:420+v.terminalV/vm*310,cy:226-v.currentA/im*155,r:5,class:v.compliance?"limit-point":"trace-point"})));
+ }
+ render({report:contact});assert.deepEqual(nodes.filter(n=>["iv-y-positive","iv-y-negative"].includes(n.attrs["data-role"])).map(n=>n.text),["+1.000","−1.000"]);
+ render({report:null});assert.equal(nodes.length,2);assert.equal(nodes[1].text,"No analytical sweep");
+ render(null);assert.equal(nodes.length,2);assert.equal(nodes[1].text,"No durable state recovered");
+});

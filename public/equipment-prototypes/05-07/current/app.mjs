@@ -47,13 +47,13 @@ function scope(s){
 }
 function graph(s){
  const g=$("iv");g.replaceChildren();put(g,"rect",{width:800,height:460,class:"section-bg"});
- const result=s?.report;put(g,"text",{x:22,y:35,class:"label"},!s?"No durable state recovered":result?"Modeled terminal I–V":"No analytical sweep");
+ const result=s?.report;put(g,"text",{x:22,y:35,class:"label","data-role":"iv-title"},!s?"No durable state recovered":result?"Modeled terminal I–V":"No analytical sweep");
  if(!result)return;
  const rows=result.rows,vm=Math.max(.001,...rows.map(x=>Math.abs(x.requestedV)),...rows.map(x=>Math.abs(x.terminalV))),im=Math.max(.000001,...rows.map(x=>Math.abs(x.currentA)));
  const xp=v=>420+v/vm*310,yp=i=>226-i/im*155;
  axesLine(g,110,226,730,226);axesLine(g,420,70,420,382);axesLine(g,110,70,730,70);axesLine(g,110,382,730,382);
- put(g,"text",{x:105,y:62,"text-anchor":"end"},fmt(im*1000,3));put(g,"text",{x:105,y:389,"text-anchor":"end"},"−"+fmt(im*1000,3));
- put(g,"text",{x:100,y:230,"text-anchor":"end"},"0");put(g,"text",{x:25,y:52},"I (mA)");put(g,"text",{x:110,y:418,"text-anchor":"middle"},"−"+fmt(vm,3));put(g,"text",{x:420,y:418,"text-anchor":"middle"},"Terminal V");put(g,"text",{x:730,y:418,"text-anchor":"middle"},"+"+fmt(vm,3));
+ put(g,"text",{x:105,y:77,"text-anchor":"end","data-role":"iv-y-positive"},"+"+fmt(im*1000,3));put(g,"text",{x:105,y:389,"text-anchor":"end","data-role":"iv-y-negative"},"−"+fmt(im*1000,3));
+ put(g,"text",{x:105,y:233,"text-anchor":"end","data-role":"iv-y-zero"},"0");put(g,"text",{x:730,y:35,"text-anchor":"end","data-role":"iv-unit"},"I (mA)");put(g,"text",{x:110,y:418,"text-anchor":"middle"},"−"+fmt(vm,3));put(g,"text",{x:420,y:418,"text-anchor":"middle"},"Terminal V");put(g,"text",{x:730,y:418,"text-anchor":"middle"},"+"+fmt(vm,3));
  put(g,"polyline",{points:rows.map(v=>xp(v.terminalV)+","+yp(v.currentA)).join(" "),class:"trace"});
  for(const r of rows)put(g,"circle",{cx:xp(r.terminalV),cy:yp(r.currentA),r:5,class:r.compliance?"limit-point":"trace-point"});
  put(g,"text",{x:728,y:447,"text-anchor":"end"},rows.filter(v=>v.compliance).length+" compliance point(s)")
