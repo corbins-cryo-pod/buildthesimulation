@@ -15,7 +15,7 @@ class Quiet(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(Path(args.public).resolve())))
 Thread(target=server.serve_forever,daemon=True).start()
 base=f"http://127.0.0.1:{server.server_port}";url=base+"/equipment-prototypes/03-08/current/"
-events=[];screens=[];unit_screens=[];metric_views=[];errors=[];requests=[];answers=[];dialogs=[]
+events=[];screens=[];unit_screens=[];metric_views=[];errors=[];requests=[];answers=[];dialogs=[];actual_renderer={};narrow_observations={};label_observations={}
 key="bts.instrument.03-08.current.v1"
 def step(name,**facts):
     events.append(dict(step=name,**facts));print(name,json.dumps(facts,ensure_ascii=False),flush=True)
@@ -65,6 +65,54 @@ def exterior(page,variant):
     page.locator(f'[data-exterior="{variant}"]').click();wait(page)
     assert metrics(page)["exterior"]["variant"]==variant
     assert page.locator(f'[data-exterior="{variant}"]').get_attribute("aria-pressed")=="true"
+def observe_renderer(browser,page):
+    global actual_renderer
+    # Existing real WebGL2 context only, not a synthetic context or injected hook.
+    actual_renderer=page.evaluate("""()=>{const gl=document.querySelector('#instrument').getContext('webgl2');
+      if(!gl)throw Error('Existing WebGL2 unavailable');const ext=gl.getExtension('WEBGL_debug_renderer_info');
+      return {version:gl.getParameter(gl.VERSION),renderer:gl.getParameter(gl.RENDERER),vendor:gl.getParameter(gl.VENDOR),
+        debugExtensionAvailable:!!ext,unmaskedRenderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null,unmaskedVendor:ext?gl.getParameter(ext.UNMASKED_VENDOR_WEBGL):null}}""")
+    actual_renderer["browser"]=browser.version
+    actual_renderer["requestedFlags"]=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]
+    cdp=None
+    try:
+        cdp=browser.new_browser_cdp_session()
+        actual_renderer["observedFlags"]=cdp.send("Browser.getBrowserCommandLine")["arguments"]
+        actual_renderer["requiredFlagsObserved"]=all(f in actual_renderer["observedFlags"] for f in actual_renderer["requestedFlags"])
+    except Exception as e:actual_renderer["commandLineUnavailable"]=str(e)
+    finally:
+        if cdp:
+            try:cdp.detach()
+            except Exception as e:actual_renderer["cdpDetachError"]=str(e)
+    step("actual existing WebGL2 renderer and browser arguments",**actual_renderer)
+    assert actual_renderer["version"].startswith("WebGL 2.0")
+
+def observe_labels(page,name):
+    data=page.locator("#floating-labels .floating-label:visible").evaluate_all("""es=>{
+      const wrap=document.querySelector('#floating-labels').getBoundingClientRect();
+      const labels=es.map(e=>{const b=e.getBoundingClientRect();return {text:e.textContent,size:parseFloat(getComputedStyle(e).fontSize),
+        left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height}});
+      const overlap=labels.flatMap((a,i)=>labels.slice(i+1).filter(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top).map(b=>[a.text,b.text]));
+      const outside=labels.filter(a=>a.left<wrap.left-.5||a.right>wrap.right+.5||a.top<wrap.top-.5||a.bottom>wrap.bottom+.5).map(a=>a.text);
+      return {labels,overlap,outside,pointerEvents:getComputedStyle(document.querySelector('#floating-labels')).pointerEvents,wrap:{width:wrap.width,height:wrap.height}}
+    }""")
+    label_observations[name]=data
+    step("actual label geometry "+name,visible=len(data["labels"]),overlap=data["overlap"],outside=data["outside"],pointerEvents=data["pointerEvents"])
+    assert data["labels"] and not data["overlap"] and not data["outside"] and data["pointerEvents"]=="none"
+    assert all(x["size"]>=14 for x in data["labels"])
+    return data["labels"]
+
+def observe_narrow_before_assert(page):
+    global narrow_observations
+    narrow_observations=page.evaluate("""()=>{const r=document.documentElement,b=document.body,v=visualViewport;
+      const offenders=[...b.querySelectorAll('*')].filter(e=>{const x=e.getBoundingClientRect();return x.width&&x.height&&(x.left<-.5||x.right>r.clientWidth+.5)&&getComputedStyle(e).visibility!=='hidden'}).slice(0,30).map(e=>{const x=e.getBoundingClientRect(),c=getComputedStyle(e);return {tag:e.tagName,id:e.id,className:String(e.className),left:x.left,right:x.right,width:x.width,overflowX:c.overflowX,minWidth:c.minWidth}});
+      return {innerWidth,innerHeight,rootClient:r.clientWidth,rootScroll:r.scrollWidth,bodyClient:b.clientWidth,bodyScroll:b.scrollWidth,scrollX,scrollY,classicScrollbar:innerWidth-r.clientWidth,visualViewport:v?{width:v.width,height:v.height,scale:v.scale}:null,offenders}
+    }""")
+    # Capture before either the inherited or refined no-overflow assertion.
+    step("actual narrow measurements before width assertions",**narrow_observations)
+    capture(page,"narrow-before-width-assert")
+    return narrow_observations
+
 def metric_compare(page,initial):
     # Dedicated metric inspection only: make the real canvas exactly 1600 ×
     # 1200 physical pixels at DPR1, with equal CSS length in every variant.
@@ -119,7 +167,7 @@ def metric_compare(page,initial):
             assert snap(page)==before and raw(page) is None and page.evaluate("labcoterInspection.lastInput()")==before_input and page.evaluate("labcoterInspection.writable()")
             step("actual static first hit refused mutation "+part,hit=observed,point=point)
         pose(page,"fascia");page.locator("#labels").click();assert metrics(page)["exterior"]["labelsOn"]
-        font=page.locator("#floating-labels .floating-label:visible").evaluate_all("es=>es.map(e=>({text:e.textContent,size:parseFloat(getComputedStyle(e).fontSize)}))")
+        font=observe_labels(page,"metric-desktop-fascia")
         assert len(font)==4 and all(f["size"]>=14 for f in font),font
         capture(page,"metric-refined-fascia-labels",True)
         step("actual visible nonpickable controller labels",labels=font)
@@ -175,6 +223,7 @@ try:
         assert page.evaluate("labcoterInspection.writable()")
         m=metrics(page);assert m["couponParent"]=="authored_dry_transfer_tray" and m["sleeveVisible"] and len(m["details"])==32 and "WebGL 2" in m["webgl"]
         step("verified source donor initial geometry",**m)
+        observe_renderer(browser,page)
         metric_compare(page,m)
         pose(page,"broad");capture(page,"01-overview-dark-page")
         for name in ["broad","front","rear","side"]:pose(page,name);capture(page,"02-metric-"+name,True)
@@ -239,12 +288,12 @@ try:
         pose(page,"broad");page.locator("#theme").click();capture(page,"10-overview-light");capture_units(page,"unit-report-desktop-light")
         mobile=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,color_scheme="light",has_touch=True,is_mobile=True)
         narrow=mobile.new_page();init(narrow);upload(narrow,"W02-session.json",True);narrow.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')")
+        narrow_layout=observe_narrow_before_assert(narrow)
         assert raw(narrow)==exported and narrow.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
-        narrow_layout=narrow.evaluate("""()=>({innerWidth,rootClient:document.documentElement.clientWidth,rootScroll:document.documentElement.scrollWidth,bodyScroll:document.body.scrollWidth,scrollX})""")
         assert narrow_layout["rootScroll"]==narrow_layout["rootClient"] and narrow_layout["bodyScroll"]<=narrow_layout["rootClient"] and narrow_layout["scrollX"]==0,narrow_layout
         step("exact narrow exterior layout no horizontal overflow",**narrow_layout)
         pose(narrow,"fascia");narrow.locator("#labels").click()
-        labels=narrow.locator("#floating-labels .floating-label:visible").evaluate_all("es=>es.map(e=>({text:e.textContent,size:parseFloat(getComputedStyle(e).fontSize)}))")
+        labels=observe_labels(narrow,"narrow-fascia")
         assert labels and all(x["size"]>=14 for x in labels)
         capture(narrow,"narrow-exterior-fascia-labels",True)
         narrow.locator("#labels").click();pose(narrow,"broad")
@@ -311,5 +360,5 @@ try:
         assert all(r.startswith(base) or r.startswith("blob:") for r in requests),requests
         step("no page errors or external asset requests",requests=len(requests))
 finally:
-    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,unitScreens=unit_screens,metricViews=metric_views,errors=errors,requests=requests,dialogs=dialogs),indent=2))
+    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,unitScreens=unit_screens,metricViews=metric_views,actualRenderer=actual_renderer,narrowObservations=narrow_observations,labelObservations=label_observations,errors=errors,requests=requests,dialogs=dialogs),indent=2))
     server.shutdown()
