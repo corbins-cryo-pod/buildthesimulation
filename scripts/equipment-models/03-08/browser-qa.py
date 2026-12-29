@@ -15,7 +15,7 @@ class Quiet(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(Path(args.public).resolve())))
 Thread(target=server.serve_forever,daemon=True).start()
 base=f"http://127.0.0.1:{server.server_port}";url=base+"/equipment-prototypes/03-08/current/"
-events=[];screens=[];errors=[];requests=[];answers=[];dialogs=[]
+events=[];screens=[];unit_screens=[];errors=[];requests=[];answers=[];dialogs=[]
 key="bts.instrument.03-08.current.v1"
 def step(name,**facts):
     events.append(dict(step=name,**facts));print(name,json.dumps(facts,ensure_ascii=False),flush=True)
@@ -40,6 +40,25 @@ def capture(page,name,canvas=False):
         rgb=im.convert("RGB");std=ImageStat.Stat(rgb).stddev
         assert rgb.width>300 and rgb.height>300 and max(std)>5,(name,rgb.size,std)
         screens.append(dict(name=name,width=rgb.width,height=rgb.height,stddev=std,sha256=hashlib.sha256(p.read_bytes()).hexdigest()))
+def capture_units(page,name):
+    # Preserve SI prefix case in actual rendered text and retain focused crops
+    # independently of the unchanged complete-page screenshot thresholds.
+    loc=page.locator(".face-wrap")
+    header=loc.locator("th").evaluate_all("""cells=>cells.map(c=>({text:c.textContent,rendered:c.innerText,transform:getComputedStyle(c).textTransform}))""")
+    labels=["Face","Expected (µm)","Actual (µm)","Tangent (µm)","Check"]
+    assert [h["text"] for h in header]==labels
+    assert [h["rendered"] for h in header]==labels and all(h["transform"]=="none" for h in header)
+    assert loc.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    assert loc.locator("#faces tr").count()==3
+    checks=loc.locator("#faces td:last-child").evaluate_all("cells=>cells.map(c=>({text:c.innerText,whiteSpace:getComputedStyle(c).whiteSpace}))")
+    assert [c["text"] for c in checks]==["MATCH","MATCH","FLAG"] and all(c["whiteSpace"]=="nowrap" for c in checks)
+    bound=loc.bounding_box();assert bound and bound["width"]>=260 and bound["height"]>=75
+    p=out/(name+".png");loc.screenshot(path=p)
+    with Image.open(p) as im:
+        rgb=im.convert("RGB");std=ImageStat.Stat(rgb).stddev
+        assert abs(rgb.width-bound["width"])<=2 and abs(rgb.height-bound["height"])<=2 and max(std)>5
+        unit_screens.append(dict(name=name,width=rgb.width,height=rgb.height,stddev=std,sha256=hashlib.sha256(p.read_bytes()).hexdigest(),header=header,checks=checks,theme=page.evaluate("document.documentElement.dataset.theme")))
+    step("SI micrometre typography "+name,header=header)
 def pose(page,name):page.locator(f'[data-pose="{name}"]').click();wait(page)
 def action(page,name):page.locator(f'[data-act="{name}"]').click();wait(page)
 def recover(page):
@@ -136,15 +155,15 @@ try:
         pose(page,"panel");model_click(page,"authored_dry_teaching_panel","cutaway",local=[-.096,-.026,0])
         pose(page,"tray");model_click(page,"WITNESS_RECT","mount",local=[0,.00025,0])
         pose(page,"coupon");model_click(page,"authored_tag_p1","face","P1");capture(page,"08-fault-tag-focus",True)
-        pose(page,"panel");model_click(page,"authored_dry_teaching_panel","inspect",local=[.096,-.025,0]);b=result(page,"contact-mark");capture(page,"09-fault-report-dark")
+        pose(page,"panel");model_click(page,"authored_dry_teaching_panel","inspect",local=[.096,-.025,0]);b=result(page,"contact-mark");capture(page,"09-fault-report-dark");capture_units(page,"unit-report-desktop-dark")
         download(page,"#export-report","W02-report.json");assert json.loads((out/"W02-report.json").read_text())==b
         download(page,"#export","W02-session.json");exported=(out/"W02-session.json").read_text();assert raw(page)==exported
         recover(page);upload(page,"W02-session.json",True);page.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')");assert raw(page)==exported
-        pose(page,"broad");page.locator("#theme").click();capture(page,"10-overview-light")
+        pose(page,"broad");page.locator("#theme").click();capture(page,"10-overview-light");capture_units(page,"unit-report-desktop-light")
         mobile=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,color_scheme="light",has_touch=True,is_mobile=True)
         narrow=mobile.new_page();init(narrow);upload(narrow,"W02-session.json",True);narrow.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')")
         assert raw(narrow)==exported and narrow.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
-        capture(narrow,"11-mobile-light");narrow.locator("#theme").click();capture(narrow,"12-mobile-dark");step("fresh narrow imported W02 with theme control",width=390);mobile.close()
+        capture(narrow,"11-mobile-light");capture_units(narrow,"unit-report-mobile-light");narrow.locator("#theme").click();capture(narrow,"12-mobile-dark");capture_units(narrow,"unit-report-mobile-dark");step("fresh narrow imported W02 with theme control",width=390);mobile.close()
         forensic=browser.new_context(viewport={"width":1100,"height":900},accept_downloads=True)
         bad=forensic.new_page();init(bad)
         codes=bad.evaluate("(k)=>{const text='not JSON '+String.fromCharCode(0,0xd800,13,10);localStorage.setItem(k,text);return text.split('').map(c=>c.charCodeAt(0))}",key)
@@ -206,5 +225,5 @@ try:
         assert all(r.startswith(base) or r.startswith("blob:") for r in requests),requests
         step("no page errors or external asset requests",requests=len(requests))
 finally:
-    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,errors=errors,requests=requests,dialogs=dialogs),indent=2))
+    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,unitScreens=unit_screens,errors=errors,requests=requests,dialogs=dialogs),indent=2))
     server.shutdown()
