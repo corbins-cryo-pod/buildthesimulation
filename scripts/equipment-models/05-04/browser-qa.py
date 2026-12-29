@@ -100,6 +100,31 @@ def exact_response(p,path,name,expected=None):
  (args.out/(name+'.independent.bin')).write_bytes(independent)
  disk=(args.public/urlsplit(path).path.lstrip('/')).read_bytes();result.setdefault('responseIdentity',{})[name]={'url':origin+path,'actualBytes':len(body),'actualSHA256':sha(body),'independentStatus':status,'independentSHA256':sha(independent),'diskSHA256':sha(disk)};save()
  ck('actual browser and distinct refetch exact served source '+name,status==200 and body==independent==disk and (expected is None or sha(body)==expected))
+def exact_orbit_response(p):
+ # One specifically observed Playwright/CDP text-body representation strips the
+ # leading UTF-8 BOM. Never normalize any other URL or accept a changed program.
+ path='/vendor/three/OrbitControls.js';name='vendor-orbit';url=origin+path
+ raw_pin='6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48'
+ decoded_pin='a5844d3cda630c78ea4f6c55ee11a0bd2172ba9a79cafec6e3fa35ccb3157991'
+ bom=b'\xef\xbb\xbf'
+ found=response_objects.get((p,url),[]);ck('one actual response vendor-orbit',len(found)==1 and found[0].status==200 and found[0].url==url)
+ response=found[0];body=response.body();(args.out/'vendor-orbit.browser.bin').write_bytes(body)
+ with urlopen(url,timeout=20) as independent_response:
+  status=independent_response.status;independent_url=independent_response.geturl();independent=independent_response.read()
+ (args.out/'vendor-orbit.independent.bin').write_bytes(independent)
+ disk=(args.public/path.lstrip('/')).read_bytes()
+ row={'url':url,'actualBytes':len(body),'actualSHA256':sha(body),'actualStatus':response.status,'actualHeaders':response.all_headers(),'independentStatus':status,'independentURL':independent_url,'independentBytes':len(independent),'independentSHA256':sha(independent),'diskBytes':len(disk),'diskSHA256':sha(disk),'representation':'Pin the previously observed exact Playwright text response without its single leading UTF-8 BOM; compare separately with browser Fetch arrayBuffer bytes.'}
+ result.setdefault('responseIdentity',{})[name]=row;save()
+ ck('actual OrbitControls raw disk and independent HTTP exact original BOM bytes',status==200 and independent_url==url and disk==independent and len(disk)==38797 and sha(disk)==raw_pin and disk.startswith(bom) and disk.count(bom)==1)
+ ck('actual OrbitControls Playwright response exact BOM-free representation and literal reversal',len(body)==38794 and sha(body)==decoded_pin and not body.startswith(bom) and body==disk[3:] and bom+body==disk==independent)
+ # This extra real browser fetch has the same exact URL, no route interception,
+ # and independent byte-mode evidence; the original Response.body stays retained.
+ fetched=p.evaluate('''async url=>{const r=await fetch(url,{cache:'no-store',credentials:'same-origin'});return {url:r.url,status:r.status,redirected:r.redirected,type:r.type,contentType:r.headers.get('content-type'),bytes:Array.from(new Uint8Array(await r.arrayBuffer()))}}''',url)
+ wire=bytes(fetched.pop('bytes'));(args.out/'vendor-orbit.page-arraybuffer.bin').write_bytes(wire)
+ observed=response_objects.get((p,url),[])
+ row['pageArrayBuffer']={**fetched,'bytes':len(wire),'sha256':sha(wire),'observedSameURLResponses':len(observed),'secondResponseStatus':observed[1].status if len(observed)==2 else None}
+ row['literalBOMReversal']=bom+body==wire==disk==independent;save()
+ ck('actual same-URL browser Fetch arrayBuffer exact full original BOM bytes, separate from Playwright body',fetched['url']==url and fetched['status']==200 and not fetched['redirected'] and fetched['type']=='basic' and len(observed)==2 and observed[1].status==200 and observed[1].url==url and len(wire)==38797 and sha(wire)==raw_pin and wire==disk==independent and row['literalBOMReversal'])
 def unknown_ui(p):
  d=diag(p);v=d['authority'];s=v['session']
  return d['rig'] is None and not d['poseVisible'] and not d['canvas']['visible'] and p.locator('#model').is_hidden() and p.locator('#metric-bar').is_hidden() and p.locator('#view-tag').is_hidden() and s['unknown'] and not s['rawKnown'] and s['raw'] is None and s['record'] is None and s['snapshot'] is None and v['conflict'] is None and not v['writer'] and not v['lease'] and not v['canReplace'] and all(p.locator(sel).is_disabled() for sel in ['#export-raw','#export-capture','#export-spectrum','#export-report','#export-csv','#repair-confirm','#replace-confirm','#reacquire']) and 'unavailable' in p.locator('#sample-info').text_content().lower() and p.locator('#hover').is_hidden() and p.locator('#labels').locator('span').count()==0
@@ -146,7 +171,7 @@ try:
    exact_response(p,CURRENT+file+query,'current-'+file,digest)
   exact_response(p,'/vendor/three/three.module.js','vendor-module',VENDOR_HASH[kind])
   exact_response(p,'/vendor/three/three.core.js','vendor-core','283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90')
-  exact_response(p,'/vendor/three/OrbitControls.js','vendor-orbit','6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48')
+  exact_orbit_response(p)
   d=diag(p);ck('actual 1:1 donor source, 11/36/6662 and decoded embedded textures',d['rig']['rootScale']==[1,1,1] and d['rig']['sourceTopology']=={'nodes':11,'draws':36,'triangles':6662,'materials':11,'embeddedTexturesDecoded':True} and raw(p) is None)
   ck('actual light viewport',d['actualBackdrop']=='e8dfce')
   click(p,'#focus-view')
