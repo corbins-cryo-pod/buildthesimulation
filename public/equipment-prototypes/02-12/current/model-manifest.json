@@ -1,0 +1,99 @@
+{
+  "stationId": "02-12",
+  "equipment": "Nikon ECLIPSE LV100ND LED",
+  "registerBaseline": "2c44305c6cd29f606c10c401865101dc1592f492",
+  "mode": "manual reflected brightfield, two-objective synthetic inspection rehearsal",
+  "source": {
+    "path": "/equipment/02-12/lv100nd.glb",
+    "gitBlob": "c1725d3756a3fef6f71eed117775233d3a474ad7",
+    "sha256": "aab4bc73bfc4593e07682e82035f492a901ee6a9b85804c543c3b733920b41d1",
+    "bytes": 263704,
+    "nodes": 70,
+    "meshes": 68,
+    "materials": 9,
+    "triangles": 3928,
+    "units": "metres"
+  },
+  "solver": {
+    "path": "/equipment/02-12/solver.mjs",
+    "gitBlob": "c4724184ffb4869a8144e3d999497cdb097a4759",
+    "sha256": "b37d51f5a4cf7454e51513e40bcbe8b460054794e334f8b33b532ed9eac47c49"
+  },
+  "historicalInstalledComparator": {
+    "path": "/simulations/crystal-palace/working-models/02-12.glb.gz",
+    "gitBlob": "1206063e41b10c1731cf9319465233e498c6d662",
+    "gzipSha256": "1b31ab53bc7077ae1e1b5f34f806b5233895aa1317c5803b010db36b5394a619",
+    "decodedGlbSha256": "35f33c5c3d9c30abb034a5cb158ab70f7e5913d6277231a9941aede557e3a8ca",
+    "role": "unchanged separate historical installed comparator; not loaded or qualified by this standalone candidate"
+  },
+  "manufacturer": {
+    "source": "https://industry.nikon.com/en-aom/wp-content/uploads/sites/20/2026/04/eclipse-lv-n-en.pdf",
+    "document": "ECLIPSE LV-N series brochure, not an exact operator handbook",
+    "printedPages": [
+      "4–5",
+      "10–11",
+      "12–13"
+    ],
+    "nominalBaseMm": [
+      251,
+      386
+    ],
+    "nominalHeightMm": 506,
+    "nominalOverallLengthMm": 627,
+    "nominalFocusStrokeMm": 40,
+    "nominalCoarseMmPerTurn": 14,
+    "nominalFineMmPerTurn": 0.1,
+    "nominalFineGraduationUm": 1,
+    "objectives": [
+      {
+        "sku": "MUE12100",
+        "magnification": 10,
+        "na": 0.3,
+        "wdMm": 17.5
+      },
+      {
+        "sku": "MUE12200",
+        "magnification": 20,
+        "na": 0.45,
+        "wdMm": 4.5
+      }
+    ]
+  },
+  "authored": {
+    "specimen": "single fixed inert teaching grating, 26 × 19 × 1 mm, synthetic 40 µm pitch",
+    "geometry": "existing metric source, nominal gap alignment, added grips, tray, labels and authored surface; no inferred hidden assembly",
+    "rehearsalLimits": {
+      "parkUm": -5000,
+      "fineRangeUm": [
+        -30,
+        30
+      ],
+      "xyRangeUm": [
+        -90,
+        90
+      ]
+    },
+    "scope": "virtual rehearsal bounds, not actual hardware travel or a hardware SOP",
+    "custody": [
+      "tray",
+      "held",
+      "seated",
+      "held",
+      "tray"
+    ]
+  },
+  "authority": {
+    "key": "bts.instrument.02-12.inspection.v1",
+    "sameOriginExclusiveWebLock": true,
+    "canonicalReplay": true,
+    "capturePixels": "unchanged original ideal solver, independently measured grayscale rows",
+    "actualHardware": false,
+    "calibrated": false,
+    "installedHost": false,
+    "physicalQuest": false,
+    "terminalReserve": "deterministic ordered custody steps plus loss/recover pair",
+    "replacement": "terminal current custody or separate explicit known-invalid raw repair, one-use raw/lease consent",
+    "deniedRead": "unknown current snapshot and pose, writer released, last observed raw forensic only",
+    "invalidRawExport": "exact UTF-16LE code units, no BOM"
+  }
+}
