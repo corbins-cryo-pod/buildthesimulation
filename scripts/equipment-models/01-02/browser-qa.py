@@ -216,11 +216,12 @@ def map_receipt(p,case,theme_name,mobile):
   txt=[x["text"] for x in z["texts"]];assert "BOUNDARY / FIELD" in txt and "+X →" in txt and "Insulated sides · section axes independently scaled" in txt and len([t for t in txt if t.startswith("E exact ") and "V/m" in t and "A/m²" in t])==1
  for native,source in (("nativePotential","screenPotential"),("nativeBoundary","screenBoundary")):assert [v["text"] for v in q[native]["texts"]]==[v["text"]for v in q[source]["texts"]]
  return dict(name=case,theme=theme_name,mobile=mobile,rawSHA=hs(raw(p)),report=r,draw=q,expectedArcs=expected_arcs,expectedCells=expected_cells)
-def stable_samples(p,k,radius=3):
+def stable_samples(p,k,radius=3,physical_reference=False):
+ assert not physical_reference or (k=="screenBoundary" and radius==1)
  # Real pixel neighborhoods, including interior field samples where raster
  # density supports them. At high Nx/ny the mobile grid is sub-pixel, so
  # exact per-cell draw gates and native visual remain distinct from pixels.
- return p.evaluate("""([k,r])=>{const c=qaCanvas[k],ctx=c.getContext('2d'),pts=[[18,100,false],[80,350,false],[940,490,false],[15,550,false],[980,100,false],[980,450,false],[25,430,false]],out=[];for(let y=155;y<=350;y+=13)for(let x=170;x<=850;x+=23)pts.push([x,y,true]);let inside=0;for(const [x,y,field]of pts){if(field&&inside>=4)continue;const n=2*r+1,a=ctx.getImageData(x-r,y-r,n,n).data,b=ctx.getImageData(x,y,1,1).data,rgb=[b[0],b[1],b[2]];if(Array.from({length:n*n},(_,i)=>[a[i*4],a[i*4+1],a[i*4+2]]).every(v=>v.every((n,j)=>n===rgb[j]))){out.push({name:k+'-'+x+'-'+y,raster:[x,y],rgb,field});if(field)inside++}}return out}""",[k,radius])
+ return p.evaluate("""([k,r,physicalReference])=>{const c=qaCanvas[k],ctx=c.getContext('2d'),edge=physicalReference?950:980,pts=[[18,100,false],[80,350,false],[940,490,false],[15,550,false],[edge,100,false],[edge,450,false],[25,430,false]],out=[];for(let y=155;y<=350;y+=13)for(let x=170;x<=850;x+=23)pts.push([x,y,true]);let inside=0;for(const [x,y,field]of pts){if(field&&inside>=4)continue;const n=2*r+1,a=ctx.getImageData(x-r,y-r,n,n).data,b=ctx.getImageData(x,y,1,1).data,rgb=[b[0],b[1],b[2]];if(Array.from({length:n*n},(_,i)=>[a[i*4],a[i*4+1],a[i*4+2]]).every(v=>v.every((n,j)=>n===rgb[j]))){out.push({name:k+'-'+x+'-'+y,raster:[x,y],rgb,field});if(field)inside++}}return out}""",[k,radius,physical_reference])
 def native_maps(p,n,theme_name,mobile=False):
  v=map_receipt(p,n,theme_name,mobile)
  for k,id in (("nativePotential","potential-map"),("nativeBoundary","boundary-map")):
@@ -256,9 +257,38 @@ def metric(p,n,screen,case=None):
    if n in ("main","reference"):
     assert case is not None;theme_name,name=case;v=map_receipt(p,name,theme_name,False);k="screenPotential" if n=="main" else "screenBoundary";obj="Authored_"+n+"_inset";w,h=(.515,.292) if n=="main" else (.417,.242)
     points=p.evaluate("([n,a])=>a.map(v=>fieldInspection.project(n,v))",[obj,[[-w/2,0,0],[w/2,0,0],[0,-h/2,0],[0,h/2,0]]]);px=[math.dist(*[q[:2] for q in points[:2]]),math.dist(*[q[:2] for q in points[2:]])];assert abs(px[0]-w*scale)<.002 and abs(px[1]-h*scale)<.002;f["display"]=dict(projected=points,pixels=px,expected=[w*scale,h*scale],sourceScreenUUID=g["screens"][n],observedDrawSequence=v["draw"][k]["sequence"])
-    targets=stable_samples(p,k,1);assert len(targets)>=6 and sum(x["field"] for x in targets)>=2
-    for a in targets:
-     x,y=a["raster"];q=p.evaluate("([n,v])=>fieldInspection.project(n,v)",[obj,[(x/1000-.5)*w,(.5-y/570)*h,0]]);a["pixel"]=[q[0]-rect["x"],q[1]-rect["y"]]
+    def local_point(raster):return [(raster[0]/1000-.5)*w,(.5-raster[1]/570)*h,0]
+    def pixel_point(raster):
+     q=p.evaluate("([n,v])=>fieldInspection.project(n,v)",[obj,local_point(raster)]);return [q[0]-rect["x"],q[1]-rect["y"]]
+    original_targets=stable_samples(p,k,1)
+    targets=original_targets
+    if n=="reference":
+     # A fixed source tower really occludes the two old x980 border rays.
+     # Select their predetermined visible x950 counterparts before reading any
+     # color. Preserve every other original trial and the exact sample count.
+     old_points=[v for v in original_targets if v["raster"] in ([980,100],[980,450])]
+     assert [v["raster"] for v in old_points]==[[980,100],[980,450]]
+     targets=stable_samples(p,k,1,True)
+     expected_points=[[950,v["raster"][1]] if v["raster"] in ([980,100],[980,450]) else v["raster"] for v in original_targets]
+     assert [v["raster"] for v in targets]==expected_points and len(targets)==len(original_targets) and all(old==new for old,new in zip(original_targets,targets) if old["raster"] not in ([980,100],[980,450]))
+     hidden=[]
+     for v in old_points:
+      xy=pixel_point(v["raster"]);x,y=map(round,xy);assert 2<x<im.width-2 and 2<y<im.height-2
+      pix=[im.getpixel((i,j))[:3] for i in range(x-1,x+2) for j in range(y-1,y+2)]
+      hidden.append(dict(raster=v["raster"],pixel=xy,offscreenRGB=v["rgb"],actualComposedPixels=pix,excludedFromTextureMatch=True,expectedFirstSource="tower",expectedMaterial="enamel"))
+     f["referenceOcclusion"]=dict(sourceRoot=g["sourceRoot"],screenUUID=g["screens"]["reference"]["uuid"],oldOriginalCount=len(original_targets),fixedVisibleCount=len(targets),oldHidden=hidden,visibleSubstitutes=[[950,100],[950,450]],allOtherPointsUnchanged=True)
+     # Four genuine passive browser rays in the same fixed integral stage,
+     # independently proving both original hidden and new visible locations.
+     if name=="default" and theme_name=="dark":
+      before=metric_data(p);raw_before=raw(p);write_before=writes(p);proof=[]
+      for yy in (100,450):
+       for xx,node,material in ((980,"tower","enamel"),(950,"reference_screen","blue")):
+        source_click(p,obj,local_point([xx,yy]),node,material,None,False)
+        proof.append(dict(raster=[xx,yy],pointer=pointers[-1]))
+      after=metric_data(p);assert raw(p)==raw_before and writes(p)==write_before and all(after[k]==before[k] for k in ("sourceRoot","screens","controls","specimen"))
+      f["referenceOcclusion"]["genuinePassiveProof"]=proof
+    assert len(targets)>=6 and sum(x["field"] for x in targets)>=2
+    for a in targets:a["pixel"]=pixel_point(a["raster"])
     f["actualScreenPixels"]=sample_pixels(im,targets)
   save("metrics.json",metrics_rows);step("actual metric "+screen,metric=f)
  finally:
@@ -387,7 +417,7 @@ try:
   poison.route(solver,poison_first);init(poison,"poison-first",False);poison.wait_for_function("document.querySelector('#authority').textContent.includes('Source digest mismatch')");assert pcalls==[solver] and poison.evaluate("window.fieldInspection===undefined") and raw(poison) is None and poison.locator("#run").is_disabled() and not poison.locator("#instrument").is_visible();shot(poison,"poison-first");step("actual exact verified Blob original, first poison failclosed",sourceSHA=sha(exact),goodRequests=calls,poisonRequests=pcalls);poisonctx.close()
   assert not errors and not dialogs and all(x.startswith(base) or x.startswith("blob:"+base) or x.startswith("data:") for x in requests),(errors,dialogs,requests)
   result=dict(passQA=True,scope="Raw standalone original uniform inert slab, no commercial solver, physical output, biological model, native Palace or XR",events=len(events),screens=len(screens),crops=len(crops),metrics=len(metrics_rows),pointers=len(pointers),motions=len(motions),nativeFiles=len(files),replacements=len(replacements),maps=len(maps),exports=len(exports),science=len(science),rawRows=len(raw_rows),contexts=len(contexts),peers=len(peers),errors=errors,dialogs=dialogs,consoleTypes=sorted(set(x["type"] for x in console)),consoleCount=len(console),browser=browser.version,flags=flags)
-  assert (len(events),len(screens),len(crops),len(metrics_rows),len(pointers),len(motions),len(files),len(replacements),len(maps),len(exports),len(science),len(raw_rows),len(contexts),len(peers),len(layouts))==(121,108,40,38,11,4,19,9,24,6,7,22,3,2,14),result
+  assert (len(events),len(screens),len(crops),len(metrics_rows),len(pointers),len(motions),len(files),len(replacements),len(maps),len(exports),len(science),len(raw_rows),len(contexts),len(peers),len(layouts))==(125,108,40,38,15,4,19,9,24,6,7,22,3,2,14),result
   save("summary.json",result);print("PASS",json.dumps(result),flush=True);browser.close()
 except BaseException as exc:
  save("failure.json",dict(error=str(exc),traceback=traceback.format_exc(),events=len(events),screens=len(screens),pointers=len(pointers),motions=len(motions),rawRows=len(raw_rows)));raise

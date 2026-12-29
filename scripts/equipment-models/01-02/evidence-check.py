@@ -6,9 +6,9 @@ out=Path(sys.argv[1]);public=Path(sys.argv[2])
 def load(n):return json.loads((out/n).read_text())
 def hash_file(n):return hashlib.sha256((out/n).read_bytes()).hexdigest()
 def canonical(b):return json.loads(b)
-summary=load("summary.json");expected=dict(events=121,screens=108,crops=40,metrics=38,pointers=11,motions=4,nativeFiles=19,replacements=9,maps=24,exports=6,science=7,rawRows=22,contexts=3,peers=2)
+summary=load("summary.json");expected=dict(events=125,screens=108,crops=40,metrics=38,pointers=15,motions=4,nativeFiles=19,replacements=9,maps=24,exports=6,science=7,rawRows=22,contexts=3,peers=2)
 assert summary["passQA"] and all(summary[k]==v for k,v in expected.items()) and not summary["errors"] and not summary["dialogs"]
-assert not load("errors.json") and not load("dialogs.json");events=load("events.json");assert len(events)==121
+assert not load("errors.json") and not load("dialogs.json");events=load("events.json");assert len(events)==125
 screens=load("screens.json");crops=load("crops.json");assert len({x["name"] for x in screens})==108 and len({x["name"] for x in crops})==40
 for x in screens:
  n=x["name"]+".png";assert hash_file(n)==x["sha256"]
@@ -25,6 +25,29 @@ for x in metrics:
   assert x["label"]["sourceLabel"]==f"Authored_scale_{x['name']}_{mm}mm_label"
   if x["name"] in {"main","reference"}:assert len(x["actualScreenPixels"])>=6 and sum(v["field"] for v in x["actualScreenPixels"])>=2 and all(v["match"]>=3 for v in x["actualScreenPixels"])
  else:assert x["sourceCorners"]==232 and x["widthM"]==2.24
+# Physical composed reference pixels only: both old border rays are occluded
+# by the original tower. All other old points and native canvas gates remain.
+refmetrics=[x for x in metrics if x["name"]=="reference"];assert len(refmetrics)==12 and len({x["referenceOcclusion"]["sourceRoot"] for x in refmetrics})==1 and len({x["referenceOcclusion"]["screenUUID"] for x in refmetrics})==1
+for x in refmetrics:
+ q=x["referenceOcclusion"];assert q["oldOriginalCount"]==q["fixedVisibleCount"]==len(x["actualScreenPixels"]) and q["allOtherPointsUnchanged"] and q["visibleSubstitutes"]==[[950,100],[950,450]]
+ assert [v["raster"] for v in q["oldHidden"]]==[[980,100],[980,450]]
+ with Image.open(out/(x["screen"]+".png")) as raw_img:
+  img=raw_img.convert("RGB")
+  def actual_pixels(xy):
+   xx,yy=map(round,xy);assert 2<xx<img.width-2 and 2<yy<img.height-2
+   return [list(img.getpixel((i,j))) for i in range(xx-1,xx+2) for j in range(yy-1,yy+2)]
+  for v in q["oldHidden"]:
+   assert v["excludedFromTextureMatch"] and v["expectedFirstSource"]=="tower" and v["expectedMaterial"]=="enamel" and len(v["actualComposedPixels"])==9 and actual_pixels(v["pixel"])==v["actualComposedPixels"]
+  for v in x["actualScreenPixels"]:
+   if v["raster"] in ([950,100],[950,450]):
+    actual=actual_pixels(v["pixel"]);assert actual==v["pixels"] and sum(max(abs(a-b) for a,b in zip(px,v["rgb"]))<=12 for px in actual)==v["match"] and v["match"]>=3
+ assert not any(v["raster"] in ([980,100],[980,450]) for v in x["actualScreenPixels"])
+ assert [v["raster"] for v in x["actualScreenPixels"] if v["raster"] in ([950,100],[950,450])]==[[950,100],[950,450]]
+proof=[x for x in refmetrics if "genuinePassiveProof" in x["referenceOcclusion"]];assert len(proof)==1 and proof[0]["screen"]=="default-dark-reference"
+proof=proof[0]["referenceOcclusion"]["genuinePassiveProof"];assert [v["raster"] for v in proof]==[[980,100],[950,100],[980,450],[950,450]]
+for v in proof:
+ p=v["pointer"];assert p["name"]=="Authored_reference_inset" and p["hit"]["node"]==("tower" if v["raster"][0]==980 else "reference_screen") and p["hit"]["material"]==("enamel" if v["raster"][0]==980 else "blue") and p["hit"]["action"] is None and p["hit"]["blocked"] and p["writesBefore"]==p["writesAfter"] and p["beforeSHA"]==p["afterSHA"] and p["journalBefore"]==p["journalAfter"]
+ assert [e["type"] for e in p["pointer"]]==["pointerdown","pointerup"] and all(e["trusted"] and e["target"] and e["owned"] for e in p["pointer"])
 maps=load("maps.json");assert len(maps)==24 and sum(x["mobile"] for x in maps)==12
 assert {x["name"].split("-")[0] for x in maps}=={"default","reverse","equal","negative","custom","grid64"}
 for x in maps:
@@ -51,8 +74,8 @@ for x in raws:
 for x in load("exports.json"):
  q=lookup[x["name"]];assert hash_file(x["jsonFile"])==x["jsonSHA"] and hash_file(x["csvFile"])==x["csvSHA"]==q["csvSha256"] and q["resultSha256"]==x["actualResultSHA"] and x["rawSHA"]==q["rawSha256"];v=load(x["jsonFile"]);assert v["result"]==load(q["resultFile"]) and v["producer"]["physical"] is False
 assert (out/"original-archive.json").read_bytes()==(public/"equipment/01-02/example-result.json").read_bytes()
-pointers=load("pointers.json");assert len(pointers)==11 and all([v["type"] for v in x["pointer"]]==["pointerdown","pointerup"] and all(v["trusted"] and v["target"] and v["owned"] for v in x["pointer"]) for x in pointers)
-assert sum(x["writesAfter"]-x["writesBefore"] for x in pointers)==7
+pointers=load("pointers.json");assert len(pointers)==15 and all([v["type"] for v in x["pointer"]]==["pointerdown","pointerup"] and all(v["trusted"] and v["target"] and v["owned"] for v in x["pointer"]) for x in pointers)
+assert sum(x["writesAfter"]-x["writesBefore"] for x in pointers)==7 and all(v["pointer"] in pointers for v in proof)
 for x in load("motions.json"):
  q=load(x["file"]);assert [z["phase"] for z in q["receipt"]["frames"]]==["rest","actuated","released"] and len(q["matchedIndices"])==2 and q["perturbedTimestamp"]==x["perturbedTimestamp"] and q["heldScreenshot"]==x["heldScreenshot"]
  assert q["receipt"]["frames"][0]["specimen"]==q["receipt"]["frames"][1]["specimen"]==q["receipt"]["frames"][2]["specimen"]
@@ -86,4 +109,5 @@ for page in ("verified-original-once","poison-first"):
 observed=lookup["verified-Blob"];ref=lookup["default"]
 assert all(observed[k]==ref[k] for k in ("raw","rawSha256","resultSha256","csvSha256","resultBytes","csvBytes","currentA","centerV","configRevision","solverRevision")) and observed["resultSha256"] is not None
 assert not [r for r in response if r.get("page") in ("verified-original-once","poison-first") and r.get("kind")=="browser-requestfailed" and r.get("url")==source]
-print(json.dumps({"exactRetainedEvidence":True,**expected,"independentAnalyticCases":len(science),"scope":"Actual bounded uniform-slab arithmetic and rendering, no physical or biological qualification"}))
+console=load("console.json");readbackWarnings=[v for v in console if v["type"]=="warning" and v["text"].startswith("Canvas2D: Multiple readback operations using getImageData are faster")];otherConsole=[v["type"] for v in console if v not in readbackWarnings]
+print(json.dumps({"exactRetainedEvidence":True,**expected,"independentAnalyticCases":len(science),"qaReadbackPerformanceWarnings":len(readbackWarnings),"otherConsoleTypes":sorted(set(otherConsole)),"scope":"Actual bounded uniform-slab arithmetic and rendering, no physical or biological qualification"}))
