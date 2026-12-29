@@ -1,0 +1,80 @@
+{
+  "deviceId": "10-09",
+  "name": "Intan RHS M4200",
+  "status": "local bounded standalone candidate; no native, physical, deployed or scientific acceptance",
+  "sourceGeometry": {
+    "path": "/equipment/10-09/intan-rhs-m4200.glb",
+    "git": "0ce72c3a6cf14105d4ded332284a7bb95e0f33b4",
+    "sha256": "3732eabe1c6bb63fc9a15e67bd9dcce9e2dee30960ec9132792e784b66569748",
+    "bytes": 297192,
+    "nodes": 14,
+    "meshes": 14,
+    "draws": 46,
+    "triangles": 4748,
+    "materials": 14,
+    "sourceNormals": true,
+    "envelopeM": [
+      0.4830000102519989,
+      0.04764999821782112,
+      0.3445499995052814
+    ]
+  },
+  "sourceSolver": {
+    "path": "/equipment/10-09/solver.mjs",
+    "git": "5628f211739c54934cc766c0c3d76f7b9757a93d",
+    "sha256": "c485dce8741b2fe36fc96017a277d8f3d739955c7e595e6eb0a8a0f1a9500f32",
+    "fixture": "rhs-synthetic-bench-01",
+    "storedChannels": [
+      "A-01",
+      "A-02",
+      "B-01",
+      "C-01"
+    ],
+    "nativeSamples": 121,
+    "nativeSampleIntervalS": 0.0005,
+    "nativeRateIsSynthetic": true
+  },
+  "sourceConnections": {
+    "A": {
+      "headstage": "M4032-A",
+      "capacity": 32,
+      "port": "port_A",
+      "lead": "red_lead_A",
+      "head": "head_A"
+    },
+    "B": {
+      "headstage": "M4016-B",
+      "capacity": 16,
+      "port": "port_B",
+      "lead": "red_lead_B",
+      "head": "head_B"
+    },
+    "C": {
+      "headstage": "M4032-C",
+      "capacity": 32,
+      "port": "port_C",
+      "lead": "red_lead_C",
+      "head": "head_C"
+    },
+    "D": null
+  },
+  "authority": {
+    "key": "bts.instrument.10-09.rhs-passive-fixture.v1",
+    "events": 160,
+    "portableFixtures": 10,
+    "originalSolverReportSeparate": true
+  },
+  "localTests": {
+    "node22": "33/33",
+    "node24": "33/33",
+    "actualBrowser": false
+  },
+  "limits": {
+    "hardwareConnected": false,
+    "physicalStimulation": false,
+    "measuredBiology": false,
+    "physicalHeadsetTested": false,
+    "nativePalace": false,
+    "authoredDepthAndCableWitness": true
+  }
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>10-09 · Intan RHS M4200 · Build the Simulation</title><script src="/scripts/theme.js"></script><link rel="stylesheet" href="./station.css"></head>
+<body>
+<header class="site"><a href="/">BUILD THE SIMULATION</a><nav><a href="/simulations/equipment/">Equipment register</a><a href="/simulations/equipment/10-09/">10-09</a><button id="theme" type="button">Dark</button></nav></header>
+<main>
+<section class="mast"><p class="eyebrow">10-09 · Neural instrumentation · Passive virtual fixture</p><h1>Intan RHS M4200</h1><p>Trace the three original digital headstage identities from the controller to their stored synthetic waveforms. Choose a channel, inspect its source, and compare the same fixed samples against A-01. No connected hardware, live acquisition, delivered stimulation, or biological measurement.</p></section>
+<div class="ledger"><span id="source-status">Verifying original source…</span><span id="authority">No writer</span></div>
+<section class="workspace" aria-label="Virtual instrument">
+ <div class="model-column"><div class="section-head"><h2>Controller & headstages</h2><span>METRIC · SOURCE GEOMETRY</span></div>
+ <div id="model-panel"><canvas id="model" aria-label="Original Intan model; click source port, headstage or lead" hidden></canvas><div id="model-empty">Awaiting verified source and exact current session.</div><div id="labels" hidden></div><div id="view-caption" class="view-caption">Overall</div><div id="metric-bar"><i></i><span id="bar-label">50 mm</span></div></div>
+ <div class="bar camera-controls" aria-label="Metric views"><button data-view="overall">Overall</button><button data-view="front">Front</button><button data-view="rear">Rear</button><button data-view="left">Left</button><button data-view="right">Right</button><button data-view="ports">Port detail</button><button data-view="head-A">A headstage</button><button data-view="head-B">B headstage</button><button data-view="head-C">C headstage</button><button id="focus">Enlarge model</button><label class="check"><input type="checkbox" id="show-labels" checked> Part labels</label></div>
+ <dl class="readouts"><div><dt>Selected source</dt><dd id="selected">—</dd></div><div><dt>Headstage</dt><dd id="headstage">—</dd></div><div><dt>Samples</dt><dd id="sample-count">—</dd></div><div><dt>Trace revision</dt><dd id="trace-revision">—</dd></div></dl>
+ <p id="ray-status" aria-live="polite">Select a genuine visible port, headstage or cable. Gold frame indicates virtual selection, not an LED.</p>
+ </div>
+ <div class="operator"><div class="section-head"><h2>Stored trace bench</h2><span>VIRTUAL · READ ONLY INPUT</span></div>
+ <p>Four stored traces, four typed source ports. The original M4200 geometry is not a wiring model, and its three short leads are fixed teaching witnesses.</p>
+ <fieldset><legend>1 · Select source</legend><div class="bar"><button id="select-A">A · M4032</button><button id="select-B">B · M4016</button><button id="select-C">C · M4032</button><button id="select-D">D · Empty</button></div><label for="channel">Catalogued channel</label> <select id="channel" disabled></select><p id="selection-note">Choose a source.</p></fieldset>
+ <fieldset><legend>2 · Inspect original samples</legend><div class="bar"><button id="read">Read stored trace</button><button id="align">Align labels to A-01</button><button id="play">Play stored points</button></div><p>Alignment changes display labels only. Playback is a visual reveal of already stored values, not real-time acquisition.</p></fieldset>
+ <fieldset><legend>3 · Graphics and authority</legend><div class="bar"><button id="recover">Recover held state</button><button id="lease">Request writer lease</button></div><p id="reserve">—</p><p id="action-status" aria-live="polite">No storage mutation before a verified source.</p></fieldset>
+ </div>
+</section>
+<section class="scientific" id="scientific" aria-label="Synthetic waveform evidence">
+ <div><div class="section-head"><h2>Fixed stored voltage trace</h2><span>SIMULATED · NATIVE SAMPLES</span></div>
+ <dl class="trace-values"><div><dt>First crossing</dt><dd id="marker">—</dd></div><div><dt>Relative to A-01</dt><dd id="relative">—</dd></div><div><dt>Peak magnitude</dt><dd id="peak">—</dd></div></dl>
+ <div id="trace-empty" class="empty-trace">No stored trace read.</div><canvas id="plot" width="1056" height="480" aria-label="Stored synthetic voltage trace in millivolts and time in milliseconds" hidden></canvas>
+ <div id="trace-legend" hidden><span class="legend-key selected-key"></span> Selected fixed trace <span class="legend-key baseline-key"></span> A-01 reference, when different <span class="legend-key marker-key"></span> First magnitude crossing</div>
+ <p id="trace-note">No samples are fabricated for missing channels.</p>
+ <div class="bar"><button id="report-json">Saved input + diagnostic JSON</button><button id="report-csv">Original samples CSV</button><a href="/equipment/10-09/example-trace.json">Original A-01 example</a></div></div>
+ <div><div class="section-head"><h2>Original source lineage</h2><span>NO PHYSICAL CONNECTION</span></div>
+ <table class="facts"><thead><tr><th>Port</th><th>Source identity</th><th>Family capacity</th><th>Stored data</th></tr></thead><tbody id="ports"></tbody></table>
+ <p id="lineage">Current exact state unavailable.</p>
+ <div class="section-head"><h2>Native sample table</h2><span>TIME · VOLTAGE</span></div>
+ <div class="sample-scroll"><table><thead><tr><th>Index</th><th>Native ms</th><th>Display ms</th><th>mV</th></tr></thead><tbody id="samples"></tbody></table></div></div>
+</section>
+<section class="persistence"><div class="section-head"><h2>Exact session record</h2><span>PORTABLE · SOURCE PINNED</span></div>
+ <p>Canonical journal stores only exact action, channel and original source identities. The waveform is derived from the verified original fixed solver; JSON diagnostic or CSV is not a restorable session.</p><p id="store-status">Storage not yet read.</p>
+ <div class="bar"><button id="export-raw">Export exact session JSON</button><button id="export-forensic">Export invalid raw UTF-16LE</button></div>
+ <label class="check"><input id="replace-confirm" type="checkbox" disabled><span id="replace-label">I authorize exact terminal replacement.</span></label><div class="bar"><button id="choose-import">Choose session JSON</button><button id="new-session">New empty session</button><input type="file" accept=".json,application/json" id="import-file" hidden></div>
+</section>
+<section id="references"><div class="section-head"><h2>Source reference</h2><span>OEM · ORIGINAL GEOMETRY</span></div>
+ <table class="facts"><tbody>
+ <tr><th>Instrument</th><td>M4200 RHS stimulation/recording controller (Intan)</td></tr>
+ <tr><th>OEM architecture</th><td>Four digital RHS headstage ports, 16- or 32-channel families; up to 128 channels. OEM acquisition rates 20/25/30 kS/s. RHS and RHD families are incompatible.</td></tr>
+ <tr><th>Original fixture</th><td>A and C: M4032, nominal 24 × 15 mm; B: M4016, 24 × 13 mm. D empty. Rack 19-inch/1U compatible; original case depth and short cable shapes are authored approximations.</td></tr>
+ <tr><th>Simulation</th><td>2,000 stored samples/s, 121 fixed values per available channel. Not a measured RHS sample rate or signal. No hardware command, impedance, pinout, electrode, patient or stimulation model.</td></tr>
+ <tr><th>OEM material</th><td><a href="https://www.intantech.com/stim_record_controller.html">Controller photos and specification</a> · <a href="https://www.intantech.com/files/Intan_Stim_Recording_Controller_user_guide.pdf#page=3">Intan user guide, model panels and family (pp. 3, 6–7)</a> · <a href="https://www.intantech.com/RHS_headstages.html">RHS headstage photos and sizes</a>. Original external links, not copied photographs.</td></tr>
+ <tr><th>Original engineering material</th><td><a href="/equipment/10-09/original-front.svg">Original front drawing</a> · <a href="/equipment/10-09/original-work.svg">Original work view</a> · <a href="/equipment/10-09/interactions.json">Source interaction map</a> · <a href="/equipment/10-09/reference-plan.json">Fixed reference cases</a> · <a href="/equipment/10-09/verification.json">Historical verification</a>. Prior scope handoff remains separate.</td></tr>
+ </tbody></table>
+</section>
+</main><script type="module" src="./app.mjs"></script></body></html>
