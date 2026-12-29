@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Prospective actual Chromium capture. No simulated screenshots or browser success claims."""
-import argparse, functools, hashlib, http.server, json, pathlib, threading
-from playwright.sync_api import sync_playwright, expect
+import argparse, functools, hashlib, http.server, json, pathlib, threading, time
+from playwright.sync_api import sync_playwright, expect, TimeoutError as PlaywrightTimeoutError
 
 KEY = "bts.instrument.03-03.current.v1"
 ROUTE = "/equipment/03-03/current/"
+# Same explicit headful software-WebGL profile as the independently observed
+# successful Ubuntu 24.04 / Chrome 158 BJD1800 V5 runner (run 52511204793).
+# This is QA-only configuration, not a physical GPU or product capability claim.
+CHROME_ARGS = ["--no-sandbox","--disable-dev-shm-usage","--enable-webgl","--use-angle=swiftshader","--enable-unsafe-swiftshader"]
 parser = argparse.ArgumentParser()
 parser.add_argument("--public", type=pathlib.Path, required=True)
 parser.add_argument("--out", type=pathlib.Path, required=True)
@@ -12,7 +16,8 @@ parser.add_argument("--chrome", type=pathlib.Path, required=True)
 parser.add_argument("--headful", action="store_true")
 args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
-evidence = {"browser":None, "checks":[], "captures":[], "rawRecords":[], "errors":[], "externalRequests":[], "localRequests":0, "pass":False}
+evidence = {"browser":None, "startupObserver":{"installed":False,"mode":"passive DOM, console, network and screenshots only; no injected Canvas observer"}, "checks":[], "captures":[], "rawRecords":[], "errors":[], "externalRequests":[], "localRequests":0, "pass":False, "startupCaptures":[], "startupSnapshots":[] }
+diagnostics={"startupObserver":"intentionally absent; existing WebGL context queried after readiness only","console":[],"responses":[],"requestFailures":[],"startup":[],"captureErrors":[]}
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*_): pass
@@ -21,9 +26,25 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Handl
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url = f"http://127.0.0.1:{server.server_port}{ROUTE}"
 
+def record(bucket,value):
+    target=diagnostics[bucket]
+    if len(target)<2000: target.append(value)
+    else: diagnostics[bucket+"Truncated"]=True
+
+def flush_diagnostics():
+    (args.out/"startup-diagnostics.json").write_text(json.dumps(diagnostics,indent=2,ensure_ascii=True)+"\n")
+    (args.out/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
 def monitor_context(browser,**options):
     ctx=browser.new_context(**options)
-    ctx.on("page",lambda page:page.on("pageerror",lambda err:evidence["errors"].append(str(err))))
+    def monitor_page(page):
+        page.on("pageerror",lambda err:evidence["errors"].append(str(err)))
+        page.on("console",lambda msg:record("console",{"time":time.monotonic(),"page":page.url,"type":msg.type,"text":msg.text,"location":msg.location}))
+    ctx.on("page",monitor_page)
+    def response_received(response):
+        record("responses",{"time":time.monotonic(),"url":response.url,"status":response.status,"resourceType":response.request.resource_type,"contentType":response.headers.get("content-type")})
+    ctx.on("response",response_received)
+    ctx.on("requestfailed",lambda req:record("requestFailures",{"time":time.monotonic(),"url":req.url,"resourceType":req.resource_type,"failure":req.failure}))
     def track(request):
         if request.url.startswith(f"http://127.0.0.1:{server.server_port}/"):
             evidence["localRequests"]+=1
@@ -31,6 +52,38 @@ def monitor_context(browser,**options):
             evidence["externalRequests"].append(request.url)
     ctx.on("request",track)
     return ctx
+
+def observe_browser_command_line(browser):
+    evidence["requestedBrowserArguments"]=CHROME_ARGS
+    cdp=None
+    try:
+        cdp=browser.new_browser_cdp_session()
+        observed=cdp.send("Browser.getBrowserCommandLine")["arguments"]
+        evidence["observedBrowserArguments"]=observed
+        evidence["requiredFlagsObserved"]=all(flag in observed for flag in CHROME_ARGS)
+    except Exception as e:
+        evidence["observedBrowserArgumentsError"]=str(e)
+    finally:
+        if cdp:
+            try: cdp.detach()
+            except Exception as e: record("captureErrors",{"label":"browser-command-line-detach","error":str(e)})
+    flush_diagnostics()
+
+def observe_browser_gpu(browser,label):
+    # After the readiness verdict only; do not create another context or change
+    # the original station's startup path. Record actual CDP response, not assumed SwiftShader.
+    cdp=None
+    try:
+        cdp=browser.new_browser_cdp_session()
+        gpu=cdp.send("SystemInfo.getInfo").get("gpu",{})
+        evidence["observedBrowserGPU"]={"label":label,"devices":gpu.get("devices"),"auxAttributes":gpu.get("auxAttributes"),"featureStatus":gpu.get("featureStatus")}
+    except Exception as e:
+        evidence["observedBrowserGPUError"]={"label":label,"error":str(e)}
+    finally:
+        if cdp:
+            try: cdp.detach()
+            except Exception as e: record("captureErrors",{"label":"browser-gpu-detach","error":str(e)})
+    flush_diagnostics()
 
 def check(name, condition):
     assert condition, name
@@ -84,6 +137,134 @@ def settle(page):
     page.evaluate("document.fonts.ready")
     page.wait_for_timeout(850)
 
+# Startup observations are passive DOM, console, actual HTTP responses and
+# screenshots only. No injected script or Canvas getContext monkeypatch is installed.
+# Actual WebGL metadata is queried from the existing context only after readiness.
+STARTUP_STATE = r"""()=>{
+ const c=document.querySelector("#instrument"),box=c?.getBoundingClientRect();
+ const text=id=>document.getElementById(id)?.textContent||null;
+ const bts=window.bts0303Diagnostics;
+ let ready=null,authority=null,diagError=null,stored=null;
+ try{if(bts){ready=bts.ready;authority=bts.authority}}catch(e){diagError=String(e)}
+ try{const raw=localStorage.getItem("bts.instrument.03-03.current.v1");stored={present:raw!==null,codeUnits:raw?.length||0}}catch(e){stored={error:String(e)}}
+ return {url:location.href,readyState:document.readyState,secureContext:isSecureContext,cryptoSubtle:!!globalThis.crypto?.subtle,
+  locks:!!navigator.locks,fonts:document.fonts?.status||null,diagnosticsDefined:!!bts,ready,authority,diagError,stored,
+  authorityText:text("authority"),eventText:text("event"),sequenceText:text("sequence"),selectedText:text("selected"),
+  actionButtons:Array.from(document.querySelectorAll("[data-action]")).map(x=>({action:x.dataset.action,disabled:x.disabled,text:x.textContent})),
+  viewport:[innerWidth,innerHeight,devicePixelRatio],
+  canvas:c?{width:c.width,height:c.height,clientWidth:c.clientWidth,clientHeight:c.clientHeight,rect:box?{x:box.x,y:box.y,width:box.width,height:box.height}:null}:null,
+  startupObserver:"intentionally absent; no injected script or Canvas API patch"
+ };
+}"""
+
+def startup_snapshot(page,label,deadline,begin,screenshot=False):
+    # One absolute readiness budget. No probe/capture can intentionally extend it.
+    ms=max(0,int((deadline-time.monotonic())*1000))
+    if ms<=100: return
+    item={"label":label,"elapsedMs":round((time.monotonic()-begin)*1000)}
+    try:
+        item["dom"]=page.wait_for_function(STARTUP_STATE,timeout=min(ms,1200)).json_value()
+    except Exception as e:
+        item["domError"]=str(e)
+    diagnostics["startup"].append(item)
+    evidence["startupSnapshots"].append({"label":label,"elapsedMs":item["elapsedMs"],"domRecorded":"dom" in item})
+    if screenshot:
+        ms=max(0,int((deadline-time.monotonic())*1000))
+        if ms>100:
+            out=args.out/(label+".png")
+            try:
+                # Actual page image, before readiness deadline, no animation suppression.
+                page.screenshot(path=str(out),timeout=min(ms,1500))
+                complete=time.monotonic();evidence["startupCaptures"].append({"name":out.name,"sha256":hashlib.sha256(out.read_bytes()).hexdigest(),"elapsedMs":round((complete-begin)*1000),"withinDeadline":complete<=deadline})
+            except Exception as e:
+                record("captureErrors",{"label":label,"error":str(e)})
+    flush_diagnostics()
+
+def settle_initial(page):
+    # Same predicate and original 30-second readiness window; collect observations
+    # inside that wall-clock budget without choosing a different success condition.
+    begin=time.monotonic();deadline=begin+30
+    startup_snapshot(page,"startup-initial",deadline,begin,screenshot=True)
+    predicate="window.bts0303Diagnostics && bts0303Diagnostics.ready"
+    for boundary,label,shot in [(4,"startup-04s",False),(12,"startup-12s",False),(23,"startup-23s",True),(30,None,False)]:
+        remaining=min(deadline,begin+boundary)-time.monotonic()
+        if remaining>0:
+            try:
+                page.wait_for_function(predicate,timeout=max(1,int(remaining*1000)))
+            except PlaywrightTimeoutError:
+                pass
+            else:
+                startup_snapshot(page,"startup-ready",deadline,begin,screenshot=True)
+                page.evaluate("document.fonts.ready")
+                page.wait_for_timeout(850)
+                return
+        if label: startup_snapshot(page,label,deadline,begin,screenshot=shot)
+    flush_diagnostics()
+    raise PlaywrightTimeoutError("Original 30000ms startup readiness deadline elapsed; see actual startup-diagnostics.json and startup screenshots")
+
+# Read-only measurement of the actual narrow page before the unchanged acceptance
+# assertion. No CSS edits, scrollbar suppression, scrolling, or viewport changes.
+NARROW_LAYOUT = r"""()=>{
+ const root=document.documentElement,body=document.body,view=window.visualViewport;
+ const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};
+ const dims=e=>({clientWidth:e.clientWidth,scrollWidth:e.scrollWidth,offsetWidth:e.offsetWidth,rect:rect(e)});
+ const path=e=>{
+  if(e.id)return "#"+CSS.escape(e.id);
+  let a=[],p=e;
+  while(p&&p!==root&&a.length<12){
+   let name=p.tagName.toLowerCase();const siblings=p.parentElement?Array.from(p.parentElement.children).filter(x=>x.tagName===p.tagName):[];
+   if(siblings.length>1)name+=":nth-of-type("+(siblings.indexOf(p)+1)+")";
+   a.unshift(name);if(p.parentElement?.id){a.unshift("#"+CSS.escape(p.parentElement.id));break;}p=p.parentElement;
+  }return a.join(" > ")||"html";
+ };
+ const style=e=>{const c=getComputedStyle(e);return {
+  display:c.display,position:c.position,visibility:c.visibility,width:c.width,minWidth:c.minWidth,maxWidth:c.maxWidth,
+  boxSizing:c.boxSizing,overflowX:c.overflowX,overflowY:c.overflowY,overflowWrap:c.overflowWrap,whiteSpace:c.whiteSpace,
+  flexWrap:c.flexWrap,flexBasis:c.flexBasis,flexShrink:c.flexShrink,gridTemplateColumns:c.gridTemplateColumns,
+  marginLeft:c.marginLeft,marginRight:c.marginRight,paddingLeft:c.paddingLeft,paddingRight:c.paddingRight,
+  transform:c.transform
+ }};
+ const boundary=root.clientWidth;
+ const offenders=[];
+ for(const e of document.querySelectorAll("*")){
+  const r=rect(e),c=getComputedStyle(e);
+  if(c.display==="none"||(!r.width&&!r.height))continue;
+  const outsideLeft=r.left < -0.5, outsideRight=r.right > boundary+0.5;
+  const internalOverflow=e.scrollWidth > e.clientWidth+1;
+  if(!outsideLeft&&!outsideRight&&!internalOverflow)continue;
+  const clippingAncestors=[];
+  for(let a=e.parentElement;a&&a!==root;a=a.parentElement){
+   const x=getComputedStyle(a).overflowX;if(["hidden","clip","auto","scroll"].includes(x))clippingAncestors.push({selector:path(a),overflowX:x,rect:rect(a)});
+  }
+  offenders.push({selector:path(e),tag:e.tagName,id:e.id||null,cls:typeof e.className==="string"?e.className:null,
+   text:(e.textContent||"").trim().replace(/\s+/g," ").slice(0,100),rect:r,clientWidth:e.clientWidth,scrollWidth:e.scrollWidth,offsetWidth:e.offsetWidth,
+   outsideLeft,outsideRight,internalOverflow,computed:style(e),clippingAncestors});
+ }
+ return {
+  viewport:{innerWidth,innerHeight,devicePixelRatio,scrollX,scrollY,visualViewport:view?{width:view.width,height:view.height,offsetLeft:view.offsetLeft,offsetTop:view.offsetTop,scale:view.scale,pageLeft:view.pageLeft,pageTop:view.pageTop}:null},
+  root:{...dims(root),computed:style(root)},body:{...dims(body),computed:style(body)},
+  classicScrollbarWidth:innerWidth-root.clientWidth,
+  originalEquality:root.scrollWidth===innerWidth,
+  rootHorizontalOverflow:root.scrollWidth>root.clientWidth,
+  offendingElementCount:offenders.length,offenders
+ };
+}"""
+
+def capture_narrow_before_assert(page):
+    # Measurements occur before screenshot; no full-page capture or scroll.
+    data=page.evaluate(NARROW_LAYOUT)
+    (args.out/"narrow-layout-before-assert.json").write_text(json.dumps(data,indent=2,ensure_ascii=True)+"\n")
+    evidence["narrowLayout"]={"viewport":data["viewport"],"root":data["root"],"body":data["body"],"classicScrollbarWidth":data["classicScrollbarWidth"],"originalEquality":data["originalEquality"],"rootHorizontalOverflow":data["rootHorizontalOverflow"],"offendingElementCount":data["offendingElementCount"]}
+    out=args.out/"narrow-before-assert.png"
+    try:
+        page.screenshot(path=str(out),full_page=False,animations="allow",timeout=3000)
+        evidence["narrowDiagnosticCapture"]={"name":out.name,"sha256":hashlib.sha256(out.read_bytes()).hexdigest()}
+    except Exception as e:
+        record("captureErrors",{"label":"narrow-before-assert","error":str(e)})
+    # Observe post-capture widths/positions, never change the prior page state.
+    evidence["narrowPostCapture"]=page.evaluate("""()=>({innerWidth,innerHeight,scrollX,scrollY,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth})""")
+    flush_diagnostics()
+
 def trusted_ray(page,name):
     page.locator("#instrument").scroll_into_view_if_needed()
     point=page.evaluate("(n)=>bts0303Diagnostics.point(n)",name)
@@ -97,13 +278,26 @@ def import_file(page,name,encoded):
 
 try:
     with sync_playwright() as p:
-        browser=p.chromium.launch(executable_path=str(args.chrome),headless=not args.headful)
+        browser=p.chromium.launch(executable_path=str(args.chrome),headless=not args.headful,args=CHROME_ARGS)
+        observe_browser_command_line(browser)
         evidence["browser"]=browser.version
         context=monitor_context(browser,viewport={"width":1600,"height":1200},device_scale_factor=1,accept_downloads=True,color_scheme="dark")
         page=context.new_page()
-        page.goto(url,wait_until="networkidle");settle(page)
+        # A fresh, ordinary Playwright page: no instrumented Canvas API and
+        # therefore no injected observer to restore. Preserve the same deadline.
+        try:
+            page.goto(url,wait_until="networkidle");settle_initial(page)
+        except BaseException:
+            observe_browser_gpu(browser,"startup-failure")
+            raise
+        else:
+            observe_browser_gpu(browser,"startup-ready")
         page.wait_for_function("bts0303Diagnostics.authority")
         evidence["webgl2"]=page.evaluate("""()=>{const g=document.querySelector("#instrument").getContext("webgl2");return {version:g.getParameter(g.VERSION),renderer:g.getParameter(g.RENDERER),vendor:g.getParameter(g.VENDOR)}}""")
+        evidence["actualWebglDriver"]=page.evaluate("""()=>{const g=document.querySelector("#instrument").getContext("webgl2");
+          const ext=g.getExtension("WEBGL_debug_renderer_info");
+          return {debugExtensionAvailable:!!ext,unmaskedRenderer:ext?g.getParameter(ext.UNMASKED_RENDERER_WEBGL):null,unmaskedVendor:ext?g.getParameter(ext.UNMASKED_VENDOR_WEBGL):null,version:g.getParameter(g.VERSION),renderer:g.getParameter(g.RENDERER),vendor:g.getParameter(g.VENDOR)}
+        }""")
         check("actual WebGL2 renderer",evidence["webgl2"]["version"].startswith("WebGL 2.0"))
         check("initial exact same-body witness rack and no write on load",state(page)["state"]["custody"]=="rack" and raw(page) is None and page.evaluate("bts0303Diagnostics.couponParent")=="authored-inert-rack")
         for pose in ["front","rear","side","oblique","console"]:
@@ -157,6 +351,7 @@ try:
         check("explicit confirmed repair restored exact validated raw",raw(damaged)==saved);damaged.close()
         narrow=context.new_page();narrow.set_viewport_size({"width":390,"height":844})
         narrow.goto(url,wait_until="networkidle");settle(narrow)
+        capture_narrow_before_assert(narrow)
         check("narrow no horizontal overflow",narrow.evaluate("document.documentElement.scrollWidth===innerWidth"))
         capture(narrow,"narrow-top");narrow.locator('[data-action="transfer"]').scroll_into_view_if_needed();capture(narrow,"narrow-controls")
         narrow.close()
@@ -249,4 +444,4 @@ try:
         evidence["pass"]=True
 finally:
     server.shutdown()
-    (args.out/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    flush_diagnostics()
