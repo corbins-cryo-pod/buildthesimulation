@@ -306,3 +306,36 @@ test('actual graph generator moves only force unit into saved right header, reta
  }
  const empty=record('light',false,8);assert.ok(empty.events.some(x=>x[0]==='text'&&x[1]==='No saved synthetic replay.'));assert.equal(empty.events.filter(x=>x[0]==='arc').length,0);assert.equal(empty.current.textAlign,'start');
 });
+
+test('actual responsive graph generator uses CSS logical coordinates, capped backing ratios and exact normalized fixed data, then restores identical desktop draw',async()=>{
+ const {runInNewContext}=await import('node:vm'),state=model.replay(full).snapshot;let visibleWidth=720,ratio=1,backW=1056,backH=480,hidden=false,events=[],stack=[],resizes=[];
+ const initialState=()=>({font:'initial',textAlign:'start',textBaseline:'alphabetic',fillStyle:'',strokeStyle:'',lineWidth:0,transform:[1,0,0,1,0,0]});
+ let current=initialState();const context={save(){stack.push({...current});events.push(['save'])},restore(){current=stack.pop();events.push(['restore'])},setTransform(...v){current.transform=v;events.push(['transform',...v])},fillText(s,x,y){events.push(['text',s,x,y,current.font,current.textAlign,current.textBaseline,current.fillStyle])}};
+ for(const key of ['font','textAlign','textBaseline','fillStyle','strokeStyle','lineWidth'])Object.defineProperty(context,key,{get:()=>current[key],set:v=>{current[key]=v}});
+ for(const key of ['fillRect','beginPath','moveTo','lineTo','stroke','arc','fill'])context[key]=(...a)=>events.push([key,...a]);
+ const plot={style:{height:''},get hidden(){return hidden},get clientWidth(){return visibleWidth},get clientHeight(){return this.style.height==='300px'?298:Math.round(visibleWidth*480/1056)},get width(){return backW},set width(v){backW=v;resizes.push(['width',v]);current=initialState()},get height(){return backH},set height(v){backH=v;resizes.push(['height',v]);current=initialState()},getContext(k){assert.equal(k,'2d');return context}};
+ const scope={model,plot,document:{documentElement:{}},getComputedStyle:()=>({getPropertyValue:k=>'theme:'+k}),Math};Object.defineProperty(scope,'devicePixelRatio',{get:()=>ratio});runInNewContext(sourceBetween('function drawNarrowGraph(ctx,w,h,s,count){','function tableRows('),scope);
+ function run(s=state,count=8){events=[];resizes=[];scope.drawGraph(s,count);assert.equal(stack.length,0);return {events:events.slice(),resizes:resizes.slice()}}
+ const desktop=run();assert.equal(plot.style.height,'');assert.equal(plot.width,1056);assert.equal(plot.height,480);assert.deepEqual(desktop.resizes,[]);
+ function checkNarrow(w,dpr,count=8){
+  visibleWidth=w;ratio=dpr;const result=run(state,count),text=result.events.filter(x=>x[0]==='text'),height=298,compact=w<300,left=52,right=22,top=compact?82:60,bottom=height-63,X=v=>left+v/200*(w-left-right),Y=v=>bottom-v/.35*(bottom-top),scale=Math.max(1,Math.min(2,dpr));
+  assert.equal(plot.style.height,'300px');assert.equal(plot.width,Math.round(w*scale));assert.equal(plot.height,Math.round(height*scale));
+  assert.deepEqual(result.events.find(x=>x[0]==='transform'),['transform',plot.width/w,0,0,plot.height/height,0,0]);assert.deepEqual(result.events.find(x=>x[0]==='fillRect'),['fillRect',0,0,w,height]);
+  assert.deepEqual(text.find(x=>x[1]==='Fixed synthetic source trace'),['text','Fixed synthetic source trace',10,19,'700 15px Century, sans-serif','left','alphabetic','theme:--ink']);
+  assert.equal(text.find(x=>x[1]==='· no sensor measurement')[3],39);const unit=text.find(x=>x[1]==='Pull force (N)');assert.deepEqual(unit,['text','Pull force (N)',w-10,compact?59:39,'700 15px Century, sans-serif','right','alphabetic','theme:--ink']);
+  for(let i=0;i<=7;i++){const y=i*.05;assert.ok(text.some(t=>t[1]===y.toFixed(2)&&t[2]===6&&t[3]===Y(y)+5&&t[4]==='700 17px Century,sans-serif'&&t[5]==='left'))}
+  for(let x=0;x<=200;x+=50)assert.ok(text.some(t=>t[1]===String(x)&&t[2]===X(x)&&t[3]===Y(0)+19&&t[4]==='700 17px Century,sans-serif'&&t[5]==='center'));
+  assert.ok(text.some(t=>t[1]==='Vertical displacement (µm)'&&t[2]===w/2&&t[3]===height-9&&t[5]==='center'));
+  assert.deepEqual(result.events.filter(x=>x[0]==='arc'),solver.template.slice(0,count).map(p=>['arc',X(p[1]),Y(p[2]),3,0,Math.PI*2]));
+  const stroke=result.events.map(x=>x[0]).lastIndexOf('stroke'),start=result.events.findLastIndex((x,i)=>x[0]==='beginPath'&&i<stroke);
+  assert.deepEqual(result.events.slice(start+1,stroke),solver.template.slice(0,count).map((p,i)=>[i?'lineTo':'moveTo',X(p[1]),Y(p[2])]));
+  const peak=text.find(t=>t[1]==='0.32 N at 140 µm');if(count>4)assert.deepEqual(peak,['text','0.32 N at 140 µm',Math.max(left+126,Math.min(w-10,X(140)-8)),Y(.32)-8,'700 15px Century,sans-serif','right','alphabetic','theme:--ink']);else assert.equal(peak,undefined);
+  assert.deepEqual(current.transform,[1,0,0,1,0,0]);assert.equal(current.textAlign,'start');return result
+ }
+ const one=checkNarrow(348,1),two=checkNarrow(348,2);assert.deepEqual(one.events.filter(x=>x[0]!=='transform'),two.events.filter(x=>x[0]!=='transform'));
+ checkNarrow(270,2.5,4);assert.equal(plot.width,540);assert.equal(plot.height,596);
+ const empty=run(model.initial());assert.ok(empty.events.some(x=>x[0]==='text'&&x[1]==='No saved synthetic replay.'));assert.equal(empty.events.filter(x=>x[0]==='arc').length,0);
+ hidden=true;visibleWidth=0;const hiddenResult=run();assert.deepEqual(hiddenResult.events,[]);assert.deepEqual(hiddenResult.resizes,[]);assert.equal(plot.height,596);hidden=false;const zero=run();assert.deepEqual(zero.events,[]);assert.deepEqual(zero.resizes,[]);
+ visibleWidth=720;ratio=1;const restored=run();assert.equal(plot.style.height,'');assert.equal(plot.width,1056);assert.equal(plot.height,480);assert.deepEqual(restored.events,desktop.events);assert.deepEqual(restored.resizes,[['width',1056],['height',480]]);
+ assert.match(appSource,/new ResizeObserver\(\(\)=>\{const w=plot\.clientWidth;if\(w===lastPlotWidth\)return;lastPlotWidth=w;const s=known\(\);if\(w>0&&s&&!plot\.hidden\)drawGraph\(s,playback\?\.shown\?\?8\)\}\)\.observe\(plot\)/);
+});

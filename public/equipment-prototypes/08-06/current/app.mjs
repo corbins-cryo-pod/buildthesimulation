@@ -82,8 +82,38 @@ function schedulePlayback(s){
  }
  playRAF=requestAnimationFrame(traceFrame)
 }
+function drawNarrowGraph(ctx,w,h,s,count){
+ // Logical CSS-pixel chart. DPR controls only the existing canvas backing;
+ // the original fixed source inputs, domains and passive receipt are intact.
+ const style=getComputedStyle(document.documentElement),get=x=>style.getPropertyValue(x).trim(),gold=get('--gold'),ink=get('--ink'),bg=get('--model'),gridColor=get('--grid');
+ const compact=w<300,left=52,right=22,top=compact?82:60,bottom=h-63,X=v=>left+v/200*(w-left-right),Y=v=>bottom-v/.35*(bottom-top);
+ ctx.save();ctx.setTransform(plot.width/w,0,0,plot.height/h,0,0);ctx.textBaseline='alphabetic';ctx.textAlign='left';
+ ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);ctx.fillStyle=ink;ctx.font='700 15px Century, sans-serif';ctx.fillText('Fixed synthetic source trace',10,19);ctx.fillText('· no sensor measurement',10,39);
+ ctx.save();ctx.textAlign='right';ctx.fillText('Pull force (N)',w-10,compact?59:39);ctx.restore();
+ ctx.lineWidth=1;ctx.strokeStyle=gridColor;ctx.font='700 17px Century,sans-serif';
+ for(let x=0;x<=200;x+=50){ctx.beginPath();ctx.moveTo(X(x),Y(0));ctx.lineTo(X(x),Y(.35));ctx.stroke();ctx.fillStyle=ink;ctx.save();ctx.textAlign='center';ctx.fillText(String(x),X(x),Y(0)+19);ctx.restore()}
+ for(let i=0;i<=7;i++){const y=i*.05;ctx.beginPath();ctx.moveTo(X(0),Y(y));ctx.lineTo(X(200),Y(y));ctx.stroke();ctx.fillStyle=ink;ctx.fillText(y.toFixed(2),6,Y(y)+5)}
+ ctx.fillStyle=ink;ctx.font='700 15px Century,sans-serif';ctx.save();ctx.textAlign='center';ctx.fillText('Vertical displacement (µm)',w/2,h-9);ctx.restore();
+ if(!s.receipt){ctx.save();ctx.textAlign='center';ctx.fillText('No saved synthetic replay.',X(100),Y(.19));ctx.restore();ctx.restore();return}
+ const event=model.diagnostic(s.receipt).event,points=event.trace.samples.slice(0,count),peak=event.peak;
+ ctx.strokeStyle=gold;ctx.fillStyle=gold;ctx.lineWidth=2;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(X(p[1]),Y(p[2])):ctx.moveTo(X(p[1]),Y(p[2])));ctx.stroke();
+ for(const p of points){ctx.beginPath();ctx.arc(X(p[1]),Y(p[2]),3,0,Math.PI*2);ctx.fill()}
+ if(count>peak.index){ctx.fillStyle=ink;ctx.font='700 15px Century,sans-serif';ctx.save();ctx.textAlign='right';ctx.fillText('0.32 N at 140 µm',Math.max(left+126,Math.min(w-10,X(peak.displacementUm)-8)),Y(peak.forceN)-8);ctx.restore()}
+ ctx.restore()
+}
 function drawGraph(s,count=8){
- if(!model||!s||plot.hidden)return;const ctx=plot.getContext('2d'),w=plot.width,h=plot.height,style=getComputedStyle(document.documentElement),get=x=>style.getPropertyValue(x).trim(),gold=get('--gold'),ink=get('--ink'),bg=get('--model'),gridColor=get('--grid'),X=v=>82+v/200*(w-125),Y=v=>h-70-v/.35*(h-120);
+ if(!model||!s||plot.hidden)return;
+ const cssWidth=plot.clientWidth;
+ // Hidden ancestors have zero visible width. Do not resize or redraw them.
+ if(Number.isFinite(cssWidth)&&cssWidth<=0)return;
+ if(Number.isFinite(cssWidth)&&cssWidth<=480){
+  if(plot.style.height!=='300px')plot.style.height='300px';
+  const w=cssWidth,h=plot.clientHeight||298,scale=Math.max(1,Math.min(2,globalThis.devicePixelRatio||1)),bw=Math.round(w*scale),bh=Math.round(h*scale);
+  if(plot.width!==bw)plot.width=bw;if(plot.height!==bh)plot.height=bh;
+  drawNarrowGraph(plot.getContext('2d'),w,h,s,count);return
+ }
+ if(plot.style?.height)plot.style.height='';if(plot.width!==1056)plot.width=1056;if(plot.height!==480)plot.height=480;
+ const ctx=plot.getContext('2d'),w=plot.width,h=plot.height,style=getComputedStyle(document.documentElement),get=x=>style.getPropertyValue(x).trim(),gold=get('--gold'),ink=get('--ink'),bg=get('--model'),gridColor=get('--grid'),X=v=>82+v/200*(w-125),Y=v=>h-70-v/.35*(h-120);
  ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);ctx.font='700 20px Century, sans-serif';ctx.fillStyle=ink;ctx.fillText('Fixed synthetic source trace · no sensor measurement',24,30);
  // Keep the force unit on the header row, outside the plotted tick labels.
  ctx.save();ctx.font='700 17px Century,sans-serif';ctx.textAlign='right';ctx.fillText('Pull force (N)',w-24,30);ctx.restore();
@@ -195,7 +225,9 @@ async function start(){
    const a=command(hit?.kind,known());if(!a){lastRay={hit,accepted:false,action:null};text('ray-status','First surface: '+(hit?.name??'none')+'; no control action.');return}
    const r=dispatch(a);if(!known()||!graphicsOK()){lastRay=null;return}lastRay={hit,action:a,accepted:!!r?.ok};text('ray-status',hit.name+' → '+a.type+' · '+(r?.ok?'recorded':'refused'))
   });
-  new ResizeObserver(scaleView).observe(panel);document.fonts?.ready.then(drawLabels);snapView('overall');setTheme();sync(ctrl.view());await ctrl.rendered();
+  new ResizeObserver(scaleView).observe(panel);
+  let lastPlotWidth=null;new ResizeObserver(()=>{const w=plot.clientWidth;if(w===lastPlotWidth)return;lastPlotWidth=w;const s=known();if(w>0&&s&&!plot.hidden)drawGraph(s,playback?.shown??8)}).observe(plot);
+  document.fonts?.ready.then(drawLabels);snapView('overall');setTheme();sync(ctrl.view());await ctrl.rendered();
   text('action-status',ctrl.view().writer?'Ready. Same source three-link fixture, parked virtual hook.':'Inspection only until exclusive writer available.')
  }catch(e){sourceReady=false;canvas.hidden=true;plot.hidden=true;labels.hidden=true;buttons.forEach(b=>b.disabled=true);text('source-status','Source or graphics unavailable: '+e.message);text('model-empty','Source verification or graphics failure; no writer or projected state.');text('action-status','No storage mutation or fallback.');if(ctrl)ctrl.fail(e.message)}
 }
