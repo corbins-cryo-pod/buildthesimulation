@@ -69,7 +69,7 @@ function areaCSV(block,i,model){
   for(let k=0;k<2;k++)block.masks[i+k].forEach(([n],j)=>{
     csv+=csvLine('10.5683/SP2/UOOWV3',block.name,i+k+13,(k?'B':'A')+(j+1),n,n*mm2,n>=32,null)
   })
-  model.forEach(({i,area,id})=>{csv+=csvLine('NERV','foreMedian',null,'F'+(i+1),null,area,true,idText(id))})
+  model.forEach(({i,area,id})=>{csv+=csvLine('Nerve','foreMedian',null,'F'+(i+1),null,area,true,idText(id))})
   return csv
 }
 function transformed(x,y,xf){

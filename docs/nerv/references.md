@@ -1,4 +1,4 @@
-# NERV laboratory evidence
+# Nerve laboratory evidence
 
 Open **Specimens & recordings**. The source material covers human preparations from multiple donors, recordings from separate afferents and a clinical case. The model represents a right hand. Individual images may have another side or an unspecified side. The plate notes give the sampling context.
 
@@ -139,5 +139,5 @@ For the optional browser check install Playwright and its Chromium binary in the
 
 ```sh
 node scripts/nerv-sources/check-browser.cjs
-node scripts/nerv-sources/check-browser.cjs NERV-Laboratory.html
+node scripts/nerv-sources/check-browser.cjs Nerve-Laboratory.html
 ```

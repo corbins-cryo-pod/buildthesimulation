@@ -74,8 +74,8 @@ if __name__ == "__main__":
     if "--json" in sys.argv:
         print(json.dumps(result, indent=2))
     else:
-        print("NERV", result["version"], "seed", result["seed"])
-        print("Window           Class    NERV Hz  TouchSim Hz     active / n     phase R (eligible)")
+        print("Nerve", result["version"], "seed", result["seed"])
+        print("Window           Class    Nerve Hz  TouchSim Hz     active / n     phase R (eligible)")
         for block in result["conditions"]:
             for row in block["results"]:
                 a, b = row["nerv"], row["touchsim"]

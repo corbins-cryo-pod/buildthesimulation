@@ -190,5 +190,5 @@ export async function exportTable(p,s,tr,st,indices,mode,progress){
      progress?.(k/indices.length);await new Promise(r=>setTimeout(r,0))
    }
  }
- parts.push(row);download('NERV-'+s.key+'-'+mode+'.csv',parts,'text/csv')
+ parts.push(row);download('Nerve-'+s.key+'-'+mode+'.csv',parts,'text/csv')
 }

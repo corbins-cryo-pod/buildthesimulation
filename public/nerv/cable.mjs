@@ -1,5 +1,5 @@
 /**
- * NERV · local impulse experiments. Length µm, time ms, potential mV,
+ * Nerve · local impulse experiments. Length µm, time ms, potential mV,
  * current nA, conductance µS, resistance MΩ, capacitance nF.
  * Equations and limitations in docs/nerv/micro.md.
  * MRG-type nodal kinetics as in src/lib/axon-interface/mrg.mjs (ModelDB 3810).

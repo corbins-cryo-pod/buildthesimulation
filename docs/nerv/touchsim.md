@@ -1,10 +1,10 @@
-# NERV and TouchSim under a centered probe
+# Nerve and TouchSim under a centered probe
 
-**The largest disagreement occurs in high-frequency vibration.** At a 225 Hz drive with 25 µm peak displacement, NERV generated 11.42 spikes/s per FA-II fiber. TouchSim generated 318.75 spikes/s per PC model under the same displacement trace. At 1 mm sustained indentation, the corresponding SA-I and SA1 means were closer, at 11.92 and 8.25 spikes/s. These comparisons measure agreement between two simulations. Neither rate is a recording from a human participant.
+**The largest disagreement occurs in high-frequency vibration.** At a 225 Hz drive with 25 µm peak displacement, Nerve generated 11.42 spikes/s per FA-II fiber. TouchSim generated 318.75 spikes/s per PC model under the same displacement trace. At 1 mm sustained indentation, the corresponding SA-I and SA1 means were closer, at 11.92 and 8.25 spikes/s. These comparisons measure agreement between two simulations. Neither rate is a recording from a human participant.
 
 ## Main comparison
 
-Every cell reports **NERV / TouchSim** in spikes/s per unit. The denominator includes silent units. The windows include the start and exclude the end. Loading, hold and release use one pressure trial. The tap row covers the first of five taps. Both periodic stimuli have a 0.50 mm baseline and 25 µm peak amplitude during the plateau.
+Every cell reports **Nerve / TouchSim** in spikes/s per unit. The denominator includes silent units. The windows include the start and exclude the end. Loading, hold and release use one pressure trial. The tap row covers the first of five taps. Both periodic stimuli have a 0.50 mm baseline and 25 µm peak amplitude during the plateau.
 
 | Input | Window in ms | FA-I / RA | SA-I / SA1 | FA-II / PC |
 |---|---:|---:|---:|---:|
@@ -18,9 +18,9 @@ Every cell reports **NERV / TouchSim** in spikes/s per unit. The denominator inc
 
 Weighting the six stimulated windows equally, mean absolute differences were 4.86 spikes/s for FA-I, 3.97 for SA-I and 55.72 for FA-II. The first tap produced 0.82 versus 3.11 spikes per FA-I/RA unit over 200 ms. Comparing the whole trial would dilute the brief response with long silent intervals.
 
-In the 225 Hz window, FA-II/PC units averaged 0.051 and 1.417 spikes per drive cycle. The NERV vibration rule permits at most one spike per cycle. Its probability of firing on a cycle is also low at this stimulus setting. In contrast, some TouchSim models fired multiple times per cycle. The gap therefore includes a structural difference in the spike generator.
+In the 225 Hz window, FA-II/PC units averaged 0.051 and 1.417 spikes per drive cycle. The Nerve vibration rule permits at most one spike per cycle. Its probability of firing on a cycle is also low at this stimulus setting. In contrast, some TouchSim models fired multiple times per cycle. The gap therefore includes a structural difference in the spike generator.
 
-For units with at least ten spikes in that window, the mean within-unit vector strength was 0.985 in NERV (340 of 362 units) and 0.612 in TouchSim (4 of 4 models). For each unit we took the magnitude of the mean of exp(2πift), with t in seconds and f in Hz. A value near one indicates concentration at one phase. A unit can skip most cycles and still have high phase concentration. The different inclusion rates, masked silent units and finite spike counts make this a descriptive timing check.
+For units with at least ten spikes in that window, the mean within-unit vector strength was 0.985 in Nerve (340 of 362 units) and 0.612 in TouchSim (4 of 4 models). For each unit we took the magnitude of the mean of exp(2πift), with t in seconds and f in Hz. A value near one indicates concentration at one phase. A unit can skip most cycles and still have high phase concentration. The different inclusion rates, masked silent units and finite spike counts make this a descriptive timing check.
 
 ## Sensitivity to displacement
 
@@ -37,11 +37,11 @@ The following checks halve or double the primary displacement or vibration ampli
 
 ## How the inputs were matched
 
-1. We used NERV `nerv-r1`, seed 42 and trial 0. We included every synthetic palmar index-finger mechanoreceptor in the three supported classes routed through the median nerve at the wrist. This gave 1,199 FA-I, 756 SA-I and 362 FA-II parents. Each was stimulated separately at its own receptive center. The placements are separate experiments. A simultaneous population response would require a shared probe location.
-2. We ran the unmodified Python TouchSim 0.1.2 implementation with all nine RA, four SA1 and four PC parameter sets at the origin on its default infinite sheet. We disabled added noise and recording-site delay. NERV supplied local initiation times from `train()` before conduction. The NERV generator retained its seeded timing variation. The comparison used one realization.
-3. For every condition, the harness sampled NERV's actual indentation waveform at 5,000 samples/s for six seconds and supplied all 30,000 values directly to TouchSim. Pressure rises smoothly over 260 ms beginning at 250 ms and returns to zero by 4,560 ms. A tap lasts 160 ms with 52 ms shoulders. The periodic drives use texture gains 0.1, 0.2 or 0.4 around a 0.50 mm baseline.
-4. A single TouchSim pin of radius 1.68 mm produces a static load of 0.20 N per mm of indentation in this implementation. We chose this radius to match the NERV control pair 0.10 N and 0.50 mm. We verified the one-pin load profile numerically for every input. Static and tap load histories matched within 10⁻⁹ N. During vibration, NERV modulates displacement and force by different fractions. The maximum absolute load discrepancies were 0.6, 1.2 and 2.4 mN at 12.5, 25 and 50 µm, respectively. Displacement remained matched.
-5. NERV uses a phenomenological event generator. TouchSim computes a mechanical response and drives fitted neuron models. Comparing identical displacement commands does not equate their underlying tissue stresses. We made no parameter adjustments to fit outcomes. The test excludes off-center recruitment, spatial interactions, nerve propagation, SA-II, motor and autonomic activity.
+1. We used Nerve `nerv-r1`, seed 42 and trial 0. We included every synthetic palmar index-finger mechanoreceptor in the three supported classes routed through the median nerve at the wrist. This gave 1,199 FA-I, 756 SA-I and 362 FA-II parents. Each was stimulated separately at its own receptive center. The placements are separate experiments. A simultaneous population response would require a shared probe location.
+2. We ran the unmodified Python TouchSim 0.1.2 implementation with all nine RA, four SA1 and four PC parameter sets at the origin on its default infinite sheet. We disabled added noise and recording-site delay. Nerve supplied local initiation times from `train()` before conduction. The Nerve generator retained its seeded timing variation. The comparison used one realization.
+3. For every condition, the harness sampled Nerve's actual indentation waveform at 5,000 samples/s for six seconds and supplied all 30,000 values directly to TouchSim. Pressure rises smoothly over 260 ms beginning at 250 ms and returns to zero by 4,560 ms. A tap lasts 160 ms with 52 ms shoulders. The periodic drives use texture gains 0.1, 0.2 or 0.4 around a 0.50 mm baseline.
+4. A single TouchSim pin of radius 1.68 mm produces a static load of 0.20 N per mm of indentation in this implementation. We chose this radius to match the Nerve control pair 0.10 N and 0.50 mm. We verified the one-pin load profile numerically for every input. Static and tap load histories matched within 10⁻⁹ N. During vibration, Nerve modulates displacement and force by different fractions. The maximum absolute load discrepancies were 0.6, 1.2 and 2.4 mN at 12.5, 25 and 50 µm, respectively. Displacement remained matched.
+5. Nerve uses a phenomenological event generator. TouchSim computes a mechanical response and drives fitted neuron models. Comparing identical displacement commands does not equate their underlying tissue stresses. We made no parameter adjustments to fit outcomes. The test excludes off-center recruitment, spatial interactions, nerve propagation, SA-II, motor and autonomic activity.
 
 ## Provenance and reproduction
 

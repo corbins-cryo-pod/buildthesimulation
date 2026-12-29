@@ -1,5 +1,5 @@
 /**
- * NERV • intracellular microscope / local cable experiment
+ * Nerve • intracellular microscope / local cable experiment
  * Analytic orthographic sections through a tapered axon and oriented quadric
  * volumes. The identification buffer is independent of stain and focus.
  * Reconstructed features, scales and transfer assumptions in docs/nerv/micro.md.
@@ -1230,7 +1230,7 @@ function exportPair(f,base,test) {
     rows.push([fiberNo(f.id),fmt(t,6),fmt(current,9),base.geom.core,base.geom.outer,base.geom.pitch,base.span,base.geom.wraps,test.T,test.availability,test.geom.wraps,
       ...[base,test].flatMap(r=>fields.map(k=>['Vpc','Ipersistent','slowOpen'].includes(k)&&!r.geom.myelinated?'':fmt(r[k][i],10)))].join(','))
   }
-  downloadLocal('NERV-'+fiberNo(f.id)+'-local-cable.csv',new Blob([rows.join('\r\n')],{type:'text/csv'}))
+  downloadLocal('Nerve-'+fiberNo(f.id)+'-local-cable.csv',new Blob([rows.join('\r\n')],{type:'text/csv'}))
 }
 function compareTable(base,test,f) {
   const pair=(name,fn)=>row(name,fn(base),fn(test))
@@ -1830,12 +1830,12 @@ export function mountMicro(el,initialFiber) {
     const ratio=w/stage.clientWidth
     ct.scale(ratio,ratio)
     ct.font='12px Arial';ct.fillStyle='#10221ee8';ct.fillRect(0,0,w,33)
-    ct.fillStyle='#fff';ct.fillText('NERV · '+fiberNo(f.id)+' · '+names[s.view]+' · Modeled',11,21)
+    ct.fillStyle='#fff';ct.fillText('Nerve · '+fiberNo(f.id)+' · '+names[s.view]+' · Modeled',11,21)
     const width=parseFloat(u.ruler.style.width),x=w/ratio-23,y=h/ratio-18
     ct.fillStyle='#10221ee8';ct.fillRect(x-width-14,y-27,width+28,37)
     ct.fillStyle='white';ct.textAlign='right';ct.fillText(u.scale.textContent,x,y-7)
     rule(ct,x-width,y,x,y,'white',2)
-    can.toBlob(blob=>{if(blob)downloadLocal('NERV-'+fiberNo(f.id)+'-'+s.site+'-'+s.view+'.png',blob)})
+    can.toBlob(blob=>{if(blob)downloadLocal('Nerve-'+fiberNo(f.id)+'-'+s.site+'-'+s.view+'.png',blob)})
   }
   function keyAction(action){
     if(!action)return

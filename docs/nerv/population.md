@@ -1,4 +1,4 @@
-# NERV • Population, geometry and impulse timing
+# Nerve • Population, geometry and impulse timing
 
 The default right-arm realization contains **491,136 individually indexed parent paths**. Their order, station membership, caliber, subfields, support cells and event trains are deterministic for version `nerv-r1` and seed 42. This is a statistical reconstruction. No donor supplied the full route of any one fiber.
 

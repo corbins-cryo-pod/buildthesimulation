@@ -74,8 +74,8 @@ export const simulationIndexGroups = [
         desc: "Place an implant array inside the cochlea, inspect hair cells and synapses, and trace a pulse through the auditory nerve model."
       },
       {
-        title: "NERV Laboratory",
-        href: "/simulations/nerv/",
+        title: "Nerve Laboratory",
+        href: "/simulations/nerve/",
         desc: "Follow a slipping object from the fingertips through the wrist to the spinal roots. Inspect individual fibers and compare their activity with human recordings."
       }
     ]

@@ -1,5 +1,5 @@
 /**
- * NERV • right upper limb. Seeded statistical anatomy, not a donor reconstruction.
+ * Nerve • right upper limb. Seeded statistical anatomy, not a donor reconstruction.
  * SI-derived units: geometry µm, trajectory mm, conduction m/s, time ms.
  * Records returned by the builders have no closures and can be transferred by worker.
  * Method, choices, evidence and limitations are in docs/nerv/population.md.

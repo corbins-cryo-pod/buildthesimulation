@@ -1,3 +1,4 @@
+import {mapTemplate} from './hand-map.mjs'
 import {KINDS,SECTIONS,DEFAULTS,ROOTS,DIGITS} from './population.mjs'
 import {metrics} from './analysis.mjs'
 export const names={grip:'Precision grip',edge:'Raised edge',tap:'Tap',pressure:'Pressure',flutter:'Flutter',vibration:'Vibration',stretch:'Stretch',warm:'Warmth',cool:'Cooling',move:'Move finger',rest:'Rest'}
@@ -21,7 +22,7 @@ const check=(id,label)=>`<label><input id="${id}" type="checkbox" checked> ${lab
 export function template(){
 return `<div class="instrument">
 <header class="topline">
-  <h1>NERV <em>Laboratory</em></h1>
+  <h1>Nerve <em>Laboratory</em></h1>
   <nav aria-label="Laboratory views" id="tabs">${Object.entries(views).map(([k,v])=>`<button data-go="${k}">${v}</button>`).join('')}</nav>
   <div class="endtools">${nod('copy','Copy link','Copy view link')}${nod('expand','⤢','Expand laboratory')}</div>
 </header>
@@ -71,10 +72,7 @@ return `<div class="instrument">
      <div id="legend" class="onfilm legend"></div>
    </div>
    <aside class="side">
-      <div class="handbox">
-       <div class="band"><b>Right hand</b><span class="tag">Modeled trial</span></div>
-       <canvas id="hand" aria-label="Hand with target and contact. Select a fingertip."></canvas>
-      </div>
+      ${mapTemplate()}
       <div class="other">
        <div class="band"><select id="pair" aria-label="Paired section">${planeOptions()}</select>${nod('swap','⇄','Exchange sections')}</div>
        <div id="pairFrame"><canvas id="paired" aria-label="Paired nerve section" tabindex="0"></canvas><span id="pairBusy">Locating section…</span></div>
@@ -116,5 +114,5 @@ return `<div class="instrument">
 <section id="refs" data-page hidden></section>
 <section id="methods" data-page hidden></section>
 </main>
-<footer><span>Right upper limb · statistical reconstruction</span><span id="total">NERV</span></footer></div>`
+<footer><span>Right upper limb · statistical reconstruction</span><span id="total">Nerve</span></footer></div>`
 }

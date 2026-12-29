@@ -1,6 +1,12 @@
-# NERV Laboratory
+# Nerve Laboratory
 
-Open `/simulations/nerv/`. The page begins at 450 ms of a six-second simulated precision grip, with the right index fingertip and thumb in contact. The live median nerve and C7 sections share a clock and parent IDs. Reduced-motion preferences pause the opening view.
+Open `/simulations/nerve/`. The page begins at 450 ms of a six-second simulated precision grip, with the right index fingertip and thumb in contact. The live median nerve and C7 sections share a clock and parent IDs. Reduced-motion preferences pause the opening view.
+
+## Find a section
+
+Select a ring or a label on the right hand to open a section. **Palm** and **Back** change the drawing. **Whole wrist** opens the combined transverse plane. In **All 58 sections**, point to a hand or wrist entry to locate the cut, or choose an entry to load it. **3D** opens the relevant part of the existing limb atlas. Old links using `/simulations/nerv/` still work, including their trial state.
+
+The gold rings mark trial targets. The double ring identifies the selected section. Contact and inspection are independent, so the same index trial can be inspected at the little finger without changing its drive. Change contact with the trial digit selector. The drawing is a qualitative anatomical locator. Its coordinates never enter the section geometry, impulse timing or counts.
 
 ## Follow the slip
 
@@ -46,10 +52,10 @@ NERV_FULL=1 NERV_MILLION=1 NERV_STRATA=1 node --test tests/nerv-*.mjs
 node scripts/nerv-sources/check.mjs
 node scripts/nerv-census.mjs > reference-census.csv
 npm run build
-node scripts/build-nerv-offline.mjs NERV-Laboratory.html
+node scripts/build-nerv-offline.mjs Nerve-Laboratory.html
 ```
 
-After installing Playwright with Chromium separately, use `node scripts/check-nerv-browser.cjs NERV-Laboratory.html`. Set `NERV_CPU=1` to force software mode or `NERV_URL` for the Astro route. Set `NERV_SCREENSHOTS` to a local output directory for captures. The offline build packages data and module workers, the licensed fonts and selected overview meshes. Original papers and external datasets require a network connection. The offline page works from disk in desktop Chromium. Links persist source data choices and the time cursor. A long selection can produce a long URL. Use the JSON export to retain the original membership.
+After installing Playwright with Chromium separately, use `node scripts/check-nerv-browser.cjs Nerve-Laboratory.html`. Set `NERV_CPU=1` to force software mode or `NERV_URL` for the Astro route. Set `NERV_SCREENSHOTS` to a local output directory for captures. The offline build packages data and module workers, the licensed fonts and selected overview meshes. Original papers and external datasets require a network connection. The offline page works from disk in desktop Chromium. Links persist source data choices and the time cursor. A long selection can produce a long URL. Use the JSON export to retain the original membership.
 
 The overview derives from BodyParts3D 3.0, © Database Center for Life Science, under [CC BY-SA 2.1 Japan](https://creativecommons.org/licenses/by-sa/2.1/jp/), via Kevin-Mattheus-Moerman and the existing V4 scaffold. Preserve the upstream credit and share-alike terms for the adapted anatomy. See [the figure manifest](../../public/nerv/plates/index.mjs) and [source notes](references.md) for the licensed human material.
 
@@ -59,7 +65,7 @@ The overview derives from BodyParts3D 3.0, © Database Center for Life Science, 
 Testing used Node 24.24.0 and desktop headless Chromium 158 on shared Linux. Two production builds completed with 1,304 pages, model export and preview rendering. Temporary hard links for unchanged binary assets conserved build storage. Public ES modules are served directly. The final reference metadata and Methods updates were copied into the test output, verified against every source asset and checked in Chromium.
 
 - The unchanged repository suite ran 3,401 tests. It passed 3,395, skipped five and failed one Vision Laboratory PRIMA handoff check. The related 53-test rerun on the integrated copy passed, including that case. No changes were made to Vision Laboratory.
-- The subsequent 75-test run included 39 NERV checks with the full, million-profile and stratified modes enabled and 36 existing regeneration tests. All passed. The figure and recording verifier passed independently.
+- The subsequent 75-test run included 39 Nerve checks with the full, million-profile and stratified modes enabled and 36 existing regeneration tests. All passed. The figure and recording verifier passed independently.
 - Chromium tests covered both WebGL with SwiftShader and Canvas software fallback, linked sections, topology, waveform navigation, exports, restored selections, microscopy, real recordings, the anatomy cameras, chamber clipping, 390-pixel mobile layout and a network-independent file launch.
 - Software-only desktop playback at 1,440 × 1,024 measured 2.741 s to first draw and 4.987 s until both data sets were ready, excluding document parsing. After a brief warm-up, 284 intervals over 13.10 s averaged 21.68 frames/s. Median interval was 16.7 ms, p95 166.6 ms and maximum 633.3 ms. Interactive playback can stall. With a production build running concurrently, p95 rose to 683 ms. Forty tissue hit tests took a median 0.4 ms and p95 6.3 ms excluding paired data preparation.
 - The opening planes contain 998,720 simulated crossings per six biological seconds, about 166,453 per biological second. The event log keeps each impulse through dropped frames. Temporal integration and the on-screen trail can make multiple flashes blend. This event rate measures replay workload.

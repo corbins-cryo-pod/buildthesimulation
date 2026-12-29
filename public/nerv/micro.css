@@ -1,12 +1,12 @@
 .nervMicro {
-  --mi-paper: #f7f4ea;
-  --mi-ink: #1c302e;
-  --mi-accent: #135c54;
-  --mi-terra: #ad4027;
-  --mi-rule: #b4b7a8;
-  --mi-small: Arial, Helvetica, sans-serif;
+  --mi-paper:var(--n-paper);
+  --mi-ink:var(--n-ink);
+  --mi-accent:var(--n-ink);
+  --mi-terra:var(--n-dim);
+  --mi-rule:var(--n-line);
+  --mi-small:var(--n-type);
   --mi-numeric: 'IBM Plex Mono', Consolas, 'Liberation Mono', monospace;
-  --mi-serif: Century, 'Century Schoolbook', 'Bookman Old Style', Georgia, serif;
+  --mi-serif:var(--n-type);
   position: relative;
   color: var(--mi-ink);
   font: 15px/1.4 var(--mi-serif);
@@ -32,10 +32,10 @@
   height:auto;min-height:30px;min-width:0;max-width:100%;cursor:pointer;
   display:inline-block;
 }
-.nervMicro button:hover,.nervMicro select:hover {background:#ececdd;border-color:var(--mi-accent)}
+.nervMicro button:hover,.nervMicro select:hover {background:var(--n-soft);border-color:var(--mi-accent)}
 .nervMicro select {font-weight:400; text-overflow:ellipsis;overflow:hidden;padding:5px 20px 5px 7px}
-.nervMicro button[aria-pressed=true],.nervMicro .mi-action {background:var(--mi-accent);border-color:var(--mi-accent);color:#fffdf2}
-.nervMicro button[aria-pressed=true]:hover,.nervMicro .mi-action:hover {background:#224640;color:white}
+.nervMicro button[aria-pressed=true],.nervMicro .mi-action {background:var(--mi-accent);border-color:var(--mi-accent);color:var(--n-paper)}
+.nervMicro button[aria-pressed=true]:hover,.nervMicro .mi-action:hover {background:var(--n-dim);color:var(--n-paper)}
 .nervMicro button:disabled {opacity:.55;cursor:default}
 .nervMicro :focus-visible {outline:2px solid var(--mi-terra);outline-offset:2px}
 .nervMicro input[type=range] {padding:0;margin:0;width:100%;height:20px;min-width:0;accent-color:var(--mi-accent);background:transparent;cursor:pointer}
@@ -48,8 +48,8 @@
 .nervMicro .mi-row>.mi-number {margin-left:auto}
 .nervMicro .mi-group {gap:0;row-gap:3px}
 .nervMicro .mi-group>button+button {margin-left:-1px}
-.nervMicro .mi-caption {font:12px/1.42 var(--mi-small);color:#41534d;letter-spacing:0;text-transform:none}
-.nervMicro .mi-note {font:italic 14px/1.42 var(--mi-serif);color:#3c4d45}
+.nervMicro .mi-caption {font:12px/1.42 var(--mi-small);color:var(--n-dim);letter-spacing:0;text-transform:none}
+.nervMicro .mi-note {font:italic 14px/1.42 var(--mi-serif);color:var(--n-dim)}
 .nervMicro .mi-board {display:grid;grid-template-columns:minmax(0,1fr) clamp(245px,26%,340px);align-items:start}
 .nervMicro .mi-plate,.nervMicro .mi-sidebar {min-width:0;padding:0;margin:0}
 .nervMicro .mi-sidebar {padding:14px 0 0 18px}
@@ -72,7 +72,7 @@
 .nervMicro .mi-tool button[aria-pressed=true] {background:#b34a2e}
 .nervMicro .mi-scale {position:absolute;right:13px;bottom:12px;background:rgba(14,32,30,.76);color:#fffdf0;padding:6px 9px;font:12px/1.2 var(--mi-numeric);text-align:right;pointer-events:none}
 .nervMicro .mi-scale i {display:block;border:solid #fffdf0;border-width:0 2px 2px;height:5px;margin-top:3px;max-width:25cqw}
-.nervMicro .mi-tooltip {position:absolute;z-index:3;pointer-events:none;background:#fffbeded;padding:4px 7px;font:12px/1.32 var(--mi-small);max-width:min(84%,245px);box-shadow:0 1px 6px #081d1c29}
+.nervMicro .mi-tooltip {position:absolute;z-index:3;pointer-events:none;color:#12100c;background:#fffbeded;padding:4px 7px;font:12px/1.32 var(--mi-small);max-width:min(84%,245px);box-shadow:0 1px 6px #081d1c29}
 .nervMicro .mi-instrument {padding:8px 0 6px;border-bottom:1px solid var(--mi-rule);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 18px;min-width:0}
 .nervMicro .mi-instrument label:has([disabled]) {opacity:.55}
 .nervMicro .mi-side-head {display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap;margin-bottom:8px}
@@ -104,7 +104,7 @@
 .nervMicro .mi-method {display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:10px 0}
 .nervMicro .mi-method p {margin-bottom:8px}
 .nervMicro .mi-method h4 {margin-bottom:6px}
-.nervMicro .mi-caliper {background:#e7eadc;padding:8px 12px;font:13px/1.4 var(--mi-numeric)}
+.nervMicro .mi-caliper {background:var(--n-soft);padding:8px 12px;font:13px/1.4 var(--mi-numeric)}
 @container mi (max-width: 860px){
   .nervMicro .mi-board,.nervMicro .mi-circuit {grid-template-columns:1fr}
   .nervMicro .mi-sidebar {padding-left:0;display:grid;grid-template-columns:1fr 1fr;gap:18px}

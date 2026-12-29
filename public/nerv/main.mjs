@@ -1,9 +1,10 @@
+import {mountHand} from './hand-map.mjs'
 import * as P from './population.mjs'
 import {template,names,controlNames} from './workspace.mjs'
 import {SectionView} from './section-view.mjs'
 import {tasks} from './worker-core.mjs'
 import {num,idText,escapeHtml as esc,clamp,download,bounds,encodeMask,decodeMask} from './common.mjs'
-import {Strip,propagation,detailTrace,makeTraces,handDrawing} from './signals.mjs'
+import {Strip,propagation,detailTrace,makeTraces} from './signals.mjs'
 import {windowStats,selection} from './analysis.mjs'
 import {populationPanel} from './population-panel.mjs'
 import {methods} from './methods.mjs'
@@ -51,7 +52,11 @@ export function mountLab(host,{css='',workerURL=new URL('./worker.mjs',import.me
    key:sectionNames.includes(query.get('station'))?query.get('station'):'median',
    otherKey:query.get('pair')||'drgC7',cut:{tilt:readNumber(query.get('tilt'),0,-1.15,1.15),offset:readNumber(query.get('offset'),0,-2500,2500),thickness:readNumber(query.get('thick'),80,1,400)}
  }
- let noticeTimer,focus,session=0,pairSession=0,tickId=0,handCoords=[],handle,viewToken=0,lastRender=0,prevMs=0,selectedCell=null,refControl,frameCost=0
+ let noticeTimer,focus,session=0,pairSession=0,tickId=0,handle,viewToken=0,lastRender=0,prevMs=0,selectedCell=null,refControl,frameCost=0
+ const updateMap=mountHand(ui,{
+   open:key=>load(key),
+   route:camera=>{app.camera=camera;app.routeMode='limb';go('route')}
+ })
  const notice=(message,timeout=3200)=>{
    clearTimeout(noticeTimer);txt('feedback',message);$('feedback').hidden=false
    noticeTimer=setTimeout(()=>$('feedback').hidden=true,timeout)
@@ -339,7 +344,7 @@ export function mountLab(host,{css='',workerURL=new URL('./worker.mjs',import.me
        if(stamp!==viewToken)return
        const el=$('threeBody');el.innerHTML=''
        handle=await mount(el,{T,p:app.p,s:app.s,tr:app.tr,id:app.id,index:app.profile,companion:app.secondary,mask:app.filter?app.sel.mask:null,
-         loadScaffold,viewState:query.get('camera'),d:app.d,train:app.originTrain,openStation:k=>{go('lab');load(k)},onPick:i=>selectId(app.s.ids[i],i),
+         loadScaffold,viewState:app.camera??query.get('camera'),d:app.d,train:app.originTrain,openStation:k=>{go('lab');load(k)},onPick:i=>selectId(app.s.ids[i],i),
          onPlane:({depth,tilt,thickness})=>{app.cut={offset:depth,tilt,thickness};go('lab');syncPlane();load(app.key,false)},onBack:()=>go('lab')})
        if(stamp!==viewToken){handle?.destroy();handle=null}
      }
@@ -394,15 +399,6 @@ export function mountLab(host,{css='',workerURL=new URL('./worker.mjs',import.me
    on('defaults',()=>{opts={...P.DEFAULTS,freq:30,x:0,y:0,angle:0,surface:'palmar'};updateFields();trialChange(true)})
    on('again',()=>{opts.trial++;submit();notice('Trial repeat '+opts.trial)})
    on('apply',submit)
-   on('hand',e=>{
-     const b=$('hand').getBoundingClientRect()
-     let i=0,d=25
-     for(let j=1;j<handCoords.length;j++){
-       const [x,y]=handCoords[j],r=Math.hypot(e.clientX-b.left-x,e.clientY-b.top-y)
-       if(r<d){i=j;d=r}
-     }
-     if(i){$('digit').value=i;trialChange(true)}
-   })
    on('inspect',()=>go('micro'))
    on('pin',()=>{app.secondary=app.id;refreshFiber();notice('Pinned '+idText(app.id)+'. Select another fiber to compare.')})
    on('delayFocus',()=>$('traceRow').scrollIntoView({block:'center'}))
@@ -451,6 +447,7 @@ export function mountLab(host,{css='',workerURL=new URL('./worker.mjs',import.me
      catch{notice('View saved in the address bar. Copy the URL to share it.')}
    })
    host.addEventListener('keydown',e=>{
+     if($('cutDialog').open)return
      if(e.key==='Escape'){if(!$('layer').hidden)$('layer').hidden=true
        else if(!$('peers').hidden)closePeers()
        else if(host.hasAttribute('expanded'))$('expand').click()}
@@ -478,7 +475,7 @@ export function mountLab(host,{css='',workerURL=new URL('./worker.mjs',import.me
    return new URLSearchParams(values).toString()
  }
  function downloadState(){
-   download('NERV-trial.json',JSON.stringify({model:P.VERSION,hash:stateParams(),anatomy,opts,clock:app.t,cut:app.cut,station:app.key,other:app.otherKey,parent:app.id,window:app.window,selected:app.filter?app.sel.indices:'all',provenance:'Seeded reconstruction. Individual routes and firing are inferred.'},null,2),'application/json')
+   download('Nerve-trial.json',JSON.stringify({model:P.VERSION,hash:stateParams(),anatomy,opts,clock:app.t,cut:app.cut,station:app.key,other:app.otherKey,parent:app.id,window:app.window,selected:app.filter?app.sel.indices:'all',provenance:'Seeded reconstruction. Individual routes and firing are inferred.'},null,2),'application/json')
  }
  function draw(now){
    tickId=requestAnimationFrame(draw)
@@ -497,7 +494,7 @@ export function mountLab(host,{css='',workerURL=new URL('./worker.mjs',import.me
      if(app.pair)paired.draw(t,app.id,app.secondary,dt)
      strip.draw(t)
      if(now-lastRender>30||!app.playing||!lastRender){
-       handCoords=handDrawing($('hand'),t,opts,app.d,app.reference)
+       updateMap(t,opts,app.key)
        detailTrace($('trace'),app.d,chosenTimes(),t,+$('span').value)
        lastRender=now
        let times=chosenTimes(),m=bounds(times,t+.0001),lo=bounds(times,Math.max(0,t-200)),isi=m>=2?times[m-1]-times[m-2]:NaN

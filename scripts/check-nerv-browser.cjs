@@ -4,7 +4,7 @@ const {chromium}=require('playwright')
 const {pathToFileURL}=require('node:url')
 const fs=require('node:fs')
 const assert=require('node:assert/strict')
-const url=process.env.NERV_URL||pathToFileURL(process.argv[2]||'NERV-Laboratory.html').href
+const url=process.env.NERV_URL||pathToFileURL(process.argv[2]||'Nerve-Laboratory.html').href
 const captures=process.env.NERV_SCREENSHOTS
 const stat=x=>{
   const v=x.slice().sort((a,b)=>a-b),at=p=>v[Math.floor(p*(v.length-1))]
@@ -91,8 +91,41 @@ async function run(){
    await p.waitForTimeout(600)
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=390))
    await screenshot('09-mobile')
+   // The diagram and the complete directory share the primary section selector.
+   const clickCut=async (selector,key)=>{
+     await p.locator(selector).click()
+     await p.waitForFunction(k=>!nl.app.loading&&nl.app.s.key===k&&nl.app.pair,key)
+     assert.equal(await p.locator('#station').inputValue(),key)
+   }
+   await p.locator('#allCuts').click()
+   const keys=selector=>p.locator(selector).evaluateAll(list=>list.map(b=>b.dataset.cut||b.value).sort())
+   const inMap=await keys('#cutDialog [data-cut]')
+   assert.equal(inMap.length,58)
+   assert.deepEqual(inMap,await keys('#station option'))
+   await clickCut('#cutDialog [data-cut=tips3]','tips3')
+   assert.equal(await p.locator('#cutDialog').isVisible(),false)
+   assert.equal(await p.locator('#digit').inputValue(),'5')
+   await clickCut('.leader[data-site=digital3]','digital3')
+   await clickCut('.landmark[data-site=tips1]','tips1')
+   await clickCut('.leader[data-site=thenar]','thenar')
+   await clickCut('.leader[data-site=radial]','radial')
+   assert.equal(await p.locator('#backFace').getAttribute('aria-pressed'),'true')
+   await clickCut('.leader[data-site=branchRadial2]','branchRadial2')
+   await p.locator('#palmFace').click()
+   await clickCut('.leader[data-site=median]','median')
+   await clickCut('#wristCut','wrist')
+   assert.equal(await p.evaluate(()=>nl.app.s.n),99083)
+   await p.setViewportSize({width:1440,height:1024})
+   await p.locator('#allCuts').click()
+   await clickCut('#cutDialog [data-cut=drgC7]','drgC7')
+   await p.locator('#seePath').click()
+   await p.locator('[data-camera=roots][aria-pressed=true]').waitFor()
+   await go('lab')
+   await p.locator('#allCuts').click()
+   await p.keyboard.press('Escape')
+   await p.locator('#mapDock #hand').waitFor()
    assert.deepEqual(errors,[])
-   console.log('NERV browser check passed.')
+   console.log('Nerve browser check passed.')
  }finally{await browser.close()}
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

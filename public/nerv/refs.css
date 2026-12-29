@@ -1,14 +1,14 @@
 /* The reference viewer can occupy the full laboratory or a narrower split. */
 .nr-root {
-  --nr-paper:#f7f4ea;
-  --nr-ink:#1c302e;
-  --nr-green:#135c54;
-  --nr-red:#ac4426;
-  --nr-muted:#566863;
-  --nr-rule:#c5c9bc;
+  --nr-paper:var(--n-paper);
+  --nr-ink:var(--n-ink);
+  --nr-green:var(--n-ink);
+  --nr-red:var(--n-dim);
+  --nr-muted:var(--n-dim);
+  --nr-rule:var(--n-line);
   --nr-line:1px solid var(--nr-rule);
   --nr-mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
-  --nr-serif:Century,"Century Schoolbook",Georgia,serif;
+  --nr-serif:var(--n-type);
   container:nr / inline-size;
   display:flex;
   flex-direction:column;
@@ -19,7 +19,7 @@
   min-width:0;
   color:var(--nr-ink);
   background:var(--nr-paper);
-  font:13px/1.4 Arial,sans-serif;
+  font:13px/1.4 var(--n-type);
   text-align:left;
   text-transform:none;
   letter-spacing:normal;
@@ -27,30 +27,30 @@
 .nr-root * {box-sizing:border-box}
 .nr-root :is(button,input,select) {
   border:var(--nr-line);
-  border-radius:2px;
+  border-radius:0;
   min-width:0;
   min-height:29px;
   margin:0;
   padding:4px 9px;
-  font:500 12px/1.25 Arial,sans-serif;
+  font:500 12px/1.25 var(--n-type);
   color:var(--nr-ink);
   letter-spacing:normal;
   text-transform:none;
-  background:#fffdf6;
+  background:var(--n-paper);
   box-shadow:none;
   cursor:pointer;
 }
 .nr-root input {cursor:text}
-.nr-root :is(button,select):hover:not(:disabled) {color:var(--nr-green);border-color:var(--nr-green);background:#e5ece4}
+.nr-root :is(button,select):hover:not(:disabled) {color:var(--nr-green);border-color:var(--nr-green);background:var(--n-soft)}
 .nr-root :focus-visible {outline:2px solid var(--nr-green);outline-offset:-2px}
 .nr-root :disabled {opacity:.45;cursor:default}
-.nr-root .nr-fill {background:var(--nr-green);color:white;border-color:var(--nr-green)}
-.nr-root .nr-fill:hover:not(:disabled) {background:#25433e;color:white}
+.nr-root .nr-fill {background:var(--nr-green);color:var(--n-paper);border-color:var(--nr-green)}
+.nr-root .nr-fill:hover:not(:disabled) {background:var(--n-dim);color:var(--n-paper)}
 .nr-root a {color:var(--nr-green);text-decoration:underline;text-decoration-thickness:.6px;text-underline-offset:2px}
 .nr-root a:hover {color:var(--nr-red)}
 .nr-root p {margin:.35em 0;font:14px/1.48 var(--nr-serif);color:var(--nr-ink)}
 .nr-root h2 {font:normal clamp(24px,3.2cqw,39px)/1.03 "Bodoni MT Compressed","Times New Roman",serif;letter-spacing:-.02em;margin:3px 0 0;color:var(--nr-ink);text-transform:none}
-.nr-root .nr-over {font:600 10px/1.25 Arial,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:var(--nr-green)}
+.nr-root .nr-over {font:600 10px/1.25 var(--n-type);text-transform:uppercase;letter-spacing:.1em;color:var(--nr-green)}
 .nr-nav {display:flex;flex:none;align-items:stretch;gap:8px;border-bottom:var(--nr-line);padding:0 12px}
 .nr-nav button {border:none;border-radius:0;background:none;min-height:38px;padding:5px 10px;border-bottom:2px solid transparent;font-size:13px}
 .nr-nav button[aria-pressed=true] {color:var(--nr-green);border-bottom-color:var(--nr-green);font-weight:bold}
@@ -63,7 +63,7 @@
 .nr-find {display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:10px;border-bottom:var(--nr-line)}
 .nr-find input {flex:1 0 100%}
 .nr-find select {flex:1;width:0;max-width:100%}
-.nr-find button,.nr-control [data-nr=back],.nr-control [data-nr=forward] {font:20px/1 Arial,sans-serif;padding:0;width:29px}
+.nr-find button,.nr-control [data-nr=back],.nr-control [data-nr=forward] {font:20px/1 var(--n-type);padding:0;width:29px}
 .nr-list {display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;position:relative}
 .nr-list button {
   display:grid;
@@ -81,8 +81,8 @@
   font:14px/1.18 var(--nr-serif);
 }
 .nr-list img {width:68px;height:52px;display:block;object-fit:contain;background:#e9e5da}
-.nr-list small {display:block;color:var(--nr-muted);font:10px/1.35 Arial,sans-serif;text-transform:uppercase;letter-spacing:.065em;margin-bottom:3px}
-.nr-list button[aria-pressed=true] {border-left-color:var(--nr-green);background:#dfe8df;color:var(--nr-green)}
+.nr-list small {display:block;color:var(--nr-muted);font:10px/1.35 var(--n-type);text-transform:uppercase;letter-spacing:.065em;margin-bottom:3px}
+.nr-list button[aria-pressed=true] {border-left-color:var(--nr-green);background:var(--n-soft);color:var(--nr-green)}
 .nr-list button[aria-pressed=true] small {color:var(--nr-green)}
 .nr-plate {display:flex;flex-direction:column;min-height:0;min-width:0;padding:13px 20px 20px;overflow:auto;overscroll-behavior:contain}
 .nr-head,.nr-tools,.nr-recordhead,.nr-control {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -97,17 +97,17 @@
 .nr-tools [data-nr=fit] {min-width:53px}
 .nr-notes,.nr-stats {display:grid;grid-template-columns:1.25fr 1fr;gap:20px;padding-top:11px}
 .nr-method {font-weight:bold;font-size:13px;color:var(--nr-green)}
-.nr-source,.nr-credit {font:12px/1.45 Arial,sans-serif;color:var(--nr-muted)}
+.nr-source,.nr-credit {font:12px/1.45 var(--n-type);color:var(--nr-muted)}
 .nr-credit {display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
 .nr-credit cite {font-family:var(--nr-serif)}
 .nr-notes>.nr-credit {border-left:var(--nr-line);padding-left:18px}
 .nr-root .nr-no {padding:24px}
 .nr-record {max-width:1460px;margin:auto;padding:12px 20px 20px}
 .nr-pickers {display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;border-bottom:var(--nr-line);padding-bottom:10px}
-.nr-pickers label {display:flex;flex-direction:column;gap:3px;flex:auto;color:var(--nr-muted);font:11px/1.3 Arial,sans-serif}
+.nr-pickers label {display:flex;flex-direction:column;gap:3px;flex:auto;color:var(--nr-muted);font:11px/1.3 var(--n-type)}
 .nr-pickers select {font-size:13px}
 .nr-recordhead {margin:12px 0 6px}
-.nr-legend {display:flex;gap:8px 15px;align-items:center;flex-wrap:wrap;font:12px Arial,sans-serif}
+.nr-legend {display:flex;gap:8px 15px;align-items:center;flex-wrap:wrap;font:12px var(--n-type)}
 .nr-legend span:before {display:inline-block;content:"";width:16px;margin-right:6px;vertical-align:middle;border-top:2px solid currentColor}
 .nr-legend .nr-gold {color:#805510}
 .nr-legend .nr-green {color:var(--nr-green)}
@@ -125,12 +125,12 @@
 .nr-stats {grid-template-columns:minmax(430px,.95fr) 1.05fr;gap:24px}
 .nr-stats table {border-collapse:collapse;width:100%;margin:5px 0;font:12px/1.4 var(--nr-mono);table-layout:auto}
 .nr-stats :is(td,th) {padding:5px 3px;border:none;border-bottom:var(--nr-line);text-align:right;font-weight:normal}
-.nr-stats th {font:12px/1.4 Arial,sans-serif}
+.nr-stats th {font:12px/1.4 var(--n-type)}
 .nr-stats th:first-child {text-align:left}
 .nr-stats :is(th,td):nth-child(2) {color:var(--nr-green)}
 .nr-stats :is(th,td):nth-child(3) {color:var(--nr-red)}
 .nr-stats p,.nr-record details p {font:13px/1.45 var(--nr-serif)}
-.nr-stats section:first-child p {font:12px/1.4 Arial,sans-serif;color:var(--nr-muted)}
+.nr-stats section:first-child p {font:12px/1.4 var(--n-type);color:var(--nr-muted)}
 .nr-stats .nr-credit {display:block}
 .nr-record details {border-top:var(--nr-line);margin-top:13px;padding-top:9px}
 .nr-record summary {color:var(--nr-green);cursor:pointer;font-weight:bold}
@@ -205,7 +205,7 @@
   padding:16px 3px 0;
   flex:1;
 }
-.nr-area button[aria-pressed=true] {background:#e3e8dd;color:var(--nr-ink)}
+.nr-area button[aria-pressed=true] {background:var(--n-soft);color:var(--nr-ink)}
 .nr-area i {display:block;flex:1;position:relative;min-width:0;background:var(--nr-ink)}
 .nr-area i:first-child {background:var(--nr-green)}
 .nr-area i:nth-child(2) {background:var(--nr-red)}
@@ -223,7 +223,7 @@
   .nr-nav button,.nr-nav [data-nr=manifest] {font-size:10px;padding:4px}
 }
 .nr-root .nr-physical {text-transform:none;letter-spacing:normal}
-.nr-more {font:12px/1.45 Arial,sans-serif;color:var(--nr-muted);margin-top:8px;padding-top:7px;border-top:var(--nr-line)}
+.nr-more {font:12px/1.45 var(--n-type);color:var(--nr-muted);margin-top:8px;padding-top:7px;border-top:var(--nr-line)}
 .nr-more summary {color:var(--nr-green);cursor:pointer;font-weight:bold}
 .nr-more-links {display:flex;flex-wrap:wrap;gap:5px 16px;padding-top:5px}
 .nr-hist-result {font:12px/1.45 var(--nr-mono)}

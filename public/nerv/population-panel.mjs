@@ -85,7 +85,7 @@ export function populationPanel(el,{app,run,notice,filter,selectId,go,applySet,c
 
  $('exportBins').onclick=()=>{
    const k=app.metric
-   download('NERV-'+s.key+'-'+k+'.csv',csvLine('modeled','units','lo','hi','count','start_ms','end_ms')+
+   download('Nerve-'+s.key+'-'+k+'.csv',csvLine('modeled','units','lo','hi','count','start_ms','end_ms')+
      hist.group.map(g=>csvLine(k,metrics[k][1],g.lo,g.hi,g.n,st.start,st.end)).join(''),'text/csv')
  }
  let listNow=sel.indices,page=0,size=20
