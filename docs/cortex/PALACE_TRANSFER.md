@@ -1,6 +1,6 @@
 # How far does local calibration transfer?
 
-Simulation Laboratory · 15 December 2026 · [Decision board](/simulations/neuron-selectivity/control/#scale)
+Simulation Laboratory · 15 December 2026 · [Decision board](/simulations/neuron-selectivity/#scale)
 
 ## Decision
 

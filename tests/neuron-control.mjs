@@ -17,8 +17,8 @@ function fill(fn){
 
 test('One statistical implementation and links to the main investigation',()=>{
   assert.equal(read(dir+'command-study.js'),read('src/lib/crystal-palace/validation/command-study.js'));
-  assert.ok(read(dir+'../index.html').includes('href="./control/"'));
-  assert.ok(read(dir+'index.html').includes('href="/simulations/crystal-palace/validation/?test=trials"'));
+  assert.ok(read('src/pages/simulations/neuron-selectivity/index.astro').includes('id="control"'));
+  assert.ok(read('src/lib/neuron-selectivity/control.html').includes('href="#lab-joint_trials"'));
 });
 test('Balanced locked four-command test rejects missing, reordered assignments and unlabeled observations',()=>{
   const lines=template.trim().split('\n').slice(1);
@@ -105,7 +105,7 @@ test('Timing comparison holds one target on and toggles a different one',()=>{
 });
 test('Published decision planning uses the same observation count as the schedule',()=>{
   const {sizes,repetitions}=JSON.parse(read('scripts/active-culture/reach/pair-planning.json'));
-  const page=read(dir+'index.html');
+  const page=read('src/lib/neuron-selectivity/control.html');
   const threshold=.90*repetitions;
   let first=null;
   for(const [n,item] of Object.entries(sizes)){

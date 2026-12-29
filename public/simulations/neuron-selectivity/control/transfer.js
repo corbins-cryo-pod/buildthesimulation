@@ -223,7 +223,7 @@ export async function startTransfer(){
   };
   loss.oninput();
   try{
-    const response=await fetch('./transfer.json');
+    const response=await fetch(new URL('./transfer.json', import.meta.url));
     if(!response.ok)throw Error('Study unavailable');
     const data=validateTransfer(await response.json());
     interactive(data);summary(data);

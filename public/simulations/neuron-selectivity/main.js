@@ -1,144 +1,190 @@
-import {chapters,groups} from './story.js';
 import {paint} from './visual.js';
-import {prepare,result} from './data.js';
-import {library} from './library.js';
-const $=id=>document.getElementById(id);
-const canvas=$('canvas'),rail=$('rail'),seek=$('progress'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const last=chapters.length-1,fmt=i=>String(i+1).padStart(2,'0'),stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
-let i=0,mode=0,mask=255,f=0,angle=0,speed=1,clock=0,frame=0,ready=false,playing=false,tour=false,chapter=chapters[0],D=null,ticket=0,pointer=null;
-const dialog=library(pause,n=>open(n,false),()=>i);
-function controls(){
- $('playBtn').innerHTML=icon(playing?'pause':'play');
- $('playBtn').setAttribute('aria-label',playing?'Pause animation':'Play animation');$('playBtn').title=playing?'Pause animation':'Play animation';
- $('tour').innerHTML=playing&&tour?icon('pause')+'Pause tour':i===last?icon('mapIcon')+'Research map':icon('play')+(i===0?'Start tour':'Play tour');
+import {prepare, result} from './data.js';
+import {mountInstruments} from './instruments.js';
+
+const sections = [...document.querySelectorAll('[data-section]')];
+const links = [...document.querySelectorAll('.bookmarks a[href^="#"]')];
+const jump = document.querySelector('.quick-jump select');
+const bookmarks = document.querySelector('.bookmarks');
+let current = -1;
+function highlight() {
+  const index = Math.max(0, sections.findLastIndex(s => s.getBoundingClientRect().top <= 95));
+  if (current === index) return;
+  links[current]?.removeAttribute('aria-current');
+  current = index;
+  const link = links[index];
+  link.setAttribute('aria-current', 'location');
+  jump.value = sections[index].id;
+  const offset = link.offsetTop - bookmarks.scrollTop;
+  if (offset < 0 || offset + link.offsetHeight > bookmarks.clientHeight)
+    bookmarks.scrollTop = link.offsetTop - bookmarks.clientHeight / 2;
 }
-function draw(){
- if(!ready)return;
- const caption=paint(canvas,chapter,D,mode,f,angle,mask);
- if(caption!==$('caption').textContent)$('caption').textContent=caption;
- seek.value=Math.round(f*10000);seek.style.setProperty('--pct',f*100+'%');$('clock').textContent=stamp(f*chapter.seconds);
- seek.setAttribute('aria-valuetext',(f*chapter.seconds).toFixed(1)+' seconds');
-}
-function pause(){playing=false;tour=false;cancelAnimationFrame(frame);controls()}
-function animate(now){
- if(!playing||!ready)return;
- const delta=(now-clock)/1000;
- if(delta>=1/32){
-  clock=now;f=Math.min(1,f+Math.min(.15,delta)*speed/chapter.seconds);
-  if(f===1){
-   draw();
-   if(tour&&i<last){open(i+1,true,true);return}
-   pause();return;
+jump.onchange = () => { location.hash = jump.value; };
+window.addEventListener('scroll', highlight, {passive:true});
+window.addEventListener('resize', highlight);
+highlight();
+mountInstruments();
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const figures = [...document.querySelectorAll('[data-chapter]')];
+const players = new Map();
+let active;
+
+function figure(root, index) {
+  const c = JSON.parse(root.dataset.chapter);
+  const find = selector => root.querySelector(selector);
+  const canvas = find('canvas'), scrub = find('input'), status = find('[role=status]');
+  const play = find('[data-play]'), tour = find('[data-tour]'), speed = find('[data-speed]');
+  const options = find('.options'), caption = find('figcaption span');
+  let data, loading, moving = false, guided = false, frame, clock;
+  let mode = c.initial || 0, mask = 255, angle = 0, rate = 1, fraction = reduced.matches ? 1 : 0;
+  let firstVisit = true, visible = false;
+  function draw() {
+    if (!data) return;
+    const text = paint(canvas, c, data, mode, fraction, angle, mask);
+    if (text !== caption.textContent) caption.textContent = text;
+    scrub.value = Math.round(fraction * 10000);
+    scrub.setAttribute('aria-valuetext', (fraction*c.seconds).toFixed(1)+' seconds');
+    find('time').textContent = '0:' + String(Math.floor(fraction*c.seconds)).padStart(2,'0');
   }
-  draw()
- }
- frame=requestAnimationFrame(animate);
-}
-function play(all=false){
- if(!ready)return;
- cancelAnimationFrame(frame);playing=true;tour=all;
- if(f>=1)f=0;
- clock=performance.now();controls();frame=requestAnimationFrame(animate)
-}
-function change(){
- const value=result(chapter,D,mode);
- $('metric').textContent=value;$('stat').hidden=i===0||!value;
- $('unit').textContent=chapter.unit;
- const opt=$('options');opt.replaceChildren();
- opt.classList.toggle('switches',chapter.visual==='commands');
- if(chapter.visual==='commands'){
-  const handle=(name,op,active)=>{
-   const b=document.createElement('button');b.textContent=name;if(active!==undefined)b.setAttribute('aria-pressed',active);
-   b.onclick=()=>{pause();mask=op();f=1;change();opt.children[order]?.focus({preventScroll:true})};
-   const order=opt.children.length;opt.append(b)
+  function controls() {
+    play.textContent = moving ? 'Ⅱ' : '▶';
+    play.setAttribute('aria-label', moving ? 'Pause animation' : 'Play animation');
+    tour.textContent = guided ? 'Pause tour' : 'Play tour';
+  }
+  function pause() {
+    moving = guided = false;
+    cancelAnimationFrame(frame);
+    controls();
+    if (active === player) active = null;
+  }
+  function tick(now) {
+    if (now-clock >= 1000/32) {
+      fraction = Math.min(1, fraction + Math.min(150, now-clock)*rate/(1000*c.seconds));
+      clock = now;
+      draw();
+      if (fraction === 1) {
+        const next = guided && players.get(figures[index+1]);
+        pause();
+        if (next) {
+          const chapter = figures[index+1].closest('article');
+          history.replaceState(null, '', '#'+chapter.id);
+          chapter.scrollIntoView();
+          next.start(true);
+        }
+        return;
+      }
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  async function start(all = false) {
+    active?.pause();
+    active = player;
+    guided = all;
+    firstVisit = false;
+    if (!data) await load();
+    if (!data || active !== player) return;
+    if (fraction >= 1) fraction = 0;
+    moving = true;
+    clock = performance.now();
+    controls();
+    frame = requestAnimationFrame(tick);
+  }
+  function refresh() {
+    find('.measurement strong').textContent = result(c, data, mode);
+    options.querySelectorAll('button').forEach((button, n) => {
+      if (c.visual !== 'commands' || n < 8)
+        button.setAttribute('aria-pressed', c.visual === 'commands' ? !!(mask & (1<<n)) : mode === n);
+    });
+    draw();
+  }
+  function button(title, click, label) {
+    const el = document.createElement('button');
+    el.textContent = title;
+    if (label) el.setAttribute('aria-label',label);
+    el.onclick = click;
+    options.append(el);
+  }
+  function settings() {
+    options.replaceChildren();
+    if (c.visual === 'commands') {
+      const select = value => { pause(); mask = value; fraction = 1; refresh(); };
+      data.ids.forEach((id,n) => button(n+1, () => select(mask ^ (1<<n)), 'Request neuron '+id));
+      button('None', () => select(0));
+      button('All', () => select(255));
+    } else if (c.modes) {
+      options.append(c.control);
+      c.modes.forEach((label,n) => button(label, () => {
+        mode = n;
+        if (!moving) fraction = 1;
+        refresh();
+      }));
+    }
+    refresh();
+  }
+  function load() {
+    if (loading) return loading;
+    status.textContent = 'Loading replay…';
+    loading = prepare(c.visual).then(d => {
+      data = d;
+      settings();
+      status.hidden = true;
+      play.disabled = scrub.disabled = false;
+      if (firstVisit && visible && !reduced.matches && !active) start();
+    }).catch(error => {
+      pause(); loading = data = null;
+      console.error(error);
+      status.innerHTML = '<button>Retry replay</button>';
+      status.firstChild.onclick = load;
+    });
+    return loading;
+  }
+  play.onclick = () => moving ? pause() : start();
+  tour.onclick = () => guided ? pause() : start(true);
+  find('[data-replay]').onclick = () => { fraction = 0; start(); };
+  speed.onclick = () => { rate = rate===1 ? 1.5 : rate===1.5 ? 2 : rate===2 ? .5 : 1; speed.textContent = rate+'×'; };
+  scrub.oninput = () => { pause(); fraction = scrub.valueAsNumber/10000; draw(); };
+  const rotate = find('[data-rotate]');
+  if (rotate) {
+    let drag;
+    canvas.classList.add('rotatable');
+    rotate.onclick = () => {angle=0; draw();};
+    canvas.onpointerdown = e => {drag=[e.clientX,angle]; canvas.setPointerCapture(e.pointerId);};
+    canvas.onpointermove = e => {if(drag){angle=drag[1]+(e.clientX-drag[0])*.009; draw();}};
+    canvas.onlostpointercapture = () => {drag=null;};
+  }
+  const copy = find('[data-copy]');
+  copy.onclick = async () => {
+    const url = location.href.split('#')[0]+'#'+c.id;
+    try {
+      await navigator.clipboard.writeText(url);
+      copy.textContent='Link copied';
+      setTimeout(() => {copy.textContent='Copy chapter link';},1700);
+    } catch { prompt('Copy this chapter link',url); }
   };
-  for(let n=0;n<8;n++)handle(String(n+1),()=>mask^(1<<n),!!(mask&(1<<n)));
-  handle('None',()=>0);handle('All',()=>255);
-  for(let n=0;n<8;n++)opt.children[n].setAttribute('aria-label','Request neuron '+D.ids[n]);
- }else if(chapter.modes){
-  const lab=document.createElement('span');lab.textContent=chapter.control;opt.append(lab);
-  for(const [j,title] of chapter.modes.entries()){
-   const b=document.createElement('button');b.textContent=title;b.setAttribute('aria-pressed',j===mode);
-   b.onclick=()=>{
-    const running=playing;pause();mode=j;if(!running)f=1;
-    change();opt.children[j+1]?.focus({preventScroll:true});if(running)play()
-   };opt.append(b)
+  new ResizeObserver(draw).observe(canvas);
+  const player = {load, start, pause, observe(inView) {
+    visible = inView;
+    if (!visible) pause();
+    else if (data && firstVisit && !reduced.matches && !active) start();
+  }};
+  return player;
+}
+
+const preload = new IntersectionObserver(entries => {
+  for (const {target, isIntersecting} of entries) if (isIntersecting) {
+    preload.unobserve(target);
+    players.get(target).load();
   }
- }
- draw();
-}
-async function open(n,auto=!reduce.matches,all=false,initial=false){
- if(n<0||n>last)return;
- const token=++ticket;pause();ready=false;D=null;i=n;chapter=chapters[i];
- const c=chapter;mode=c.initial||0;f=auto?0:1;angle=0;mask=255;
- if(!initial){
-  const hash='#'+c.id;if(location.hash!==hash)history.replaceState(null,'',hash);
-  if(scrollY>45)scrollTo(0,0);
- }
- const spread=$('spread');
- spread.classList.remove('arrive');spread.classList.toggle('intro',!n);void spread.offsetWidth;spread.classList.add('arrive');
- $('num').textContent=fmt(i);$('branch').textContent=groups[c.group];
- $('headline').textContent=c.title;
- $('kind').textContent=c.kind;$('kind').classList.toggle('measured',c.kind.includes('recording'));
- for(const id of ['body','scene','ask','note'])$(id).textContent=c[id];
- $('duration').textContent=stamp(c.seconds);$('now').textContent=fmt(i)+' / '+chapters.length+'   ·   '+c.label;
- $('jump').textContent=i===last?'Back to start ↺':'Next · '+chapters[i+1].label+' →';
- $('prev').disabled=!i;$('next').disabled=i===last;
- $('stat').hidden=true;$('options').replaceChildren();$('caption').textContent='';
- $('message').textContent='Preparing the replay…';$('message').hidden=false;
- const rotatable=['volume','synapses','timing','arbor'].includes(c.visual);
- $('rotate').hidden=!rotatable;canvas.classList.toggle('drag',rotatable);canvas.style.opacity='0';
- for(const [n,b] of [...rail.children].entries()){
-  b.classList.toggle('past',n<i);if(n===i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')
- }
- for(const id of ['progress','tour','playBtn','replay'])$(id).disabled=true;
- controls();
- try{
-  const data=await prepare(c.visual);if(token!==ticket)return;
-  D=data;ready=true;$('message').hidden=true;canvas.style.opacity='1';change();
-  for(const id of ['progress','tour','playBtn','replay'])$(id).disabled=false;
-  if(auto&&!$('overlay').open)play(all);
- }catch(e){
-  if(token!==ticket)return;console.error(e);ready=false;$('message').hidden=false;
-  $('message').innerHTML='<button class="flat">Figure unavailable · retry</button>';
-  $('message').firstChild.onclick=()=>open(n,auto,all);
- }
-}
-for(const [n,c] of chapters.entries()){
- const b=document.createElement('button');b.title=c.label;b.textContent=fmt(n);b.setAttribute('aria-label',fmt(n)+' '+c.label);
- b.onclick=()=>open(n);rail.append(b)
-}
-$('tour').onclick=()=>{
- if(playing&&tour){pause();return}
- if(i===last){dialog.map();return}
- if(!i){open(1,true,true);return}
- play(true);
-};
-$('inspect').onclick=()=>dialog.study(chapter.tools[0],false,chapter.tools);
-$('methods').onclick=()=>dialog.study(chapter.tools[0],true,chapter.tools);
-$('prev').onclick=()=>open(i-1);$('next').onclick=()=>open(i+1);$('jump').onclick=()=>open((i+1)%chapters.length);
-$('playBtn').onclick=()=>playing?pause():play();
-$('replay').onclick=()=>{f=0;play()};
-$('speed').onclick=()=>{speed=speed===1?1.5:speed===1.5?2:speed===2?.5:1;$('speed').textContent=speed+'×'};
-seek.oninput=()=>{pause();f=Number(seek.value)/10000;draw()};
-$('rotate').onclick=()=>{angle=0;draw()};
-canvas.onpointerdown=e=>{if(!canvas.classList.contains('drag'))return;pointer=[e.clientX,angle];canvas.setPointerCapture(e.pointerId)};
-canvas.onpointermove=e=>{if(pointer){angle=pointer[1]+(e.clientX-pointer[0])*.009;draw()}};
-canvas.onpointerup=canvas.onlostpointercapture=canvas.onpointercancel=()=>{pointer=null};
-document.addEventListener('keydown',e=>{
- if($('overlay').open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,select'))return;
- if(e.key==='ArrowRight'){e.preventDefault();open(i+1)}
- if(e.key==='ArrowLeft'){e.preventDefault();open(i-1)}
- if(e.key===' '&&!e.target.closest('a,button')){e.preventDefault();$('playBtn').click()}
+}, {rootMargin: '650px 0px'});
+const playback = new IntersectionObserver(entries => {
+  for (const {target,isIntersecting} of entries)
+    players.get(target.closest('[data-chapter]')).observe(isIntersecting);
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-new ResizeObserver(draw).observe(canvas);document.fonts.ready.then(draw);
-$('copy').onclick=async()=>{
- const href=location.href.split('#')[0]+'#'+chapter.id;
- try{await navigator.clipboard.writeText(href);$('copy').textContent='Link copied';setTimeout(()=>$('copy').textContent='Copy chapter link',1700)}
- catch{prompt('Copy this chapter link',href)}
-};
-const index=()=>Math.max(0,chapters.findIndex(a=>a.id===location.hash.slice(1)));
-window.onhashchange=()=>open(index());
-open(index(),!reduce.matches,false,true);
+figures.forEach((root,i) => {
+  players.set(root,figure(root,i));
+  preload.observe(root);
+  playback.observe(root.querySelector('canvas'));
+});
+document.addEventListener('visibilitychange', () => {if(document.hidden) active?.pause();});
+window.addEventListener('hashchange', () => active?.pause());

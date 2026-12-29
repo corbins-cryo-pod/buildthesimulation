@@ -278,6 +278,6 @@ export function paint(canvas,chapter,D,m,f,angle,mask){
    text(String(j+1),75,y,22,color,'center');
    text(name,125,y-15,36,ink,'left','Title',610);text(sub,125,y+28,23,soft,'left','Lab',618)
   });
-  return 'Open the research map to revisit any test or inspect its methods.';
+  return 'Use the contents to revisit a study or compare its methods.';
  }
 }

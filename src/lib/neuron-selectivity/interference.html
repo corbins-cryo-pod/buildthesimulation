@@ -1,0 +1,140 @@
+<section class="lead">
+<div><p class="study-label">Cultures D &amp; E · 15 Dec 2026</p>
+<h2 class="question">Neuron interference</h2>
+<p class="sub">The controller improved on both new simulated cultures. Then two neurons exposed a problem with the way we modeled dendrites.</p>
+<a class="go" href="#rescue">Replay the experiment <span>↓</span></a></div>
+<aside class="verdict"><p class="study-label">Decision · Hold the scale-up</p><h2>Verify the cell model before adding more electrodes.</h2>
+<p>Exact commands rose from 38 to 46 of 48 in the original model. In a separate direct-response check with finer dendrites and time steps, the new controller reached all targets in just 27 commands. That check did not count bystanders.</p>
+<div class="caps"><div><span>Sum</span><b>26 / 48</b></div><div><span>Local</span><b>38 / 48</b></div><div><span>Context</span><b>46 / 48</b></div></div>
+<p class="small">Original connected model · 24 selected cells per culture · 2.5 µm field grid · simulated from rest</p><a class="iMini" href="#resolution">Why the result changed ↓</a></aside></section>
+<div class="ledger"><div><b>01</b><div><h3>Whole population</h3><p>179 isolated hits in 20,000 original cells</p></div></div><div><b>02</b><div><h3>Robustness</h3><p>Two cells account for 21 failed commands</p></div></div><div><b>03</b><div><h3>Statistical independence</h3><p>Still untested in ongoing activity</p></div></div></div>
+<section class="iStudy" id="rescue">
+<p class="study-label">01 &nbsp; / &nbsp; Prospective simulation · Cultures D &amp; E</p>
+<h2>When is a correction really a rescue?</h2>
+<p class="deck">The controller checks how simultaneous requests interfere across eight shanks. On the original model it fixed eight more commands. Watch cell 2306. Its soma responds after correction, yet the original signal already reached all three endings.</p>
+<div class="iScreen">
+<div class="iControls">
+<label>Culture<select id="ic"><option>D</option><option selected>E</option></select></label>
+<label>Command · requested cells<select id="im"></select></label>
+<label>Condition<select id="ig"><option value="connected">2.5 µm · synapses on</option><option value="coarse">5 µm · synapses on</option><option value="off">2.5 µm · synapses off</option></select></label>
+<label>Trace this cell<select id="ifocal"></select></label>
+</div>
+<div class="iTwin">
+<div class="iStage">
+<canvas id="iNeuron" aria-label="Rotatable projection of the selected simulated neuron. Events appear at the first recorded threshold time."></canvas>
+<div class="iOverlay"><span id="iName"></span><span id="iClock"></span></div>
+<div class="iBottom"><span>Drag to rotate</span><button id="iReset">Reset view</button></div>
+</div>
+<div class="iRead">
+<div class="iArms" id="iArms"><button data-arm="sum">Sum</button><button data-arm="local">Local</button><button data-arm="context" aria-pressed="true">Context</button></div>
+<div class="iVerd" aria-live="polite" id="iVerd"></div>
+<p class="small" id="iDetail"></p>
+<div id="iTable"></div>
+</div>
+</div>
+<div class="iTime"><button id="iPlay">Replay</button><input id="iScrub" aria-label="Observation time, hundredths of a millisecond" type="range" min="51" max="1500" value="1500"><button id="iSlow">First 3 ms</button></div>
+</div>
+<p class="small">Choose a controller to change the trace. Mint marks recorded events at or above 0 mV, amber marks the shaft at −20 mV, and coral marks unintended activity. Neutral lines show the modeled anatomy. The timeline uses the first recorded threshold samples after blanking, with no estimated events between compartments. Geometry is projected from the 3D model. The full command score stays visible throughout.</p>
+<div class="iActions"><button data-focus="E 2957525 2306">Soma rescue · 2306</button><button data-focus="E 12110472 645">Bystander · 645</button><button data-focus="D 14451400 169">Step sensitivity · 169</button><button data-focus="E 7774773 2306">Persistent miss · 2306</button></div>
+<h3 class="iHead">Same command, three controllers</h3><p class="small">Each column is a random command. A dot means exact and a cross means at least one error. Select a square to load its replay. The map follows the field grid above.</p>
+<div id="iMap"></div>
+<div class="iLegend"><span>01</span><span>Command number</span><span>24</span></div>
+<div class="iPanel">
+<div><h3>What the controller knew</h3><p>The local table stores seven nonempty combinations per shank. Context starts with those frozen settings and simulates the combined field for 3.5 ms in 128 cells, forcing all targets into the screen. Only flagged commands are eligible for a change. Sum simply adds the individual settings.</p></div>
+<div><h3>What counted as exact</h3><p>Every requested cell needs a soma crossing and a shaft crossing followed by a main-tip crossing. Any unrequested cell crossing 0 mV in any compartment spoils the command. This permits activity in both branches of a target. The scoring window is 0.51–15 ms.</p></div>
+</div>
+<div class="scroll"><table><caption>First 24 random requests in each new culture · connected, from rest</caption><thead><tr><th>Grid</th><th>Culture</th><th>Sum</th><th>Local</th><th>Context</th><th>Gained / lost</th></tr></thead><tbody><tr><td>2.5 µm</td><td>D</td><td>23 / 24</td><td>23 / 24</td><td>24 / 24</td><td>1 / 0</td></tr><tr><td>2.5 µm</td><td>E</td><td>3 / 24</td><td>15 / 24</td><td>22 / 24</td><td>7 / 0</td></tr><tr><td>2.5 µm</td><td>Both</td><td>26 / 48</td><td>38 / 48</td><td>46 / 48</td><td>8 / 0</td></tr><tr><td>5 µm</td><td>D</td><td>21 / 24</td><td>22 / 24</td><td>23 / 24</td><td>1 / 0</td></tr><tr><td>5 µm</td><td>E</td><td>3 / 24</td><td>13 / 24</td><td>17 / 24</td><td>4 / 0</td></tr><tr><td>5 µm</td><td>Both</td><td>24 / 48</td><td>35 / 48</td><td>40 / 48</td><td>5 / 0</td></tr></tbody></table></div>
+<p>The new method passed the numerical rule set before the combined runs. It gained at least two exact commands per grid, lost none, held or improved both cultures and stayed within the original drive limits. <strong>The conclusion changes under finer dendritic sampling.</strong> <a href="#resolution">Review that check ↓</a></p>
+<details open><summary>Inspect the held-out design, drive limits and all controls</summary>
+<p>We generated two new synthetic tissues, D and E, with seeds 648217 and 930671. The commands and decision rule were saved during singleton screening, before any new combined response was inspected. Each culture used its own frozen table and its first three high-margin verified cells per shank with disjoint contacts. The targets are favorable. They were selected using calibration outcomes. No failed singleton or unused original ID disappears from the census.</p>
+<p>All 112 nonempty local states were checked. Ten failed initially. We screened 945 candidates including originals across those ten states, with up to three finalists each. The two fitted controllers share the same local calibration. The context method adds computation with exact simulated fields and cellular information. It has information that a practical implant may lack.</p>
+<p>We used 24 common random switch masks with seed 7140623, excluding all earlier mixed and bystander challenges, silence and all-on. The active model of the remaining tissue starts from rest in every run. The 48 paired requests share masks and selected cells. Only two new anatomies are represented. There is no estimate of biological variability or stochastic independence.</p>
+<p>For flagged requests, the controller tests slight reductions or redistributions on one shank. It keeps only strict improvements in predicted errors and checks finalists at ±2% simulated gain. Its ceiling is 0.5 model µA per pad with no increase in any local sum of absolute weights. This is an electrical model budget. Safety, charge density and heating were not assessed.</p>
+<p>Six stress cases per tissue cover two four-cell patterns, two 20-cell patterns, silence and all-on. Sum passed 5/12 and both fitted controllers passed 9/12 on each grid. In E the fine-grid all-on context trial missed neuron 9 and recruited 645 and 2722. Both silent controls passed. Stress results are excluded from the primary comparison.</p><a class="iMini" download="trials.csv" href="./interference/trials.csv">Save all 540 new comparison rows ↓</a><a class="iMini" download="retrospective.csv" href="./interference/retrospective.csv">Save the 540 retrospective rows ↓</a>
+</details>
+<details open><summary>Compare misses, bystanders, timing and branch activity</summary><p>Of 572 requests on the 2.5 µm grid, sum missed 23 and recruited 34 unwanted cells across commands. Local missed 11 with two extras. Context missed one with one extra. Each of its 571 full hits activated both branches. No target had a second recorded soma spike. Changing the endpoint to shaft followed by tip with no bystander yields 28, 41 and 47 exact commands respectively. At 5 µm the strict context score is 40/48, with five misses and four extras. Forty passed on both grids.</p>
+<p>On the 2.5 µm grid the screen flagged all ten failed local requests, revised nine and rescued eight. It missed one bystander identity in a command it flagged for another reason. No new missed or extra identity appeared relative to local. In changed commands with events under both controllers the median absolute time shift was zero. The largest shifts were 0.21 ms at the soma and 0.05 ms at the main tip. Across the 48 requests the sum of absolute drive fell from 377.900 to 377.683 model µA.</p>
+<p>Turning off synapses preserved every miss and extra identity for all three arms. In D command 11766462, one recorded dendritic sample of cell 7660 crossed a single 10 µs tick earlier with synapses enabled. All three controllers shared that command. The context arm generated 54,707 modeled transmissions across primary requests. Direct dynamics suffice to explain the observed error pattern from rest. Ongoing network activity could change it.</p></details>
+</section>
+<section id="resolution" class="iStudy">
+<p class="study-label">02 &nbsp; / &nbsp; Numerical sensitivity · exploratory</p>
+<h2>Refining the model changes the answer.</h2>
+<p class="deck">The controller was designed to fix errors at a 10 µs time step. Some errors go away when the solver takes smaller steps, even with the original currents.</p>
+<div class="iPanel">
+<div><h3>How many flagged responses fail?</h3><p class="small">Twelve cell–command pairs in ten random requests. Each row compares the same cells without synapses on the 2.5 µm grid.</p><div id="iSteps"></div><p class="small">Amber · local &nbsp; / &nbsp; Mint · context. Counts refer to individual responses, not entire commands.</p></div>
+<div><h3>One correction survives every check here</h3><p>Only cell 2306 on command 2957525 changed from a failed to a full hit at every time step on both grids. Its main tip and both branches already fired. At 0.3125 µs on the finer grid, the main-tip event moved from 1.786 to 1.800 ms.</p><p>Cell 645 fired again at steps of 1.25 µs or finer. Cell 169 no longer needed correction on the fine grid. The coarse grid retained a different result.</p></div>
+</div>
+<details open><summary>See the other field grid and limits of the time-step check</summary><p>At 10, 5, 2.5, 1.25, 0.625 and 0.3125 µs, errors on the 5 µm grid were 8, 8, 7, 7, 7, 6 for local and 3, 2, 2, 3, 3, 3 for context. These are 12 responses chosen because the original short screen flagged them. There could be other errors among the rest of the population. A fixed change in time step does not add random trials.</p></details>
+<div class="iRefine"><h3>Two target cells explain 21 failed commands</h3>
+<p class="deck">The original dendrite used one voltage sample every 100 µm. The contacts are 10 µm apart. What happens when the model samples that long dendrite more densely?</p>
+<p>We kept the same drive and tested all 572 requested cell responses per controller. The table counts a command when every requested neuron passed. These are <strong>direct responses with synapses disabled</strong>. Unrequested cells were not rerun in this refinement, so these counts are upper bounds on exact commands in each corresponding disconnected model.</p>
+<div class="scroll"><table><caption>Frozen local and context settings · 2.5 µm field grid</caption><thead><tr><th>Dendrite length per segment</th><th>Time step</th><th>Local</th><th>Context</th><th>Gain</th></tr></thead><tbody>
+<tr><td>100 µm</td><td>10 µs</td><td>39 / 48</td><td>47 / 48</td><td>+8</td></tr>
+<tr><td>100 µm</td><td>1.25 µs</td><td>45 / 48</td><td>47 / 48</td><td>+2</td></tr>
+<tr><td>12.5 µm</td><td>10 µs</td><td>23 / 48</td><td>24 / 48</td><td>+1</td></tr>
+<tr><td>12.5 µm</td><td>1.25 µs</td><td>26 / 48</td><td>27 / 48</td><td>+1</td></tr>
+</tbody></table></div>
+<p>In the last row, the context controller reached all requested cells in <strong>24/24 commands in D and 3/24 in E</strong>. In E, 6398 missed 16 times and 9 missed 11 times. Six commands requested both, leaving 21 failed commands. Those cells also lost their isolated responses. Under the original model the same 48 selected singletons had all passed.</p>
+<p class="iWarn"><strong>The controller gain shrank from eight commands to one.</strong> The one surviving gain was D command 14451400. It was not a gain at the shorter time step with the original dendrite. No individual command was rescued in all four configurations.</p>
+<details open><summary>Could another existing setting rescue cells 9 and 6398?</summary>
+<p>We tried all 45 archived short-screen candidates for E neuron 9 and all six for E neuron 6398. Twenty-seven fit within the respective frozen singleton budgets. None of the 51 produced a full direct response with either 12.5 or 3.125 µm dendrites, at either time step or on either field grid. This rejects reuse of those candidates. It leaves other currents, contact geometries and cell models open.</p>
+<p>We subdivided the original 1,000 µm equivalent dendrite along its reconstructed centerline. The unobserved far end used a held terminal field in the broad comparison. Both a continuation and a held field were checked on three examples. This changes field sampling and cable discretization together. No convergence or biological validity is assumed. The anatomical simplification, coarse axon sampling, shared cell templates, return path and absence of spontaneous activity still matter.</p></details><a class="iMini" download="crossed.csv" href="./interference/crossed.csv">Save the 4,576 target-level rows ↓</a></div>
+</section>
+<section class="iStudy" id="future">
+<p class="study-label">03 &nbsp; / &nbsp; Development decision</p>
+<h2>Can we find a second way to reach a cell?</h2>
+<p class="deck">A neuron might be easier to distinguish farther along its axon, where it has different neighbors. The immediate question is whether any of the apparent successes actually use that path.</p>
+<div class="iMetric"><div><small>Individually isolated under the original search</small><strong>179 / 20,000</strong><small>91 in D and 88 in E. Nine of 188 proposed singleton settings failed verification.</small></div><div><small>Original somas excluded by the solid shanks</small><strong>526 / 20,000</strong><small>253 in D and 273 in E. Unavailable in this geometry by construction.</small></div></div>
+<p>Of 4,554 available cells with a distal axon center within 20 µm of any contact but no equally close soma or proximal axon, only three had isolated hits. All three were in E. The contacts actually driven were 35–202 µm from their closest distal axon centers and only 6.5–9.9 µm from a modeled dendrite center.</p>
+<p>Flattening voltage variation across the dendrite removed all three hits. Flattening it only across the distal axon preserved all three. Finer dendritic sampling eliminated all three hits again, on both field grids and across two end assumptions. This is evidence against counting them as demonstrated distal access. These artificial changes test sensitivity and cannot locate biological spike initiation.</p>
+<details open><summary>Account for every original cell</summary>
+<div class="scroll"><table><thead><tr><th>Distance to any pad center</th><th>Original IDs</th><th>Candidates</th><th>Isolated</th><th>Chosen</th></tr></thead><tbody>
+<tr><td>Soma or proximal axon ≤ 20 µm</td><td>529</td><td>177</td><td>169</td><td>46</td></tr>
+<tr><td>Distal axon only ≤ 20 µm</td><td>4,554</td><td>3</td><td>3</td><td>1</td></tr>
+<tr><td>Neither within 20 µm</td><td>14,391</td><td>8</td><td>7</td><td>1</td></tr>
+<tr><td>Geometrically excluded</td><td>526</td><td>0</td><td>0</td><td>0</td></tr>
+</tbody></table></div>
+<p>These bins omit dendrites and measure sampled center distances. All cells begin in two 500 µm cubes. Each has eight modeled shanks with 32 contacts each, 5 × 9 µm at 10 µm pitch, and a uniform 20 µm shell. Paths for 6,693 cells in D and 6,658 in E were redrawn to avoid the solids. This is a major anatomical simplification. The model does not simulate insertion. An optional loss draw would remove 11 of the 48 chosen cells. We left it off in all comparisons.</p>
+<p>The 179 hits measure one finite search, not a maximum. Many cells received no proposed singleton command. The geometry census records each original ID, compartment distances, nearby cell counts, candidate status and failure. Among cells with a nearby soma or proximal axon, 95/277 in the less crowded half and 74/252 in the more crowded half were isolated, using each culture’s median competing cell count at the nearest pad. This is exploratory and confounded by location and selection.</p>
+</details>
+<div class="iPanel">
+<div><h3>First, validate the computational model</h3><p>Refit the same IDs with refined dendrites, realistic branched morphologies and an independently computed field. Rerun every neuron, including bystanders, with synapses on and off. Compare matched shams, ongoing states and detector blanking. Track suppressed spikes and timing separately.</p></div>
+<div><h3>Then test the interface</h3><p>For each hard target, map several possible sites and rank them by separation from the strongest competing axons. Compare with proximal targeting and a random whole-arbor search. Use equal contact, displacement, current and calibration budgets, identical target IDs, and new anatomies. Require the intended terminal pattern.</p></div>
+</div>
+<p class="iWarn"><strong>Proposed stop rule.</strong> Require unchanged error identities for two successive spatial and temporal refinements on the decision cases. If the controller advantage disappears, keep the method as a diagnostic. Only advance an alternative layout if it improves original-population yield against both controls on both grids without increasing loss. Preserve failed calibrations and report the worst culture.</p>
+<details open><summary>What biological evidence supports that direction?</summary>
+<p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4980679/">Radivojevic and colleagues</a> found selective activation in 50 of 52 tested cultured neurons at a sensitive proximal site. They also mapped excitable axonal sites. <a href="https://pubmed.ncbi.nlm.nih.gov/34710857/">Vilkhu and colleagues</a> reversed an unfavorable soma-versus-axon threshold ordering in 18 of 29 comparisons in isolated primate retina. The first finding motivates site mapping and the second motivates competitor-aware placement. Neither measures arbitrary joint control of a 3D population.</p>
+<p>An experimental comparator would use independently observed spike timing and visible neurites in a registered culture. Include randomly chosen difficult cells, bidirectional command toggles and monitored neighbors. Keep uncertain recordings unknown. An alternative such as localized optical transduction is a separate engineering hypothesis if electrical sites remain inseparable. It cannot restore a cell excluded by the layout.</p></details>
+</section>
+<section class="iStudy" id="audit">
+<p class="study-label">04 &nbsp; / &nbsp; Evidence audit · familiar cultures A–C</p>
+<h2>Can we predict a failure on purpose?</h2>
+<p class="deck">Yes, for two known examples. A simple calculation located four extreme commands. The active model reproduced both predicted failures. It also overturned two apparently successful mathematical corrections.</p>
+<div class="iPanel">
+<div><h3>2322 · a missed target</h3><p>On A command 8717866 the revised pair worked alone. So did the other six cells. Together they missed 2322 even with synapses off. A later adjustment raised exact outcomes from 3 to 6 of 11 inspected uses. Five still failed.</p></div>
+<div><h3>4795 · a repeated bystander</h3><p>In the separate transfer study all six unwanted fine-grid responses were cell 4795. Attenuating one shank improved a selected challenge from 7 to 14 of 16 on the fine grid and from 4 to 13 on both grids. This does not estimate general success.</p></div>
+</div>
+<div class="scroll"><table><caption>New stress commands in culture A · unchanged local settings</caption><thead><tr><th>Case</th><th>Mask</th><th>Full hits</th><th>Observed error</th></tr></thead><tbody>
+<tr><td>2322 · weakest</td><td>12016770</td><td>11 / 12</td><td>Missed 2322</td></tr>
+<tr><td>2322 · strongest</td><td>13545433</td><td>16 / 16</td><td>Extra 4795</td></tr>
+<tr><td>4795 · weakest</td><td>7078397</td><td>12 / 12</td><td>None</td></tr>
+<tr><td>4795 · strongest</td><td>13867770</td><td>15 / 15</td><td>Extra 4795</td></tr>
+</tbody></table></div>
+<p>We fixed each relevant local state and approximated a proximal compartment’s voltage with channel conductances held at rest. Each remaining shank has eight choices including silence. Checking 56 contributions located the extrema across 2,097,152 combinations per case. Enumeration confirmed the arithmetic. When two larger corrections cleared the fitted thresholds for every modeled combination, both adverse commands still failed in active replay. Both failures persisted on the other grid and with synapses off.</p>
+<p class="iWarn"><strong>Use the approximation to find difficult commands.</strong> A threshold at one site and time cannot certify the response of an active neuron. Passing that test also leaves other cells free to fire.</p>
+<details open><summary>What changed when we checked more bystanders?</summary>
+<p>The new controller on the earlier transfer masks raised exact results from 79 to 84 of 90 on the fine grid and from 83 to 84 on the coarse grid. This was a retrospective comparison. All six fine-grid extras remained. Cell 4795 ranked 136th to 240th under the short screen’s field-range rule, always outside its 128 cells.</p>
+<p>After seeing those failures, we expanded only the short screen to 320 cells. For the unchanged local controller it identified every missed and extra cell in 90 familiar, 48 new and 10 nonsilent stress commands on the original fine model. That is prediction on reused cases. It does not fix them or validate that width on new tissue. A deployment would also need information about cells the simulator can see and the implant may not.</p>
+</details>
+<details open><summary>Reconcile the four previous benchmarks</summary>
+<div class="scroll"><table><thead><tr><th>Study</th><th>Sum</th><th>Revised</th><th>Interpretation</th></tr></thead><tbody>
+<tr><td>Eight cells</td><td>4,608 / 4,608</td><td>—</td><td>Selected groups · deterministic</td></tr>
+<tr><td>Joint · archive</td><td>41 / 90</td><td>74 / 90</td><td>33 rescued</td></tr>
+<tr><td>Joint · fresh</td><td>18 / 36</td><td>32 / 36</td><td>14 rescued</td></tr>
+<tr><td>Board transfer</td><td>36 / 90</td><td>79 / 90</td><td>43 rescued</td></tr>
+</tbody></table></div>
+<p>We checked all 44 handoff hashes and rescored 5,568 distinct saved event files. Both 24-cell studies used the same selected IDs. Their 30, 12 and 30 mixed masks were disjoint. The revised tables differ in 21 of 168 local states. Their headline ratios cannot rank the controllers. The all-on cases passed in B and C. A produced bystander 4913 in the joint study and 4795 in transfer.</p>
+<p>The joint archive and fresh refits introduced 10 and 3 new target misses within still-failed commands. The transfer refit introduced five misses and two extras. No previously exact command was lost in those comparisons. In the eight-cell study both branches fired for all 18,432 hits. The 18 silent conditions were the only ones that would pass a no-branch rule.</p>
+</details>
+</section>
+<p class="follow-up">Refit with finer dendrites. Verify identical targets and competing axons on new anatomies before changing hardware. Report every lost and uncalibrated cell.</p>

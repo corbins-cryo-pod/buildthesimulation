@@ -1,0 +1,405 @@
+.decision {
+  --fg: var(--ink);
+  --line: var(--lab-line);
+  --mint: #136552;
+  --warm: var(--lab-warm);
+  --red: var(--lab-alert);
+  --mono: ui-monospace, monospace;
+  --serif: var(--font-heading);
+  --positive: color-mix(in srgb, var(--mint) 12%, var(--paper));
+  --negative: color-mix(in srgb, var(--red) 10%, var(--paper));
+}
+[data-theme=dark] .decision { --mint: #94dabc }
+.decision a{color:var(--mint);text-underline-offset:4px}
+.decision a:hover,.decision summary:hover{color:var(--ink)}
+.decision h2,.decision h3,.decision p,.decision ol,.decision dl{margin:0}
+.decision h2{font:400 clamp(28px,3vw,40px)/1.09 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+.decision h3{font-size:1.18rem;line-height:1.25;font-weight:700}
+.decision p,.decision ol{color:var(--fg)}
+.decision button,.decision select,.decision .file,.decision .go{font:inherit;color:var(--ink);border:1px solid var(--line);cursor:pointer;background:var(--paper);min-height:44px;padding:8px 14px}
+.decision button:hover,.decision .file:hover,.decision select:hover{border-color:var(--mint)}
+.decision button:disabled{opacity:.45;cursor:default}
+.decision button:focus-visible,.decision a:focus-visible,.decision select:focus-visible,.decision summary:focus-visible,.decision .file:focus-within{outline:3px solid var(--warm);outline-offset:4px}
+.decision .controlrow,.decision .controlrow>div,.decision .scorebar,.decision .buttons,.decision .worksheet{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.decision section{padding:36px 0}
+.decision .lead,.decision .split,.decision .instrument{display:grid;grid-template-columns:1.12fr 1fr;gap:clamp(36px,6vw,104px);align-items:center}
+.decision .lead{padding:clamp(26px,3.5vw,48px) 0}
+.decision .study-label,.decision .key,.decision .rowlabel,.decision th,.decision .caps span,.decision .ledger b{font:12px/1.45 var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.decision .study-label{color:var(--mint);margin-bottom:16px}
+.decision .sub,.decision .deck{font-size:clamp(18px,1.55vw,22px);line-height:1.48;margin:18px 0 27px;max-width:77ch}
+.decision .sub{max-width:46ch}
+.decision .go,.decision .file{display:inline-flex;justify-content:center;align-items:center;gap:18px;text-decoration:none;font-weight:700;padding:11px 18px;font-size:16px}
+.decision .go{background:var(--mint);color:var(--paper);border-color:transparent}
+.decision .go:hover{background:var(--ink);color:var(--paper)}
+.decision .go span{font-size:20px;line-height:1}
+.decision .verdict{border-left:1px solid var(--line);padding-left:clamp(28px,3.2vw,55px)}
+.decision .verdict h2{font-size:clamp(27px,2.45vw,37px);line-height:1.16;letter-spacing:-.038em;margin-bottom:17px}
+.decision .verdict .study-label,.decision .miss{color:var(--red)}
+.decision .caps,.decision .ledger,.decision .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.decision .caps{border-block:1px solid var(--line);margin:19px 0 13px;padding:12px 0}
+.decision .caps b{display:block;font:clamp(24px,2.3vw,32px) var(--serif);letter-spacing:-.04em}
+.decision .small,.decision #diff{font-size:15px;color:var(--muted);line-height:1.45}
+.decision .ledger{border-block:1px solid var(--line);padding:24px 0}
+.decision .ledger>div{display:flex;align-items:flex-start;gap:13px}
+.decision .ledger b{color:var(--mint);padding-top:3px}
+.decision .ledger h3{font-size:17px}
+.decision .ledger p{font-size:15px;margin-top:3px;color:var(--muted)}
+.decision section+section{border-top:1px solid var(--line)}
+.decision .bench,.decision .box{border:1px solid var(--line);background:var(--lab-wash)}
+.decision .settings{display:grid;grid-template-columns:1.05fr .8fr .94fr 1.55fr;gap:16px;border-bottom:1px solid var(--line);padding:21px 3%}
+.decision .settings label{font-size:14px;color:var(--muted);min-width:0}
+.decision select{width:100%;display:block;margin-top:6px;font-size:16px;padding:8px 10px}
+.decision .instrument{grid-template-columns:minmax(295px,.94fr) minmax(390px,1.22fr);align-items:start;padding:30px 4%;gap:7%}
+.decision .readout{display:flex;gap:14px;align-items:center}
+.decision .readout strong{font:clamp(32px,3.3vw,49px)/1.2 var(--serif);letter-spacing:-.06em;color:var(--mint)}
+.decision .readout span{font-size:15px;color:var(--muted);line-height:1.25}
+.decision #matrix{display:grid;grid-template-columns:repeat(16,1fr);aspect-ratio:1;gap:4px;margin:21px 0 16px}
+.decision #matrix button{border:0;min-height:0;min-width:0;padding:0;background:var(--paper);position:relative}
+.decision #matrix button:before{content:'';display:block;position:absolute;inset:0;background:var(--mint);opacity:var(--strength)}
+.decision #matrix button.bad{background:var(--red)}
+.decision #matrix button.bad:before{background:var(--paper);inset:39% 19%;transform:rotate(-45deg);opacity:1}
+.decision #matrix button:hover{outline:2px solid var(--ink);outline-offset:0}
+.decision #matrix button[aria-pressed=true]{outline:2px solid var(--warm);outline-offset:1px;box-shadow:inset 0 0 0 3px var(--paper)}
+.decision .key{display:flex;flex-wrap:wrap;gap:10px 20px;margin-bottom:8px;font-size:11px}
+.decision .key span:before{content:'';display:inline-block;width:9px;height:9px;background:var(--mint);margin-right:7px}
+.decision .key span:nth-child(2):before{background:var(--red)}
+.decision .key span:last-child:before{background:none;outline:2px solid var(--warm)}
+.decision .controlrow{min-height:53px;gap:6px}
+.decision .controlrow strong{font:22px var(--serif);letter-spacing:-.04em}
+.decision .controlrow>div{gap:6px}
+.decision .controlrow button{min-height:36px;padding:5px 9px;font-size:14px}
+.decision .rowlabel,.decision #switches button{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;text-align:center;align-items:center}
+.decision .rowlabel{padding:14px 0 9px;font-size:11px}
+.decision #switches button{width:100%;padding:0;background:none;border:0;border-top:1px solid var(--line);min-height:47px;font:15px var(--mono);color:var(--muted)}
+.decision #switches button:last-child{border-bottom:1px solid var(--line)}
+.decision #switches button:hover{background:var(--panelHover)}
+.decision #switches button[aria-pressed=true]{color:var(--ink)}
+.decision .toggle{width:40px;border-radius:12px;border:1px solid var(--muted);justify-self:center;padding:3px}
+.decision .toggle:before{content:'';display:block;background:var(--muted);border-radius:50%;height:14px;width:14px}
+.decision [aria-pressed=true] .toggle{background:var(--panelHover);border-color:var(--mint)}
+.decision [aria-pressed=true] .toggle:before{background:var(--mint);transform:translateX(18px)}
+.decision .ok,.decision .within{color:var(--mint)}
+.decision .warn,.decision .uncertain{color:var(--warm)}
+.decision #summary{margin:18px 0 5px;font-size:17px}
+.decision .scorebar{border-top:1px solid var(--line);padding:19px 3%}
+.decision .scorebar p{max-width:72ch}
+.decision .scorebar button,.decision .buttons>*{flex-shrink:0}
+.decision .scroll{overflow-x:auto}
+.decision table{border-collapse:collapse;width:100%;margin-bottom:12px;text-align:left;white-space:nowrap}
+.decision caption{font-weight:700;text-align:left;padding:30px 0 8px;font-size:20px}
+.decision td,.decision th{padding:13px 16px 13px 0;border-bottom:1px solid var(--line)}
+.decision td{font:15px var(--mono)}
+.decision th{font-size:11px}
+.decision details{margin-top:28px;border-top:1px solid var(--line);padding-top:18px}
+.decision summary{cursor:pointer;color:var(--mint);font-size:17px}
+.decision details p{margin-top:16px;max-width:86ch}
+.decision .split{align-items:start;margin:32px 0;gap:5%}
+.decision ol{padding-left:20px}
+.decision ol li{margin-top:14px;padding-left:6px}
+.decision ol li::marker{color:var(--mint);font-family:var(--mono)}
+.decision .box{padding:25px}
+.decision dl{margin:8px 0 15px}
+.decision dl div{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.decision dt{font-size:16px}
+.decision dd{white-space:nowrap;margin-left:14px;color:var(--mint);font:16px var(--mono)}
+.decision .worksheet{border-top:1px solid var(--line);padding:26px 0 14px;gap:30px}
+.decision .worksheet>div:first-child{max-width:64ch}
+.decision .worksheet p,.decision .rules p{margin-top:10px}
+.decision .file{position:relative;overflow:hidden}
+.decision .file input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.decision #outcome{font-weight:700}
+.decision #report{padding-block:10px}
+.decision #save{margin-top:10px}
+.decision .rules{gap:4%;margin:35px 0 28px}
+.decision .rules>div{border-top:2px solid var(--mint);padding-top:18px}
+.decision .rules>div:first-child{border-color:var(--red)}
+.decision .rules>div:last-child{border-color:var(--warm)}
+@media(prefers-reduced-motion:no-preference){
+ .decision .toggle:before{transition:transform .15s}
+ .decision #switches button.changed{animation:flash .5s}
+ @keyframes flash{from{background:#236259}to{background:transparent}}
+}
+@container studies (max-width:1030px){
+ .decision .instrument{gap:4%;padding-inline:3%}
+ .decision .settings{grid-template-columns:1fr 1fr 1fr 1.72fr;gap:10px}
+ .decision .caps{gap:10px}
+ .decision .ledger{gap:14px}
+ .decision .ledger>div{gap:8px}
+ .decision .worksheet{align-items:start;flex-direction:column;gap:16px}
+ .decision .lead{gap:28px}
+}
+@container studies (max-width:900px){
+ .decision .lead,.decision .instrument,.decision .split,.decision .rules{grid-template-columns:1fr;gap:28px}
+ .decision .verdict{padding:22px 0 0;border-left:0;border-top:1px solid var(--line)}
+ .decision .sub{max-width:65ch}
+ .decision .instrument{max-width:570px;margin:auto;padding:24px}
+ .decision .settings{grid-template-columns:1fr 1fr;gap:14px}
+ .decision .ledger{grid-template-columns:1fr}
+ .decision .ledger>div{gap:14px}
+ .decision .ledger h3,.decision .ledger p{display:inline}
+ .decision .ledger p:before{content:' · '}
+ .decision section{padding:28px 0}
+}
+@container studies (max-width:600px){
+ .decision h2{font-size:clamp(28px,8vw,39px)}
+ .decision .lead{padding:32px 0}
+ .decision .caps span,.decision .study-label{font-size:11px}
+ .decision .ledger h3,.decision .ledger p{display:block}
+ .decision .ledger p:before{content:none}
+ .decision .scorebar,.decision .buttons{display:grid;gap:12px;grid-template-columns:1fr;width:100%}
+ .decision .scorebar{padding:16px}
+ .decision .settings{grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+ .decision .settings label:first-child,.decision .settings label:last-child{grid-column:1/-1}
+ .decision .instrument,.decision .box{padding:16px}
+ .decision .instrument{grid-template-columns:minmax(0,1fr)}
+ .decision .controlrow{flex-wrap:wrap}
+ .decision .controlrow .strong{font-size:19px}
+ .decision #matrix{gap:3px}
+ .decision .rowlabel{letter-spacing:0;font-size:10px}
+ .decision .key{gap:12px;font-size:10px}
+ .decision .small,.decision #diff{font-size:14px}
+ .decision .controlrow button{min-height:39px}
+ .decision table{font-size:14px}
+ .decision td{font-size:13px}
+ .decision .study-label{letter-spacing:.07em}
+ .decision #numbers{display:block;white-space:normal}
+ .decision #numbers caption{display:block}
+ .decision #numbers thead{display:none}
+ .decision #numbers tbody{display:block}
+ .decision #numbers tr{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);padding:12px 0}
+ .decision #numbers td{display:block;border:none;padding:3px 6px 3px 0}
+ .decision #numbers td:first-child,.decision #numbers td:last-child{grid-column:1/-1}
+ .decision #numbers td:first-child{color:var(--mint)}
+ .decision #numbers td:before{content:attr(data-name);display:block;color:var(--muted);font:12px var(--font-body)}
+}
+.decision .rowlabel,.decision #switches button{grid-template-columns:1fr 1fr .9fr .96fr 1.1fr}
+.decision .timing{border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;padding:19px 3%}
+.decision .timing p{font-size:16px;max-width:72ch}
+.decision .timing button{flex-shrink:0}
+@container studies (max-width:600px){
+ .decision .timing{display:grid;padding:16px}
+ .decision .rowlabel{font-size:clamp(8px,2.3vw,10px)}
+ .decision #switches button{font-size:clamp(12px,3.55vw,15px)}
+}
+/* Paired 24-target replay */
+.decision #leadFinding{color:var(--mint);margin-bottom:12px}
+.decision .introPair p,.decision .risk h3+p,.decision .risk p+p{margin-top:12px}
+.decision .mixBar{display:grid;align-items:center;grid-template-columns:.88fr 1.35fr 1fr;gap:22px;border-bottom:1px solid var(--line);padding:20px 3%}
+.decision .mixBar label,.decision .mixBar .small{color:var(--muted);font-size:15px}
+.decision #mixCount{display:block;color:var(--mint);font:30px var(--serif);letter-spacing:-.04em}
+.decision .mixBody{padding:16px 3% 24px}
+.decision #strip{display:grid;grid-template-columns:repeat(15,1fr);gap:6px;margin-top:10px}
+.decision #strip button{display:flex;align-items:center;justify-content:space-evenly;gap:3px;min-width:0;padding:4px;font:14px var(--mono)}
+.decision #strip button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.decision #strip button.state1{color:var(--mint);background:var(--positive);border-color:var(--mint)}
+.decision #strip button.state2{color:var(--red);background:var(--negative);border-color:var(--red)}
+.decision #strip button.state3{color:var(--warm);background:var(--panelHover);border-color:var(--warm)}
+.decision #strip b{font-size:17px}
+.decision .stripKey,.decision .mixKey{font:13px/1.45 var(--mono);display:flex;flex-wrap:wrap;gap:8px 22px;padding-block:14px;color:var(--muted)}
+.decision .stripKey span:first-child{color:var(--ink)}
+.decision .dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.decision section.view{background:var(--paper);border:1px solid var(--line);padding:18px 5%}
+.decision .view h3{font:23px var(--serif);letter-spacing:-.04em}
+.decision .rack{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin:18px 0}
+.decision .pin{display:grid;grid-template-rows:20px repeat(3,34px);gap:7px;text-align:center;justify-items:center;position:relative;isolation:isolate}
+.decision .pin:after{content:"";position:absolute;z-index:-1;top:32px;bottom:8px;width:7px;border-radius:9px;background:var(--line)}
+.decision .pin b{font:13px var(--mono);color:var(--muted)}
+.decision .pin.revised:after{background:var(--warm)}
+.decision .pin.revised b{color:var(--warm)}
+.decision .pin span{display:grid;place-items:center;background:var(--paper);line-height:1;font-size:23px;height:33px;aspect-ratio:1;border:1px solid var(--line);border-radius:50%;color:var(--muted)}
+.decision .pin .hit{color:var(--mint);background:var(--positive);border-color:var(--mint)}
+.decision .pin .miss,.decision .pin .extra{background:var(--negative);border-color:var(--red);color:var(--red)}
+.decision .pin .wait{color:var(--ink);border-color:var(--ink)}
+.decision .tally{font-weight:700;margin-bottom:4px}
+.decision .view .small{min-height:45px;overflow-wrap:anywhere}
+.decision .playline{display:flex;align-items:center;gap:16px;padding-block:14px;border-block:1px solid var(--line);margin-bottom:14px}
+.decision .playline button{min-width:136px}
+.decision .playline output{min-width:84px;text-align:right;font:15px var(--mono)}
+.decision #frame,.decision #loss{accent-color:var(--mint);width:100%;min-width:0;cursor:pointer}
+.decision #frame{flex:1}
+.decision #caseText{margin-bottom:8px}
+.decision .findings{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:25px}
+.decision .findings div{border-left:1px solid var(--line);padding-left:18px}
+.decision .findings b{font:13px var(--mono);color:var(--muted)}
+.decision .findings strong{display:block;font:clamp(24px,2.7vw,38px) var(--serif);color:var(--mint);letter-spacing:-.05em;margin-block:7px}
+.decision .findings p{font-size:16px}
+.decision #examples button{margin-top:15px}
+.decision .risk em{font:inherit;display:inline;color:var(--ink)}
+.decision .lossLabel{display:flex;justify-content:space-between;gap:18px;font-size:16px;margin:20px 0 10px}
+.decision .lossLabel output,.decision .survive b{color:var(--mint);font:16px var(--mono)}
+.decision .survive{display:grid;grid-template-columns:85px 1fr 75px;gap:10px;align-items:center;margin:15px 0}
+.decision .survive div{background:var(--panelHover);height:12px}
+.decision .survive i{display:block;height:100%;background:var(--mint)}
+.decision .survive b{text-align:right}
+.decision #examples p+p{font-size:15px;color:var(--muted)}
+.decision #examples{margin-top:22px}
+@container studies (max-width:1020px){
+ .decision #strip{grid-template-columns:repeat(10,1fr)}
+ .decision .mixBar{grid-template-columns:1fr 1fr}
+ .decision .mixBar>div{grid-column:1/-1}
+ .decision .pin span{height:28px;font-size:20px}
+ .decision .pin{grid-template-rows:20px repeat(3,28px)}
+ .decision .rack{gap:3px}
+ .decision .findings div{padding-left:12px}
+}
+@container studies (max-width:800px){
+ .decision .dual,.decision .findings{grid-template-columns:1fr}
+ .decision .findings div{display:grid;grid-template-columns:40% 1fr;gap:5px;align-items:center}
+ .decision .findings p{grid-column:1/-1}
+ .decision .view .small{min-height:0}
+ .decision .pin span{height:33px}
+ .decision .pin{grid-template-rows:20px repeat(3,33px)}
+ .decision #strip button{flex-direction:column}
+ .decision .controlrow{flex-wrap:wrap}
+}
+@container studies (max-width:600px){
+ .decision .mixBar{grid-template-columns:minmax(0,1fr);padding:16px;gap:12px}
+ .decision #strip{grid-template-columns:repeat(6,1fr);gap:5px}
+ .decision #strip button{font-size:12px;flex-direction:row;min-height:38px}
+ .decision .mixBody{padding:14px 4%}
+ .decision .mixKey,.decision .stripKey{font-size:11px;gap:6px 12px}
+ .decision .view h3{font-size:21px}
+ .decision .pin span{height:clamp(22px,6.3vw,32px);font-size:18px}
+ .decision .pin{grid-template-rows:16px repeat(3,clamp(22px,6.3vw,32px));gap:5px}
+ .decision .pin:after{top:24px;width:5px}
+ .decision .rack{margin:12px 0}
+ .decision .playline{gap:10px;display:grid;grid-template-columns:1fr auto}
+ .decision #frame{grid-row:2;grid-column:1/-1;height:27px}
+ .decision table.compact,.decision table.compact tbody{display:block;white-space:normal}
+ .decision table.compact caption{display:block;line-height:1.35}
+ .decision table.compact thead{display:none}
+ .decision table.compact tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding-bottom:8px}
+ .decision table.compact td{border:0;padding:5px 0}
+ .decision table.compact td:first-child{grid-column:1/-1;color:var(--mint);padding-top:14px}
+ .decision table.compact td:before{content:attr(data-label);display:block;color:var(--muted);font:13px var(--font-body)}
+ .decision .survive{grid-template-columns:75px 1fr 57px;font-size:14px}
+ .decision .survive b{font-size:14px}
+}
+.decision .strongNote{margin:24px 0}
+.decision .note24{border-left:2px solid var(--warm);background:var(--lab-wash);padding:clamp(16px,3vw,32px)}
+.decision .note24 p{max-width:84ch;margin-top:14px}
+.decision .note24 caption{padding-top:20px}
+
+/* Interference replay */
+.decision .iStudy .iHead{margin:36px 0 8px}
+.decision .iStudy .iScreen{border:1px solid var(--line);background:var(--lab-wash);overflow:hidden;margin-bottom:14px}
+.decision .iControls,.decision .iTwin,.decision .iPanel,.decision .iTime,.decision .iArms{display:grid;gap:16px}
+.decision .iControls{grid-template-columns:.57fr 1.5fr 1.28fr 1fr;font-size:14px;color:var(--muted);padding:18px;border-bottom:1px solid var(--line)}
+.decision .iControls label{min-width:0}
+.decision .iTwin{grid-template-columns:1.2fr 1fr;gap:0}
+.decision .iRead{padding:22px;min-width:0}
+.decision .iStage{position:relative;background:radial-gradient(ellipse at 50% 35%,#113641,#06171e);min-height:348px;overflow:hidden}
+.decision .iStage canvas{position:absolute;width:100%;height:100%;inset:0;touch-action:none;cursor:grab}
+.decision .iOverlay,.decision .iBottom{position:absolute;display:flex;justify-content:space-between;align-items:center;inset:14px 17px auto;pointer-events:none;color:var(--mint);font:14px var(--mono)}
+.decision .iBottom{inset:auto 17px 11px;color:var(--muted);font-size:12px}
+.decision .iBottom button{pointer-events:auto;min-height:34px;background:#07171dba;font-size:12px;padding:6px 10px}
+.decision .iTime{grid-template-columns:auto 1fr auto;align-items:center;padding:13px 17px;border-top:1px solid var(--line)}
+.decision .iTime input{width:100%;accent-color:var(--mint);min-width:36px}
+.decision .iTime button{font-size:14px}
+.decision .iArms{grid-template-columns:repeat(3,1fr);gap:5px}
+.decision .iArms button{font-size:15px;padding:8px}
+.decision .iStudy button[aria-pressed=true]{background:var(--mint);color:var(--paper);border-color:var(--mint)}
+.decision .iVerd{font:30px/1.1 var(--serif);margin:20px 0 6px}
+.decision .iRead table{font:14px var(--mono);margin:15px 0 0}
+.decision .iRead td,.decision .iRead th{text-align:right;padding:6px 2px}
+.decision .iRead td:first-child,.decision .iRead th:first-child{text-align:left;font-family:var(--font-body)}
+.decision .iRead th{font-size:11px;letter-spacing:0}
+.decision .iRead .active{color:var(--mint);background:var(--positive)}
+.decision .iActions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.decision .iActions button{font-size:14px;padding:7px 12px}
+.decision .iPanel{grid-template-columns:1fr 1fr;gap:6%;margin:30px 0 32px}
+.decision .iPanel p,.decision .iStudy h3+p{margin-top:12px}
+.decision .iRefine{border-top:1px solid var(--line);padding-top:32px;margin-top:36px}
+.decision .iStudy strong{color:var(--ink)}
+.decision .iStudy p+p{margin-top:14px}
+
+.decision .iMapRow{display:grid;grid-template-columns:80px repeat(24,minmax(0,1fr));gap:4px;margin:5px 0;align-items:center}
+.decision .iMapRow button{font:18px var(--mono);padding:0;min-height:29px;color:var(--mint);border:none;background:var(--positive)}
+.decision .iMapRow .err{background:var(--negative);color:var(--red)}
+.decision .iMapRow button:hover,.decision .iMapRow button.sel{outline:2px solid var(--ink)}
+.decision .iMapRow span{font-size:14px}
+.decision .iLegend{display:flex;justify-content:space-between;font:12px var(--mono);margin-left:84px;color:var(--muted)}
+.decision #iMap{margin-top:19px}
+
+.decision .iBars{display:grid;grid-template-columns:88px 1fr 1fr;gap:5px;font:14px var(--mono);align-items:center;margin:6px 0}
+.decision .iBars span{padding:5px;color:var(--fg)}
+.decision .iBars b{background:linear-gradient(to right,var(--shade) var(--value),var(--lab-wash) var(--value));padding:6px 8px}
+.decision .iBars b:last-child{color:var(--mint)}
+.decision #iSteps{margin-top:17px}
+.decision .iStudy .scroll{margin:20px auto 25px}
+.decision .iStudy table caption{text-align:left}
+.decision .iStudy .iWarn{border-left:3px solid var(--warm);padding:14px 18px;background:var(--lab-wash);color:var(--ink);margin:22px 0}
+.decision .iStudy .iMetric{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}
+.decision .iMetric>div{background:var(--lab-wash);padding:16px 18px;border-top:1px solid var(--line)}
+.decision .iMetric strong{display:block;font:34px var(--serif);color:var(--mint);margin:2px 0}
+.decision .iMetric small{color:var(--muted)}
+.decision .iStudy .iMini{display:block;text-decoration:none;font:14px var(--mono);margin-top:19px}
+
+@container studies (max-width:875px){.decision .iControls{grid-template-columns:1fr 1.4fr}
+.decision .iTwin,.decision .iPanel{grid-template-columns:1fr;gap:20px}
+.decision .iTwin{gap:0}
+.decision .iRead{padding:16px}
+.decision .iPanel{gap:20px}
+.decision .iMapRow{gap:2px;grid-template-columns:57px repeat(24,minmax(0,1fr))}
+.decision .iMapRow button{font-size:14px}
+.decision .iLegend{margin-left:59px}
+.decision .iMapRow span{font-size:12px}
+.decision .iStage{min-height:300px}
+.decision .iControls{padding:13px;gap:9px}
+.decision .iControls select{padding:7px 4px;font-size:14px}
+.decision .iTime{padding:10px;gap:8px}
+.decision .iTime button{padding:5px 8px}
+.decision .iStudy .iMetric>div{padding:10px}
+.decision .iActions button{flex:auto}
+.decision .iStudy .iScreen .iRead table{font-size:13px}
+}
+
+@container studies (max-width:560px){.decision .iControls{grid-template-columns:.75fr 1.45fr}
+.decision .iControls label:nth-child(3){grid-column:1/-1}
+.decision .iControls label:nth-child(4){grid-column:1/-1}
+.decision .iActions{display:grid;grid-template-columns:1fr 1fr}
+.decision .iActions button{padding:4px}
+.decision .iMapRow{gap:1px}
+.decision .iMapRow button{font-size:12px}
+.decision .iMapRow button.sel{outline-width:1px}
+.decision .iRead th{font-size:10px}
+.decision .iStudy h2{font-size:34px}
+.decision .iStudy .iScreen .iRead table{font-size:12px}
+}
+
+
+.decision .question {font:400 clamp(36px,4.2vw,64px)/1.08 var(--font-heading); text-wrap:balance}
+.decision :where(.lead,.split,.iPanel,.settings,.instrument,.rules,.findings,.iTwin,.mixBar,.iControls)>* {min-width:0}
+.decision a:not(.go) {color:inherit}
+.decision .go {color:var(--paper);background:var(--ink);border-color:var(--ink)}
+.decision .go:hover {background:var(--panelHover);color:var(--ink)}
+.decision select {max-width:100%;color:var(--ink)}
+.decision .iStage {--mint:#92ddc5;--muted:var(--scene-text);background:var(--scene-bg)}
+.decision .iBottom button {color:var(--scene-text);background:var(--scene-panel)}
+.decision .iBars b {--shade:var(--panelHover)!important}
+.decision .iBars b:last-child {--shade:var(--positive)!important}
+.decision .iMapRow button {min-width:0}
+.decision .study-label {color:var(--muted)}
+.decision details>summary {font:20px var(--font-heading);color:var(--ink)}
+.decision #matrix button:before {opacity:calc(.4 + var(--strength)*.6)}
+.decision #matrix .bad:before {opacity:1}
+.decision .follow-up {margin:0 0 1.5rem}
+.decision .bench {overflow-wrap:anywhere}
+.decision #iTable {overflow:auto}
+.decision .iRead .active {color:var(--mint)}
+.decision .iArms button {overflow-wrap:anywhere;min-width:0}
+.decision .iStudy .iStage .iBottom button {border-color:var(--scene-rule)}
+.decision :is(.scorebar,.timing,.controlrow,.buttons) {flex-wrap:wrap}
+@container studies (max-width:480px) {
+  .decision .caps {gap:6px}
+  .decision .caps span {font-size:10px;letter-spacing:0}
+  .decision .caps b {font-size:21px}
+  .decision .iTime {grid-template-columns:auto 1fr}
+  .decision .iTime input {grid-row:2;grid-column:1/-1}
+  .decision .rowlabel,.decision #switches button {grid-template-columns:1fr 1.1fr .8fr .86fr 1.1fr}
+  .decision .rack {gap:2px}
+  .decision .pin span {height:clamp(18px,6cqw,28px)}
+  .decision .iMapRow {grid-template-columns:50px repeat(12,minmax(0,1fr))}
+  .decision .iMapRow span {grid-row:1/3}
+  .decision .iLegend {display:none}
+}

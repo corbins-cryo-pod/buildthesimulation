@@ -111,7 +111,7 @@ test('simulation directory, tour and unified laboratory expose the verification 
   const entries=simulationIndexGroups.flatMap(g=>g.entries);
   assert.equal(entries.some(e=>e.href===legacy),false);
   assert.ok(entries.find(e=>e.href===lab).sections.some(s=>s.href===href));
-  assert.ok((await readFile('public/simulations/neuron-selectivity/index.html','utf8')).includes(href));
+  assert.ok((await readFile('src/pages/simulations/neuron-selectivity/index.astro','utf8')).includes(href));
   const page=await readFile('src/components/InterfaceFields.astro','utf8');
   assert.match(page,/<SelectivityVerification \/>/);
   assert.doesNotMatch(page,/data-mode=/);

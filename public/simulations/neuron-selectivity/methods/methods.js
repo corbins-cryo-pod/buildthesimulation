@@ -148,7 +148,7 @@ function show(files){
  for(const f of found){
  const row=document.createElement('div'),size=document.createElement('small'),multi=f.paths.length>1,a=document.createElement(multi?'button':'a');
  row.className='item';a.textContent=(multi?'↓ ':'')+f.name;
- if(multi)a.onclick=()=>assemble(f,a);else{a.href=f.paths[0];if(/\.(csv|zip|drawio)$/.test(f.name))a.download=f.name}
+ if(multi)a.onclick=()=>assemble(f,a);else{a.href=f.paths[0];if(a.href.endsWith(".html.txt")||/\.(csv|zip|drawio)$/.test(f.name))a.download=f.name}
  size.textContent=f.size<1e6?Math.ceil(f.size/1000)+' KB':(f.size/1e6).toFixed(1)+' MB';
  row.append(a,size);el('list').append(row)
  }

@@ -1,6 +1,6 @@
 # Can implanted electrodes independently control an entire population?
 
-Simulation Laboratory · 15 December 2026 · [Decision board](/simulations/neuron-selectivity/control/)
+Simulation Laboratory · 15 December 2026 · [Decision board](/simulations/neuron-selectivity/#control)
 
 ## Decision
 

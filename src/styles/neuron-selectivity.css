@@ -1,0 +1,150 @@
+/* The long-form study shares the lab masthead, fonts and theme. */
+.reader {
+  --lab-index-height: 0px;
+  display:grid;
+  grid-template-columns:clamp(190px,17vw,240px) minmax(0,1fr);
+  gap:clamp(22px,3vw,50px);
+  border-top:1px solid var(--rule);
+  align-items:start;
+}
+.reader .contents {
+  position:sticky;
+  top:0;
+  z-index:5;
+  background:var(--paper);
+  min-width:0;
+}
+.reader .bookmarks {
+  position:relative;
+  max-height:100dvh;
+  overflow-y:auto;
+  border-right:var(--lab-hair);
+  padding:14px 12px 14px 0;
+}
+.reader .index-title {
+  font:23px var(--font-heading);
+  margin:0 0 10px 8px;
+}
+.reader .bookmarks a {
+  display:flex;
+  gap:10px;
+  color:var(--ink);
+  text-decoration:none;
+  padding:clamp(4px,.72vh,8px) 6px;
+  border-left:3px solid transparent;
+  font:clamp(14px,1.14vw,17px) var(--font-body);
+  line-height:1.15!important;
+  overflow-wrap:anywhere;
+  outline-offset:-2px;
+}
+.reader .bookmarks span {color:var(--muted); font-variant-numeric:tabular-nums}
+.reader .bookmarks .preface {font-family:var(--font-heading);font-size:17px}
+.reader .bookmarks .preface + .preface {margin-bottom:10px}
+.reader .bookmarks .top-link {margin-top:12px;color:var(--muted)}
+.reader .bookmarks a:hover {text-decoration:underline}
+.reader .bookmarks [aria-current] {border-left-color:var(--rule);background:var(--panelHover)}
+.reader .quick-jump {display:none}
+.studies {min-width:0; container:studies / inline-size}
+.studies > article {display:flow-root}
+.studies > article + article {border-top:2px solid var(--rule)}
+.studies .locations, .chapter-end {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 24px;
+  padding:12px 0;
+  border-bottom:var(--lab-hair);
+  font:16px var(--font-body);
+}
+.studies .locations a {text-decoration:none}
+.studies .locations a:hover {text-decoration:underline}
+.chapter-end {border-top:var(--lab-hair);justify-content:space-between;padding-block:18px}
+.opening {
+  display:grid;
+  grid-template-columns:minmax(0,4fr) minmax(0,6fr);
+  align-items:center;
+  gap:3cqw;
+  padding:clamp(24px,3cqw,50px) 0;
+}
+.opening header {text-align:center}
+.opening h2 {
+  margin:18px auto;
+  text-transform:uppercase;
+  letter-spacing:.04em!important;
+  font:400 clamp(29px,3.2cqw,46px) "Futura Book",sans-serif;
+  text-align:center;
+  text-wrap:balance;
+}
+.opening header p {font-size:clamp(17px,1.7cqw,21px);text-align:center;text-align-last:center;text-wrap:pretty}
+.opening .chapter-no,.opening .measurement {color:var(--muted);font-style:italic}
+.opening .chapter-no span {margin-left:12px;padding-left:12px;border-left:1px solid var(--accent)}
+.measurement {border-top:var(--lab-hair);padding:16px 0}
+.measurement strong {display:block;font:clamp(30px,3.3cqw,48px) "Futura Book",sans-serif;color:var(--ink)}
+.opening figure {margin:0;min-width:0;border:1px solid var(--rule);background:var(--panelStrong)}
+.opening :is(.actions,.figure-head,.transport,.options,figcaption) {display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}
+.opening :is(.figure-head,figcaption) {justify-content:space-between;padding:9px 14px;font-size:15px}
+.opening figcaption {border-top:var(--lab-hair)}
+.opening figcaption span {font-style:italic;color:var(--muted)}
+.opening .stage {position:relative;background:var(--scene-bg);color:var(--scene-text)}
+.opening canvas {width:100%;display:block;aspect-ratio:4/3;max-height:560px}
+.opening canvas.rotatable {touch-action:pan-y;cursor:grab}
+.opening [role=status] {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+.opening :is(.transport,.options) {padding:9px;background:var(--paper);font-size:15px}
+.opening .options:empty {display:none}
+.opening .transport {flex-wrap:nowrap;font-variant-numeric:tabular-nums}
+.opening .transport input {min-width:35px;flex:1}
+.opening button, .workstation button, .quick-jump select {
+  color:var(--ink);
+  background:var(--paper);
+  padding:6px 10px;
+  min-height:34px;
+  border:1px solid var(--rule);
+  font-size:15px;
+}
+.opening [data-rotate] {border:none;background:none;min-height:0;padding:0}
+.opening :is([data-play],[data-tour],[aria-pressed=true]) {background:var(--ink);color:var(--paper)}
+.opening button:hover {background:var(--accent);color:var(--on-accent)}
+.interpretation {display:grid;grid-template-columns:1.35fr 1fr;gap:5%;padding:22px 0;border-block:var(--lab-hair)}
+.interpretation p {margin:.55em 0 0}
+.workstation {position:relative;min-height:700px;margin:26px 0}
+.workstation [role=status] {position:absolute;top:16px;left:0}
+.workstation iframe {display:block;border:none;width:100%;height:700px}
+.paper {border-top:var(--lab-hair);padding:32px 0 44px;font-size:18px;overflow-wrap:anywhere}
+.paper :is(h3,h4,h5,h6) {margin:1.3em 0 .45em;text-wrap:balance}
+.paper h3 {font-size:clamp(28px,3cqw,40px);margin-top:0}
+.paper h4 {font-size:25px}
+.paper h5 {font-size:21px}
+.paper :is(p,ol,ul,blockquote) {max-width:85ch;margin:.7em 0 1em;line-height:1.58!important}
+.paper li {margin:.4em 0}
+.paper .table-wrap,.paper pre {overflow:auto;max-width:100%;margin:1.2em 0 1.6em}
+.paper table {border-collapse:collapse;min-width:min(100%,68ch);font-size:16px; font-variant-numeric:tabular-nums}
+.paper :is(td,th) {border-bottom:var(--lab-hair);padding:9px 12px;overflow-wrap:normal;vertical-align:top}
+.paper th {background:var(--panelStrong);border-top:1px solid var(--rule);font:16px var(--font-heading)}
+.paper th:not([align]) {text-align:left}
+.paper code {font: .88em ui-monospace,monospace}
+.paper pre {background:var(--lab-wash);padding:16px;font-size:16px}
+.paper .original {color:var(--muted);font-size:16px}
+@media(max-width:960px) {
+  .reader {display:block;--lab-index-height:52px}
+  .reader .bookmarks {display:none}
+  .reader .quick-jump {display:flex;align-items:center;gap:12px;font:17px var(--font-heading);padding:8px 0;border-bottom:1px solid var(--rule)}
+  .reader .quick-jump select {min-width:0;flex:1;font:16px var(--font-body)}
+}
+@container studies (max-width:760px) {
+  .opening, .interpretation {grid-template-columns:1fr;gap:20px}
+  .opening header p {max-width:45ch;margin-inline:auto}
+  .opening .transport {gap:5px;padding:6px;font-size:13px}
+  .opening button {padding:6px 8px}
+  .paper {font-size:17px}
+  .paper :is(th,td) {padding:8px;font-size:15px}
+  .studies .locations {gap:10px 18px}
+}
+@media print {
+  .reader {display:block}
+  .reader .contents,.opening .actions,.chapter-end,.studies .locations,.workstation {display:none}
+  .chapter {break-before:page}
+  .paper pre {white-space:pre-wrap}
+}
+@media (min-width:961px) and (max-height:780px) {
+  .reader .bookmarks a {font-size:14px;padding-block:4px}
+  .reader .bookmarks .preface {font-size:16px}
+}

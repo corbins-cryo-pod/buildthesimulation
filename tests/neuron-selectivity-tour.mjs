@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {chapters,tools,reportFor} from '../public/simulations/neuron-selectivity/story.js';
+import {chapters,tools,reportFor} from '../src/lib/neuron-selectivity/story.js';
 import {volume,commands,tree,sheet,network,synapses,timing,summaries} from '../public/simulations/neuron-selectivity/data.js';
 import {homeSimulationLinks} from '../src/data/simulations.js';
 const root='public/models/cortex/validation/',dir='public/simulations/neuron-selectivity/';
@@ -71,4 +71,49 @@ test('Layout, ribbon and order illustrations match published tables',()=>{
  }
  const order=tables('ORDER').find(r=>r[0]==='128'&&r[1]==='32');
  assert.deepEqual(summaries.order,order.slice(2,5).map(r=>r.split('/').map(Number)));
+});
+
+test('The continuous study includes every primary experiment, instrument and paper',async()=>{
+ const {sections,studyNotes,destination}=await import('../src/lib/neuron-selectivity/studies.js');
+ const notes=await studyNotes();
+ const targets=new Set(chapters.map(c=>c.id));
+ const links=[];
+ const add=id=>{assert.ok(!targets.has(id),'Duplicate anchor '+id);targets.add(id)};
+ for(const [i,c] of chapters.entries()){
+  assert.equal(sections[i][0].key,c.tools[0]);
+  assert.ok(sections[i][0].hasReport,c.label);
+  for(const s of sections[i]){
+   assert.equal(s.url,tools[s.key][1]);
+   add(s.lab);
+   if(!s.hasReport)continue;
+   add(s.report);
+   const html=notes(s.key,s.report);
+   assert.match(html,/^<h3 /);
+   assert.doesNotMatch(html,/<h1|<h2|href="PALACE_/);
+   for(const [,id] of html.matchAll(/ id="([^"]+)"/g))add(id);
+   for(const [,id] of html.matchAll(/ href="#([^"]+)"/g))links.push(id);
+  }
+ }
+ for(const id of links)assert.ok(targets.has(id),id);
+ for(const [key,[,url]] of Object.entries(tools)){
+  if(url.includes('/crystal-palace/validation/'))assert.ok(targets.has(destination(key).slice(1)),key);
+  assert.ok(targets.has('report-'+reportFor(key).toLowerCase()),key);
+ }
+});
+
+test('Retired standalone pages point to the merged studies and keep their data',async()=>{
+ const redirects=readFileSync('public/_redirects','utf8');
+ for(const part of ['control','interference']){
+  assert.ok(!existsSync(dir+part+'/index.html'));
+  for(const suffix of ['','/','/index.html']){
+   assert.ok(redirects.includes('/simulations/neuron-selectivity/'+part+suffix+' /simulations/neuron-selectivity/#'+part+' 301'));
+  }
+ }
+ const {getStaticPaths}=await import('../src/pages/simulations/neuron-selectivity/interference/[file].js');
+ const files=new Map(getStaticPaths().map(({params,props})=>[params.file,props.body]));
+ const replay=JSON.parse(files.get('replay.json'));
+ assert.deepEqual(Object.keys(replay.cases),['D','E']);
+ for(const [file,rows] of [['trials',540],['retrospective',540],['crossed',4576]]){
+  assert.equal(files.get(file+'.csv').trim().split('\n').length,rows+1);
+ }
 });

@@ -28,3 +28,10 @@
 /simulations/shared-virtual-lab/ /simulations/crystal-palace/ 301
 /simulations/equipment/updates /simulations/equipment/ 301
 /simulations/equipment/updates/ /simulations/equipment/ 301
+
+/simulations/neuron-selectivity/control /simulations/neuron-selectivity/#control 301
+/simulations/neuron-selectivity/control/ /simulations/neuron-selectivity/#control 301
+/simulations/neuron-selectivity/control/index.html /simulations/neuron-selectivity/#control 301
+/simulations/neuron-selectivity/interference /simulations/neuron-selectivity/#interference 301
+/simulations/neuron-selectivity/interference/ /simulations/neuron-selectivity/#interference 301
+/simulations/neuron-selectivity/interference/index.html /simulations/neuron-selectivity/#interference 301

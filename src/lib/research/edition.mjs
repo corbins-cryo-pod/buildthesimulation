@@ -23,7 +23,7 @@ const datedArchive = JSON.parse(between(',CAT=', ',REBUILD='));
 const live = JSON.parse(readFileSync('public/simulations/neuron-selectivity/methods/manifest.json', 'utf8'));
 export const currentTrees = ['Control-Tree-02.html', 'Neural-Control-Tree.html'];
 export const archive = datedArchive.map(item => {
-  if (!currentTrees.includes(item.name)) return item;
+  if (!currentTrees.includes(item.name) && item.name !== "Neuron-Interference-Study.html") return item;
   const tree = live.find(file => file.name === item.name);
   if (!tree) throw new Error('Missing research tree ' + item.name);
   return {...tree, volume: item.volume};

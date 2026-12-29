@@ -80,7 +80,7 @@ function study({cultures}){
     spare=$('criterion').value==='spare';
     score=groupScore([test],spare);combined=groupScore(culture.tests,spare);
     const timing=timingPairs(test.rows);example=timing.example;
-    $('timing').textContent='Tip time shifted in '+timing.shifted.toLocaleString('en-US')+' of '+timing.total.toLocaleString('en-US')+' matched cell comparisons with one other switch changed. The largest shift was '+(timing.max/100).toFixed(2)+' ms. One solver step is 0.01 ms.';
+    $('tip-timing').textContent='Tip time shifted in '+timing.shifted.toLocaleString('en-US')+' of '+timing.total.toLocaleString('en-US')+' matched cell comparisons with one other switch changed. The largest shift was '+(timing.max/100).toFixed(2)+' ms. One solver step is 0.01 ms.';
     $('example').disabled=!example;
     $('exact').textContent=score.exact+' / 256';
     $('fail').disabled=score.exact===256;
@@ -120,7 +120,7 @@ function study({cultures}){
 async function start(){
   initPilot();
   try{
-    const response=await fetch('./results.json');
+    const response=await fetch(new URL('./results.json', import.meta.url));
     if(!response.ok)throw Error('Replay data unavailable');
     study(validate(await response.json()));
   }catch(e){

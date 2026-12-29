@@ -1,0 +1,108 @@
+@import url("/styles/theme.css?v=2");
+@import url("/styles/technical-publication.css");
+
+/* The same-origin laboratory is auto-sized by the reader. Keep plot marks,
+   the event boards and the dark fields behind the recorded signals intact. */
+html:root {
+  --book:"TeX Gyre Schola",Georgia,serif;
+  --head:"Twentieth Century",Arial,sans-serif;
+  --fg:var(--ink); --dim:var(--muted);
+  --line:color-mix(in srgb,var(--rule) 36%,transparent); --edge:var(--line);
+  --mint:#14624f; --green:var(--mint); --orange:#8c4d18; --gold:var(--orange);
+  --red:#993620; --rose:var(--red); --ice:#236087;
+  color-scheme:light;
+  background:var(--paper);
+}
+html:root[data-theme=dark] {
+  --mint:#92ddc5; --red:#ff9987; --orange:#eac88a; --ice:#9fcbee;
+  color-scheme:dark;
+}
+html body,html main,html main.wrap {
+  width:100%; max-width:none; min-height:0; height:auto; display:flow-root;
+  margin:0; padding:0; border:0; background:var(--paper);
+  color:var(--ink); font:17px/1.45 var(--book);
+}
+body::before,main.wrap>.hero,main.wrap>.foot,main>header:not(:has(button,input,h1)),
+.nv [data-action="close"],.nv-title small {display:none!important}
+main .nv {
+  --sand:var(--paper); --pine:var(--mint); --rule:var(--line); --dark:var(--scene-bg);
+  color-scheme:inherit; margin:0; max-width:none; color:var(--ink);
+  font-family:var(--book); background:var(--paper);
+}
+body :is(h1,h2,h3,h4,.metrics b,.readout b,.stats b,summary) {
+  font-family:var(--head)!important; font-weight:400!important;
+  letter-spacing:-.015em!important; color:var(--ink);
+}
+body h1 {font-size:clamp(28px,4vw,42px);margin:0 0 .38em}
+body :is(p,article,li,td,th,footer,output,label,small,legend,.intro,.deck,.note,.label,.byline,.readout,.key,.legend,.metrics,.mono,.micro,.tag) {color:var(--ink)}
+body :is(p,article,summary,li) {font-family:var(--book)}
+body a,body :is(article,p) strong {color:var(--ink)}
+body :is(.desk,.panel,.instrument,.control,.cut,.sidebar,.inset,.custom,.toolbar,.bar,.transport,.tools,.insight,.cards>*,#solved,#stage>header,.nv aside,.nv nav[aria-label],.nv .nv-status) {
+  color:var(--ink); background:var(--panelStrong); border-color:var(--line); border-radius:0;
+}
+body #stage {max-width:100%; margin:0; background:var(--scene-bg)}
+body :is(.stage,.scene) {background:var(--scene-bg)}
+body :is(.stage,.scene) :is(canvas,.overlay),body canvas#plot {background-color:var(--scene-bg)}
+body .stage .bar {color:var(--ink)}
+body :is(.stage,.scene) :is(.legend,.key,.charthead) {color:var(--scene-text)}
+body :is(.stage,.scene) :is(.tools,.bar,.transport) :is(label,output,span) {color:var(--ink)}
+body :is(.nv-chart,.nv-arbor) :is(span,small,p,label) {color:var(--scene-text)}
+body :is(.nv .nv-series button) {background:var(--scene-panel); color:var(--scene-text)}
+body :is(.nv-cell,.nv-cell span) {color:#111; background:#f5f1e6}
+body :is(button,select,input:not([type=range])),main .nv :is(button,select,input:not([type=range])) {
+  color:var(--ink); background-color:var(--paper);
+  border-color:var(--line); border-radius:0; font-family:var(--book); max-width:100%;
+}
+body :is(button.primary,button.accent,button[aria-pressed=true],button#play,button#inspect),main .nv :is(button.nv-primary,button[aria-pressed=true]) {
+  color:var(--paper); background:var(--ink); border-color:var(--ink);
+}
+body :is(button:not(:disabled):hover,select:hover),main .nv button:hover,body tbody tr:is(:hover,.active,.on) {
+  color:var(--ink); background:var(--panelHover); border-color:var(--rule);
+}
+body button:focus-visible,body :is(input,select,canvas):focus-visible {outline:2px solid var(--rule);outline-offset:2px}
+body :is(.scroll,.table,pre) {max-width:100%;overflow-x:auto}
+body :is(p,li,td,th,button) {overflow-wrap:anywhere}
+body :is(.desk,.row,.panes,.split,.layout,.pair,.instrument,.metrics,.controls)>* {min-width:0}
+body .nv :is(.nv-plot,.nv-cell canvas) {height:240px}
+body .nv .nv-cell canvas {height:178px}
+body .nv .nv-main {min-width:0}
+@media (max-width:600px) {
+  body table {font-size:14px}
+  body :is(.nv .nv-main,.nv aside,.nv .nv-title,.control) {padding:12px}
+  body :is(input,select,button) {min-width:0}
+  body .nv :is(.nv-cols,.nv-grid) {grid-template-columns: minmax(0,1fr)}
+}
+
+/* The first four culture studies use a separate, light-only stylesheet. */
+body main>header:has(h1) {padding:0;border:0}
+body main>header:has(h1) :is(.back,small) {display:none}
+body main :is(.deck,aside,.stats div,#detail,.here,#comparison tr:last-child td,#gain th,#pair th,.back),
+body main .nv :is(th,.ds-stats,[data-design-main] table tr:has([aria-pressed=true]),code),
+body main table th {background:var(--panelStrong);color:var(--ink)}
+body main .stats div:last-child {background:var(--panelHover)}
+body main .nv :is(.ds-stats b,details) {color:var(--ink)}
+body main .nv :is(.nv-error,[data-study-error]) {background:var(--panelHover);color:var(--red)}
+body main .nv :is(.nv-chart,.ds-plot,.nv-arbor) :is(h3,p,label,small,span) {color:var(--scene-text)}
+body main .nv :is(.nv-series,.ds-buttons) button {background:var(--scene-panel);color:var(--scene-text)}
+body main .nv .ds-buttons button[aria-pressed=true] {color:var(--scene-panel);background:var(--scene-text)}
+body main .nv .nv-cell span {color:#111}
+body main :is(#history .asked,#history .missed) {color:#172b2a}
+body main #switches button[aria-pressed=true] em {color:inherit}
+body main :is(.plot,.scene) {color:var(--scene-text)}
+body main .stats span {color:var(--mint)}
+body main #tracekey {background:#fffdf7;color:#222;padding:6px}
+
+/* The two films use the same timeline and per-pattern controls. */
+body main #stage :is(header,nav) {background:var(--panelStrong);color:var(--ink)}
+body main #stage nav button {min-width:0;white-space:normal}
+body main #stage nav [aria-current=true] {background:var(--ink);color:var(--paper)}
+body main #stage #clock, body main article :is(#status,#result,#probe label,#probe select,#probe input) {color:var(--ink)}
+body main #probe input {background:var(--paper)}
+body main article td[data-title]::before {color:var(--muted)}
+body main article td[data-title]:first-child {color:var(--mint)}
+body main article .strip .hit, body main #go {color:var(--mint)}
+body main article .strip .now {border:2px solid var(--rule)}
+body main article .strip + p:has(strong[style]) {background:var(--scene-bg);color:var(--scene-text);padding:8px}
+body main .strip + p:has(strong[style]) strong {font-weight:400}
+body main :is(.plot,#stage) canvas {max-width:100%}
+body main.wrap.wrap-wide {border:none!important;padding:0!important}

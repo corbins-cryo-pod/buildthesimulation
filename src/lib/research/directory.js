@@ -11,10 +11,11 @@ const reviewRows = [...get('[data-reviews]').children];
 const collections = {
   sets: reviews.map((r, index) => ({...r, index, url:new URL(r.href, location.origin).href})),
   archive: archive.map(r => {
-    const live = currentTrees.includes(r.name);
-    const localRoot = live ? new URL('/research-downloads/', location.origin).href : null;
+    const path = currentTrees.includes(r.name) ? '/research-downloads/'
+      : r.paths[0].endsWith('.html.txt') ? '/simulations/neuron-selectivity/methods/files/' : null;
+    const localRoot = path && new URL(path, location.origin).href;
     return {...r, localRoot, section:r.name.split('.').pop().toUpperCase(),
-      url:live ? localRoot + r.name + '.txt' : repo + methods + 'manifest.json'};
+      url:localRoot ? localRoot + r.name + '.txt' : repo + methods + 'manifest.json'};
   }),
 };
 const input = get('input'), filter = get('select'), files = get('[data-files]');

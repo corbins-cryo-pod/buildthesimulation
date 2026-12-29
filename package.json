@@ -13,6 +13,7 @@
     "verify:axon-stage2": "node scripts/axon-interface/stage2/reproduce.mjs"
   },
   "dependencies": {
+    "@astrojs/markdown-remark": "^6.3.10",
     "@astrojs/preact": "^4.1.3",
     "@astrojs/rss": "^4.0.12",
     "acorn": "8.15.0",

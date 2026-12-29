@@ -1,0 +1,126 @@
+---
+import Laboratory from '../../../components/laboratory/Laboratory.astro';
+import { chapters, groups, tools } from '../../../lib/neuron-selectivity/story.js';
+import { destination, sections, studyNotes } from '../../../lib/neuron-selectivity/studies.js';
+import control from '../../../lib/neuron-selectivity/control.html?raw';
+import interference from '../../../lib/neuron-selectivity/interference.html?raw';
+import '../../../styles/neuron-decisions.css';
+import '../../../styles/neuron-selectivity.css';
+
+const notes = await studyNotes();
+const number = (index: number) => String(index + 1).padStart(2, '0');
+const index = [
+  { id: 'control', label: 'Control & transfer', num: '' },
+  { id: 'interference', label: 'Neuron interference', num: '' },
+  ...chapters.map(({id,label}, i) => ({id, label, num: number(i)}))
+];
+---
+<Laboratory title="Single-Neuron Control" description="Explore 17 chapters of neuron stimulation experiments, from human axon recordings to 10,000-cell cultures. Compare control strategies, interference and the evidence for independent firing.">
+  <Fragment slot="references">
+    <a href="/cortex/?mode=verification">Selectivity verification</a>
+    <a href="/cortex/?mode=verification&amp;stage=2">Human recordings</a>
+    <a href="./methods/">Experimental methods</a>
+    <a href="./methods/#archive">Research archive</a>
+  </Fragment>
+  <div class="reader">
+    <nav class="contents" aria-label="Study contents">
+      <div class="bookmarks">
+        <div class="index-title">Contents</div>
+        {index.map(({id, label, num}) =>
+          <a href={'#'+id} class:list={{preface: !num}}>{num && <span>{num}</span>}{label}</a>
+        )}
+        <a class="top-link" href="#">Back to top ↑</a>
+      </div>
+      <label class="quick-jump">Contents
+        <select aria-label="Jump to study">
+          {index.map(({id,label,num}) => <option value={id}>{num ? num + ' · ' : ''}{label}</option>)}
+        </select>
+      </label>
+    </nav>
+    <div class="studies">
+      <noscript>Enable JavaScript for the interactive figures and replays.</noscript>
+      <article class="decision" id="control" data-section aria-label="Control and transfer">
+        <nav class="locations" aria-label="Control experiments">
+          <a href="#scale">24 cells</a><a href="#preserve">Implant loss</a>
+          <a href="#test">8 cells</a><a href="#plan">Two-cell test</a><a href="#limits">Stop rules</a>
+        </nav>
+        <Fragment set:html={control} />
+      </article>
+      <article class="decision" id="interference" data-section aria-label="Neuron interference">
+        <nav class="locations" aria-label="Interference experiments">
+          <a href="#rescue">Replay</a><a href="#resolution">Resolution</a>
+          <a href="#future">Next design</a><a href="#audit">Audit</a>
+        </nav>
+        <Fragment set:html={interference} />
+      </article>
+      {chapters.map((c,i) => (
+        <article class="chapter" data-section id={c.id} aria-labelledby={c.id+'-title'}>
+          <div class="opening" data-chapter={JSON.stringify(c)}>
+            <header>
+              <div class="chapter-no">Chapter {number(i)}<span>{groups[c.group]}</span></div>
+              <h2 id={c.id+'-title'}>{c.title}</h2>
+              <p>{c.body}</p>
+              <div class="measurement" hidden={!c.unit}><strong>{c.metric}</strong>{c.unit}</div>
+              <div class="actions">
+                <button data-tour>Play tour</button>
+                <button data-copy>Copy chapter link</button>
+              </div>
+            </header>
+            <figure>
+              <div class="figure-head">{c.kind}
+                {['volume','synapses','timing','arbor'].includes(c.visual) && <button data-rotate title="Reset rotation">Drag to rotate ↺</button>}
+              </div>
+              <div class="stage">
+                <canvas role="img" aria-label={c.scene}></canvas>
+                <span role="status">Loading replay…</span>
+              </div>
+              <div class="options"></div>
+              <div class="transport">
+                <button data-play aria-label="Play animation" disabled>▶</button>
+                <time>0:00</time>
+                <input type="range" min="0" max="10000" value="0" aria-label="Seek within this chapter" disabled/>
+                <span>{'0:'+c.seconds}</span>
+                <button data-speed title="Playback speed">1×</button>
+                <button data-replay aria-label="Replay chapter">↺</button>
+              </div>
+              <figcaption>{c.scene}<span></span></figcaption>
+            </figure>
+          </div>
+          <div class="interpretation">
+            <div><h3>How to read this result</h3><p>{c.note}</p></div>
+            <div><h3>Still open</h3><p>{c.ask}</p></div>
+          </div>
+          <nav class="locations" aria-label={'Chapter '+number(i)+' studies'}>
+            {sections[i].map(s => <a href={'#'+s.lab}>{s.name}</a>)}
+            <a href={'#'+sections[i][0].report}>Evidence &amp; methods</a>
+            {c.tools.slice(1).filter(key => !sections[i].some(s => s.key === key)).map(key =>
+              <a href={destination(key)}>{tools[key][0]} →</a>
+            )}
+          </nav>
+          {sections[i].map(s => (
+            <section class="experiment" id={s.lab} aria-label={s.name}>
+              <div class="workstation" data-url={s.url} data-name={s.name}>
+                <p role="status">Loading {s.name}…</p>
+                <noscript><a href={s.url}>{s.name}</a></noscript>
+              </div>
+              {s.hasReport && (
+                <section class="paper" id={s.report}>
+                  <Fragment set:html={notes(s.key,s.report)} />
+                  <a class="original" href={'./notes/PALACE_'+s.key+'.md'} download>Research note (.md) ↓</a>
+                </section>
+              )}
+            </section>
+          ))}
+          <nav class="chapter-end" aria-label={'After chapter '+number(i)}>
+            <a href={'#'+c.id}>Chapter {number(i)} ↑</a>
+            {i + 1 < chapters.length ? <a href={'#'+chapters[i+1].id}>{number(i+1)} · {chapters[i+1].label} →</a> : <a href="#">Back to top ↑</a>}
+          </nav>
+        </article>
+      ))}
+    </div>
+  </div>
+  <link is:inline rel="stylesheet" href="/models/cortex/validation/culture/replay/fonts.css"/>
+  <script is:inline type="module" src="./control/control.js"></script>
+  <script is:inline type="module" src="./interference/replay.js"></script>
+  <script is:inline type="module" src="./main.js"></script>
+</Laboratory>
