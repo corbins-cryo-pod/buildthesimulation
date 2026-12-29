@@ -1,0 +1,67 @@
+name: Native Palace 08-02 actual XR placement card evidence
+on:
+  # First execution on the isolated review branch; manual dispatch needs
+  # the workflow on the default branch and is retained for later use.
+  push:
+    branches: ['equipment/08-02-palace-native-integration']
+    paths:
+      - '.github/workflows/verify-palace-native-08-02-xr-placement-card.yml'
+      - 'scripts/equipment-models/08-02/test-palace-native-xr-placement-card.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-xr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run build --ignore-scripts
+      - name: Bundle exact historical IWER runtime and preserve package integrity evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/native-xr-placement-card-evidence"
+          mkdir -p "$out" "$RUNNER_TEMP/iwer"
+          npm install --prefix "$RUNNER_TEMP/iwer" --no-audit --save-exact --ignore-scripts iwer@2.9.0
+          node -e "const p=require(process.argv[1]);if(p.version!=='2.9.0')throw Error('Unexpected IWER '+p.version)" "$RUNNER_TEMP/iwer/node_modules/iwer/package.json"
+          node -e "const pin=require(process.argv[1]).packages['node_modules/iwer'];if(pin.version!=='2.9.0'||pin.integrity!=='sha512-lNHWRFdCEblkpKQMnJqjBop7hoTljtSBFmK1W2z3jbCGevVnVWs98zwxdivXmpINPdYeWJNwxgIETn8aIzmF0w==')throw Error('Unexpected exact IWER package integrity')" "$RUNNER_TEMP/iwer/package-lock.json"
+          printf '%s\n' "import * as IWER from 'iwer';globalThis.IWER=IWER;" > "$RUNNER_TEMP/iwer/entry.js"
+          node_modules/.bin/esbuild "$RUNNER_TEMP/iwer/entry.js" --bundle --format=iife --platform=browser --outfile="$out/iwer.bundle.js"
+          cp "$RUNNER_TEMP/iwer/package-lock.json" "$out/iwer-package-lock.json"
+          sha256sum "$out/iwer.bundle.js" > "$out/iwer-bundle.sha256"
+          echo "IWER_BUNDLE=$out/iwer.bundle.js" >> "$GITHUB_ENV"
+      - name: Prepare headful system Chrome
+        run: |
+          python -m pip install playwright==1.57.0
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version
+          echo "CHROME_BIN=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+      - name: Run actual software XR controller event sequence
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/native-xr-placement-card-evidence"
+          python -m http.server 4321 --bind 127.0.0.1 --directory dist > "$out/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do curl --silent --fail http://127.0.0.1:4321/simulations/crystal-palace/ >/dev/null && break; sleep 1; done
+          curl --silent --fail http://127.0.0.1:4321/simulations/crystal-palace/ >/dev/null
+          xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/08-02/test-palace-native-xr-placement-card.py --artifacts "$out" 2>&1 | tee "$out/browser.log"
+      - name: Preserve actual and failed observation artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: palace-native-08-02-xr-placement-card-evidence
+          path: ${{ runner.temp }}/native-xr-placement-card-evidence
+          if-no-files-found: warn

@@ -428,7 +428,10 @@ export function navigationFromData(layout, footprints, tables, placedStations = 
   const valid = landmarks.filter(p=>clearAt(p.x,p.z,p.y ?? groundY));
   const spawn = valid.find(p=>p.id==='hall') ?? valid[0];
   if (!spawn) throw new Error('The palace has no walkable entry point.');
-  return { spawn, landmarks:valid, move, teleport, floorAt, touchesSupport, raycastLanding, blocksGrab, blocksWallControl, setStationPose, constrainStationPlacement, setExteriorWalk };
+  // A camera-bookmark-only view of a complete temporary workplan. Its
+  // independently indexed rows cannot alter the walking/owner navigator.
+  const forStationRows=rows=>navigationFromData(layout,footprints,tables,rows);
+  return { spawn, landmarks:valid, move, teleport, floorAt, touchesSupport, raycastLanding, blocksGrab, blocksWallControl, setStationPose, constrainStationPlacement, setExteriorWalk, forStationRows };
 }
 
 export async function loadNavigationData(assetBase) {

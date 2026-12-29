@@ -551,7 +551,9 @@ function instrument(api,id){
   };
 }
 
-export function bonders(api){
-  const set=['08-01','08-02','08-03','08-06'].filter(id=>api.stations[id]).map(id=>instrument(api,id));
+export function bonders(api,{nativeWedge=false}={}){
+  // Only the explicit legacy comparator constructs the old 50× wedge insert.
+  // The native route caller owns a single full-scale rig at 08-02.
+  const set=['08-01','08-02','08-03','08-06'].filter(id=>api.stations[id]&&(!nativeWedge||id!=='08-02')).map(id=>instrument(api,id));
   return (s,held,dt)=>{for(const update of set)update(s,held,dt);};
 }
