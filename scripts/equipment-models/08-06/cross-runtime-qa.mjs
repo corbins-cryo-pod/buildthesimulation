@@ -45,7 +45,7 @@ function verifyDir(dir){
  }return {runtime:index.runtime,records,live}
 }
 function verifyBrowser(dir){
- const index=json(path.join(dir,'runtime-browser.json'));assert.equal(index.fixtureSHA256,fixtureSHA);assert.equal(index.portable.length,8);assert.equal(index.peers.length,16);assert.equal(index.imports.length,8);assert.equal(index.operator.length,6);assert.equal(index.targetReports.length,2);
+ const index=json(path.join(dir,'runtime-browser.json'));assert.equal(index.fixtureSHA256,fixtureSHA);assert.equal(index.portable.length,8);assert.equal(index.peers.length,16);assert.equal(index.imports.length,8);assert.equal(index.operator.length,7);assert.equal(index.targetReports.length,2);assert.equal(index.capStages.length,10);
  const portable=[],peers=[],imports=[],operators=[],live=[];
  for(const f of index.portable){
   const data=read(path.join(dir,f.file)),raw=data.toString('utf8');assert.equal(raw,fixture.records.find(x=>x.name===f.name).raw);assert.equal(sha(data),f.sha256);const q=canonical(raw);portable.push(f);
@@ -63,8 +63,21 @@ function verifyBrowser(dir){
   assert.equal(operators.find(x=>x.file===f.rawFile)?.sha256,sha(raw));live.push({name:f.rawFile,...validateDiagnostic(q.snapshot.receipt,JSON.parse(data))})
  }
  const cap=operators.find(x=>x.file==='operator-cap-terminal.json');assert.equal(cap.sha256,fixture.records.find(x=>x.name==='cap').sha256);
+ const replayCap=operators.find(x=>x.file==='operator-cap-replayed-terminal.json');assert.equal(replayCap.sha256,'87707b903d3d978a65157c1d0637ade89337c9fa14b5a9605d0d7e1f73f126c2');
+ const capPaths={
+  'replay-first-start':nearcap,'replay-first-commit':[...nearcap,replay],'replay-first-lost':[...nearcap,replay,lost],'replay-first-held-lease':[...nearcap,replay,lost],'replay-first-terminal':[...nearcap,replay,lost,recover],
+  'loss-first-start':nearcap,'loss-first-lost':[...nearcap,lost],'loss-first-held-lease':[...nearcap,lost],'loss-first-parked':[...nearcap,lost,park],'loss-first-terminal':[...nearcap,lost,park,recover]};
+ const capStages=[];
+ for(const f of index.capStages){
+  const data=read(path.join(dir,f.file)),raw=data.toString('utf8'),wanted=model.serialize(capPaths[f.name]);assert.equal(raw,wanted);assert.equal(sha(data),f.sha256);const q=canonical(raw);assert.deepEqual(q.snapshot,f.snapshot);assert.equal(q.snapshot.revision,f.revision);assert.equal(f.writes,f.expectedWrites);
+  assert.equal(f.domDisabled.replay,!f.authority.writer||!model.permitted(q.snapshot,replay));assert.equal(f.domDisabled.recover,!f.authority.writer||!model.permitted(q.snapshot,recover));assert.equal(f.domDisabled['return-step'],!f.authority.writer||!q.snapshot.engaged||!model.permitted(q.snapshot,park));
+  assert.equal(f.authority.writer,f.visible);assert.equal(f.graphics.actualLost,!f.authority.writer);
+  capStages.push({name:f.name,sha256:f.sha256,revision:f.revision,assemblyRevision:q.snapshot.assembly.revision,separateActualDOM:f.domDisabled,graphics:f.graphics,actualWrites:f.writes})
+ }
+ assert.equal(new Set(capStages.map(x=>x.name)).size,Object.keys(capPaths).length);assert.equal(capStages.find(x=>x.name==='replay-first-terminal').sha256,replayCap.sha256);assert.equal(capStages.find(x=>x.name==='loss-first-terminal').sha256,cap.sha256);
+
  for(const id of ['B2','B3'])assert.equal(operators.find(x=>x.file==='operator-'+id+'-replayed.json').sha256,fixture.records.find(x=>x.name===id).sha256);
- return {browser:index.browser,portable,peers,imports,operators,live}
+ return {browser:index.browser,portable,peers,imports,operators,live,capStages}
 }
 async function framing(resultPath){
  const x=json(resultPath),q=canonical(x.commonStateRaw),b=read('public/equipment/08-06/dage-4000.glb'),rig=createRig(T,await decodeOriginal(T,b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)),solver,{canvasFactory:null});
@@ -84,4 +97,4 @@ if(at('--peer'))result.peer=verifyDir(at('--peer'));
 if(at('--browser'))result.browser=verifyBrowser(at('--browser'));
 if(at('--framing'))result.framing=await framing(at('--framing'));
 if(at('--out'))dump(at('--out'),result);
-console.log(JSON.stringify({runtime:result.runtime,generated:result.generated,own:result.own?.records.length,peer:result.peer?.records.length,browser:result.browser?{portable:result.browser.portable.length,peers:result.browser.peers.length,imports:result.browser.imports.length,operators:result.browser.operators.length,diagnostics:result.browser.live.length}:null,framing:result.framing?.rows.length}));
+console.log(JSON.stringify({runtime:result.runtime,generated:result.generated,own:result.own?.records.length,peer:result.peer?.records.length,browser:result.browser?{portable:result.browser.portable.length,peers:result.browser.peers.length,imports:result.browser.imports.length,operators:result.browser.operators.length,diagnostics:result.browser.live.length,capStages:result.browser.capStages.length}:null,framing:result.framing?.rows.length}));

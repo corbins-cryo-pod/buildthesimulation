@@ -38,7 +38,7 @@ class Handler(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(args.public.resolve())));threading.Thread(target=server.serve_forever,daemon=True).start();origin='http://127.0.0.1:'+str(server.server_port)
 result={'scope':'actual isolated standard production dist, not published or native/physical','checks':[],'requests':[],'requestFailures':[],'externalRequests':[],'errors':[],'warnings':[],'screens':[],'captureFailures':[],'rayHits':[],'rawRecords':[],'downloads':[],'serializationAnomalies':[],'labelChecks':[],'microPixelComparisons':[],'waitingStage':'initial','physicalHeadset':False,'nativePalace':False,'measuredHardware':False,'headfulRequested':args.headful,'requestedArguments':FLAGS}
 response_objects={};download_objects={}
-browser_index={'fixtureSHA256':'0d041358d154ddbcd2baeab69af4c794b180d433be1b4f82204800a9becd18c7','portable':[],'peers':[],'imports':[],'operator':[]}
+browser_index={'fixtureSHA256':'0d041358d154ddbcd2baeab69af4c794b180d433be1b4f82204800a9becd18c7','portable':[],'peers':[],'imports':[],'operator':[],'capStages':[]}
 def sha(data):return hashlib.sha256(data).hexdigest()
 def evidence_value(value,location='root'):
  if value is None or isinstance(value,(str,bool,int)):return value
@@ -209,6 +209,28 @@ def fixture_invariants(page,selected=None,engaged=None,seated=None,target=None):
  if seated:ck('actual exact selected stage source displacement',abs(d['stageOffsetM']-{'B1':.015,'B2':0,'B3':-.015}[selected])<1e-7)
  if engaged:ck('actual authored illustrative overlap, explicitly not clearance/contact',abs(d['tipToOriginalLoopAABBVerticalGapM']+.004323652809054723)<1e-7 and all(abs(a-b)<1e-7 for a,b in zip(d['illustrativeHookLoopAABBOverlapM'],[.0009,.004323652809054723,.0059986832980505195])))
  else:ck('actual parked original illustrative positive AABB separation',abs(d['tipToOriginalLoopAABBVerticalGapM']-(.01967634719094527 if seated else .16267634719094527))<1e-7 and d['illustrativeHookLoopAABBOverlapM'] is None)
+CAP_SHA={
+ 'start':'845f25137f558a4cce53556c907c9b51cb6d1224be15c54e83967c5ae6becc49',
+ 'replay':'8cca2e7d5ce151e1909fc0ba4527f8042697c779b389d17d7514c483c9091c80',
+ 'replay-held':'d5e1009919670b9ca62d9b6c4827cc2b6a368e5acd5779a6b176d3d97b82ebf7',
+ 'replay-terminal':'87707b903d3d978a65157c1d0637ade89337c9fa14b5a9605d0d7e1f73f126c2',
+ 'loss-held':'7a38a03073351cfa4cb3e3df50524fb3407e2cac40d1bf6fcb6531dfad55551f',
+ 'loss-parked':'8976d30692b30ad262c75d7c0ad2d20197687bc46d95979bab806e04d300650e',
+ 'loss-terminal':'451c9161d9b6ccd389343fd2212406317f84b31f35edff22fdb2c65f65c05b8c'}
+def cap_checkpoint(p,name,key,rev,engaged,hold,assembly,writer,buttons,expected_writes):
+ # Each actual checkpoint retains raw, separate snapshot, DOM button properties,
+ # rendered source pose and trusted graphics events, not a composite-only result.
+ raw=session_raw(p);assert raw is not None;d=diag(p);a=d['authority'];s=a['session']['snapshot']
+ dom=p.evaluate("""()=>Object.fromEntries(['replay','recover','return-step','engage','lease'].map(id=>[id,document.getElementById(id).disabled]))""")
+ gl=p.evaluate('()=>({actualLost:document.querySelector("#model").getContext("webgl2").isContextLost(),events:window.__qaGLEvents})')
+ file='cap-stage-'+name+'.json';b=raw.encode();(args.out/file).write_bytes(b)
+ row={'name':name,'key':key,'file':file,'sha256':sha(b),'revision':s['revision'],'snapshot':s,'domDisabled':dom,'authority':{k:a[k] for k in ['writer','healthy','lease','fault','blockedAfterLoss']},'visible':d['poseVisible'],'source':d['actual'],'graphics':gl,'writes':counts(p)['writes'],'expectedWrites':expected_writes};browser_index['capStages'].append(row);save()
+ ck('actual cap exact raw '+name,a['session']['raw']==raw and sha(b)==CAP_SHA[key] and json.loads(raw)['snapshot']==s)
+ ck('actual cap separate revision/engagement/custody/assembly '+name,s['revision']==rev and s['selected']=='B1' and s['seated'] and s['engaged']==engaged and s['hold']==hold and s['assembly']['revision']==assembly)
+ ck('actual cap separate authority/source visibility '+name,a['writer']==writer and a['lease']==writer and a['healthy']==writer and a['fault'] is None and d['poseVisible']==writer and (d['actual'] is not None)==writer and gl['actualLost']!=writer)
+ ck('actual cap separate DOM button state '+name,all(dom[id]==disabled for id,disabled in buttons.items()))
+ ck('actual cap own write count '+name,row['writes']==expected_writes)
+ return raw
 def verify_screens():
  rows={x['file']:x for x in result['screens']};ck('all named actual composed PNGs once, no failed captures',set(rows)==set(REQUIRED) and len(result['screens'])==len(REQUIRED) and not result['captureFailures'])
  for name in REQUIRED:
@@ -352,8 +374,31 @@ try:
   c=context(browser);p=page_new(c);ready(p);p.locator('#replace-confirm').check()
   with p.expect_file_chooser(timeout=15000) as choice:click(p,'#choose-import')
   action(p,'#seat');prior=session_raw(p);choice.value.set_files({'name':'stale.json','mimeType':'application/json','buffer':(args.runtime22/'B1.json').read_bytes()});p.wait_for_function('()=>!document.querySelector("#replace-confirm").checked');ck('actual stale pending file cannot replace changed virtual custody',session_raw(p)==prior)
-  action(p,'#seat');import_bytes(p,'nearcap',(args.runtime22/'nearcap.json').read_bytes());fixture_invariants(p,engaged=True);ck('actual held return reserve r157 cannot replay',revision(p)==157 and p.locator('#replay').is_disabled())
-  lose(p);ck('actual cap host loss r158',revision(p)==158 and snapshot(p)['hold']);restore(p);click(p,'#lease');wait_writer(p);ck('actual held cap recover disabled until ordered hook park',p.locator('#recover').is_disabled());action(p,'#return-step');action(p,'#recover');cap_raw,_=retain(p,'cap-terminal');ck('actual ordered cap terminal r160 exact fixture',revision(p)==160 and cap_raw==fixture['cap']['raw'] and not snapshot(p)['hold'] and not snapshot(p)['engaged']);c.close()
+  action(p,'#seat');import_bytes(p,'nearcap',(args.runtime22/'nearcap.json').read_bytes());fixture_invariants(p,engaged=True);ow=counts(p)['writes']
+  cap_checkpoint(p,'replay-first-start','start',157,True,False,0,True,{'replay':False,'recover':True,'return-step':False,'engage':False,'lease':True},ow)
+  # The fixed replay returns to a parked terminal pose, so r157 may consume
+  # one slot and still reserve two for loss/recovery. Actually exercise it.
+  action(p,'#replay');fixture_invariants(p,target='B1');p.wait_for_function('()=>window.__dageInspection().playback===null')
+  cap_checkpoint(p,'replay-first-commit','replay',158,False,False,1,True,{'replay':True,'recover':True,'return-step':True,'engage':True,'lease':True},ow+1)
+  lose(p);cap_checkpoint(p,'replay-first-lost','replay-held',159,False,True,1,False,{'replay':True,'recover':True,'return-step':True,'engage':True,'lease':True},ow+2)
+  restore(p);click(p,'#lease');wait_writer(p);fixture_invariants(p,target='B1')
+  cap_checkpoint(p,'replay-first-held-lease','replay-held',159,False,True,1,True,{'replay':True,'recover':False,'return-step':True,'engage':True,'lease':True},ow+2)
+  action(p,'#recover');fixture_invariants(p,target='B1');cap_replay_raw=cap_checkpoint(p,'replay-first-terminal','replay-terminal',160,False,False,1,True,{'replay':True,'recover':True,'return-step':True,'engage':True,'lease':True},ow+3)
+  rr,_=retain(p,'cap-replayed-terminal');ck('actual replay-first r160 terminal exact derived canonical bytes',rr==cap_replay_raw and sha(rr.encode())==CAP_SHA['replay-terminal'])
+  ck('actual replay-first trusted graphics exactly one real loss and restoration',p.evaluate('()=>window.__qaGLEvents')==[{'type':'webglcontextlost','trusted':True,'actualLost':True},{'type':'webglcontextrestored','trusted':True,'actualLost':False}]);c.close()
+  # Separate new context, identical nearcap import. Loss prior to replay
+  # must forbid replay/recover until the single ordered park has occurred.
+  stage('actual separate loss-first cap path');c=context(browser);p=page_new(c);ready(p);import_bytes(p,'loss-first-nearcap',(args.runtime22/'nearcap.json').read_bytes());fixture_invariants(p,engaged=True);ow=counts(p)['writes']
+  cap_checkpoint(p,'loss-first-start','start',157,True,False,0,True,{'replay':False,'recover':True,'return-step':False,'engage':False,'lease':True},ow)
+  lose(p);ck('actual cap host loss r158',revision(p)==158 and snapshot(p)['hold'])
+  cap_checkpoint(p,'loss-first-lost','loss-held',158,True,True,0,False,{'replay':True,'recover':True,'return-step':True,'engage':True,'lease':True},ow+1)
+  restore(p);click(p,'#lease');wait_writer(p);fixture_invariants(p,engaged=True);ck('actual held cap recover disabled until ordered hook park',p.locator('#recover').is_disabled())
+  cap_checkpoint(p,'loss-first-held-lease','loss-held',158,True,True,0,True,{'replay':True,'recover':True,'return-step':False,'engage':False,'lease':True},ow+1)
+  action(p,'#return-step');fixture_invariants(p)
+  cap_checkpoint(p,'loss-first-parked','loss-parked',159,False,True,0,True,{'replay':True,'recover':False,'return-step':True,'engage':True,'lease':True},ow+2)
+  action(p,'#recover');fixture_invariants(p);cap_checkpoint(p,'loss-first-terminal','loss-terminal',160,False,False,0,True,{'replay':True,'recover':True,'return-step':True,'engage':True,'lease':True},ow+3)
+  cap_raw,_=retain(p,'cap-terminal');ck('actual ordered cap terminal r160 exact fixture',revision(p)==160 and cap_raw==fixture['cap']['raw'] and not snapshot(p)['hold'] and not snapshot(p)['engaged'])
+  ck('actual loss-first trusted graphics exactly one real loss and restoration',p.evaluate('()=>window.__qaGLEvents')==[{'type':'webglcontextlost','trusted':True,'actualLost':True},{'type':'webglcontextrestored','trusted':True,'actualLost':False}]);c.close()
   # Nonnull peer changes, actual same-origin storage notification optionally
   # intercepted by test-only capture listener to isolate redraw/retry races.
   for mode in ['before-restore','before-retry','observe']:
@@ -430,7 +475,7 @@ try:
     if name=='coupon':micro_compare(p,filename)
    set_view(p,'overall');click(p,'#focus')
   ck('actual narrow camera/theme labels change no canonical raw/writes',session_raw(p)==narrow_raw and counts(p)['writes']==narrow_writes);n.close()
-  verify_screens();ck('all actual canonical browser evidence distinct exact counts',len(browser_index['portable'])==8 and len(browser_index['peers'])==16 and len(browser_index['imports'])==8 and len(browser_index['operator'])==6 and len(browser_index['targetReports'])==2)
+  verify_screens();ck('all actual canonical browser evidence distinct exact counts',len(browser_index['portable'])==8 and len(browser_index['peers'])==16 and len(browser_index['imports'])==8 and len(browser_index['operator'])==7 and len(browser_index['targetReports'])==2 and len(browser_index['capStages'])==10)
   ck('actual no uncaught application errors',not result['errors']);ck('actual loopback only HTTP(S)',not result['externalRequests']);ck('actual no request failures or application warning observations',not result['requestFailures'] and not result['warnings'])
   failures=[x for x in result['requests'] if x['status']>=400 and urlsplit(x['url']).path!='/favicon.ico'];result['httpFailures']=[x for x in result['requests'] if x['status']>=400];save();ck('actual no failed required HTTP resource',not failures);ck('evidence serialization preserves finite typed observations without anomalies',not result['serializationAnomalies'])
   browser.close();stage('complete');save()
