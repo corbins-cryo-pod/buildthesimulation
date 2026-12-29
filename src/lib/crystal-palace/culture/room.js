@@ -5,6 +5,7 @@ import {makeLogbook} from '../interface/logbook.js';
 import {restore as readFilm,pilotKey} from '../pilot/bench.js';
 import {restore as readDevice,pilotKey as deviceKey} from '../foundry/model.js';
 import {assemblyLayout,isAssembly} from '../assembly/layout.js';
+import {nativeWedgePhaseLayout,installedOwnerWedgeLayout} from '../assembly/wedge-native-layout.js';
 import {foundryLayout,isFoundry} from '../foundry/layout.js';
 import {createFoundry} from '../foundry/runtime.js';
 import {returnProbe} from '../foundry/device.js';
@@ -21,7 +22,7 @@ import {createObject} from './objects.js';
 import {createReaders} from './readers.js';
 import {createDisplays,cue} from './displays.js';
 import {loadProbeKit} from '../foundry/probe-loader.js';
-import {createRoutes,routePlan,probeRoute} from './routes.js';
+import {createRoutes,installedWedgeStop,installedBondMap,routePlan,probeRoute} from './routes.js';
 import {summarize} from './model.js';
 import {at,canLift,canReach,canSeat,ids,makeBench,names,operate,restoreBench,seat,tick} from './bench.js';
 
@@ -51,7 +52,7 @@ function stationTransform(root,source,delta){
   root.rotation.y=yaw+Math.atan2(delta.elements[8],delta.elements[0]);
 }
 
-export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,announce,disposeModel,stage,canvas,view,onRoute,pointerRay,probeModule,native,onProbeTransfer,returnToStation,presentHousing,archiveRun}){
+export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,announce,disposeModel,stage,canvas,view,onRoute,pointerRay,probeModule,native,onProbeTransfer,returnToStation,presentHousing,archiveRun,nativeWedge=null}){
   let bench;
   try{bench=restoreBench(JSON.parse(localStorage.getItem(saveKey)));}catch{}
   bench??=makeBench();
@@ -91,16 +92,35 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
   let probeRoom,request=0,closed=false;
   const isProbe=r=>r?.id==='probes';
   let probePlan;
-  const workPlan=()=>isProbe(route)?probePlan:isInterface(route)?getPlan(route.id):isAssembly(route)?assemblyPlan:isFoundry(route)?foundryPlan:pilotPlan;
-  let pilot,filmRoom,foundryRoom,pilotPlan,foundryPlan,assemblyPlan,routes=[],mapped=plan,stale=true;
+  const installedSelected=(r=route,i=index)=>!legacyWedge&&installedOwner&&r?.id==='bond'&&r.stops[i]?.station==='08-02';
+  const workPlan=()=>isProbe(route)?probePlan:isInterface(route)?getPlan(route.id):isAssembly(route)?(installedSelected()?installedPlan:assemblyPlan):isFoundry(route)?foundryPlan:pilotPlan;
+  let legacyWedge=!!nativeWedge&&typeof location!=='undefined'&&new URL(location.href).searchParams.get('wedge')==='legacy';
+  let installedOwner=!!nativeWedge&&typeof location!=='undefined'&&new URL(location.href).searchParams.get('wedgePlacement')==='installed';
+  const movingOwners=new Set();
+  let installedPlan;
+  let pilot,filmRoom,foundryRoom,legacyFoundryRoom,pilotPlan,foundryPlan,assemblyPlan,routes=[],mapped=plan,stale=true;
   function refreshPlan(){
     if(!stale)return;
     mapped=routePlan(plan,moved);
     pilotPlan=pilotLayout(mapped,nav);
     foundryPlan=foundryLayout(mapped,nav);
-    assemblyPlan=assemblyLayout(mapped,nav);
+    assemblyPlan=nativeWedge&&!legacyWedge?nativeWedgePhaseLayout(mapped,nav):assemblyLayout(mapped,nav);
     mounts.clear();
     routes=createRoutes(pilotPlan,nav,foundryPlan,assemblyPlan,getPlan,getPlan,getPlan);
+    if(nativeWedge&&installedOwner&&!legacyWedge){
+      installedPlan=installedOwnerWedgeLayout(mapped,nav,{settling:[...movingOwners]});
+      routes=routes.map(r=>r.id==='bond'?{...r,stops:r.stops.map(stop=>{
+        if(stop.station!=='08-02')return stop;
+        const installed=installedWedgeStop(installedPlan,nav,stop);
+        if(installed.blocked&&installedPlan.wedgeMount.allowed){
+          // No certified operable root is permitted without a safe camera
+          // approach; return a fresh authenticated blocked certificate.
+          installedPlan=installedOwnerWedgeLayout(mapped,nav,{settling:[...movingOwners],viewBlocked:true});
+        }
+        return installed;
+      })}:r);
+      routes=routes.map(r=>r.id==='bond'?installedBondMap(r,assemblyPlan,installedPlan):r);
+    }else installedPlan=null;
     probePlan=native?{...mapped,pilotBlocked:new Set()}:foundryPlan;
     if(probeRoom)routes.push(probeRoute(probePlan,nav,probeRoom.line,!!native));
     if(route)route=routes.find(r=>r.id===route.id);
@@ -187,7 +207,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
   let pending=null,refresh=0,near=false;
   const bar=document.createElement('div');
   bar.className='culture-strip';bar.hidden=true;
-  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="log">Log</button><button data-route="cycle">Route ↻</button><button data-route="handoff" hidden title="Move the finished carrier to the laboratory">Link</button><button data-route="probeData" title="Save simulated probe data as JSON" hidden>Data</button><button data-route="runExport" title="Download the active experiment’s recovery JSON" hidden>Save run</button><button data-route="package" data-device-link hidden>Package</button><button data-route="controls" hidden title="Operate this instrument">Controls</button><button data-route="exit" aria-label="Leave route">×</button><aside class="probe-drive" hidden aria-label="Probe playback"><button data-route="automatic" title="Run to the end or pause playback">Auto</button><button data-route="autoOnce" title="File one more stop and park">One stop</button><button data-route="autoRate" title="Change playback speed">1×</button><button data-route="manual" title="Return control of the tray and fixture to your hands">Manual</button><output aria-live="off">Manual</output></aside>';
+  bar.innerHTML='<button data-route="back" aria-label="Previous stop">‹</button><div><b></b><span></span></div><button data-route="next" aria-label="Next stop">›</button><button data-route="map">Plan</button><button data-route="log">Log</button><button data-route="cycle">Route ↻</button><button data-route="handoff" hidden title="Move the finished carrier to the laboratory">Link</button><button data-route="probeData" title="Save simulated probe data as JSON" hidden>Data</button><button data-route="runExport" title="Download the active experiment’s recovery JSON" hidden>Save run</button><button data-route="package" data-device-link hidden>Package</button><button data-route="controls" hidden title="Operate this instrument">Controls</button><button data-route="wedgeComparator" hidden>Legacy teaching comparator</button><button data-route="wedgePlacement" hidden>Installed owner visit</button><button data-route="wedgeMode" hidden>Actual carrier dry witness</button><button data-route="wedgeExport" hidden>Export 08-02 custody</button><button data-route="wedgeProgramExport" hidden>Export 08-02 program bank</button><button data-route="exit" aria-label="Leave route">×</button><aside class="probe-drive" hidden aria-label="Probe playback"><button data-route="automatic" title="Run to the end or pause playback">Auto</button><button data-route="autoOnce" title="File one more stop and park">One stop</button><button data-route="autoRate" title="Change playback speed">1×</button><button data-route="manual" title="Return control of the tray and fixture to your hands">Manual</button><output aria-live="off">Manual</output></aside>';
   stage.append(bar);
   const panel=presentHousing&&workflowPanel(stage,command);
   const title=bar.querySelector('b'),subtitle=bar.querySelector('span');
@@ -269,8 +289,10 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     bar.hidden=true;stage.classList.remove('route-active');onRoute(null);
   }
   let hydration;
-  const sharedLab=()=>foundryRoom??=createFoundry({root,nav,ambience,cover,view,command,tell,pointerRay,film,rack,archiveRun,
+  const sharedLab=()=>foundryRoom??=createFoundry({root,nav,ambience,cover,view,command,tell,pointerRay,film,rack,archiveRun,nativeWedge,
     probeSolid:(key,packet)=>probeModule?.makeSolid?.(T,key,packet)});
+  const legacyLab=()=>legacyFoundryRoom??=createFoundry({root,nav,ambience,cover,view,command,tell,pointerRay,film,
+    archiveRun,legacyComparator:true});
   function destination(station){
     const target=routes.find(r=>r.id==='record'&&r.stops.some(x=>x.station===station))
       ||routes.find(r=>deviceRoute(r)&&r.stops.some(x=>x.station===station))
@@ -349,11 +371,13 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     if(!desired?.stops.length)return;
     const probing=isProbe(desired);
     const i=probing?probeRoom.experiment().index:wrap(next,desired.stops.length),stop=desired.stops[i];
-    if(stop.blocked||nav.floorAt(stop.x,stop.z,stop.y)===null){
+    const installed=installedSelected(desired,i),blockedInstalled=installed&&
+      (stop.blocked||nav.floorAt(stop.x,stop.z,stop.y)===null);
+    if((stop.blocked||nav.floorAt(stop.x,stop.z,stop.y)===null)&&!blockedInstalled){
       tell('This aisle is blocked by moved equipment. Try another stop.');return;
     }
     if(route!==desired&&!(deviceRoute(route)&&deviceRoute(desired))&&(!inZone()||!['culture','biology'].includes(desired.id)))cancel();
-    const target=probing?probeRoom:deviceRoute(desired)?sharedLab():
+    const target=probing?probeRoom:deviceRoute(desired)?(legacyWedge&&isAssembly(desired)?legacyLab():sharedLab()):
       isPilot(desired)?(filmRoom??=createPilot({root,nav,ambience,cover,view,command,tell,pointerRay,film,rack,archiveRun})):null;
     panel?.hide();
     if(pilot!==target)pilot?.end();
@@ -371,7 +395,17 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     setAccess(inZone(),stop);
     bar.querySelector('[data-route="probeData"]').hidden=!probing;
     bar.querySelector('[data-route="runExport"]').hidden=!pilot;
-    bar.querySelector('[data-route="controls"]').hidden=!panel||!pilot||probing;
+    bar.querySelector('[data-route="controls"]').hidden=!panel||!pilot||probing||blockedInstalled;
+    const wedgeStop=!!nativeWedge&&isAssembly(route)&&stop.station==='08-02';
+    bar.querySelector('[data-route="wedgeComparator"]').hidden=!wedgeStop;
+    bar.querySelector('[data-route="wedgeComparator"]').textContent=legacyWedge?'Metric 4523D':'Legacy teaching comparator';
+    bar.querySelector('[data-route="wedgePlacement"]').hidden=!wedgeStop||legacyWedge;
+    bar.querySelector('[data-route="wedgePlacement"]').textContent=installed?'Explicit temporary metric visit':'Installed owner visit';
+    bar.querySelector('[data-route="wedgeMode"]').hidden=!wedgeStop||legacyWedge||blockedInstalled;
+    bar.querySelector('[data-route="wedgeExport"]').hidden=!wedgeStop||legacyWedge||blockedInstalled;
+    // Explicit separate instrument bank export; never part of the Phase
+    // III run or comparator and never possible on an unavailable bank.
+    bar.querySelector('[data-route="wedgeProgramExport"]').hidden=true;
     drive.hidden=!probing;
     bar.querySelector('[data-route="handoff"]').hidden=!probing;
     if(probing)syncDrive();
@@ -388,9 +422,12 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
       })[route.id]??['record','Record'];
       jump.dataset.route=action;jump.textContent=text;
     }
-    pilot?.visit(stop,workPlan(),route);
-    title.textContent=route.label+'   /   '+(i+1)+' · '+stop.label;
+    pilot?.visit(blockedInstalled?{...stop,yaw:view().yaw??0}:stop,workPlan(),route);
+    title.textContent=route.label+(legacyWedge&&isAssembly(route)?' · LEGACY TEACHING / isolated run':'')+'   /   '+(i+1)+' · '+stop.label+
+      (wedgeStop&&!legacyWedge?(installed?' · INSTALLED owner 4523D / '+(blockedInstalled?'blocked':'custom:25'):' · metric 4523D / temporary visit'):
+      installedOwner&&!legacyWedge&&route.id==='bond'?' · standard temporary route (installed visit at stop 4)':'');
     focus=aim=null;notice='';noticeTime=resetTime=0;refresh=0;
+    if(blockedInstalled){tell(stop.reason||'Installed owner view is blocked. Choose an explicit temporary metric visit or another stop.',8);return;}
     go(stop);
   }
   function downloadRun(){
@@ -399,7 +436,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
       const raw=pilot.recoverySnapshot();
       const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
       const a=document.createElement('a');
-      a.href=url;a.download='palace-run-'+route.id+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';a.click();
+      a.href=url;a.download=(pilot===legacyFoundryRoom?'palace-legacy-wedge-comparator-':'palace-run-')+route.id+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';a.click();
       setTimeout(()=>URL.revokeObjectURL(url),30000);
       tell('Run JSON download requested',3);
     }catch{tell('Could not download this run · leave it open and retry',5);}
@@ -416,6 +453,42 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     }
     refreshPlan();
     const {eye,direction}=view();
+    if(nativeWedge&&isAssembly(route)&&route.stops[index].station==='08-02'){
+      if(!legacyWedge&&action==='wedgePlacement'){
+        if(pilot?.holding)return tell('Release any held part or control before switching the installed visit.');
+        // End the old native claim before changing physical workplan. The
+        // same shared lab ledger remains authoritative across both visits.
+        pilot?.cancelNative?.();panel?.hide();
+        installedOwner=!installedOwner;stale=true;
+        if(typeof location!=='undefined'){const u=new URL(location.href);
+          if(installedOwner)u.searchParams.set('wedgePlacement','installed');else u.searchParams.delete('wedgePlacement');
+          history.replaceState(history.state,'',u);}
+        visit(index,route);return;
+      }
+      if(action==='wedgeComparator'){
+        if(pilot.holding)return tell('Release any held part or control before switching the comparator.');
+        pilot.cancel();pilot.end();panel?.hide();
+        legacyWedge=!legacyWedge;stale=true;
+        if(typeof location!=='undefined'){const u=new URL(location.href);
+          if(legacyWedge)u.searchParams.set('wedge','legacy');else u.searchParams.delete('wedge');
+          history.replaceState(history.state,'',u);}
+        visit(index,route);return;
+      }
+      if(installedSelected()&&route.stops[index].blocked&&['wedgeMode','wedgeExport','wedgeProgramExport','controls'].includes(action))return tell(route.stops[index].reason||'Installed 08-02 is blocked.',8);
+      if(!legacyWedge&&action==='wedgeMode'){
+        const report=pilot.nativeWedgeReport();const next=report?.mode==='coupon'?'phase-dry':'coupon';
+        const result=pilot.nativeWedgeMode(next);tell(result.message,4);return;
+      }
+      if(!legacyWedge&&['wedgeExport','wedgeProgramExport'].includes(action)){
+        const bank=action==='wedgeProgramExport';
+        const file=pilot.nativeWedgeExportFile(bank?'program-bank':'custody');
+        if(!file)return tell(bank?'The instrument programme bank is unavailable in this visit.':'Wait for the metric holder to load.');
+        const url=URL.createObjectURL(new Blob([file.bytes],{type:file.type}));
+        const a=document.createElement('a');a.href=url;a.download=file.name;a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);tell(file.recovery?'Original retained raw save export requested · '+file.encoding:
+          file.programBank?'Separate instrument-owned programme bank export requested':'Versioned 08-02 custody export requested',3);return;
+      }
+    }
     if(panel&&action==='controls'&&pilot&&!isProbe(route)){
       if(panel.open)return panel.hide();
       if(pilot.holding)return tell('Release the controls and park the workpiece first');
@@ -492,7 +565,7 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
       pilot?.scopeAction(action);
     }else if(action==='log'){
       if(displays.open)displays.hide();
-      else displays.openBook(eye,direction,logbook.open(deviceState(),film(),bench,route.id));
+      else displays.openBook(eye,direction,logbook.open(pilot===legacyFoundryRoom?legacyFoundryRoom.experiment():deviceState(),film(),bench,route.id));
     }else if(action==='bookMap')displays.show(eye,direction);
     else if(action==='previousPage'||action==='nextPage')logbook.turn(action==='previousPage'?-1:1);
     else if(action==='map'||action?.isTexture){
@@ -678,7 +751,21 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
           tell(probeRoom.playback().caption);
         }
       }
-      if(line!==subtitle.textContent)subtitle.textContent=line;
+      if(!legacyWedge&&isAssembly(route)&&route.stops[index].station==='08-02'&&nativeWedge){
+        const report=pilot.nativeWedgeReport?.(),blocked=installedSelected()&&route.stops[index].blocked;
+        if(installedSelected()){
+          bar.querySelector('[data-route="controls"]').hidden=blocked;
+          bar.querySelector('[data-route="wedgeMode"]').hidden=blocked;
+          bar.querySelector('[data-route="wedgeExport"]').hidden=blocked;
+          title.textContent=route.label+'   /   '+(index+1)+' · '+route.stops[index].label+' · INSTALLED owner 4523D / '+(blocked?'blocked':'custom:25');
+          if(blocked)panel?.hide();
+        }
+        bar.querySelector('[data-route="wedgeMode"]').textContent=report?.mode==='phase-dry'?'Independent inert coupon':'Actual carrier dry witness';
+        bar.querySelector('[data-route="wedgeExport"]').textContent=report?.recovery?.recoveryBlocked?'Export retained raw save':'Export 08-02 custody';
+        bar.querySelector('[data-route="wedgeProgramExport"]').hidden=report?.mode!=='coupon'||report?.program?.available!==true;
+      }
+      const routeLine=installedSelected()&&route.stops[index].blocked?route.stops[index].reason:line;
+      if(routeLine!==subtitle.textContent)subtitle.textContent=routeLine;
       highlight.visible=false;
       if(displays.open){
         displays.update(bench,route,index,feet,[],null,msg,resetTime>0,workPlan(),pilot.inventory(),xr);
@@ -744,6 +831,22 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
   }
   return {
     openProbe,cancelReset,
+    useNativeWedge(){if(!legacyWedge)return;legacyWedge=false;stale=true;
+      if(typeof location!=='undefined'){const u=new URL(location.href);u.searchParams.delete('wedge');history.replaceState(history.state,'',u);}},
+    nativeRelease:(key,lost=false)=>!!pilot?.nativeRelease?.(key,lost),
+    nativeXREligible:()=>!displays.open&&!!pilot?.nativeXREligible?.(),
+    nativeXRClaim:()=>pilot?.nativeXRClaim?.()??null,
+    nativeXRPlacementClaim:()=>!displays.open?(pilot?.nativeXRPlacementClaim?.()??null):null,
+    nativeXRTarget:(controller,ray)=>!displays.open?pilot?.nativeXRTarget?.(controller,ray):null,
+    nativeXRPress:(owner,controller,ray,admitted,allowPlacement)=>!displays.open&&!!pilot?.nativeXRPress?.(owner,controller,ray,admitted,allowPlacement),
+    nativeXRMove:(owner,ray)=>!!pilot?.nativeXRMove?.(owner,ray),
+    nativeXRRelease:(owner,lost=false)=>!!pilot?.nativeXRRelease?.(owner,lost),
+    nativeXRCancel:(owner=null)=>!!pilot?.nativeXRCancel?.(owner),
+    nativeXROccupied:owner=>!!pilot?.nativeXROccupied?.(owner),
+    nativeXRPrompt:()=>!!pilot?.nativeXRPrompt?.(),
+    nativeInputHeld:key=>!!pilot?.nativeInputHeld?.(key),
+    cancelNative:(key=null)=>!!pilot?.cancelNative?.(key),
+    nativeWedgeAudit:camera=>pilot?.nativeWedgeAudit?.(camera)??null,
     pauseProbe(){if(isProbe(route)&&!pilot?.resetting)probeRoom.pause();},
     probeReport:()=>isProbe(route)?probeRoom.report():null,
     start(id='culture',step=0){
@@ -755,17 +858,19 @@ export function createCultureRoom({scene,ambience,plan,nav,layout,cover,go,annou
     get holding(){return holds.size>0||fingers.size>0||!!pilot?.holding||!!pilot?.resetting;},
     get nativeControls(){return isProbe(route)&&!!pilot?.active&&!pilot.resetting&&!displays.open&&!pilot.holding&&!!probeRoom?.nativeControls;},
     get pilotActive(){return !!pilot?.active;},
+    get nativeWedgeActive(){return !!pilot?.nativeWedgeReport?.();},
     blocks:key=>holds.has(key)||triggers.has(key)||!!(pilot?.active&&pilot.occupied(key)),
     grip:(key,ray)=>press(key,ray,true),select:(key,ray)=>press(key,ray),
     drop:(key,lost)=>release(key,pointerAt(key),lost),pointer,command,update,end,cancel,save,
     rotate(angle){if(pilot?.active)return pilot.rotate(angle);const hand=holds.get('mouse');if(hand)hand.yaw+=angle;return !!hand;},
     moveStation(id,delta,phase){
-      if(phase!=='physics'&&phase!=='update'&&phase!=='begin'){
-        moved.set(id,delta.clone());
-        stale=true;
+      if(phase==='physics'||phase==='update'||phase==='begin'){
+        if(!movingOwners.has(id)){movingOwners.add(id);if(installedOwner){stale=true;if(installedSelected())pilot?.invalidateNativeWedgePlacement?.();}}
+      }else{
+        movingOwners.delete(id);moved.set(id,delta.clone());stale=true;
       }
       if(stations[id])stationTransform(stations[id],plan.sourceFootprints.stations[id],delta);
     },
-    dispose(){closed=true;end();probeRoom?.dispose();logbook.dispose();filmRoom?.dispose();foundryRoom?.dispose();fixtures.dispose();readers.dispose();bar.remove();root.removeFromParent();disposeModel(root);}
+    dispose(){closed=true;end();probeRoom?.dispose();logbook.dispose();filmRoom?.dispose();foundryRoom?.dispose();legacyFoundryRoom?.dispose();fixtures.dispose();readers.dispose();bar.remove();root.removeFromParent();disposeModel(root);}
   };
 }

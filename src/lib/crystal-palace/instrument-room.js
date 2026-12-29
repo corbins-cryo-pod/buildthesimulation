@@ -1,4 +1,5 @@
 import {Box3, Matrix4, Ray, Raycaster, Vector3} from 'three';
+import {createNativeWedgeRoute} from './native-wedge-route.js';
 import {instrumentDefinition,stationIds} from './instrument-definitions.js';
 import {createProbeOperator} from './instrument-probe.js';
 import {hasFixtureShortcut} from './instrument-linked-controls.js';
@@ -9,7 +10,7 @@ import {accessControl,createInstrumentPanel,replayPanelControl} from './instrume
 import {createInstrumentClock,createBenchSave,savedBenchIds,stepMs} from './instrument-session.js';
 
 const up=new Vector3(0,1,0);
-export function createRoomInstruments({scene,targets,container,announce,blocked,onRunningChange,getDetail,getSpecimenAction,visitStation}) {
+export function createRoomInstruments({scene,targets,container,announce,blocked,onRunningChange,getDetail,getSpecimenAction,visitStation,nativeWedge=false,blocksInstrument}) {
   const inverse=new Matrix4(),nativeRay=new Ray();
   const anchor=new Vector3(),toward=new Vector3(),side=new Vector3();
   const runs=new Map(), waiting=new Map(), retryAfter=new Map();
@@ -17,6 +18,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   let active=null,storage;
   try{storage=globalThis.localStorage;}catch{}
   const pendingRestore=savedBenchIds(storage);
+  if(nativeWedge)pendingRestore.delete('08-02'); // retain historical data, never replay it into the new typed station
   let nextRestoreCheck=0;
   // A probe visit must never replay over, modify or replace a saved bench.
   // Park a resident host in memory, including any unsaved local work. The
@@ -24,6 +26,11 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   const probe=createProbeOperator({open,acquire(id,title){
     if(!instrumentDefinition(id))throw Error('Missing instrument package '+id);
     close();
+    if(wedge&&id==='08-02'){
+      wedge.leave();
+      if(!getDetail()?.selectLegacy08(true))throw Error('Legacy dry comparator cannot share an owned metric root.');
+      title+=' · legacy dry registration comparator';
+    }
     waiting.clear();
     const old=runs.get(id);
     const restoreLater=pendingRestore.has(id)||!!old?.saved.events.length;
@@ -42,6 +49,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   // or the native package is still loading. Release inputs first. Keep the
   // same bench and pause its clock until the assembly relinquishes the ID.
   const covered=new Set();
+  const wedge=nativeWedge?createNativeWedgeRoute({getDetail,announce,cover,blocked,blocksInstrument}):null;
   function cover(id,owned){
     if(owned===covered.has(id))return;
     if(owned)covered.add(id);else covered.delete(id);
@@ -91,6 +99,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     }
     run.panel?.dispose();run.mirror.dispose();
     run.frame.remove();run.document?.dispose();
+    if(wedge&&run.id==='08-02'&&run.transient)getDetail()?.selectLegacy08(false);
   }
   function failure(run,error) {
     if(runs.get(run.id)!==run)return;
@@ -102,6 +111,12 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
   function open(hit) {
     const id=hit.stationId;
     if(probe.id&&probe.id!==id)return;
+    if(wedge&&id==='08-02'&&!probe.id){
+      if(wedge.active){announce('Operate the named controls on the metric 4523D at Bond & seal, stop 4.');return;}
+      announce('The installed 08-02 envelope overlaps neighboring equipment. Using its supported metric operating seat instead.');
+      visitStation?.({key:'bond',stop:4,metric:true});
+      return;
+    }
     if(covered.has(id)||!instrumentDefinition(id))return;
     if(active?.id===id){
       if(hit.recall)active.recall=true;
@@ -117,6 +132,7 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     run.operating=true;
   }
   function mount(id,title,transient=false) {
+    if(wedge&&id==='08-02'&&!transient)throw Error('Native 08-02 must not create a hidden instrument document.');
     pendingRestore.delete(id);
     const frame=document.createElement('iframe');
     frame.title='Instrument simulation';frame.dataset.instrument=id;frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');
@@ -134,7 +150,8 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     try {
       // The operator binds to the detail already displayed at this bench.
       // A teleport can arrive before its geometry transfer has finished.
-      const detail=await getDetail()?.request(id);
+      let detail=await getDetail()?.request(id);
+      if(wedge&&id==='08-02'&&run.transient&&!detail)detail=await getDetail()?.request(id);
       if(runs.get(id)!==run)return;
       if(!detail)throw Error('Working model unavailable. Select the bench to retry.');
       run.detail=detail;
@@ -432,6 +449,10 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     return coldHit(station,ray);
   }
   function coldHit(hit,ray) {
+    if(wedge&&hit.stationId==='08-02'&&!probe.id){
+      if(wedge.active)return null;
+      return {...hit,command:true,label:'08-02 · operate at supported metric seat',physical:true,press:()=>open(hit)};
+    }
     if(covered.has(hit.stationId)||!instrumentDefinition(hit.stationId)||(probe.id&&hit.stationId!==probe.id))return null;
     const frozen=new Raycaster(ray.ray.origin.clone(),ray.ray.direction.clone(),ray.near,ray.far);
     function queue(index,fixture=false){
@@ -460,6 +481,10 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     if(run)releaseHand(run,index,cancelled);
   }
   function offer(hit,ray) {
+    if(wedge&&hit.stationId==='08-02'&&!probe.id){
+      if(wedge.active)return null;
+      return {...hit,mass:null,command:true,label:'08-02 · operate at supported metric seat',press:()=>open(hit)};
+    }
     if(covered.has(hit.stationId)||!instrumentDefinition(hit.stationId)||(probe.id&&hit.stationId!==probe.id))return null;
     if(ray&&!runs.get(hit.stationId)?.ready)return coldHit(hit,ray);
     const run=runs.get(hit.stationId);
@@ -469,8 +494,8 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
       press:()=>{if(recall&&active===run)run.recall=true;else open(hit);},
       fixtureAction:fixture?()=>toggleTrainingFixture(run):null,fixtureVisible:run?.fixtureVisible};
   }
-  function checkpoint(){for(const run of runs.values())if(run.ready)run.saved.save(run.clock.step);}
-  function dispose(){probe.detach();for(const run of runs.values())remove(run);}
+  function checkpoint(event){if(event?.type==='pagehide')wedge?.suspendNavigation();else wedge?.cancel();for(const run of runs.values())if(run.ready)run.saved.save(run.clock.step);}
+  function dispose(){wedge?.leave();probe.detach();for(const run of runs.values())remove(run);}
   function catalog() {
     return stationIds.map(id=>({id:'instrument-'+id,instrument:id,
       label:id+' · '+(targets.portFrame(id)?.userData.equipmentLabel||id)}));
@@ -529,5 +554,5 @@ export function createRoomInstruments({scene,targets,container,announce,blocked,
     return fallback;
   }
   function isRunning(id){const run=runs.get(id);return !covered.has(id)&&!!run?.ready&&!!run.operating;}
-  return {probe,cover,offer,pick,occludes,release,update,close,open,catalog,approach,checkpoint,dispose,isRunning,readyAt,get active(){return active?.id;}};
+  return {probe,nativeWedge:wedge,resumeNative:()=>wedge?.resumeNavigation(),cover,offer,pick,occludes,release,update,close,open,catalog,approach,checkpoint,dispose,isRunning,readyAt,get active(){return active?.id;}};
 }

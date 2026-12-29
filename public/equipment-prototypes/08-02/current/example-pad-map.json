@@ -1,0 +1,51 @@
+{
+  "schema": "bts.wedge-pad-map.v1",
+  "units": "um",
+  "coordinateFrame": "package-local-z-up",
+  "sampleId": "package-fanout-01",
+  "revision": 0,
+  "history": [],
+  "marginUm": 15,
+  "pads": [
+    {
+      "id": "PAD-A",
+      "netId": "SENSE-1",
+      "centerUm": [
+        0,
+        0,
+        0
+      ],
+      "sizeUm": [
+        200,
+        180
+      ]
+    },
+    {
+      "id": "PAD-B",
+      "netId": "SENSE-1",
+      "centerUm": [
+        500,
+        0,
+        0
+      ],
+      "sizeUm": [
+        200,
+        180
+      ]
+    }
+  ],
+  "keepouts": [
+    {
+      "id": "LID",
+      "minUm": [
+        200,
+        -50
+      ],
+      "maxUm": [
+        300,
+        50
+      ],
+      "topUm": 115
+    }
+  ]
+}

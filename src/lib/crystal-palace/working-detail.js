@@ -173,9 +173,11 @@ function createHandle(id,group,station,prepare,prepareLighting,invalidateShadows
 }
 
 export function createWorkingDetail({scene,targets,loader,disposeModel,invalidateShadows,prepareLighting,signal,
-  base=new URL('/simulations/crystal-palace/working-models/',location.href)}) {
+  base=new URL('/simulations/crystal-palace/working-models/',location.href),nativeWedgeFactory=null}) {
   const entries=new Map(stationIds.map(id=>[id,{id,retry:0,wanted:false,pinned:false,lastUse:0}]));
   const controller=new AbortController(),pose=new Matrix4(),box=new Box3(),lastEye=new Vector3();
+  // Scene-local editor retirement survives native/comparator mesh eviction.
+  const wedgeLeaseScope={retired:Promise.resolve()};
   let enabled=false,stopped=false,transfers=0,nextScan=0,queue=[];
   let visibleCount=0,allPreviouslyRequested=false;
   const finishes=createPalaceFinishes(),prepared=new WeakSet();
@@ -209,6 +211,7 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
     if(active===replacements.has(id))return;
     if(active)replacements.add(id);else replacements.delete(id);
     const e=entries.get(id);
+    if(active&&e?.nativeOwner!==undefined)releaseNative(id,e.nativeOwner);
     if(e){e.wanted=false;show(e,false);}
     targets.coverInstrument(id,active);
     nextScan=0;
@@ -216,13 +219,21 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
   function show(entry,value) {
     if(replacements.has(entry.id))value=false;
     const anchor=entry.handle?.anchor;
+    const native=nativeWedgeFactory&&entry.id==='08-02';
+    if(native&&entry.nativeOwner!==undefined&&entry.handle?.owner!==entry.nativeOwner)value=false;
+    if(native){
+      // A native route owns the station even while loading or out of view.
+      // Do not resurrect its installed proxy elsewhere in the room.
+      targets.coverInstrument(entry.id,value||entry.nativeOwner!==undefined||replacements.has(entry.id));
+    }
     if(!anchor||anchor.visible===value)return;
+    if(!value&&entry.handle.native)entry.handle.cancel(null,'Native instrument hidden; input canceled.');
     visibleCount+=value?1:-1;
-    anchor.visible=value;targets.coverInstrument(entry.id,value);invalidateShadows?.();
+    anchor.visible=value;if(!native)targets.coverInstrument(entry.id,value);invalidateShadows?.();
   }
   function release(id) {
     const entry=entries.get(id);
-    if(!entry)return;
+    if(!entry||entry.nativeOwner!==undefined)return;
     entry.pinned=false;entry.handle?.reset();nextScan=0;
     if(!entry.loading&&!entry.handle&&entry.resolve){
       entry.resolve(null);entry.resolve=null;entry.pending=null;
@@ -230,13 +241,27 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
   }
   function unload(entry) {
     show(entry,false);
-    entry.handle.reset();entry.handle.anchor.removeFromParent();
-    disposeModel(entry.handle.group);entry.handle=null;
+    if(entry.handle.native)entry.handle.dispose();
+    else {entry.handle.reset();entry.handle.anchor.removeFromParent();disposeModel(entry.handle.group);}
+    entry.handle=null;
   }
   async function load(entry) {
     transfers++;entry.loading=true;
-    let group;
+    let group,native;
+    const wantsNative=entry.id==='08-02'&&nativeWedgeFactory&&!entry.legacy08;
     try{
+      if(wantsNative){
+        const station=targets.portFrame(entry.id);
+        if(!station)return;
+        native=await nativeWedgeFactory({loader,station,disposeModel,prepareLighting,invalidateShadows,signal:controller.signal,leaseScope:wedgeLeaseScope});
+        if(stopped||entry.legacy08||(!entry.wanted&&!entry.pinned))return;
+        const handle=native;native=null;
+        handle.clearLive=()=>release(entry.id);
+        entry.cost={draws:handle.draws,triangles:handle.triangles};
+        entry.handle=handle;scene.add(handle.anchor);
+        show(entry,enabled&&entry.wanted);
+        return;
+      }
       const url=new URL(instrumentDefinition(entry.id).model.split('/').pop(),base);
       const response=await fetch(url,{signal:controller.signal});
       if(!response.ok)throw Error('HTTP '+response.status);
@@ -249,7 +274,7 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
       if(stopped||(!entry.wanted&&!entry.pinned))return;
       group=(await loader.parseAsync(bytes,base.href)).scene;
       const station=targets.portFrame(entry.id);
-      if(stopped||!station||(!entry.wanted&&!entry.pinned))return;
+      if(stopped||!station||entry.id==='08-02'&&nativeWedgeFactory&&!entry.legacy08||(!entry.wanted&&!entry.pinned))return;
       const handle=createHandle(entry.id,group,station,prepare,prepareLighting,invalidateShadows);group=null;
       handle.clearLive=()=>release(entry.id);
       entry.cost={draws:handle.draws,triangles:handle.triangles};
@@ -258,6 +283,7 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
     }catch(error){
       if(!stopped){entry.retry=performance.now()+30000;console.warn('Working model '+entry.id,error);}
     }finally{
+      native?.dispose();
       if(group)disposeModel(group);
       transfers--;entry.loading=false;nextScan=0;
       entry.resolve?.(entry.handle||null);entry.resolve=null;entry.pending=null;
@@ -286,6 +312,51 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
     if(!entry.loading&&transfers<maxTransfers)void load(entry);
     return pending;
   }
+  // An explicit native route claim is distinct from generic cover(). The
+  // latter owns a legacy teaching insert; the former owns this exact root.
+  // The caller must first disable the 08-02 teaching insert, never mount both.
+  async function claimNative(id,token,claim){
+    const entry=entries.get(id);
+    if(id!=='08-02'||!nativeWedgeFactory||!entry||token==null||stopped||entry.legacy08||
+       replacements.has(id)||entry.nativeOwner!==undefined)
+      return {ok:false,notice:'Native 08-02 mount is unavailable or already owned.'};
+    entry.nativeOwner=token;targets.coverInstrument(id,true);
+    let handle=await request(id);
+    if(!handle&&entry.nativeOwner===token&&!entry.legacy08)handle=await request(id);
+    if(entry.nativeOwner!==token||!handle?.native){
+      if(entry.nativeOwner===token)releaseNative(id,token);
+      return {ok:false,notice:'Native 08-02 geometry not available.'};
+    }
+    let result;
+    try{result=await handle.acquire(token,claim);}
+    catch(error){result={ok:false,notice:error.message};}
+    if(!result.ok||entry.nativeOwner!==token){
+      handle.releaseOwner(token);
+      if(entry.nativeOwner===token)releaseNative(id,token);
+      return {...result,ok:false};
+    }
+    show(entry,true);nextScan=0;
+    return {...result,handle};
+  }
+  function releaseNative(id,token){
+    const entry=entries.get(id);
+    if(!entry||entry.nativeOwner!==token)return false;
+    entry.handle?.releaseOwner(token);
+    delete entry.nativeOwner;
+    entry.wanted=false;release(id);show(entry,false);
+    nextScan=0;return true;
+  }
+  // The explicitly labeled historical Foundry dry comparator still uses its
+  // legacy scene. Evict the metric root first, and vice versa; never show two.
+  function selectLegacy08(active){
+    const e=entries.get('08-02');
+    if(!nativeWedgeFactory||!e||e.nativeOwner!==undefined)return !active;
+    if(!!e.legacy08===!!active)return true;
+    e.legacy08=!!active;
+    e.pinned=false;e.wanted=false;
+    if(e.handle&&!!e.handle.native===!!active)unload(e);
+    nextScan=0;return true;
+  }
   function update(time,eye,active=true,immersive=false,allDevices=false) {
     if(stopped)return;
     if(allDevices!==allPreviouslyRequested){allPreviouslyRequested=allDevices;nextScan=0;}
@@ -299,6 +370,13 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
     const candidates=[];
     for(const e of entries.values()){
       if(replacements.has(e.id))continue;
+      if(e.nativeOwner!==undefined&&e.handle?.owner===e.nativeOwner){
+        e.distance=e.handle.bounds.distanceToPoint(eye);
+        if(allDevices||e.distance<=(e.wanted?leaveDistance:enterDistance)){
+          candidates.push(e);continue;
+        }
+        e.wanted=false;show(e,false);continue;
+      }
       const station=targets.portFrame(e.id);
       if(station){
         station.updateWorldMatrix(true,false);
@@ -350,6 +428,7 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
     if(stopped)return;
     stopped=true;controller.abort();signal?.removeEventListener('abort',dispose);
     for(const e of entries.values()){
+      if(e.nativeOwner!==undefined)releaseNative(e.id,e.nativeOwner);
       e.resolve?.(null);e.resolve=null;
       if(e.handle)unload(e);
     }
@@ -357,6 +436,6 @@ export function createWorkingDetail({scene,targets,loader,disposeModel,invalidat
   }
   signal?.addEventListener('abort',dispose,{once:true});
   if(signal?.aborted)dispose();
-  return {replace,get:id=>entries.get(id)?.handle,request,release,update,pick,dispose,
+  return {replace,get:id=>entries.get(id)?.handle,request,release,claimNative,releaseNative,selectLegacy08,update,pick,dispose,
     get visibleCount(){return visibleCount;},total:entries.size};
 }
