@@ -1,0 +1,76 @@
+name: Verify isolated 08-02 to 12-01 Stage B logical custody
+on:
+  push:
+    branches:
+      - equipment/qa-08-02-12-01-stage-b-53ada0
+    paths:
+      - '.github/workflows/verify-08-02-12-01-stage-b-isolated.yml'
+      - 'scripts/equipment-models/08-02/test-same-body-stage-b-browser.py'
+      - 'tests/browser-fixtures/08-02-12-01/stage-b-node-template.mjs'
+      - 'tests/browser-fixtures/08-02-12-01/stage_b_browser_projection.py'
+      - 'tests/browser-fixtures/08-02-12-01/stage-b-browser-authority.mjs'
+      - 'tests/browser-fixtures/08-02-12-01/stage-b-reopen.html'
+      - 'tests/browser-fixtures/08-02-12-01/stage-b-reopen.mjs'
+permissions:
+  contents: read
+jobs:
+  isolated-desktop-handoff:
+    name: 'Actual isolated Stage B logical custody · ${{ matrix.mode }}'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [candidate, original-row, stale, loss, quota-dispatch, quota-seat]
+    steps:
+      - name: Initialize retained partial evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/08-02-12-01-stage-b-${{ matrix.mode }}"
+          mkdir -p "$out"
+          printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+          printf '%s\n' "$GITHUB_SHA" > "$out/head.txt"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact QA-only projection and build current unchanged public sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$BTS_QA_OUT/node.txt"
+          git rev-parse HEAD | tee "$BTS_QA_OUT/checkout-head.txt"
+          npm ci 2>&1 | tee "$BTS_QA_OUT/npm.log"
+          node -e 'if(JSON.parse(require("node:fs").readFileSync("node_modules/three/package.json")).version!=="0.182.0")process.exit(1)'
+          export PYTHONDONTWRITEBYTECODE=1
+          python scripts/equipment-models/08-02/test-same-body-stage-b-browser.py --self-test 2>&1 | tee "$BTS_QA_OUT/pure.log"
+          npm run build --ignore-scripts 2>&1 | tee "$BTS_QA_OUT/build.log"
+      - name: Actual system Chrome and pinned Playwright
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 2>&1 | tee "$BTS_QA_OUT/playwright.log"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_QA_OUT/chrome.txt"
+          grep -Eq '(^| )159\.' "$BTS_QA_OUT/chrome.txt"
+          printf 'CHROME_BIN=%s\n' "$chrome" >> "$GITHUB_ENV"
+      - name: Actual disposable one-Remove and typed local custody fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONDONTWRITEBYTECODE=1
+          # Bounded 20-minute fixture budget for every real checked path
+          # sample; slower runs retain partial evidence, not shorter paths.
+          timeout --signal=TERM --kill-after=30s 1500s xvfb-run -a python scripts/equipment-models/08-02/test-same-body-stage-b-browser.py --dist dist --mode "${{ matrix.mode }}" --stage-seconds 1200 --artifacts "$BTS_QA_OUT" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+      - name: Preserve actual terminal or partial evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-b-desktop-53ada0-${{ matrix.mode }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/08-02-12-01-stage-b-${{ matrix.mode }}
+          if-no-files-found: error
