@@ -1,0 +1,341 @@
+{
+  "schema": "bts.optical-native-alias-ci-source-attestation.v1",
+  "productTree": "a28e35860a56a3e4bca9267ffd38ff135f4c6019",
+  "parentProduct": "fddadf6e6e7d060467389b1941db8f5680628027",
+  "parentTree": "955fc75c3b12ded017232b1ff45f3fa1cc4e322e",
+  "originalBase": "5c71df3872d1d2c7a6e4b26d1f86c7b07ca5f60e",
+  "deltaPaths": [
+    {
+      "path": "docs/equipment-development/11-07.md",
+      "bytes": 10985,
+      "sha256": "28f43d548a9261a2591645d1e700dd19938d2a20ad415f1e3d28738d6bf7cd42",
+      "gitBlob": "5a3f6e3c650d7956a19892ee67d8d30c4b9bfdc1"
+    },
+    {
+      "path": "public/_headers",
+      "bytes": 226,
+      "sha256": "3cb0a0509bdd14a90a159efde8124a4885b58791fd6b9c6c33e625a2a62cdf84",
+      "gitBlob": "6a07eb625123ee47083bd5b2866722c230fc48cc"
+    },
+    {
+      "path": "public/equipment-prototypes/11-07/current/rig.mjs",
+      "bytes": 12382,
+      "sha256": "5768fd772813b64127dbff7c997e963ad4b0b4cb9e2e234367d1664cd3c6d07a",
+      "gitBlob": "68275e2ce0a2b9277f9dad879e1c3ea8dae2934d"
+    },
+    {
+      "path": "public/equipment-prototypes/11-07/source/sha256-f4953a40b23d787daaa0cd4d4aa3a5d3b1530a422a3384e36ec8ea11c7524f3a.html.txt",
+      "bytes": 3796188,
+      "sha256": "f4953a40b23d787daaa0cd4d4aa3a5d3b1530a422a3384e36ec8ea11c7524f3a",
+      "gitBlob": "7fa818f00d1c8f8f05e464d118d8cd50be65c331"
+    },
+    {
+      "path": "tests/equipment-11-07-source-archive.mjs",
+      "bytes": 4832,
+      "sha256": "905fec6c5dfa63d5cb4f7d7158708fb1f164c9022554a4417fd8b297c5268f34",
+      "gitBlob": "b948d6db5d235b3cd19dbda081bc4b886ef36d9b"
+    }
+  ],
+  "cumulativeProductFiles": [
+    {
+      "path": "docs/equipment-development/11-07.md",
+      "bytes": 10985,
+      "sha256": "28f43d548a9261a2591645d1e700dd19938d2a20ad415f1e3d28738d6bf7cd42",
+      "gitBlob": "5a3f6e3c650d7956a19892ee67d8d30c4b9bfdc1"
+    },
+    {
+      "path": "docs/equipment-development/optical-pair-host-research.md",
+      "bytes": 6811,
+      "sha256": "7236f933900246ae2b973315e9f59c2fbfb983267c7b0fcfeed2b66c1cf72956",
+      "gitBlob": "1d6d6799e703e620f7342eea88b14e48d7662b12"
+    },
+    {
+      "path": "docs/equipment-development/optical-pair-palace-native.md",
+      "bytes": 7462,
+      "sha256": "f97f207ddef012b4f9523339fe409496d55dc3e2d68ad84bc8796fbe8b0bde0a",
+      "gitBlob": "3024f33baf4f01f206a5bd020707c352be93dd21"
+    },
+    {
+      "path": "public/_headers",
+      "bytes": 226,
+      "sha256": "3cb0a0509bdd14a90a159efde8124a4885b58791fd6b9c6c33e625a2a62cdf84",
+      "gitBlob": "6a07eb625123ee47083bd5b2866722c230fc48cc"
+    },
+    {
+      "path": "public/equipment-prototypes/11-05/current/app.mjs",
+      "bytes": 13682,
+      "sha256": "fcadd4d7bcfc21c116ab0f9a3dbdf88058ed98cc7843e1991632f27012e50950",
+      "gitBlob": "508e4ac4011e0b1abec331e0f80ad64970a16708"
+    },
+    {
+      "path": "public/equipment-prototypes/11-05/current/index.html",
+      "bytes": 7842,
+      "sha256": "9718ff5f349298496c39615a3ddbbc13033a27031c2fafca9fee49b1e5a2561f",
+      "gitBlob": "4d7f66ddded6aff5dfa8d3e0c74217b0843d5c3e"
+    },
+    {
+      "path": "public/equipment-prototypes/11-05/current/instrument.glb",
+      "bytes": 1767328,
+      "sha256": "41916fac0a83ae24f4591b6e09e3def6d8541bb70aa18ed3f20192bcac2e7d33",
+      "gitBlob": "af35682685e27437c3da96e274e10f3b23709dbc"
+    },
+    {
+      "path": "public/equipment-prototypes/11-05/current/README.md",
+      "bytes": 8748,
+      "sha256": "ee516f5b97fc293bcddc9ed57bc615980d7937150be0186a9831c34ac24e7f3c",
+      "gitBlob": "265f86e9907a0a762a369fe1d5b722b2a2160384"
+    },
+    {
+      "path": "public/equipment-prototypes/11-05/current/rig.mjs",
+      "bytes": 8429,
+      "sha256": "94c622a2f75601086c580baf426cd0ee556c216e79b5216783599b652f639069",
+      "gitBlob": "c9e19c6327603dede1b380f2fd26d71422822952"
+    },
+    {
+      "path": "public/equipment-prototypes/11-05/current/state.mjs",
+      "bytes": 13815,
+      "sha256": "0f692b9f13ed9759170672bbe7a09f13e8c39c8ec806889a0d25da13cd831dab",
+      "gitBlob": "c441d6193c4287c6cfb940d3dd02dab9724a0c4a"
+    },
+    {
+      "path": "public/equipment-prototypes/11-05/current/station.css",
+      "bytes": 4797,
+      "sha256": "23429b85a29ab2f6346e750e2b010e5b91136b687635986f0aa6c17270b86e22",
+      "gitBlob": "097558f797122918990c8db9f0b90eb4064f5c0a"
+    },
+    {
+      "path": "public/equipment-prototypes/11-07/current/app.mjs",
+      "bytes": 11445,
+      "sha256": "93aaa9f45ce20de980e1a756e939eab5f4d6b75123cb96a548dd980935ba0965",
+      "gitBlob": "3b2033640710a6e9e57552c5450641cb55c4c20f"
+    },
+    {
+      "path": "public/equipment-prototypes/11-07/current/index.html",
+      "bytes": 8202,
+      "sha256": "f3959c260abe24007714cd4558f84f71348fd25e39e0d214c0a4966120619c4e",
+      "gitBlob": "3d02cf706221b51e2fd22f3673f3b27da71e910b"
+    },
+    {
+      "path": "public/equipment-prototypes/11-07/current/rig.mjs",
+      "bytes": 12382,
+      "sha256": "5768fd772813b64127dbff7c997e963ad4b0b4cb9e2e234367d1664cd3c6d07a",
+      "gitBlob": "68275e2ce0a2b9277f9dad879e1c3ea8dae2934d"
+    },
+    {
+      "path": "public/equipment-prototypes/11-07/current/state.mjs",
+      "bytes": 9374,
+      "sha256": "051e3e961c430873a3ec1989c1218d194b05600944495968d4e14b3c10edd5fb",
+      "gitBlob": "47ef70930c04abca108ee347020ccb865b6de521"
+    },
+    {
+      "path": "public/equipment-prototypes/11-07/current/station.css",
+      "bytes": 3492,
+      "sha256": "9438fdb80b5b580b446f7111ba701ad254db9ad85a14e23ea6108b68290ff413",
+      "gitBlob": "836c227132123c2f7797d6165c4fbc23deb1a94a"
+    },
+    {
+      "path": "public/equipment-prototypes/11-07/source/sha256-f4953a40b23d787daaa0cd4d4aa3a5d3b1530a422a3384e36ec8ea11c7524f3a.html.txt",
+      "bytes": 3796188,
+      "sha256": "f4953a40b23d787daaa0cd4d4aa3a5d3b1530a422a3384e36ec8ea11c7524f3a",
+      "gitBlob": "7fa818f00d1c8f8f05e464d118d8cd50be65c331"
+    },
+    {
+      "path": "public/equipment-prototypes/optical-pair-lab/app.mjs",
+      "bytes": 13270,
+      "sha256": "a151866509cfc569f9691c0e7d8a6a22c1aa6a9d940c7512f4cf88d321047069",
+      "gitBlob": "a0b05b7c67b322b488c69f29ad084af830a3ff5f"
+    },
+    {
+      "path": "public/equipment-prototypes/optical-pair-lab/authority.mjs",
+      "bytes": 1396,
+      "sha256": "a06388a9d0a7bb47fc496769f57feb115e6d44460e346e0370a65771549000c5",
+      "gitBlob": "7fac242ff936320df90b4dcc706a3cd8107d1426"
+    },
+    {
+      "path": "public/equipment-prototypes/optical-pair-lab/bench.css",
+      "bytes": 1718,
+      "sha256": "d542d919593cecda211ed476b2e9df3dd7334750d41e711b95e5d74bf88488e9",
+      "gitBlob": "15bb66af07c79f958045291ec975885cb4d8d15b"
+    },
+    {
+      "path": "public/equipment-prototypes/optical-pair-lab/handoff.mjs",
+      "bytes": 4022,
+      "sha256": "92db0cf18a568017d1f8c2805048140d82b64781ce9eba240949d9e2c8bbcc96",
+      "gitBlob": "deba9d2cd80141140ffd151effa3c7c19bf75f21"
+    },
+    {
+      "path": "public/equipment-prototypes/optical-pair-lab/index.html",
+      "bytes": 5698,
+      "sha256": "9b04264218a681992b26b2ab476332643b91937fff1c7b37333d248d302c1da6",
+      "gitBlob": "2ac4693bbbf5ec7629d77fe5a8f7cc28abea92ac"
+    },
+    {
+      "path": "public/equipment-prototypes/optical-pair-lab/led-controller.mjs",
+      "bytes": 4342,
+      "sha256": "3974517373d31d14806c9ac057ce622f65d3bae80202d012c6a7b5bb8dc5a3bd",
+      "gitBlob": "e26724937bb8b0f434782d85fb56f992bef542e1"
+    },
+    {
+      "path": "public/equipment-prototypes/optical-pair-lab/meter-controller.mjs",
+      "bytes": 5134,
+      "sha256": "76d7a084cf1cbc3ef7506b3aec5c0e1ab2d88c6a1841b3d1c2ba30d2c3601931",
+      "gitBlob": "bb6da67101ed6a1b797dea979aa90a2ca8b2f529"
+    },
+    {
+      "path": "public/equipment-prototypes/optical-pair-lab/mount.mjs",
+      "bytes": 6161,
+      "sha256": "b56b08849e448bf0034e888393e74bc4a02b517f3208be3df7459d065b56c65c",
+      "gitBlob": "c6df1e7d74e1182886f93ac844fb01b3e6b5c339"
+    },
+    {
+      "path": "public/equipment-prototypes/optical-pair-lab/source-rigs.mjs",
+      "bytes": 1659,
+      "sha256": "13e146c273453fa83a508ac7f6b5aaecbf7841e7ced77f2f9e1fbd03a4c42a04",
+      "gitBlob": "bc2232572e4f3b2e226cdd9730d5514b1a0ea1db"
+    },
+    {
+      "path": "scripts/equipment-models/11-05/browser-qa.py",
+      "bytes": 11032,
+      "sha256": "5303c4505de62a1b82c9ae8b25fca5426f4c0929d109c8fdffa55509a94cecf3",
+      "gitBlob": "6bf45ded8b2d268816d24e0a6380e8bc4c565fc0"
+    },
+    {
+      "path": "scripts/equipment-models/optical-pair/browser-qa.py",
+      "bytes": 16290,
+      "sha256": "6a300055d4ce3f3c83baac4259c954cdd29c7be922e16d7c7a056143ea3cddf1",
+      "gitBlob": "0910924ac2532516caa1b3d3c2b10898bf1a5249"
+    },
+    {
+      "path": "scripts/equipment-models/optical-pair/palace-browser-qa.py",
+      "bytes": 13689,
+      "sha256": "6218991eb7756e8fd1f7dba01742f59d38e896f5f47c78f433d406d321dd393b",
+      "gitBlob": "f8457097501dcde263656800ca0e45826814f307"
+    },
+    {
+      "path": "src/lib/crystal-palace/instrument-room.js",
+      "bytes": 27349,
+      "sha256": "9ec0e2cd15f9f57009d70b01b18ca8a463ca574c21269b9bbc979d890439efa2",
+      "gitBlob": "a84c229af5ee1c1aa5a53980670413ecf2a0daa3"
+    },
+    {
+      "path": "src/lib/crystal-palace/native-optical-pair.css",
+      "bytes": 999,
+      "sha256": "9dceec42b2723fcaeb58aa3d0e465529dd701b67ffbe1b8b7f551e4b15137946",
+      "gitBlob": "5304a469d69295507cae923c430c78998926cfd4"
+    },
+    {
+      "path": "src/lib/crystal-palace/native-optical-pair.js",
+      "bytes": 21963,
+      "sha256": "0e103f0104e9078a466480529dfbd39d250fea61a9aef387a9a44bffc7588482",
+      "gitBlob": "8a401763550bfaf83fc700be1d9ba8aea4d938e8"
+    },
+    {
+      "path": "src/lib/crystal-palace/palace-vr.js",
+      "bytes": 129761,
+      "sha256": "1fde36565ed360bc5d07b2dbe0536e7762816e3749bac7ebe2a6be109067fbb7",
+      "gitBlob": "eaf1dd9a318d28008e578f2f5b06801f427d2a1c"
+    },
+    {
+      "path": "tests/equipment-11-05-current.mjs",
+      "bytes": 9112,
+      "sha256": "b12b381d6d38c2d86c1747887ec667915e7b0e1e862a5a94ff038b06b8cc026f",
+      "gitBlob": "ea09e5c0fb1aaa33e322699f8cca7f9b56f8c475"
+    },
+    {
+      "path": "tests/equipment-11-07-current.mjs",
+      "bytes": 4668,
+      "sha256": "fdfd97816a31077b93ce5e3ceda87318dd95de5efc7942421c312726c0b5509d",
+      "gitBlob": "86d8aa571ee6fb8b90adc9e720e2bb1335b70eea"
+    },
+    {
+      "path": "tests/equipment-11-07-source-archive.mjs",
+      "bytes": 4832,
+      "sha256": "905fec6c5dfa63d5cb4f7d7158708fb1f164c9022554a4417fd8b297c5268f34",
+      "gitBlob": "b948d6db5d235b3cd19dbda081bc4b886ef36d9b"
+    },
+    {
+      "path": "tests/equipment-optical-pair-integration.mjs",
+      "bytes": 7538,
+      "sha256": "888cbee2ff964b8c01dc3785994142a2432854b8177806ea38a64636277da7ab",
+      "gitBlob": "3c31812fe6337c331e2ef0b4f2badebfe6638149"
+    },
+    {
+      "path": "tests/palace-native-optical-placement.mjs",
+      "bytes": 3232,
+      "sha256": "a4352f6fbd1d853ddd9d599b63da06ba8a9028dcb66ebba325c21cf49d1d56b2",
+      "gitBlob": "3edbd0444eafd757f0f35b5070bd6559ed05715b"
+    }
+  ],
+  "immutableInputs": [
+    {
+      "path": "package.json",
+      "bytes": 817,
+      "sha256": "7293fb942819e8bf173c86ff749da39e98b989ad11998a5b1dc12bc8c5d1ad63",
+      "gitBlob": "c3109483c0897da0f2bc01db2f3a02d8dbb5a10b"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 218781,
+      "sha256": "5aa68af45465d1042ecb0cb2bc29f26868a4c7f738509f1ffac5d9ce567b37c0",
+      "gitBlob": "f09f076f9778c7792deb19a8e391138474a8f319"
+    },
+    {
+      "path": "astro.config.mjs",
+      "bytes": 5849,
+      "sha256": "d2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a",
+      "gitBlob": "8cc659952d6fcb86efb788749df697c3abd08407"
+    },
+    {
+      "path": "scripts/viewer-publication.mjs",
+      "bytes": 9389,
+      "sha256": "390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29",
+      "gitBlob": "92c5d50cf7681f42f104b8e3082eb6132abdffaf"
+    },
+    {
+      "path": "scripts/technical-publication.mjs",
+      "bytes": 11197,
+      "sha256": "98566cc7b27d85d9f31ce07a1901761f3d75cb88a82c70d4dae757dccfe0aacd",
+      "gitBlob": "bfdf72c0c8eb0caf0a78fb2a58e14974e866e3b8"
+    },
+    {
+      "path": "public/equipment-prototypes/11-07/index.html",
+      "bytes": 3796188,
+      "sha256": "f4953a40b23d787daaa0cd4d4aa3a5d3b1530a422a3384e36ec8ea11c7524f3a",
+      "gitBlob": "7fa818f00d1c8f8f05e464d118d8cd50be65c331",
+      "embeddedGLB": {
+        "bytes": 2122488,
+        "sha256": "3436a444c99284dd91c41f161f82d1e9d9c66f92d0db2dfe0056e196ed369ee0"
+      }
+    },
+    {
+      "path": "public/vendor/three/three.module.js",
+      "bytes": 631039,
+      "sha256": "d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f",
+      "gitBlob": "08dd84044224ad57e10b3edbe7dcaf3a99c89341"
+    },
+    {
+      "path": "public/vendor/three/three.core.js",
+      "bytes": 1408569,
+      "sha256": "283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90",
+      "gitBlob": "7116812350e046ca1bdbcd4cfc1db831446980ca"
+    },
+    {
+      "path": "public/vendor/three/OrbitControls.js",
+      "bytes": 38797,
+      "sha256": "6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48",
+      "gitBlob": "26fa6c874463439ff90d211fd91d1882af7286fe"
+    },
+    {
+      "path": "public/styles/viewer-theme.css",
+      "bytes": 1283,
+      "sha256": "a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61",
+      "gitBlob": "7499b77c6046f66c9f8eb7da74b131be8eb7b02b"
+    },
+    {
+      "path": "public/scripts/viewer-theme.js",
+      "bytes": 4093,
+      "sha256": "abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6",
+      "gitBlob": "672f4c6c1284474c5ccd99e40e187baecc88e3af"
+    }
+  ]
+}
