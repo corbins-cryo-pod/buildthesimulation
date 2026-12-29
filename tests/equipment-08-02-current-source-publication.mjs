@@ -6,6 +6,7 @@ import {projectPalaceEquipment} from '../src/lib/crystal-palace/palace-equipment
 import {RECOVERED_LINK_ONLY_REFERENCES as referenceRows} from '../src/data/recovered-desktop-reference-links.js';
 import {PALACE_EQUIPMENT_MEDIA as media} from '../src/data/palace-equipment-media.js';
 import {getProjectProvenance as getProject} from '../src/data/station-project-provenance.mjs';
+import {buildEquipmentProgram} from '../src/lib/equipment-program.mjs';
 
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const json=p=>JSON.parse(read(p));
@@ -32,13 +33,58 @@ test('current 08-02 register correction changes only one of 199 projected record
  assert.doesNotMatch(JSON.stringify(raw),stale);
 });
 test('development record updates exactly the two cited manual access links, not station acceptance, assignments, gates or evidence',()=>{
- const record=json('src/data/equipment-program/stations/08-02.json');
+ // This is the exact safe post-rights historical correction. Its masked
+ // digest protects that correction, not future independently reviewed work.
+ const historical=read('tests/fixtures/equipment-08-02-corrected-source-publication-2026-12-28.json');
+ assert.equal(sha(historical),'0cdf45821354c08adf21508d7b667c8019c7a5b631d720bcd735c2b540749063');
+ const record=JSON.parse(historical);
  assert.equal(snap({...record,sources:record.sources.slice(2)}),'679a4ab814c33dbf2a3e8ebc6fa072b1fe033badf469e4d31955063f3bdb431d');
  assert.equal(record.sources.length,15);
  assert.deepEqual(record.sources.slice(0,2).map(r=>r.url),[OEM,OEM]);
  assert.equal(record.sources[2].url,KTH);
  for(const r of record.sources.slice(0,2)){assert.match(r.title,/Manufacturer access portal/);assert.match(r.scope,/Licensed reading copy unavailable; specific manual availability via portal unverified/);}
  assert.doesNotMatch(JSON.stringify(record),stale);
+});
+test('living 08-02 record retains the three safe source references and current scoped progress does not confer acceptance',()=>{
+ const record=json('src/data/equipment-program/stations/08-02.json');
+ const historical=json('tests/fixtures/equipment-08-02-corrected-source-publication-2026-12-28.json');
+ assert.deepEqual(record.sources.slice(0,3),historical.sources.slice(0,3));
+ assert.doesNotMatch(JSON.stringify(record),stale);
+ // Always exercise the living complete ledger. Its existing validator
+ // governs future candidates and independently reviewed acceptance.
+ const records=readdirSync(new URL('../src/data/equipment-program/stations/',import.meta.url)).filter(f=>f.endsWith('.json')).map(f=>json('src/data/equipment-program/stations/'+f));
+ const programInput={equipment,zones:input.zones,revisions:input.revisions,
+  prototypes:json('src/data/equipment-prototypes-2026-11-27.json'),
+  history:json('src/data/equipment-model-history.json'),
+  packages:json('src/lib/crystal-palace/instrument-packages.json'),
+  ledger:json('src/data/equipment-program/ledger.json'),records};
+ const program=buildEquipmentProgram(programInput);
+ assert.equal(program.stats.total,199);
+ assert.equal(program.stats.originalPrototypes,18);
+ assert.equal(new Set(program.rows.map(r=>r.id)).size,199);
+ assert.deepEqual(program.phases.map(p=>p.id),['A','B','C','D','E']);
+ // The presently reviewed, unpublished integration evidence is not a
+ // formal gate review. Do not freeze unrelated future progress records.
+ if(record.candidate?.revision==='1504fa7db7af490827f47ea210a6772406c8283f'){
+  const current=program.rows.find(r=>r.id==='08-02');
+  assert.equal(record.status,'integrating');
+  assert.equal(record.candidate.public,false);
+  assert.equal(Object.hasOwn(record,'renderSet'),false);
+  assert.equal(current.reviewedGates,0);
+  assert.equal(Object.keys(record.gates).length,12);
+  assert.ok(Object.values(record.gates).every(g=>!Object.hasOwn(g,'reviewer')&&!Object.hasOwn(g,'revision')));
+  assert.equal(record.physicalHeadset.status,'not-tested');
+  assert.equal(record.experimentalValidation.status,'awaiting-evidence');
+  assert.deepEqual(record.assignment,{id:'reference-08-02',owner:'08-02 development',branch:'equipment/qa-08-02-common-4f69-ed27',active:true});
+  assert.deepEqual(program.rows.filter(r=>r.active).map(r=>r.id),['08-02']);
+  assert.equal(program.stats.accepted,0);
+  assert.equal(program.stats.engineeringAccepted,0);
+  assert.deepEqual(program.phases.map(p=>p.available),[true,false,false,false,false]);
+  const other=program.rows.filter(r=>r.id!=='08-02');
+  const prior=buildEquipmentProgram({...programInput,records:records.map(r=>r.id==='08-02'?historical:r)});
+  assert.equal(other.length,198);
+  assert.deepEqual(other,prior.rows.filter(r=>r.id!=='08-02'));
+ }
 });
 test('simulator changes only reference link and factual source status, retaining original model, solver bindings, inputs and all unrelated markup',()=>{
  const s=read('src/pages/simulations/equipment/08-02/simulator.astro');
