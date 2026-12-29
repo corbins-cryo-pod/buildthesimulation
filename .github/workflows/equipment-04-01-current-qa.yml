@@ -1,13 +1,13 @@
-name: 04-01 Oxford PlasmaPro 80 RIE isolated source and dry witness evidence
+name: 04-01 Oxford PlasmaPro 80 RIE isolated canonical replacement refinement evidence
 on:
   push:
-    branches: [equipment/qa-04-01-current-5375a]
+    branches: [equipment/qa-04-01-replacement-5995e]
     paths:
       - '.github/workflows/equipment-04-01-current-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-04-01-current-qa-5375a
+  group: equipment-04-01-replacement-5995e
   cancel-in-progress: false
 jobs:
   qa:
@@ -18,14 +18,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-04-01-current-qa"
+          out="$RUNNER_TEMP/bts-04-01-replacement-5995e"
           mkdir -p "$out"
           printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
           printf 'run=%s\nattempt=%s\nsha=%s\nref=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/run.txt"
       - uses: actions/checkout@v4.2.2
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 3
+          fetch-depth: 5
           persist-credentials: false
           lfs: false
           submodules: false
@@ -64,24 +64,30 @@ jobs:
             /tests/equipment-04-01-browser.mjs
             /tests/equipment-04-01-current.mjs
             /tests/equipment-04-01.mjs
-      - name: Prove reviewed source tree, exact separate QA addition and natural event
+      - name: Prove original red lineage, corrected product and exact QA-only successor
         shell: bash
         run: |
           set -euo pipefail
           exec > >(tee "$BTS_QA_OUT/revision-check.log") 2>&1
           base='5375aef97e4f41c3241986907a0c5644ebc294db'
+          old_product='7c10b82ded82b7a7b77b347809c94fe865b1d710'
+          old_qa='5995eb14c27c197f875b20448b2ab4327605aced'
           workflow='.github/workflows/equipment-04-01-current-qa.yml'
           test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = 'refs/heads/equipment/qa-04-01-current-5375a'
+          test "$GITHUB_REF" = 'refs/heads/equipment/qa-04-01-replacement-5995e'
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse "$base^{tree}")" = 'f2e40add31e32f28d405f9359a98b7f86a2e9cee'
           read -r head parent extra <<< "$(git rev-list --parents -n 1 HEAD)"
           test "$head" = "$GITHUB_SHA" && test -n "$parent" && test -z "${extra:-}"
-          test "$(git rev-list --parents -n 1 "$parent")" = "$parent $base"
-          test "$(git rev-parse "$parent^{tree}")" = 'a1df7589c5a8caddc945efee72baefc4c0df77f9'
-          printf '%s\n%s\n' "$head $parent" "$parent $base" | tee "$BTS_QA_OUT/ancestry.txt"
+          test "$(git rev-list --parents -n 1 "$parent")" = "$parent $old_qa"
+          test "$(git rev-list --parents -n 1 "$old_qa")" = "$old_qa $old_product"
+          test "$(git rev-list --parents -n 1 "$old_product")" = "$old_product $base"
+          test "$(git rev-parse "$old_product^{tree}")" = 'a1df7589c5a8caddc945efee72baefc4c0df77f9'
+          test "$(git rev-parse "$old_qa^{tree}")" = 'e2a4c495f869b0dc2e4be03563af6ff4db0f188b'
+          test "$(git rev-parse "$parent^{tree}")" = '11d670ad3bdda88a119188de2b4d9fb792d81e18'
+          printf '%s\n%s\n%s\n%s\n' "$head $parent" "$parent $old_qa" "$old_qa $old_product" "$old_product $base" | tee "$BTS_QA_OUT/ancestry.txt"
           git rev-parse 'HEAD^{tree}' | tee "$BTS_QA_OUT/qa-tree.txt"
           python3 - <<'PY_EVENT'
           import json,os
@@ -104,34 +110,76 @@ jobs:
           A	tests/equipment-04-01-current.mjs
           PATHS
           LC_ALL=C sort -o "$BTS_QA_OUT/product-expected.txt" "$BTS_QA_OUT/product-expected.txt"
-          git diff --name-status --no-renames "$base" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
+          git diff --name-status --no-renames "$base" "$old_product" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
           diff "$BTS_QA_OUT/product-expected.txt" "$BTS_QA_OUT/product-diff.txt"
+          git diff --name-status --no-renames "$old_product" "$old_qa" | tee "$BTS_QA_OUT/old-qa-diff.txt"
+          printf 'A\t%s\n' "$workflow" | diff - "$BTS_QA_OUT/old-qa-diff.txt"
+          cat > "$BTS_QA_OUT/correction-expected.txt" <<'CORRECTION'
+          M	public/equipment-prototypes/04-01/current/README.md
+          M	public/equipment-prototypes/04-01/current/app.mjs
+          M	public/equipment-prototypes/04-01/current/rig.mjs
+          M	scripts/equipment-models/04-01/browser-qa.py
+          M	scripts/equipment-models/04-01/canonical-replay.mjs
+          M	tests/equipment-04-01-current.mjs
+          CORRECTION
+          LC_ALL=C sort -o "$BTS_QA_OUT/correction-expected.txt" "$BTS_QA_OUT/correction-expected.txt"
+          git diff --name-status --no-renames "$old_qa" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/correction-diff.txt"
+          diff "$BTS_QA_OUT/correction-expected.txt" "$BTS_QA_OUT/correction-diff.txt"
           git diff --name-status --no-renames "$parent" HEAD | tee "$BTS_QA_OUT/qa-diff.txt"
-          printf 'A\t%s\n' "$workflow" | diff - "$BTS_QA_OUT/qa-diff.txt"
+          printf 'M\t%s\n' "$workflow" | diff - "$BTS_QA_OUT/qa-diff.txt"
           { cat "$BTS_QA_OUT/product-expected.txt"; printf 'A\t%s\n' "$workflow"; } | LC_ALL=C sort > "$BTS_QA_OUT/cumulative-expected.txt"
           git diff --name-status --no-renames "$base" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/cumulative-diff.txt"
           diff "$BTS_QA_OUT/cumulative-expected.txt" "$BTS_QA_OUT/cumulative-diff.txt"
           test -z "$(git status --porcelain --untracked-files=no)"
-      - name: Pin all 32 reviewed source and original blobs and actual files
+      - name: Pin original and corrected source plus immutable historical QA context
         shell: bash
         run: |
           set -euo pipefail
           exec > >(tee "$BTS_QA_OUT/source-check.log") 2>&1
           base='5375aef97e4f41c3241986907a0c5644ebc294db'
           parent="$(git rev-parse HEAD^)"
+          old_product='7c10b82ded82b7a7b77b347809c94fe865b1d710'
+          old_qa='5995eb14c27c197f875b20448b2ab4327605aced'
+          cat > "$BTS_QA_OUT/historical-pins.tsv" <<'HISTORY'
+          prior-source	4f7a92ccab9d5722e62e04af5922564e2967e820	3c0f37ff1ea4c8707acf7d2b4c13852015a9419feb0d1053b5530ea6b8d3054f	7230	public/equipment-prototypes/04-01/current/README.md
+          prior-source	ac3d30f1dd2ac02225df31629ca072e4c2f682e9	b13fca63def309bd759035bdfe5d126b75ee29a85df83a0aa975d2a74fade233	17193	public/equipment-prototypes/04-01/current/app.mjs
+          prior-source	2155b53ef33c4e37fd822316024a9fec0e9f34fb	34e20a181d045a0954b82a56d716bb67956e12ce1a30e9f84c806dada14778ce	2294	public/equipment-prototypes/04-01/current/consent.mjs
+          prior-source	f7f2cf14caa629be33315e4724340e63f5802611	97e9dbbeb418bad7d2a61059e70b7534e31ebb13a302c9c7b186ed16fd6fd3d1	9961	public/equipment-prototypes/04-01/current/index.html
+          prior-source	99e50b404f66689b03bfa4d41e2ec972abaadcf3	06fc82f915fe0bc0a90b65bb0f665b52014d94856add15f56f4955cd60ffc4c6	18115	public/equipment-prototypes/04-01/current/rig.mjs
+          prior-source	d25ccc56257372a520cec5febc195b788b81080e	4ed792b9989ca9050c5db645ff154a1c48aaae188921c8f4cecc4edfc0c8b2f5	9277	public/equipment-prototypes/04-01/current/session.mjs
+          prior-source	45cac9de65e41a5cee4e390aa2e7c8076211cf77	e186a9a6f0340932624331b1e846dd1b1beb9b8cb589404519ac1d08f14cccf8	2947	public/equipment-prototypes/04-01/current/solver.mjs
+          prior-source	2db5a2eb4ed2976f20ff346c935d523f35fbf7d2	7136d4975a02f3dd854492bbf3578493cce18f3788739654231e77209fb0e93e	7057	public/equipment-prototypes/04-01/current/state.mjs
+          prior-source	aa34d636e6afeb0dfce90d450a0443e562f245da	fc448798d374575b4c05160fc64c5377acdda6e13f45c1bd4348c586fca2e53b	8546	public/equipment-prototypes/04-01/current/station.css
+          prior-source	d55b86b3f7f57a2fb84440a6970e993fd1f57f02	a1a20f7f11d65a876c4049e8e52149ea1836056b4e3b0224c9fc2987b0436cd0	55176	scripts/equipment-models/04-01/browser-qa.py
+          prior-source	c4616b1320baefa8ad739bc1962893677945c034	d6ac0408863942e506a722afa0b09b9dfddec801811fce1f7ee373ffb8d5cfc6	4190	scripts/equipment-models/04-01/canonical-replay.mjs
+          prior-source	a0109b1fd3e91c65429a30acfbe0ed787f2129c0	14e545ae95e6082fb5cbbfeb4b3578e9d9e0cf029e53ca75dbbf0942fef2663a	29786	tests/equipment-04-01-current.mjs
+          prior-workflow	e4286c32d77285434ad981aca49630af341e939e	8841ea1b9ce5a7fccc1d46b562d0a11b547b1f43dd6bce6ee58598fca759902b	43596	.github/workflows/equipment-04-01-current-qa.yml
+          HISTORY
+          test "$(wc -l < "$BTS_QA_OUT/historical-pins.tsv")" -eq 13
+          while IFS=$'\t' read -r kind blob sha size path; do
+            case "$kind" in
+              prior-source) ref="$old_product"; test "$(git rev-parse "$old_qa:$path")" = "$blob" ;;
+              prior-workflow) ref="$old_qa"; test "$(git rev-parse "$parent:$path")" = "$blob" ;;
+              *) exit 1 ;;
+            esac
+            test "$(git rev-parse "$ref:$path")" = "$blob"
+            test "$(git cat-file -s "$blob")" -eq "$size"
+            test "$(git show "$ref:$path" | sha256sum | cut -d ' ' -f 1)" = "$sha"
+            printf '%s\t%s\t%s\t%s\t%s\n' "$kind" "$blob" "$sha" "$size" "$path"
+          done < "$BTS_QA_OUT/historical-pins.tsv"
           cat > "$BTS_QA_OUT/pinned-sources.tsv" <<'PINNED'
-          candidate	4f7a92ccab9d5722e62e04af5922564e2967e820	3c0f37ff1ea4c8707acf7d2b4c13852015a9419feb0d1053b5530ea6b8d3054f	7230	public/equipment-prototypes/04-01/current/README.md
-          candidate	ac3d30f1dd2ac02225df31629ca072e4c2f682e9	b13fca63def309bd759035bdfe5d126b75ee29a85df83a0aa975d2a74fade233	17193	public/equipment-prototypes/04-01/current/app.mjs
+          candidate	78c19f77a1b905134977ab62c29777f0860c6afa	58d81acd5b413ca008fbf309dd4956e92cf65a1f7b29f4b66ec6896276fb1df8	7426	public/equipment-prototypes/04-01/current/README.md
+          candidate	a893792b54cbb697cc093f9dc56e077bf7d67fc2	0fe9110eb1aefe7f28f486608dc1a1dce0f7dd5ff75e660b35b271f3fba7f985	17230	public/equipment-prototypes/04-01/current/app.mjs
           candidate	2155b53ef33c4e37fd822316024a9fec0e9f34fb	34e20a181d045a0954b82a56d716bb67956e12ce1a30e9f84c806dada14778ce	2294	public/equipment-prototypes/04-01/current/consent.mjs
           candidate	f7f2cf14caa629be33315e4724340e63f5802611	97e9dbbeb418bad7d2a61059e70b7534e31ebb13a302c9c7b186ed16fd6fd3d1	9961	public/equipment-prototypes/04-01/current/index.html
-          candidate	99e50b404f66689b03bfa4d41e2ec972abaadcf3	06fc82f915fe0bc0a90b65bb0f665b52014d94856add15f56f4955cd60ffc4c6	18115	public/equipment-prototypes/04-01/current/rig.mjs
+          candidate	c4400b3168ddd7a5c825d33d603f5def6e14d2c8	9230fea354559102f6af2e7dd9a6418091f94511e1b4b6aca168ba4e2c9b64cf	18466	public/equipment-prototypes/04-01/current/rig.mjs
           candidate	d25ccc56257372a520cec5febc195b788b81080e	4ed792b9989ca9050c5db645ff154a1c48aaae188921c8f4cecc4edfc0c8b2f5	9277	public/equipment-prototypes/04-01/current/session.mjs
           candidate	45cac9de65e41a5cee4e390aa2e7c8076211cf77	e186a9a6f0340932624331b1e846dd1b1beb9b8cb589404519ac1d08f14cccf8	2947	public/equipment-prototypes/04-01/current/solver.mjs
           candidate	2db5a2eb4ed2976f20ff346c935d523f35fbf7d2	7136d4975a02f3dd854492bbf3578493cce18f3788739654231e77209fb0e93e	7057	public/equipment-prototypes/04-01/current/state.mjs
           candidate	aa34d636e6afeb0dfce90d450a0443e562f245da	fc448798d374575b4c05160fc64c5377acdda6e13f45c1bd4348c586fca2e53b	8546	public/equipment-prototypes/04-01/current/station.css
-          candidate	d55b86b3f7f57a2fb84440a6970e993fd1f57f02	a1a20f7f11d65a876c4049e8e52149ea1836056b4e3b0224c9fc2987b0436cd0	55176	scripts/equipment-models/04-01/browser-qa.py
-          candidate	c4616b1320baefa8ad739bc1962893677945c034	d6ac0408863942e506a722afa0b09b9dfddec801811fce1f7ee373ffb8d5cfc6	4190	scripts/equipment-models/04-01/canonical-replay.mjs
-          candidate	a0109b1fd3e91c65429a30acfbe0ed787f2129c0	14e545ae95e6082fb5cbbfeb4b3578e9d9e0cf029e53ca75dbbf0942fef2663a	29786	tests/equipment-04-01-current.mjs
+          candidate	4a2f05dfdddb437a3bf0290fbe8f2f43a8339226	1cf325d11f5bf8c9ab53d4aa0bec56cdd5aa3e5b8d5d45909582770c802f3c95	60837	scripts/equipment-models/04-01/browser-qa.py
+          candidate	06236a5373824526a78e1c30e71ba427e4ad8bd6	48ebc1ee152f4f0dd10250348634f001f4f197c1a2159398092f2af7e7b6452b	4750	scripts/equipment-models/04-01/canonical-replay.mjs
+          candidate	1162e7898cb78977e9f2f7deb9bb10fa24ee83bf	7304b25c70647905e0ab21b061bb9a61aea8fb241d4c7b9966cae53a1dc2a787	31202	tests/equipment-04-01-current.mjs
           original	afb6053b49e73f0967d71c992ec1227e1cabc73d	541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1	860	package.json
           original	2e3128589da1f9cb3b31c352f062c7cd16a50476	e10d9325a7a04b70eda75ca8830b072fedfadf7e661df8f3a347af024a1f7d74	89367	public/equipment-assets/04-01/example-result.json
           original	5a47644936bdb087b8072dbeea57ccea97588434	09dd00a5ea0c64edaa1680fcd63120939ec03df8a8eafa65345cd8296e427321	37917	public/equipment-assets/04-01/instrument.gltf
@@ -180,13 +228,13 @@ jobs:
           source=Path("scripts/equipment-models/04-01/browser-qa.py").read_text()
           tree=ast.parse(source);compile(tree,"browser-qa.py","exec")
           bindings=collections.Counter(n.id for n in ast.walk(tree) if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Store))
-          accumulators="events screens errors requests console dialogs decisions peer_evidence restorations layout startup metric_evidence chart_evidence context_authority module_evidence".split()
+          accumulators="events screens errors requests console dialogs decisions peer_evidence restorations layout startup metric_evidence chart_evidence context_authority module_evidence replacement_evidence".split()
           assert all(bindings[k]==1 for k in accumulators),bindings
           functions=[n.name for n in ast.walk(tree) if isinstance(n,ast.FunctionDef)]
-          assert sum(isinstance(n,ast.FunctionDef) for n in tree.body)==33
-          assert len(functions)==len(set(functions))==44 and all(not bindings[k] for k in functions),(functions,bindings)
+          assert sum(isinstance(n,ast.FunctionDef) for n in tree.body)==35
+          assert len(functions)==len(set(functions))==46 and all(not bindings[k] for k in functions),(functions,bindings)
           assert len([n for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=="append" and isinstance(n.func.value,ast.Name) and n.func.value.id=="events"])==1
-          print("All 15 accumulators single-bound; all 33 top-level and 11 nested helper names unique and not rebound; event recorder single append site.")
+          print("All 16 accumulators single-bound; all 35 top-level and 11 nested helper names unique and not rebound; event recorder single append site.")
           PY_AST
       - uses: actions/setup-node@v4.4.0
         with:
@@ -228,8 +276,8 @@ jobs:
           test "$(node --version)" = v22.15.0
           mkdir -p "$BTS_QA_OUT/browser"
           node --test --test-reporter=tap tests/equipment-04-01.mjs tests/equipment-04-01-current.mjs | tee "$BTS_QA_OUT/node22-tests.log"
-          grep -Fqx '# tests 35' "$BTS_QA_OUT/node22-tests.log"
-          grep -Fqx '# pass 35' "$BTS_QA_OUT/node22-tests.log"
+          grep -Fqx '# tests 36' "$BTS_QA_OUT/node22-tests.log"
+          grep -Fqx '# pass 36' "$BTS_QA_OUT/node22-tests.log"
           grep -Fqx '# fail 0' "$BTS_QA_OUT/node22-tests.log"
           node scripts/equipment-models/04-01/canonical-replay.mjs generate node22 "$BTS_QA_OUT/browser" | tee "$BTS_QA_OUT/node22-fixtures.log"
       - uses: actions/setup-node@v4.4.0
@@ -241,8 +289,8 @@ jobs:
           set -euo pipefail
           test "$(node --version)" = v24.24.0
           node --test --test-reporter=tap tests/equipment-04-01.mjs tests/equipment-04-01-current.mjs | tee "$BTS_QA_OUT/node24-tests.log"
-          grep -Fqx '# tests 35' "$BTS_QA_OUT/node24-tests.log"
-          grep -Fqx '# pass 35' "$BTS_QA_OUT/node24-tests.log"
+          grep -Fqx '# tests 36' "$BTS_QA_OUT/node24-tests.log"
+          grep -Fqx '# pass 36' "$BTS_QA_OUT/node24-tests.log"
           grep -Fqx '# fail 0' "$BTS_QA_OUT/node24-tests.log"
           node scripts/equipment-models/04-01/canonical-replay.mjs generate node24 "$BTS_QA_OUT/browser" | tee "$BTS_QA_OUT/node24-fixtures.log"
           cd "$BTS_QA_OUT/browser"
@@ -320,8 +368,8 @@ jobs:
           assert any(r["url"].endswith("/equipment-prototypes/04-01/current/app.mjs") and r["status"]==200 for r in br)
           assert con==ev["console"]
           print("Actual HTTP/browser response provenance",len(http),len(br),"console",len(con),"request failures",failed)
-          screens={"01-overview-dark","03-dry-pair-controls","04-open-hoist","04b-open-metric","05-staged-wafer","06-stage-100mm-dark","06b-stage-100mm-light","07-closed-wafer","08-pinned-receipt-dark","09-return-sightline","10-explicit-consent","11-overview-light","12-mobile-light","13-mobile-dark","14-damaged","15-initial-read-denied","16-quota-held","17-combined-clear-GL-held","18-combined-neutral","19-peer-before","20-peer-after","21-motion-loss-canonical","22-terminal-cap","23-node22-roundtrip","23-node24-roundtrip","24-healthy-synthetic-lease","25-drift-unknown-after-restore","26-drift-explicit-fresh-reload","27-source-digest-refused"}|{"02-metric-"+n for n in ("overall","front","rear","side","installation")}
-          assert len(ev["screens"])==len(screens)==34 and {s["name"] for s in ev["screens"]}==screens
+          screens={"01-overview-dark","03-dry-pair-controls","04-open-hoist","04b-open-metric","05-staged-wafer","06-stage-100mm-dark","06b-stage-100mm-light","07-closed-wafer","08-pinned-receipt-dark","09-return-sightline","10-explicit-consent","11-overview-light","12-mobile-light","13-mobile-dark","14-damaged","15-initial-read-denied","16-quota-held","17-combined-clear-GL-held","18-combined-neutral","19-peer-before","20-peer-after","21-motion-loss-canonical","22-terminal-cap","23-node22-roundtrip","23-node24-roundtrip","24-healthy-synthetic-lease","25-drift-unknown-after-restore","26-drift-explicit-fresh-reload","27-source-digest-refused","28-keyboard-canonical","29-repair-canonical","30-new-canonical"}|{"02-metric-"+n for n in ("overall","front","rear","side","installation")}
+          assert len(ev["screens"])==len(screens)==37 and {s["name"] for s in ev["screens"]}==screens
           by_name={s["name"]:s for s in ev["screens"]}
           for name,s in by_name.items():
            assert sha(raw(name+".png"))==s["sha256"] and max(s["stddev"])>5
@@ -449,9 +497,39 @@ jobs:
           assert bad["responses"][0]["sha256"]==bad["poisonSHA256"]==sha(poison) and bad["responses"][0]["bytes"]==len(poison)
           assert all(local(z["url"]) and urlsplit(z["url"]).path=="/equipment-prototypes/04-01/current/solver.mjs" for z in good["responses"]+bad["responses"])
           assert not bad["ready"] and not bad["writable"] and bad["raw"] is None and "Source digest mismatch" in bad["authority"]
-          print("Actual bounded raw standalone source: 65 step receipts, 34 full PNG plus two derived SI and four native chart crops, exact source and raw integrity; glyph contrast not OCR, physical/native validation separate.")
+          # Canonical restoration is not a dry operation: trusted affirmative, exact
+          # before/after raw and geometry in the success microtask and next actual RAF.
+          replacements=ev["replacementEvidence"];assert replacements==j("replacement-evidence.json") and [r["case"] for r in replacements]==["keyboard","repair","new"]
+          events_by_case={"keyboard":"actual keyboard consent restores exact mounted raw","repair":"exact forensic UTF16 and explicit repair once","new":"actual terminal new witness cancel then explicit start"}
+          for row in replacements:
+           case=row["case"];assert row==event(events_by_case[case])["replacement"]
+           old,now,later=row["before"],row["immediate"],row["observed"]
+           assert row["confirm"]["trusted"] and row["confirm"]["target"] and row["confirm"]["open"] and (row["confirm"]["detail"]==0 if case=="keyboard" else row["confirm"]["detail"]>=1)
+           assert row["orderedRequests"]==row["orderedCallbacks"]==0 and row["writes"]==1 and row["restored"]
+           assert not old["busy"] and not old["actualLost"] and now["at"]<later["at"] and math.isfinite(later["rafTime"])
+           for phase,q in (("before",old),("immediate",now),("observed",later)):
+            assert q["rawFile"]=="replacement-"+case+"-"+phase+(".utf16le.bin" if case=="repair" and phase=="before" else ".json")
+            data=raw(q["rawFile"]);assert len(data)==q["rawBytes"] and sha(data)==q["rawSHA256"]
+           after=raw(now["rawFile"]);assert after==raw(later["rawFile"])==(raw("new-witness.json") if case=="new" else mounted)
+           target=json.loads(after);custody=target["state"]["custody"];assert not target["state"]["hoistOpen"] and target["state"]["physicalMaterialRevision"]=="r0"
+           for q in (now,later):
+            g=q["metrics"];assert q["snapshot"]==target and not q["busy"] and not q["actualLost"] and q["writable"] and q["focus"]
+            assert g["waferVisible"] and g["hoistVisible"] and g["waferUUID"] and g["waferScale"]==[.1,.001,.1] and g["hoistY"]==1.13 and g["hoistAngle"]==0
+            assert g["waferParent"]==("Authored_source_wafer_datum" if custody=="stage" else "Authored_wafer_tray_mount") and math.dist(g["waferWorld"],[0,1.122,-.03] if custody=="stage" else [-.73,1.0305,.76])<1e-9
+           assert now["metrics"]["waferUUID"]==later["metrics"]["waferUUID"]
+           g0=old["metrics"];prior=raw(old["rawFile"])
+           if case=="repair":
+            assert prior==raw("damaged.utf16le.bin") and old["snapshot"] is None and g0["waferUUID"] is None and g0["waferParent"] is None and g0["waferWorld"] is None and g0["hoistY"] is None and not g0["waferVisible"] and not g0["hoistVisible"] and not old["writable"]
+           else:
+            old_state=json.loads(prior);assert old["snapshot"]==old_state and old_state["state"]["custody"]=="tray" and not old_state["state"]["hoistOpen"] and old_state["state"]["physicalMaterialRevision"]=="r0"
+            if case=="new":assert prior==terminal
+            else:
+             assert old_state["state"]==json.loads(terminal)["state"] and old_state["journal"][:7]==json.loads(terminal)["journal"] and old_state["journal"][7:]==[{"seq":8,"type":"hoist","payload":["a","b"]},{"seq":9,"type":"hoist","payload":["a","b"]}]
+            assert g0["waferUUID"]==now["metrics"]["waferUUID"] and g0["waferVisible"] and g0["hoistVisible"] and old["writable"] and g0["hoistY"]==1.13 and g0["hoistAngle"]==0
+            assert g0["waferScale"]==[.1,.001,.1] and g0["waferParent"]=="Authored_wafer_tray_mount" and math.dist(g0["waferWorld"],[-.73,1.0305,.76])<1e-9
+          print("Actual bounded raw standalone source: 65 step receipts, 37 full PNG plus two derived SI and four native chart crops, exact source and raw integrity, three canonical replacements without operation RAF; glyph contrast not OCR, physical/native validation separate.")
           PY_EVIDENCE
-      - name: Actual independent Node24 replay of all 36 canonical raw records
+      - name: Actual independent Node24 replay of all 44 canonical raw records
         shell: bash
         run: |
           set -euo pipefail
@@ -460,7 +538,7 @@ jobs:
       - uses: actions/setup-node@v4.4.0
         with:
           node-version: '22.15.0'
-      - name: Actual independent Node22 replay of all 36 canonical raw records
+      - name: Actual independent Node22 replay of all 44 canonical raw records
         shell: bash
         run: |
           set -euo pipefail
@@ -472,10 +550,10 @@ jobs:
           root=Path(sys.argv[1]);get=lambda n:json.loads((root/n).read_text())
           a=get("node22-verify-canonical-audit.json");b=get("node24-verify-canonical-audit.json")
           assert a["runtime"]=="v22.15.0" and b["runtime"]=="v24.24.0" and a["mode"]==b["mode"]=="verify"
-          assert len(a["rows"])==len(b["rows"])==36
+          assert len(a["rows"])==len(b["rows"])==44
           def normal(rows):return [{**r,"file":r["file"].replace("node22-fixture-","fixture-").replace("node24-fixture-","fixture-")} for r in rows]
           assert normal(a["rows"])==normal(b["rows"])
-          print("Both pinned runtime exact canonical replay audits, 36 rows each, byte/SHA/identity/custody match.")
+          print("Both pinned runtime exact canonical replay audits, 44 rows each, byte/SHA/identity/custody match.")
           PY_RUNTIME
       - name: Always inventory full or partial evidence and record status
         if: always()
@@ -484,7 +562,7 @@ jobs:
           BTS_JOB_STATUS: ${{ job.status }}
         run: |
           set -euo pipefail
-          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-04-01-current-qa}"
+          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-04-01-replacement-5995e}"
           mkdir -p "$out"
           printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$out/final-status.txt"
           python3 - "$out" <<'PY_INVENTORY'
@@ -502,8 +580,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: equipment-04-01-current-qa-5375a
-          path: ${{ runner.temp }}/bts-04-01-current-qa
+          name: equipment-04-01-replacement-5995e
+          path: ${{ runner.temp }}/bts-04-01-replacement-5995e
           if-no-files-found: error
           retention-days: 14
 
