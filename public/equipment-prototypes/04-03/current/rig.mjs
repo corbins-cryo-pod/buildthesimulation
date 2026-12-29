@@ -139,6 +139,38 @@ export function makeTrenchSection(result){
  for(const sign of [-1,1]){const m=new T.Mesh(new T.BoxGeometry(mw,thick,AXIAL_VIEW_UM),maskMat);m.name=sign<0?"Analytical_left_remaining_mask":"Analytical_right_remaining_mask";m.position.set(sign*(opening+xExtent)/2,thick/2,0);group.add(m)}
  return {group,xExtent,depth,bottom,mask:thick,axialViewUm:AXIAL_VIEW_UM,scale:SECTION_SCALE};
 }
+// Authored scientific reference, independent of the exact etched geometry.
+// All section-local coordinates are in µm; the section group supplies the
+// unchanged 0.003 m/µm (3000×) isotropic teaching scale.
+export function sectionReferenceLayout(sec){
+ const z=AXIAL_VIEW_UM/2+4,x=-sec.xExtent-3,y=sec.mask+3,axisLength=8,cx=sec.xExtent+18,cy=-sec.depth/2;
+ return {axisOrigin:[x,y,z],axisLength,board:{name:"Analytical_scale_backplate",width:16,height:8,x:cx,y:cy,z},
+  bar:{name:"Analytical_scale_bar",lengthUm:10,width:10,height:.30,depth:.10,x:cx,y:cy+1.9,z:z+.12},
+  ticks:[-1,1].map(sign=>({name:sign<0?"Analytical_scale_tick_left":"Analytical_scale_tick_right",width:.30,height:1.35,depth:.10,x:cx+sign*5,y:cy+1.9,z:z+.12})),
+  labels:[
+   {name:"Analytical_x_label",text:"+x",width:6,height:3.8,x:x+axisLength/2+.8,y:y+6,z:z+.20},
+   {name:"Analytical_z_label",text:"+z into Si",width:16,height:3.8,x:x-9,y:y-axisLength/2,z:z+.20},
+   {name:"Analytical_scale_label",text:"10 µm",width:13,height:3.8,x:cx,y:cy-1.45,z:z+.20}
+  ]};
+}
+export function makeSectionScaleGeometry(layout){
+ const group=new T.Group();group.name="Authored_analytical_scale_reference";
+ const dark=new T.MeshBasicMaterial({color:0x26231f,toneMapped:false,side:T.DoubleSide}),tan=new T.MeshBasicMaterial({color:0xe1cca2,toneMapped:false});
+ const b=layout.board,board=new T.Mesh(new T.PlaneGeometry(b.width,b.height),dark);board.name=b.name;board.position.set(b.x,b.y,b.z);group.add(board);
+ for(const s of [layout.bar,...layout.ticks]){
+  const o=new T.Mesh(new T.BoxGeometry(s.width,s.height,s.depth),tan);o.name=s.name;o.position.set(s.x,s.y,s.z);group.add(o)
+ }
+ return group
+}
+function sectionLabelMesh(s){
+ // Texture aspect matches the physical label plane; center substantial
+ // glyphs instead of applying a small left-aligned desktop sign texture.
+ const h=240,w=Math.ceil(h*s.width/s.height),q=labelTexture(w,h,(c,a,b)=>{
+  c.fillStyle="#26231f";c.fillRect(0,0,a,b);c.fillStyle="#ebd9bc";
+  c.font="bold 156px 'BTS Gothic',sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(s.text,a/2,b*.53,a*.90)
+ });
+ q.update(null);const o=new T.Mesh(new T.PlaneGeometry(s.width,s.height),new T.MeshBasicMaterial({map:q.tex,side:T.DoubleSide,toneMapped:false}));o.name=s.name;o.position.set(s.x,s.y,s.z);return o
+}
 function labelTexture(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d"),tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return {tex,update:s=>{draw(ctx,w,h,s);tex.needsUpdate=true}}}
 function labelMesh(text,w=.14,h=.036){const q=labelTexture(640,160,(c,a,b)=>{c.fillStyle="#26231f";c.fillRect(0,0,a,b);c.fillStyle="#ebd9bc";c.font="bold 52px 'BTS Gothic',sans-serif";c.fillText(text,23,100,a-46)});q.update(null);return new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:q.tex,side:T.DoubleSide,toneMapped:false}))}
 export function createRig(canvas,{root,get},onAct,onFault=()=>{}){
@@ -178,18 +210,15 @@ export function createRig(canvas,{root,get},onAct,onFault=()=>{}){
  const benchBase=plank(.43,.045,.37,0x665e51);benchBase.position.y=.025;bench.add(benchBase);
  const benchLeg=plank(.11,.88,.1,0x8a8378);benchLeg.position.y=.48;bench.add(benchLeg);
  const benchTop=plank(.43,.04,.34,0x858073);benchTop.position.y=.94;bench.add(benchTop);
- const benchLabel=labelMesh("MAGNIFIED ANALYTICAL SECTION",.40,.047);benchLabel.position.set(0,.89,.176);bench.add(benchLabel);
+ const benchLabel=labelMesh("MAGNIFIED ANALYTICAL SECTION",.40,.047);benchLabel.name="Authored_section_platform_front_plate";benchLabel.position.set(0,.89,.176);bench.add(benchLabel);
  const sectionAnchor=new T.Group();sectionAnchor.name="Authored_section_anchor";bench.add(sectionAnchor);
- let section=null,lastReport=null,current=null,width=3.75,lost=false,visualFault=false,cutaway=false,chuckView=false;
+ let section=null,lastReport=null,current=null,width=3.75,lost=false,visualFault=false,cutaway=false,chuckView=false,sectionPose=false;
  function disposeSection(){if(section){section.group.traverse(o=>{o.geometry?.dispose();if(o.isMesh||o.isSprite){if(o.material?.map)o.material.map.dispose();o.material?.dispose()}});sectionAnchor.remove(section.group);section=null}}
  function decorateSection(sec){
-  const L=8,x=-sec.xExtent-2,z=AXIAL_VIEW_UM/2+1.2,y=sec.mask+3;
-  const a=new T.ArrowHelper(new T.Vector3(1,0,0),new T.Vector3(x,y,z),L,0xd8bf8e,2.5,1.8),b=new T.ArrowHelper(new T.Vector3(0,-1,0),new T.Vector3(x,y,z),L,0xd8bf8e,2.5,1.8);sec.group.add(a,b);
-  for(const [text,px,py] of [["+x",x+L+2,y],["+z into Si",x-5,y-L-2]]){
-   const label=labelMesh(text,text==="+x"?5:13,3.3);label.position.set(px,py,z+.3);sec.group.add(label)
-  }
-  const scaleBar=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(sec.xExtent-10,-sec.bottom-1,z),new T.Vector3(sec.xExtent,-sec.bottom-1,z)]),new T.LineBasicMaterial({color:0xe1cca2}));
-  const label=labelMesh("10 µm",10,3);label.position.set(sec.xExtent-5,-sec.bottom-3,z);sec.group.add(scaleBar,label);
+  const layout=sectionReferenceLayout(sec),p=new T.Vector3(...layout.axisOrigin),L=layout.axisLength;
+  const a=new T.ArrowHelper(new T.Vector3(1,0,0),p.clone(),L,0xd8bf8e,2.5,1.8),b=new T.ArrowHelper(new T.Vector3(0,-1,0),p.clone(),L,0xd8bf8e,2.5,1.8);
+  a.name="Analytical_x_axis";b.name="Analytical_z_axis";sec.group.add(a,b,makeSectionScaleGeometry(layout));
+  for(const spec of layout.labels)sec.group.add(sectionLabelMesh(spec));
  }
  function updateSection(s){
   // Journal state is rebuilt by exact replay, so use a stable report key.
@@ -203,9 +232,10 @@ export function createRig(canvas,{root,get},onAct,onFault=()=>{}){
  function render(){if(!ready())return false;renderer.render(scene,camera);return ready()}
  function requireRender(){if(!render())throw Error("Rendering context unavailable")}
  function resize(){const r=canvas.getBoundingClientRect(),ratio=Math.max(.3,r.width/r.height);renderer.setSize(r.width,r.height,false);camera.left=-width/2;camera.right=width/2;camera.top=width/(2*ratio);camera.bottom=-camera.top;camera.updateProjectionMatrix();render()}
- function viewParts(){cover.visible=!cutaway;base.visible=!cutaway;vessel.visible=!chuckView;for(const o of coil)o.visible=!chuckView;applyCustodyVisibility(current,{lid,carrier,gate,wafer,marker,bundle,sectionAnchor})}
+ function viewParts(){cover.visible=!cutaway;base.visible=!cutaway;vessel.visible=!chuckView;for(const o of coil)o.visible=!chuckView;benchLabel.visible=!sectionPose||!current?.result;applyCustodyVisibility(current,{lid,carrier,gate,wafer,marker,bundle,sectionAnchor})}
  function setPose(name){
-  if(name==="section"||name==="scallops"){
+  sectionPose=name==="section"||name==="scallops";
+  if(sectionPose){
    cutaway=false;chuckView=false;viewParts();root.updateMatrixWorld(true);
    if(section){
     const target=name==="scallops"?section.group.localToWorld(new T.Vector3(current.result.wall.at(-1).rightXUm,-Math.max(0,current.result.depthUm-current.result.cycleData.at(-1).stepUm*4),AXIAL_VIEW_UM/2)):section.group.localToWorld(new T.Vector3(0,-section.depth/2,0));
@@ -270,5 +300,5 @@ export function createRig(canvas,{root,get},onAct,onFault=()=>{}){
  });
  orbit.addEventListener("change",render);new ResizeObserver(resize).observe(canvas);
  canonical(null);setPose("broad");theme("dark");
- return {setState,setPose,theme,toggleCutaway(){cutaway=!cutaway;chuckView=false;viewParts();render();return cutaway},get busy(){return motion.busy},get contextReady(){return ready()},lose(){lost=true;motion.cancel();try{canonical(current)}catch{visualFault=true}},restore(){lost=false;visualFault=false;canonical(current);requireRender();resize()},project(name,local=[0,0,0]){return projectWhenRecovered(current,()=>{root.updateMatrixWorld(true);const p=get(name).localToWorld(new T.Vector3(...local)).project(camera),r=canvas.getBoundingClientRect();return [r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2]})},metrics(){const gl=renderer.getContext(),ext=gl.getExtension("WEBGL_debug_renderer_info");return {waferParent:current?bundle.parent.name:null,waferUUID:current?wafer.uuid:null,markerUUID:current?marker.uuid:null,waferVisible:bundle.visible&&wafer.visible,markerVisible:bundle.visible&&marker.visible,lidVisible:lid.visible,carrierVisible:carrier.visible,carrierPosition:current?carrier.position.toArray():null,lidX:current?lid.rotation.x:null,gateVisible:gate.visible,sectionVisible:sectionAnchor.visible,sectionScale:section?SECTION_SCALE:null,sectionDepthUm:section?section.depth:null,webgl:gl.getParameter(gl.VERSION),renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null}}};
+ return {setState,setPose,theme,toggleCutaway(){cutaway=!cutaway;chuckView=false;viewParts();render();return cutaway},get busy(){return motion.busy},get contextReady(){return ready()},lose(){lost=true;motion.cancel();try{canonical(current)}catch{visualFault=true}},restore(){lost=false;visualFault=false;canonical(current);requireRender();resize()},project(name,local=[0,0,0]){return projectWhenRecovered(current,()=>{root.updateMatrixWorld(true);const p=get(name).localToWorld(new T.Vector3(...local)).project(camera),r=canvas.getBoundingClientRect();return [r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2]})},metrics(){const gl=renderer.getContext(),ext=gl.getExtension("WEBGL_debug_renderer_info");return {waferParent:current?bundle.parent.name:null,waferUUID:current?wafer.uuid:null,markerUUID:current?marker.uuid:null,waferVisible:bundle.visible&&wafer.visible,markerVisible:bundle.visible&&marker.visible,lidVisible:lid.visible,carrierVisible:carrier.visible,carrierPosition:current?carrier.position.toArray():null,lidX:current?lid.rotation.x:null,gateVisible:gate.visible,sectionVisible:sectionAnchor.visible,platformPlateVisible:benchLabel.visible,sectionScale:section?SECTION_SCALE:null,sectionDepthUm:section?section.depth:null,webgl:gl.getParameter(gl.VERSION),renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null}}};
 }

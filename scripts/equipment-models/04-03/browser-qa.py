@@ -3,7 +3,7 @@ from pathlib import Path
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
-import argparse, hashlib, json, traceback, math, struct
+import argparse, hashlib, json, traceback, math, struct, subprocess
 from PIL import Image, ImageStat
 from playwright.sync_api import sync_playwright
 parser=argparse.ArgumentParser();parser.add_argument("--chrome",required=True);parser.add_argument("--public",default="public");parser.add_argument("--out",required=True)
@@ -13,7 +13,7 @@ class Quiet(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(Path(args.public).resolve())))
 Thread(target=server.serve_forever,daemon=True).start()
 base=f"http://127.0.0.1:{server.server_port}";url=base+"/equipment-prototypes/04-03/current/"
-events=[];screens=[];errors=[];requests=[];console=[];dialogs=[];decisions=[];peer_evidence=[];restorations=[];layout=[];startup=[];metric_evidence=[]
+events=[];screens=[];errors=[];requests=[];console=[];dialogs=[];decisions=[];peer_evidence=[];restorations=[];layout=[];startup=[];metric_evidence=[];si_evidence=[]
 key="bts.instrument.04-03.current.v1"
 def step(name,**facts):
     events.append(dict(step=name,**facts));print(name,json.dumps(facts,ensure_ascii=False),flush=True)
@@ -54,6 +54,70 @@ def source_corners():
 def normalize(v):
     n=math.sqrt(sum(x*x for x in v));return [x/n for x in v]
 def cross(a,b):return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+def section_si_evidence(p,screen,rect,vec):
+    # Read the exact actual full metric screenshot. Rectified crops are
+    # excerpts of its pixels, not alternate renders or synthesized labels.
+    image=Image.open(out/(screen+".png")).convert("RGB")
+    state=snap(p)["state"];saved=raw(p);theme=p.evaluate("document.documentElement.dataset.theme")
+    evidence={"screen":screen,"case":state["which"],"theme":theme,"rawSHA256":hashraw(saved),"depthUm":state["result"]["depthUm"],"labels":[],"samples":[]}
+    si_evidence.append(evidence)
+    def project(n,points):
+        values=p.evaluate("([n,pts])=>pts.map(v=>cobraInspection.project(n,v))",[n,points])
+        return [[v[0]-rect["x"],v[1]-rect["y"]] for v in values]
+    def quad(n,w,h):
+        return project(n,[[-w/2,h/2,0],[w/2,h/2,0],[-w/2,-h/2,0],[w/2,-h/2,0]])
+    def bounds(q):return [min(v[0] for v in q),min(v[1] for v in q),max(v[0] for v in q),max(v[1] for v in q)]
+    def inside(b):return 1<b[0]<b[2]<image.width-1 and 1<b[1]<b[3]<image.height-1
+    def bright(rgb):return rgb[0]>=175 and rgb[1]>=150 and rgb[2]>=115
+    def dark(rgb):return max(rgb)<=80
+    def sample(n,local):
+        xy=project(n,[local])[0];x,y=[round(v) for v in xy]
+        pix=[image.getpixel((a,b)) for a in range(max(0,x-1),min(image.width,x+2)) for b in range(max(0,y-1),min(image.height,y+2))]
+        q={"node":n,"local":local,"xy":xy,"brightPixels":sum(bright(v) for v in pix),"pixels":pix};evidence["samples"].append(q);return q
+    board=quad("Analytical_scale_backplate",16,8);evidence["boardBounds"]=bounds(board);evidence["boardQuad"]=board
+    report=state["result"];extent=max(max(abs(v["leftXUm"]),abs(v["rightXUm"])) for v in report["wall"])+6
+    section_box=project("Authored_exact_trench_section",[[x,y,z] for x in [-extent,extent] for y in [-(report["depthUm"]+3),report["remainingMaskUm"]] for z in [-10,10]])
+    evidence["exactSectionEnvelopeBounds"]=bounds(section_box)
+    ends=project("Analytical_scale_bar",[[-5,0,.05],[5,0,.05]])
+    tickcentres=[project(n,[[0,0,.05]])[0] for n in ["Analytical_scale_tick_left","Analytical_scale_tick_right"]]
+    expected=10*math.hypot(*vec[0]);distance=lambda a,b:math.dist(a,b)
+    evidence.update({"barEndpoints":ends,"tickCentres":tickcentres,"barPixels":distance(*ends),"tickPixels":distance(*tickcentres),"expectedBarPixels":expected,"platformPlateVisible":metrics(p)["platformPlateVisible"]})
+    for j in range(21):sample("Analytical_scale_bar",[-4.75+j*9.5/20,0,.051])
+    for n in ["Analytical_scale_tick_left","Analytical_scale_tick_right"]:
+        for y in [-.5,0,.5]:sample(n,[0,y,.051])
+    for n,w,h,text in [("Analytical_x_label",6,3.8,"+x"),("Analytical_z_label",16,3.8,"+z into Si"),("Analytical_scale_label",13,3.8,"10 µm")]:
+        q=quad(n,w,h);tl,tr,bl,br=q;pw=max(1,round(distance(tl,tr)));ph=max(1,round(distance(tl,bl)))
+        # Orthographic screen projection is affine. This dewarps only the
+        # actual projected label plane, at measured pixel dimensions.
+        affine=((tr[0]-tl[0])/pw,(bl[0]-tl[0])/ph,tl[0],(tr[1]-tl[1])/pw,(bl[1]-tl[1])/ph,tl[1])
+        crop=image.transform((pw,ph),Image.Transform.AFFINE,affine,resample=Image.Resampling.BILINEAR)
+        filename=screen+"-"+n+"-actual-pixels.png";crop.save(out/filename)
+        xy=[(x,y) for y in range(2,ph-2) for x in range(2,pw-2) if bright(crop.getpixel((x,y)))]
+        n_dark=sum(dark(crop.getpixel((x,y))) for y in range(2,ph-2) for x in range(2,pw-2));area=max(1,(pw-4)*(ph-4))
+        glyph=bounds(xy) if xy else None
+        evidence["labels"].append({"name":n,"text":text,"bounds":bounds(q),"quad":q,"crop":filename,"cropSHA256":hashlib.sha256((out/filename).read_bytes()).hexdigest(),"projectedWidth":pw,"projectedHeight":ph,"glyphBounds":glyph,"glyphHeight":(glyph[3]-glyph[1]+1 if glyph else 0),"brightFraction":len(xy)/area,"darkFraction":n_dark/area})
+    boardrect=evidence["boardBounds"];crop=image.crop(tuple([math.floor(v) if i<2 else math.ceil(v) for i,v in enumerate(boardrect)]));filename=screen+"-scale-board-actual-pixels.png";crop.save(out/filename);evidence["boardCrop"]={"path":filename,"sha256":hashlib.sha256((out/filename).read_bytes()).hexdigest()}
+    # The actual axis arrows point along source +x and -section Y (= +z
+    # into Si), not merely along text panel directions.
+    xa=project("Analytical_x_axis",[[0,0,0],[0,8,0]]);za=project("Analytical_z_axis",[[0,0,0],[0,8,0]])
+    evidence["axisEndpoints"]={"x":xa,"z":za}
+    evidence["axisDeltas"]={"x":[xa[1][i]-xa[0][i] for i in (0,1)],"z":[za[1][i]-za[0][i] for i in (0,1)]}
+    evidence["afterRawSHA256"]=hashraw(raw(p))
+    print("actual scientific SI visibility",json.dumps(evidence,ensure_ascii=False),flush=True)
+    assert inside(boardrect) and not evidence["platformPlateVisible"]
+    assert abs(evidence["barPixels"]-expected)<.02 and abs(evidence["tickPixels"]-expected)<.02
+    assert all(abs(ends[1][i]-ends[0][i]-10*vec[0][i])<.02 for i in (0,1)) and all(distance(a,b)<.02 for a,b in zip(ends,tickcentres))
+    geom=evidence["exactSectionEnvelopeBounds"];assert inside(geom)
+    assert evidence["boardBounds"][0]>geom[2]+1 and evidence["labels"][0]["bounds"][3]<geom[1]-1 and evidence["labels"][1]["bounds"][2]<geom[0]-1,evidence
+    assert all(q["brightPixels"]>=3 for q in evidence["samples"]),evidence
+    for label in evidence["labels"]:
+        assert inside(label["bounds"]) and label["glyphHeight"]>=14 and label["brightFraction"]>=.025 and label["darkFraction"]>=.40,label
+    for i,l in enumerate(evidence["labels"]):
+        for other in evidence["labels"][i+1:]:
+            a,b=l["bounds"],other["bounds"];assert a[2]<b[0] or b[2]<a[0] or a[3]<b[1] or b[3]<a[1],(l,other)
+    assert all(abs(evidence["axisDeltas"]["x"][i]-8*vec[0][i])<.02 and abs(evidence["axisDeltas"]["z"][i]+8*vec[1][i])<.02 for i in (0,1)),evidence
+    assert evidence["rawSHA256"]==evidence["afterRawSHA256"] and raw(p)==saved
+    return evidence
 def metric_capture(p,name,screen,section=False):
     canvas=p.locator("#instrument");original=p.viewport_size;style=canvas.get_attribute("style")
     try:
@@ -87,6 +151,9 @@ def metric_capture(p,name,screen,section=False):
             x0,y0,x1,y1=facts["sourceBounds"];assert rect["x"]+1<x0<x1<rect["x"]+METRIC_W-1 and rect["y"]+1<y0<y1<rect["y"]+METRIC_H-1,facts
             assert all(abs(vec[i][j]-facts["expectedProjectedBasisDelta"][i][j])<.002 for i in range(3) for j in range(2)),facts
             assert abs(facts["targetProjected"][0]-(rect["x"]+METRIC_W/2))<.002 and abs(facts["targetProjected"][1]-(rect["y"]+METRIC_H/2))<.002,facts
+        if name=="section":facts["siReference"]=section_si_evidence(p,screen,rect,vec)
+        elif name=="scallops":assert not metrics(p)["platformPlateVisible"]
+        elif name=="broad":assert metrics(p)["platformPlateVisible"]
         step("integral fixed-scale actual canvas "+name,metric=facts)
     finally:
         canvas.evaluate("(c,old)=>old===null?c.removeAttribute('style'):c.setAttribute('style',old)",style);p.set_viewport_size(original);wait(p)
@@ -258,6 +325,7 @@ try:
         upload(p,"mounted-session.json","keyboard");p.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')");assert raw(p)==mounted
         assert p.evaluate("document.activeElement===document.querySelector('#event')");step("actual trusted keyboard affirmative restores exact journal and focus")
         recover(p);pose(p,"broad");p.locator("#theme").click();viewport(p,"desktop-light","11-overview-light")
+        pose(p,"section");metric_capture(p,"section","21-fixture-section-light",True);pose(p,"broad")
         mobile=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,color_scheme="light",has_touch=True,is_mobile=True)
         narrow=mobile.new_page();init(narrow,"mobile");upload(narrow,"terminal-session.json",True);narrow.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')")
         viewport(narrow,"mobile-light","12-mobile-light");narrow.locator("#theme").click();viewport(narrow,"mobile-dark","13-mobile-dark")
@@ -380,9 +448,22 @@ try:
         assert len(snap(cap)["journal"])==121;action(cap,"release");cap.locator('[data-act="hold"]').click();wait(cap)
         assert len(snap(cap)["journal"])==122 and "recovery reserve" in cap.locator("#event").inner_text()
         recover(cap);assert len(snap(cap)["journal"])==128;capture(cap,"17-terminal-cap");step("actual ordered recovery reserve at cap",events=128);capctx.close()
+        exact_cases=json.loads(subprocess.check_output(["node","--input-type=module","-e","import * as M from './src/lib/equipment/04-03/solver.mjs';console.log(JSON.stringify([M.simulate(M.defaults),M.simulate({...M.defaults,lag:.3})]))"],cwd=Path(args.public).resolve().parent,text=True))
+        for case,label in [(1,"default"),(2,"lag")]:
+            actx=browser.new_context(viewport={"width":1440,"height":1080},device_scale_factor=1,color_scheme="dark");ap=actx.new_page();init(ap,"analytical-"+label);uid=metrics(ap)["waferUUID"];mid=metrics(ap)["markerUUID"]
+            for _ in range(case):ap.locator("#case").press("ArrowDown");wait(ap)
+            assert snap(ap)["state"]["which"]==case
+            for command in ["lid","load","lid","gate","transfer","gate","calculate"]:action(ap,command)
+            r=snap(ap)["state"];assert r["result"]==exact_cases[case-1] and r["specimen"]["physicalMaterialRevision"]==0 and r["result"]["revision"]==1 and metrics(ap)["waferUUID"]==uid and metrics(ap)["markerUUID"]==mid
+            assert r["flags"]["authoredAnalyticalModel"] and r["flags"]["syntheticReportRevisionChanged"] and not any(r["flags"][k] for k in ("physicalMaterialRevisionChanged","actualEtching","actualPlasma","measuredCalibration","measuredMetrology","processQualified","hardwareControl","physicalCollisionQualified"))
+            raw_case=raw(ap);step("actual maintained analytical comparison "+label,which=case,depthUm=r["result"]["depthUm"],maskUm=r["result"]["remainingMaskUm"],scallops=r["result"]["scallopCount"],physicalRevision=0,reportRevision=1,rawSHA256=hashraw(raw_case))
+            pose(ap,"section");metric_capture(ap,"section","22-"+label+"-section-dark",True)
+            ap.locator("#theme").click();metric_capture(ap,"section","23-"+label+"-section-light",True)
+            assert raw(ap)==raw_case
+            (out/("analytical-"+label+"-mounted.json")).write_bytes(raw_case.encode());actx.close()
         ctx.close();browser.close();assert not dialogs,dialogs;assert not errors,errors;assert all(r.startswith(base) or r.startswith("blob:") for r in requests),requests
         step("no page errors or external asset requests",requests=len(requests))
 except Exception:
     (out/"failure.txt").write_text(traceback.format_exc());raise
 finally:
-    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,errors=errors,requests=requests,dialogs=dialogs,decisions=decisions,peerConsent=peer_evidence,restorations=restorations,console=console,layout=layout,startup=startup,metricEvidence=metric_evidence),indent=2));server.shutdown()
+    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,errors=errors,requests=requests,dialogs=dialogs,decisions=decisions,peerConsent=peer_evidence,restorations=restorations,console=console,layout=layout,startup=startup,metricEvidence=metric_evidence,siEvidence=si_evidence),indent=2));server.shutdown()

@@ -2,7 +2,7 @@ import test from "node:test";import assert from "node:assert/strict";import fs f
 import * as M from "../src/lib/equipment/04-03/solver.mjs";
 import {SOURCE,makeStation,JOURNAL_MAX,terminal,recoveryCost} from "../public/equipment-prototypes/04-03/current/state.mjs";
 import {storeSession,acquireLease,KEY,forensicBytes,isLocalStorageMutation} from "../public/equipment-prototypes/04-03/current/session.mjs";
-import {makeGeometry,T,POSES,motionProgress,transferSegment,createFrameMotion,makeTrenchSection,SECTION_SCALE,LOADLOCK_POSITION,CHAMBER_POSITION,applyCustodyVisibility,projectWhenRecovered} from "../public/equipment-prototypes/04-03/current/rig.mjs";
+import {makeGeometry,T,POSES,motionProgress,transferSegment,createFrameMotion,makeTrenchSection,SECTION_SCALE,LOADLOCK_POSITION,CHAMBER_POSITION,applyCustodyVisibility,projectWhenRecovered,sectionReferenceLayout,makeSectionScaleGeometry} from "../public/equipment-prototypes/04-03/current/rig.mjs";
 const read=p=>fs.readFileSync(new URL(p,import.meta.url)),j=p=>JSON.parse(read(p)),sha=b=>crypto.createHash("sha256").update(b).digest("hex");
 const model=read("../public/equipment/04-03/cobra.glb"),native=read("../public/simulations/crystal-palace/working-models/04-03.glb.gz"),example=j("../public/equipment/04-03/example.json"),machine=makeStation(M,example),arr=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),json=b=>JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));
 const go=(s,...actions)=>actions.reduce((e,a)=>Array.isArray(a)?machine.append(e,...a):machine.append(e,a),s);
@@ -176,4 +176,18 @@ test("unknown saved state conceals every moving source object and custody projec
  assert(Object.values(parts).every(o=>!o.visible));assert.equal(projectWhenRecovered(null,()=>{calls++;return [33,44]}),null);assert.equal(calls,1);assert.deepEqual(carrier.position.toArray(),CHAMBER_POSITION);assert.equal(store.raw(),raw);assert.equal(store.writes(),0);
  store.allow();s.acquire();applyCustodyVisibility(s.recoveredEnvelope.state,parts);
  assert(Object.values(parts).every(o=>o.visible));assert.equal(s.export(),raw);assert.deepEqual([wafer.uuid,marker.uuid],identity);assert.equal(wafer.parent,bundle);assert.equal(marker.parent,bundle);
+});
+
+test("authored 10 µm SI reference geometry and labels clear the stage for all three cases; source section scale and axis orientation unchanged",()=>{
+ for(const result of [example,M.simulate(M.defaults),M.simulate({...M.defaults,lag:.3})]){
+  const sec=makeTrenchSection(result),layout=sectionReferenceLayout(sec),reference=makeSectionScaleGeometry(layout),bar=reference.getObjectByName(layout.bar.name),left=reference.getObjectByName(layout.ticks[0].name),right=reference.getObjectByName(layout.ticks[1].name),board=reference.getObjectByName(layout.board.name),anchor=.962+sec.bottom*SECTION_SCALE;
+  assert.equal(bar.geometry.parameters.width,10);assert.equal(layout.bar.lengthUm,10);assert.ok(Math.abs(right.position.x-left.position.x-10)<1e-12);assert.ok(Math.abs(bar.position.x-(left.position.x+right.position.x)/2)<1e-12);assert.equal(left.position.y,right.position.y);assert.equal(left.position.z,right.position.z);
+  assert.equal(sec.scale,.003);assert.ok(Math.abs((right.position.x-left.position.x)*sec.scale-.03)<1e-12);
+  assert.ok(board.position.x-layout.board.width/2>sec.xExtent);assert.ok(board.position.z>AXIAL_LOCAL());assert.ok(anchor+(board.position.y-layout.board.height/2)*sec.scale>.960);
+  for(const s of layout.labels){assert.ok(anchor+(s.y-s.height/2)*sec.scale>.960);assert.ok(s.z>AXIAL_LOCAL());assert.equal(s.height,3.8);assert(s.width>0)}
+  assert.deepEqual(layout.labels.map(s=>[s.name,s.text]),[["Analytical_x_label","+x"],["Analytical_z_label","+z into Si"],["Analytical_scale_label","10 µm"]]);
+  assert.ok(layout.labels[0].y>layout.axisOrigin[1]);assert.ok(layout.labels[1].x<layout.axisOrigin[0]);assert.ok(layout.labels[1].y<layout.axisOrigin[1]);
+  assert.deepEqual(sec.group.children.map(o=>o.name),["Analytical_left_silicon","Analytical_right_silicon","Analytical_illustrative_floor","Analytical_left_remaining_mask","Analytical_right_remaining_mask"]);
+ }
+ function AXIAL_LOCAL(){return 10}
 });
