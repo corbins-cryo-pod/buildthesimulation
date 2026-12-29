@@ -1,0 +1,9 @@
+import fs from "node:fs";import crypto from "node:crypto";
+import * as M from "../../../public/equipment-prototypes/16-11/current/handling.mjs";
+import {makeStation,recovery,JOURNAL_MAX} from "../../../public/equipment-prototypes/16-11/current/state.mjs";
+const archive=JSON.parse(fs.readFileSync(new URL("../../../public/equipment/16-11/example-custody.json",import.meta.url))),machine=makeStation(M,archive),states={initial:machine.make()};
+const add=(key,from,type,p)=>states[key]=machine.append(states[from],type,p),raw=e=>JSON.stringify(e),digest=x=>crypto.createHash("sha256").update(x).digest("hex");
+add("a02","initial","transfer","cassette-100-A02");add("held100","a02","transfer","wand");add("selectedOther","held100","select","W150-01");add("park100","selectedOther","transferFrom",recovery(states.selectedOther.state));add("b02","park100","transfer","cassette-150-B02");add("held150","b02","transfer","wand");add("park150","held150","transferFrom",recovery(states.held150.state));add("a03","park150","transferFrom",{source:"staging-100",target:"cassette-100-A03"});
+let cap=states.held100;while(cap.journal.length<JOURNAL_MAX-1)cap=machine.append(cap,"select",cap.state.selectedId==="W100-01"?"W150-01":"W100-01");states.reserve=cap;states.recovered=machine.append(cap,"transferFrom",recovery(cap.state));
+if(process.argv[2]==="--replay"){const rows=JSON.parse(fs.readFileSync(process.argv[3],"utf8"));for(const row of rows){const e=machine.parse(row.raw);if(raw(e)!==row.raw||digest(row.raw)!==row.sha256)throw Error("Runtime replay drift: "+row.name)}console.log(JSON.stringify({runtime:process.version,rows:rows.length,exact:true}));}
+else{const rows=Object.entries(states).map(([name,e])=>({name,raw:raw(e),sha256:digest(raw(e)),report:machine.report(e.state)}));console.log(JSON.stringify(rows))}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="BTS-HANDLING Mk I authored dry specimen custody exhibit"><title>BTS-HANDLING Mk I | Build the Simulation</title><link rel="stylesheet" href="station.css"></head>
+<body>
+<header class="masthead"><a href="/">Build the Simulation</a><span class="crumb">Equipment / 16-11 / Prototype study</span><button id="theme" type="button">Light theme</button></header>
+<main>
+<section class="title"><div><p class="eyebrow">16-11 · Cleanroom sample handling · Original authored fixture</p><h1>BTS-HANDLING Mk I</h1><p class="subtitle">Cassette, staging tray and single virtual wand custody</p></div><aside><p><strong>Unmanufactured teaching design.</strong> Not an OEM model or calibrated machine.</p><p>Two inert wafer bodies, six indexed cassette sites, one staging site, a demonstration carrier and one wand.</p></aside></section>
+<p class="notice">Virtual geometry and nominal compatibility only. No physical custody, contact, vacuum, collision or clearance qualification, no machine command, and no cross-station material handoff.</p>
+<p id="authority" class="authority" role="status">Checking exact sources and recording authority…</p>
+<div class="pair">
+<section class="panel"><div class="panel-head"><h2>Inspection bench</h2><span>Original 67-node fixture / source triangles retained</span></div>
+<div class="views" aria-label="Camera poses"><button data-pose="overall">Three-quarter</button><button data-pose="front">Front</button><button data-pose="rear">Rear</button><button data-pose="side">Side</button><button data-pose="plan">Plan</button><button data-pose="installation">Reverse three-quarter</button><button data-pose="cassetteA">Cassette A</button><button data-pose="cassetteB">Cassette B</button><button data-pose="tray">Staging tray</button><button data-pose="tool">Wand</button><button data-pose="carrier">75 mm carrier</button></div>
+<div class="canvas-wrap"><canvas id="instrument" aria-label="3D dry handling fixture; select a visible wafer or named source handle"></canvas><div id="graphics-held" class="graphics-held" hidden>Current geometry unavailable. No recovered custody is displayed.</div></div>
+<p id="reference-only" class="notice" hidden>Static reference fixtures only. Wafer, wand and custody state are not recovered.</p>
+<p class="caption">Orbit to inspect or use the fixed scale cameras. Choose the wafer body itself, a visible cassette handle, the staging carrier, the smaller carrier or original source wand button; labels are authored aids, not OEM markings or hidden hit proxies.</p>
+<p id="source-hit" class="caption">No source hit yet.</p>
+<dl class="readout"><div><dt>Selected specimen</dt><dd id="selection">Unknown</dd></div><div><dt>Wand occupant</dt><dd id="held">Unknown</dd></div><div><dt>Saved custody revision</dt><dd id="revision">Unknown</dd></div><div><dt>Record</dt><dd id="record-state">Unknown</dd></div></dl></section>
+<section class="panel"><div class="panel-head"><h2>Dry custody controls</h2><span>Named specimens and source sites</span></div>
+<h3>Specimens</h3><div class="buttons"><button data-select="W100-01">W100-01 · 100 mm</button><button data-select="W150-01">W150-01 · 150 mm</button></div>
+<table class="wafer-table"><thead><tr><th>Specimen</th><th>Diameter × thickness (mm)</th><th>Datum (deg)</th><th>Current site</th></tr></thead><tbody id="wafer-rows"></tbody></table>
+<h3>Transfer selected to</h3><div class="site-buttons" id="destinations"></div>
+<h3>Transfer from named site</h3><div class="grid2"><label>Source<select id="from-site"></select></label><label>Destination<select id="to-site"></select></label></div><div class="buttons"><button id="transfer-from">Transfer from site</button><button id="park">Park held wafer</button></div>
+<p class="caption">The saved custody updates before the authored motion is displayed. The current wrapper reserves one terminal recovery move. A different wafer cannot move while the sole virtual wand is occupied. This is an authored dry interlock, not a hardware interlock. Empty, same-site and incorrect nominal sizes are refused.</p>
+<p id="event" class="event" aria-live="polite" tabindex="-1">Checking sources…</p>
+</section></div>
+<div class="pair study">
+<section class="panel"><div class="panel-head"><h2>Specimen ledger</h2><span>Original nominal custody evaluator</span></div>
+<p id="outcome" class="outcome">No durable state recovered</p>
+<div class="table-scroll"><table class="custody-table"><thead><tr><th>Site</th><th>Nominal opening (mm)</th><th>Occupant</th></tr></thead><tbody id="site-rows"></tbody></table></div>
+<h3>Accepted transfers</h3><div class="table-scroll"><table class="transfer-table"><thead><tr><th>Revision / wafer</th><th>From</th><th>To</th><th>Orientation (deg)</th></tr></thead><tbody id="transfers"></tbody></table></div>
+<p class="caption">The archived source report may contain an unsuccessful last attempt. The live session keeps refusals outside its accepted-event journal. No physical transport records are represented.</p>
+<div class="buttons"><button id="export-custody">Export current synthetic custody report</button><button id="export-archive">Download immutable original example report</button></div>
+</section>
+<section class="panel"><div class="panel-head"><h2>Portable session</h2><span>Exclusive writer / exact replay</span></div>
+<p id="record-status">Unknown current state.</p><p id="journal-count">No recovered journal</p><ol id="journal"></ol>
+<div class="buttons"><button id="export">Export session</button><button id="import-btn">Import session</button><button id="new-btn">New parked session</button><button id="repair-btn" hidden>Repair damaged record</button></div>
+<input type="file" id="import-file" accept=".json,application/json" hidden><input type="file" id="repair-file" accept=".json,application/json" hidden>
+<p class="caption">Journal import and repair require explicit consent with current exact raw and active writer authority; no replacement while a wafer is held. An imported held record restores the same canonical body pose without fabricating transport. Damaged text can be exported exactly as UTF-16LE.</p>
+</section></div>
+<div class="pair bottom">
+<section class="panel"><div class="panel-head"><h2>Geometry and limits</h2><span>Source model / nominal millimetres</span></div>
+<dl class="report source-list"><dt>Bench</dt><dd>680 × 450 × 12 mm</dd><dt>Indexed supports</dt><dd>3 slots per cassette; 12 mm pitch</dd><dt>100 mm wafer</dt><dd>100 × 0.525 mm, +30° about +Y</dd><dt>150 mm wafer</dt><dd>150 × 0.675 mm, 0°</dd><dt>Reference datum</dt><dd>Top, +Y; orientation from +Z toward +X</dd><dt>Wand pad</dt><dd>18 mm nominal authored shape, 5 mm high</dd><dt>Staging annulus</dt><dd>108 mm outer / 97.2 mm inner; overlaps nominal wafer radially</dd><dt>Authored display motion</dt><dd>12 cm lift; front-opening waypoints 30/75 mm from bench origin</dd></dl>
+<p class="caption">Original orientation marker is exaggerated. The attached wand pose aligns the pad bottom to nominal top thickness only. Original supports, ring overlap and dry animation are not physically collision-free or validated. No real operation or manufacturing procedure is implied.</p>
+<img id="source-layout" class="source-layout" alt="Original authored handling fixture plan">
+</section>
+<section class="panel"><div class="panel-head"><h2>Source register</h2><span>Verified original artifacts</span></div>
+<p class="caption">The direct original authored fixture is shown above. A later archived installed model has a different arrangement and is retained separately, not substituted. No manufacturer handbook or real photograph exists for this unmanufactured design.</p>
+<ul class="source-links" id="references"></ul>
+<ul class="source-links"><li><a href="/equipment/16-11/handling-station.glb">Original direct GLB (40,800 bytes)</a></li><li><a href="/equipment/16-11/reference-plan.json">Original pre-implementation reference</a></li><li><a href="/equipment/16-11/verification.json">Original check results</a></li><li><a href="/simulations/crystal-palace/working-models/16-11.glb.gz">Historical installed comparator (compressed GLB, separate)</a></li><li><a href="/equipment/16-11/vr-station.json">Original model and source hit binding</a></li></ul>
+<table><thead><tr><th>Original check</th><th>Expected</th><th>Actual</th><th>Unit</th></tr></thead><tbody id="verification"></tbody></table></section></div>
+</main><footer>Build the Simulation · Original authored virtual specimen handling · No physical qualification</footer>
+<dialog id="replacement-consent" aria-labelledby="replacement-consent-title"><h2 id="replacement-consent-title">Replace record</h2><p id="replacement-consent-message">Review replacement.</p><div class="buttons"><button id="replacement-cancel">Cancel</button><button id="replacement-confirm">Confirm</button></div></dialog>
+<script type="module" src="./app.mjs"></script></body></html>
