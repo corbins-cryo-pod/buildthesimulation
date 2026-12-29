@@ -1,0 +1,10 @@
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import * as solver from "../../../public/equipment/16-13/solver.mjs";
+import * as scope from "../../../public/equipment/09-04/solver.mjs";
+import {makeStation} from "../../../public/equipment-prototypes/16-13/current/state.mjs";
+const b=n=>readFileSync(new URL("../../../public/equipment/16-13/example-"+n+".json",import.meta.url)),machine=makeStation(solver,{connection:JSON.parse(b("connection")),waveform:JSON.parse(b("waveform"))}),raw=JSON.stringify,pretty=x=>JSON.stringify(x,null,2)+"\n",sha=x=>createHash("sha256").update(x).digest("hex");
+const apply=(e,...steps)=>steps.reduce((q,x)=>machine.append(q,...(Array.isArray(x)?x:[x])),e);
+const specs=[["default",["mate","pulse","complete"]],["bend12",[["radius",12],"mate","pulse","complete"]],["repeat",["mate","pulse","complete","ack","pulse","complete"]],["parked",["mate","pulse","complete","ack","unmate"]],["held",["mate","pulse","hold"]],["recovered",["mate","pulse","hold","recover","unmate"]],["wrong-pair",[["plug","SMA"]]],["witness-match",[["plug","FFC"],["sink","FFC"]]]];
+const rows=[];for(const [id,steps] of specs){const e=apply(machine.make(),...steps),s=raw(e),d=machine.diagnostic(e.state);let refused=null;if(id==="wrong-pair"||id==="witness-match"){try{machine.append(e,"mate");throw Error("unexpected edge")}catch(x){refused=x.message;if(refused==="unexpected edge")throw x}}let scopeResult=null;if(d?.waveform){const src=scope.jsonSource(d.waveform),r=scope.acquire(scope.importSettings(src),src);scopeResult={contactId:r.contactId,inputKind:r.inputKind,revision:r.revision,clipCount:r.measurements.clipCount,triggerSourceTimeS:r.sampling.triggerSourceTimeS}}rows.push({id,raw:s,rawSHA:sha(s),edgeSHA:d?sha(pretty(d.connection)):null,waveSHA:d?.waveform?sha(pretty(d.waveform)):null,simulatedScopeHandoff:d?.modeledScopeHandoffAllowed??false,authority:d?.authoritative??false,measured:d?.physicalMeasurement??false,scope:scopeResult,refused});}
+process.stdout.write(JSON.stringify({rows})+"\n")

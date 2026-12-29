@@ -1,0 +1,472 @@
+name: 16-13 Cable and connector library exact V4 standalone typed dry source evidence
+on:
+  push:
+    branches: [equipment/qa-16-13-current-v4-visible-pixel-favicon-gl]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: equipment-16-13-v4-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  qa:
+    name: Exact isolated headful evidence (${{ matrix.group }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        group: [normal-source, normal-pulse, broad, macros, dark, narrow, authority-valid, authority-corrupt, authority-raw-consent, authority-gl, integrity]
+    env:
+      BTS_GROUP: ${{ matrix.group }}
+    steps:
+      - name: Initialize actual evidence and runner identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-16-13-v4-evidence"
+          mkdir -p "$out"
+          echo "BTS_OUT=$out" >> "$GITHUB_ENV"
+          printf 'group=%s\nrunner_name=%s\nhostname=%s\njob=%s\nrun=%s\n' "$BTS_GROUP" "$RUNNER_NAME" "$(hostname)" "$GITHUB_JOB" "$GITHUB_RUN_ID" > "$out/matrix-runner.txt"
+          cat /etc/os-release > "$out/os-release.txt"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 5
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.gitattributes
+            /.github/workflows/equipment-16-13-current-qa.yml
+            /docs/equipment-development/16-13-current-source.md
+            /package-lock.json
+            /package.json
+            /public/equipment-prototypes/16-13/current/app.mjs
+            /public/equipment-prototypes/16-13/current/index.html
+            /public/equipment-prototypes/16-13/current/rig.mjs
+            /public/equipment-prototypes/16-13/current/session.mjs
+            /public/equipment-prototypes/16-13/current/state.mjs
+            /public/equipment-prototypes/16-13/current/station.css
+            /public/equipment/09-04/solver.mjs
+            /public/equipment/16-13/connector-bench.glb
+            /public/equipment/16-13/example-connection.json
+            /public/equipment/16-13/example-waveform.json
+            /public/equipment/16-13/geometry-source.mjs
+            /public/equipment/16-13/interactions.json
+            /public/equipment/16-13/make-model.mjs
+            /public/equipment/16-13/mesh-writer.mjs
+            /public/equipment/16-13/original-front.svg
+            /public/equipment/16-13/original-work.svg
+            /public/equipment/16-13/reference-plan.json
+            /public/equipment/16-13/solver.mjs
+            /public/equipment/16-13/verification.json
+            /public/favicon.ico
+            /public/fonts/bodoni/BodoniMT-Compressed.ttf
+            /public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+            /public/fonts/urw-base35/URWGothic-Demi.otf
+            /public/simulations/crystal-palace/working-models/16-13.glb.gz
+            /public/vendor/three/OrbitControls.js
+            /public/vendor/three/three.core.js
+            /public/vendor/three/three.module.js
+            /scripts/equipment-models/16-13/current-browser-qa.py
+            /scripts/equipment-models/16-13/qa-evidence-validate.py
+            /scripts/equipment-models/16-13/qa-runtime-parity.mjs
+            /src/data/equipment-model-history.json
+            /src/data/equipment-program/ledger.json
+            /src/data/equipment/index.js
+            /src/data/equipment/sources.json
+            /src/data/equipment/zones/16.json
+            /src/lib/equipment/16-13/client.mjs
+            /src/lib/equipment/16-13/solver.mjs
+            /src/pages/simulations/equipment/16-13/simulator.astro
+            /src/pages/simulations/equipment/index.astro
+            /tests/equipment-16-13-current.mjs
+            /tests/equipment-16-13.test.mjs
+      - name: Exact frozen base, product, sole natural QA successor and all pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/equipment/qa-16-13-current-v4-visible-pixel-favicon-gl
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          product="$(git rev-parse HEAD^)"
+          v3="$(git rev-parse "$product^")"
+          v2="$(git rev-parse "$v3^")"
+          base="$(git rev-parse "$v2^")"
+          test "$v2" = 41b5e5f467646e5abde27f5f726837388dbbcafe
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $product"
+          test "$(git rev-list --parents -n1 "$product")" = "$product $v3"
+          test "$(git rev-list --parents -n1 "$v3")" = "$v3 $v2"
+          test "$(git rev-list --parents -n1 "$v2")" = "$v2 $base"
+          test "$(git rev-parse "$v2^{tree}")" = da6b2935ed1a271770fc6012cfc6e317153429cf
+          test "$(git rev-parse "$v3^{tree}")" = 3d3fe0c3a82b5148a669963cb59e6d7d1863d88b
+          test "$base" = dc9ab8b509a8d1e2cf091f4706b20c2c059c3fdc
+          test "$(git rev-parse "$base^{tree}")" = 33fcd325f5930522e24f7b1dc93478919559a10d
+          test "$(git rev-parse "$product^{tree}")" = c4d94cdf5397c1046036d9fc6e96c1cb53cbeed2
+          test "$(git ls-tree -r "$base" | wc -l)" = 9544
+          test "$(git ls-tree -r "$v2" | wc -l)" = 9552
+          test "$(git ls-tree -r "$v3" | wc -l)" = 9552
+          test "$(git ls-tree -r "$product" | wc -l)" = 9552
+          test "$(git ls-tree -r HEAD | wc -l)" = 9556
+          printf 'BTS_PRODUCT=%s\n' "$product" >> "$GITHUB_ENV"
+          printf 'head=%s\nproduct=%s\nproduct_tree=%s\nbase=%s\nv2=%s\nv3=%s\nv3_tree=%s\n' "$GITHUB_SHA" "$product" "$(git rev-parse "$product^{tree}")" "$base" "$v2" "$v3" "$(git rev-parse "$v3^{tree}")" > "$BTS_OUT/lineage.txt"
+          python3 - <<'PY_EVENT'
+          import os,json,pathlib
+          j=json.load(open(os.environ["GITHUB_EVENT_PATH"]))
+          q={k:j[k] for k in ("ref","before","after","created","deleted","forced")}
+          assert q=={"ref":os.environ["GITHUB_REF"],"before":"0"*40,"after":os.environ["GITHUB_SHA"],"created":True,"deleted":False,"forced":False}
+          pathlib.Path(os.environ["BTS_OUT"],"event.json").write_text(json.dumps(q,indent=2)+"\n")
+          PY_EVENT
+          git diff --name-status "$v2" "$v3" > "$BTS_OUT/v3-actual.tsv"
+          printf 'M\tpublic/equipment-prototypes/16-13/current/rig.mjs\nM\ttests/equipment-16-13-current.mjs\n' > "$BTS_OUT/v3-expected.tsv"
+          diff -u "$BTS_OUT/v3-expected.tsv" "$BTS_OUT/v3-actual.tsv"
+          git diff --name-status "$v3" "$product" > "$BTS_OUT/v4-actual.tsv"
+          printf 'M\tpublic/equipment-prototypes/16-13/current/app.mjs\nM\tpublic/equipment-prototypes/16-13/current/rig.mjs\nM\ttests/equipment-16-13-current.mjs\n' > "$BTS_OUT/v4-expected.tsv"
+          diff -u "$BTS_OUT/v4-expected.tsv" "$BTS_OUT/v4-actual.tsv"
+          git diff --name-status "$base" "$product" > "$BTS_OUT/product-actual.tsv"
+          cat > "$BTS_OUT/product-expected.tsv" <<'PRODUCT'
+          A	docs/equipment-development/16-13-current-source.md
+          A	public/equipment-prototypes/16-13/current/app.mjs
+          A	public/equipment-prototypes/16-13/current/index.html
+          A	public/equipment-prototypes/16-13/current/rig.mjs
+          A	public/equipment-prototypes/16-13/current/session.mjs
+          A	public/equipment-prototypes/16-13/current/state.mjs
+          A	public/equipment-prototypes/16-13/current/station.css
+          A	tests/equipment-16-13-current.mjs
+          PRODUCT
+          diff -u "$BTS_OUT/product-expected.tsv" "$BTS_OUT/product-actual.tsv"
+          git diff --name-status "$product" HEAD > "$BTS_OUT/qa-actual.tsv"
+          cat > "$BTS_OUT/qa-expected.tsv" <<'QA_DELTA'
+          A	.github/workflows/equipment-16-13-current-qa.yml
+          A	scripts/equipment-models/16-13/current-browser-qa.py
+          A	scripts/equipment-models/16-13/qa-evidence-validate.py
+          A	scripts/equipment-models/16-13/qa-runtime-parity.mjs
+          QA_DELTA
+          diff -u "$BTS_OUT/qa-expected.tsv" "$BTS_OUT/qa-actual.tsv"
+          check_git(){
+            local rev="$1" blob="$2" hash="$3" size="$4" path="$5"
+            test "$(git rev-parse "$rev:$path")" = "$blob"
+            test "$(git cat-file -s "$blob")" = "$size"
+            test "$(git cat-file blob "$blob" | sha256sum | cut -d' ' -f1)" = "$hash"
+          }
+          check(){
+            local rev="$1" blob="$2" hash="$3" size="$4" path="$5"
+            check_git "$rev" "$blob" "$hash" "$size" "$path"
+            test "$(git hash-object "$path")" = "$blob"
+            test "$(sha256sum "$path" | cut -d' ' -f1)" = "$hash"
+          }
+          cat > "$BTS_OUT/inherited-pins.tsv" <<'INHERITED_PINS'
+          cf8522444938654dc4856c89b7c535624f8e92d1	cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a	249	.gitattributes
+          9176eed8fefe13dd59f4a1b1bfe38203c57b7641	2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d	218828	package-lock.json
+          afb6053b49e73f0967d71c992ec1227e1cabc73d	541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1	860	package.json
+          e7445f647394657a45652a3b0e59760e262ea552	52837de1a5a54762f489111b462994219d827283a03494910a4b9abb11c8c8ed	410600	public/equipment/16-13/connector-bench.glb
+          d54640b8291fd753a5c3984f2ea6f7f8d1e7d46d	8fa0460b25ad6e9ba02f5e9f9d84bcc5d7ac52d8823ce3eeff47a464abdab204	775	public/equipment/16-13/example-connection.json
+          28d57ce045aa8fde412081eb938f5d14a8d461b1	a4742518be0df623bc5efed8c7eacfec48d938e3f498029c20c96a40b0c50184	1180	public/equipment/16-13/example-waveform.json
+          5d98a83973df56ce8cb4c0932b4999864008c8a7	871294707ab40e8ef464f4e39e8fd41012509ea5cbe508780d08530d32e387e3	4266	public/equipment/16-13/geometry-source.mjs
+          b24b1007e05dced9b42fa4837dbc6b956b8948d5	c5ff408e6a55cfec96fcc351fae6c24b5a18dfdad882d4f41ba375864ef864b2	2456	public/equipment/16-13/interactions.json
+          60f9b1ec50a98343888f4ce030be4e6c878bf0eb	cce3aadf4a13c74d58d1acf6de43946252340466d19440c17c035c802608fa16	412	public/equipment/16-13/make-model.mjs
+          0069b2f0d689625d12e61fc0b811c5d929b8c8e3	620e94463824df7c88c65882a0ba5cf00e8c82a281368af52dd448b42659f9b0	6346	public/equipment/16-13/mesh-writer.mjs
+          374dd9586073b16b3ba977a426977b6b903378cf	4e70697f4ce1152ed28393f3094f020372c33fafedfdc81e80b2dd0366eef755	124205	public/equipment/16-13/original-front.svg
+          c170a7450a15bc8b855d9f5ddcc410019857387d	9a711d5f39cedf3ee2e30e6d6aab7de75878c122f19a54afe03f772b7da37f6a	124077	public/equipment/16-13/original-work.svg
+          7792daeb9bc6627293f48d942485585015fdcb5b	c07dd3431d7481c6b06108a71c0126bf046ecc4c0efd8ea44e72de41d6112e44	1032	public/equipment/16-13/reference-plan.json
+          f2cdd038541913dcfa3a0ebb2f7c7519c7475505	d9ad72f9282813f6f63ca09d104b75b4de0ab53038623002e4131f78f17c603a	3695	public/equipment/16-13/solver.mjs
+          d2279b7e48a0b08087ede6df67d2a443ffe7d4f2	f7e7fe5ae7e36c0d7cbb0222ee561d430aa2b5dbd6444b9892be28faa0262236	1474	public/equipment/16-13/verification.json
+          e8da43bf72c3ef25e07126aa67b28fd3f01d99c7	6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5	2630	public/favicon.ico
+          2dd7db5253491207e8e65014f3c9f9186b0fc47e	0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843	80580	public/fonts/bodoni/BodoniMT-Compressed.ttf
+          62761b3de40f7fd71c8322a7d7a59577d6556d6f	c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c	206044	public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e	5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae	83580	public/fonts/urw-base35/URWGothic-Demi.otf
+          cd58740865fec7d72c786b76fb27c45774494d32	e9d95a22f84624a301034446618669fa83325f194a76bbcd82e301431cb24506	664436	public/simulations/crystal-palace/working-models/16-13.glb.gz
+          26fa6c874463439ff90d211fd91d1882af7286fe	6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48	38797	public/vendor/three/OrbitControls.js
+          7116812350e046ca1bdbcd4cfc1db831446980ca	283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90	1408569	public/vendor/three/three.core.js
+          08dd84044224ad57e10b3edbe7dcaf3a99c89341	d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f	631039	public/vendor/three/three.module.js
+          89419d90f8382edd9bba5331cb8aa48b71289a71	7496b2e4b0053749719ba4f80aceb721f8d3b465fd31f7cfd0b24c8fca6ff74d	127255	src/data/equipment-model-history.json
+          27db2fcd83e93d0fe37d27b322540afe13940dc2	1955a012a0be863de4ced78a7ea35aac140b230066376e98dd73f94047f616ab	7419	src/data/equipment-program/ledger.json
+          81b8d441a16b65c9589ec23c20b74820338b8933	9e5283753fc967cd072045ded15b3d98872d9a555253098e682f2140010a071b	1413	src/data/equipment/index.js
+          86b69dc7c8ce7dab13cfc649d52bc16493ccd796	cb0a28e39af11155f0465824944f4384dcbc2b61ff1b8e34894516df3080e8b0	11769	src/data/equipment/sources.json
+          484fec81be07c02d9a0f05e8a0097619ff658eb5	07d85527e18bee06816856179dc8cf44864f8c53ea9e34186d51d3a57b74e6bb	17757	src/data/equipment/zones/16.json
+          af7f71af17b101a3063b6ca060d4ef462e1f6697	7a4df37e475780c4114e7e7cf832f81e4339fde56b425c92be41565239ff71cd	7164	src/lib/equipment/16-13/client.mjs
+          f2cdd038541913dcfa3a0ebb2f7c7519c7475505	d9ad72f9282813f6f63ca09d104b75b4de0ab53038623002e4131f78f17c603a	3695	src/lib/equipment/16-13/solver.mjs
+          e37c889e4d576b0f9cba71975db0205915bc748c	510c4cc9bbc768d334afad9df77b28f93c8f3e70adffcbe7a3ed0fc8c528217a	8255	src/pages/simulations/equipment/16-13/simulator.astro
+          8e927deeaedb1bc19cc63f97fb183ccf441d4492	b1382c459b487c3e1c415b9a8fb0ff06034867be41a2557c82587b5878a7af43	13363	src/pages/simulations/equipment/index.astro
+          f634043430bf279b68fe87d68d5c569352cb7837	9eb0ea08ed28b15eb4be0ec8b514e5057911b5a1d50a4006728f52c8ac076cca	3951	tests/equipment-16-13.test.mjs
+          2eb4edd9ffc7026675b3748bf385b26e9a6ee445	b4041a4c96314cbd153846c75cc26f4eef76e4551ef4f0ed653bd14db5ab3816	8550	public/equipment/09-04/solver.mjs
+          INHERITED_PINS
+          while IFS=$'\t' read -r blob hash size path; do check "$base" "$blob" "$hash" "$size" "$path"; done < "$BTS_OUT/inherited-pins.tsv"
+          cat > "$BTS_OUT/v2-pins.tsv" <<'V2_PINS'
+          32161df2bbfbf2a4f5faf11683659b2f7724f9c1	600ea2e029bb843e42bfc090be35f7acc9c090a663f3efad2681486608af703a	6733	docs/equipment-development/16-13-current-source.md
+          b8eaf771a963b0c6d891de6155425a36bd220407	4c278a884a78763fa4dc8588b7fb41e40c3bd9bb8b9575470e797416b869fb7e	31061	public/equipment-prototypes/16-13/current/app.mjs
+          e6f1c6613f9b8a1a94f7b160c0c13d321cb34eeb	e4610c331f8fe71a457e74edbede889870358a6320d7f71edf96a623a63f642f	11216	public/equipment-prototypes/16-13/current/index.html
+          582e0b0d4c0e77474431caf31f07b751e7b86736	76faf1c70746ae13e6c29be71b731be1a19ae72dde4fbcccf0ea3cc29d4f9de6	15844	public/equipment-prototypes/16-13/current/rig.mjs
+          a40cef1c7496f7de3c1e4820f2ffdd05e6c1f06e	fc553f529098da8359c1282cea01413442f5bcdd3cdec4a10df9fb5a5fd61090	9215	public/equipment-prototypes/16-13/current/session.mjs
+          a53246813a52405d431bd8316406d5c3f75f5511	b05a262ee33cddf782d91df64e622cfe4527b29a768655ea07abfad5ae9bc525	9536	public/equipment-prototypes/16-13/current/state.mjs
+          927a4fcb48524d16ef3ef7ae4c7538fa8b8f03ba	c9a52de92910f65b43071c037d82b936e79aee0a7fdaef77c2491422d51e5561	11892	public/equipment-prototypes/16-13/current/station.css
+          e4e9b774f2af598c8727f5e0eb971ea577614a4d	933b221fba3a50c9b67cf6ff2314adab91f532fb53c308cb53294c3fdf6e3096	35288	tests/equipment-16-13-current.mjs
+          V2_PINS
+          while IFS=$'\t' read -r blob hash size path; do check_git "$v2" "$blob" "$hash" "$size" "$path"; done < "$BTS_OUT/v2-pins.tsv"
+          cat > "$BTS_OUT/v3-pins.tsv" <<'V3_PINS'
+          32161df2bbfbf2a4f5faf11683659b2f7724f9c1	600ea2e029bb843e42bfc090be35f7acc9c090a663f3efad2681486608af703a	6733	docs/equipment-development/16-13-current-source.md
+          b8eaf771a963b0c6d891de6155425a36bd220407	4c278a884a78763fa4dc8588b7fb41e40c3bd9bb8b9575470e797416b869fb7e	31061	public/equipment-prototypes/16-13/current/app.mjs
+          e6f1c6613f9b8a1a94f7b160c0c13d321cb34eeb	e4610c331f8fe71a457e74edbede889870358a6320d7f71edf96a623a63f642f	11216	public/equipment-prototypes/16-13/current/index.html
+          c8293599eb44b1632a5b8664eb7ced666113fc37	f54a187394b1c95150d89c1a3059d89f1803a16e517ce343fbd30288aadf1bb4	15849	public/equipment-prototypes/16-13/current/rig.mjs
+          a40cef1c7496f7de3c1e4820f2ffdd05e6c1f06e	fc553f529098da8359c1282cea01413442f5bcdd3cdec4a10df9fb5a5fd61090	9215	public/equipment-prototypes/16-13/current/session.mjs
+          a53246813a52405d431bd8316406d5c3f75f5511	b05a262ee33cddf782d91df64e622cfe4527b29a768655ea07abfad5ae9bc525	9536	public/equipment-prototypes/16-13/current/state.mjs
+          927a4fcb48524d16ef3ef7ae4c7538fa8b8f03ba	c9a52de92910f65b43071c037d82b936e79aee0a7fdaef77c2491422d51e5561	11892	public/equipment-prototypes/16-13/current/station.css
+          c564b383cc36719e94157f74751b3847072f397d	3bbcb88baa7ce4e73bbfdcf1bf35eb200c3774b592f61b28d49cb2cea2e71702	37745	tests/equipment-16-13-current.mjs
+          V3_PINS
+          while IFS=$'\t' read -r blob hash size path; do check_git "$v3" "$blob" "$hash" "$size" "$path"; done < "$BTS_OUT/v3-pins.tsv"
+          cat > "$BTS_OUT/product-pins.tsv" <<'PRODUCT_PINS'
+          32161df2bbfbf2a4f5faf11683659b2f7724f9c1	600ea2e029bb843e42bfc090be35f7acc9c090a663f3efad2681486608af703a	6733	docs/equipment-development/16-13-current-source.md
+          02c93cec358a5f98cdb55f1cf27bcdbb09e64d62	12b1f9734db9b85af51c15acdff8785a96545d0e6146c1234b61fbc32a188ad9	31697	public/equipment-prototypes/16-13/current/app.mjs
+          e6f1c6613f9b8a1a94f7b160c0c13d321cb34eeb	e4610c331f8fe71a457e74edbede889870358a6320d7f71edf96a623a63f642f	11216	public/equipment-prototypes/16-13/current/index.html
+          462e99284195710df877dba2319b125115181250	d007fb5bdcf6ce34dd7290c14d0b03f3b03780a83714ad0b4736184843232f52	16428	public/equipment-prototypes/16-13/current/rig.mjs
+          a40cef1c7496f7de3c1e4820f2ffdd05e6c1f06e	fc553f529098da8359c1282cea01413442f5bcdd3cdec4a10df9fb5a5fd61090	9215	public/equipment-prototypes/16-13/current/session.mjs
+          a53246813a52405d431bd8316406d5c3f75f5511	b05a262ee33cddf782d91df64e622cfe4527b29a768655ea07abfad5ae9bc525	9536	public/equipment-prototypes/16-13/current/state.mjs
+          927a4fcb48524d16ef3ef7ae4c7538fa8b8f03ba	c9a52de92910f65b43071c037d82b936e79aee0a7fdaef77c2491422d51e5561	11892	public/equipment-prototypes/16-13/current/station.css
+          26f1d6c8a114681d7118d413d1c72bcd92f4da70	328633ea325b4e7529cf1c11519a1e3eaed418e4c222c367a75c395c65ceb71e	48055	tests/equipment-16-13-current.mjs
+          PRODUCT_PINS
+          while IFS=$'\t' read -r blob hash size path; do check "$product" "$blob" "$hash" "$size" "$path"; done < "$BTS_OUT/product-pins.tsv"
+          cat > "$BTS_OUT/qa-pins.tsv" <<'QA_PINS'
+          c14fe2b0f292a3a7ff6c1671cfd98b835fb4d32f	28c08c82a3de7b1ade2bebdb72152a6b93710a20bbcad05e97fd4c325f6103bc	73845	scripts/equipment-models/16-13/current-browser-qa.py
+          d6c946100cf8b7a1c217c116b8a84d3790f2c551	41f36a1b3a436143185038ffd05d38f2a1bcf9741c6a1186d9460916a61f2879	42498	scripts/equipment-models/16-13/qa-evidence-validate.py
+          100f7ffa75890491042cd5feab47ef792e544bae	4ae3fae1e73c21f7c5e2badff6dc43da015a7f21be5ca88c0399493476198e9d	2052	scripts/equipment-models/16-13/qa-runtime-parity.mjs
+          QA_PINS
+          while IFS=$'\t' read -r blob hash size path; do check HEAD "$blob" "$hash" "$size" "$path"; done < "$BTS_OUT/qa-pins.tsv"
+          git diff --exit-code
+          git diff --cached --exit-code
+      - name: Obtain two exact official Node Linux x64 distributions with release SHA256 pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_OUT/node-dependencies.log") 2>&1
+          # Official signed-release SHA256 lists:
+          # https://nodejs.org/en/blog/release/v22.15.0
+          # https://nodejs.org/en/blog/release/v24.24.0
+          dir="$RUNNER_TEMP/bts-16-13-node"
+          mkdir -p "$dir"
+          obtain(){
+            local version="$1" expected="$2" tag="$3" url archive binary
+            archive="node-v$version-linux-x64.tar.xz"
+            url="https://nodejs.org/dist/v$version/$archive"
+            curl --fail --show-error --silent --location --proto '=https' --proto-redir '=https' --retry 0 --max-time 180 --output "$dir/$archive" "$url"
+            printf '%s  %s\n' "$expected" "$dir/$archive" | sha256sum -c -
+            tar -xJf "$dir/$archive" -C "$dir"
+            binary="$dir/node-v$version-linux-x64/bin/node"
+            test -x "$binary"
+            test "$("$binary" --version)" = "v$version"
+            printf '%s=%s\n' "$tag" "$binary" >> "$GITHUB_ENV"
+            printf 'url=%s\narchive_sha256=%s\n' "$url" "$expected" > "$BTS_OUT/$tag-release.txt"
+            sha256sum "$binary" >> "$BTS_OUT/$tag-release.txt"
+            "$binary" -p 'JSON.stringify(process.versions)' > "$BTS_OUT/$tag-versions.json"
+          }
+          obtain 22.15.0 dafe2e8f82cb97de1bd10db9e2ec4c07bbf53389b0799b1e095a918951e78fd4 BTS_NODE22
+          obtain 24.24.0 e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17 BTS_NODE24
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12.10'
+      - name: Prepare pinned browser dependencies and observed headful Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_OUT/dependencies.log") 2>&1
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_OUT/chrome-version.txt"
+          readlink -f "$chrome" | tee "$BTS_OUT/chrome-path.txt"
+          sha256sum "$chrome" "$(readlink -f "$chrome")" | tee "$BTS_OUT/chrome-path-sha256.txt"
+          if test -x /opt/google/chrome/chrome; then sha256sum /opt/google/chrome/chrome | tee "$BTS_OUT/chrome-binary-sha256.txt"; fi
+          printf 'BTS_CHROME=%s\n' "$chrome" >> "$GITHUB_ENV"
+          command -v xvfb-run
+          command -v xauth
+          uname -a; python --version
+          python -m pip install --disable-pip-version-check --no-input --retries 0 --timeout 60 playwright==1.57.0 Pillow==12.1.0 pyee==13.0.0 greenlet==3.2.4 typing-extensions==4.15.0
+          python -m pip check
+          python - <<'PY_DEPS'
+          import importlib.metadata as md
+          from PIL import Image
+          from playwright.sync_api import sync_playwright
+          for k,v in {"playwright":"1.57.0","Pillow":"12.1.0","pyee":"13.0.0","greenlet":"3.2.4","typing-extensions":"4.15.0"}.items():
+              assert md.version(k)==v,(k,md.version(k));print(k,md.version(k))
+          PY_DEPS
+      - name: Install only exact locked Three npm package for inherited geometry test
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_OUT/three-dependency.log") 2>&1
+          archive="$RUNNER_TEMP/three-0.182.0.tgz"
+          url="https://registry.npmjs.org/three/-/three-0.182.0.tgz"
+          curl --fail --show-error --silent --location --proto '=https' --proto-redir '=https' --retry 0 --max-time 120 --output "$archive" "$url"
+          python - "$archive" <<'PY_THREE'
+          import base64,hashlib,json,sys
+          from pathlib import Path
+          q=json.loads(Path("package-lock.json").read_text())["packages"]["node_modules/three"]
+          expected="sha512-GbHabT+Irv+ihI1/f5kIIsZ+Ef9Sl5A1Y7imvS5RQjWgtTPfPnZ43JmlYI7NtCRDK9zir20lQpfg8/9Yd02OvQ=="
+          assert q["version"]=="0.182.0" and q["resolved"]=="https://registry.npmjs.org/three/-/three-0.182.0.tgz" and q["integrity"]==expected
+          actual="sha512-"+base64.b64encode(hashlib.sha512(Path(sys.argv[1]).read_bytes()).digest()).decode()
+          assert actual==expected
+          print(q["version"],q["resolved"],actual)
+          PY_THREE
+          mkdir -p node_modules/three
+          tar -xzf "$archive" -C node_modules/three --strip-components=1 --no-same-owner --no-same-permissions
+          "$BTS_NODE22" -e 'if(require("three").REVISION!=="182")process.exit(1);console.log(require("three").REVISION)'
+          "$BTS_NODE24" -e 'if(require("three").REVISION!=="182")process.exit(1);console.log(require("three").REVISION)'
+      - name: Both exact Node runtimes and eight portable canonical source records
+        shell: bash
+        run: |
+          set -euo pipefail
+          for n in 22 24; do
+            name="BTS_NODE$n"; binary="${!name}"
+            timeout --signal=TERM --kill-after=20s 5m "$binary" --test --test-reporter=tap tests/equipment-16-13.test.mjs tests/equipment-16-13-current.mjs 2>&1 | tee "$BTS_OUT/node$n-tests.log"
+            timeout --signal=TERM --kill-after=20s 5m "$binary" scripts/equipment-models/16-13/qa-runtime-parity.mjs > "$BTS_OUT/canonical-node$n.json"
+          done
+          cmp "$BTS_OUT/canonical-node22.json" "$BTS_OUT/canonical-node24.json"
+          test "$(sha256sum "$BTS_OUT/canonical-node22.json" | cut -d' ' -f1)" = 21d16d0b88d5b0a3e6c26fb11ec2c31be363ab28b12f496971db8a118530cf4d
+          python scripts/equipment-models/16-13/qa-evidence-validate.py --phase runtime --out "$BTS_OUT"
+          python scripts/equipment-models/16-13/qa-evidence-validate.py --phase negative --out "$BTS_OUT"
+      - name: One exact actual isolated headful case (15m no retry)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$BTS_OUT/browser"
+          status=0
+          printf 'scope=raw-public-standalone-loopback-not-production\nheadful=true\nrevision=%s\ngroup=%s\n' "$BTS_PRODUCT" "$BTS_GROUP" > "$BTS_OUT/browser-scope.txt"
+          printf 'group=%s\nstarted=%s\n' "$BTS_GROUP" "$(date -u +%FT%TZ)" > "$BTS_OUT/browser-status.txt"
+          timeout --signal=TERM --kill-after=30s 15m xvfb-run -a -s "-screen 0 2560x1800x24" python scripts/equipment-models/16-13/current-browser-qa.py --case "$BTS_GROUP" --corpus "$BTS_OUT/canonical-node22.json" --chrome "$BTS_CHROME" --public "$GITHUB_WORKSPACE/public" --out "$BTS_OUT/browser" --revision "$BTS_PRODUCT" --headful 2>&1 | tee "$BTS_OUT/browser.log" || status=$?
+          printf 'status=%s\nfinished=%s\n' "$status" "$(date -u +%FT%TZ)" | tee -a "$BTS_OUT/browser-status.txt"
+          exit "$status"
+      - name: Always retain exact partial and full case status and inventory
+        if: always()
+        env:
+          BTS_JOB_STATUS: ${{ job.status }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="${BTS_OUT:-$RUNNER_TEMP/bts-16-13-v4-evidence}"
+          mkdir -p "$out"
+          printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\nref=%s\ngroup=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" "$BTS_GROUP" > "$out/final-status.txt"
+          python3 - "$out" <<'PY_INV'
+          import hashlib,json,sys,pathlib
+          root=pathlib.Path(sys.argv[1]);rows=[]
+          for p in sorted(root.rglob("*")):
+              if p.is_file() and p.name!="artifact-inventory.json":
+                  d=p.read_bytes();rows.append({"path":str(p.relative_to(root)),"bytes":len(d),"sha256":hashlib.sha256(d).hexdigest()})
+          (root/"artifact-inventory.json").write_text(json.dumps(rows,indent=2)+"\n")
+          PY_INV
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: equipment-16-13-v4-evidence-${{ matrix.group }}
+          path: ${{ runner.temp }}/bts-16-13-v4-evidence
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
+          overwrite: false
+  union:
+    name: Independent exhaustive same-run actual union
+    needs: qa
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Initialize evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-16-13-v4-union"
+          mkdir -p "$out" "$RUNNER_TEMP/bts-16-13-v4-input"
+          echo "BTS_UNION=$out" >> "$GITHUB_ENV"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 5
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/equipment-models/16-13/qa-evidence-validate.py
+      - name: Exact validator and product identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/equipment/qa-16-13-current-v4-visible-pixel-favicon-gl
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          product="$(git rev-parse HEAD^)"
+          v3="$(git rev-parse "$product^")"
+          v2="$(git rev-parse "$v3^")"
+          test "$v2" = 41b5e5f467646e5abde27f5f726837388dbbcafe
+          test "$(git rev-list --parents -n1 HEAD)" = "$GITHUB_SHA $product"
+          test "$(git rev-list --parents -n1 "$product")" = "$product $v3"
+          test "$(git rev-list --parents -n1 "$v3")" = "$v3 $v2"
+          test "$(git rev-list --parents -n1 "$v2")" = "$v2 dc9ab8b509a8d1e2cf091f4706b20c2c059c3fdc"
+          test "$(git rev-parse "$v2^{tree}")" = da6b2935ed1a271770fc6012cfc6e317153429cf
+          test "$(git rev-parse "$v3^{tree}")" = 3d3fe0c3a82b5148a669963cb59e6d7d1863d88b
+          test "$(git rev-parse "$product^{tree}")" = c4d94cdf5397c1046036d9fc6e96c1cb53cbeed2
+          echo "BTS_PRODUCT=$product" >> "$GITHUB_ENV"
+          test "$(git hash-object scripts/equipment-models/16-13/qa-evidence-validate.py)" = d6c946100cf8b7a1c217c116b8a84d3790f2c551
+          test "$(sha256sum scripts/equipment-models/16-13/qa-evidence-validate.py | cut -d' ' -f1)" = 41f36a1b3a436143185038ffd05d38f2a1bcf9741c6a1186d9460916a61f2879
+          test "$(wc -c < scripts/equipment-models/16-13/qa-evidence-validate.py)" = 42498
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.10'
+      - name: Pinned image validator dependency
+        run: python -m pip install --disable-pip-version-check --no-input --retries 0 --timeout 60 Pillow==12.1.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: always()
+        with:
+          pattern: equipment-16-13-v4-evidence-*
+          merge-multiple: false
+          path: ${{ runner.temp }}/bts-16-13-v4-input
+      - name: Retain official current-run hosted job and worker identity
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$BTS_UNION/official-logs"
+          api="https://api.github.com/repos/$GITHUB_REPOSITORY/actions"
+          curl --fail --silent --show-error --location --retry 0 --max-time 90 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$api/runs/$GITHUB_RUN_ID/jobs?per_page=100" -o "$BTS_UNION/official-jobs.json"
+          jq -r '.jobs[]|select(.name|startswith("Exact isolated headful evidence ("))|.id' "$BTS_UNION/official-jobs.json" | while read -r id; do
+            [[ "$id" =~ ^[0-9]+$ ]]
+            curl --fail --silent --show-error --location --retry 0 --max-time 90 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$api/jobs/$id/logs" -o "$BTS_UNION/official-logs/$id.log"
+          done
+      - name: Independently verify actual complete unique union and official worker identifiers
+        if: always()
+        env:
+          BTS_MATRIX: ${{ needs.qa.result }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          status=0
+          python scripts/equipment-models/16-13/qa-evidence-validate.py --phase union --out "$BTS_UNION" --input "$RUNNER_TEMP/bts-16-13-v4-input" --jobs "$BTS_UNION/official-jobs.json" --logs "$BTS_UNION/official-logs" --run "$GITHUB_RUN_ID" --head "$GITHUB_SHA" --product "$BTS_PRODUCT" --ref "$GITHUB_REF" --matrix "$BTS_MATRIX" 2>&1 | tee "$BTS_UNION/union.log" || status=$?
+          printf 'union=%s\n' "$status" > "$BTS_UNION/union-status.txt"
+          exit "$status"
+      - name: Retain union inventory and partial status
+        if: always()
+        env:
+          BTS_UNION_STATUS: ${{ job.status }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="${BTS_UNION:-$RUNNER_TEMP/bts-16-13-v4-union}"
+          mkdir -p "$out"
+          printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\nref=%s\n' "$BTS_UNION_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/union-final-status.txt"
+          python3 - "$out" <<'PY_INV'
+          import hashlib,json,sys,pathlib
+          root=pathlib.Path(sys.argv[1]);rows=[]
+          for p in sorted(root.rglob("*")):
+              if p.is_file() and p.name!="union-artifact-inventory.json":
+                  d=p.read_bytes();rows.append({"path":str(p.relative_to(root)),"bytes":len(d),"sha256":hashlib.sha256(d).hexdigest()})
+          (root/"union-artifact-inventory.json").write_text(json.dumps(rows,indent=2)+"\n")
+          PY_INV
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: equipment-16-13-v4-evidence-union
+          path: ${{ runner.temp }}/bts-16-13-v4-union
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
+          overwrite: false
