@@ -1,13 +1,13 @@
 name: 03-01 exact exterior and authority actual browser evidence
 on:
   push:
-    branches: [equipment/qa-03-01-exterior-authority-v2-metric]
+    branches: [equipment/qa-03-01-exterior-authority-v2-metric-view-button]
     paths:
       - '.github/workflows/equipment-03-01-exterior-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-03-01-exterior-authority-v2-metric
+  group: equipment-03-01-exterior-authority-v2-metric-view-button
   cancel-in-progress: false
 jobs:
   evidence:
@@ -24,9 +24,9 @@ jobs:
           printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          fetch-depth: 10
+          fetch-depth: 11
           persist-credentials: false
-      - name: Prove exact visual and authority source trees, prior green lineage and QA-only scope
+      - name: Prove exact visual and authority source trees, prior green/red lineage and QA-only correction
         shell: bash
         run: |
           set -euo pipefail
@@ -41,7 +41,13 @@ jobs:
           prior_green_tree='989899c9cf1d35b12cf2acb9b8f8512800d35fd3'
           visual_tree='cf9d473ded61122e0ff92c98cc153e82ed0e1125'
           authority_tree='901d0b75785c4d3c493a83d259fd02d440c10e44'
-          branch='refs/heads/equipment/qa-03-01-exterior-authority-v2-metric'
+          expected_product='3538593fd8730ca2ac6b52d60b25af136dd45ba3'
+          expected_visual='b8cb9d87bdc98098b28d1cefe7619bacb4c8991c'
+          failed='153215b205eda6708d70f7a542940ac09630863b'
+          failed_tree='3bac93b5022f390d12a40ad6a39ce4b006ab0e60'
+          workflow='.github/workflows/equipment-03-01-exterior-qa.yml'
+          visual_harness='scripts/equipment-models/03-01/exterior-browser-qa.py'
+          branch='refs/heads/equipment/qa-03-01-exterior-authority-v2-metric-view-button'
           head="$(git rev-parse HEAD)"
           test "$GITHUB_REPOSITORY" = 'corbins-cryo-pod/buildthesimulation'
           test "$GITHUB_EVENT_NAME" = push
@@ -54,12 +60,22 @@ jobs:
           test "$VERSION_ID" = 24.04
           jq -e --arg ref "$branch" --arg after "$head" --arg repo "$GITHUB_REPOSITORY" '.ref == $ref and .after == $after and .repository.full_name == $repo and .deleted == false and .created == true and .forced == false and .before == "0000000000000000000000000000000000000000"' "$GITHUB_EVENT_PATH" >/dev/null
           jq '{ref,before,after,created,deleted,forced}' "$GITHUB_EVENT_PATH" > "$BTS_OUT/event.json"
-          product="$(git show -s --format=%P "$head")"
-          test "$(printf '%s' "$product" | wc -w)" -eq 1
+          test "$(git show -s --format=%P "$head")" = "$failed"
+          test "$(git cat-file -t "$failed")" = commit
+          test "$(git rev-parse "${failed}^{tree}")" = "$failed_tree"
+          test "$(git rev-parse "$failed:$workflow")" = f3c10cd6990378b7d67db68e96be9bf07db76ad8
+          test "$(git rev-parse "$failed:$visual_harness")" = 0748545f44cfb6f08ea8a125ec2912327d6bcd85
+          actual_failed_workflow="$(git cat-file blob "$failed:$workflow" | sha256sum | cut -d' ' -f1)"
+          actual_failed_harness="$(git cat-file blob "$failed:$visual_harness" | sha256sum | cut -d' ' -f1)"
+          test "$actual_failed_workflow" = 1436079e3a1c5b6bdcb04e33e130f3599025885ceb631a8f25c6f01edca9bd53
+          test "$actual_failed_harness" = bf86167edf2dbe3fd4d128c5cc72467143d0d799ce19105512b3b25d8ea85112
+          printf '%s\n' "$actual_failed_workflow" "$actual_failed_harness" > "$BTS_OUT/failed-qa-sha256.txt"
+          product="$(git show -s --format=%P "$failed")"
+          test "$product" = "$expected_product"
           test "$(git cat-file -t "$product")" = commit
           test "$(git rev-parse "${product}^{tree}")" = "$authority_tree"
           visual="$(git show -s --format=%P "$product")"
-          test "$(printf '%s' "$visual" | wc -w)" -eq 1
+          test "$visual" = "$expected_visual"
           test "$(git cat-file -t "$visual")" = commit
           test "$(git rev-parse "${visual}^{tree}")" = "$visual_tree"
           test "$(git show -s --format=%P "$visual")" = "$prior_green"
@@ -74,8 +90,8 @@ jobs:
           test "$(git rev-parse "${original_product}^{tree}")" = c8c4ec41f41439796399f3e37dc0a5e7cc9e9077
           test "$(git show -s --format=%P "$original_product")" = "$base"
           test "$(git rev-parse "${base}^{tree}")" = "$base_tree"
-          printf '%s\n' "$base" "$original_product" "$first_red" "$second_red" "$prior_product" "$prior_green" "$visual" "$product" "$head" > "$BTS_OUT/revision-chain.txt"
-          for rev in "$base" "$original_product" "$first_red" "$second_red" "$prior_product" "$prior_green" "$visual" "$product" "$head"; do
+          printf '%s\n' "$base" "$original_product" "$first_red" "$second_red" "$prior_product" "$prior_green" "$visual" "$product" "$failed" "$head" > "$BTS_OUT/revision-chain.txt"
+          for rev in "$base" "$original_product" "$first_red" "$second_red" "$prior_product" "$prior_green" "$visual" "$product" "$failed" "$head"; do
             test "$(git cat-file -t "$rev")" = commit
             git rev-list --parents -n 1 "$rev"; git rev-parse "${rev}^{tree}"
           done | tee "$BTS_OUT/lineage.txt"
@@ -83,6 +99,7 @@ jobs:
           git ls-tree -r "$prior_green" > "$BTS_OUT/prior-green-tree.txt"
           git ls-tree -r "$visual" > "$BTS_OUT/visual-tree.txt"
           git ls-tree -r "$product" > "$BTS_OUT/authority-tree.txt"
+          git ls-tree -r "$failed" > "$BTS_OUT/failed-qa-tree.txt"
           git ls-tree -r "$head" > "$BTS_OUT/checked-out-tree.txt"
           verify_diff(){
             local from="$1" to="$2" name="$3"
@@ -140,7 +157,10 @@ jobs:
           M	scripts/equipment-models/03-01/exterior-browser-qa.py
           A	scripts/equipment-models/03-01/exterior-metric-preflight.mjs
           EXPECTED_PATHS
+          verify_diff "$product" "$failed" 'qa'
           verify_diff "$product" "$head" 'qa'
+          printf 'M\t%s\nM\t%s\n' "$workflow" "$visual_harness" > "$BTS_OUT/qa-correction-expected.txt"
+          verify_diff "$failed" "$head" 'qa-correction'
           cat > "$BTS_OUT/cumulative-from-green-expected.txt" <<'EXPECTED_PATHS'
           A	.github/workflows/equipment-03-01-exterior-qa.yml
           M	public/equipment/03-01/current/README.md
@@ -240,7 +260,7 @@ jobs:
           7116812350e046ca1bdbcd4cfc1db831446980ca	283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90	public/vendor/three/three.core.js
           08dd84044224ad57e10b3edbe7dcaf3a99c89341	d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f	public/vendor/three/three.module.js
           b53dbd13698863aac900b3a8e8040c98575ea577	275782508aad2c3c0f3804c3d628aa96ede43171ce67420b445bfc09f2e08f62	scripts/equipment-models/03-01/browser-qa.py
-          0748545f44cfb6f08ea8a125ec2912327d6bcd85	bf86167edf2dbe3fd4d128c5cc72467143d0d799ce19105512b3b25d8ea85112	scripts/equipment-models/03-01/exterior-browser-qa.py
+          54d28f3c4014850787e6a82079a5e331095e93de	d09625bd3a07c5f7482e9994682318858f8437df4c6db68ae00b34ee77f165a5	scripts/equipment-models/03-01/exterior-browser-qa.py
           b85afc3da0ddcedda84b93b715bd8dd272fde92a	bbe2672a5f9d1cb9a643eaf117a694ff819bf6dab8448ca58a2cee975eb93f50	scripts/equipment-models/03-01/exterior-metric-preflight.mjs
           e94211e09624d8ea7272dc7953cdaaaad0827a70	662f5916d5cf5e010f69fd9a78fa99b520310fa32968a0315431db549885c458	src/lib/equipment/03-01/client.mjs
           0d0339f12df44dda3f372a5782135e8994a6f63a	9b53273379937229867c6d436aad17efc0a5cb9cd4c6a239a5b63b6fa9d9cf6b	src/lib/equipment/03-01/solver.mjs
@@ -253,7 +273,8 @@ jobs:
           decoded="$(gzip -cd public/simulations/crystal-palace/working-models/03-01.glb.gz | sha256sum | cut -d' ' -f1)"
           test "$decoded" = e4b043e9e0d310fad0efc003ec83bbc0284ca17e6e89c0024462e56be46b42c1
           printf '%s\n' "$decoded" > "$BTS_OUT/native-decoded-sha256.txt"
-          git diff --no-ext-diff "$product" "$head" -- scripts/equipment-models/03-01/exterior-browser-qa.py > "$BTS_OUT/qa-only-metric-harness.diff"
+          git diff --no-ext-diff "$product" "$failed" -- "$visual_harness" > "$BTS_OUT/qa-only-metric-harness.diff"
+          git diff --no-ext-diff "$failed" "$head" -- "$visual_harness" > "$BTS_OUT/qa-only-view-button-correction.diff"
           git diff --exit-code
           git diff --cached --exit-code
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -299,7 +320,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          product="$(git rev-parse HEAD^)"
+          product="$(git rev-parse HEAD^^)"
           # Both are independent natural-run test suites. A red visual suite
           # does not prevent retention of the normal V5/authority evidence,
           # but any red suite or projection validation fails the entire job.
@@ -340,7 +361,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: equipment-03-01-exterior-authority-v2-metric-evidence
+          name: equipment-03-01-exterior-authority-v2-metric-view-button-evidence
           path: ${{ runner.temp }}/bts-03-01-exterior-evidence
           if-no-files-found: error
           retention-days: 14

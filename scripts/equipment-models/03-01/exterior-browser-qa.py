@@ -22,7 +22,11 @@ def near(a,b,tol=1e-9):return len(a)==len(b) and all(abs(x-y)<=tol for x,y in zi
 def wait_draw(p,n):
     p.wait_for_function('(n)=>window.bts0301Audit?.().frameCount>n',arg=n,timeout=20000);return settled(p)
 def view(p,name):
-    before=audit(p)['frameCount'];p.locator('[data-view="'+name+'"]').click();p.locator('#viewport').scroll_into_view_if_needed()
+    before=audit(p)['frameCount'];control=p.locator('button[data-view="'+name+'"]')
+    # An active viewport also carries data-view for its label CSS. Target
+    # the sole actual button, not the selected viewport or a synthetic event.
+    assert control.count()==1 and control.evaluate('(e,name)=>e.tagName==="BUTTON"&&e.dataset.view===name',name),name
+    control.click();p.locator('#viewport').scroll_into_view_if_needed()
     a=wait_draw(p,before);assert a['inspection']['view']==name;return a
 def mode(p,name):
     before=audit(p);p.locator('[data-exterior="'+name+'"]').click();a=wait_draw(p,before['frameCount'])
