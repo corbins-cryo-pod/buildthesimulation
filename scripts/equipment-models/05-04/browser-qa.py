@@ -6,7 +6,7 @@ from urllib.request import urlopen
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright,TimeoutError as PlaywrightTimeout
 from PIL import Image
-P=argparse.ArgumentParser();P.add_argument('--public',type=pathlib.Path,required=True);P.add_argument('--out',type=pathlib.Path,required=True);P.add_argument('--chrome',required=True);P.add_argument('--headful',action='store_true');P.add_argument('--production',action='store_true');args=P.parse_args();args.out.mkdir(parents=True,exist_ok=True)
+P=argparse.ArgumentParser();P.add_argument('--public',type=pathlib.Path,required=True);P.add_argument('--out',type=pathlib.Path,required=True);P.add_argument('--chrome',required=True);P.add_argument('--headful',action='store_true');P.add_argument('--production',action='store_true');P.add_argument('--runtime22',type=pathlib.Path,required=True);P.add_argument('--runtime24',type=pathlib.Path,required=True);args=P.parse_args();args.out.mkdir(parents=True,exist_ok=True)
 KEY='bts.instrument.05-04.ellipsometry.v1';ENTRY='/equipment-prototypes/05-04/current/index.html?evidence=1'
 SOURCES={'donor':('/equipment/05-04/alpha-se.glb',322616,'fed44bde8f8d5ed55192577c255ffb9737b2c57bb9b20716f1b87f79e02061d5'),'solver':('/equipment/05-04/solver.mjs',9332,'88121cd011457433878e846685e13a423a75243b85db7cc9ea80ef6c7983bf52'),'reference':('/equipment/05-04/independent-spectrum.json',11448,'aaa31162f306223e159908f8d42597e5e69eceb0ba53ad478ad88302cf959b07'),'portable-receipts':('/equipment-prototypes/05-04/current/portable-fit-receipts.json',173915,'bb7e20f7f208c228592f9e4fa2b6e8bbe7beb44b97ffbfe83f21976701b1c751')}
 CURRENT='/equipment-prototypes/05-04/current/'
@@ -337,13 +337,24 @@ try:
   stage('actual V2 portable raw generation and receiving Node24 fixture histories')
   fp=args.public.resolve().parent/'tests/fixtures';v2b=(fp/'equipment-05-04-portable-v2.json').read_bytes();v1b=(fp/'equipment-05-04-legacy-v1.json').read_bytes()
   ck('exact independent Node24 portable fixture and previous actual legacy source',sha(v2b)=='a68a7a22ba6a8a06049f07b44fd756640603f494d90de3e0c70ccb6ef3e22883' and sha(v1b)=='ab65d3f792b4274980ea9d8b9be33806f9f8d8951a56cb97c9ac5598d739883b')
-  v2=json.loads(v2b);v1=json.loads(v1b);pc=context(b);p=pc.new_page();monitor(p);ready(p)
+  v2=json.loads(v2b);v1=json.loads(v1b);runtime_records={}
+  for tag,directory,version in [('node22',args.runtime22,'v22.15.0'),('node24',args.runtime24,'v24.24.0')]:
+   m=json.loads((directory/'runtime-manifest.json').read_text())
+   ck('actual distinct runtime writer manifest '+tag,m['tag']==tag and m['runtime']==version and m['receiptTableSHA256']==SOURCES['portable-receipts'][2] and len(m['records'])==7 and len(m['legacy'])==14 and len(m['live'])==4)
+   rows=[]
+   for f in v2['records']:
+    meta=next(r for r in m['records'] if r['name']==f['name']);raw=(directory/('portable-'+f['name']+'.json')).read_bytes()
+    ck('actual independent runtime file bytes before browser receipt '+tag+' '+f['name'],raw==f['raw'].encode() and sha(raw)==f['sha256']==meta['sha256'] and len(raw)==meta['bytes'])
+    rows.append({'name':f['name'],'sha256':sha(raw),'raw':raw.decode('utf8')})
+   runtime_records[tag]=rows
+  pc=context(b);p=pc.new_page();monitor(p);ready(p)
   cross=p.evaluate('''async a=>{
    const m=await import('/equipment-prototypes/05-04/current/state.mjs'),i=await import('/equipment-prototypes/05-04/current/identity.mjs'),x=await i.loadScience(),model=m.createModel(x.solver,x.reference,x.receipts);
    const portable=a.v2.map(f=>{const q=model.parse(f.raw),report=q.snapshot.report??q.snapshot.archive;return {name:f.name,raw:model.serialize(q.events),live:report?JSON.stringify(model.liveDiagnostic(report)):null,canonicalFit:report?.fitAuthority??null}});
    const legacy=a.v1.map(f=>{const s=model.session({raw:f.raw}),v=s.view();return {file:f.file,raw:s.export(),profile:v.legacyProfile,readOnly:v.readOnly,legacy:v.legacy,invalid:v.invalid,canonical:JSON.stringify(model.parse(f.raw))}});
-   return {portable,legacy};
-  }''',{'v2':v2['records'],'v1':v1['records']})
+   const peers=Object.entries(a.peers).flatMap(([runtime,rows])=>rows.map(f=>({runtime,name:f.name,raw:model.serialize(model.parse(f.raw).events)})));
+   return {portable,legacy,peers};
+  }''',{'v2':runtime_records['node24'],'v1':v1['records'],'peers':runtime_records})
   evidence=[]
   for x in cross['portable']:
    expected=next(r for r in v2['records'] if r['name']==x['name']);raw=x['raw'].encode()
@@ -356,14 +367,25 @@ try:
   for x in cross['legacy']:
    expected=next(r for r in v1['records'] if r['file']==x['file'])
    ck('actual Chromium exact historical V1 whole profile read-only '+x['file'],x['raw']==x['canonical']==expected['raw'] and sha(x['raw'].encode())==expected['sha256'] and x['legacy'] and x['readOnly'] and not x['invalid'])
-  result['portableCrossRuntime']={'fixtureWriter':v2['writerRuntime'],'browser':result['browser'],'portableExact':len(cross['portable']),'legacyExact':len(cross['legacy']),'liveDiagnostics':evidence};save();pc.close()
-  for x in v2['records']:
+  for x in cross['peers']:
+   expected=next(r for r in runtime_records[x['runtime']] if r['name']==x['name']);raw=x['raw'].encode()
+   (args.out/('browser-replayed-'+x['runtime']+'-'+x['name']+'.json')).write_bytes(raw)
+   ck('actual Chromium receives and replays exact independent runtime bytes '+x['runtime']+' '+x['name'],x['raw']==expected['raw'] and sha(raw)==expected['sha256'])
+  result['portableCrossRuntime']={'fixtureWriter':v2['writerRuntime'],'browser':result['browser'],'portableExact':len(cross['portable']),'legacyExact':len(cross['legacy']),'liveDiagnostics':evidence,'peerExact':len(cross['peers']),'peerRuntimes':['node22','node24']};save();pc.close()
+  for x in runtime_records['node24']:
    if not x['name'].startswith('fit-'):continue
    cc=context(b);p=cc.new_page();monitor(p);ready(p);click(p,'#replace-confirm')
    p.locator('#import-file').set_input_files({'name':x['name']+'.json','mimeType':'application/json','buffer':x['raw'].encode()})
    p.wait_for_function('a=>localStorage.getItem(a[0])===a[1]',arg=[KEY,x['raw']],timeout=15000)
    d=diag(p);ck('actual terminal consent imports exact Node24 V2 session '+x['name'],raw(p)==x['raw'] and d['authority']['session']['record']['schema']=='bts.instrument.05-04.ellipsometry-session.v2' and writer(p) and d['rig']['sampleId']=='DIELECTRIC-REF-1234' and 'Current browser original solver diagnostic (not persisted)' in p.locator('#fit-info').text_content())
    downloaded=export(p,'#export-raw','node24-import-export-'+x['name']+'.json');ck('actual browser re-exports imported Node24 canonical bytes '+x['name'],downloaded==x['raw'].encode());cc.close()
+  for x in runtime_records['node22']:
+   if not x['name'].startswith('fit-'):continue
+   cc=context(b);p=cc.new_page();monitor(p);ready(p);click(p,'#replace-confirm')
+   p.locator('#import-file').set_input_files({'name':'node22-'+x['name']+'.json','mimeType':'application/json','buffer':x['raw'].encode()})
+   p.wait_for_function('a=>localStorage.getItem(a[0])===a[1]',arg=[KEY,x['raw']],timeout=15000)
+   d=diag(p);ck('actual terminal consent imports independently authored Node22 V2 session '+x['name'],raw(p)==x['raw'] and d['authority']['session']['record']['schema']=='bts.instrument.05-04.ellipsometry-session.v2' and writer(p) and d['rig']['sampleId']=='DIELECTRIC-REF-1234' and 'Current browser original solver diagnostic (not persisted)' in p.locator('#fit-info').text_content())
+   downloaded=export(p,'#export-raw','node22-import-export-'+x['name']+'.json');ck('actual browser re-exports imported Node22 canonical bytes '+x['name'],downloaded==x['raw'].encode());cc.close()
   for name in ['combined-session.json','graphics-held.json','terminal-session.json']:
    cc=context(b);p=cc.new_page();monitor(p);p.goto(origin+CURRENT+'model-manifest.json');x=next(r for r in v1['records'] if r['file']==name)
    p.evaluate('a=>localStorage.setItem(a[0],a[1])',[KEY,x['raw']]);ready(p)
