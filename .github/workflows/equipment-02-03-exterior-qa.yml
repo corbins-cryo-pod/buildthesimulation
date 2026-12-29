@@ -1,0 +1,468 @@
+name: 02-03 MLA150 exact exterior and saved-state actual browser evidence
+on:
+  push:
+    branches: [equipment/qa-02-03-exterior-authority-v2-metric]
+    paths: ['.github/workflows/equipment-02-03-exterior-qa.yml']
+permissions:
+  contents: read
+concurrency:
+  group: equipment-02-03-exterior-authority-v2-metric
+  cancel-in-progress: false
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Initialize evidence directory before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-02-03-exterior-evidence"
+          mkdir -p "$out"
+          printf 'BTS_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+          printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 10
+          persist-credentials: false
+          lfs: false
+          submodules: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/equipment-02-03-current-qa.yml
+            /.github/workflows/equipment-02-03-exterior-qa.yml
+            /package.json
+            /.gitattributes
+            /public/equipment/02-03/
+            /public/equipment-prototypes/02-03/current/
+            /public/simulations/crystal-palace/working-models/02-03.glb.gz
+            /src/lib/equipment/02-03/
+            /tests/equipment-02-03.mjs
+            /tests/equipment-02-03-current.mjs
+            /tests/equipment-02-03-exterior.mjs
+            /tests/equipment-02-03-authority.mjs
+            /scripts/equipment-models/02-03/
+            /public/vendor/three/
+            /public/fonts/bodoni/BodoniMT-Compressed.ttf
+            /public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+            /public/fonts/urw-base35/URWGothic-Demi.otf
+      - name: Verify exact source trees, prior green and red lineage, and isolated natural QA-only successor
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_OUT/provenance.log") 2>&1
+          base='d7148d536aef8aa5fa58dd9117982abd22049fe8'
+          base_tree='25afa6499e38b289a8ada1f8228519885fe05375'
+          reviewed='6961ff0a114a49446129c208cd095e35e6dea219'
+          reviewed_tree='090ef4f7b5cf3f24290cf74c239529ca2b44c8a6'
+          initial_qa='bbc0fdade4a5079d726ecf0e75dc7ede9a53b2f8'
+          initial_qa_tree='e031d4645f7f44318e9b5d39b669b82b8bab0d9d'
+          old_red='ebb7cda7c5ff430bee174d6a2f58190fe5238dec'
+          old_red_tree='2f1cafe2d20baad93a643a6bd29dbfdeafd03f46'
+          old_fix='9dea40d0f22d7fd230071b7a93ced742cbe284f1'
+          old_fix_tree='07a509335a80873b2eac21483e24a72ec7b9b983'
+          old_green='c5050f2841e94dd5d72b88643cdf60fac3a3a834'
+          old_green_tree='fffacc2ed3dc2dee9239b269f51b40488029bbd0'
+          visual_tree='8a9c6d36c2e8953a58cd3e37b48e04dc7e89ef5f'
+          authority_tree='5ce8b438dff5bf08d1621b5e0721b9b4314ca15e'
+          branch='refs/heads/equipment/qa-02-03-exterior-authority-v2-metric'
+          head="$(git rev-parse HEAD)"
+          test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = "$branch"
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$head" = "$GITHUB_SHA"
+          jq -e --arg ref "$branch" --arg after "$head" --arg repo "$GITHUB_REPOSITORY" '.ref==$ref and .after==$after and .repository.full_name==$repo and .created==true and .deleted==false and .forced==false and .before=="0000000000000000000000000000000000000000"' "$GITHUB_EVENT_PATH" >/dev/null
+          jq '{ref,before,after,created,deleted,forced}' "$GITHUB_EVENT_PATH" > "$BTS_OUT/event.json"
+          cat /etc/os-release | tee "$BTS_OUT/os-release.txt"
+          . /etc/os-release
+          test "$ID" = ubuntu
+          test "$VERSION_ID" = 24.04
+          # A sole direct parent at each exact reviewed tree; never require a
+          # self-referential QA commit SHA, and never accept an extra merge parent.
+          authority="$(git show -s --format=%P "$head")"
+          test -n "$authority"
+          test "$(git cat-file -t "$authority")" = commit
+          test "$(git rev-parse "${authority}^{tree}")" = "$authority_tree"
+          visual="$(git show -s --format=%P "$authority")"
+          test -n "$visual"
+          test "$(git cat-file -t "$visual")" = commit
+          test "$(git rev-parse "${visual}^{tree}")" = "$visual_tree"
+          test "$(git show -s --format=%P "$visual")" = "$old_green"
+          test "$(git rev-parse "${old_green}^{tree}")" = "$old_green_tree"
+          test "$(git show -s --format=%P "$old_green")" = "$old_fix"
+          test "$(git rev-parse "${old_fix}^{tree}")" = "$old_fix_tree"
+          test "$(git show -s --format=%P "$old_fix")" = "$old_red"
+          test "$(git rev-parse "${old_red}^{tree}")" = "$old_red_tree"
+          test "$(git show -s --format=%P "$old_red")" = "$initial_qa"
+          test "$(git rev-parse "${initial_qa}^{tree}")" = "$initial_qa_tree"
+          test "$(git show -s --format=%P "$initial_qa")" = "$reviewed"
+          test "$(git rev-parse "${reviewed}^{tree}")" = "$reviewed_tree"
+          test "$(git show -s --format=%P "$reviewed")" = "$base"
+          test "$(git rev-parse "${base}^{tree}")" = "$base_tree"
+          printf '%s\n' "$base" "$reviewed" "$initial_qa" "$old_red" "$old_fix" "$old_green" "$visual" "$authority" "$head" > "$BTS_OUT/revision-chain.txt"
+          for rev in "$base" "$reviewed" "$initial_qa" "$old_red" "$old_fix" "$old_green" "$visual" "$authority" "$head"; do
+            test "$(git cat-file -t "$rev")" = commit
+            git rev-list --parents -n 1 "$rev"; git rev-parse "${rev}^{tree}"
+          done | tee "$BTS_OUT/lineage.txt"
+          for group in base old_green visual authority head; do
+            git ls-tree -r "${!group}" > "$BTS_OUT/$group-tree.txt"
+          done
+          verify_diff(){
+            local from="$1" to="$2" name="$3"
+            git diff --name-status --no-renames "$from" "$to" | tee "$BTS_OUT/$name-actual.txt"
+            diff -u "$BTS_OUT/$name-expected.txt" "$BTS_OUT/$name-actual.txt"
+          }
+          verify_pins(){
+            local rev="$1" manifest="$2" blob sha bytes path actual
+            while IFS=$'\t' read -r blob sha bytes path; do
+              test "$(git rev-parse "$rev:$path")" = "$blob"
+              test "$(git ls-tree "$rev" -- "$path" | cut -d' ' -f1)" = 100644
+              actual="$(git cat-file blob "$rev:$path" | sha256sum | cut -d' ' -f1)"
+              test "$actual" = "$sha"
+              test "$(git cat-file -s "$rev:$path")" = "$bytes"
+              if [ "$rev" = "$head" ]; then
+                test "$(git hash-object "$path")" = "$blob"
+                test "$(sha256sum "$path" | cut -d' ' -f1)" = "$sha"
+                test "$(wc -c < "$path")" -eq "$bytes"
+              fi
+              printf '%s\t%s\t%s\t%s\n' "$blob" "$sha" "$bytes" "$path"
+            done < "$BTS_OUT/$manifest"
+          }
+          cat > "$BTS_OUT/reviewed-expected.txt" <<'EXPECTED_PATHS'
+          A	public/equipment-prototypes/02-03/current/README.md
+          A	public/equipment-prototypes/02-03/current/app.mjs
+          A	public/equipment-prototypes/02-03/current/index.html
+          A	public/equipment-prototypes/02-03/current/rig.mjs
+          A	public/equipment-prototypes/02-03/current/session.mjs
+          A	public/equipment-prototypes/02-03/current/state.mjs
+          A	public/equipment-prototypes/02-03/current/station.css
+          A	scripts/equipment-models/02-03/browser-qa.py
+          A	tests/equipment-02-03-current.mjs
+          EXPECTED_PATHS
+          verify_diff "$base" "$reviewed" 'reviewed'
+          cat > "$BTS_OUT/initial-qa-expected.txt" <<'EXPECTED_PATHS'
+          A	.github/workflows/equipment-02-03-current-qa.yml
+          EXPECTED_PATHS
+          verify_diff "$reviewed" "$initial_qa" 'initial-qa'
+          cat > "$BTS_OUT/old-red-expected.txt" <<'EXPECTED_PATHS'
+          M	.github/workflows/equipment-02-03-current-qa.yml
+          EXPECTED_PATHS
+          verify_diff "$initial_qa" "$old_red" 'old-red'
+          cat > "$BTS_OUT/old-fix-expected.txt" <<'EXPECTED_PATHS'
+          M	public/equipment-prototypes/02-03/current/README.md
+          M	public/equipment-prototypes/02-03/current/app.mjs
+          M	public/equipment-prototypes/02-03/current/rig.mjs
+          M	scripts/equipment-models/02-03/browser-qa.py
+          M	tests/equipment-02-03-current.mjs
+          EXPECTED_PATHS
+          verify_diff "$old_red" "$old_fix" 'old-fix'
+          cat > "$BTS_OUT/old-green-expected.txt" <<'EXPECTED_PATHS'
+          M	.github/workflows/equipment-02-03-current-qa.yml
+          EXPECTED_PATHS
+          verify_diff "$old_fix" "$old_green" 'old-green'
+          cat > "$BTS_OUT/visual-expected.txt" <<'EXPECTED_PATHS'
+          M	public/equipment-prototypes/02-03/current/README.md
+          M	public/equipment-prototypes/02-03/current/app.mjs
+          A	public/equipment-prototypes/02-03/current/exterior.mjs
+          M	public/equipment-prototypes/02-03/current/index.html
+          M	public/equipment-prototypes/02-03/current/rig.mjs
+          M	public/equipment-prototypes/02-03/current/station.css
+          A	scripts/equipment-models/02-03/exterior-browser-qa.py
+          A	tests/equipment-02-03-exterior.mjs
+          EXPECTED_PATHS
+          verify_diff "$old_green" "$visual" 'visual'
+          cat > "$BTS_OUT/authority-expected.txt" <<'EXPECTED_PATHS'
+          M	public/equipment-prototypes/02-03/current/README.md
+          M	public/equipment-prototypes/02-03/current/app.mjs
+          M	public/equipment-prototypes/02-03/current/index.html
+          M	public/equipment-prototypes/02-03/current/rig.mjs
+          M	public/equipment-prototypes/02-03/current/session.mjs
+          M	public/equipment-prototypes/02-03/current/station.css
+          A	scripts/equipment-models/02-03/authority-browser-qa.py
+          A	tests/equipment-02-03-authority.mjs
+          EXPECTED_PATHS
+          verify_diff "$visual" "$authority" 'authority'
+          cat > "$BTS_OUT/qa-only-expected.txt" <<'EXPECTED_PATHS'
+          A	.github/workflows/equipment-02-03-exterior-qa.yml
+          A	scripts/equipment-models/02-03/exterior-metric-preflight.mjs
+          EXPECTED_PATHS
+          verify_diff "$authority" "$head" 'qa-only'
+          cat > "$BTS_OUT/cumulative-from-green-expected.txt" <<'EXPECTED_PATHS'
+          A	.github/workflows/equipment-02-03-exterior-qa.yml
+          M	public/equipment-prototypes/02-03/current/README.md
+          M	public/equipment-prototypes/02-03/current/app.mjs
+          A	public/equipment-prototypes/02-03/current/exterior.mjs
+          M	public/equipment-prototypes/02-03/current/index.html
+          M	public/equipment-prototypes/02-03/current/rig.mjs
+          M	public/equipment-prototypes/02-03/current/session.mjs
+          M	public/equipment-prototypes/02-03/current/station.css
+          A	scripts/equipment-models/02-03/authority-browser-qa.py
+          A	scripts/equipment-models/02-03/exterior-browser-qa.py
+          A	scripts/equipment-models/02-03/exterior-metric-preflight.mjs
+          A	tests/equipment-02-03-authority.mjs
+          A	tests/equipment-02-03-exterior.mjs
+          EXPECTED_PATHS
+          verify_diff "$old_green" "$head" 'cumulative-from-green'
+          cat > "$BTS_OUT/cumulative-from-base-expected.txt" <<'EXPECTED_PATHS'
+          A	.github/workflows/equipment-02-03-current-qa.yml
+          A	.github/workflows/equipment-02-03-exterior-qa.yml
+          A	public/equipment-prototypes/02-03/current/README.md
+          A	public/equipment-prototypes/02-03/current/app.mjs
+          A	public/equipment-prototypes/02-03/current/exterior.mjs
+          A	public/equipment-prototypes/02-03/current/index.html
+          A	public/equipment-prototypes/02-03/current/rig.mjs
+          A	public/equipment-prototypes/02-03/current/session.mjs
+          A	public/equipment-prototypes/02-03/current/state.mjs
+          A	public/equipment-prototypes/02-03/current/station.css
+          A	scripts/equipment-models/02-03/authority-browser-qa.py
+          A	scripts/equipment-models/02-03/browser-qa.py
+          A	scripts/equipment-models/02-03/exterior-browser-qa.py
+          A	scripts/equipment-models/02-03/exterior-metric-preflight.mjs
+          A	tests/equipment-02-03-authority.mjs
+          A	tests/equipment-02-03-current.mjs
+          A	tests/equipment-02-03-exterior.mjs
+          EXPECTED_PATHS
+          verify_diff "$base" "$head" 'cumulative-from-base'
+          cat > "$BTS_OUT/original-pins.tsv" <<'EXPECTED_PINS'
+          d5465bb8956ea4be817368c73d4f07583f67f3dc	b53488392c04793fd866ebd96537a9fc5720681353499bfba05a9374d96aec93	2259	public/equipment/02-03/example-exposure.json
+          e87012a6384303a04b1666a06f932e500b9b2978	d286551b191851c4f125dff8d0cbb86da2ef49636995c8ee01c9c38ea2f6fd90	727	public/equipment/02-03/example-job.json
+          b1ddb02cb7b55141d2fcb992d9c5a3f05b4515aa	57363bb6f0bbf568e562097d5c21489ffa6e20ed289972f981ac51b3d27594f4	37923	public/equipment/02-03/mla150.gltf
+          1a3090606bf23baa536c2ab0872b18034bc42a72	92a1d6d7163f815587e466ae2a586b71d706098884c3ca7ec439bde32893063e	9133	public/equipment/02-03/model-source.mjs
+          a6defc161ee6f30eb81879e599da207f0b5b910e	126bd4742321cd6435e1392196359726f9b09c15051d30b79bc701421a36d980	7472	public/equipment/02-03/output-schema.json
+          9eadc06bb4026d57ab901a8140e80977ce9186d0	ba9117971567e9ae9e3468c774607f7de27c5dcf7b04cf21dd952499e9edb7c9	5365	public/equipment/02-03/solver.mjs
+          694efb046aafdbe69884d547993e6b40e7fdbb84	43c0d6195a8c6b223d01c415f617fa64b5f4119e28dd1324b99855ab936de897	1374	public/equipment/02-03/verification.json
+          9eadc06bb4026d57ab901a8140e80977ce9186d0	ba9117971567e9ae9e3468c774607f7de27c5dcf7b04cf21dd952499e9edb7c9	5365	src/lib/equipment/02-03/solver.mjs
+          010cd56f8db20cc8addf8d1ee0a5b2b32b23cb89	ada6fefa2cc92e2eac9f06bd78c40b6e95ecb80afe29fc0dfc2fc1530f4d035d	11871	src/lib/equipment/02-03/client.mjs
+          5341dbbfa1af9521e346fa4229ed1adac2289b60	8ecb2388cb18cb2cf6c5ba0c44f033dd7047914bc5e9e62505810971a6ed50d5	1742	tests/equipment-02-03.mjs
+          2bc60e47cc60facae55651b9c916f2cac42b0d72	7b7b2114a078e2a01bedd760674bd2427991bdef4ccfe23d45fbe838c649235b	84033	public/simulations/crystal-palace/working-models/02-03.glb.gz
+          7116812350e046ca1bdbcd4cfc1db831446980ca	283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90	1408569	public/vendor/three/three.core.js
+          08dd84044224ad57e10b3edbe7dcaf3a99c89341	d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f	631039	public/vendor/three/three.module.js
+          26fa6c874463439ff90d211fd91d1882af7286fe	6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48	38797	public/vendor/three/OrbitControls.js
+          2dd7db5253491207e8e65014f3c9f9186b0fc47e	0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843	80580	public/fonts/bodoni/BodoniMT-Compressed.ttf
+          62761b3de40f7fd71c8322a7d7a59577d6556d6f	c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c	206044	public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e	5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae	83580	public/fonts/urw-base35/URWGothic-Demi.otf
+          c3109483c0897da0f2bc01db2f3a02d8dbb5a10b	7293fb942819e8bf173c86ff749da39e98b989ad11998a5b1dc12bc8c5d1ad63	817	package.json
+          cf8522444938654dc4856c89b7c535624f8e92d1	cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a	249	.gitattributes
+          EXPECTED_PINS
+          verify_pins "$base" 'original-pins.tsv' | tee "$BTS_OUT/original-pins-verification.txt"
+          cat > "$BTS_OUT/old-green-pins.tsv" <<'EXPECTED_PINS'
+          696751a70f7fa285bbe9f7fd60da41268de39991	9913360facf2b8d27d9d824a03f7755c1114a6cd6d931b24dc42d6541f61ff6f	9607	public/equipment-prototypes/02-03/current/README.md
+          8fda5def8aedc78c0c8cef0ca5232ecf56c51acf	3a75ee3e4deaa2e69fd7177af819c87be4aa500363d40d7898ed0db0d7f8c21f	11942	public/equipment-prototypes/02-03/current/app.mjs
+          d3970f5166cfb41222718335b62bbff008eaf42c	2ba6ab4fb8527c5ff5befdf940c08d344c12246db6a747d0ccb21d06449a4caf	7570	public/equipment-prototypes/02-03/current/index.html
+          205af234b30e8458845f7e86fe32afda23af41ed	c5846ec92b4286be1115ba1a55f9ef4e28a3ae9ce19cd829ddb66b5bcf3e641e	18449	public/equipment-prototypes/02-03/current/rig.mjs
+          dabca8f05a85452ff640029ce17e67c6979a6ed7	e02c93e2c4c860414ef430272555070638850324f6ee6469795d00d31123febc	6161	public/equipment-prototypes/02-03/current/session.mjs
+          f6b00ef42b40e418a6f381eb116da0383f684c85	4f719ceb96dde76b68fc86f11bc6c81fcd99b21df44be49ea638a46f3a22e900	5418	public/equipment-prototypes/02-03/current/state.mjs
+          aa30e696057cc9703a8caefdbf4da63377415d3a	a9a5f24ebb76d7bce84f6681e1db7deb10a90c4ad0a8640b2141bb2dec7c2935	5494	public/equipment-prototypes/02-03/current/station.css
+          749baf0458a6c530ad47c7013dd6f592615b3272	e09aacde3c127980f578d41a4506ea32fbd1f25ad685673b709e411b3a18bd1b	16219	scripts/equipment-models/02-03/browser-qa.py
+          f418935912035960f0ab0db1cefd65d20d839f7a	7eb5df34da593f6e3698983968cb9baae519955b9fb2d6793423b0cfa8f7e987	20371	tests/equipment-02-03-current.mjs
+          283653a2438ce04e0f0f6a9686ea07e0e3d51785	c73f2d73feb459a67dcc9aae0a261f03e193cbea6963eea3035096ce5e7b6cd8	18139	.github/workflows/equipment-02-03-current-qa.yml
+          EXPECTED_PINS
+          verify_pins "$old_green" 'old-green-pins.tsv' | tee "$BTS_OUT/old-green-pins-verification.txt"
+          cat > "$BTS_OUT/visual-pins.tsv" <<'EXPECTED_PINS'
+          9989f9da4ce20450ad7ee7b740a0a1533e03303f	85b0515b4a05f1672d912842e9b3b41fbeaf7cf0617f41fc85adaac69e7ffbcd	15306	public/equipment-prototypes/02-03/current/README.md
+          80b02a987d490fdd0367c23a2ae58c1ceaab80a7	8db3911339eb7eb64d8982cfde2778c44c0c712bb1eb361f7db805750b6c656d	13408	public/equipment-prototypes/02-03/current/app.mjs
+          b41ffed402ca5f8813fc57dc2dc3ced7720f7ea6	acabb3bb7f7c1f057cbdf23b649156f6206dc877772291a30722c53005ad9fd3	20680	public/equipment-prototypes/02-03/current/exterior.mjs
+          b141da081df2804d69d6bcdde26eac4775182c8e	65cc14fd249d74894b6dd2806a6d148f15e9e7130df656458e65103dfce171b9	8639	public/equipment-prototypes/02-03/current/index.html
+          c52b60539ed0b445337a5e6ff60751862698e44d	919ad46be891c328306e1428b178d3fbe28bf269dd42d11b1966afc10ecc84c5	22855	public/equipment-prototypes/02-03/current/rig.mjs
+          b96d415ef547e58e2be22b7ccb80e8a07c719681	27f998ced66b7e85bbbdb859c98281ce3690fa209a62d6c020aa364f64640eab	5892	public/equipment-prototypes/02-03/current/station.css
+          5a88f785e897811b991c4a01b26135d45bc5c247	a49220e3505be092512ab75d452d40aee47675742e7acb367c355b02a01359ea	19657	scripts/equipment-models/02-03/exterior-browser-qa.py
+          c582e6d401e37c7114b511d381783d4d417bcf52	c31dfcad70233ec14ff7a5fe02edd84e81ece8cb3db4e2a91654afd1bd4475c3	10027	tests/equipment-02-03-exterior.mjs
+          EXPECTED_PINS
+          verify_pins "$visual" 'visual-pins.tsv' | tee "$BTS_OUT/visual-pins-verification.txt"
+          cat > "$BTS_OUT/authority-pins.tsv" <<'EXPECTED_PINS'
+          a994f503c156474bdedf7d4a2c2f6c1f9d7260a3	8464c8c781977b90c8ce4daf682c5cba895f7543543f8aa935ce3789fb39d832	18120	public/equipment-prototypes/02-03/current/README.md
+          a1577cf867697b04c3e6994a9af11df8232194cc	e2cdac9ffa120553aed174bf34723376bf3f43d2610539510de4d54a6422d959	17571	public/equipment-prototypes/02-03/current/app.mjs
+          3b5bf00325cfeeef4e583b498b48bd5521685544	b16f54f05f063b802411dd2d401c4027cc2f7d9a356f92e48ace3353126f6b2b	8821	public/equipment-prototypes/02-03/current/index.html
+          be410f4f41c244f96660e0843dd017e7475e9107	7d88976ede25bdd5a82f4d0b6e90b41919d686f915f0e92d8a343094f1552074	23381	public/equipment-prototypes/02-03/current/rig.mjs
+          35bd36d0ca764767e69a978df9e2e6a280a89571	d09f704f9be0981204d665f8f220f1f8adb5f01c18a0c1b2388fea1c7ed7a39c	8182	public/equipment-prototypes/02-03/current/session.mjs
+          364b65af0b8eb8ac3544fa8d5835f3442a06d40b	f4f7a6d431ac6afd2dbb210dfcfd9aa4cbe22a618e51c192a9fa5b492036eae5	5993	public/equipment-prototypes/02-03/current/station.css
+          af5ba6574ab9ba7e3a5fe809d660157ae8001819	5ab09be1a58a2c4d6be534b12af100001f5f68488193ac52d87d3305c56932bf	16434	scripts/equipment-models/02-03/authority-browser-qa.py
+          a4edcf668030ed0370b61aff2224b2590b5c721c	84647db902eb477ea7a3c89c07e4ef0d632f90468f7a974161f0afd6ddf099db	11592	tests/equipment-02-03-authority.mjs
+          EXPECTED_PINS
+          verify_pins "$authority" 'authority-pins.tsv' | tee "$BTS_OUT/authority-pins-verification.txt"
+          cat > "$BTS_OUT/head-pins.tsv" <<'EXPECTED_PINS'
+          cf8522444938654dc4856c89b7c535624f8e92d1	cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a	249	.gitattributes
+          283653a2438ce04e0f0f6a9686ea07e0e3d51785	c73f2d73feb459a67dcc9aae0a261f03e193cbea6963eea3035096ce5e7b6cd8	18139	.github/workflows/equipment-02-03-current-qa.yml
+          c3109483c0897da0f2bc01db2f3a02d8dbb5a10b	7293fb942819e8bf173c86ff749da39e98b989ad11998a5b1dc12bc8c5d1ad63	817	package.json
+          a994f503c156474bdedf7d4a2c2f6c1f9d7260a3	8464c8c781977b90c8ce4daf682c5cba895f7543543f8aa935ce3789fb39d832	18120	public/equipment-prototypes/02-03/current/README.md
+          a1577cf867697b04c3e6994a9af11df8232194cc	e2cdac9ffa120553aed174bf34723376bf3f43d2610539510de4d54a6422d959	17571	public/equipment-prototypes/02-03/current/app.mjs
+          b41ffed402ca5f8813fc57dc2dc3ced7720f7ea6	acabb3bb7f7c1f057cbdf23b649156f6206dc877772291a30722c53005ad9fd3	20680	public/equipment-prototypes/02-03/current/exterior.mjs
+          3b5bf00325cfeeef4e583b498b48bd5521685544	b16f54f05f063b802411dd2d401c4027cc2f7d9a356f92e48ace3353126f6b2b	8821	public/equipment-prototypes/02-03/current/index.html
+          be410f4f41c244f96660e0843dd017e7475e9107	7d88976ede25bdd5a82f4d0b6e90b41919d686f915f0e92d8a343094f1552074	23381	public/equipment-prototypes/02-03/current/rig.mjs
+          35bd36d0ca764767e69a978df9e2e6a280a89571	d09f704f9be0981204d665f8f220f1f8adb5f01c18a0c1b2388fea1c7ed7a39c	8182	public/equipment-prototypes/02-03/current/session.mjs
+          f6b00ef42b40e418a6f381eb116da0383f684c85	4f719ceb96dde76b68fc86f11bc6c81fcd99b21df44be49ea638a46f3a22e900	5418	public/equipment-prototypes/02-03/current/state.mjs
+          364b65af0b8eb8ac3544fa8d5835f3442a06d40b	f4f7a6d431ac6afd2dbb210dfcfd9aa4cbe22a618e51c192a9fa5b492036eae5	5993	public/equipment-prototypes/02-03/current/station.css
+          d5465bb8956ea4be817368c73d4f07583f67f3dc	b53488392c04793fd866ebd96537a9fc5720681353499bfba05a9374d96aec93	2259	public/equipment/02-03/example-exposure.json
+          e87012a6384303a04b1666a06f932e500b9b2978	d286551b191851c4f125dff8d0cbb86da2ef49636995c8ee01c9c38ea2f6fd90	727	public/equipment/02-03/example-job.json
+          b1ddb02cb7b55141d2fcb992d9c5a3f05b4515aa	57363bb6f0bbf568e562097d5c21489ffa6e20ed289972f981ac51b3d27594f4	37923	public/equipment/02-03/mla150.gltf
+          1a3090606bf23baa536c2ab0872b18034bc42a72	92a1d6d7163f815587e466ae2a586b71d706098884c3ca7ec439bde32893063e	9133	public/equipment/02-03/model-source.mjs
+          a6defc161ee6f30eb81879e599da207f0b5b910e	126bd4742321cd6435e1392196359726f9b09c15051d30b79bc701421a36d980	7472	public/equipment/02-03/output-schema.json
+          9eadc06bb4026d57ab901a8140e80977ce9186d0	ba9117971567e9ae9e3468c774607f7de27c5dcf7b04cf21dd952499e9edb7c9	5365	public/equipment/02-03/solver.mjs
+          694efb046aafdbe69884d547993e6b40e7fdbb84	43c0d6195a8c6b223d01c415f617fa64b5f4119e28dd1324b99855ab936de897	1374	public/equipment/02-03/verification.json
+          2dd7db5253491207e8e65014f3c9f9186b0fc47e	0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843	80580	public/fonts/bodoni/BodoniMT-Compressed.ttf
+          62761b3de40f7fd71c8322a7d7a59577d6556d6f	c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c	206044	public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e	5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae	83580	public/fonts/urw-base35/URWGothic-Demi.otf
+          2bc60e47cc60facae55651b9c916f2cac42b0d72	7b7b2114a078e2a01bedd760674bd2427991bdef4ccfe23d45fbe838c649235b	84033	public/simulations/crystal-palace/working-models/02-03.glb.gz
+          26fa6c874463439ff90d211fd91d1882af7286fe	6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48	38797	public/vendor/three/OrbitControls.js
+          7116812350e046ca1bdbcd4cfc1db831446980ca	283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90	1408569	public/vendor/three/three.core.js
+          08dd84044224ad57e10b3edbe7dcaf3a99c89341	d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f	631039	public/vendor/three/three.module.js
+          af5ba6574ab9ba7e3a5fe809d660157ae8001819	5ab09be1a58a2c4d6be534b12af100001f5f68488193ac52d87d3305c56932bf	16434	scripts/equipment-models/02-03/authority-browser-qa.py
+          749baf0458a6c530ad47c7013dd6f592615b3272	e09aacde3c127980f578d41a4506ea32fbd1f25ad685673b709e411b3a18bd1b	16219	scripts/equipment-models/02-03/browser-qa.py
+          5a88f785e897811b991c4a01b26135d45bc5c247	a49220e3505be092512ab75d452d40aee47675742e7acb367c355b02a01359ea	19657	scripts/equipment-models/02-03/exterior-browser-qa.py
+          010cd56f8db20cc8addf8d1ee0a5b2b32b23cb89	ada6fefa2cc92e2eac9f06bd78c40b6e95ecb80afe29fc0dfc2fc1530f4d035d	11871	src/lib/equipment/02-03/client.mjs
+          9eadc06bb4026d57ab901a8140e80977ce9186d0	ba9117971567e9ae9e3468c774607f7de27c5dcf7b04cf21dd952499e9edb7c9	5365	src/lib/equipment/02-03/solver.mjs
+          a4edcf668030ed0370b61aff2224b2590b5c721c	84647db902eb477ea7a3c89c07e4ef0d632f90468f7a974161f0afd6ddf099db	11592	tests/equipment-02-03-authority.mjs
+          f418935912035960f0ab0db1cefd65d20d839f7a	7eb5df34da593f6e3698983968cb9baae519955b9fb2d6793423b0cfa8f7e987	20371	tests/equipment-02-03-current.mjs
+          c582e6d401e37c7114b511d381783d4d417bcf52	c31dfcad70233ec14ff7a5fe02edd84e81ece8cb3db4e2a91654afd1bd4475c3	10027	tests/equipment-02-03-exterior.mjs
+          5341dbbfa1af9521e346fa4229ed1adac2289b60	8ecb2388cb18cb2cf6c5ba0c44f033dd7047914bc5e9e62505810971a6ed50d5	1742	tests/equipment-02-03.mjs
+          a30cbc23607972f7c187b54dc5b1cd723770cbfb	0cf4ce5b763b76b673b0755c88e8bb011d6154c9a99a37bb09349ba06eb6db9a	12283	scripts/equipment-models/02-03/exterior-metric-preflight.mjs
+          EXPECTED_PINS
+          verify_pins "$head" 'head-pins.tsv' | tee "$BTS_OUT/head-pins-verification.txt"
+          decoded="$(gzip -cd public/simulations/crystal-palace/working-models/02-03.glb.gz | sha256sum | cut -d' ' -f1)"
+          test "$decoded" = 'b6d1f0fb9f39c4ee5943a7c69a60003dacacd66ffaf5e7150a657640af04ec21'
+          printf '%s\n' "$decoded" > "$BTS_OUT/native-decoded-sha256.txt"
+          git diff --exit-code
+          git diff --cached --exit-code
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12.10'
+      - name: Prepare exact prior packages and actual Chrome with headful display
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_OUT/dependencies.log") 2>&1
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_OUT/chrome-version.txt"
+          sha256sum "$chrome" | tee "$BTS_OUT/chrome-path-sha256.txt"
+          printf 'BTS_CHROME=%s\n' "$chrome" >> "$GITHUB_ENV"
+          command -v xvfb-run
+          command -v xauth
+          uname -a; python --version; node --version
+          python -m pip install --disable-pip-version-check --no-input --retries 0 --timeout 60 playwright==1.57.0 Pillow==12.1.0 pyee==13.0.0 greenlet==3.2.4 typing-extensions==4.15.0
+          python -m pip check
+          python - <<'PY_DEPS'
+          import importlib.metadata as md
+          from PIL import Image, ImageStat
+          from playwright.sync_api import sync_playwright
+          pinned={"playwright":"1.57.0","Pillow":"12.1.0","pyee":"13.0.0","greenlet":"3.2.4","typing-extensions":"4.15.0"}
+          for key,expected in pinned.items():
+              actual=md.version(key); assert actual == expected,(key,actual,expected)
+              print(key,actual)
+          PY_DEPS
+      - name: Run all original 34, visual 7 and authority 10 Node regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap tests/equipment-02-03.mjs tests/equipment-02-03-current.mjs tests/equipment-02-03-exterior.mjs tests/equipment-02-03-authority.mjs | tee "$BTS_OUT/node-tests.log"
+          grep -Fqx '# tests 51' "$BTS_OUT/node-tests.log"
+          grep -Fqx '# pass 51' "$BTS_OUT/node-tests.log"
+          grep -Fqx '# fail 0' "$BTS_OUT/node-tests.log"
+          git diff --exit-code
+          git diff --cached --exit-code
+      - name: Record exact common-scale geometry before Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/equipment-models/02-03/exterior-metric-preflight.mjs --out "$BTS_OUT/planned-metric.json" | tee "$BTS_OUT/planned-metric.log"
+          jq -e '.pass==true and (.planned|length)==21 and (.actual|length)==0 and (.errors|length)==0' "$BTS_OUT/planned-metric.json" >/dev/null
+      - name: Run exactly one actual full original, matched visual and saved-state authority suite each
+        shell: bash
+        run: |
+          set -euo pipefail
+          product="$(git rev-parse HEAD^)"
+          mkdir -p "$BTS_OUT/normal-browser" "$BTS_OUT/visual-browser" "$BTS_OUT/authority-browser"
+          normal_status=0
+          timeout --signal=TERM --kill-after=30s 15m python scripts/equipment-models/02-03/browser-qa.py --chrome "$BTS_CHROME" --public "$GITHUB_WORKSPACE/public" --out "$BTS_OUT/normal-browser" 2>&1 | tee "$BTS_OUT/normal-browser.log" || normal_status=$?
+          visual_status=0
+          timeout --signal=TERM --kill-after=30s 15m xvfb-run -a -s "-screen 0 2560x1800x24" python scripts/equipment-models/02-03/exterior-browser-qa.py --chrome "$BTS_CHROME" --public "$GITHUB_WORKSPACE/public" --out "$BTS_OUT/visual-browser" --revision "$product" --headful 2>&1 | tee "$BTS_OUT/visual-browser.log" || visual_status=$?
+          metric_status=0
+          node scripts/equipment-models/02-03/exterior-metric-preflight.mjs --actual "$BTS_OUT/visual-browser/exterior-evidence.json" --out "$BTS_OUT/actual-metric-validation.json" 2>&1 | tee "$BTS_OUT/actual-metric-validation.log" || metric_status=$?
+          authority_status=0
+          timeout --signal=TERM --kill-after=30s 15m xvfb-run -a -s "-screen 0 1920x1440x24" python scripts/equipment-models/02-03/authority-browser-qa.py --chrome "$BTS_CHROME" --public "$GITHUB_WORKSPACE/public" --out "$BTS_OUT/authority-browser" --revision "$product" --headful 2>&1 | tee "$BTS_OUT/authority-browser.log" || authority_status=$?
+          printf 'normal-capture-status=%s\nvisual-capture-status=%s\nmetric-status=%s\nauthority-capture-status=%s\n' "$normal_status" "$visual_status" "$metric_status" "$authority_status" | tee "$BTS_OUT/browser-capture-status.txt"
+          verify_status=0
+          python - "$BTS_OUT" "$product" <<'PY_EVIDENCE' || verify_status=$?
+          import hashlib,json,sys
+          from pathlib import Path
+          from PIL import Image
+          root=Path(sys.argv[1]);product=sys.argv[2]
+          def hashes(folder,rows,original=False):
+              for row in rows:
+                  file=folder/(row["name"]+".png" if original else row["file"])
+                  assert hashlib.sha256(file.read_bytes()).hexdigest()==row["sha256"],file
+                  with Image.open(file) as im: assert im.size==(row["width"],row["height"]),file
+          # Validate all successful or partial actual suites independently,
+          # then keep every error; do not let one hide the others.
+          failures=[]
+          try:
+              normal=root/"normal-browser";n=json.loads((normal/"evidence.json").read_text())
+              assert not n["errors"] and n["events"][-1]["step"]=="no page errors or external asset requests"
+              assert len(n["screens"])==18
+              hashes(normal,n["screens"],True)
+              for name in ("session.json","solver-result.json","tamper.json","damaged-exact.utf16le.bin"):assert (normal/name).stat().st_size>0,name
+              print("Full original prior normal harness: 18 actual PNG hashes and dimensions, original raw files")
+          except Exception as e:failures.append(("normal",repr(e)))
+          try:
+              vis=root/"visual-browser";v=json.loads((vis/"exterior-evidence.json").read_text())
+              assert v["pass"] and v["revision"]==product and not v["pageErrors"] and not v["consoleErrors"]
+              assert len(v["captures"])==59 and len(v["cameraComparisons"])==36
+              hashes(vis,v["captures"])
+              assert len([c for c in v["captures"] if c["layoutBefore"] is not None])==55
+              q=json.loads((root/"actual-metric-validation.json").read_text());assert q["pass"] and len(q["actual"])==55 and len(q["planned"])==21 and not q["errors"]
+              print("Actual visual: 59 PNG including 55 integral metric, 36 actual source/prior/refined camera comparisons")
+          except Exception as e:failures.append(("visual/metric",repr(e)))
+          try:
+              auth=root/"authority-browser";a=json.loads((auth/"authority-evidence.json").read_text())
+              assert a["pass"] and a["revision"]==product and not a["pageErrors"] and not a["consoleErrors"]
+              assert len(a["actions"])==17 and len(a["captures"])==9
+              hashes(auth,a["captures"])
+              assert (auth/"mounted-exact.json").read_bytes()==(auth/"mounted-export.json").read_bytes()
+              steps={x["step"]:x for x in a["actions"]}
+              for name in ("denied mounted startup no synthetic fallback","reload after startup denial restores exact prior mounted receipt","active trusted CAS read denial hides exact prior custody and output","exclusive successor after denial restores exact mounted raw","real live export denied #export","real live export denied #export-dose","actual trusted localStorage key-null clear invalidates writer","actual trusted localStorage key-null clear invalidates peer","trusted localStorage clear invalidates prior storage fault","readable corrupt saved state unknown, separate repair lease","explicit validated corrupt repair restores same mounted state only after consent"):assert name in steps,name
+              row=steps["actual exact UTF16LE forensic export"]["extra"];expected=b"".join(x.to_bytes(2,"little") for x in row["codeUnits"])
+              assert (auth/"corrupt-exact.utf16le.bin").read_bytes()==expected
+              assert hashlib.sha256(expected).hexdigest()==row["sha256"] and len(expected)==row["bytes"]
+              print("Actual authority: 17 groups, 9 PNG, exact mounted raw and exact UTF16LE forensic")
+          except Exception as e:failures.append(("authority",repr(e)))
+          (root/"combined-evidence-validation.json").write_text(json.dumps({"pass":not failures,"failures":failures},indent=2)+"\n")
+          print("Combined evidence errors:",failures)
+          assert not failures,failures
+          PY_EVIDENCE
+          printf 'normal-status=%s\nvisual-status=%s\nmetric-status=%s\nauthority-status=%s\ncombined-validation-status=%s\n' "$normal_status" "$visual_status" "$metric_status" "$authority_status" "$verify_status" | tee "$BTS_OUT/browser-suite-status.txt"
+          test "$normal_status" -eq 0 && test "$visual_status" -eq 0 && test "$metric_status" -eq 0 && test "$authority_status" -eq 0 && test "$verify_status" -eq 0
+      - name: Always retain exact full or partial evidence and fallback status
+        if: always()
+        shell: bash
+        env:
+          BTS_JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          out="${BTS_OUT:-$RUNNER_TEMP/bts-02-03-exterior-evidence}"
+          mkdir -p "$out"
+          printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\nref=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/final-status.txt"
+          python3 - "$out" <<'PY_INVENTORY'
+          import hashlib,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);entries=[]
+          for file in sorted(root.rglob("*")):
+              if file.is_file() and file.name!="artifact-inventory.json":
+                  data=file.read_bytes();entries.append({"path":str(file.relative_to(root)),"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()})
+          (root/"artifact-inventory.json").write_text(json.dumps(entries,indent=2)+"\n")
+          PY_INVENTORY
+      - name: Upload exact full and partial evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: equipment-02-03-exterior-authority-v2-metric-evidence
+          path: ${{ runner.temp }}/bts-02-03-exterior-evidence
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
+          overwrite: false
+          include-hidden-files: false
