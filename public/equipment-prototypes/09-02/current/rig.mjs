@@ -43,6 +43,18 @@ export function buildRig(T,original,installed){
  const root=new T.Group();root.name="b1500a-station";const source=makeGLB(T,original),prior=makeGLB(T,installed),live=makeGLB(T,original);must(source.nodes.length===46&&prior.nodes.length===91&&live.nodes.length===46,"Expected exact 46-node source and 91-node installed comparator");
  source.root.name="original-unchanged";prior.root.name="installed-static-comparator";prior.root.position.fromArray(INSTALLED_ALIGNMENT);live.root.name="refined-dynamic-source";root.add(source.root,prior.root,live.root);
  const by=live.by;const physical=["chassis","probe_travel","probe_tip_0","probe_tip_1","probe_housing_0","probe_housing_1","contact_hi","contact_lo","fixture_pad_hi","fixture_pad_lo","Coupon board","front_standby","front_stop","front_measure","rotary_encoder","display_anchor","display_panel","wiring_IV","wiring_CV",...Object.keys(hitPorts).map(x=>"port_"+x)];for(const n of physical)must(by[n],"Named source part missing "+n);
+ // Exact immutable source cable mesh topology. The first two rings of
+ // each source lead have 14 vertices including seam duplicates, with 12
+ // physical triangles spanning their proximal segment. No new geometry or
+ // invisible target is introduced. An actual first hit on one of these
+ // triangles may detach only this exact connected named source lead.
+ const ownLeadPorts=new Map();
+ for(const [key,name] of Object.entries(hitPorts)){
+  const lead=by[name],g=lead?.geometry,idx=g?.index;must(lead?.isMesh&&g.attributes.position.count===252&&idx?.count===1260,"Exact source lead topology missing "+name);
+  const proximal=[];for(let i=0;i<idx.count;i+=3){const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2);if(a<14&&b<14&&c<14)proximal.push(i/3)}
+  must(proximal.length===12&&proximal.every((n,i)=>n===i),"Exact source proximal lead faces missing "+name);
+  ownLeadPorts.set(lead,{key,faces:new Set(proximal)});
+ }
  const detail=new T.Group();detail.name="authored-family-detail";live.root.add(detail);const labels=[],parts=[];
  const mat=(name,c,m=0,r=.5)=>new T.MeshStandardMaterial({name,color:c,metalness:m,roughness:r});
  const black=mat("Charcoal polymer",0x30332f,.05,.5),silver=mat("Brushed warm nickel",0x9b9b91,.62,.32),ivory=mat("Warm grey powder coat",0xb2b0a2,.10,.57),rubber=mat("Dark rubber",0x20231f,.02,.75),copper=mat("Authored trace marker",0xb69250,.55,.35),green=mat("Measurement witness lamp",0x285832,.15,.35),board=mat("Passive reference board",0x355a48,.08,.7);
@@ -148,9 +160,17 @@ export function buildRig(T,original,installed){
   else if(name==="Static Warm light grey instrument front"&&Math.hypot(p.x-by.rotary_encoder.position.x,p.y-by.rotary_encoder.position.y)<=.014&&p.z>=.288&&p.z<=.299)action="dial";
   else if([by.probe_housing_0,by.probe_housing_1,by.probe_tip_0,by.probe_tip_1].includes(o))action="seat";
   else if(o.userData.port)port=o.userData.port;
-  else if(name.startsWith("Static ")||Object.values(hitPorts).includes(name)){
-   // Actual first mesh only. Local radial test at an exact existing rear socket;
-   // never ray through the body or use an enlarged invisible hotspot.
+  else if(ownLeadPorts.has(o)){
+   // Connected source lead may occlude its own socket (notably Common).
+   // Accept only the actual first physical triangle in its pinned proximal
+   // segment, for that own active typed port. Distal named cable faces never
+   // enter the generic socket proximity path or alias a neighboring port.
+   const lead=ownLeadPorts.get(o),f=hit.face,i=hit.faceIndex,idx=o.geometry.index;
+   if(lastS.connected.includes(lead.key)&&PORTS[lastS.mode].includes(lead.key)&&Number.isInteger(i)&&lead.faces.has(i)&&f&&[f.a,f.b,f.c].every((n,j)=>Number.isInteger(n)&&n>=0&&n<14&&n===idx.getX(i*3+j)))port=lead.key;
+  }
+  else if(name.startsWith("Static ")){
+   // Actual first static source mesh only. Local radial test at an exact
+   // existing rear socket; never ray through body or invisible hotspot.
    const hitPort=Object.keys(hitPorts).find(k=>{const a=by["port_"+k].position,r=k==="force"?.009:k==="common"?.0053:.0064;return Math.hypot(p.x-a.x,p.y-a.y)<=r&&p.z>=a.z-.004&&p.z<=a.z+.015});if(hitPort)port=hitPort;
   }
   if(port&&PORTS[lastS.mode].includes(port))action="port:"+port;

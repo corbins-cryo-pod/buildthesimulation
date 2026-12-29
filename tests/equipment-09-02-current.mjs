@@ -155,3 +155,43 @@ test("V3 authored slot annotations in exact adjacent blank covers; no source rea
  const all=[...heads,...allRearPorts.map(rearLabel),rig.labels.find(x=>x.name==="DETAIL / sense passive note"),rig.labels.find(x=>x.name==="DETAIL / source configuration note")];
  for(const cameraName of ["ports","rearModule"]){const cam=rearCamera(cameraName),printed=projectedSourceRearText(cam),rs=all.map(n=>projectedLegend(n,cam));const old=[[.066,-.09,.235],[.065,-.09,.294]].map(([w,x,y])=>{const n=new T.Mesh(new T.PlaneGeometry(w,.009));n.position.set(x,y,-.2907);n.rotation.y=Math.PI;return projectedLegend(n,cam)});assert.ok(old.every(a=>printed.some(p=>overlap2(a,p))),cameraName+" old actual source text overlap reproduced");for(let i=0;i<all.length;i++){assert.ok(!printed.some(p=>overlap2(rs[i],p)),cameraName+" source label overlap: "+all[i].name);for(let j=0;j<i;j++)assert.ok(!overlap2(rs[i],rs[j]),cameraName+" authored overlap: "+all[i].name+" / "+all[j].name)}}
 });
+
+// V4 reconnects a real proximal source cable hit to its exact own typed
+// unplug action. The actual V3 browser stopped on Common after a valid
+// IV run, Ack, raise, standby, and Force detach; no click/write occurred.
+const exactLeadName={force:"SMU Force",common:"SMU Common",lcur:"CMU LCUR",lpot:"CMU LPOT",hpot:"CMU HPOT",hcur:"CMU HCUR"};
+function sourceNearest(ray){return ray.intersectObject(rig.live.root,true).find(x=>{if(!x.object.isMesh)return false;for(let o=x.object;o;o=o.parent)if(!o.visible)return false;return true})}
+function obliquePortRay(k){const cam=rearCamera("ports"),p=rig.target("port_"+k).project(cam),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(p.x,p.y),cam);return ray}
+test("exact actual V3 normal Common source point is own connected proximal physical face3, V4 unplug succeeds",()=>{
+ let e=finished("IV");e=run(e,[["ack"],["seat"],["power"],["port","force"]]);assert.equal(h(raw(e)),"ddd73d9523946ab44fafbde42bed2c3b8ff3ba8aef12a59bca8c4d404217c7f4");assert.deepEqual(e.state.connected,["common"]);assert.equal(e.state.power,false);assert.equal(e.state.probeDown,false);
+ rig.setMode("refined");rig.apply(e.state);const rr=obliquePortRay("common"),first=sourceNearest(rr),out=rig.firstHit(rr);assert.equal(first.object,rig.live.by["SMU Common"]);assert.equal(first.faceIndex,3);assert.deepEqual([first.face.a,first.face.b,first.face.c],[2,8,1]);assert.equal(out.name,"SMU Common");assert.equal(out.action,"port:common");assert.equal(out.port,"common");assert.ok(Math.max(...out.localPoint.map((x,i)=>Math.abs(x-[.1244727677152466,.13256732297490958,-.3006565977261888][i])))<1e-12);
+ const next=act(e,"port","common");assert.ok(terminal(next.state));assert.deepEqual(next.state.connected,[]);assert.equal(next.state.fixture.sampleId,e.state.fixture.sampleId);assert.equal(next.state.sequence,1);assert.deepEqual(next.state.receipt,e.state.receipt);assert.deepEqual(next.journal.slice(0,-1),e.journal);assert.deepEqual(machine.parse(raw(next)),next);rig.apply(next.state);assert.equal(rig.live.by["SMU Common"].visible,false);assert.equal(rig.firstHit(obliquePortRay("common")).action,"port:common");
+});
+test("all six actual connected own proximal triangles before ordered detach, far first hit and occluded/wrong-mode ports are passive",()=>{
+ for(const mode of ["IV","CV"]){
+  let e=connected(mode);rig.setMode("refined");rig.apply(e.state);const initialMetrics=rig.metrics();
+  for(const k of PORTS[mode]){
+   const o=rig.live.by[exactLeadName[k]],at=o.geometry.attributes.position,idx=o.geometry.index,firstFaces=[];
+   assert.equal(at.count,252);assert.equal(idx.count,1260);for(let i=0;i<idx.count;i+=3)if([0,1,2].map(z=>idx.getX(i+z)).every(j=>j<14))firstFaces.push(i/3);assert.deepEqual(firstFaces,Array.from({length:12},(_,i)=>i));
+   const ray=obliquePortRay(k),first=sourceNearest(ray);assert.equal(first.object,o);assert.ok(first.faceIndex<12&&[first.face.a,first.face.b,first.face.c].every(i=>i<14));const hit=rig.firstHit(ray);assert.equal(hit.name,exactLeadName[k]);assert.equal(hit.action,"port:"+k);assert.equal(hit.port,k);assert.deepEqual(hit.point,first.point.toArray());
+   // Real far physical first hit on the named source lead -- no enlarged
+   // proximity or generic other-port classification from a distal face.
+   const fi=80,ids=[0,1,2].map(i=>idx.getX(fi*3+i)),vs=ids.map(i=>new T.Vector3().fromBufferAttribute(at,i).applyMatrix4(o.matrixWorld)),mid=vs[0].clone().add(vs[1]).add(vs[2]).multiplyScalar(1/3),n=vs[1].clone().sub(vs[0]).cross(vs[2].clone().sub(vs[0])).normalize(),farRay=new T.Raycaster(mid.clone().addScaledVector(n,.001),n.clone().negate()),far=sourceNearest(farRay);
+   assert.equal(far.object,o);assert.equal(far.faceIndex,80);assert.equal(rig.firstHit(farRay).action,null);assert.equal(rig.firstHit(farRay).port,null);
+   // Front-to-rear ray is blocked by real source body, cannot see through.
+   const target=rig.target("port_"+k),occluded=new T.Raycaster(target.clone().add(new T.Vector3(0,0,1.5)),new T.Vector3(0,0,-1));assert.notEqual(sourceNearest(occluded)?.object,o);assert.notEqual(rig.firstHit(occluded)?.action,"port:"+k);
+   const opposite=mode==="IV"?PORTS.CV[0]:PORTS.IV[0];assert.equal(rig.live.by[exactLeadName[opposite]].visible,false);assert.equal(rig.firstHit(obliquePortRay(opposite)).action,null);
+   const old=e;e=act(e,"port",k);rig.apply(e.state);assert.equal(e.journal.length,old.journal.length+1);assert.equal(rig.metrics().ports[k].leadUUID,initialMetrics.ports[k].leadUUID);assert.equal(rig.live.by[exactLeadName[k]].visible,false);assert.equal(rig.firstHit(obliquePortRay(k)).action,"port:"+k);
+  }
+  assert.ok(terminal(e.state));
+ }
+});
+test("immutable source lead topology guard rejects modified proximal first triangle before operation",()=>{
+ const altered=new Uint8Array(orig),{j,b,bin}=decodeGLB(altered),n=j.nodes.find(x=>x.name==="SMU Common"),primitive=j.meshes[n.mesh].primitives[0],a=j.accessors[primitive.indices],bv=j.bufferViews[a.bufferView],off=bin+(bv.byteOffset??0)+(a.byteOffset??0),data=new DataView(altered.buffer);
+ // Original actual first triangle is entirely within source vertices0..13.
+ // The immutable GLB shares the same index accessor for all six tube
+ // meshes; altering it is detected at the first named (Force) lead.
+ for(const name of Object.values(exactLeadName)){const node=j.nodes.find(x=>x.name===name);assert.equal(j.meshes[node.mesh].primitives[0].indices,primitive.indices)}
+ if(a.componentType===5123)data.setUint16(off,14,true);else if(a.componentType===5125)data.setUint32(off,14,true);else if(a.componentType===5121)data.setUint8(off,14);else throw Error("Unexpected pinned index format");
+ assert.ok(b.byteLength===altered.byteLength);reject(()=>buildRig(T,altered,installed),/Exact source proximal lead faces missing SMU Force/);
+});
