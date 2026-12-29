@@ -115,14 +115,30 @@ export function makeProbe(placed,currents) {
   }
   const mats=new Set();
   // Instance the many identical sites. Their array indices are physical IDs.
-  const pads=new T.InstancedMesh(contacts.children[0].geometry,flat(0xffffff),contacts.children.length);
+  const {model,sites}=placed.probe;
+  const first=contacts.children[0];
+  const solid=model.kind==='time4h'||model.kind==='ultra';
+  let geometry=first.geometry;
+  if(solid){
+    // These contact meshes start at the film base. Rebase their vertices on
+    // the electrical surface without moving the solid or editing the export.
+    first.updateMatrix();
+    const origin=vec(sites[0].positionMm).applyMatrix4(first.matrix.clone().invert());
+    geometry=geometry.clone().translate(-origin.x,-origin.y,-origin.z);
+  }
+  const pads=new T.InstancedMesh(geometry,flat(0xffffff),contacts.children.length);
   pads.material.polygonOffset=true;
   pads.material.polygonOffsetFactor=-1;
   pads.material.polygonOffsetUnits=-3;
   const pose=new T.Matrix4();
   contacts.children.forEach((m,i)=>{
     m.updateMatrix();
-    pads.setMatrixAt(i,pose.copy(m.matrix));
+    pose.copy(m.matrix);
+    if(solid){
+      // 10 nm display offset along each exposed normal, including the reverse film.
+      pose.setPosition(vec(sites[i].positionMm).addScaledVector(vec(sites[i].normal),.00001));
+    }
+    pads.setMatrixAt(i,pose);
     mats.add(m.material);
   });
   mats.forEach(m=>m.dispose());
