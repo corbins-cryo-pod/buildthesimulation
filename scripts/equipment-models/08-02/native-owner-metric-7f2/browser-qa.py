@@ -37,6 +37,9 @@ def metric(r,name):
 # Read-only DOM diagnostics taken in the same browser task as the actual observer read.
 ALIGN_READ="""e=>{
  const observer=e.nativeMetricQA.read();
+ let freshOuter,deepTrace;
+ try{freshOuter=e.wedgeReferenceFixtureQA.status();}catch(x){freshOuter={error:String(x)};}
+ try{deepTrace=e.nativeMetricQA.traceRead();}catch(x){deepTrace={error:String(x)};}
  let dom;
  try{
   const c=document.querySelector('.palace-stage > canvas'),r=c.getBoundingClientRect(),s=getComputedStyle(c);
@@ -50,7 +53,7 @@ ALIGN_READ="""e=>{
        dpr:devicePixelRatio,css:{width:s.width,height:s.height,position:s.position,zIndex:s.zIndex,display:s.display,visibility:s.visibility,pointerEvents:s.pointerEvents,transform:s.transform},
        scroll:[scrollX,scrollY],hidden:document.hidden,visibilityState:document.visibilityState,hits,time:performance.now()};
  }catch(x){dom={error:String(x)};}
- return {observer,dom};
+ return {observer,dom,freshOuter,deepTrace};
 }"""
 def alignment_conjuncts(q):
  o=q.get('ordinary');l=(o or {}).get('layout') or {}
@@ -171,7 +174,7 @@ def main():
    def retain_alignment(s,sample,kind):
     nonlocal signature
     q=sample['observer'];o=q.get('ordinary');dom=sample['dom'];parts=alignment_conjuncts(q)
-    row={'kind':kind,'observer':q,'conjuncts':parts,'dom':dom,
+    row={'kind':kind,'observer':q,'conjuncts':parts,'dom':dom,'freshOuter':sample.get('freshOuter'),'deepTrace':sample.get('deepTrace'),
          'legacy':{k:s.get(k) for k in ('qa','rect','buffer','view','dpr','hidden','visible','lost','loss','same','raw','bench','writes','render')},
          'source':{'ready':audit(s).get('ready'),'pose':audit(s).get('pose'),'custody':custody(s)},
          'errors':result['errors'][:],'warnings':result['warnings'][:]}
@@ -179,7 +182,7 @@ def main():
      alignment['polls']+=1
      if 'first' not in alignment:alignment['first']=row
      alignment['last']=row
-     sig=json.dumps([parts,q.get('status'),q.get('error'),q.get('blocked'),(o or {}).get('owner'),(o or {}).get('layout'),{k:v for k,v in dom.items() if k!='time'},s.get('lost'),s.get('loss'),s.get('same'),s.get('raw'),s.get('bench'),s.get('writes'),audit(s).get('pose'),result['errors'],result['warnings']],sort_keys=True)
+     sig=json.dumps([parts,(sample.get('freshOuter') or {}).get('outerEligible'),((sample.get('deepTrace') or {}).get('latest') or {}).get('steps'),q.get('status'),q.get('error'),q.get('blocked'),(o or {}).get('owner'),(o or {}).get('layout'),{k:v for k,v in dom.items() if k!='time'},s.get('lost'),s.get('loss'),s.get('same'),s.get('raw'),s.get('bench'),s.get('writes'),audit(s).get('pose'),result['errors'],result['warnings']],sort_keys=True)
      if sig!=signature:
       if len(alignment['changes'])<12:alignment['changes'].append(row)
       else:alignment['droppedChanges']+=1

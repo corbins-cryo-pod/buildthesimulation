@@ -39,3 +39,37 @@ test('prior unparked eligibility, mutated owner, wrong pose, technical input ref
  const h=fixture();h.draw();assert(h.q.request('side'));const e=new Event('pointerdown',{cancelable:true});assert.equal(h.win.dispatchEvent(e),false);assert.equal(h.q.read().blocked.length,1);h.draw();assert.equal(h.q.read().status,'failed');assert.equal(h.q.read().last,null);h.q.dispose();
  const g=fixture();g.draw();assert(g.q.request('rear'));g.owner={...g.owner,owner:Symbol()};g.draw();assert.equal(g.q.read().last,null);g.q.dispose();
 });
+
+// Exact return and short-circuit semantics of the passive metric tracer.
+import {makeMetricTrace,metricTrace,metricTraceData,metricTraceObservation} from './review.mjs';
+test('deep trace preserves values, short-circuit calls and nested scope on exception',()=>{
+ const tr=makeMetricTrace(),obj={id:7};let calls=0;
+ const val=tr.sample('owner',()=>metricTrace('first',false)&&metricTrace('not evaluated',++calls));
+ assert.equal(val,false);assert.equal(calls,0);
+ assert.equal(tr.sample('owner',()=>metricTrace('object',obj)),obj);
+ assert.equal(tr.sample('owner',()=>metricTrace('undefined',undefined)),undefined);
+ const circular={};circular.self=circular;
+ assert.equal(tr.sample('owner',()=>metricTraceData('bad evidence',circular)),circular);
+ const exact={valid:false,reason:'actual refusal'};
+ assert.equal(tr.sample('owner',()=>metricTraceObservation('receipt',exact)),exact);
+ assert.throws(()=>tr.sample('owner',()=>{metricTrace('before exception',true);throw Error('original');}),/original/);
+ assert.equal(metricTrace('outside',obj),obj);
+ const before=tr.read();assert.equal(before.stages.owner,6);assert.equal(before.first.steps.length,1);
+ assert.deepEqual(before.first.steps,[['first',false]]);assert.equal(before.latest.steps[0][0],'before exception');
+ for(let i=0;i<20;i++)tr.sample('owner',()=>metricTrace('value',i));
+ const after=tr.read();assert.equal(after.changed.length,12);assert.ok(after.dropped>0);assert.equal(after.latest.steps[0][1],19);
+ assert.equal(after.stages.owner,26);
+ // Getter and toJSON never invoked by diagnostic instrumentation.
+ let getterCalls=0;const tricky={get value(){getterCalls++;return 1},toJSON(){getterCalls++;return 2}};
+ assert.equal(tr.sample('owner',()=>metricTraceData('tricky',tricky)),tricky);assert.equal(getterCalls,0);
+});
+test('actual observer trace has exact short-circuit/null stages and one normal draw per attempt',()=>{
+ const f=fixture();f.eligible=false;f.draw();
+ let q=f.q.traceRead();assert.equal(f.calls,1);assert.equal(q.routes['normal-complete'],1);
+ assert.deepEqual(q.latest.operandValues['healthy.eligible'],[false]);assert.equal(q.latest.operandValues['sample.owner'],null);
+ f.eligible=true;const good=f.owner;f.owner={...good,matrix:[1,2,3]};f.draw();
+ q=f.q.traceRead();assert.equal(f.calls,2);assert.deepEqual(q.latest.operandValues['rigid.badLength'],[true]);assert.equal(q.latest.operandValues['sample.worldMatrixNear'],null);
+ f.owner=good;f.draw();q=f.q.traceRead();assert.equal(f.calls,3);assert.equal(q.routes['draw-entry'],3);assert.equal(q.stages.ordinary,3);
+ assert.deepEqual(q.latest.operandValues['sample.worldMatrixNear'],[true]);assert.ok(f.q.read().ordinary);
+ assert.equal(f.calls,f.callbacks);f.q.dispose();
+});

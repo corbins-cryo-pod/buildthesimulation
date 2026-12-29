@@ -4,6 +4,64 @@ export const POSES=Object.freeze({
  front:[[0,.265,2],[0,.265,0]],rear:[[0,.265,-2],[0,.265,0]],
  side:[[2,.265,0],[0,.265,0]],threeQuarter:[[1.4,.95,1.4],[0,.265,0]]
 });
+// Passive diagnostics only. The active record exists solely inside the
+// already-occurring owner sample; other calls are exact no-op returns.
+const TRACE_LABELS=["healthy.canvasIdentity","healthy.contextIdentity","healthy.contextNotLost","healthy.documentVisible","healthy.eligible","healthy.exception","healthy.notDisposed","outer.correctURL","outer.cultureActive","outer.documentVisible","outer.fast","outer.furnitureGroup","outer.graphicsObserved","outer.mode","outer.noCommandMenu","outer.noConstruction","outer.noControllerHold","outer.noCultureHold","outer.noDrag","outer.noEnvironment","outer.noGrabPointer","outer.noGraphicsInterruption","outer.noHeldKeys","outer.noHeldTouches","outer.noHologramGrip","outer.noHousing","outer.noInstrumentOverlay","outer.noMap","outer.noPan","outer.noPatchHold","outer.noPointerLock","outer.noResearch","outer.noShiftHand","outer.noValidation","outer.notClosed","outer.notRiding","outer.notXR","outer.partsTarget","outer.pilotActive","outer.ready","outer.stageVisible","owner.exception","owner.finalStable","owner.geometryMatrix","owner.geometryReason","owner.geometryStable","owner.initialStable","owner.programBank","owner.stable.claim","owner.stable.claimSame","owner.stable.coupon","owner.stable.installed","owner.stable.installedOwner","owner.stable.installedSame","owner.stable.journal","owner.stable.journalCurrent","owner.stable.journalSame","owner.stable.lease","owner.stable.leaseHeld","owner.stable.leaseSame","owner.stable.owner","owner.stable.ownerSame","owner.stable.recoveryClear","owner.stable.referenceBlockClear","owner.stable.referenceStorageCurrent","owner.stable.rigRoot","owner.stable.session","owner.stable.sessionSame","owner.stable.virtualSourceCurrent","owner.stable.visible","owner.stable.writable","palace.eligible.noCinematic","palace.eligible.noFixture","palace.eligible.noHousing","palace.eligible.noReferencePanel","palace.eligible.noVirtual","palace.eligible.outer","palace.nativeHandle","palace.rigRoot","parked.check.cycleIdentity","parked.check.cycleReady","parked.check.dialogClear","parked.check.grossIdentity","parked.check.grossReady","parked.check.manualDemandClear","parked.check.motionTimeReady","parked.check.pendingClear","parked.check.reset","parked.check.stitchClear","parked.cyclePresent","parked.final.claimChanged","parked.final.cyclePresent","parked.final.holdPresent","parked.final.notParked","parked.final.ownerChanged","parked.final.sessionChanged","parked.first","parked.geometryReceipt","parked.holdPresent","parked.missingClaim","parked.missingSession","parked.ownerChanged","rigid.affine","rigid.affineValues","rigid.badLength","rigid.finite","rigid.gram","rigid.gramValues","sample.actualWorld","sample.exception","sample.matrix","sample.owner","sample.rigid","sample.worldMatrixNear","virtual.exception","virtual.finalStable","virtual.firstStable","virtual.parkedReceipt","virtual.parkedValid","virtual.stable.anchorMembership","virtual.stable.coupon","virtual.stable.groupMembership","virtual.stable.installedMembership","virtual.stable.leaseHeld","virtual.stable.leaseSame","virtual.stable.ownerSame","virtual.stable.placementSame","virtual.stable.sourceSHA","virtual.stable.stationId","virtual.stable.stationKey","virtual.stable.writable"];
+let activeTrace=null;
+const printable=v=>v===undefined?'undefined':v===null?null:
+ typeof v==='number'?(Number.isFinite(v)?v:String(v)):
+ ['boolean','string'].includes(typeof v)?v:typeof v;
+// Diagnostic copies inspect only own data descriptors, never call a getter,
+// toJSON, input method or arbitrary string coercion on a source object.
+function copyTrace(v,depth=0){
+ if(v===null||typeof v!=='object')return printable(v);
+ if(depth>=3)return '<depth>';
+ const ds=Object.getOwnPropertyDescriptors(v);
+ if(Array.isArray(v)){
+  const n=ds.length?.value;
+  if(!Number.isInteger(n)||n<0||n>32)return '<array length unavailable>';
+  return Array.from({length:n},(_,i)=>ds[i]&&Object.hasOwn(ds[i],'value')?copyTrace(ds[i].value,depth+1):'<not data>');
+ }
+ return Object.fromEntries(Object.entries(ds).slice(0,32).map(([k,d])=>[k,Object.hasOwn(d,'value')?copyTrace(d.value,depth+1):'<not data>']));
+}
+export function metricTrace(label,value){
+ try{if(activeTrace){if(activeTrace.steps.length<512)activeTrace.steps.push([label,printable(value)]);else activeTrace.truncated++;}}catch{}
+ return value;
+}
+export function metricTraceData(label,value){
+ try{if(activeTrace){if(activeTrace.steps.length<512)activeTrace.steps.push([label,copyTrace(value)]);else activeTrace.truncated++;}}catch{}
+ return value;
+}
+export function metricTraceObservation(label,value){
+ try{if(activeTrace){const d=Object.getOwnPropertyDescriptors(value);metricTraceData(label,{valid:d.valid?.value,reason:d.reason?.value});}}catch{}
+ return value;
+}
+export function metricTraceError(label,error){
+ try{if(activeTrace){const d=error&&typeof error==='object'?Object.getOwnPropertyDescriptors(error):{};metricTraceData(label,{name:d.name?.value??typeof error,message:d.message?.value??printable(error)});}}catch{}
+}
+export function makeMetricTrace(){
+ const routes=Object.create(null),stages=Object.create(null);let serial=0,first=null,latest=null,changed=[],dropped=0,signature=null;
+ function route(name){try{routes[name]=(routes[name]??0)+1;}catch{}}
+ function sample(stage,fn){
+  let row=null,prior=activeTrace;
+  try{row={stage,serial:++serial,steps:[],truncated:0};activeTrace=row;}catch{activeTrace=null;}
+  try{return fn();}
+  finally{
+   activeTrace=prior;
+   try{if(row){stages[stage]=(stages[stage]??0)+1;first??=row;latest=row;
+    const sig=JSON.stringify([row.stage,row.steps,row.truncated]);
+    if(sig!==signature){if(changed.length<12)changed.push(row);else dropped++;signature=sig;}
+   }}catch{}
+  }
+ }
+ function read(){try{
+  const annotated=row=>{if(!row)return null;const values=Object.fromEntries(TRACE_LABELS.map(k=>[k,null]));
+   for(const [k,v] of row.steps)(values[k]??=[]).push(v);
+   return {...row,operandValues:values};};
+  return JSON.parse(JSON.stringify({routes,stages,first:annotated(first),latest:annotated(latest),changed:changed.map(annotated),dropped}));
+ }catch{return {diagnosticReadError:true};}}
+ return Object.freeze({route,sample,read});
+}
 const finite=v=>Array.isArray(v)&&v.every(Number.isFinite);
 const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const near=(a,b)=>finite(a)&&finite(b)&&a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<1e-9);
@@ -11,9 +69,9 @@ const mat=o=>o.elements.slice();
 const own=(o,k)=>Object.getOwnPropertyDescriptor(o,k);
 const raw=()=>[localStorage.getItem('bts.instrument.08-02.session.v2'),localStorage.getItem('palace.foundry.1')];
 function rigid(m){
- if(!finite(m)||m.length!==16||!near([m[3],m[7],m[11],m[15]],[0,0,0,1]))return false;
+ if(!metricTrace('rigid.finite',finite(m))||metricTrace('rigid.badLength',m.length!==16)||!metricTrace('rigid.affine',near(metricTraceData('rigid.affineValues',[m[3],m[7],m[11],m[15]]),[0,0,0,1])))return false;
  const a=m.slice(0,3),b=m.slice(4,7),c=m.slice(8,11),d=(u,v)=>u.reduce((p,x,i)=>p+x*v[i],0);
- return near([d(a,a),d(b,b),d(c,c),d(a,b),d(a,c),d(b,c),d([a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],c)],[1,1,1,0,0,0,1]);
+ return metricTrace('rigid.gram',near(metricTraceData('rigid.gramValues',[d(a,a),d(b,b),d(c,c),d(a,b),d(a,c),d(b,c),d([a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],c)]),[1,1,1,0,0,0,1]));
 }
 function cameraRecord(c){return {world:mat(c.matrixWorld),projection:mat(c.projectionMatrix),position:c.position.toArray(),quaternion:c.quaternion.toArray()};}
 function rect(canvas,gl){
@@ -26,9 +84,11 @@ const publicOwner=o=>({group:o.group.uuid,anchor:o.anchor.uuid,installed:o.insta
 const sameOwner=(a,b)=>a&&b&&a.owner===b.owner&&a.session===b.session&&a.claim===b.claim&&a.lease===b.lease&&a.journal===b.journal&&a.group===b.group&&a.anchor===b.anchor&&a.installed===b.installed&&eq(publicOwner(a),publicOwner(b));
 export function createNativeMetricReview({T,renderer,scene,canvas,enabled,owner,eligible}){
  if(!enabled)return null;
+ const trace=makeMetricTrace();
  const gl=renderer.getContext();let active=null,status='idle',error=null,last=null,ordinary=null,blocked=[],serial=0,previousFrame=-1,disposed=false,quarantine=false;
- const healthy=()=>{try{return !disposed&&!document.hidden&&renderer.getContext()===gl&&!gl.isContextLost()&&renderer.domElement===canvas&&eligible()}catch{return false}};
- const sample=()=>{try{if(!healthy())return null;const o=owner();return o&&rigid(o.matrix)&&near(mat(o.group.matrixWorld),o.matrix)?o:null}catch{return null}};
+ const healthy=()=>{try{return metricTrace('healthy.notDisposed',!disposed)&&metricTrace('healthy.documentVisible',!document.hidden)&&metricTrace('healthy.contextIdentity',renderer.getContext()===gl)&&metricTrace('healthy.contextNotLost',!gl.isContextLost())&&metricTrace('healthy.canvasIdentity',renderer.domElement===canvas)&&metricTrace('healthy.eligible',eligible())}catch(e){metricTraceError('healthy.exception',e);return false}};
+ const sample=stage=>trace.sample(stage,()=>{try{if(!healthy())return null;const o=owner();return metricTrace('sample.owner',o)&&metricTrace('sample.rigid',rigid(metricTraceData('sample.matrix',o.matrix)))&&metricTrace('sample.worldMatrixNear',near(metricTraceData('sample.actualWorld',mat(o.group.matrixWorld)),o.matrix))?o:null}catch(e){metricTraceError('sample.exception',e);return null}});
+
  const assert=(v,label)=>{if(!v)throw Error(label);};
  function reject(reason){error=String(reason);active=null;status='restoring';}
  const gate=e=>{if(status==='active'||status==='restoring'||quarantine){quarantine=true;blocked.push({type:e.type,trusted:e.isTrusted,id:e.pointerId??null});e.preventDefault();e.stopImmediatePropagation();reject('Unexpected input during technical paint');}};
@@ -37,7 +97,7 @@ export function createNativeMetricReview({T,renderer,scene,canvas,enabled,owner,
  function request(name){
   if(!Object.hasOwn(POSES,name)||status!=='idle'||!ordinary||!goodRect(rect(canvas,gl)))return false;
   try{
-   const o=sample();assert(o&&sameOwner(o,ordinary.owner)&&eq(raw(),ordinary.raw),'Owner/raw no longer current');
+   const o=sample('request');assert(o&&sameOwner(o,ordinary.owner)&&eq(raw(),ordinary.raw),'Owner/raw no longer current');
    const [eye,target]=POSES[name],M=new T.Matrix4().fromArray(o.matrix),c=new T.OrthographicCamera(-.6,.6,.45,-.45,.001,12);
    c.position.fromArray(eye).applyMatrix4(M);c.up.set(0,1,0).transformDirection(M);
    c.lookAt(new T.Vector3().fromArray(target).applyMatrix4(M));c.updateProjectionMatrix();c.updateMatrixWorld(true);
@@ -48,9 +108,10 @@ export function createNativeMetricReview({T,renderer,scene,canvas,enabled,owner,
  function draw(normal,render){
   // The caller supplies the only original render invocation. Even a refusal
   // invokes it once with the normal camera; never throws or renders twice.
-  let a=active,o=null,which=normal,draws=[],restores=[],completed=false,fail=null;
+  trace.route('draw-entry');
+ let a=active,o=null,which=normal,draws=[],restores=[],completed=false,fail=null;
   try{
-   if(a){o=sample();assert(sameOwner(o,a.o)&&eq(raw(),a.raw)&&goodRect(rect(canvas,gl))&&near(mat(normal.projectionMatrix),a.normal.projection)&&near(mat(normal.matrixWorld),a.normal.world),'Pre-draw ownership, camera or viewport changed');
+   if(a){o=sample('preMetric');assert(sameOwner(o,a.o)&&eq(raw(),a.raw)&&goodRect(rect(canvas,gl))&&near(mat(normal.projectionMatrix),a.normal.projection)&&near(mat(normal.matrixWorld),a.normal.world),'Pre-draw ownership, camera or viewport changed');
     which=a.c;
     o.group.traverseVisible(node=>{
      if(!node.isMesh)return;
@@ -63,16 +124,16 @@ export function createNativeMetricReview({T,renderer,scene,canvas,enabled,owner,
     });
    }
   }catch(e){fail=e.message;which=normal;reject(fail);for(const undo of restores.reverse())undo();restores=[];}
-  try{render(which);completed=true;}finally{
+  try{render(which);completed=true;trace.route(which===normal?'normal-complete':'metric-complete');}finally{
    for(const undo of restores.reverse())undo();
    try{
     if(a&&which===a.c&&completed){
-     const q=sample(),r=rect(canvas,gl),frame=renderer.info.render.frame;
+     const q=sample('postMetric'),r=rect(canvas,gl),frame=renderer.info.render.frame;
      assert(sameOwner(q,a.o)&&eq(raw(),a.raw)&&goodRect(r)&&Number.isInteger(frame)&&frame>previousFrame&&draws.length>0,'Post-draw ownership, frame or source submission missing');
      previousFrame=frame;
      last={id:a.id,pose:a.name,owner:publicOwner(q),raw:a.raw,localEye:a.localEye,localTarget:a.localTarget,camera:cameraRecord(a.c),normal:a.normal,layout:r,frame,draws,scope:'actual source submissions, not proof of unoccluded visible pixels'};
     }else if(which===normal&&completed&&!a){
-     const q=sample();if(q){ordinary={owner:q,raw:raw(),camera:cameraRecord(normal),frame:renderer.info.render.frame,layout:rect(canvas,gl)};
+     const q=sample('ordinary');if(q){ordinary={owner:q,raw:raw(),camera:cameraRecord(normal),frame:renderer.info.render.frame,layout:rect(canvas,gl)};
       if(status==='restoring')status=error?'failed':'idle';}
     }
    }catch(e){reject(e.message);}
@@ -81,5 +142,5 @@ export function createNativeMetricReview({T,renderer,scene,canvas,enabled,owner,
  function release(){if(status!=='active'||!last)return false;active=null;status='restoring';return true;}
  function read(){return {status,error,last,ordinary:ordinary?{camera:ordinary.camera,owner:publicOwner(ordinary.owner),raw:ordinary.raw,frame:ordinary.frame,layout:ordinary.layout}:null,blocked:blocked.slice()};}
  function dispose(){disposed=true;active=null;for(const t of types)window.removeEventListener(t,gate,true);}
- return Object.freeze({request,release,read,draw,dispose});
+ return Object.freeze({request,release,read,draw,dispose,traceRead:trace.read,route:trace.route});
 }
