@@ -276,7 +276,24 @@ def chart_proof(p,name):
  if narrow:
   detail=bytext['· no sensor measurement'];axis=bytext['Vertical displacement (µm)'];peak=bytext['0.32 N at 140 µm'];numeric=[bytext[t] for t in expected[:13]]
   ck('actual narrow chart real CSS height and logical pixel backing '+name,rect['height']==300 and [fw,fh]==observ['client'] and [cw,ch]==[round(fw*max(1,min(2,observ['devicePixelRatio']))),round(fh*max(1,min(2,observ['devicePixelRatio'])))] and abs(sx-1)<.01 and abs(sy-1)<.01 and 300<=fw<=480 and 0<=rect['x'] and rect['x']+rect['width']<=observ['actualView'][0] and box[3]<=observ['actualView'][1])
-  ck('actual narrow full graph label placement, nonoverlap and signed ranges '+name,[title['x'],title['y'],detail['x'],detail['y'],unit['x'],unit['y'],tick['x'],tick['y']]==[10,19,10,39,fw-10,39,6,65] and all(t['align']=='center' for t in numeric[:5]+[axis]) and all(t['align']=='left' for t in numeric[5:]+[title,detail]) and unit['align']==peak['align']=='right' and all(not rectangles_overlap(a['bounds'],b['bounds'],1) for i,a in enumerate(fields) for b in fields[:i]) and max(title['bounds']['bottom'],detail['bounds']['bottom'],unit['bounds']['bottom'])+2<tick['bounds']['top'])
+  # Use the identical source operation ordering, not a decimal literal or
+  # tolerance: JS's final 7*.05 is 0.35000000000000003, not 0.35.
+  # Logical dimensions and actual backing have already been validated above.
+  top=82 if fw<300 else 60;bottom=fh-63;last_force=7*.05
+  expected_tick_y=bottom-last_force/.35*(bottom-top)+5
+  observed_coordinates=[title['x'],title['y'],detail['x'],detail['y'],unit['x'],unit['y'],tick['x'],tick['y']]
+  expected_coordinates=[10,19,10,39,fw-10,39,6,expected_tick_y]
+  collisions=[{'first':a['text'],'second':b['text'],'firstBounds':a['bounds'],'secondBounds':b['bounds']} for i,a in enumerate(fields) for b in fields[:i] if rectangles_overlap(a['bounds'],b['bounds'],1)]
+  layout_conditions={
+   'exact source title detail unit and tick coordinates':observed_coordinates==expected_coordinates,
+   'centered displacement ticks and axis title':all(t['align']=='center' for t in numeric[:5]+[axis]),
+   'left-aligned force ticks and chart headings':all(t['align']=='left' for t in numeric[5:]+[title,detail]),
+   'right-aligned force unit and peak':unit['align']==peak['align']=='right',
+   'all eighteen measured ink boxes disjoint':not collisions,
+   'header to maximum force tick gap':max(title['bounds']['bottom'],detail['bounds']['bottom'],unit['bounds']['bottom'])+2<tick['bounds']['top']}
+  proof['narrowLayoutDiagnostics']={'conditions':layout_conditions,'observedCoordinates':observed_coordinates,'expectedCoordinates':expected_coordinates,'sourceArithmetic':{'logicalW':fw,'logicalH':fh,'top':top,'bottom':bottom,'lastForce':last_force,'denominator':.35,'labelOffset':5,'expectedTickY':expected_tick_y,'observedTickY':tick['y']},'alignments':{t['text']:t['align'] for t in fields},'collisions':collisions,'headerBottomPlus2':max(title['bounds']['bottom'],detail['bounds']['bottom'],unit['bounds']['bottom'])+2,'maxTickTop':tick['bounds']['top']};save()
+  for condition,passed in layout_conditions.items():ck('actual narrow '+condition+' '+name,passed)
+  ck('actual narrow full graph label placement, nonoverlap and signed ranges '+name,all(layout_conditions.values()))
   ck('actual narrow title/unit/axes/peak font and native glyph size '+name,all('15px Century' in t['font'] for t in [title,detail,unit,axis,peak]) and all('17px Century' in t['font'] for t in numeric) and min(t['effectiveGlyphHeightCSS'] for t in fields)>=9 and min(t['nativeInkPixels'] for t in fields)>=5 and min(t['viewportInkPixels'] for t in fields)>=5)
  # Record exact metric and native positive glyph raster evidence; final human
  # readability still needs inspection of the genuine composed images.
