@@ -1,9 +1,14 @@
-// The Palace and its real instrument targets are still required. On a direct
-// probe visit the exterior and HDR lighting can wait for a trip off the bench.
+// The actual Palace and its instruments are always required. A direct
+// probe visit or an explicitly Fast Bond & seal visit may defer only the
+// distant exterior and HDR until the operator asks for them or leaves.
+const special=['benchmark','location','experiment','construction','review','anatomy'];
 export function createPalaceStartup(params, {model, lighting, stopped, report, onScenery}) {
   const direct = params.get('route') === 'probes' &&
-    !['benchmark','location','experiment','construction','graphics','review','anatomy'].some(key => params.has(key));
-  let scenery = direct ? 'deferred' : 'loaded';
+    ![...special,'graphics'].some(key => params.has(key));
+  const fastBond = params.get('route') === 'bond' && params.get('graphics') === 'fast' &&
+    !special.some(key => params.has(key));
+  const deferred=direct||fastBond;
+  let scenery = deferred ? 'deferred' : 'loaded';
   async function load(ids) {
     const missing = [];
     for (const id of ids) {
@@ -19,9 +24,11 @@ export function createPalaceStartup(params, {model, lighting, stopped, report, o
     return missing;
   }
   return {
-    direct,
-    initial: () => load(direct ? ['machines'] : ['lighting','machines','forest']),
-    ready: loaded => loaded.has('palace') && loaded.has('machines') && (direct || loaded.has('forest')),
+    direct,fastBond,deferred,
+    get scenery(){return scenery;},
+    initial: () => load(deferred ? ['machines'] : ['lighting','machines','forest']),
+    ready: loaded => !stopped()&&loaded.has('palace')&&loaded.has('machines')&&(deferred||loaded.has('forest')),
+    restoreOnRoute: id=>fastBond?id!=='bond':id!=='probes',
     // Extend the same live scene once. A failed request can be retried
     // explicitly without re-entering a route or moving the player.
     async restore({retry = false} = {}) {
@@ -61,4 +68,34 @@ export function recoverProbeGraphics(root, current, culture, dispose) {
   resume.href = workbench;
   root.querySelector('[data-reload-palace]').href = current.href;
   resume.focus({preventScroll:true});
+}
+
+// Voluntary recovery link only. The interrupted ordinary route never
+// navigates automatically or silently changes the person's graphics mode.
+export function offerFastBondRecovery(status,current){
+  if(!status||current.searchParams.get('route')!=='bond'||
+     current.searchParams.get('graphics')==='fast'||special.some(key=>current.searchParams.has(key)))return false;
+  const target=new URL(current.href);
+  target.searchParams.set('graphics','fast');
+  const link=status.ownerDocument.createElement('a');
+  link.href=target.href;link.dataset.astroReload='';
+  link.textContent='Open Fast Bond & seal (garden and reflections deferred)';
+  status.append(' ',link);
+  return true;
+}
+
+export function resumeNativeAfterPageShow(event,interrupted,resume){
+  if(event?.persisted!==true||interrupted)return false;
+  resume();
+  return true;
+}
+
+// In the actual layout the recovery status is a sibling outside the
+// scene. Lock the ordinary interrupted stage (including its direct DOM
+// route and instrument controls); the user-selected reload link stays usable.
+export function showInterruptedPalace(stage,status,current){
+  if(stage.contains(status))stage.after(status);
+  stage.inert=true;
+  status.textContent='The graphics context was interrupted. Reload this page to restart the walkthrough.';
+  return offerFastBondRecovery(status,current);
 }

@@ -1,3 +1,4 @@
+import {retainRun} from '../instrument-history.js';
 import {probeItem} from './device.js';
 import {probeCarrier} from './carrier.js';
 import * as durability from '../reliability/durability-scene.js';
@@ -36,17 +37,17 @@ const scenes={record,stage,print,service,gallery,micro,optics,volume,archive,dur
 const tether={record:'10-09',print:'06-07',service:'16-14'};
 const interfaceIds=Object.values(lab.domains).flatMap(d=>d.ids);
 
-function instruments(api,layer,film,makeSolid){
+function instruments(api,layer,film,makeSolid,nativeWedge){
   // Construct each group only on its first visit. In particular a direct
   // entry to the array reader needs neither the foundry nor the packaging line.
   const drawers=new Map(),pending=[];
   const stations=api.stations;
   let group,packaging,selected,desk,process,optics,test,signal,electrical,extra;
   return {
-    visit(s){
+    visit(s,stop,mapped){
       group=lab.key(s.route);
       packaging=assembly.onRoute(s.route);
-      selected=group?lab.domains[group].ids:packaging?assemblyIds:foundryIds;
+      selected=mapped?.installedWedgeOnly&&stop?.station==='08-02'?['08-02']:group?lab.domains[group].ids:packaging?assemblyIds:foundryIds;
       const prepare=task=>{if(task.ready)pending.push(items=>task.ready(items));return task;};
       if(group){
         lab.initLab(s);
@@ -57,7 +58,18 @@ function instruments(api,layer,film,makeSolid){
         desk??=design(api);
         if(packaging){
           if(!s.assembly)assembly.initAssembly(s);
-          extra??=[die(api),bonders(api),enclosure(api),cell(api)];
+          if(!extra){
+            extra=[die(api),bonders(api,{nativeWedge:!!nativeWedge}),enclosure(api),cell(api)];
+            if(nativeWedge){
+              // The carrier is conserved by the existing bench ledger. The
+              // native rig renders only its true modeled die metal; the 50×
+              // teaching carrier is hidden when seated, never duplicated.
+              const root=api.stations['08-02'];
+              api.slot(root,'08-02','Metric dry carrier holder',0,.155,.164);
+              api.itemProxy(root,'pkg','Lift actual carrier from dry holder',0,.155,.164,.115,.035,.112,
+                s=>s.locations.pkg==='08-02');
+            }
+          }
         }else if(!signal){
           const ac={...api,control:(p,id,...args)=>api.control(p,'ac-'+id,...args)};
           signal=prepare(signalBench(ac,layer,model.deviceLoad,true));
@@ -98,6 +110,7 @@ function instruments(api,layer,film,makeSolid){
     },
     tether:id=>tether[lab.owner(id)]??(assembly.isLead(id)?id==='scopeProbe'?'09-04':'09-03':'16-13'),
     consumed:(s,id)=>assembly.consumed(s,id)||lab.consumed(s,id),
+    hideSeated(s,id){return !!nativeWedge&&packaging&&id==='pkg'&&s.locations.pkg==='08-02';},
     hidden(s,id){
       if(assembly.consumed(s,id)||lab.consumed(s,id))return true;
       const location=s.locations[id];
@@ -135,10 +148,15 @@ function instruments(api,layer,film,makeSolid){
   };
 }
 export function createFoundry(context){
-  return createWorkbench(context,{...model,
+  // The explicit legacy comparator is a distinct, labeled training run. It
+  // cannot overwrite the carried package or the shared signal-rack state.
+  const legacy=!!context.legacyComparator;
+  const session=legacy?{...context,nativeWedge:null,rack:null,
+    archiveRun:(raw,route,ids)=>(context.archiveRun??retainRun)(raw,'legacy-wedge-comparator:'+route,ids)}:context;
+  return createWorkbench(session,{...model,...(legacy?{pilotKey:'palace.foundry.wedge-legacy.1'}:{}),
     names:{...model.names,...assembly.names,...lab.names},
     isPlug:id=>model.isPlug(id)||assembly.isLead(id)||lab.isLead(id),
     isJack:id=>model.isJack(id)||assembly.isJack(id)||lab.isJack(id),
     stationIds:[...new Set([...foundryIds,...assemblyIds,...interfaceIds])]
-  },(api,layer)=>instruments(api,layer,context.film,context.probeSolid),'Phase II');
+  },(api,layer)=>instruments(api,layer,session.film,session.probeSolid,session.nativeWedge),legacy?'Legacy wedge teaching comparator':'Phase II');
 }
