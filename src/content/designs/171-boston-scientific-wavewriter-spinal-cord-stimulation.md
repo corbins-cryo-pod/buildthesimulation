@@ -2,11 +2,11 @@
 title: "Boston Scientific WaveWriter spinal cord stimulation"
 order: 171
 pubDate: 2026-10-08
-updatedDate: 2026-11-30
+updatedDate: 2026-12-29
 device_id: "BTSD-FDA-0022"
 interface_class: "scs"
 status: "human"
-last_updated: 2026-11-30
+last_updated: 2026-12-29
 description: "WaveWriter Alpha family and SOLIS clinical evidence; selected Avista SC-2408 lead has eight in-line contacts. Distinguishes lead count from IPG channel capacity."
 modality: "Peripheral nerve"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf3/P030017S363B.pdf"
@@ -65,7 +65,7 @@ Company brief: [Boston Scientific Corporation](/companies/55-boston-scientific-c
 | Noise floor or SNR |  |
 | Recording modality |  |
 | Sampling rate |  |
-| Stimulation capability | 4 areas (channels). Amplitude 0 to 25.5 mA, rate 2 to 1200 Hz, pulse width 20 to 1000 microseconds, cycling 0 sec to 90 min, ramp up 1 to 10 sec. Contacts programmable 1 to 16 (16-contact IPG) or 1 to 32 (32-contact IPG), with the IPG case selectable as +100 to -100 percent [3] |
+| Stimulation capability | Four programmable stimulation areas. The largest Alpha generator controls current separately at up to 32 electrodes [6]. Amplitude 0 to 25.5 mA, rate 2 to 1200 Hz, pulse width 20 to 1000 microseconds, cycling 0 sec to 90 min, ramp up 1 to 10 sec. Contacts programmable 1 to 16 (16-contact IPG) or 1 to 32 (32-contact IPG), with the IPG case selectable as +100 to -100 percent [3] |
 | Charge injection limit |  |
 | Reference and ground |  |
 
@@ -140,3 +140,4 @@ S363 covers Spectra WaveWriter, WaveWriter Alpha and WaveWriter Alpha Prime. The
 3. [Boston Scientific WaveWriter Alpha and Alpha Prime IPG instructions for use](https://www.bostonscientific.com/content/dam/elabeling/nm/92959607-02_A_WaveWriter_Alpha_WW_Alpha_Prime_IPG_IFU_multi-OUS_s.pdf).
 4. [Boston Scientific WaveWriter Alpha and Alpha Prime implantable pulse generator manual](https://web.archive.org/web/20241123073928/https://www.bostonscientific.com/content/dam/elabeling/nm/92469342-02_WaveWriter_Alpha_and_WaveWriter_Alpha_Prime_Implantable_Pulse_Generator_multi-OUS_s.pdf).
 5. [Boston Scientific WaveWriter Alpha SCS product page](https://www.bostonscientific.com/en-US/medical-specialties/pain-management/wavewriter-alpha-scs.html).
+6. [FDA P030017/S363, WaveWriter Alpha physician labeling, p. 85](https://www.accessdata.fda.gov/cdrh_docs/pdf3/P030017S363D.pdf#page=85).

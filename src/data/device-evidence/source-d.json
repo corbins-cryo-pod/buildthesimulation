@@ -14,7 +14,8 @@
           }
         ],
         "note": "Count of pixel centers; returns are not additional addressable stimulation sites.",
-        "plot": false
+        "plot": false,
+        "unit": "pixels"
       },
       {
         "field": "photovoltaicPixels",
@@ -27,7 +28,8 @@
             "locator": "PRIMA system and Figure 1"
           }
         ],
-        "note": "Count of pixel centers; returns are not additional addressable stimulation sites."
+        "note": "Count of pixel centers; returns are not additional addressable stimulation sites.",
+        "unit": "pixels"
       },
       {
         "field": "implantWidthMm",
@@ -229,7 +231,7 @@
             "locator": "p. 10; implant description"
           }
         ],
-        "note": "Includes contacts disabled for use in the U.S. HDE version."
+        "note": "The 6 × 10 array has 60 platinum contacts. FDA H110002 specifies 55 enabled for use."
       },
       {
         "field": "enabledStimulationContacts",
@@ -330,6 +332,19 @@
           }
         ],
         "note": "Transmits stimulation commands and device telemetry, not a continuous retinal electrophysiology stream."
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 60,
+        "unit": "contacts",
+        "status": "reported",
+        "note": "The FDA describes 60 physical stimulation electrodes, of which 55 were enabled in this version.",
+        "sources": [
+          {
+            "title": "FDA · Argus II, H110002, p. 10",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf11/h110002b.pdf#page=10"
+          }
+        ]
       }
     ],
     "components": [
@@ -1741,8 +1756,8 @@
     "claims": [
       {
         "field": "recordingChannels",
-        "value": 128,
-        "status": "reported",
+        "value": null,
+        "status": "not-reported",
         "sources": [
           {
             "title": "Mindtrix, technology and products",
@@ -1750,7 +1765,8 @@
             "locator": "ECOG-RS dual-function electrode; MT-RS16 and MT-RS256 are listed separately"
           }
         ],
-        "note": "Manufacturer catalog specification. Number simultaneously sampled by the implanted system is not independently specified."
+        "note": "Mindtrix lists 128 channels for ECOG-RS. Its specification does not establish concurrent acquisition on the implanted system.",
+        "plot": false
       },
       {
         "field": "Array layout",

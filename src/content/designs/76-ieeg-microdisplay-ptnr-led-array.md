@@ -2,11 +2,11 @@
 title: "PtNRGrid Recording and Display System"
 order: 76
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-12-29
 device_id: "BTSD-ACAD-0052"
 interface_class: "ecog"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-12-29
 description: "PtNR surface electrodes laminated with GaN microLEDs to display cortical activity in the surgical field. Rat and pig proof of concept, including a 2,048-pixel display over 1,024 recording contacts and documented electrical interference."
 modality: "Cortical surface"
 website: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11093107/"
@@ -101,7 +101,7 @@ The light is a display for the surgical field. This is not an optogenetic stimul
 
 | Field | Value and source scope |
 | --- | --- |
-| Acute yield | Real-time display of cortical landmarks and pathological activity in rat and pig; channel yield not extracted [1] |
+| Acute yield | Best reported yield was 95% for the assembled display and 99.4% for the PtNRGrid alone. [Supplementary measurements](https://iebl.ucsd.edu/sites/default/files/iebl/2024-04/An%20electroencephalogram%20microdisplay%20to%20visualize%20neuronal%20activity%20on%20the%20brain%20surface.pdf#page=17) |
 | Chronic yield |  |
 | Stability over time | Impedance relative to tissue followed for 3.7 hours on one pig brain [1] |
 | Longevity | Bounded tests only; years of safety not established [1] |

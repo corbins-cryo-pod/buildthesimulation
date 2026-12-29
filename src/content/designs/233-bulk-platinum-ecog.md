@@ -2,13 +2,13 @@
 title: "Laser-patterned platinum foil ECoG array"
 order: 233
 pubDate: 2026-12-27
-updatedDate: 2026-12-27
+updatedDate: 2026-12-29
 device_id: "BTSD-ATLAS-0233"
 developer: "Institute of Semiconductors, Chinese Academy of Sciences, and collaborators"
 developerKind: "Lab"
 interface_class: "ecog"
 status: "preclinical"
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 description: "Laser-cut platinum foil forms the contacts and traces in a flexible silicone grid. Electrochemical release removes the excess foil."
 modality: "Cortical surface"
 website: "https://www.nature.com/articles/s41528-026-00681-y"
@@ -50,6 +50,8 @@ Laser-cut platinum foil forms the contacts and traces in a flexible silicone gri
 | Field | Value and source scope |
 | --- | --- |
 | Channels and independent outputs | 16-channel recording array. Independent stimulation outputs unspecified. |
+| Sampling rate | Open Ephys sampled each rat somatosensory evoked potential recording at 30 kHz. |
+| Contact impedance | Bench measurements gave approximately 7.23 kΩ at 1 kHz (Fig. 2g). |
 | Power | Undisclosed |
 | Data link | Undisclosed |
 

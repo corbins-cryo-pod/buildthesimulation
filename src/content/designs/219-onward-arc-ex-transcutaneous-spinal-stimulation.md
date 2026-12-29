@@ -2,12 +2,12 @@
 title: "ONWARD ARC-EX transcutaneous spinal stimulation"
 order: 219
 pubDate: 2026-11-10
-updatedDate: 2026-11-30
+updatedDate: 2026-12-29
 device_id: "BTSD-FDA-0025"
 interface_class: "scs"
 status: "human"
-last_updated: 2026-11-30
-description: "Non-invasive transcutaneous cervical spinal cord stimulation system for hand strength and sensation after chronic cervical spinal cord injury. FDA De Novo DEN240014 (December 19, 2024, clinic use), home use added by 510(k) K251821 (November 14, 2025); CE mark under EU MDR announced September 8, 2025. Hardware specifications are not published in the sources read."
+last_updated: 2026-12-29
+description: "Non-invasive transcutaneous cervical spinal cord stimulation system for hand strength and sensation after chronic cervical spinal cord injury. FDA De Novo DEN240014 (December 19, 2024, clinic use), home use added by 510(k) K251821 (November 14, 2025); CE mark under EU MDR announced September 8, 2025. The controller supports up to four active skin electrodes."
 modality: "Other"
 website: "https://www.onwd.com/therapy/arc-ex/"
 axis: ["spinal-cord"]
@@ -45,11 +45,11 @@ Company brief: [ONWARD Medical N.V.](/companies/64-onward-medical-company-brief/
 | --- | --- |
 | Interface type | External transcutaneous electrodes on the skin over the cervical spine; no surgical component [1] |
 | Array layout |  |
-| Electrode count |  |
+| Electrode count | Up to four round active pads and four separate rectangular returns. The splitter has a socket for each pad [9][10]. |
 | Pitch |  |
 | Electrode lengths |  |
 | Shank width and thickness |  |
-| Tip and exposed site geometry |  |
+| Tip and exposed site geometry | Axelgaard PALS 879100 active pads are 3.2 cm in diameter. The 895240 return pads measure 5 × 9 cm [9][11]. |
 | Contact coating |  |
 | Insulation |  |
 | Insertion method | None - surface electrodes applied to the skin [1] |
@@ -59,6 +59,7 @@ Company brief: [ONWARD Medical N.V.](/companies/64-onward-medical-company-brief/
 
 | Field | Value and source scope |
 | --- | --- |
+| Stimulation channels | Up to four. The programmer sets the amplitude and return electrodes for each output [9][10]. |
 | Stimulation waveforms |  |
 | Amplitude range |  |
 | Frequency range |  |
@@ -93,3 +94,6 @@ Company brief: [ONWARD Medical N.V.](/companies/64-onward-medical-company-brief/
 6. [ONWARD Medical press release (November 17, 2025, FDA 510(k) clearance expanding ARC-EX to home use)](https://ir.onwd.com/static-files/cb47b7af-6775-469f-b4f4-cb660b8731c3) and the [FDA 510(k) database record K251821](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=K251821) (decision date November 14, 2025).
 7. [ONWARD Medical press release (September 8, 2025, CE Mark for ARC-EX under the EU MDR)](https://ir.onwd.com/static-files/a535cfdb-3cdf-4e12-b0fb-a22805640da0). Company announcement.
 8. [FDA De Novo review DEN240014: device description, Table 1, and compatible surface electrodes](https://www.accessdata.fda.gov/cdrh_docs/reviews/DEN240014.pdf).
+9. [ONWARD ARC-EX professional instructions, splitter box, Fig. 5 and Fig. 22](https://www.onwd.com/wp-content/uploads/2025/12/007351_IFU_Professional_EU_ARC-EX-EN-EXIFU01PROEUEN_v5-1.pdf).
+10. [FDA K252893, comparison to ARC-EX DEN240014, p. 12](https://www.accessdata.fda.gov/cdrh_docs/pdf25/K252893.pdf#page=12).
+11. [Axelgaard PALS electrode sizes, 879100](https://www.axelgaard.com/Products/Electrodes/PALS).

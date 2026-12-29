@@ -2,12 +2,12 @@
 title: "INBRAIN graphene cortical interface"
 order: 176
 pubDate: 2026-10-08
-updatedDate: 2026-10-11
+updatedDate: 2026-12-29
 device_id: "BTSD-STUP-0003"
 interface_class: "ecog"
 status: "human"
-last_updated: 2026-10-11
-description: "Thin-film graphene cortical surface interface from INBRAIN, used intraoperatively in a first-in-human study at Manchester. Company release; contact counts not published in the sources read."
+last_updated: 2026-12-29
+description: "Thin-film graphene cortical surface interface from INBRAIN, used intraoperatively in a first-in-human study at Manchester. The film carries 12 composite macrocontacts and 48 individual microelectrodes."
 modality: "Cortical surface"
 website: "https://www.businesswire.com/news/home/20250728135880/en/INBRAIN-Neuroelectronics-Reports-Interim-Analysis-of-First-in-Human-Study-of-Graphene-Brain-Computer-Interface"
 axis: ["cortex"]
@@ -21,7 +21,7 @@ draft: false
 
 # INBRAIN graphene cortical interface
 
-INBRAIN's BCI is a flexible graphene thin film placed on the cortex during tumor surgery. The first four patients showed no device-related adverse events and high-gamma phoneme activity. The investigators describe two geometries: twelve 1 mm macroscale regions and 48 individual 25 µm microelectrodes. These are not interchangeable sampling scales. [human study investigators, SURG-92](https://academic.oup.com/neuro-oncology/article/27/Supplement_5/v415/8319922)
+INBRAIN's BCI is a flexible graphene thin film placed on the cortex during tumor surgery. In an awake language-mapping session, high-gamma activity varied with the phoneme spoken. The film has twelve 1 mm composite contacts and 48 individual 25 µm microelectrodes. [human study investigators, SURG-92](https://academic.oup.com/neuro-oncology/article/27/Supplement_5/v415/8319922)
 
 Company brief: [INBRAIN Neuroelectronics](/companies/07-inbrain-neuroelectronics-company-brief/).
 
@@ -119,8 +119,8 @@ Company brief: [INBRAIN Neuroelectronics](/companies/07-inbrain-neuroelectronics
 | Follow-up duration | Intraoperative use during tumor resection; the primary safety endpoint includes a 90-day post-operative monitoring period with imaging (company release) [3] |
 | Indications | Investigational use during brain tumor resection surgery, including awake procedures where patients named objects for speech decoding; not an approved indication [3] |
 | Trials and registries | NCT06368310, sponsor University of Manchester; chief investigator David Coope [1] |
-| Primary outcomes | Company-reported: no device-related adverse events in the first four patients; during awake language mapping the device captured distinct high-gamma activity linked to different phonemes [1] |
-| Key limitations | Intraoperative, short-term use in tumor surgery. Contact counts, pitch and dimensions were not in the sources read. Company release [1][2] |
+| Primary outcomes | The interim study enrolled four participants. One withdrew before testing. Investigators reported no device-related adverse events and observed phoneme-dependent high-gamma activity in the first awake language recording. [Interim analysis](https://academic.oup.com/neuro-oncology/article/27/Supplement_5/v415/8319922) |
+| Key limitations | The interim study describes short-term use in tumor surgery. It gives two contact diameters but no center-to-center pitch. |
 
 ## Engineering tradeoffs
 

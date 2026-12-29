@@ -2,13 +2,13 @@
 title: "Modular Bionic Interface with HD64"
 order: 262
 pubDate: 2026-12-27
-updatedDate: 2026-12-27
+updatedDate: 2026-12-29
 device_id: "BTSD-ATLAS-0262"
 developer: "Modular Bionics · Brown University and collaborators"
 developerKind: "Company"
 interface_class: "scs"
 status: "preclinical"
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 description: "An implanted controller routes contacts on an epidural array to recording and stimulation circuits. A wearable unit supplies power and relays data."
 modality: "Other"
 website: "https://pmc.ncbi.nlm.nih.gov/articles/PMC13160039/"
@@ -40,10 +40,10 @@ An implanted controller routes contacts on an epidural array to recording and st
 | Field | Value and source scope |
 | --- | --- |
 | Array layout | The Micro-Leads HD64 array uses an active multiplexer. A separate implanted controller configures the switch paths and handles acquisition, stimulation and telemetry. |
-| Physical contacts or emitters | 60 physical contacts on the HD64 array, routed over 24 signal wires. |
+| Physical contacts or emitters | The HD64 paddle routes 60 contacts over 24 signal wires. Each contact supports both stimulation and recording. |
 | Contact pitch | Undisclosed |
-| Dimensions | Undisclosed |
-| Materials | Undisclosed |
+| Dimensions | The HD64 paddle study reports a length of 57.5 mm and a treatment width of 14.5 mm. |
+| Materials | The HD64 paddle uses 90:10 platinum–iridium conductors in medical-grade silicone reinforced with nylon mesh. |
 
 ## Signal path and power
 
@@ -59,6 +59,7 @@ The full-rate telemetry test included zero padding. Neural samples accounted for
 
 ## Sources
 
+- [An active electronic, high-density epidural paddle array, switching and recording methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11920892/)
 - [Prototype methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13160039/)
 - [Journal record](https://pubmed.ncbi.nlm.nih.gov/42314707/)
 - [Developer · later design](https://www.modularbionics.com/technology-1)

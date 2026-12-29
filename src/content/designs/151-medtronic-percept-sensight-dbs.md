@@ -2,11 +2,11 @@
 title: "Medtronic Percept and SenSight DBS"
 order: 151
 pubDate: 2026-10-08
-updatedDate: 2026-12-27
+updatedDate: 2026-12-29
 device_id: "BTSD-FDA-0002"
 interface_class: "dbs"
 status: "human"
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 description: "FDA-approved deep brain stimulation family with sensing-enabled Percept neurostimulators and 8-contact SenSight directional leads. Values are scoped to the FDA record, Medtronic labeling and an independent technical report."
 modality: "Other"
 website: "https://www.accessdata.fda.gov/cdrh_docs/pdf/P960009S482B.pdf"
@@ -64,7 +64,7 @@ Company brief: [Medtronic plc](/companies/53-medtronic-company-brief/).
 | Electrode material |  |
 | Impedance (with measurement frequency) |  |
 | Noise floor or SNR |  |
-| Recording modality | Bipolar local field potential sensing in BrainSense modes (Setup, Streaming, Survey, Indefinite Streaming, Timeline) [5] |
+| Recording modality | Bipolar local field potential sensing in BrainSense modes (Setup, Streaming, Survey, Indefinite Streaming, Timeline) [5]. In Survey mode, one SenSight lead records six differential level pairs simultaneously with stimulation off. Segment pairs take two passes [8]. |
 | Sampling rate | Time-domain LFP at 250 Hz in the exported JSON files [5] |
 | Stimulation capability | Directional stimulation with programmable amplitude, rate, pulse width, cycling and electrode configuration [1][2] |
 | Charge injection limit |  |
@@ -145,3 +145,4 @@ The newest approval in the SSED component list is Percept RC (S438, January 8, 2
 5. [Thenaisie et al., J Neural Eng 2021, Percept PC sensing](https://infoscience.epfl.ch/bitstreams/146a61e0-afda-41d5-a49e-1cfc4c42630a/download).
 6. [FDA, adaptive DBS approval letter](https://www.accessdata.fda.gov/cdrh_docs/pdf/P960009S478A.pdf#page=1).
 7. [FDA, adaptive programming and indications](https://www.accessdata.fda.gov/cdrh_docs/pdf/P960009S478C.pdf#page=38).
+8. [Medtronic Percept PC white paper, BrainSense Survey, pp. 3–4](https://www.medtronic.com/content/dam/medtronic-wide/public/western-europe/products/neurological/percept-pc-neurostimulator-whitepaper.pdf#page=4).

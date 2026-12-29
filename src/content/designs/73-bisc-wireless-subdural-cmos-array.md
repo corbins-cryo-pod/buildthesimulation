@@ -2,11 +2,11 @@
 title: "BISC wireless subdural CMOS array"
 order: 73
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-12-29
 device_id: "BTSD-ACAD-0050"
 interface_class: "ecog"
 status: "preclinical"
-last_updated: 2026-10-07
+last_updated: 2026-12-29
 description: "A 50 µm-thick wireless cortical chip with 65,536 physical electrodes and a selectable subset of up to 1,024 simultaneous channels. Published pig and non-human-primate recordings, December 2025."
 modality: "Cortical surface"
 website: "https://www.nature.com/articles/s41928-025-01509-9"
@@ -65,7 +65,7 @@ The [Columbia University, Shepard lab](/companies/45-columbia-shepard-optical-an
 | Noise floor or SNR | Input-referred bench noise (10 Hz–4 kHz, mean ± SD): 7.68 ± 3.11 µV RMS in 256-channel mode; 16.51 ± 6.85 µV RMS in 1,024-channel mode [1, Extended Data Fig. 1f]. |
 | Recording modality | Micro-ECoG; porcine somatosensory-evoked potentials and primate motor activity [3, 4] |
 | Sampling rate | 33.9 kS/s per channel with 256 channels (Figs. 2–3); 8.475 kS/s per channel with 1,024 [1, 3, 4]. |
-| Stimulation capability | Stimulation circuitry on chip; therapeutic outcome not established [2] |
+| Stimulation capability | The smallest stimulation group contains four contacts in a 2 × 2 square. Groups can combine into a single electrode spanning up to 65,536 contacts. [Stimulation architecture, p. 13](https://bioee.ee.columbia.edu/wp-content/uploads/2025/12/s41928-025-01509-9.pdf#page=13) |
 | Charge injection limit |  |
 | Reference and ground |  |
 

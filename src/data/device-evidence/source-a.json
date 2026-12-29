@@ -512,6 +512,33 @@
             "locator": "Methods: endovascular motor neuroprosthesis"
           }
         ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 500,
+        "unit": "µm",
+        "status": "reported",
+        "note": "Platinum contact on the 16-electrode, 8 × 40 mm Stentrode used in the two-participant study.",
+        "sources": [
+          {
+            "title": "Kacker et al. (2025), §2.2",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11956166/"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 15,
+        "unit": "channels",
+        "status": "inferred",
+        "note": "The study assigned one of 16 contacts as a common reference, leaving 15 possible signal channels. The authors retained 12 and 8 for analysis.",
+        "sources": [
+          {
+            "title": "Kacker et al. (2025), §2.2",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11956166/"
+          }
+        ],
+        "plot": false
       }
     ],
     "components": [
@@ -2039,6 +2066,33 @@
           }
         ],
         "note": "A perioperative observation, not a chronic safety finding."
+      },
+      {
+        "field": "physicalSites",
+        "value": 60,
+        "unit": "sites",
+        "status": "inferred",
+        "note": "Sum of 12 composite macrocontacts and 48 individual microelectrodes. Each composite counts once.",
+        "sources": [
+          {
+            "title": "INBRAIN first-in-human study, SURG-92 (2025)",
+            "url": "https://academic.oup.com/neuro-oncology/article/27/Supplement_5/v415/8319922"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "25 and 1,000",
+        "unit": "µm",
+        "status": "reported",
+        "note": "The 48 microelectrodes are 25 µm across. Each of the 12 composite macrocontacts spans 1 mm.",
+        "sources": [
+          {
+            "title": "INBRAIN first-in-human study, SURG-92 (2025)",
+            "url": "https://academic.oup.com/neuro-oncology/article/27/Supplement_5/v415/8319922"
+          }
+        ],
+        "plot": false
       }
     ],
     "components": [
@@ -2175,6 +2229,19 @@
             "locator": "Brain Interchange System Overview"
           }
         ]
+      },
+      {
+        "field": "physicalSites",
+        "value": 32,
+        "unit": "sites",
+        "status": "reported",
+        "note": "Each neural contact supports recording and stimulation. The reference and ground are separate.",
+        "sources": [
+          {
+            "title": "CorTec, Brain Interchange technical specifications",
+            "url": "https://cortec-neuro.com/bci/brain-interchange/"
+          }
+        ]
       }
     ],
     "components": [
@@ -2264,6 +2331,37 @@
             "title": "ABILITY Neurotech · platform",
             "url": "https://abilityneuro.com/",
             "locator": "Battery-free optical-link platform and first-in-human acute testing announcement"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": 128,
+        "unit": "sites",
+        "status": "reported",
+        "note": "The INTRECOM prototype design specifies 128 electrodes across four cortical grids. This is a design target.",
+        "sources": [
+          {
+            "title": "INTRECOM project report, European Commission",
+            "url": "https://cordis.europa.eu/project/id/101070939/reporting"
+          },
+          {
+            "title": "ABILITY, Utrecht study design",
+            "url": "https://abilityneuro.com/clinical-trial/"
+          }
+        ],
+        "plot": false
+      },
+      {
+        "field": "recordingChannels",
+        "value": null,
+        "status": "not-reported",
+        "plot": false,
+        "note": "INTRECOM specifies 128 channels for the planned implant. Concurrent acquisition in the Utrecht cohort remains unverified.",
+        "sources": [
+          {
+            "title": "INTRECOM, work packages 3 and 4",
+            "url": "https://intrecom.eu/project/"
           }
         ]
       }
@@ -2509,6 +2607,45 @@
             "title": "EPFL · authors’ primary article PDF",
             "url": "https://www.epfl.ch/labs/courtine-lab/wp-content/uploads/2018/09/1-s2.0-S0896627314010101-main.pdf",
             "locator": "Head-mounted sensor; wireless receiver network"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": 100,
+        "unit": "sites",
+        "status": "reported",
+        "note": "Sleep study, macaques 5 and 6. The authors describe a 100-element array in each animal and 96 neural channels. Other arrays can connect to the same headstage.",
+        "sources": [
+          {
+            "title": "Yin et al. (2014), Experimental Procedures",
+            "url": "https://www.epfl.ch/labs/courtine-lab/wp-content/uploads/2018/09/1-s2.0-S0896627314010101-main.pdf"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": "230–810",
+        "unit": "kΩ",
+        "status": "reported",
+        "note": "Blackrock array in the walking study. The paper reports the range without a measurement frequency.",
+        "sources": [
+          {
+            "title": "Yin et al. (2014), Experimental Procedures",
+            "url": "https://www.epfl.ch/labs/courtine-lab/wp-content/uploads/2018/09/1-s2.0-S0896627314010101-main.pdf"
+          }
+        ]
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 1.5,
+        "unit": "mm",
+        "status": "reported",
+        "note": "Locomotion study, macaques 2–4. The length refers to the implanted Blackrock array attached to the external transmitter.",
+        "sources": [
+          {
+            "title": "Yin et al. (2014), Experimental Procedures",
+            "url": "https://www.epfl.ch/labs/courtine-lab/wp-content/uploads/2018/09/1-s2.0-S0896627314010101-main.pdf"
           }
         ]
       }
@@ -3003,9 +3140,8 @@
     "claims": [
       {
         "field": "recordingChannels",
-        "value": 256,
-        "status": "reported",
-        "unit": "channels",
+        "value": null,
+        "status": "not-reported",
         "sources": [
           {
             "title": "CEBSIT · WRS01 report and WRS02 upgrade",
@@ -3018,7 +3154,7 @@
           }
         ],
         "plot": false,
-        "note": "WRS02 launch claim. Concurrent acquisition is unverified. Shanghai’s November 2026 account calls the 256-channel system WRS01."
+        "note": "The launch announcement describes 256 channels. Concurrent acquisition is unverified, and a later Shanghai report attributes the 256-channel figure to WRS01."
       },
       {
         "field": "Recording modality",
@@ -3230,6 +3366,19 @@
             "title": "Nankai University · human interventional BCI report",
             "url": "https://en.nankai.edu.cn/2025/0911/c23047a577316/page.htm",
             "locator": "Human clinical case: access route, host vessel and rehabilitation"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "Nankai’s first human case report omits the stent contact count. The later Type-A study describes a separate protocol.",
+        "sources": [
+          {
+            "title": "Nankai University · first case",
+            "url": "https://en.nankai.edu.cn/2025/0911/c22796a577326/page.htm"
           }
         ]
       }

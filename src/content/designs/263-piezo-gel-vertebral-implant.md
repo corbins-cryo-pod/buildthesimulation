@@ -2,13 +2,13 @@
 title: "Piezo Gel vertebral implant"
 order: 263
 pubDate: 2026-12-27
-updatedDate: 2026-12-27
+updatedDate: 2026-12-29
 device_id: "BTSD-ATLAS-0263"
 developer: "Penghao Liu, Qing Cai, Wanru Duan and colleagues"
 developerKind: "Lab"
 interface_class: "scs"
 status: "preclinical"
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 description: "A biodegradable gel in a vertebral defect converts spinal movement or external ultrasound into local electrical signals."
 modality: "Other"
 website: "https://doi.org/10.1126/sciadv.aeg0515"
@@ -41,7 +41,7 @@ A biodegradable gel in a vertebral defect converts spinal movement or external u
 | --- | --- |
 | Array layout | A porous cryogel supports piezoelectric peptide assemblies. Deformation creates local electric fields without a wired electrode array. |
 | Physical contacts or emitters | No discrete metal electrode sites. |
-| Contact pitch | Undisclosed |
+| Contact pitch | No discrete electrode array. |
 | Dimensions | Undisclosed |
 | Materials | Biodegradable cryogel with self-assembled diphenylalanine piezoelectric structures. |
 

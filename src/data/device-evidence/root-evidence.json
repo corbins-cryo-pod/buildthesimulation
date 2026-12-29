@@ -191,6 +191,36 @@
             "locator": "Published figure recordings"
           }
         ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 205,
+        "unit": "kΩ",
+        "status": "reported",
+        "note": "Impedance magnitude at 1 kHz by bench spectroscopy on a 14 × 14 µm titanium nitride contact.",
+        "sources": [
+          {
+            "title": "Jung et al., Methods and Extended Data Fig. 1",
+            "url": "https://www.nature.com/articles/s41928-025-01509-9"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 65536,
+        "unit": "contacts",
+        "status": "reported",
+        "note": "The smallest stimulation unit groups four contacts. The 16,384 groups can form larger electrodes up to the full array. Independent current control per contact is unavailable.",
+        "sources": [
+          {
+            "title": "Jung et al., BISC stimulation architecture",
+            "url": "https://bioee.ee.columbia.edu/wp-content/uploads/2025/12/s41928-025-01509-9.pdf#page=13"
+          },
+          {
+            "title": "Columbia Engineering, BISC specifications",
+            "url": "https://www.engineering.columbia.edu/about/news/silicon-chips-brain-researchers-announce-new-generation-brain-computer-interface"
+          }
+        ]
       }
     ],
     "components": [
@@ -417,6 +447,45 @@
             "title": "Publisher DOI record",
             "url": "https://doi.org/10.1063/5.0216979",
             "locator": "Abstract and Methods"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 32000,
+        "unit": "Hz",
+        "status": "reported",
+        "note": "In vivo recordings on 32 channels. The slice experiments used 30 kHz.",
+        "sources": [
+          {
+            "title": "Ferro et al. (2024), in vivo electrophysiology",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": "<100",
+        "unit": "kΩ",
+        "status": "reported",
+        "note": "The supplementary characterization gives an upper bound at 1 kHz for all tested electrodes. The 40 kΩ average applies only to the 15 µm platinum variant.",
+        "sources": [
+          {
+            "title": "Ferro et al. (2024), in vivo electrophysiology",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "Independent tendrils",
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The recording tips move independently after release. They have no fixed pitch in tissue.",
+        "sources": [
+          {
+            "title": "Ferro et al. (2024), in vivo electrophysiology",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11309783/"
           }
         ]
       }
@@ -762,6 +831,32 @@
             "locator": "Fabrication and recording methods"
           }
         ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 1024,
+        "unit": "channels",
+        "status": "reported",
+        "note": "Concurrent acquisition capacity for the 1 mm grid. Working contact yield varied across arrays.",
+        "sources": [
+          {
+            "title": "Tchoe et al. (2022), PtNRGrid acquisition electronics",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2022-05/Human%20Brain%20Mapping%20with%20Multi%20Thousand%20Channels_0.pdf#page=3"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "unit": "Hz",
+        "status": "reported",
+        "note": "Per channel during simultaneous 1,024-channel acquisition.",
+        "sources": [
+          {
+            "title": "Tchoe et al. (2022), PtNRGrid acquisition electronics",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2022-05/Human%20Brain%20Mapping%20with%20Multi%20Thousand%20Channels_0.pdf#page=3"
+          }
+        ]
       }
     ],
     "components": [
@@ -953,6 +1048,19 @@
           }
         ],
         "plot": false
+      },
+      {
+        "field": "recordingChannels",
+        "value": 16,
+        "unit": "channels",
+        "status": "reported",
+        "note": "The platinum mesh recorded hippocampal field potentials on all 16 channels in an anesthetized mouse.",
+        "sources": [
+          {
+            "title": "Liu et al. (2015), Fig. 4k",
+            "url": "https://www.nature.com/articles/nnano.2015.115"
+          }
+        ]
       }
     ],
     "components": [
@@ -1028,6 +1136,32 @@
             "title": "Authors’ archived primary PDF",
             "url": "https://foil.bme.utexas.edu/publication/luan-2017/luan-2017.pdf",
             "locator": "Materials and Methods"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 8,
+        "unit": "channels",
+        "status": "reported",
+        "note": "Eight traces from a single NET-50 probe in mouse cortex. The NET-10 has four sites.",
+        "sources": [
+          {
+            "title": "Luan et al. (2017), Fig. 2j",
+            "url": "https://foil.bme.utexas.edu/publication/luan-2017/luan-2017.pdf"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Rectangular contacts",
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The NET-50 has square recording sites.",
+        "sources": [
+          {
+            "title": "Luan et al. (2017), Fig. 2j",
+            "url": "https://foil.bme.utexas.edu/publication/luan-2017/luan-2017.pdf"
           }
         ]
       }
@@ -1746,6 +1880,71 @@
             "locator": "Array configurations"
           }
         ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 30,
+        "unit": "µm",
+        "status": "reported",
+        "note": "Platinum nanorod recording contacts. The microLEDs are larger.",
+        "sources": [
+          {
+            "title": "Tchoe et al. (2024), Fig. 1 and Results",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11093107/"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 1000,
+        "unit": "µm",
+        "status": "reported",
+        "note": "Recording grid in the single-color pig display. The single-color rat grid used 150 µm centers.",
+        "sources": [
+          {
+            "title": "Tchoe et al. (2024), Fig. 1 and Results",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11093107/"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 30,
+        "unit": "kΩ",
+        "status": "reported",
+        "note": "Mean impedance of the 30 µm platinum nanorod recording contacts at 1 kHz.",
+        "sources": [
+          {
+            "title": "Tchoe et al. (2024), Fig. 1 and Results",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11093107/"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 1024,
+        "unit": "channels",
+        "status": "reported",
+        "note": "The ORB1024_V1 board records up to 1,024 channels concurrently. Display pixels have a separate function.",
+        "sources": [
+          {
+            "title": "Tchoe et al. (2024), supplementary acquisition methods",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-04/An%20electroencephalogram%20microdisplay%20to%20visualize%20neuronal%20activity%20on%20the%20brain%20surface.pdf#page=17"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "unit": "Hz",
+        "status": "reported",
+        "note": "Per channel with the Intan RHD2164 chips during ECoG recording. The board supports up to 30 kHz.",
+        "sources": [
+          {
+            "title": "Tchoe et al. (2024), supplementary acquisition methods",
+            "url": "https://iebl.ucsd.edu/sites/default/files/iebl/2024-04/An%20electroencephalogram%20microdisplay%20to%20visualize%20neuronal%20activity%20on%20the%20brain%20surface.pdf#page=17"
+          }
+        ]
       }
     ],
     "components": [
@@ -1932,6 +2131,19 @@
             "title": "Sponsor-registered ActiGait protocol",
             "url": "https://clinicaltrials.gov/study/NCT01116466",
             "locator": "Registered study, not pooled with published cohorts"
+          }
+        ]
+      },
+      {
+        "field": "independentStimulationChannels",
+        "value": 4,
+        "unit": "channels",
+        "status": "reported",
+        "note": "Each of the four electrode groups on one peroneal cuff has an independently controlled current source.",
+        "sources": [
+          {
+            "title": "Functional electrical stimulation through direct 4-channel nerve stimulation, device description",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4650371/"
           }
         ]
       }

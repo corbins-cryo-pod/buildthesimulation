@@ -1005,6 +1005,32 @@
             "locator": "Fig. 1; module assembly and placement"
           }
         ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "unit": "Hz",
+        "status": "reported",
+        "note": "Rodent recordings with SpikeGadgets headstages, each serving one 128-channel module.",
+        "sources": [
+          {
+            "title": "Zhao et al., electrophysiological recording methods",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": "<100",
+        "unit": "kΩ",
+        "status": "reported",
+        "note": "The authors plated each contact with PEDOT:PSS until its impedance fell below this limit at 1 kHz. This is a preparation threshold.",
+        "sources": [
+          {
+            "title": "Zhao et al., electrophysiological recording methods",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10067539/"
+          }
+        ]
       }
     ],
     "components": [
@@ -1444,6 +1470,19 @@
             "title": "Primary laboratory PDF · MIT",
             "url": "https://mcgovern.mit.edu/wp-content/uploads/2023/11/s41467-021-23802-9-1.pdf",
             "locator": "Fig. 1h–j; optical, electrical and fluidic characterization"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 50000,
+        "unit": "Hz",
+        "status": "reported",
+        "note": "Mouse recordings during optical stimulation. The signal passband was 0.3–5 kHz.",
+        "sources": [
+          {
+            "title": "Hydrogel hybrid probes (2021), electrophysiology methods",
+            "url": "https://mcgovern.mit.edu/wp-content/uploads/2023/11/s41467-021-23802-9-1.pdf"
           }
         ]
       }
@@ -3142,6 +3181,32 @@
             "locator": "Microwire attachment, acute recordings and noise processing"
           }
         ]
+      },
+      {
+        "field": "physicalSites",
+        "value": 200,
+        "unit": "sites",
+        "status": "reported",
+        "note": "The seven MEA1k experiments used 200-wire bundles. The study also tested larger bundles. Connected pixels and wires with spikes are separate counts.",
+        "sources": [
+          {
+            "title": "Kollo et al. (2020), olfactory bulb recordings",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.00834/full"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Bundle-dependent",
+        "unit": "",
+        "status": "not-reported",
+        "note": "The MEA1k can select 1,024 pixels. In seven tests with 200-wire bundles, 156 ± 36 pixels had good signal quality. The study gives no fixed channel count for the assembled probe.",
+        "sources": [
+          {
+            "title": "Kollo et al. (2020), olfactory bulb recordings",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2020.00834/full"
+          }
+        ]
       }
     ],
     "components": [
@@ -3796,6 +3861,19 @@
             "locator": "Fig. 1h, Methods: recording rate and impedance"
           }
         ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": "500–2,500",
+        "unit": "kΩ",
+        "status": "reported",
+        "note": "Design I conductive polymer electrodes, measured at 1 kHz. Design II gave a separate range of 3–5 MΩ.",
+        "sources": [
+          {
+            "title": "Canales et al. (2015), Fig. 1h",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf"
+          }
+        ]
       }
     ],
     "components": [
@@ -3999,6 +4077,45 @@
             "title": "MIT · primary Canales paper",
             "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf",
             "locator": "Fig. 1h, Methods: recording rate and impedance"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 5.1,
+        "unit": "µm",
+        "status": "reported",
+        "note": "Mean diameter of the seven tin electrodes in the fiber cross-section, SD 1.4 µm. The etched fiber measures 85 µm across.",
+        "sources": [
+          {
+            "title": "Canales et al. (2015), Fig. 3a–f and p. 6",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "Center spacing unspecified",
+        "unit": "",
+        "status": "not-reported",
+        "note": "The authors report 23.3 ± 1.5 µm spacing without specifying whether they measured between edges or centers.",
+        "sources": [
+          {
+            "title": "Canales et al. (2015), Fig. 3a–f and p. 6",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": "892 ± 313",
+        "unit": "kΩ",
+        "status": "reported",
+        "note": "The paper reports the mean and spread alongside a frequency sweep. It does not tie the summary to a single frequency.",
+        "sources": [
+          {
+            "title": "Canales et al. (2015), Fig. 3a–f and p. 6",
+            "url": "https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf"
           }
         ]
       }

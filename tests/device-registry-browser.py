@@ -21,14 +21,24 @@ with sync_playwright() as p:
    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),(width,path,page.evaluate('document.documentElement.scrollWidth'))
   page.goto(ROOT+'/devices/compare/?device=01-utah-microelectrode-array',wait_until='networkidle')
   page.wait_for_function('document.querySelector("[data-count]").textContent.includes("plotted")')
-  assert page.locator('tbody tr').count() >= 150
+  assert set(page.locator('tr[data-slug]').evaluate_all('rows => rows.map(r=>r.dataset.slug)')) == {d['slug'] for d in dataset['devices']}
   assert 'Utah' in page.locator('tr.selected').inner_text()
   page.locator('[data-metric]').select_option('recordingSampleRateHz')
   page.locator('[data-query]').fill('Neuropixels')
   assert page.locator('tbody tr:visible').count() >= 6
   assert page.locator('td[data-bars] .bar:visible').count() >= 1
+  if page.locator(".filter-toggle").is_visible(): page.locator(".filter-toggle").click()
   page.locator('[data-logarithmic]').check()
   assert 'log₁₀' in page.locator('[data-count]').inner_text()
+  page.locator('button[type=reset]').click()
+  page.wait_for_function('count => document.querySelectorAll("tr[data-slug]:not([hidden])").length === count',arg=len(dataset['devices']))
+  page.locator('[data-query]').fill('Neuropixels')
+  page.locator('[data-slug="04-neuropixels-probe"] input').check()
+  page.locator('[data-compare]').click()
+  assert page.locator('#compare-matrix th[scope=col]').count() == 2
+  page.reload(wait_until='networkidle')
+  assert page.locator('#compare-matrix').is_visible()
+  assert '960 sites' in page.locator('#compare-matrix').inner_text()
   page.goto(ROOT+'/devices/04-neuropixels-probe/',wait_until='domcontentloaded')
   sheet=page.locator('article.post section.content#engineering-datasheet')
   assert sheet.locator('table').count() >= 6

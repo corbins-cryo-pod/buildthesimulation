@@ -108,6 +108,32 @@
             "locator": "Figure 1; device structure and animal recordings"
           }
         ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 20000,
+        "unit": "Hz",
+        "status": "reported",
+        "note": "Typical broadband acquisition with the Intan RHD2000. The primary motor cortex recordings used 30 kHz.",
+        "sources": [
+          {
+            "title": "MERF array study (2023), fabrication and electrophysiology",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10667845/"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 100,
+        "unit": "kΩ",
+        "status": "reported",
+        "note": "Approximate impedance at 1 kHz in saline after coating with iridium oxide or PEDOT:PSS.",
+        "sources": [
+          {
+            "title": "MERF array study (2023), fabrication and electrophysiology",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10667845/"
+          }
+        ]
       }
     ],
     "components": [
@@ -371,6 +397,32 @@
             "title": "Research group or institution: project description",
             "url": "https://sim.cas.cn/xwzx2016/kyjz/202510/t20251030_7999550.html",
             "locator": "Named research device and study context"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 4000,
+        "unit": "Hz",
+        "status": "reported",
+        "note": "All experiments used 4 kHz acquisition. The authors downsampled to 400 Hz for analysis.",
+        "sources": [
+          {
+            "title": "Nature Communications · Neurophysiological data acquisition",
+            "url": "https://www.nature.com/articles/s41467-025-64397-9"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "A 32-channel headstage acquired the signals. The number of simultaneously active intraventricular sites is unclear.",
+        "sources": [
+          {
+            "title": "Nature Communications · Neurophysiological data acquisition",
+            "url": "https://www.nature.com/articles/s41467-025-64397-9"
           }
         ]
       }
@@ -1134,6 +1186,32 @@
             "locator": "Device geometry and results, comparison of 120- and 240-channel designs"
           }
         ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "unit": "Hz",
+        "status": "reported",
+        "note": "The action potential data were sampled at 30 kHz and the field potential data at 1 kHz.",
+        "sources": [
+          {
+            "title": "Bai et al. (2026), data analysis",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13620120/"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": "50–60",
+        "unit": "kΩ",
+        "status": "reported",
+        "note": "Range of average impedances at 1 kHz for functional channels after platinum or PEDOT:PSS deposition.",
+        "sources": [
+          {
+            "title": "Bai et al. (2026), data analysis",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13620120/"
+          }
+        ]
       }
     ],
     "components": [
@@ -1252,6 +1330,19 @@
         ],
         "unit": "kΩ",
         "note": "Final PtNP/PEDOT:PSS electrophysiology sites at 1 kHz, 1.48 ± 0.61 kΩ. Bare and PtNP-only sites are separate comparators."
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "unit": "Hz",
+        "status": "reported",
+        "note": "Blackrock electrophysiology acquisition. A separate electrochemical workstation sampled the dopamine signal at 50 Hz.",
+        "sources": [
+          {
+            "title": "MultiTransm study (2025), signal acquisition methods",
+            "url": "https://doi.org/10.34133/research.0944"
+          }
+        ]
       }
     ],
     "components": [

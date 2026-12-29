@@ -412,6 +412,19 @@
             "url": "https://www.coherenceneuro.com/product"
           }
         ]
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "The first clinical announcement describes a thin-film array without giving an electrode count. SOMA is a separate design.",
+        "sources": [
+          {
+            "title": "Coherence Neuro · CIPHER study",
+            "url": "https://www.coherenceneuro.com/article/coherence-neuro-has-started-its-first-clinical-study"
+          }
+        ]
       }
     ],
     "components": [
@@ -726,6 +739,58 @@
             "url": "https://www.nature.com/articles/s41378-026-01421-y"
           }
         ]
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 5,
+        "unit": "mm",
+        "status": "reported",
+        "note": "Length of the silicon needle after release.",
+        "sources": [
+          {
+            "title": "Microsystems & Nanoengineering · substrate thinning and shaping, Fig. 12",
+            "url": "https://www.nature.com/articles/s41378-026-01421-y"
+          }
+        ]
+      },
+      {
+        "field": "shankWidthUm",
+        "value": 350,
+        "unit": "µm",
+        "status": "reported",
+        "note": "Overall silicon probe width. The sensing junctions are much smaller.",
+        "sources": [
+          {
+            "title": "Microsystems & Nanoengineering · substrate thinning and shaping, Fig. 12",
+            "url": "https://www.nature.com/articles/s41378-026-01421-y"
+          }
+        ]
+      },
+      {
+        "field": "shankThicknessUm",
+        "value": 200,
+        "unit": "µm",
+        "status": "reported",
+        "note": "Final silicon thickness after polishing the 700 µm substrate.",
+        "sources": [
+          {
+            "title": "Microsystems & Nanoengineering · substrate thinning and shaping, Fig. 12",
+            "url": "https://www.nature.com/articles/s41378-026-01421-y"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The insulated junctions measure magnetic fields. There are no exposed recording contacts.",
+        "sources": [
+          {
+            "title": "Microsystems & Nanoengineering · substrate thinning and shaping, Fig. 12",
+            "url": "https://www.nature.com/articles/s41378-026-01421-y"
+          }
+        ]
       }
     ],
     "components": [
@@ -809,6 +874,32 @@
           {
             "title": "Preprint",
             "url": "https://doi.org/10.64898/2026.03.04.709293"
+          }
+        ]
+      },
+      {
+        "field": "shankLengthMm",
+        "value": 4.5,
+        "unit": "mm",
+        "status": "reported",
+        "note": "Cut length of the conical penetrating microwire used for the mouse motor response experiment.",
+        "sources": [
+          {
+            "title": "Jain et al. · FLOATES mouse motor response experiment",
+            "url": "https://doi.org/10.1016/j.brs.2026.103096"
+          }
+        ]
+      },
+      {
+        "field": "independentStimulationChannels",
+        "value": null,
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The floating wire conducts passively. An external array supplies the current.",
+        "sources": [
+          {
+            "title": "Jain et al. · FLOATES mouse motor response experiment",
+            "url": "https://doi.org/10.1016/j.brs.2026.103096"
           }
         ]
       }
@@ -1072,6 +1163,19 @@
           {
             "title": "Meijo release",
             "url": "https://www.eurekalert.org/news-releases/1127762"
+          }
+        ]
+      },
+      {
+        "field": "opticalEmitters",
+        "value": 16,
+        "unit": "emitters",
+        "status": "reported",
+        "note": "The microLEDs share a sheet with 32 recording electrodes.",
+        "sources": [
+          {
+            "title": "Meijo University · Applied Physics Express",
+            "url": "https://doi.org/10.35848/1882-0786/ae5ebe"
           }
         ]
       }
@@ -1428,6 +1532,32 @@
             "url": "https://www.nature.com/articles/s41467-026-69226-1"
           }
         ]
+      },
+      {
+        "field": "physicalSites",
+        "value": "Continuous conductive hydrogel",
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The injected gel forms a continuous interface. There is no array of discrete contacts.",
+        "sources": [
+          {
+            "title": "Injectable hydrogel bioelectrostimulator, wireless transduction mechanism",
+            "url": "https://www.nature.com/articles/s41467-026-69226-1"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": "No contact lattice",
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The field localizes around a continuous hydrogel implant.",
+        "sources": [
+          {
+            "title": "Injectable hydrogel bioelectrostimulator, wireless transduction mechanism",
+            "url": "https://www.nature.com/articles/s41467-026-69226-1"
+          }
+        ]
       }
     ],
     "components": [
@@ -1527,6 +1657,45 @@
             "url": "https://www.nature.com/articles/s41528-026-00681-y"
           }
         ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 7.23,
+        "unit": "kΩ",
+        "status": "reported",
+        "note": "Approximate magnitude at 1 kHz in bench impedance spectroscopy of the fabricated ECoG array.",
+        "sources": [
+          {
+            "title": "Bulk platinum ECoG study, Fig. 2 and SEP acquisition methods",
+            "url": "https://www.nature.com/articles/s41528-026-00681-y"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "unit": "Hz",
+        "status": "reported",
+        "note": "Open Ephys acquisition during rat somatosensory evoked potential recordings, before filtering.",
+        "sources": [
+          {
+            "title": "Bulk platinum ECoG study, Fig. 2 and SEP acquisition methods",
+            "url": "https://www.nature.com/articles/s41528-026-00681-y"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": null,
+        "status": "not-reported",
+        "plot": false,
+        "note": "The authors describe a 16-channel array. They do not specify how many channels were acquired simultaneously.",
+        "sources": [
+          {
+            "title": "Bulk platinum ECoG study, Fig. 2",
+            "url": "https://www.nature.com/articles/s41528-026-00681-y"
+          }
+        ]
       }
     ],
     "components": [
@@ -1591,6 +1760,58 @@
           {
             "title": "PubMed",
             "url": "https://pubmed.ncbi.nlm.nih.gov/43094375/"
+          }
+        ]
+      },
+      {
+        "field": "shankWidthUm",
+        "value": 180,
+        "unit": "µm",
+        "status": "reported",
+        "note": "Multimode waveguide body in the rat study. The optical core was 60 µm wide.",
+        "sources": [
+          {
+            "title": "Advanced Healthcare Materials · multimode probe in the seizure study",
+            "url": "https://doi.org/10.1002/adhm.72017"
+          }
+        ]
+      },
+      {
+        "field": "shankThicknessUm",
+        "value": 120,
+        "unit": "µm",
+        "status": "reported",
+        "note": "Multimode waveguide body in the rat study. The optical core was 40 µm thick.",
+        "sources": [
+          {
+            "title": "Advanced Healthcare Materials · multimode probe in the seizure study",
+            "url": "https://doi.org/10.1002/adhm.72017"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The passive waveguide delivers light through its optical core.",
+        "sources": [
+          {
+            "title": "Advanced Healthcare Materials · multimode probe in the seizure study",
+            "url": "https://doi.org/10.1002/adhm.72017"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": null,
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The passive waveguide delivers light through its optical core.",
+        "sources": [
+          {
+            "title": "Advanced Healthcare Materials · multimode probe in the seizure study",
+            "url": "https://doi.org/10.1002/adhm.72017"
           }
         ]
       }
@@ -1719,6 +1940,32 @@
             "url": "https://diximedical.com/en-us/news/first-microdeep-r-pixel-implantations-in-europe-following-ce-mark"
           }
         ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 15,
+        "unit": "contacts",
+        "status": "reported",
+        "note": "The D08-15PIX has 15 recording and stimulation contacts, each 1 mm long. The external stimulator determines how many can operate together.",
+        "sources": [
+          {
+            "title": "DIXI Medical, MICRODEEP PIXEL specifications",
+            "url": "https://diximedical.com/en-us/solutions/microdeep-pixel"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Cylindrical contacts",
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The manufacturer gives the shaft diameter and contact length. The contacts are bands around the lead.",
+        "sources": [
+          {
+            "title": "DIXI Medical, MICRODEEP PIXEL specifications",
+            "url": "https://diximedical.com/en-us/solutions/microdeep-pixel"
+          }
+        ]
       }
     ],
     "components": [
@@ -1808,6 +2055,20 @@
             "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12982212/"
           }
         ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 2,
+        "unit": "contacts",
+        "status": "reported",
+        "note": "One bipolar pair driven in the artificial cerebrospinal fluid test. The total number of contacts on the catheter remains unconfirmed.",
+        "sources": [
+          {
+            "title": "Neuroendoscopy-compatible neurostimulation catheter, Fig. 3 and stimulation capacity tests",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12982212/"
+          }
+        ],
+        "plot": false
       }
     ],
     "components": [
@@ -1897,6 +2158,32 @@
             "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13418541/"
           }
         ]
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-applicable",
+        "note": "RAPIDO delivers light and fluid. Its microLED drive current stays inside the device.",
+        "sources": [
+          {
+            "title": "Science Advances · RAPIDO optical and fluidic paths",
+            "url": "https://doi.org/10.1126/sciadv.aee8648"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": null,
+        "unit": "",
+        "status": "not-applicable",
+        "note": "RAPIDO delivers light and fluid. Its microLED drive current stays inside the device.",
+        "sources": [
+          {
+            "title": "Science Advances · RAPIDO optical and fluidic paths",
+            "url": "https://doi.org/10.1126/sciadv.aee8648"
+          }
+        ]
       }
     ],
     "components": [
@@ -1973,6 +2260,19 @@
           {
             "title": "PubMed dates",
             "url": "https://pubmed.ncbi.nlm.nih.gov/42401151/"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Up to 128 per probe",
+        "unit": "",
+        "status": "not-reported",
+        "note": "The paper rates one helical probe for up to 128 channels. The 1,024-channel pig experiment used a larger acquisition system. A simultaneous count per probe is unspecified.",
+        "sources": [
+          {
+            "title": "Helical microelectrode arrays (2026), Fig. 1",
+            "url": "https://www.sciencedirect.com/science/article/pii/S0956566326006196"
           }
         ]
       }
@@ -2073,6 +2373,33 @@
             "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12330592/"
           }
         ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "20, 30 or 40",
+        "unit": "µm",
+        "status": "reported",
+        "note": "The transparent microelectrode designs use three diameters. The 63-channel comparator uses larger contacts.",
+        "sources": [
+          {
+            "title": "Transparent Smart Dura · device designs and Fig. 1",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13639829/"
+          }
+        ],
+        "plot": false
+      },
+      {
+        "field": "recordingChannels",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "The 192-channel design is distinct from the 63- and 128-channel arrays tested in vivo.",
+        "sources": [
+          {
+            "title": "Transparent Smart Dura · device designs and Fig. 1",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13639829/"
+          }
+        ]
       }
     ],
     "components": [
@@ -2132,6 +2459,19 @@
             "url": "https://pubmed.ncbi.nlm.nih.gov/42127063/"
           }
         ]
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "The abstract describes acoustic power conversion without specifying the layout of the stimulating electrodes.",
+        "sources": [
+          {
+            "title": "IEEE TBME · UIBS abstract",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/42127063/"
+          }
+        ]
       }
     ],
     "components": [
@@ -2176,6 +2516,19 @@
         "sources": [
           {
             "title": "Nano Energy",
+            "url": "https://www.sciencedirect.com/science/article/abs/pii/S2211285526009158"
+          }
+        ]
+      },
+      {
+        "field": "shankLengthMm",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "The reported 2.7 mm is the travel of the actuator. The full electrode length is unspecified.",
+        "sources": [
+          {
+            "title": "Nano Energy · extendable microelectrode probe",
             "url": "https://www.sciencedirect.com/science/article/abs/pii/S2211285526009158"
           }
         ]
@@ -2228,6 +2581,19 @@
           {
             "title": "Device illustration",
             "url": "https://advanced.onlinelibrary.wiley.com/doi/10.1002/admt.71011"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "The study summary describes a stimulating stent without a count of discrete contacts.",
+        "sources": [
+          {
+            "title": "Advanced Materials Technologies · WE-DBS",
+            "url": "https://advanced.onlinelibrary.wiley.com/doi/10.1002/admt.202502462"
           }
         ]
       }
@@ -2315,6 +2681,19 @@
             "url": "https://doi.org/10.1109/TBCAS.2026.3749428"
           }
         ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "The configurable readout supports several sensor types. The three-electrode voltammetry circuit does not establish a simultaneous channel count.",
+        "sources": [
+          {
+            "title": "IEEE TBCAS · readout architecture",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/42970649/"
+          }
+        ]
       }
     ],
     "components": [
@@ -2399,6 +2778,19 @@
           {
             "title": "December update",
             "url": "https://finance.sina.com.cn/jjxw/2026-12-24/doc-inkffwuf7537282.shtml"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "1,024 nominal channels",
+        "unit": "",
+        "status": "not-reported",
+        "note": "CIBR describes a 1,024-channel system and 500–600 units recorded together. It gives no separate count of concurrently acquired hardware channels.",
+        "sources": [
+          {
+            "title": "CIBR, Beinao-2 macaque demonstration (2024)",
+            "url": "https://cibr.ac.cn/detail/cibrNewsnews/ff140b62476942e9bfa1c6642a65e983"
           }
         ]
       }
@@ -2654,6 +3046,20 @@
             "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6899579/"
           }
         ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 20000,
+        "unit": "µm",
+        "status": "reported",
+        "plot": false,
+        "note": "The FDA summary lists 20 mm electrode spacing without specifying whether it refers to contact centers or edges.",
+        "sources": [
+          {
+            "title": "UNEEG, FDA K253607, comparison table on PDF p. 10",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf25/K253607.pdf#page=10"
+          }
+        ]
       }
     ],
     "components": [
@@ -2745,6 +3151,32 @@
           {
             "title": "Review and clinical history",
             "url": "https://news.bjd.com.cn/2026/05/21/11757553.shtml"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": "32 microcontacts plus macrocontacts",
+        "unit": "",
+        "status": "not-reported",
+        "note": "The largest configuration includes 32 microcontacts. The manufacturer does not specify how many macrocontacts it adds.",
+        "sources": [
+          {
+            "title": "BCIFlex, macro–micro SEEG electrode",
+            "url": "https://www.bciflex.com/Product"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": "Up to 50 per lead",
+        "unit": "",
+        "status": "not-reported",
+        "note": "The manufacturer rates each lead for up to 50 channels and describes simultaneous field and spike acquisition. It gives no concurrent channel count for a particular recording.",
+        "sources": [
+          {
+            "title": "BCIFlex, macro–micro SEEG electrode",
+            "url": "https://www.bciflex.com/Product"
           }
         ]
       }
@@ -2972,6 +3404,19 @@
             "url": "https://pubmed.ncbi.nlm.nih.gov/41812840/"
           }
         ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": null,
+        "status": "not-reported",
+        "plot": false,
+        "note": "Neurosoft reports 64 sensing channels for the initial Utrecht grid. The simultaneous recording count was unspecified.",
+        "sources": [
+          {
+            "title": "Neurosoft, first two Utrecht cases (2025)",
+            "url": "https://www.neurosoft-bio.com/onlinepr/20250227-64electrodes"
+          }
+        ]
       }
     ],
     "components": [
@@ -3098,6 +3543,32 @@
             "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2021.763235/full"
           }
         ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 2,
+        "unit": "channels",
+        "status": "reported",
+        "note": "The 2021 AlphaDBS generator senses two differential signals, one from each lead.",
+        "sources": [
+          {
+            "title": "A new implantable closed-loop clinical neural interface, AlphaDBS electronics",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2021.763235/full"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 512,
+        "unit": "Hz",
+        "status": "reported",
+        "note": "The 2021 generator digitizes the filtered local field potentials at 512 Hz.",
+        "sources": [
+          {
+            "title": "A new implantable closed-loop clinical neural interface, AlphaDBS electronics",
+            "url": "https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2021.763235/full"
+          }
+        ]
       }
     ],
     "components": [
@@ -3166,6 +3637,19 @@
           },
           {
             "title": "Indexed abstract",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/42183844/"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "The stated dimensions describe the piezoelectric transducer. The abstract gives no count of nerve contacts.",
+        "sources": [
+          {
+            "title": "Advanced Science · cantilever stimulator abstract",
             "url": "https://pubmed.ncbi.nlm.nih.gov/42183844/"
           }
         ]
@@ -3309,6 +3793,19 @@
           },
           {
             "title": "Full preprint, experimental setup",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13596147/"
+          }
+        ]
+      },
+      {
+        "field": "stimulationDrivers",
+        "value": 1,
+        "unit": "sources",
+        "status": "reported",
+        "note": "A single current source feeds the switching circuit. It selects one of 14 local pairs or the whole-nerve pair.",
+        "sources": [
+          {
+            "title": "An implantable wireless battery-free spatially selective vagus nerve stimulator, Fig. 2 and §2.3.1",
             "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13596147/"
           }
         ]
@@ -3797,6 +4294,19 @@
             "url": "https://pubmed.ncbi.nlm.nih.gov/43035410/"
           }
         ]
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "The study summary describes a conductive scaffold and inductive power supply without enumerating discrete contacts.",
+        "sources": [
+          {
+            "title": "Advanced Healthcare Materials · Mg–PLLA scaffold",
+            "url": "https://doi.org/10.1002/adhm.71935"
+          }
+        ]
       }
     ],
     "components": [
@@ -4016,6 +4526,40 @@
             "url": "https://ieeexplore.ieee.org/abstract/document/11111207"
           }
         ]
+      },
+      {
+        "field": "physicalSites",
+        "value": 2,
+        "unit": "sites",
+        "status": "reported",
+        "note": "Small OpenNerve VNS cuff for branches under 1 mm in diameter. The thin Parylene C film carries two electrodes.",
+        "sources": [
+          {
+            "title": "Patel et al., Bioelectronic Medicine 12, 20, small VNS cuff description",
+            "url": "https://doi.org/10.1186/s42234-026-00213-z"
+          },
+          {
+            "title": "OpenNerve submillimeter Parylene cuff",
+            "url": "https://opennerve.org/components/parylene-cuff/"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 2,
+        "unit": "contacts",
+        "status": "reported",
+        "note": "Two electrodes on the small Parylene VNS stimulation cuff. The larger cuff has a different construction.",
+        "sources": [
+          {
+            "title": "Patel et al., Bioelectronic Medicine 12, 20, small VNS cuff description",
+            "url": "https://doi.org/10.1186/s42234-026-00213-z"
+          },
+          {
+            "title": "OpenNerve submillimeter Parylene cuff",
+            "url": "https://opennerve.org/components/parylene-cuff/"
+          }
+        ]
       }
     ],
     "components": [
@@ -4120,6 +4664,32 @@
           },
           {
             "title": "Full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13440191/"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Square stimulation pads",
+        "unit": "",
+        "status": "not-applicable",
+        "note": "Each PEDOT-coated stimulation pad measures 600 × 600 µm. The separate power pickups measure 900 × 900 µm.",
+        "sources": [
+          {
+            "title": "Differential tissue-coupled powering, implant fabrication",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13440191/"
+          }
+        ]
+      },
+      {
+        "field": "contactEdgeUm",
+        "value": 600,
+        "unit": "µm",
+        "status": "reported",
+        "note": "Side of one square stimulation pad. The larger 900 µm pads harvest power.",
+        "sources": [
+          {
+            "title": "Differential tissue-coupled powering, implant fabrication",
             "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13440191/"
           }
         ]
@@ -4287,6 +4857,19 @@
             "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf25/P250013D.pdf#page=29"
           }
         ]
+      },
+      {
+        "field": "independentStimulationChannels",
+        "value": 6,
+        "unit": "channels",
+        "status": "reported",
+        "note": "A separate constant-current source serves each of the six cuff contacts. The controller cycles stimulation among selected contacts.",
+        "sources": [
+          {
+            "title": "FDA P250013, aura6000 system description",
+            "url": "https://www.accessdata.fda.gov/cdrh_docs/pdf25/P250013B.pdf"
+          }
+        ]
       }
     ],
     "components": [
@@ -4417,6 +5000,45 @@
           },
           {
             "title": "Full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13011182/"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": 2,
+        "unit": "channels",
+        "status": "reported",
+        "note": "Two spinal channels recorded before and after stimulation in mice. Subtracting them gave one differential local field potential.",
+        "sources": [
+          {
+            "title": "Customized ultra-flexible and adhesive spinal cord stimulation electrode, §5.9",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13011182/"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 30000,
+        "unit": "Hz",
+        "status": "reported",
+        "note": "Zeus acquired the spinal signals at 30 kHz. The authors downsampled to 1 kHz for analysis.",
+        "sources": [
+          {
+            "title": "Customized ultra-flexible and adhesive spinal cord stimulation electrode, §5.9",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13011182/"
+          }
+        ]
+      },
+      {
+        "field": "exposedAreaUm2",
+        "value": 0.0314,
+        "unit": "mm²",
+        "status": "reported",
+        "note": "Approximate geometric area of one 200 µm circular active site in the mouse electrode.",
+        "sources": [
+          {
+            "title": "Fudan adhesive spinal electrode, geometry and Fig. S15",
             "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13011182/"
           }
         ]
@@ -4601,6 +5223,32 @@
             "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13160039/"
           }
         ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 60,
+        "unit": "contacts",
+        "status": "reported",
+        "note": "All 60 HD64 paddle contacts support stimulation through a multiplexer. The MBI controller supplies up to 16 independent outputs.",
+        "sources": [
+          {
+            "title": "An active electronic, high-density epidural paddle array, switching and recording methods",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11920892/"
+          }
+        ]
+      },
+      {
+        "field": "stimulationDrivers",
+        "value": 16,
+        "unit": "sources",
+        "status": "reported",
+        "note": "Four CSI021 chips each provide four independent current source/sink outputs. Counted per output, across the full MBI controller.",
+        "sources": [
+          {
+            "title": "Modular Bionic Interface, stimulation subsystem",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13160039/"
+          }
+        ]
       }
     ],
     "components": [
@@ -4695,6 +5343,32 @@
           },
           {
             "title": "Full text",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13440398/"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": "Piezoelectric cryogel",
+        "unit": "",
+        "status": "not-applicable",
+        "note": "Motion or ultrasound deforms the gel to generate a local electrical signal without an implanted contact array.",
+        "sources": [
+          {
+            "title": "Biodegradable piezoelectric vertebral implant, Fig. 1",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13440398/"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": "No wired outputs",
+        "unit": "",
+        "status": "not-applicable",
+        "note": "Stimulation comes from the piezoelectric scaffold itself.",
+        "sources": [
+          {
+            "title": "Biodegradable piezoelectric vertebral implant, Fig. 1",
             "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13440398/"
           }
         ]
@@ -4816,6 +5490,58 @@
           },
           {
             "title": "Array geometry, Fig. 1",
+            "url": "https://www.biorxiv.org/content/10.64898/2026.02.23.707511v1.full.pdf#page=4"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 10,
+        "unit": "kΩ",
+        "status": "reported",
+        "note": "PEDOT:PSS-coated iridium oxide sites at 1 kHz in PBS before implantation. The preprint shows three sites in Fig. 6.",
+        "sources": [
+          {
+            "title": "Flex-ISMS preprint, Figs. 1 and 6 and electrochemical characterization",
+            "url": "https://www.biorxiv.org/content/10.64898/2026.02.23.707511v1.full.pdf"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": "Rectangular sites",
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The flex-ISMS arm has three rectangular openings. A circular diameter does not apply.",
+        "sources": [
+          {
+            "title": "Flex-ISMS preprint, Figs. 1 and 6 and electrochemical characterization",
+            "url": "https://www.biorxiv.org/content/10.64898/2026.02.23.707511v1.full.pdf"
+          }
+        ]
+      },
+      {
+        "field": "shankWidthUm",
+        "value": 40,
+        "unit": "µm",
+        "status": "reported",
+        "note": "Width of one flexible penetrating arm on the bilateral flex-ISMS array.",
+        "sources": [
+          {
+            "title": "Flex-ISMS preprint, Fig. 1 and array design",
+            "url": "https://www.biorxiv.org/content/10.64898/2026.02.23.707511v1.full.pdf#page=4"
+          }
+        ]
+      },
+      {
+        "field": "shankThicknessUm",
+        "value": 8,
+        "unit": "µm",
+        "status": "reported",
+        "note": "Thickness of one polyimide arm. The insertion aid is removed after placement.",
+        "sources": [
+          {
+            "title": "Flex-ISMS preprint, Fig. 1 and array design",
             "url": "https://www.biorxiv.org/content/10.64898/2026.02.23.707511v1.full.pdf#page=4"
           }
         ]
@@ -4948,6 +5674,33 @@
             "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10759832/"
           }
         ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 20.5,
+        "unit": "kΩ",
+        "status": "reported",
+        "note": "20.5 ± 2.0 kΩ at 1 kHz in pig spinal cord. Cleaned electrodes measured 3.2 ± 2.1 kΩ in vitro.",
+        "sources": [
+          {
+            "title": "Alberta microwire ISMS, Fig. 1d and electrode fabrication",
+            "url": "https://www.nature.com/articles/s41598-026-42212-9"
+          }
+        ]
+      },
+      {
+        "field": "shankLengthMm",
+        "value": "3.8–5.0",
+        "unit": "mm",
+        "status": "reported",
+        "note": "Each side uses seven penetrating microwires. Length decreases from 5.0 mm rostrally to 3.8 mm caudally in 0.2 mm steps.",
+        "sources": [
+          {
+            "title": "Alberta microwire ISMS, Fig. 1d and electrode fabrication",
+            "url": "https://www.nature.com/articles/s41598-026-42212-9"
+          }
+        ],
+        "plot": false
       }
     ],
     "components": [
@@ -5009,6 +5762,32 @@
           {
             "title": "Preprint",
             "url": "https://doi.org/10.21203/rs.3.rs-8259356/v1"
+          }
+        ]
+      },
+      {
+        "field": "recordingSampleRateHz",
+        "value": 24000,
+        "unit": "Hz",
+        "status": "reported",
+        "note": "Approximately 24 kHz in the rat sensory-response experiment with a transverse recording array and external PZ5/RZ2 electronics.",
+        "sources": [
+          {
+            "title": "Unidirectional dynamic stiffness modulation, Fig. 4g and sensory recording methods",
+            "url": "https://www.nature.com/articles/s41528-026-00557-1_reference.pdf"
+          }
+        ]
+      },
+      {
+        "field": "contactImpedanceKOhm",
+        "value": 4.5,
+        "unit": "kΩ",
+        "status": "reported",
+        "note": "4.5 ± 0.4 kΩ at 1 kHz in room-temperature PBS, pH 7.4, measured with a three-electrode setup.",
+        "sources": [
+          {
+            "title": "Unidirectional dynamic stiffness modulation, Fig. 4g and sensory recording methods",
+            "url": "https://www.nature.com/articles/s41528-026-00557-1_reference.pdf"
           }
         ]
       }
@@ -5090,6 +5869,46 @@
           {
             "title": "Figures and methods",
             "url": "https://www.nature.com/articles/s41928-026-01601-8.pdf#page=1"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 20,
+        "unit": "µm",
+        "status": "reported",
+        "note": "Diameter of the raised liquid-metal electrode. Each pillar is 60 µm high.",
+        "sources": [
+          {
+            "title": "Nature Electronics · epiretinal array, device fabrication",
+            "url": "https://www.nature.com/articles/s41928-026-01601-8"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 500,
+        "unit": "µm",
+        "status": "reported",
+        "note": "The stated pixel spacing conflicts with the 1 mm width of the six-column array. Excluded from the scale.",
+        "sources": [
+          {
+            "title": "Nature Electronics · epiretinal array, device fabrication",
+            "url": "https://www.nature.com/articles/s41928-026-01601-8"
+          }
+        ],
+        "plot": false
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "The mouse implant had 36 phototransistors. The 36 electrode pairs were on a separate ex vivo test device.",
+        "sources": [
+          {
+            "title": "Nature Electronics · epiretinal array, device fabrication",
+            "url": "https://www.nature.com/articles/s41928-026-01601-8"
           }
         ]
       }
@@ -5185,6 +6004,45 @@
             "url": "https://doi.org/10.1016/j.biomaterials.2026.124617"
           }
         ]
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The continuous photoactive hydrogel has no discrete electrode array.",
+        "sources": [
+          {
+            "title": "Biomaterials · injectable PEDOT–Spirulina scaffold",
+            "url": "https://doi.org/10.1016/j.biomaterials.2026.124617"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": null,
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The continuous photoactive hydrogel has no discrete electrode array.",
+        "sources": [
+          {
+            "title": "Biomaterials · injectable PEDOT–Spirulina scaffold",
+            "url": "https://doi.org/10.1016/j.biomaterials.2026.124617"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": null,
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The continuous photoactive hydrogel has no discrete electrode array.",
+        "sources": [
+          {
+            "title": "Biomaterials · injectable PEDOT–Spirulina scaffold",
+            "url": "https://doi.org/10.1016/j.biomaterials.2026.124617"
+          }
+        ]
       }
     ],
     "components": [
@@ -5269,6 +6127,45 @@
           {
             "title": "Full text",
             "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12822631/"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": 1,
+        "unit": "sites",
+        "status": "reported",
+        "note": "One shared ZnO–AgBiS₂ stimulation electrode. The ruthenium oxide electrode provides the return.",
+        "sources": [
+          {
+            "title": "Science Advances · photovoltaic nanoassembly",
+            "url": "https://doi.org/10.1126/sciadv.aea7001"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 1,
+        "unit": "contacts",
+        "status": "reported",
+        "note": "One shared ZnO–AgBiS₂ stimulation electrode. The ruthenium oxide electrode provides the return.",
+        "sources": [
+          {
+            "title": "Science Advances · photovoltaic nanoassembly",
+            "url": "https://doi.org/10.1126/sciadv.aea7001"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": null,
+        "unit": "",
+        "status": "not-applicable",
+        "note": "Nanowire spacing describes the material within one electrode.",
+        "sources": [
+          {
+            "title": "Science Advances · photovoltaic nanoassembly",
+            "url": "https://doi.org/10.1126/sciadv.aea7001"
           }
         ]
       }
@@ -5359,6 +6256,19 @@
           {
             "title": "Dated update",
             "url": "https://www.cas-envision.com/News/info/id/340"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "The developer describes a roughly 100-channel implant without specifying the number of electrodes.",
+        "sources": [
+          {
+            "title": "CAS-Envision · cortical visual reconstruction system",
+            "url": "https://www.cas-envision.com/products/220/"
           }
         ]
       }
@@ -5765,6 +6675,19 @@
             "url": "https://www.braininitiative.org/toolmakers/resources/wireless-floating-microelectrode-array-wfma/"
           }
         ]
+      },
+      {
+        "field": "independentStimulationChannels",
+        "value": 16,
+        "unit": "channels",
+        "status": "reported",
+        "note": "The chip can address each of 16 stimulation electrodes independently on one array. The reference and counter electrodes are separate.",
+        "sources": [
+          {
+            "title": "WFMA electrode study, device design and stimulation",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9393423/"
+          }
+        ]
       }
     ],
     "components": [
@@ -5805,7 +6728,7 @@
     ]
   },
   "273-pyrolytic-carbon-retinal-array": {
-    "configuration": "Pyrolytic-carbon photovoltaic retinal arrays",
+    "configuration": "High-density pyrolytic-carbon array with 40 µm photovoltaic pixels, tested ex vivo. The 65-pixel variant uses 200 µm pixels.",
     "claims": [
       {
         "field": "Target tissue",
@@ -5845,6 +6768,71 @@
           },
           {
             "title": "2026 paper",
+            "url": "https://doi.org/10.1002/adhm.71651"
+          }
+        ]
+      },
+      {
+        "field": "photovoltaicPixels",
+        "value": 1755,
+        "unit": "pixels",
+        "status": "reported",
+        "note": "The high-density design uses 40 µm pixels. The larger-pixel variant has 65 pixels.",
+        "sources": [
+          {
+            "title": "Advanced Healthcare Materials · §2.1 and Fig. 1",
+            "url": "https://doi.org/10.1002/adhm.71651"
+          }
+        ]
+      },
+      {
+        "field": "sitePitchUm",
+        "value": 50,
+        "unit": "µm",
+        "status": "reported",
+        "note": "Center spacing of the high-density array. The 65-pixel array uses 250 µm spacing.",
+        "sources": [
+          {
+            "title": "Advanced Healthcare Materials · §2.1 and Fig. 1",
+            "url": "https://doi.org/10.1002/adhm.71651"
+          }
+        ]
+      },
+      {
+        "field": "contactDiameterUm",
+        "value": 10,
+        "unit": "µm",
+        "status": "reported",
+        "note": "The central carbon electrode measures 10 ± 1 µm on a 40 µm pixel. The gold control has a different diameter.",
+        "sources": [
+          {
+            "title": "Advanced Healthcare Materials · §2.1 and Fig. 1",
+            "url": "https://doi.org/10.1002/adhm.71651"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": 1755,
+        "unit": "sites",
+        "status": "inferred",
+        "note": "Each of 1,755 pixels has one central stimulating electrode and an annular return. Only the central electrodes are counted.",
+        "sources": [
+          {
+            "title": "Advanced Healthcare Materials · §2.1 and Fig. 1",
+            "url": "https://doi.org/10.1002/adhm.71651"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 1755,
+        "unit": "contacts",
+        "status": "inferred",
+        "note": "Each of 1,755 pixels has one central stimulating electrode and an annular return. Only the central electrodes are counted.",
+        "sources": [
+          {
+            "title": "Advanced Healthcare Materials · §2.1 and Fig. 1",
             "url": "https://doi.org/10.1002/adhm.71651"
           }
         ]
@@ -5920,6 +6908,45 @@
           {
             "title": "Program status",
             "url": "https://zjnews.zjol.com.cn/yc/qmt/202609/t20260902_31886465.shtml?mode=m2pc"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "The developer lists 1,280 acquisition and 1,280 stimulation channels without a contact map. These figures cannot be added.",
+        "sources": [
+          {
+            "title": "Nanochap · V-BCI technical features",
+            "url": "https://nanochap.com/product/2.html"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "Nanochap lists 1,280 acquisition channels without specifying concurrent operation.",
+        "sources": [
+          {
+            "title": "Nanochap · V-BCI technical features",
+            "url": "https://nanochap.com/product/2.html"
+          }
+        ]
+      },
+      {
+        "field": "independentStimulationChannels",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "The specification lists 1,280 stimulation channels without describing independent drive.",
+        "sources": [
+          {
+            "title": "Nanochap · V-BCI technical features",
+            "url": "https://nanochap.com/product/2.html"
           }
         ]
       }
@@ -6258,7 +7285,7 @@
     ]
   },
   "277-chreef-optical-cochlear-implant": {
-    "configuration": "ChReef optical cochlear implant",
+    "configuration": "Ten-LED ChReef optical cochlear implant in gerbils. The study also tested a five-LED variant.",
     "claims": [
       {
         "field": "Target tissue",
@@ -6331,6 +7358,72 @@
             "url": "https://www.biorxiv.org/content/10.64898/2026.05.15.725096v4.full.pdf#page=1"
           }
         ]
+      },
+      {
+        "field": "opticalEmitters",
+        "value": 10,
+        "unit": "emitters",
+        "status": "reported",
+        "note": "Ten green LEDs emitting at 527 nm. The separate midbrain recording probe had 32 channels.",
+        "sources": [
+          {
+            "title": "Albrecht et al. · Implantation and stimulation with oCIs",
+            "url": "https://doi.org/10.1038/s44321-026-00541-2"
+          }
+        ]
+      },
+      {
+        "field": "emitterPitchUm",
+        "value": "300 or 400",
+        "unit": "µm",
+        "status": "reported",
+        "note": "Both emitter spacings appear in the study. The authors do not assign one pitch to every ten-LED implant.",
+        "sources": [
+          {
+            "title": "Albrecht et al. · Implantation and stimulation with oCIs",
+            "url": "https://doi.org/10.1038/s44321-026-00541-2"
+          }
+        ],
+        "plot": false
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The implant delivers light. A separate probe recorded the neural responses.",
+        "sources": [
+          {
+            "title": "Albrecht et al. · Implantation and stimulation with oCIs",
+            "url": "https://doi.org/10.1038/s44321-026-00541-2"
+          }
+        ]
+      },
+      {
+        "field": "stimulationContacts",
+        "value": null,
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The implant delivers light. A separate probe recorded the neural responses.",
+        "sources": [
+          {
+            "title": "Albrecht et al. · Implantation and stimulation with oCIs",
+            "url": "https://doi.org/10.1038/s44321-026-00541-2"
+          }
+        ]
+      },
+      {
+        "field": "recordingChannels",
+        "value": null,
+        "unit": "",
+        "status": "not-applicable",
+        "note": "The implant delivers light. A separate probe recorded the neural responses.",
+        "sources": [
+          {
+            "title": "Albrecht et al. · Implantation and stimulation with oCIs",
+            "url": "https://doi.org/10.1038/s44321-026-00541-2"
+          }
+        ]
       }
     ],
     "components": [
@@ -6400,6 +7493,19 @@
           {
             "title": "US trial site",
             "url": "https://news.uhhospitals.org/news-releases/articles/2026/11/uh-among-first-in-nation-to-advance-next-generation-fully-implantable-technology"
+          }
+        ]
+      },
+      {
+        "field": "physicalSites",
+        "value": null,
+        "unit": "",
+        "status": "not-reported",
+        "note": "The ELEVATE description identifies the implanted array without giving its contact count. Nucleus lead specifications are excluded.",
+        "sources": [
+          {
+            "title": "Cochlear · ELEVATE system",
+            "url": "https://www.cochlear.com/us/en/campaign/cochlear-elevate-system"
           }
         ]
       }

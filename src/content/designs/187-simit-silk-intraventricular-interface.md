@@ -2,11 +2,11 @@
 title: "SIMIT silk-enabled intraventricular interface (IVI)"
 order: 187
 pubDate: 2026-10-09
-updatedDate: 2026-10-09
+updatedDate: 2026-12-29
 device_id: "BTSD-ACAD-0089"
 interface_class: "other"
 status: "preclinical"
-last_updated: 2026-10-09
+last_updated: 2026-12-29
 description: "Catheter-delivered 14 micrometer polyimide microelectrode array on a shape-memory silk fibroin scaffold that unfolds in cerebrospinal fluid and lies on the inner surface of the lateral ventricle. SIMIT and NeuroXess; recorded from the caudate head in Parkinsonian sheep for four weeks."
 modality: "Other"
 website: "https://www.nature.com/articles/s41467-025-64397-9"
@@ -36,7 +36,8 @@ A flexible electrode array that is folded into a clinical catheter, pushed into 
 
 | Field | Value and source scope |
 | --- | --- |
-| Electrode count |  |
+| Electrode count | The researchers used a 32-channel headstage. They did not give a separate count of active sites on the compact array [1]. |
+| Sampling rate | 4 kHz acquisition, reduced to 400 Hz for analysis [1] |
 | Total thickness | 14 µm: dual-metal layers between three polyimide layers [1] |
 | Site shape | Circular sites in a hemispherical-unfolding layout with rounded corners; 700 µm radius stated for the layout [1] |
 | Conventional version | dMEA center 2.32 x 2.28 mm, 0.6 mm pad pitch, used for early experiments [1] |

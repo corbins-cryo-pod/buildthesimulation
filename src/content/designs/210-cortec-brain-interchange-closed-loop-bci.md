@@ -2,11 +2,11 @@
 title: "CorTec Brain Interchange closed-loop BCI system"
 order: 210
 pubDate: 2026-10-22
-updatedDate: 2026-10-22
+updatedDate: 2026-12-29
 device_id: "BTSD-IMBCI-0011"
 interface_class: "ecog"
 status: "human"
-last_updated: 2026-10-22
+last_updated: 2026-12-29
 description: "CorTec's fully implantable, wireless, closed-loop neurotechnology platform: electronics between skull and scalp with silicone contact mats on the brain; first-in-human use in stroke rehabilitation reported from 2025."
 modality: "Cortical surface"
 website: "https://brain-interchange.com/"
@@ -33,6 +33,7 @@ CorTec (Freiburg, Germany) describes Brain Interchange as a fully implantable, w
 | First human implant | Reported: stroke patient, late July 2025 (BioWorld) [3] |
 | Regulatory status | Investigational; two FDA Breakthrough Device Designations, FDA-approved (IDE) US trial (company) [2] |
 | Function | Closed-loop recording and stimulation [1][2] |
+| Neural contacts | All 32 contacts support recording and stimulation. The system samples at 1 kHz with 16-bit resolution. [CorTec specifications](https://cortec-neuro.com/bci/brain-interchange/) |
 | Lead indication | Stroke rehabilitation (company) [2] |
 
 ## Human use so far

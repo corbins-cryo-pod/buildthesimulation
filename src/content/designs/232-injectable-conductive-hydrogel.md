@@ -2,13 +2,13 @@
 title: "Injectable conductive hydrogel for DBS"
 order: 232
 pubDate: 2026-12-27
-updatedDate: 2026-12-27
+updatedDate: 2026-12-29
 device_id: "BTSD-ATLAS-0232"
 developer: "Huazhong University of Science and Technology, Shanghai Jiao Tong University and University of Illinois Urbana-Champaign"
 developerKind: "Lab"
 interface_class: "dbs"
 status: "preclinical"
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 description: "A conductive gel forms in the brain and concentrates an externally applied electric field at its boundary with tissue."
 modality: "Other"
 website: "https://www.nature.com/articles/s41467-026-69226-1"
@@ -41,7 +41,7 @@ A conductive gel forms in the brain and concentrates an externally applied elect
 | --- | --- |
 | Array layout | The conductive volume itself couples to the surrounding tissue. No implanted wire connects it to the field source. |
 | Physical contacts or emitters | Continuous gel–tissue interface without discrete metal contacts. |
-| Contact pitch | Undisclosed |
+| Contact pitch | No discrete electrode array. |
 | Dimensions | 2.5 µL of precursor in the rat study. The model represented that volume as an approximately 1.7 mm diameter sphere. |
 | Materials | PEDOT:PSS and polypyrrole hydrogel. |
 

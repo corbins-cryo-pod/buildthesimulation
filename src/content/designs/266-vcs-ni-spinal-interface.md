@@ -2,13 +2,13 @@
 title: "VCS-NI variable-compliance spinal interface"
 order: 266
 pubDate: 2026-12-27
-updatedDate: 2026-12-27
+updatedDate: 2026-12-29
 device_id: "BTSD-ATLAS-0266"
 developer: "POSTECH and collaborators"
 developerKind: "Lab"
 interface_class: "scs"
 status: "preclinical"
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 description: "A water-soluble layer stiffens the array for insertion. As the layer dissolves, the flexible contacts settle against the curved spinal surface."
 modality: "Other"
 website: "https://www.nature.com/articles/s41528-026-00557-1"
@@ -43,13 +43,13 @@ A water-soluble layer stiffens the array for insertion. As the layer dissolves, 
 | Physical contacts or emitters | Undisclosed |
 | Contact pitch | Undisclosed |
 | Dimensions | Undisclosed |
-| Materials | Liquid-metal conductors, platinum–PDMS composite pads and a water-soluble stiffening layer. |
+| Materials | Liquid-metal conductors, platinum–PDMS composite pads and a water-soluble stiffening layer. At 1 kHz the electrode impedance was 4.5 ± 0.4 kΩ in room-temperature phosphate-buffered saline. |
 
 ## Signal path and power
 
 | Field | Value and source scope |
 | --- | --- |
-| Channels and independent outputs | Undisclosed |
+| Channels and independent outputs | A transverse array recorded sensory responses at about 24 kHz per channel using an external PZ5 amplifier and RZ2 processor. The stimulation experiment used a separate layout. |
 | Power | Undisclosed |
 | Data link | Undisclosed |
 
@@ -59,6 +59,7 @@ The temporary backing changes the bending stiffness after placement. The stimula
 
 ## Sources
 
+- [Unidirectional dynamic stiffness modulation, Fig. 4g and sensory recording methods](https://www.nature.com/articles/s41528-026-00557-1_reference.pdf)
 - [npj Flexible Electronics](https://www.nature.com/articles/s41528-026-00557-1)
 - [Preprint](https://doi.org/10.21203/rs.3.rs-8259356/v1)
 

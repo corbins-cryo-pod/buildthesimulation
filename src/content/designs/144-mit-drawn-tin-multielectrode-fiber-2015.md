@@ -2,11 +2,11 @@
 title: "MIT thermally drawn tin multielectrode fiber, 2015"
 order: 144
 pubDate: 2026-10-07
-updatedDate: 2026-11-30
+updatedDate: 2026-12-29
 device_id: "BTSD-ACAD-0085"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-11-30
+last_updated: 2026-12-29
 description: "Tin electrodes in a polymer fiber, with sacrificial-cladding removal reducing the demonstrated cross-section from 416 to 85 micrometers. Recording-only architecture is distinct from the all-polymer optical/fluidic fiber."
 modality: "Intracortical"
 website: "https://www.nature.com/articles/nbt.3093"
@@ -44,10 +44,10 @@ The same 2015 MIT paper separately reports a polymer-metal recording fiber. A tw
 | Interface type | Tin electrodes in polyetherimide with a sacrificial polyphenylsulfone outer layer, two-step thermal draw [1] |
 | Array layout | Seven tin electrodes imaged; preform with 36 electrodes drawn; nine-electrode structure around a hollow channel [2] |
 | Electrode count | Seven (demonstrated structure), 36 (fabrication demonstration), nine (hollow-channel variant); not 36 recorded units [2] |
-| Pitch |  |
+| Pitch | The authors give an electrode spacing of 23.3 ± 1.5 µm. They do not specify whether they measured between edges or centers [5] |
 | Electrode lengths |  |
 | Shank width and thickness | 416 µm before outer-cladding removal and 85 µm after etching (Figure 3a-c) [2] |
-| Tip and exposed site geometry |  |
+| Tip and exposed site geometry | The seven tin electrodes measure 5.1 ± 1.4 µm across in cross-section (mean ± SD) [2, 5] |
 | Contact coating |  |
 | Insulation | Polyetherimide; hollow channel epoxy-filled for polishing, open in the exposure image [2] |
 | Insertion method |  |
@@ -117,7 +117,7 @@ The same 2015 MIT paper separately reports a polymer-metal recording fiber. A tw
 | Indications |  |
 | Trials and registries |  |
 | Primary outcomes | Recordings from medial prefrontal cortex and comparison against steel microwires [1, 3] |
-| Key limitations | Main article restricted; electrode diameter and spacing from unofficial mirrors not adopted; no human result [1] |
+| Key limitations | The animal study tested a specific fiber geometry. Performance of the larger variants remains unknown [5] |
 
 ## Engineering tradeoffs
 
@@ -141,7 +141,7 @@ Figure 4 compares tissue markers surrounding these multielectrode probes and ste
 
 ## Limits and model status
 
-No clinical or human result is claimed. No complete 3D model is added: the accessible evidence gives selected cross-sections, but does not settle an entire implant, backend or exact geometry for every demonstrated variant. Individual electrode diameter and spacing values from unofficial full-text mirrors are deliberately not adopted.
+The study shows the fiber in cross-section. The connector geometry and complete lead paths in the model are schematic.
 
 ## References
 
@@ -149,5 +149,4 @@ No clinical or human result is claimed. No complete 3D model is added: the acces
 2. [Figure 3: etched geometry, recording and larger electrode-count variants](https://www.nature.com/articles/nbt.3093/figures/3).
 3. [Figure 4: tissue-response comparison](https://www.nature.com/articles/nbt.3093/figures/4).
 4. [Publisher supplement: two-step drawing, histology and explanted probes](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.3093/MediaObjects/41587_2015_BFnbt3093_MOESM28_ESM.pdf).
-
-The inspected publisher page restricts the full main article. Abstract, published figure captions and the supplement support this entry; unavailable methods are not reconstructed.
+5. [Full paper at MIT, electrode geometry on p. 6](https://pbg-rle.mit.edu/wp-content/uploads/2015/01/Multifunctional-fibers-for-simultaneous-optical-electrical-and-chemical-interrogation-of-neural-circuits-in-vivo.pdf).

@@ -2,11 +2,11 @@
 title: "PtNRGrid platinum-nanorod surface arrays"
 order: 74
 pubDate: 2026-10-07
-updatedDate: 2026-10-07
+updatedDate: 2026-12-29
 device_id: "BTSD-ACAD-0051"
 interface_class: "ecog"
 status: "human"
-last_updated: 2026-10-07
+last_updated: 2026-12-29
 description: "Reconfigurable cortical grids with 30 µm platinum-nanorod contacts in 6.6 µm parylene C. The 2022 paper reports 1,024- and 2,048-channel layouts with different pitch and coverage; a later IDE announcement is not commercial clearance."
 modality: "Cortical surface"
 website: "https://www.science.org/doi/10.1126/scitranslmed.abj1441"
@@ -149,7 +149,7 @@ Figure 1 reports impedance at 1 kHz of 11 ± 2 kΩ for its 1,024-channel grid an
 
 ## Connection and evidence
 
-The system uses land-grid-array CPU sockets and extender boards to connect thousands of channels to external acquisition electronics. It is not a fully implanted wireless BCI.
+The grid connects to external electronics through land-grid-array CPU sockets and extender boards. The [acquisition system](https://iebl.ucsd.edu/sites/default/files/iebl/2022-05/Human%20Brain%20Mapping%20with%20Multi%20Thousand%20Channels_0.pdf#page=3) sampled 1,024 channels simultaneously at 20 kHz per channel.
 
 The [2022 mapping study](/applications/75-ptnrgrid-human-mapping-2022/) shows high-resolution rat barrel-cortex mapping, human grasp-related activity and epileptic-discharge dynamics. Those are mapping results, not demonstrated restoration of function in a person with paralysis.
 

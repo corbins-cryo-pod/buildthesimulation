@@ -42,7 +42,7 @@ A three-contact lead beneath the scalp records two channels of EEG. A removable 
 | --- | --- |
 | Array layout | The implanted receiver connects to a single lead. The two bipolar derivations share a reference. |
 | Physical contacts or emitters | Three cylindrical contacts, each 1.10 mm in diameter and 10 mm long. |
-| Contact pitch | The FDA comparison lists 20 mm electrode spacing. |
+| Contact pitch | The [FDA comparison](https://www.accessdata.fda.gov/cdrh_docs/pdf25/K253607.pdf#page=10) lists 20 mm spacing without specifying center or edge measurements. |
 | Dimensions | 103 mm lead. |
 | Materials | Platinum–iridium contacts, ETFE wire insulation and an alumina ceramic and titanium housing. |
 

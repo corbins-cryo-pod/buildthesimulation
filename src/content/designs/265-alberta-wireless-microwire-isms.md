@@ -2,13 +2,13 @@
 title: "Alberta wireless microwire ISMS"
 order: 265
 pubDate: 2026-12-27
-updatedDate: 2026-12-27
+updatedDate: 2026-12-29
 device_id: "BTSD-ATLAS-0265"
 developer: "University of Alberta, Mirkiani et al."
 developerKind: "Lab"
 interface_class: "scs"
 status: "preclinical"
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 description: "A wireless stimulator drives penetrating microwires along the lumbar enlargement. Coiled leads absorb changes in the distance between the implant and the cord."
 modality: "Other"
 website: "https://www.nature.com/articles/s41598-026-42212-9"
@@ -43,7 +43,7 @@ A wireless stimulator drives penetrating microwires along the lumbar enlargement
 | Physical contacts or emitters | 14 active tips, seven on each side of the cord. |
 | Contact pitch | 6 mm between consecutive wires on each side. |
 | Dimensions | 50 µm wire diameter, 4 µm insulation thickness and approximately 500 µm of exposed tip. The target region spanned about 5 cm in pigs. Wire lengths decrease from 5.0 to 3.8 mm in 0.2 mm steps from rostral to caudal. |
-| Materials | Platinum–iridium (80:20) microwires insulated with polyimide. |
+| Materials | Platinum–iridium (80:20) microwires insulated with polyimide. Mean impedance at 1 kHz was 20.5 ± 2.0 kΩ in pig spinal cord and 3.2 ± 2.1 kΩ after cleaning in vitro. |
 
 ## Signal path and power
 

@@ -1445,6 +1445,20 @@
           }
         ],
         "note": "2.5 × 0.7; rectangular footprint, not necessarily the fraction exposed after lamination."
+      },
+      {
+        "field": "stimulationContacts",
+        "value": 33,
+        "unit": "contacts",
+        "status": "reported",
+        "note": "The abstract and Fig. 1 give 33 stimulation contacts. The group count in one Methods sentence conflicts with the figure.",
+        "sources": [
+          {
+            "title": "Rozman et al., Scientific Reports, Fig. 1 and methods",
+            "url": "https://www.nature.com/articles/s41598-018-19318-w.pdf"
+          }
+        ],
+        "plot": false
       }
     ],
     "components": [

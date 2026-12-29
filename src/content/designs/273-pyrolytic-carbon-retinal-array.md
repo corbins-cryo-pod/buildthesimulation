@@ -2,13 +2,13 @@
 title: "Pyrolytic-carbon photovoltaic retinal arrays"
 order: 273
 pubDate: 2026-12-27
-updatedDate: 2026-12-27
+updatedDate: 2026-12-29
 device_id: "BTSD-ATLAS-0273"
 developer: "Aarhus University, DTU and collaborators"
 developerKind: "Lab"
 interface_class: "retinal"
 status: "research"
-last_updated: 2026-12-27
+last_updated: 2026-12-29
 description: "Silicon photovoltaic pixels drive pyrolytic-carbon contacts. The researchers tested both planar contacts and raised pillars on retinal explants."
 modality: "Other"
 website: "https://doi.org/10.21203/rs.3.rs-7829870/v1"
@@ -41,7 +41,7 @@ Silicon photovoltaic pixels drive pyrolytic-carbon contacts. The researchers tes
 | --- | --- |
 | Array layout | Each pixel contains one silicon p–n junction. A three-dimensional version places carbon pillars above the silicon surface. |
 | Physical contacts or emitters | The preprint describes 1,755 small pixels and 65 large pixels on separate arrays. Each pixel pairs a central electrode with an annular return. |
-| Contact pitch | The 40 µm pixels have 50 µm pitch. The 200 µm pixels have 250 µm pitch. |
+| Contact pitch | The 40 µm pixels have 50 µm pitch and a 10 ± 1 µm central carbon electrode. The 200 µm pixels have 250 µm pitch. |
 | Dimensions | The larger carbon pillar tapers from 50 ± 2 µm to 40 ± 1 µm. Its return ring is 15 µm wide. |
 | Materials | Single-junction silicon photovoltaic cells with pyrolytic-carbon electrodes. The study also tested gold controls. |
 

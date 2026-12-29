@@ -2,12 +2,12 @@
 title: "Brown Wireless Neurosensor"
 order: 33
 pubDate: 2026-10-06
-updatedDate: 2026-10-07
+updatedDate: 2026-12-29
 device_id: "BTSD-ACAD-0012"
 interface_class: "intracortical"
 status: "preclinical"
-last_updated: 2026-10-07
-description: "External Brown2014 neurosensor: 96 neural channels plus auxiliary paths, 20 kS/s per channel, 46.1-g headstage and over48-hour reported runtime. Battery chemistry wording conflict retained; not a fully implanted package."
+last_updated: 2026-12-29
+description: "Brown’s 2014 head-mounted transmitter sampled 96 neural channels at 20 kS/s each. Separate experiments recorded motor activity during walking and tracked sleep–wake transitions in rhesus macaques."
 modality: "Intracortical"
 successRank: 33
 website: "https://pubmed.ncbi.nlm.nih.gov/25482026/"
@@ -33,8 +33,8 @@ The 12 fields follow the Blackrock Utah table for comparison, not a manufacturer
 | Channel Count | 100 amplifier inputs allocated to 96 neural inputs, three accelerometer axes and one calibration reference |
 | Output Connectors | Screw-on pedestal interconnect; amplifier PCB land-grid pads matched to MEA pedestal through anisotropic conductive polymer |
 | Output Conn. dimensions L x W x H | Complete connector envelope not assigned. Interface polymer 0.3 mm thick, 15 mm diameter; whole headstage 52 × 44 × 30 mm is separate |
-| Standard Electrode Lengths | Connected electrode shank lengths not assigned from reviewed source; headstage dimensions are not shank lengths |
-| Impedance | No electrode impedance range assigned here; 2.83 µV RMS is amplifier input-referred noise, not electrode impedance |
+| Standard Electrode Lengths | 1.5 mm on the Blackrock arrays used in the walking study [1] |
+| Impedance | 230–810 kΩ in the walking study. The paper does not give the test frequency [1] |
 | Array Dimensions | Connected array footprint not assigned; external headstage 52 × 44 × 30 mm |
 | Multi-Port Options | Not a manufacturer multi-port option. Spatially distributed receivers extend wireless coverage, not intracortical electrode count |
 | Metalization | Paper discusses platinum-coated electrode safety; pedestal-interface copper LGA pads are a different component |
@@ -62,10 +62,10 @@ The 12 fields follow the Blackrock Utah table for comparison, not a manufacturer
 | Field | Value and source scope |
 | --- | --- |
 | Interface type | Wired connection to implanted neural probes; wireless link from headstage to receivers [1] |
-| Array layout |  |
-| Electrode count | 100 amplifier inputs: 96 neural, three accelerometer axes and one calibration reference; connected array count not assigned [1] |
+| Array layout | The headstage can connect to different arrays. Figure 1 shows a 96-element configuration [1] |
+| Electrode count | The sleep study used one 100-element array per macaque and recorded 96 neural channels. The other four amplifier inputs carried three accelerometer signals and a calibration reference [1] |
 | Pitch | Not extracted for this system; no Utah geometry assigned backward |
-| Electrode lengths | Not assigned; headstage dimensions are not shank lengths |
+| Electrode lengths | The Blackrock arrays in macaques 2–4 had 1.5 mm electrodes [1] |
 | Shank width and thickness | Headstage envelope 52 × 44 × 30 mm, which is not an implanted array size [1] |
 | Tip and exposed site geometry |  |
 | Contact coating | Paper discusses platinum-coated electrode safety; copper LGA pads on the pedestal interface are a different component [1] |
@@ -79,7 +79,7 @@ The 12 fields follow the Blackrock Utah table for comparison, not a manufacturer
 | --- | --- |
 | Exposed site area |  |
 | Electrode material |  |
-| Impedance (with measurement frequency) | No electrode impedance assigned; 2.83 µV RMS is amplifier input-referred noise, not electrode impedance [1] |
+| Impedance (with measurement frequency) | The walking study reports 230–810 kΩ for the Blackrock electrodes without a test frequency [1] |
 | Noise floor or SNR | Preamplifier input-referred noise 2.83 µV RMS; noise-efficiency factor 3.3 [1] |
 | Recording modality | Broadband neural population activity, with locomotion and sleep-wake recordings [1] |
 | Sampling rate | 20 kS/s per channel [1] |
@@ -204,9 +204,9 @@ Human use is discussed as a prospective application; no human implantation of th
 
 ## Model and missing specifications
 
-No full 3D model is supplied. The headstage envelope does not define PCB placement, connector pinout, receiver layout or the implanted array's geometry. ADC resolution and a universal clinical reliability period are not populated here without a verified source-specific extraction.
+The 3D view is schematic. The study does not specify the connector pinout or the geometry of every compatible electrode array.
 
 ## Primary sources
 
-- Yin M et al. [Full primary paper and Methods](https://www.sciencedirect.com/science/article/pii/S0896627314010101), 2014, DOI 10.1016/j.neuron.2014.11.010.
+- Yin M et al. [Full primary paper and Methods](https://www.sciencedirect.com/science/article/pii/S0896627314010101), 2014, DOI 10.1016/j.neuron.2014.11.010. [Author copy, pp. 1179–1180](https://www.epfl.ch/labs/courtine-lab/wp-content/uploads/2018/09/1-s2.0-S0896627314010101-main.pdf).
 - [Primary abstract and authorship](https://pubmed.ncbi.nlm.nih.gov/25482026/).
