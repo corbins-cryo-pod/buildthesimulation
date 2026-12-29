@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prospective actual Chromium capture. No simulated screenshots or browser success claims."""
-import argparse, functools, hashlib, http.server, json, pathlib, threading
-from playwright.sync_api import sync_playwright, expect
+import argparse, functools, hashlib, http.server, json, pathlib, threading, time
+from playwright.sync_api import sync_playwright, expect, TimeoutError as PlaywrightTimeoutError
 
 KEY = "bts.instrument.03-03.current.v1"
 ROUTE = "/equipment/03-03/current/"
@@ -12,7 +12,8 @@ parser.add_argument("--chrome", type=pathlib.Path, required=True)
 parser.add_argument("--headful", action="store_true")
 args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
-evidence = {"browser":None, "checks":[], "captures":[], "rawRecords":[], "errors":[], "externalRequests":[], "localRequests":0, "pass":False}
+evidence = {"browser":None, "checks":[], "captures":[], "rawRecords":[], "errors":[], "externalRequests":[], "localRequests":0, "pass":False, "startupCaptures":[], "startupSnapshots":[] }
+diagnostics={"console":[],"responses":[],"requestFailures":[],"startup":[],"captureErrors":[]}
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*_): pass
@@ -21,9 +22,25 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1",0),functools.partial(Handl
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url = f"http://127.0.0.1:{server.server_port}{ROUTE}"
 
+def record(bucket,value):
+    target=diagnostics[bucket]
+    if len(target)<2000: target.append(value)
+    else: diagnostics[bucket+"Truncated"]=True
+
+def flush_diagnostics():
+    (args.out/"startup-diagnostics.json").write_text(json.dumps(diagnostics,indent=2,ensure_ascii=True)+"\n")
+    (args.out/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+
 def monitor_context(browser,**options):
     ctx=browser.new_context(**options)
-    ctx.on("page",lambda page:page.on("pageerror",lambda err:evidence["errors"].append(str(err))))
+    def monitor_page(page):
+        page.on("pageerror",lambda err:evidence["errors"].append(str(err)))
+        page.on("console",lambda msg:record("console",{"time":time.monotonic(),"page":page.url,"type":msg.type,"text":msg.text,"location":msg.location}))
+    ctx.on("page",monitor_page)
+    def response_received(response):
+        record("responses",{"time":time.monotonic(),"url":response.url,"status":response.status,"resourceType":response.request.resource_type,"contentType":response.headers.get("content-type")})
+    ctx.on("response",response_received)
+    ctx.on("requestfailed",lambda req:record("requestFailures",{"time":time.monotonic(),"url":req.url,"resourceType":req.resource_type,"failure":req.failure}))
     def track(request):
         if request.url.startswith(f"http://127.0.0.1:{server.server_port}/"):
             evidence["localRequests"]+=1
@@ -84,6 +101,110 @@ def settle(page):
     page.evaluate("document.fonts.ready")
     page.wait_for_timeout(850)
 
+# Observe the actual instrument's WebGL creation; never create a substitute
+# context, change requested attributes, swallow exceptions, or alter product events.
+# Canvas API is wrapped only on the first diagnostic page, original called exactly
+# once with the identical receiver/arguments and original return/error preserved.
+STARTUP_OBSERVER = r"""()=>{
+ const records=[],events=[],handlers=[];
+ const descriptor=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,"getContext");
+ const original=descriptor.value;
+ function observed(...args){
+  const tracked=this.id==="instrument"&&String(args[0]).startsWith("webgl");
+  try{
+   const result=Reflect.apply(original,this,args);
+   if(tracked&&records.length<32)records.push({time:performance.now(),kind:args[0],attributes:args[1]||null,result});
+   return result;
+  }catch(e){
+   if(tracked&&records.length<32)records.push({time:performance.now(),kind:args[0],attributes:args[1]||null,error:String(e)});
+   throw e;
+  }
+ }
+ Object.defineProperty(HTMLCanvasElement.prototype,"getContext",{...descriptor,value:observed});
+ for(const type of ["webglcontextcreationerror","webglcontextlost","webglcontextrestored"]){
+  const handler=e=>{if(e.target?.id==="instrument"&&events.length<32)events.push({time:performance.now(),type,statusMessage:e.statusMessage||"",trusted:e.isTrusted});};
+  handlers.push([type,handler]);document.addEventListener(type,handler,true);
+ }
+ Object.defineProperty(window,"bts0303StartupQA",{configurable:true,value:()=>({
+  attempts:records.map(r=>{
+   const item={time:r.time,kind:r.kind,attributes:r.attributes,error:r.error||null,returned:!!r.result};
+   if(r.result){try{
+    const gl=r.result;item.contextLost=gl.isContextLost();item.version=gl.getParameter(gl.VERSION);item.renderer=gl.getParameter(gl.RENDERER);item.vendor=gl.getParameter(gl.VENDOR);item.drawingBuffer=[gl.drawingBufferWidth,gl.drawingBufferHeight];item.actualAttributes=gl.getContextAttributes();
+   }catch(e){item.probeError=String(e)}}
+   return item;
+  }),events:events.slice()
+ })});
+ Object.defineProperty(window,"bts0303StartupQACleanup",{configurable:true,value:()=>{
+  if(HTMLCanvasElement.prototype.getContext===observed)Object.defineProperty(HTMLCanvasElement.prototype,"getContext",descriptor);
+  for(const [type,handler] of handlers)document.removeEventListener(type,handler,true);
+  delete window.bts0303StartupQA;delete window.bts0303StartupQACleanup;
+  return HTMLCanvasElement.prototype.getContext===original;
+ }});
+}"""
+
+STARTUP_STATE = r"""()=>{
+ const c=document.querySelector("#instrument"),box=c?.getBoundingClientRect();
+ const text=id=>document.getElementById(id)?.textContent||null;
+ const bts=window.bts0303Diagnostics;
+ let probe=null,ready=null,authority=null,diagError=null,stored=null;
+ try{probe=window.bts0303StartupQA?.()||null}catch(e){diagError=String(e)}
+ try{if(bts){ready=bts.ready;authority=bts.authority}}catch(e){diagError=String(e)}
+ try{const raw=localStorage.getItem("bts.instrument.03-03.current.v1");stored={present:raw!==null,codeUnits:raw?.length||0}}catch(e){stored={error:String(e)}}
+ return {url:location.href,readyState:document.readyState,secureContext:isSecureContext,cryptoSubtle:!!globalThis.crypto?.subtle,
+  locks:!!navigator.locks,fonts:document.fonts?.status||null,diagnosticsDefined:!!bts,ready,authority,diagError,stored,
+  authorityText:text("authority"),eventText:text("event"),sequenceText:text("sequence"),selectedText:text("selected"),
+  actionButtons:Array.from(document.querySelectorAll("[data-action]")).map(x=>({action:x.dataset.action,disabled:x.disabled,text:x.textContent})),
+  viewport:[innerWidth,innerHeight,devicePixelRatio],
+  canvas:c?{width:c.width,height:c.height,clientWidth:c.clientWidth,clientHeight:c.clientHeight,rect:box?{x:box.x,y:box.y,width:box.width,height:box.height}:null}:null,
+  actualWebGLProbe:probe
+ };
+}"""
+
+def startup_snapshot(page,label,deadline,begin,screenshot=False):
+    # One absolute readiness budget. No probe/capture can intentionally extend it.
+    ms=max(0,int((deadline-time.monotonic())*1000))
+    if ms<=100: return
+    item={"label":label,"elapsedMs":round((time.monotonic()-begin)*1000)}
+    try:
+        item["dom"]=page.wait_for_function(STARTUP_STATE,timeout=min(ms,1200)).json_value()
+    except Exception as e:
+        item["domError"]=str(e)
+    diagnostics["startup"].append(item)
+    evidence["startupSnapshots"].append({"label":label,"elapsedMs":item["elapsedMs"],"domRecorded":"dom" in item})
+    if screenshot:
+        ms=max(0,int((deadline-time.monotonic())*1000))
+        if ms>100:
+            out=args.out/(label+".png")
+            try:
+                # Actual page image, before readiness deadline, no animation suppression.
+                page.screenshot(path=str(out),timeout=min(ms,1500))
+                complete=time.monotonic();evidence["startupCaptures"].append({"name":out.name,"sha256":hashlib.sha256(out.read_bytes()).hexdigest(),"elapsedMs":round((complete-begin)*1000),"withinDeadline":complete<=deadline})
+            except Exception as e:
+                record("captureErrors",{"label":label,"error":str(e)})
+    flush_diagnostics()
+
+def settle_initial(page):
+    # Same predicate and original 30-second readiness window; collect observations
+    # inside that wall-clock budget without choosing a different success condition.
+    begin=time.monotonic();deadline=begin+30
+    startup_snapshot(page,"startup-initial",deadline,begin,screenshot=True)
+    predicate="window.bts0303Diagnostics && bts0303Diagnostics.ready"
+    for boundary,label,shot in [(4,"startup-04s",False),(12,"startup-12s",False),(23,"startup-23s",True),(30,None,False)]:
+        remaining=min(deadline,begin+boundary)-time.monotonic()
+        if remaining>0:
+            try:
+                page.wait_for_function(predicate,timeout=max(1,int(remaining*1000)))
+            except PlaywrightTimeoutError:
+                pass
+            else:
+                startup_snapshot(page,"startup-ready",deadline,begin,screenshot=True)
+                page.evaluate("document.fonts.ready")
+                page.wait_for_timeout(850)
+                return
+        if label: startup_snapshot(page,label,deadline,begin,screenshot=shot)
+    flush_diagnostics()
+    raise PlaywrightTimeoutError("Original 30000ms startup readiness deadline elapsed; see actual startup-diagnostics.json and startup screenshots")
+
 def trusted_ray(page,name):
     page.locator("#instrument").scroll_into_view_if_needed()
     point=page.evaluate("(n)=>bts0303Diagnostics.point(n)",name)
@@ -101,7 +222,24 @@ try:
         evidence["browser"]=browser.version
         context=monitor_context(browser,viewport={"width":1600,"height":1200},device_scale_factor=1,accept_downloads=True,color_scheme="dark")
         page=context.new_page()
-        page.goto(url,wait_until="networkidle");settle(page)
+        # Install a one-document observer via CDP, then remove the injection
+        # and restore the original Canvas API before any operator actions.
+        startup_cdp=context.new_cdp_session(page)
+        startup_script=startup_cdp.send("Page.addScriptToEvaluateOnNewDocument",{"source":"("+STARTUP_OBSERVER+")()"})["identifier"]
+        try:
+            page.goto(url,wait_until="networkidle");settle_initial(page)
+        except BaseException:
+            try:
+                startup_cdp.send("Page.removeScriptToEvaluateOnNewDocument",{"identifier":startup_script})
+                startup_cdp.detach()
+            except Exception as cleanup_error:
+                record("captureErrors",{"label":"startup-observer-cleanup","error":str(cleanup_error)})
+            raise
+        else:
+            startup_cdp.send("Page.removeScriptToEvaluateOnNewDocument",{"identifier":startup_script})
+            startup_cdp.detach()
+            if page.evaluate("window.bts0303StartupQACleanup?.()") is not True:
+                raise RuntimeError("Startup observer original Canvas API restoration was not verified")
         page.wait_for_function("bts0303Diagnostics.authority")
         evidence["webgl2"]=page.evaluate("""()=>{const g=document.querySelector("#instrument").getContext("webgl2");return {version:g.getParameter(g.VERSION),renderer:g.getParameter(g.RENDERER),vendor:g.getParameter(g.VENDOR)}}""")
         check("actual WebGL2 renderer",evidence["webgl2"]["version"].startswith("WebGL 2.0"))
@@ -249,4 +387,4 @@ try:
         evidence["pass"]=True
 finally:
     server.shutdown()
-    (args.out/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    flush_diagnostics()
