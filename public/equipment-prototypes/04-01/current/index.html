@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>04–01 · PlasmaPro 80 RIE · Build the Simulation</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%232b2822'/%3E%3Cpath d='M7 16h18M16 7v18' stroke='%23e2c69a' stroke-width='2'/%3E%3C/svg%3E"><link rel="stylesheet" href="./station.css"></head>
+<body><header class="masthead"><a href="/">Build the Simulation</a><span class="crumb">Equipment register / Pattern transfer / 04–01</span><button id="theme" type="button">Light theme</button></header>
+<main>
+<section class="title"><div><p class="eyebrow">04–01 / Open-load reactive ion etcher · dry witness</p><h1>PlasmaPro 80 RIE</h1><p class="subtitle">Oxford Instruments · open-load parallel-plate family · separate PC</p></div><aside><strong>Metric source · inferred assembly</strong><p>Nominal 200 mm maximum wafer; original source cabinet 850 × 880 × 940 mm W × D × H, 240 mm inferred platen. Source 90° swing; 160 mm lift inferred, not measured.</p></aside></section>
+<p class="notice"><strong>Dry virtual handling only.</strong> One authored 100 mm witness, physical r0, reuses the original named source wafer mesh. The original 200 mm donor reference is retained separately unchanged. No plasma, vacuum, gas, RF, pressure, actual etch, process controls, qualified motion or downstream transfer. The fixed local numerical strip is an analytical source example, not a full-wafer result or operating instruction.</p>
+<div id="authority" class="authority" role="status">Verifying exact source and original numerical fixture…</div>
+<div class="pair">
+ <section class="panel"><div class="panel-head"><h2>Instrument</h2><span>Metric geometry / orbit · zoom · pan</span></div>
+ <div class="views" aria-label="Source camera views">
+ <button data-pose="overall">Overall</button><button data-pose="front">Front</button><button data-pose="side">Side</button><button data-pose="rear">Rear</button><button data-pose="installation">Installation angle</button><button data-pose="console">Dry teaching controls</button><button data-pose="hoist">Hoist assembly</button><button data-pose="stage">Platen datum</button><button data-pose="tray">Staging wafer</button><button data-pose="monitor">Dry PC</button></div>
+ <div class="canvas-wrap"><canvas id="instrument" tabindex="0" aria-label="Interactive original source RIE geometry"></canvas><div class="graphics-held" id="graphics-held" hidden>Graphics held. No reliable recovered scene.</div></div>
+ <p id="reference-only" class="caption" hidden>Reference cabinet only; no recovered wafer or moving chamber state.</p>
+ <p class="caption">Original source geometry is retained. The named wafer is adapted only in diameter from 200 mm to 100 mm for this source numerical witness; its 1 mm illustrative donor thickness is not a measured wafer. Lift and swing use original source nodes and a labeled dry trajectory. The paired A/B teaching controls are authored, not OEM button assignments.</p>
+ <dl class="readout"><div><dt>Sample</dt><dd id="sample">Unknown</dd></div><div><dt>Access</dt><dd id="hoist">Unknown</dd></div><div><dt>Custody</dt><dd id="custody">Unknown</dd></div><div><dt>Physical / report</dt><dd id="revision">Unknown</dd></div></dl>
+ </section>
+ <section class="panel"><div class="panel-head"><h2>Dry handling</h2><span>SiN-coupon-001 / physical r0</span></div>
+ <h3>01 / Source access</h3><p>Pair two distinct teaching controls to move the virtual dry hoist through its lift and swing. Select the source controls in the model or the accessible equivalents. These are abstract guard interactions; not real machine controls or a training procedure.</p>
+ <div class="buttons"><button data-act="pair-a">Dry A</button><button data-act="pair-b">Dry B</button><button data-act="pair-abort">Cancel pairing</button></div><p id="pair-status" class="caption">No recovered writer.</p>
+ <h3>02 / One source wafer</h3><p>With virtual access open, select the single wafer or the corresponding control. The authored motion retains the same named body and source datum; no physical collision qualification.</p>
+ <div class="buttons"><button data-act="load">Place on source datum</button><button data-act="return">Return to staging</button></div>
+ <h3>03 / Pinned numerical checkpoint</h3><p>When the inert wafer is seated and dry access closed, the PC offers the fixed original numerical witness. The source output was already authored and is checked at startup; choosing it records an analytical receipt only.</p>
+ <div class="buttons"><button data-act="checkpoint">Record analytical witness</button></div>
+ <h3>04 / Display hold</h3><div class="buttons"><button data-act="hold">Hold dry display</button><button data-act="release">Release hold</button></div>
+ <p id="event" class="event" tabindex="-1" role="status">Waiting for verification.</p><p id="supplied" class="caption">Original source result not yet replayed.</p>
+ </section>
+</div>
+<div class="pair study">
+ <section class="panel"><div class="panel-head"><h2>Local strip</h2><span>Fixed 100 × 50 µm domain</span></div>
+ <p class="caption">A local analytical grid, not a full-wafer map. Dark cells represent unchanged local depth; gold represents the pinned example's predicted removal.</p>
+ <div id="map-wrap" hidden><canvas id="local-map" width="101" height="51" aria-label="Original local-strip numerical depth map"></canvas><div class="legend"><span><i style="background:#343d40"></i>0 nm</span><span><i style="background:#dcbd7c"></i>50 nm</span></div></div>
+ <svg id="section" viewBox="0 0 800 390" role="img" aria-label="Fixed original simulated local strip center row"></svg>
+ <p class="caption">Original row-major sampled cells; the plotted center row is taken directly from the verified source result. Nothing in this view is a measurement, recipe or qualified material change.</p></section>
+ <section class="panel"><div class="panel-head"><h2>Analytical receipt</h2><span>Maintained 04-01 source</span></div><div id="outcome" class="outcome">No receipt yet.</div><dl id="report" class="report"></dl>
+ <p class="caption">The pinned source result and its original authored assumptions are available exactly as stored after the witness is returned and dry access closed. Numerical result revision r0-rie1 does not change the virtual wafer's physical r0.</p>
+ <div class="buttons"><button id="export-result">Original local-strip JSON</button><button id="export-receipt">Dry receipt JSON</button></div><p><a href="/simulations/equipment/04-01/simulator/">Open original maintained RIE simulator</a></p></section>
+</div>
+<div class="pair bottom">
+ <section class="panel"><div class="panel-head"><h2>Session record</h2><span id="journal-count">Unknown</span></div>
+ <p>One cooperative local writer. Return the wafer to staging, close dry access, release hold before replacing or starting a new record.</p>
+ <div class="buttons"><button id="export">Export session</button><button id="import-btn">Replace from session file</button><button id="repair-btn" hidden>Repair damaged record</button><button id="new-btn">Start new witness</button></div><input id="import-file" type="file" accept=".json,application/json" hidden><input id="repair-file" type="file" accept=".json,application/json" hidden>
+ <p id="record-status" class="caption">Checking exact saved record.</p><ol id="journal" aria-label="Dry journal events"></ol>
+ </section>
+ <section class="panel"><div class="panel-head"><h2>Sources &amp; limits</h2><span>Register 04–01</span></div>
+ <figure class="source-photo"><img src="/equipment-reference/crystal-palace/04-01-oxford-plasmapro-80-rie-nist.webp" alt="NIST photograph of an Oxford PlasmaPro 80 RIE installation, separate PC to the left" loading="lazy"><figcaption>Existing NIST equipment photograph, credited to NIST. Distinct installation; source model selected Stanford-type configuration, not a measured duplicate.</figcaption></figure>
+ <dl class="report source-list">
+ <dt>Selected family</dt><dd><a href="https://snsf.stanford.edu/facilities/fab/npc/etcher">Stanford SNSF Oxford PlasmaPro 80</a></dd>
+ <dt>OEM family</dt><dd><a href="https://plasma.oxinst.com/campaigns/open-load">Oxford open-load family</a></dd>
+ <dt>Operator documentation</dt><dd><a href="https://atc.zju.edu.cn/upload/file/20240426/1714122023138763.pdf#page=84">OEM manual, Dec 2020, section 3 drawings</a> · link only; not reproduced and not simulation operating instructions</dd>
+ <dt>Independent photograph</dt><dd><a href="https://www.nist.gov/laboratories/tools-instruments/nanofab-tool-reactive-ion-etcher-oxford-rie-plasmapro-80">NIST facility and family</a></dd>
+ <dt>Exact donor</dt><dd><a href="/equipment-assets/04-01/instrument.gltf">Original 200 mm reference glTF</a> · 79 named nodes, 17 meshes, 14 materials; alternate historical installed model unchanged</dd>
+ <dt>Numerical scope</dt><dd>Original analytical local-strip fixture, uncalibrated on selected instrument; no physical result, process recipe or downstream mask transfer.</dd>
+ <dt>Unverified</dt><dd>Exact serial options, true actuator/clearance, electrode stack, gas/RF/vacuum/pressure behavior, etch uniformity, actual film thickness and calibration.</dd>
+ </dl></section>
+</div>
+</main><footer>Build the Simulation / Equipment development / Local dry prototype</footer>
+<dialog id="replacement-consent" aria-labelledby="replacement-consent-title" aria-describedby="replacement-consent-message"><h2 id="replacement-consent-title">Replace parked session</h2><p id="replacement-consent-message">Explicit replacement only.</p><div class="buttons"><button type="button" id="replacement-cancel">Cancel</button><button type="button" id="replacement-confirm">Replace saved session</button></div></dialog>
+<script type="module" src="./app.mjs"></script></body></html>
