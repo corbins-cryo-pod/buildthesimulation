@@ -1,13 +1,13 @@
-name: 05-07 Summit isolated source-positioner first-hit correction
+name: 05-07 Summit isolated scientific graph typography verification
 on:
   push:
-    branches: [equipment/qa-05-07-positioner-30c11]
+    branches: [equipment/qa-05-07-graph-4286d]
     paths:
       - '.github/workflows/equipment-05-07-current-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-05-07-positioner-qa-30c11
+  group: equipment-05-07-graph-qa-4286d
   cancel-in-progress: false
 jobs:
   qa:
@@ -18,14 +18,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-05-07-positioner-qa"
+          out="$RUNNER_TEMP/bts-05-07-graph-qa"
           mkdir -p "$out"
           printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
           printf 'run=%s\nattempt=%s\nsha=%s\nref=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/run.txt"
       - uses: actions/checkout@v4.2.2
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 4
+          fetch-depth: 6
           persist-credentials: false
           lfs: false
           submodules: false
@@ -76,34 +76,39 @@ jobs:
             /src/pages/simulations/equipment/05-07/simulator.astro
             /tests/equipment-05-07-current.mjs
             /tests/equipment-05-07.mjs
-      - name: Prove exact red lineage and QA-only point correction
+      - name: Prove original, red, successful functional and reviewed graph lineage
         shell: bash
         run: |
           set -euo pipefail
           exec > >(tee "$BTS_QA_OUT/revision-check.log") 2>&1
           base='5375aef97e4f41c3241986907a0c5644ebc294db'
-          product='cec63d33d6af5eda203572fa531d87f67e9d6ee4'
+          original='cec63d33d6af5eda203572fa531d87f67e9d6ee4'
           red='30c11bb5a06117a24d4978d77b667e3a0568844f'
-          workflow='.github/workflows/equipment-05-07-current-qa.yml'
+          green='4286d7d2ee8b8311f1cacd0287cea488e6336873'
+          wf='.github/workflows/equipment-05-07-current-qa.yml'
           harness='scripts/equipment-models/05-07/browser-qa.py'
           test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
-          test "$GITHUB_EVENT_NAME" = push
-          test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = 'refs/heads/equipment/qa-05-07-positioner-30c11'
+          test "$GITHUB_EVENT_NAME" = push && test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = 'refs/heads/equipment/qa-05-07-graph-4286d'
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse "$base^{tree}")" = 'f2e40add31e32f28d405f9359a98b7f86a2e9cee'
-          test "$(git rev-parse "$product^{tree}")" = '990ac1a00481cfd91986c674a929c39bb45103d8'
+          test "$(git rev-parse "$original^{tree}")" = '990ac1a00481cfd91986c674a929c39bb45103d8'
           test "$(git rev-parse "$red^{tree}")" = '735515c532b563ba7cd59be70dc102b7f303907c'
-          test "$(git rev-list --parents -n 1 "$product")" = "$product $base"
-          test "$(git rev-list --parents -n 1 "$red")" = "$red $product"
-          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $red"
-          printf '%s\n%s\n%s\n' "$GITHUB_SHA $red" "$red $product" "$product $base" | tee "$BTS_QA_OUT/ancestry.txt"
+          test "$(git rev-parse "$green^{tree}")" = 'bc57449a10398de3299363a25dd6cc31e648108b'
+          test "$(git rev-list --parents -n 1 "$original")" = "$original $base"
+          test "$(git rev-list --parents -n 1 "$red")" = "$red $original"
+          test "$(git rev-list --parents -n 1 "$green")" = "$green $red"
+          read -r head parent extra <<< "$(git rev-list --parents -n 1 HEAD)"
+          test "$head" = "$GITHUB_SHA" && test -n "$parent" && test -z "${extra:-}"
+          test "$(git rev-list --parents -n 1 "$parent")" = "$parent $green"
+          test "$(git rev-parse "$parent^{tree}")" = 'e99f59807339708ede23f7f46b31eab90b5852fd'
+          printf '%s\n%s\n%s\n%s\n%s\n' "$head $parent" "$parent $green" "$green $red" "$red $original" "$original $base" | tee "$BTS_QA_OUT/ancestry.txt"
           git rev-parse 'HEAD^{tree}' | tee "$BTS_QA_OUT/qa-tree.txt"
           python3 - <<'PY_EVENT'
           import json,os
-          event=json.load(open(os.environ["GITHUB_EVENT_PATH"]))
-          assert event["after"]==os.environ["GITHUB_SHA"] and event["ref"]==os.environ["GITHUB_REF"]
-          assert event["before"]=="0"*40 and event["created"] is True and event["deleted"] is False and event["forced"] is False
+          e=json.load(open(os.environ["GITHUB_EVENT_PATH"]))
+          assert e["after"]==os.environ["GITHUB_SHA"] and e["ref"]==os.environ["GITHUB_REF"] and e["before"]=="0"*40
+          assert e["created"] is True and e["deleted"] is False and e["forced"] is False
           PY_EVENT
           cat > "$BTS_QA_OUT/product-expected.txt" <<'PATHS'
           A	public/equipment-prototypes/05-07/current/README.md
@@ -120,25 +125,34 @@ jobs:
           A	tests/equipment-05-07-current.mjs
           PATHS
           LC_ALL=C sort -o "$BTS_QA_OUT/product-expected.txt" "$BTS_QA_OUT/product-expected.txt"
-          git diff --name-status --no-renames "$base" "$product" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
+          git diff --name-status --no-renames "$base" "$original" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
           diff "$BTS_QA_OUT/product-expected.txt" "$BTS_QA_OUT/product-diff.txt"
-          git diff --name-status --no-renames "$product" "$red" | tee "$BTS_QA_OUT/red-diff.txt"
-          printf 'A\t%s\n' "$workflow" | diff - "$BTS_QA_OUT/red-diff.txt"
-          git diff --name-status --no-renames "$red" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/qa-diff.txt"
-          { printf 'M\t%s\n' "$workflow"; printf 'M\t%s\n' "$harness"; } | LC_ALL=C sort | diff - "$BTS_QA_OUT/qa-diff.txt"
-          { cat "$BTS_QA_OUT/product-expected.txt"; printf 'A\t%s\n' "$workflow"; } | LC_ALL=C sort > "$BTS_QA_OUT/cumulative-expected.txt"
+          git diff --name-status --no-renames "$original" "$red" | tee "$BTS_QA_OUT/red-diff.txt"
+          printf 'A\t%s\n' "$wf" | diff - "$BTS_QA_OUT/red-diff.txt"
+          git diff --name-status --no-renames "$red" "$green" | LC_ALL=C sort | tee "$BTS_QA_OUT/green-diff.txt"
+          { printf 'M\t%s\n' "$wf"; printf 'M\t%s\n' "$harness"; } | LC_ALL=C sort | diff - "$BTS_QA_OUT/green-diff.txt"
+          git diff --name-status --no-renames "$green" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/graph-product-diff.txt"
+          { printf 'M\t%s\n' 'public/equipment-prototypes/05-07/current/app.mjs'; printf 'M\t%s\n' 'tests/equipment-05-07-current.mjs'; } | LC_ALL=C sort | diff - "$BTS_QA_OUT/graph-product-diff.txt"
+          git diff --name-status --no-renames "$parent" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/qa-diff.txt"
+          { printf 'M\t%s\n' "$wf"; printf 'M\t%s\n' "$harness"; } | LC_ALL=C sort | diff - "$BTS_QA_OUT/qa-diff.txt"
+          { cat "$BTS_QA_OUT/product-expected.txt"; printf 'A\t%s\n' "$wf"; } | LC_ALL=C sort > "$BTS_QA_OUT/cumulative-expected.txt"
           git diff --name-status --no-renames "$base" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/cumulative-diff.txt"
           diff "$BTS_QA_OUT/cumulative-expected.txt" "$BTS_QA_OUT/cumulative-diff.txt"
           test -z "$(git status --porcelain --untracked-files=no)"
-      - name: Pin all 44 prior reviewed sources, exact red workflow and corrected QA-only harness
+      - name: Pin all original, prior reviewed and exact graph refinement bytes
         shell: bash
         run: |
           set -euo pipefail
           exec > >(tee "$BTS_QA_OUT/source-check.log") 2>&1
           base='5375aef97e4f41c3241986907a0c5644ebc294db'
-          product='cec63d33d6af5eda203572fa531d87f67e9d6ee4'
+          original='cec63d33d6af5eda203572fa531d87f67e9d6ee4'
           red='30c11bb5a06117a24d4978d77b667e3a0568844f'
+          green='4286d7d2ee8b8311f1cacd0287cea488e6336873'
+          parent="$(git rev-parse HEAD^)"
+          wf='.github/workflows/equipment-05-07-current-qa.yml'
           harness='scripts/equipment-models/05-07/browser-qa.py'
+          app='public/equipment-prototypes/05-07/current/app.mjs'
+          testfile='tests/equipment-05-07-current.mjs'
           cat > "$BTS_QA_OUT/pinned-sources.tsv" <<'PINNED'
           candidate	974e9dbea2df420fe9fc2a180dc894a91480b855	dfe9aea6b963ab2adeaf8489cceb28a715d3e79523b1593dc487a8ab1303559f	7375	public/equipment-prototypes/05-07/current/README.md
           candidate	643fbcd474576c9bc0b3516b9721ba353aaa0c6b	c01572a98f1cc940dfc368851101bf275832849ef4a4f7daabf48e6fe40c95aa	24616	public/equipment-prototypes/05-07/current/app.mjs
@@ -185,22 +199,37 @@ jobs:
           original	727c11ef2087698dbf76616abf14a0f252044ba8	baa2a32dbab6629dc3644c63e8a3a31ef1355990980e683faab921a439b0a944	12143	src/pages/simulations/equipment/05-07/simulator.astro
           original	05ad47792cb09b81154e858c4c863173021de2b0	5be216cec64c0c8b974da145b504b60dc68788776b9602c6e5a8abd215555eda	1709	tests/equipment-05-07.mjs
           red-workflow	fc31c20d6d592f9b1a4676f0404e356a9561e21f	1a59aa050dd09da5c2b17433465f088c806c9b62c929ee34b6e4f09e9d95a7ae	46732	.github/workflows/equipment-05-07-current-qa.yml
-          qa-harness	38f1d1fce0c69464061abc0c6126930b5b4c12e3	ecaef71a8fb632d3648383cd781df990900af2bebb650a0971a5282db0ffac5c	64675	scripts/equipment-models/05-07/browser-qa.py
+          green-workflow	20dd7ac2f6cc6e62264835af0a88682e219dc241	64c9509c447bb3c253df1030c6ecc8a52a0f8a9eceacb4543cdd79a002681ccf	54847	.github/workflows/equipment-05-07-current-qa.yml
+          green-harness	38f1d1fce0c69464061abc0c6126930b5b4c12e3	ecaef71a8fb632d3648383cd781df990900af2bebb650a0971a5282db0ffac5c	64675	scripts/equipment-models/05-07/browser-qa.py
+          graph-product	cc4d46257e413f731f43232aa39c249e5e7c809a	e196835749a0f48ae0a7acda060dc81787782e10ab4bb32dbdfce262a4f87eeb	24766	public/equipment-prototypes/05-07/current/app.mjs
+          graph-product	eb70e167774dd964a9f2450bea43d5afd78d9f94	9d52a610605080aadb01e3e355dca6649d2629ebbcfd42652b4b673e81c57814	27390	tests/equipment-05-07-current.mjs
+          graph-harness	89e9d4370618ca1e0bcd5d06e8f37b4f0b59e9f2	d954caf01b4c96d4a7ef8a0fd23dc9874b98aa9b47515953477bf02e6543022c	69037	scripts/equipment-models/05-07/browser-qa.py
           PINNED
-          test "$(wc -l < "$BTS_QA_OUT/pinned-sources.tsv")" -eq 46
+          test "$(wc -l < "$BTS_QA_OUT/pinned-sources.tsv")" -eq 50
           while IFS=$'\t' read -r kind blob sha size path; do
             case "$kind" in
               original) ref="$base" ;;
-              candidate) ref="$product" ;;
+              candidate) ref="$original" ;;
               red-workflow) ref="$red" ;;
-              qa-harness) ref=HEAD ;;
+              green-workflow|green-harness) ref="$green" ;;
+              graph-product) ref="$parent" ;;
+              graph-harness) ref=HEAD ;;
               *) exit 1 ;;
             esac
             test "$(git rev-parse "$ref:$path")" = "$blob"
             test "$(git cat-file -s "$blob")" -eq "$size"
             test "$(git show "$ref:$path" | sha256sum | cut -d ' ' -f 1)" = "$sha"
-            if test "$kind" = candidate; then test "$(git rev-parse "$red:$path")" = "$blob"; fi
-            if test "$kind" != red-workflow && { test "$kind" != candidate || test "$path" != "$harness"; }; then
+            if test "$kind" = candidate; then
+              test "$(git rev-parse "$red:$path")" = "$blob"
+              if test "$path" != "$harness"; then test "$(git rev-parse "$green:$path")" = "$blob"; fi
+            fi
+            if test "$kind" = green-harness || test "$kind" = green-workflow; then test "$(git rev-parse "$parent:$path")" = "$blob"; fi
+            unchanged=yes
+            case "$kind" in
+              red-workflow|green-workflow|green-harness) unchanged=no ;;
+              candidate) if test "$path" = "$harness" || test "$path" = "$app" || test "$path" = "$testfile"; then unchanged=no; fi ;;
+            esac
+            if test "$unchanged" = yes; then
               test "$(git rev-parse "HEAD:$path")" = "$blob"
               test -f "$path"
               test "$(git hash-object "$path")" = "$blob"
@@ -213,37 +242,50 @@ jobs:
           decoded="$(gzip -dc public/simulations/crystal-palace/working-models/05-07.glb.gz | sha256sum | cut -d ' ' -f 1)"
           printf 'Historical decoded model SHA256: %s\n' "$decoded"
           test "$decoded" = '934800a0ee03710576d158d5a974e3b838e7e0b107c772d25d856cd24c659cef'
-          python3 - <<'PY_AST'
-          import ast,collections,subprocess
+          python3 - "$red" "$green" <<'PY_AST'
+          import ast,collections,subprocess,sys
           from pathlib import Path
-          source=Path("scripts/equipment-models/05-07/browser-qa.py").read_text()
-          tree=ast.parse(source);compile(tree,"browser-qa.py","exec")
-          prior=ast.parse(subprocess.check_output(["git","show","HEAD^:scripts/equipment-models/05-07/browser-qa.py"],text=True))
-          # Exact structural diff: all old test forms, actions, gates and helpers
-          # except the one known off-canvas positioner statement survive.
-          old_try=next(t for t in prior.body if isinstance(t,ast.Try))
-          new_try=next(t for t in tree.body if isinstance(t,ast.Try))
-          old_with=old_try.body[0];new_with=new_try.body[0]
-          # Old sequence is an eight-statement source-line group; identify by
-          # original exact source line number then verify remaining AST equal.
-          old_positions=[i for i,n in enumerate(old_with.body) if n.lineno==268]
-          assert len(old_positions)==8 and old_positions==list(range(old_positions[0],old_positions[0]+8)),old_positions
+          red,green=sys.argv[1:];hp="scripts/equipment-models/05-07/browser-qa.py"
+          old=ast.parse(subprocess.check_output(["git","show",red+":"+hp],text=True))
+          certified=ast.parse(subprocess.check_output(["git","show",green+":"+hp],text=True))
+          # Re-prove exact prior QA-only off-canvas fix AST, not just names.
+          old_body=next(n for n in old.body if isinstance(n,ast.Try)).body[0].body
+          green_body=next(n for n in certified.body if isinstance(n,ast.Try)).body[0].body
+          old_positions=[i for i,n in enumerate(old_body) if n.lineno==268]
+          new_positions=[i for i,n in enumerate(green_body) if 292<=n.lineno<=295]
           start=old_positions[0]
-          new_positions=[i for i,n in enumerate(new_with.body) if 292<=n.lineno<=295]
-          assert len(new_positions)==3 and new_positions==list(range(start,start+3)),new_positions
-          del old_with.body[start:start+8];del new_with.body[start:start+3]
-          fresh=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=="inspect_positioner")
-          at=tree.body.index(fresh);tree.body.pop(at)
-          assert ast.dump(tree,include_attributes=False)==ast.dump(prior,include_attributes=False),"Unexpected prior harness AST drift"
-          tree=ast.parse(source)
-          bindings=collections.Counter(n.id for n in ast.walk(tree) if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Store))
-          accumulators="events screens errors requests console dialogs decisions peer_evidence restorations layout startup metric_evidence".split()
+          assert old_positions==list(range(start,start+8)) and new_positions==list(range(start,start+3))
+          del old_body[start:start+8];del green_body[start:start+3]
+          certified.body.remove(next(n for n in certified.body if isinstance(n,ast.FunctionDef) and n.name=="inspect_positioner"))
+          assert ast.dump(certified,include_attributes=False)==ast.dump(old,include_attributes=False)
+          certified=ast.parse(subprocess.check_output(["git","show",green+":"+hp],text=True))
+          source=Path(hp).read_text();tree=ast.parse(source);compile(tree,hp,"exec")
+          # Only add read-only graph observation helper/accumulator, 5 calls
+          # and final receipt field; all 53 old actions and tests AST-exact.
+          tree.body.remove(next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=="graph_layout"))
+          tree.body.remove(next(n for n in tree.body if isinstance(n,ast.Assign) and len(n.targets)==1 and isinstance(n.targets[0],ast.Name) and n.targets[0].id=="graph_evidence"))
+          body=next(n for n in tree.body if isinstance(n,ast.Try)).body[0].body
+          calls=[n for n in body if isinstance(n,ast.Expr) and isinstance(n.value,ast.Call) and isinstance(n.value.func,ast.Name) and n.value.func.id=="graph_layout"]
+          assert len(calls)==5
+          for n in calls:body.remove(n)
+          evidence_nodes=[n for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=="dict" and any(k.arg=="graphEvidence" for k in n.keywords)]
+          assert len(evidence_nodes)==1
+          evidence_nodes[0].keywords=[k for k in evidence_nodes[0].keywords if k.arg!="graphEvidence"]
+          assert ast.dump(tree,include_attributes=False)==ast.dump(certified,include_attributes=False),"Unexpected prior harness AST drift"
+          tree=ast.parse(source);bindings=collections.Counter(n.id for n in ast.walk(tree) if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Store))
+          accumulators="events screens errors requests console dialogs decisions peer_evidence restorations layout startup metric_evidence graph_evidence".split()
           assert all(bindings[k]==1 for k in accumulators),bindings
           functions=[n.name for n in ast.walk(tree) if isinstance(n,ast.FunctionDef)]
-          assert sum(isinstance(n,ast.FunctionDef) for n in tree.body)==32
-          assert len(functions)==len(set(functions))==37 and all(not bindings[k] for k in functions),(functions,bindings)
+          assert sum(isinstance(n,ast.FunctionDef) for n in tree.body)==33
+          assert len(functions)==len(set(functions))==40 and all(not bindings[k] for k in functions),(functions,bindings)
           assert len([n for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=="append" and isinstance(n.func.value,ast.Name) and n.func.value.id=="events"])==1
-          print("All 12 accumulators single-bound; all 32 top-level and 5 nested helper names unique and not rebound; event recorder single append site.")
+          app=Path("public/equipment-prototypes/05-07/current/app.mjs")
+          prior_app=subprocess.check_output(["git","show",green+":"+str(app)],text=True);current=app.read_text()
+          def outside_graph(s):return s.split("function graph(s){",1)[0]+s.split("function report(s){",1)[1]
+          assert outside_graph(prior_app)==outside_graph(current)
+          tests=Path("tests/equipment-05-07-current.mjs")
+          assert tests.read_bytes().startswith(subprocess.check_output(["git","show",green+":"+str(tests)]))
+          print("Prior two exact harness AST versions preserved, only graph observation additions; 13 single-bound accumulators, all 40 unique unshadowed helpers; app outside graph and old test prefix exact.")
           PY_AST
       - uses: actions/setup-node@v4.4.0
         with:
@@ -285,8 +327,8 @@ jobs:
           test "$(node --version)" = v22.15.0
           mkdir -p "$BTS_QA_OUT/browser"
           node --test --test-reporter=tap tests/equipment-05-07.mjs tests/equipment-05-07-current.mjs | tee "$BTS_QA_OUT/node22-tests.log"
-          grep -Fqx '# tests 31' "$BTS_QA_OUT/node22-tests.log"
-          grep -Fqx '# pass 31' "$BTS_QA_OUT/node22-tests.log"
+          grep -Fqx '# tests 32' "$BTS_QA_OUT/node22-tests.log"
+          grep -Fqx '# pass 32' "$BTS_QA_OUT/node22-tests.log"
           grep -Fqx '# fail 0' "$BTS_QA_OUT/node22-tests.log"
           node scripts/equipment-models/05-07/canonical-replay.mjs generate node22 "$BTS_QA_OUT/browser" | tee "$BTS_QA_OUT/node22-fixtures.log"
       - uses: actions/setup-node@v4.4.0
@@ -298,8 +340,8 @@ jobs:
           set -euo pipefail
           test "$(node --version)" = v24.24.0
           node --test --test-reporter=tap tests/equipment-05-07.mjs tests/equipment-05-07-current.mjs | tee "$BTS_QA_OUT/node24-tests.log"
-          grep -Fqx '# tests 31' "$BTS_QA_OUT/node24-tests.log"
-          grep -Fqx '# pass 31' "$BTS_QA_OUT/node24-tests.log"
+          grep -Fqx '# tests 32' "$BTS_QA_OUT/node24-tests.log"
+          grep -Fqx '# pass 32' "$BTS_QA_OUT/node24-tests.log"
           grep -Fqx '# fail 0' "$BTS_QA_OUT/node24-tests.log"
           node scripts/equipment-models/05-07/canonical-replay.mjs generate node24 "$BTS_QA_OUT/browser" | tee "$BTS_QA_OUT/node24-fixtures.log"
           cd "$BTS_QA_OUT/browser"
@@ -515,7 +557,45 @@ jobs:
               for q in samples:
                   x,y=map(round,q["xy"]);rgb=[im.getpixel((a,b)) for a in range(x-1,x+2) for b in range(y-1,y+2)]
                   assert [list(v) for v in rgb]==q["pixels"] and sum(bright(v) for v in rgb)==q["bright"]>=3
-          assert len(crops)==6 and len(list(root.glob("*.png")))==42
+          assert len(crops)==6 and len(list(root.glob("*.png")))==46
+          # Native CSS graph evidence (four direct locator screenshots, plus
+          # signed compliance range in its original full screenshot). Numeric
+          # and source evidence still covered by exact prior checks below.
+          graphs=j("graph-layout-evidence.json");assert ev["graphEvidence"]==graphs and len(graphs)==5
+          assert [r["name"] for r in graphs]==["desktop-dark","desktop-light","mobile-light","mobile-dark","compliance-light"]
+          assert [r["fullScreen"] for r in graphs]==["09-report-dark","11-overview-light","12-mobile-light","13-mobile-dark","24-compliance-report"]
+          assert [r["expectedExtent"] for r in graphs]==["1.000"]*4+["0.500"]
+          assert [r["theme"] for r in graphs]==["dark","light","light","dark","light"]
+          def inside(a,b):return a["width"]>0 and a["height"]>0 and b["x"]<=a["x"]<a["x"]+a["width"]<=b["x"]+b["width"] and b["y"]<=a["y"]<a["y"]+a["height"]<=b["y"]+b["height"]
+          def separate(a,b):return a["x"]+a["width"]<b["x"] or b["x"]+b["width"]<a["x"] or a["y"]+a["height"]<b["y"] or b["y"]+b["height"]<a["y"]
+          native_graph_files=set()
+          for item,raw_file in zip(graphs,["mounted-session.json","terminal-session.json","terminal-session.json","terminal-session.json","compliance-session.json"]):
+              expected=item["expectedExtent"];assert item["rawSHA256Before"]==item["rawSHA256After"]==sha(raw(raw_file))
+              state=j(raw_file)["state"];assert state["physicalMaterialRevision"]==item["physicalRevision"]==0 and state["report"]["revision"]==item["reportRevision"]==1
+              assert abs(max(abs(x["currentA"])*1000 for x in state["report"]["rows"])-float(expected))<1e-9
+              assert item["viewBox"]=={"x":0,"y":0,"width":800,"height":460} and item["fontReady"] and item["dpr"]==1 and item["scroll"][0]==0 and item["scrollWidth"]==item["clientWidth"]
+              assert item["axes"]==[[110,226,730,226],[420,70,420,382],[110,70,730,70],[110,382,730,382]]
+              nodes=item["nodes"];assert [n["role"] for n in nodes]==["iv-title","iv-unit","iv-y-positive","iv-y-zero","iv-y-negative"]
+              assert [n["text"] for n in nodes]==["Modeled terminal I–V","I (mA)","+"+expected,"0","−"+expected]
+              assert [[n["x"],n["y"]] for n in nodes]==[[22,35],[730,35],[105,77],[105,233],[105,389]] and all(n["anchor"]=="end" for n in nodes[1:])
+              assert all(n["fontSize"]==("20px" if i==0 else "19px") for i,n in enumerate(nodes))
+              for i,n in enumerate(nodes):
+                  assert inside(n["bbox"],item["viewBox"]) and inside(n["screen"],item["svg"])
+                  for other in nodes[i+1:]:assert separate(n["bbox"],other["bbox"]) and separate(n["screen"],other["screen"])
+              for n,y in zip(nodes[2:],[70,226,382]):
+                  b=n["bbox"];assert n["y"]-y==7 and abs(b["y"]+b["height"]/2-y)<=4
+              q=item["svg"];assert q["x"]>=0 and q["x"]+q["width"]<=item["clientWidth"] and q["y"]>=0 and q["y"]+q["height"]<=item["inner"][1]
+              if item["name"].startswith("mobile"):assert item["clientWidth"]==390
+              if item["name"]=="compliance-light":
+                  assert "png" not in item and (root/(item["fullScreen"]+".png")).is_file()
+              else:
+                  p=item["png"];assert p["file"]=="iv-native-"+item["name"]+".png" and p["width"]>300 and p["height"]>170 and max(p["stddev"])>5
+                  assert abs(p["width"]-q["width"])<=1.1 and abs(p["height"]-q["height"])<=1.1 and sha(raw(p["file"]))==p["sha256"]
+                  with Image.open(root/p["file"]) as im:assert im.size==(p["width"],p["height"])
+                  native_graph_files.add(p["file"])
+          assert len(native_graph_files)==4
+          print("Actual native CSS graph crops and disjoint signed I–V title/unit/ticks verified in both themes and narrow; distinct +0.500/−0.500 compliance bounds verified. Actual visual inspection remains separate.")
+
           layout=ev["layout"];assert len(layout)==4 and {d["name"] for d in layout}=={"desktop-dark","desktop-light","mobile-light","mobile-dark"}
           for d in layout:assert d["scrollWidth"]==d["clientWidth"] and d["bodyScroll"]<=d["clientWidth"] and d["scrollX"]==0
           for s in ev["events"]:
@@ -581,7 +661,7 @@ jobs:
           drift=next(e for e in ev["events"] if e["step"].startswith("actual peer write and observed"));assert drift["writerWrites"]==0 and drift["externalSHA256"]==sha(external)
           motion=next(e for e in ev["events"] if e["step"].startswith("actual mid-transfer GL loss"));assert raw("motion-loss-prior.json")==raw("motion-loss-restored.json") and motion["sha256"]==sha(raw("motion-loss-prior.json"))
           assert j("motion-loss-prior.json")["state"]["custody"]=="chuck" and j("motion-loss-prior.json")["state"]["physicalMaterialRevision"]==0
-          print("Actual bounded source, 36 full original PNG plus six exact-derived crops, 53 step receipts, 7 metric views, source/solver, exact raw/authority verified. Glyph contrast is NOT OCR; independent human visual review and physical/native qualification separate.")
+          print("Actual bounded source, 36 full original PNG plus six exact-derived SI crops and four native graph crops, 53 step receipts, 7 metric views, source/solver, exact raw/authority verified. Glyph contrast is NOT OCR; independent human visual review and physical/native qualification separate.")
           PY_EVIDENCE
       - name: Actual independent Node24 replay of all 36 canonical raw records
         shell: bash
@@ -616,7 +696,7 @@ jobs:
           BTS_JOB_STATUS: ${{ job.status }}
         run: |
           set -euo pipefail
-          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-05-07-positioner-qa}"
+          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-05-07-graph-qa}"
           mkdir -p "$out"
           printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$out/final-status.txt"
           python3 - "$out" <<'PY_INVENTORY'
@@ -634,8 +714,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: equipment-05-07-positioner-qa-30c11
-          path: ${{ runner.temp }}/bts-05-07-positioner-qa
+          name: equipment-05-07-graph-qa-4286d
+          path: ${{ runner.temp }}/bts-05-07-graph-qa
           if-no-files-found: error
           retention-days: 14
 

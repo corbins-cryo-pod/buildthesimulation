@@ -13,7 +13,7 @@ class Quiet(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(Path(args.public).resolve())))
 Thread(target=server.serve_forever,daemon=True).start()
 base=f"http://127.0.0.1:{server.server_port}";url=base+"/equipment-prototypes/05-07/current/"
-events=[];screens=[];errors=[];requests=[];console=[];dialogs=[];decisions=[];peer_evidence=[];restorations=[];layout=[];startup=[];metric_evidence=[]
+events=[];screens=[];errors=[];requests=[];console=[];dialogs=[];decisions=[];peer_evidence=[];restorations=[];layout=[];startup=[];metric_evidence=[];graph_evidence=[]
 key="bts.instrument.05-07.current.v1"
 def step(name,**facts):
     events.append(dict(step=name,**facts));print(name,json.dumps(facts,ensure_ascii=False),flush=True)
@@ -269,6 +269,36 @@ def viewport(p,name,capture_name):
     headers=p.locator("table thead th").evaluate_all("cells=>cells.map(c=>({text:c.innerText,transform:getComputedStyle(c).textTransform}))")
     assert [x["text"] for x in headers]==["Probe","Station x / y (µm)","Gap (µm)","Modeled status","t (s)","Requested (V)","Terminal (V)","I (mA)","Limit"] and all(x["transform"]=="none" for x in headers)
     step("exact clientWidth and SI units "+name,layout=d,headers=headers)
+def graph_layout(p,name,extent,screen,native=True):
+    # Native CSS size, no zoom/reflow/fake crop: retained exact chart ink and
+    # actual SVG user units + screen bounds. Scientific result remains frozen.
+    chart=p.locator("#iv");chart.scroll_into_view_if_needed();p.evaluate("document.fonts.ready")
+    before=raw(p);report=snap(p)["state"]["report"];assert report and abs(max(abs(x["currentA"]) for x in report["rows"])*1000-float(extent))<1e-9
+    q=chart.evaluate("""svg=>{const rect=r=>({x:r.x,y:r.y,width:r.width,height:r.height}),roles=['iv-title','iv-unit','iv-y-positive','iv-y-zero','iv-y-negative'],nodes=roles.map(role=>{const t=svg.querySelector('[data-role="'+role+'"]');if(!t)throw Error('Missing graph label '+role);return {role,text:t.textContent,bbox:rect(t.getBBox()),screen:rect(t.getBoundingClientRect()),x:Number(t.getAttribute('x')),y:Number(t.getAttribute('y')),anchor:t.getAttribute('text-anchor'),font:getComputedStyle(t).font,fontSize:getComputedStyle(t).fontSize}});return {theme:document.documentElement.dataset.theme,svg:rect(svg.getBoundingClientRect()),viewBox:rect(svg.viewBox.baseVal),dpr:devicePixelRatio,clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,inner:[innerWidth,innerHeight],scroll:[scrollX,scrollY],fontReady:document.fonts.status==='loaded',nodes,axes:[...svg.querySelectorAll('line.axis')].map(l=>['x1','y1','x2','y2'].map(k=>Number(l.getAttribute(k))))}}""")
+    row=dict(name=name,expectedExtent=extent,fullScreen=screen,rawSHA256Before=hashraw(before),reportRevision=report["revision"],physicalRevision=snap(p)["state"]["physicalMaterialRevision"],**q);graph_evidence.append(row)
+    if native:
+        file="iv-native-"+name+".png";chart.screenshot(path=out/file,scale="css")
+        with Image.open(out/file) as im:
+            std=ImageStat.Stat(im.convert("RGB")).stddev;row["png"]={"file":file,"width":im.width,"height":im.height,"sha256":hashlib.sha256((out/file).read_bytes()).hexdigest(),"stddev":std}
+    after=raw(p);row["rawSHA256After"]=hashraw(after)
+    (out/"graph-layout-evidence.json").write_text(json.dumps(graph_evidence,indent=2));print("actual graph typography receipt",json.dumps(row,ensure_ascii=False),flush=True)
+    assert before==after and snap(p)["state"]["report"]==report and row["reportRevision"]==1 and row["physicalRevision"]==0
+    assert q["fontReady"] and q["dpr"]==1 and q["scroll"][0]==0 and q["clientWidth"]==q["scrollWidth"] and q["viewBox"]=={"x":0,"y":0,"width":800,"height":460}
+    assert q["axes"]==[[110,226,730,226],[420,70,420,382],[110,70,730,70],[110,382,730,382]]
+    assert q["theme"]==("light" if "light" in name else "dark")
+    assert [n["text"] for n in q["nodes"]]==["Modeled terminal I–V","I (mA)","+"+extent,"0","−"+extent]
+    assert [[n["x"],n["y"]] for n in q["nodes"]]==[[22,35],[730,35],[105,77],[105,233],[105,389]]
+    assert all(n["anchor"]=="end" for n in q["nodes"][1:])
+    def inside(a,b):return a["width"]>0 and a["height"]>0 and b["x"]<=a["x"]<a["x"]+a["width"]<=b["x"]+b["width"] and b["y"]<=a["y"]<a["y"]+a["height"]<=b["y"]+b["height"]
+    def disjoint(a,b):return a["x"]+a["width"]<b["x"] or b["x"]+b["width"]<a["x"] or a["y"]+a["height"]<b["y"] or b["y"]+b["height"]<a["y"]
+    for i,n in enumerate(q["nodes"]):
+        assert inside(n["bbox"],q["viewBox"]) and inside(n["screen"],q["svg"]),n
+        for other in q["nodes"][i+1:]:assert disjoint(n["bbox"],other["bbox"]) and disjoint(n["screen"],other["screen"]),(n,other)
+    for n,y in zip(q["nodes"][2:],[70,226,382]):
+        b=n["bbox"];assert n["y"]-y==7 and abs(b["y"]+b["height"]/2-y)<=4,(n,y)
+    assert q["svg"]["x"]>=0 and q["svg"]["x"]+q["svg"]["width"]<=q["clientWidth"] and q["svg"]["y"]>=0 and q["svg"]["y"]+q["svg"]["height"]<=q["inner"][1],q
+    if native:
+        png=row["png"];assert png["width"]>300 and png["height"]>170 and max(png["stddev"])>5 and abs(png["width"]-q["svg"]["width"])<=1.1 and abs(png["height"]-q["svg"]["height"])<=1.1,png
 try:
     with sync_playwright() as pw:
         flags=["--no-sandbox","--disable-dev-shm-usage","--enable-webgl","--use-angle=swiftshader","--enable-unsafe-swiftshader"]
@@ -297,7 +327,7 @@ try:
         pose(p,"lo");model_click(p,"tip_LO","land",[.002,.004,.0006],1);assert abs(metrics(p)["tipWorld"][1][1]-.3054)<1e-10
         pose(p,"contacts");metric_capture(p,"contacts","08-contact-macro-dark",True)
         pose(p,"console");model_click(p,"console","run",[.022,.043,.043]);r=assert_report(snap(p)["state"],"contact-example.json");assert r["terminalOhm"]==1000 and r["rows"][0]["currentA"]==-.001 and r["rows"][-1]["currentA"]==.001
-        capture(p,"09-report-dark");step("exact maintained conducting report and unchanged physical coupon",report=r,flags=snap(p)["state"]["flags"])
+        capture(p,"09-report-dark");graph_layout(p,"desktop-dark","1.000","09-report-dark");step("exact maintained conducting report and unchanged physical coupon",report=r,flags=snap(p)["state"]["flags"])
         download(p,"#export","mounted-session.json");mounted=exact_fixture(p,"mounted");assert (out/"mounted-session.json").read_text()==mounted
         upload(p,"mounted-session.json");p.wait_for_function("document.querySelector('#event').textContent.includes('Import refused')");assert raw(p)==mounted
         competing=ctx.new_page();init(competing,"competing");assert not competing.evaluate("summitInspection.writable()") and raw(competing)==mounted;competing.close()
@@ -340,10 +370,10 @@ try:
         step("duplicate, tamper, consent cancel, stale upload and context races leave exact newer journal")
         upload(p,"mounted-session.json","keyboard");p.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')");assert raw(p)==mounted
         assert p.evaluate("document.activeElement===document.querySelector('#event')");step("actual trusted keyboard affirmative restores exact journal and focus")
-        recover(p);pose(p,"broad");p.locator("#theme").click();viewport(p,"desktop-light","11-overview-light")
+        recover(p);pose(p,"broad");p.locator("#theme").click();viewport(p,"desktop-light","11-overview-light");graph_layout(p,"desktop-light","1.000","11-overview-light")
         mobile=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,color_scheme="light",has_touch=True,is_mobile=True)
         narrow=mobile.new_page();init(narrow,"mobile");upload(narrow,"terminal-session.json",True);narrow.wait_for_function("document.querySelector('#event').textContent.includes('Session restored')")
-        viewport(narrow,"mobile-light","12-mobile-light");narrow.locator("#theme").click();viewport(narrow,"mobile-dark","13-mobile-dark")
+        viewport(narrow,"mobile-light","12-mobile-light");graph_layout(narrow,"mobile-light","1.000","12-mobile-light");narrow.locator("#theme").click();viewport(narrow,"mobile-dark","13-mobile-dark");graph_layout(narrow,"mobile-dark","1.000","13-mobile-dark")
         assert raw(narrow)==(out/"terminal-session.json").read_text();mobile.close()
         forensic=browser.new_context(viewport={"width":1100,"height":900},accept_downloads=True)
         bad=forensic.new_page();init(bad,"forensic")
@@ -530,7 +560,7 @@ try:
         cmpctx,cmp=alternate("compliance","light");land(cmp);cmp.locator("#source-mode").press("ArrowDown");wait(cmp);assert snap(cmp)["state"]["sourceMode"]==1
         pose(cmp,"contacts");metric_capture(cmp,"contacts","23-contact-macro-light",True);action(cmp,"run");rr=assert_report(snap(cmp)["state"])
         assert rr["rows"][-1]["terminalV"]==.5 and rr["rows"][-1]["currentA"]==.0005 and rr["rows"][-1]["compliance"]
-        exact_fixture(cmp,"compliance");download(cmp,"#export","compliance-session.json");capture(cmp,"24-compliance-report");step("actual source current-limit compliance",report=rr);recover(cmp);cmpctx.close()
+        exact_fixture(cmp,"compliance");download(cmp,"#export","compliance-session.json");capture(cmp,"24-compliance-report");graph_layout(cmp,"compliance-light","0.500","24-compliance-report",False);step("actual source current-limit compliance",report=rr);recover(cmp);cmpctx.close()
         typctx,typ=alternate("typed");land(typ);typ.locator("#source-mode").press("End");wait(typ);assert snap(typ)["state"]["sourceMode"]==2;action(typ,"run")
         rr=assert_report(snap(typ)["state"]);assert rr["provenance"]["upstream"]["deviceId"]=="09-03" and rr["provenance"]["upstream"]["revision"]==1
         exact_fixture(typ,"typed");download(typ,"#export","typed-session.json");capture(typ,"25-typed-request-report");recover(typ);download(typ,"#export-wave","typed-settled-volts.json")
@@ -569,5 +599,5 @@ try:
 except Exception:
     (out/"failure.txt").write_text(traceback.format_exc());raise
 finally:
-    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,errors=errors,requests=requests,dialogs=dialogs,decisions=decisions,peerConsent=peer_evidence,restorations=restorations,console=console,layout=layout,startup=startup,metricEvidence=metric_evidence),indent=2));server.shutdown()
+    (out/"evidence.json").write_text(json.dumps(dict(events=events,screens=screens,errors=errors,requests=requests,dialogs=dialogs,decisions=decisions,peerConsent=peer_evidence,restorations=restorations,console=console,layout=layout,startup=startup,metricEvidence=metric_evidence,graphEvidence=graph_evidence),indent=2));server.shutdown()
 
