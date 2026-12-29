@@ -1,0 +1,35 @@
+// Station-owned, nonblocking explicit replacement consent.
+// No native script-pausing confirm; no synthetic affirmative or overlapping request.
+export function createReplacementConsent({dialog,title,message,cancel,accept}){
+ let pending=null;
+ function finish(confirmed){
+  const request=pending;if(!request)return false;
+  pending=null;
+  try{if(dialog.open)dialog.close();}
+  catch(error){request.reject(error);return false;}
+  request.resolve(confirmed===true);return true;
+ }
+ accept.addEventListener("click",event=>{if(event.isTrusted===true&&dialog.open)finish(true);});
+ cancel.addEventListener("click",event=>{if(event.isTrusted===true&&dialog.open)finish(false);});
+ // A real Escape cancel is a negative response. Block the default close so
+ // the pending promise is always settled once by this controller.
+ dialog.addEventListener("cancel",event=>{event.preventDefault();if(event.isTrusted===true&&dialog.open)finish(false);});
+ // Dismissal by document/browser lifecycle or external close never authorizes.
+ dialog.addEventListener("close",()=>{if(pending&&!dialog.open)finish(false);});
+ return Object.freeze({
+  get pending(){return pending!==null},
+  ask(repair=false,newWitness=false){
+   if(pending||dialog.open)throw Error("Another replacement is awaiting consent");
+   if(typeof dialog.showModal!=="function"||typeof dialog.close!=="function")throw Error("Explicit replacement dialog unavailable");
+   title.textContent=repair?"Repair damaged session":newWitness?"Start new dry generator record":"Replace parked session";
+   message.textContent=repair?"Replace the damaged original record with this validated replay? Export the exact recovery bytes first if needed.":newWitness?"Replace the parked record with an empty validated generator record? Export the current record first if needed.":"Replace this parked station session with the validated file?";
+   accept.textContent=repair?"Repair saved session":newWitness?"Start new generator record":"Replace saved session";
+   return new Promise((resolve,reject)=>{
+    pending={resolve,reject};
+    try{dialog.showModal();if(!dialog.open)throw Error("Explicit replacement dialog did not open");cancel.focus();}
+    catch(error){pending=null;try{if(dialog.open)dialog.close();}catch{}reject(error);}
+   });
+  },
+  abort(){return finish(false)}
+ });
+}
