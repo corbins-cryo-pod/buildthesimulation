@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {OrbitControls} from '/vendor/three/OrbitControls.js';
-import {ORIGINAL,SAMPLE,KEY,LIMIT,loadScience,forensicBytes} from './identity.mjs';
+import {ORIGINAL,PORTABLE_RECEIPTS,SAMPLE,KEY,LIMIT,loadScience,forensicBytes} from './identity.mjs';
 import {createModel,terminal,terminalAction,terminalSteps,heldTerminalOnly,reflection,straight} from './state.mjs';
 import {createController,localStorageEvent} from './controller.mjs';
 import {loadOriginal,createRig,command} from './rig.mjs';
@@ -14,7 +14,7 @@ function status(msg,error=false){$('operator-status').textContent=String(msg);$(
 function doAction(a){
  if(!a||!ctrl)return;
  const r=ctrl.dispatch(a);if(!r.ok){status(r.error,true);return}
- status(a.type==='acquire'?'Collected 27 exact original independent synthetic rows for this indexed angle.':a.type==='fit'?'Fixed-index report computed from the selected original synthetic observations.':a.type==='recover'?'Persisted hold recovered; virtual power remains off.':'Recorded '+a.type+'.');
+ status(a.type==='acquire'?'Collected 27 exact original independent synthetic rows for this indexed angle.':a.type==='fit'?'Canonical finite reference report selected; original runtime solver diagnostic is separate.':a.type==='recover'?'Persisted hold recovered; virtual power remains off.':'Recorded '+a.type+'.');
 }
 function clearConsent({clearRepair=true}={}){
  consent=null;ctrl?.cancelConsent();$('replace-confirm').checked=false;if(clearRepair)$('repair-confirm').checked=false;
@@ -32,19 +32,24 @@ function reports(s){
  if(report){
   const f=report.fit,d=f.diagnostics;
   $('fit-info').textContent=`${$('report-select').value==='archive'?'Archived evidence, not current live result':'Saved synthetic fit'} · ${report.mode==='combined'?'three-angle spectrum':'one 600 nm datum'}\nThickness ${f.thicknessNm.toFixed(4)} nm · RMS ${f.rmsDeg.toExponential(3)}° · ${f.rowCount} rows\n${d.status} · ${d.candidateCount} comparable minima · model agreement threshold ${d.agreementDeg}°\nFixed n=1.46, k=0; sample material revision R0 / model report r1. ${report.mode==='combined'?(report.withinReferenceInterval?'Inside original synthetic 123.38–123.42 nm interval.':'Outside original synthetic reference interval.'):'One datum can admit multiple thickness orders; not a unique film thickness.'}`;
+  try{
+   const live=model.liveDiagnostic(report);
+   const authority=report.fitAuthority;
+   $('fit-info').textContent+='\n'+(authority?'Canonical full-precision source receipt · '+authority.runtime+' · '+authority.receiptId+'.':'Exact supported legacy v1 report · read-only, original bytes retained.')+'\nCurrent browser original solver diagnostic (not persisted): '+live.thicknessNm.toPrecision(15)+' nm · RMS '+live.rmsDeg.toExponential(12)+'°.';
+  }catch(e){$('fit-info').textContent+='\nCurrent runtime diagnostic unavailable: '+e.message}
   for(const c of d.candidates)textRow($('candidates'),[c.thicknessNm.toFixed(4),c.rmsDeg.toExponential(3)]);
  }else $('fit-info').textContent=!s?'Current session unknown; no report.':$('report-select').value==='archive'?'No archived report yet.':'No current fit. Capture all three spectra, or compare one 600 nm datum.';
  $('export-capture').disabled=!selectedCapture(s);$('export-spectrum').disabled=!allCap.length;
  $('export-report').disabled=!report;$('export-csv').disabled=!report;
  const v=ctrl?.view().session;$('export-raw').disabled=!v?.rawKnown||v.raw===null;
- $('export-raw').textContent=v?.invalid?'Exact raw UTF-16LE (forensic)':'Session JSON';
+ $('export-raw').textContent=v?.invalid?'Exact raw UTF-16LE (forensic)':v?.legacy?'Exact legacy v1 JSON':'Portable session v2 JSON';
  $('journal').replaceChildren(...(v?.record?.events??[]).map((a,i)=>[a,i]).slice(-24).reverse().map(([a,i])=>{const li=document.createElement('li');li.textContent='r'+(i+1)+' · '+a.type+(a.side?' '+a.side:'')+('angle'in a&&a.angle!==null?' '+a.angle+'°':'')+('on'in a?(a.on?' on':' off'):'')+(a.mode?' '+a.mode:'');return li}));
 }
 function sync(){
  const v=ctrl?.view(),s=v?.session.snapshot??null,write=!!v?.writer&&!v.session.readOnly;
  if(consent&&!ctrl?.tokenValid(consent))clearConsent();
- $('source-status').textContent=sourceFault??(drawFault?'Projection unavailable.':frameReady?(s?'Original GLB, solver and independent reference verified · metric model observed':'Exact source verified · current pose unavailable'):'Verifying exact original sources…');
- $('authority-status').textContent=v?.fault??(v?.session.invalid?'Known invalid raw retained · explicit repair only':v?.writer?'Exclusive writer · same original key':v?.waiting?'Requesting exclusive lease…':v?.blockedAfterLoss?'Graphics loss · request new lease after restore':'Inspection only · no writer lease');
+ $('source-status').textContent=sourceFault??(drawFault?'Projection unavailable.':frameReady?(s?'Original GLB, solver, reference and portable receipt authority verified · metric model observed':'Exact source and receipt authority verified · current pose unavailable'):'Verifying exact original sources…');
+ $('authority-status').textContent=v?.fault??(v?.session.oversize?'Oversize stored raw · forensic export only; no replacement.':v?.session.legacyUnsupported?'Unsupported exact legacy v1 · forensic export only; no replacement.':v?.session.invalid?'Known invalid raw retained · explicit repair only':v?.session.legacy?'Exact legacy v1 · '+v.session.legacyProfile+' · read-only; export raw. Terminal replacement only.':v?.writer?'Exclusive writer · same original key':v?.waiting?'Requesting exclusive lease…':v?.blockedAfterLoss?'Graphics loss · request new lease after restore':'Inspection only · no writer lease');
  $('revision').textContent=s?'Revision '+s.revision:'Revision unknown';$('custody').textContent=s?s.custody[0].toUpperCase()+s.custody.slice(1):'Unknown';
  $('source-angle').textContent=s?s.source+'°'+(s.sourcePulled?' / pulled':''):'Unknown';$('detector-angle').textContent=s?s.detector+'°'+(s.detectorPulled?' / pulled':''):'Unknown';$('stage-pose').textContent=s?s.stage:'Unknown';
  $('sample-info').textContent=s?SAMPLE.id+' · material R0 · one authored 82 mm × 2.3 mm substrate body.':'Current specimen identity unavailable.';
@@ -61,10 +66,11 @@ function sync(){
  $('fit-combined').disabled=!can({type:'fit',mode:'combined',angle:null});$('fit-single').disabled=!can({type:'fit',mode:'single',angle:Number($('single-angle').value)});
  $('reacquire').disabled=!v||v.writer||v.waiting||!v.healthy||!!v.fault||!v.locksSupported;
  $('repair-confirm').disabled=!v?.canReplace||!v.session.invalid;if($('repair-confirm').disabled)$('repair-confirm').checked=false;
+ $('replace-confirm-label').textContent=v?.session.legacy?'I saved the exact legacy JSON; confirm terminal replacement':'Confirm terminal replacement';
  $('replace-confirm').disabled=!v?.canReplace||v.session.invalid&&!$('repair-confirm').checked;
  $('new-session').disabled=!ctrl?.tokenValid(consent);$('import-file').disabled=!ctrl?.tokenValid(consent);
  const next=s?terminalAction(s):null,move=next?next.type+(next.side?' '+next.side:'')+(next.type==='power'?' off':next.type==='vacuum'?' release':''):'';
- $('journal-reserve').textContent=!s?'Current state unavailable.':heldTerminalOnly(s)?`Held terminal recovery only: next ${move}. Preserve hold until terminal, then recover explicitly.`:terminal(s)?`Terminal custody · ${LIMIT.events-s.revision} journal slots remain; replacement available with consent.`:`Return path: ${terminalSteps(s)} ordered moves; next ${move}. ${LIMIT.events-s.revision} slots remain.`;
+ $('journal-reserve').textContent=!s?'Current state unavailable.':v.session.legacy?(terminal(s)?'Legacy v1 terminal: save exact raw export first, then explicitly replace.':'Legacy v1 nonterminal: inspection/export only; same-custody migration not implemented. Do not clear the mounted or held specimen.'):heldTerminalOnly(s)?`Held terminal recovery only: next ${move}. Preserve hold until terminal, then recover explicitly.`:terminal(s)?`Terminal custody · ${LIMIT.events-s.revision} journal slots remain; replacement available with consent.`:`Return path: ${terminalSteps(s)} ordered moves; next ${move}. ${LIMIT.events-s.revision} slots remain.`;
  reports(s);
  // Withdraw the actual scene even while the renderer context is lost.
  if(rig)rig.root.visible=!!s;
@@ -75,8 +81,8 @@ function sync(){
 }
 function download(bytes,name,type='application/json'){const blob=new Blob([bytes],{type}),a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 const json=o=>JSON.stringify(o,null,2)+'\n';
-function onFile(id,func){$(id).addEventListener('click',()=>{try{func()}catch(e){status(e.message,true)}})}
-function onExport(id,func){onFile(id,()=>{if(!ctrl?.verifyCurrentForExport())throw Error('Current stored state could not be verified. No download.');func()})}
+function onFile(id,func){$(id).addEventListener('click',event=>{try{func(event)}catch(e){status(e.message,true)}})}
+function onExport(id,func){onFile(id,event=>{if(!ctrl?.verifyCurrentForExport({rawDownload:id==='export-raw'&&event.isTrusted}))throw Error('Current stored state could not be verified. No download.');func(event)})}
 onExport('export-capture',()=>{const c=selectedCapture();if(c)download(json(c),`05-04-capture-r${c.captureRevision}.json`)});
 onExport('export-spectrum',()=>{
  const s=state();if(!s||!model)return;const cap=Object.values(s.captures).filter(Boolean);if(!cap.length)return;
@@ -87,10 +93,10 @@ onExport('export-csv',()=>{const r=currentReport();if(r)download(solver.csv(r.fi
 onExport('export-raw',()=>{
  const v=ctrl?.view().session,raw=ctrl?.export();if(!v?.rawKnown||raw===null)return;
  if(v.invalid)download(forensicBytes(raw),'05-04-invalid-raw.utf16le.bin','application/octet-stream');
- else download(raw,'05-04-session.json');
+ else {download(raw,v.legacy?'05-04-legacy-v1-session.json':'05-04-session.json');if(v.legacy){const observed=ctrl.noteLegacyRawExport(raw);status(observed?'Exact legacy v1 download initiated. Save the copy before terminal replacement; no migration or automatic rewrite.':'Legacy raw download initiated; a trusted raw export gesture is required before terminal replacement.')}}
 });
-function replacement(r,msg){clearConsent();sync();status(r.ok?msg:r.error,!r.ok)}
-onFile('new-session',()=>{if(ctrl&&model)replacement(ctrl.replace(model.serialize([]),consent,$('replace-confirm').checked),'Explicitly replaced with blank terminal session.')});
+function replacement(r,msg){clearConsent();sync();status(r.ok?(ctrl.view().session.legacy?'Exact legacy v1 restored for read-only inspection. Export original raw; no automatic migration.':msg):r.error,!r.ok)}
+onFile('new-session',event=>{if(ctrl?.view().session.legacy&&!event.isTrusted)throw Error('Trusted explicit legacy terminal replacement required.');if(ctrl&&model)replacement(ctrl.replace(model.serialize([]),consent,$('replace-confirm').checked),'Explicitly replaced with blank terminal session.')});
 $('import-file').addEventListener('change',async()=>{
  const file=$('import-file').files[0],token=consent;if(!file)return;
  try{
@@ -101,7 +107,8 @@ $('import-file').addEventListener('change',async()=>{
  }catch(e){clearConsent();status(e.message,true)}finally{$('import-file').value='';sync()}
 });
 $('repair-confirm').addEventListener('change',()=>{clearConsent({clearRepair:false});sync()});
-$('replace-confirm').addEventListener('change',()=>{
+$('replace-confirm').addEventListener('change',event=>{
+ if(ctrl?.view().session.legacy&&!event.isTrusted){clearConsent();sync();status('Trusted legacy saved-copy confirmation required.',true);return}
  if(!$('replace-confirm').checked){clearConsent({clearRepair:false});sync();return}
  try{consent=ctrl.importToken({repairInvalid:$('repair-confirm').checked});sync()}catch(e){clearConsent();sync();status(e.message,true)}
 });
@@ -198,7 +205,7 @@ async function boot(){
   floor=new T.Mesh(new T.PlaneGeometry(8,8),new T.MeshBasicMaterial({toneMapped:false}));floor.rotation.x=-Math.PI/2;floor.position.y=-.002;scene.add(floor);
   grid=new T.GridHelper(3,60,0x978672,0x978672);grid.material.transparent=true;grid.material.opacity=.23;grid.position.y=-.001;scene.add(grid);theme();
   const [g,science]=await Promise.all([loadOriginal(T),loadScience()]);if(closed)return;
-  solver=science.solver;model=createModel(solver,science.reference);rig=createRig(T,g);scene.add(rig.root);
+  solver=science.solver;model=createModel(solver,science.reference,science.receipts);rig=createRig(T,g);scene.add(rig.root);
   ctrl=createController({model,storage,locks:navigator.locks,probe,notify:()=>{if(!closed)sync()}});
   const s=state();rig.root.visible=!!s;if(s)rig.project(s);
   function size(){const b=cv.getBoundingClientRect();if(!b.width||!b.height||glLost)return;renderer.setSize(b.width,b.height,false);projectCamera();draw()}
@@ -206,12 +213,12 @@ async function boot(){
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();glLost=true;frameReady=false;ctrl.loss();status('Graphics context lost. Durable hold or exact prior raw retained; no operational writes.',true)});
   cv.addEventListener('webglcontextrestored',()=>{glLost=false;try{sync();size();draw();ctrl.rendered();status(ctrl.view().fault?'Graphics restored; current authority fault requires fresh reload.':'Graphics restored. Request a lease and recover an existing hold explicitly.',!!ctrl.view().fault)}catch(e){ctrl.fail(e.message)}});
   size();snap('overall');if(!probe())throw Error('Exact source model not rendered.');
-  await ctrl.rendered();sync();status(state()?'Exact legacy source and independent synthetic observations verified.':'Exact source verified; current session pose unavailable.');
+  await ctrl.rendered();sync();status(state()?'Exact legacy instrument source, independent synthetic observations and portable receipt authority verified.':'Exact source verified; current session pose unavailable.');
  }catch(e){sourceFault='Source or graphics unavailable: '+e.message;drawFault=true;frameReady=false;ctrl?.fail(sourceFault);sync();status(sourceFault,true)}
 }
 if(['127.0.0.1','localhost'].includes(location.hostname)&&new URLSearchParams(location.search).get('evidence')==='1'){
  Object.defineProperty(window,'__alphaInspection',{value:()=>({authority:ctrl?.view()??null,rig:rig&&state()?rig.inspect(state()):null,targets:projectedTargets(),lastRay,
-  ready:probe(),poseVisible:rig?.root.visible??false,sourceFault,sourceIdentity:ORIGINAL,theme:document.documentElement.dataset.theme,actualBackdrop:scene?.background?.getHexString(),
+  ready:probe(),poseVisible:rig?.root.visible??false,sourceFault,sourceIdentity:ORIGINAL,receiptIdentity:PORTABLE_RECEIPTS,theme:document.documentElement.dataset.theme,actualBackdrop:scene?.background?.getHexString(),
   camera:{view:currentView,horizontalWidthM:cam?worldWidth/cam.zoom:null,zoom:cam?.zoom,position:cam?.position.toArray(),target:orbit?.target.toArray(),orthographic:!!cam?.isOrthographicCamera},
   canvas:{width:cv.width,height:cv.height,clientWidth:cv.clientWidth,clientHeight:cv.clientHeight,visible:getComputedStyle(cv).visibility==='visible'}})});
 }

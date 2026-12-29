@@ -53,7 +53,7 @@
 </section>
 <section class="session-panel" aria-labelledby="session-title">
  <div class="panel-head"><h2 id="session-title">Session and evidence</h2><span>Exclusive local journal</span></div>
- <div class="bar"><button id="export-raw">Session JSON</button><button id="new-session">New empty session</button><label class="inline"><input id="repair-confirm" type="checkbox" disabled> Repair known invalid raw (export first)</label><label class="inline"><input id="replace-confirm" type="checkbox" disabled> Confirm terminal replacement</label><label class="file-label">Import session <input id="import-file" type="file" accept=".json,application/json" disabled></label></div>
+ <div class="bar"><button id="export-raw">Session JSON</button><button id="new-session">New empty session</button><label class="inline"><input id="repair-confirm" type="checkbox" disabled> Repair known invalid raw (export first)</label><label class="inline"><input id="replace-confirm" type="checkbox" disabled> <span id="replace-confirm-label">Confirm terminal replacement</span></label><label class="file-label">Import session <input id="import-file" type="file" accept=".json,application/json" disabled></label></div>
  <p class="small" id="replacement-info">Replacement requires the same coupon returned to tray, stage parked, power and clamp released, and both arms locked. An explicit imported saved pose is virtual replay, not a physical transfer.</p>
  <h3>Operator journal</h3><ol id="journal" class="journal"></ol>
  <p class="small">Unknown current storage suppresses pose, current sample identity, reports and exports. Known invalid raw can be exported losslessly as UTF-16LE code units, without a BOM, before separately consenting to repair.</p>

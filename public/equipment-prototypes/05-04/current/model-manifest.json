@@ -35,10 +35,20 @@
     "tray": "external authored teaching tray, not OEM or installed clearance",
     "fit": "exact original independent synthetic observations and unchanged fixed-index recursive Fresnel first-layer fit; report revision distinct from material"
   },
+  "portableReferenceAuthority": {
+    "schema": "bts.alpha-se.portable-fit-receipts.v1",
+    "path": "/equipment-prototypes/05-04/current/portable-fit-receipts.json",
+    "bytes": 173915,
+    "sha256": "bb7e20f7f208c228592f9e4fa2b6e8bbe7beb44b97ffbfe83f21976701b1c751",
+    "runtime": "Node v24.24.0",
+    "scope": "Four immutable original synthetic reference inputs only: 81-row combined and one 600 nm datum at each 65/70/75 degrees. Full original output, pinned typed input/options/source. Current runtime solver diagnostic is separate from persisted receipt; no hardware or arbitrary input generalization.",
+    "legacyReadOnly": "One whole-journal profile: observed Chrome158 combined/70, pinned Node24 four variants, or no-fit neutral. Oversize raw or unsupported recognized V1 forensic-export only; validated terminal V1 explicit replacement after exact raw export, nonterminal V1 inspection only; same-custody migration deferred."
+  },
   "authority": {
+    "sessionSchema": "bts.instrument.05-04.ellipsometry-session.v2; same original storage/Web Lock key",
     "key": "bts.instrument.05-04.ellipsometry.v1",
     "exclusiveCooperativeWebLock": true,
-    "exactSourceLoading": "GLB SHA before decode; original solver SHA before same-page Blob import; independent synthetic dataset SHA before use",
+    "exactSourceLoading": "GLB SHA before decode; original solver SHA before same-page Blob import; independent synthetic dataset SHA before use; authored portable receipt table SHA and individual input/fit/options digests",
     "dynamicTerminalReserve": true,
     "unknownState": "no pose, current sample identity, report, export, repair or lease",
     "knownInvalidForensic": "exact UTF-16LE code units without BOM; separate repair and terminal consent",

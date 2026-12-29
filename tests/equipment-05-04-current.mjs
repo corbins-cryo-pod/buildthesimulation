@@ -4,13 +4,14 @@ import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import * as T from '../public/vendor/three/three.module.js';
 import * as solver from '../public/equipment/05-04/solver.mjs';
-import {ORIGINAL,KEY,SAMPLE,LIMIT,loadScience,forensicBytes} from '../public/equipment-prototypes/05-04/current/identity.mjs';
+import {ORIGINAL,PORTABLE_RECEIPTS,KEY,SCHEMA,LEGACY_SCHEMA,SAMPLE,LIMIT,loadScience,verifyPortableReceipts,forensicBytes} from '../public/equipment-prototypes/05-04/current/identity.mjs';
 import {createModel,initial,terminal,terminalSteps,terminalAction,heldTerminalOnly,reflection,straight} from '../public/equipment-prototypes/05-04/current/state.mjs';
 import {decodeOriginal,createRig,command} from '../public/equipment-prototypes/05-04/current/rig.mjs';
 import {createController,localStorageEvent} from '../public/equipment-prototypes/05-04/current/controller.mjs';
 const root=new URL('../public/',import.meta.url),bytes=p=>fs.readFileSync(new URL(p.replace(/^\//,''),root)),sha=b=>createHash('sha256').update(b).digest('hex');
 const array=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),reference=JSON.parse(bytes(ORIGINAL.reference.path));
-const model=createModel(solver,reference),act=type=>({type}),power=on=>({type:'power',on}),vac=on=>({type:'vacuum',on}),index=(side,angle)=>({type:'index',side,angle});
+const receiptTable=await verifyPortableReceipts(array(bytes(PORTABLE_RECEIPTS.path)));
+const model=createModel(solver,reference,receiptTable),act=type=>({type}),power=on=>({type:'power',on}),vac=on=>({type:'vacuum',on}),index=(side,angle)=>({type:'index',side,angle});
 const boot=[act('pick'),act('seat'),power(true),vac(true),act('align')];
 const change=angle=>[act('park'),...['source','detector'].flatMap(side=>[{type:'pull',side},index(side,angle),{type:'release',side}]),act('align')];
 const full=[...boot,act('acquire'),...change(65),act('acquire'),...change(75),act('acquire')];
@@ -30,8 +31,8 @@ test('source Blob import path verifies exact solver and reference before evaluat
  let evaluated=0;
  const fetcher=async p=>({ok:true,arrayBuffer:async()=>array(bytes(p))});
  const imported=await loadScience(fetcher,async b=>{evaluated++;assert.equal(sha(new Uint8Array(b)),ORIGINAL.solver.sha256);return import('data:text/javascript;base64,'+Buffer.from(b).toString('base64'))});
- assert.equal(evaluated,1);assert.equal(imported.solver.AOI[2],75);assert.equal(imported.reference.rows.length,81);
- for(const changed of [ORIGINAL.solver.path,ORIGINAL.reference.path]){
+ assert.equal(evaluated,1);assert.equal(imported.solver.AOI[2],75);assert.equal(imported.reference.rows.length,81);assert.deepEqual(imported.receipts,receiptTable);
+ for(const changed of [ORIGINAL.solver.path,ORIGINAL.reference.path,PORTABLE_RECEIPTS.path]){
   await assert.rejects(loadScience(async p=>({ok:true,arrayBuffer:async()=>{const b=Buffer.from(bytes(p));if(p===changed)b[25]^=1;return array(b)}}),async()=>{evaluated++;return solver}),/integrity/);
  }
  assert.equal(evaluated,1);
@@ -244,4 +245,95 @@ test('faulted quota known prior remains exportable only while live raw exact; la
  f.quota(true);h.ok=false;c.loss();assert.equal(c.view().session.failed,true);const n=f.reads();
  assert.equal(c.verifyCurrentForExport(),true);assert.equal(f.reads(),n+1);assert.equal(c.export(),saved);assert.equal(c.view().writer,false);assert.equal(f.writes(),0);
  const other=model.serialize([]);f.external(other);assert.equal(c.verifyCurrentForExport(),false);expectUnknown(c);assert.equal(f.raw(),other);assert.equal(f.writes(),0);c.close();
+});
+
+const legacyFixture=JSON.parse(fs.readFileSync(new URL('./fixtures/equipment-05-04-legacy-v1.json',import.meta.url)));
+const oldRaw=name=>legacyFixture.records.find(x=>x.file===name).raw;
+function legacyNode(raw){
+ const p=JSON.parse(raw);p.schema=LEGACY_SCHEMA;delete p.receiptTableSHA256;
+ for(const r of [p.snapshot.report,p.snapshot.archive])if(r){r.schema='bts.alpha-se.reference-report.v1';delete r.fitAuthority;r.provenance='Original independent synthetic characteristic-matrix reference; unchanged recursive Fresnel fixed-index fit.'}
+ return JSON.stringify(p);
+}
+test('exact portable table source verified, forged bytes or object cannot become model authority',async()=>{
+ const b=bytes(PORTABLE_RECEIPTS.path);assert.equal(b.length,PORTABLE_RECEIPTS.bytes);assert.equal(sha(b),PORTABLE_RECEIPTS.sha256);
+ assert.throws(()=>createModel(solver,reference,JSON.parse(b)),/verified portable/);assert.throws(()=>{receiptTable.receipts.combined.fit.thicknessNm=9},TypeError);
+ const bad=Buffer.from(b);bad[bad.length-10]^=1;await assert.rejects(verifyPortableReceipts(array(bad)),/integrity/);
+ assert.equal(Object.keys(receiptTable.receipts).length,4);assert.equal(Object.keys(receiptTable.legacyChrome.receipts).length,2);
+});
+test('portable V2 receipt replay never depends on live runtime transcendental computation; exact all four full outputs',()=>{
+ const offline=createModel({...solver,fit(){throw Error('live diagnostic deliberately unavailable')}},reference,receiptTable);
+ const fits=[combined,...[65,70,75].map(angle=>({type:'fit',mode:'single',angle}))];
+ for(const a of fits){
+  const key=a.mode==='combined'?'combined':String(a.angle),raw=model.serialize([...full,a]),fresh=offline.serialize([...full,a]),q=offline.parse(raw);
+  assert.equal(raw,fresh);assert.equal(q.schema,SCHEMA);assert.equal(q.receiptTableSHA256,PORTABLE_RECEIPTS.sha256);
+  const report=q.snapshot.report,r=receiptTable.receipts[key];assert.equal(report.fitAuthority.fitSHA256,r.fitSHA256);assert.equal(report.fitAuthority.inputSHA256,r.inputSHA256);
+  assert.equal(JSON.stringify(report.fit),JSON.stringify(r.fit));assert.equal(sha(Buffer.from(JSON.stringify(report.fit))),r.fitSHA256);
+  assert.equal(report.fitAuthority.runtime,'Node v24.24.0');assert.throws(()=>offline.liveDiagnostic(report),/deliberately unavailable/);
+  assert.equal(model.liveDiagnostic(report).rowCount,r.fit.rowCount);assert.equal(model.serialize(q.events),raw);
+  const tamper=JSON.parse(raw);tamper.snapshot.report.fit.rmsDeg+=1e-12;assert.throws(()=>model.parse(JSON.stringify(tamper)),/Canonical/);
+  const input=JSON.parse(raw);input.snapshot.report.input.rows[0].psiDeg+=1e-12;assert.throws(()=>model.parse(JSON.stringify(input)),/Canonical/);
+  const pin=JSON.parse(raw);pin.receiptTableSHA256='0'.repeat(64);assert.throws(()=>model.parse(JSON.stringify(pin)),/receipt identity/);
+ }
+});
+test('all fourteen original actual Chrome V1 raws exactly validated, read-only and retained without any write',()=>{
+ assert.equal(legacyFixture.records.length,14);
+ for(const x of legacyFixture.records){
+  assert.equal(sha(Buffer.from(x.raw)),x.sha256);const p=model.parse(x.raw),f=fixture(x.raw),v=f.s.view();
+  assert.equal(JSON.stringify(p),x.raw);assert.equal(v.legacy,true);assert.equal(v.readOnly,true);assert.equal(v.invalid,false);assert.equal(f.s.export(),x.raw);
+  assert.equal(v.legacyProfile,p.events.some(a=>a.type==='fit')?'legacy-chrome':'legacy-no-fit');
+  assert.throws(()=>f.s.dispatch(act('pick')),/Inspection only/);assert.equal(f.s.lose().raw,x.raw);assert.equal(f.writes(),0);
+ }
+});
+test('exact supported Node legacy profiles all four; mixed, tampered and unsupported Chrome historical fits refused',()=>{
+ for(const a of [combined,...[65,70,75].map(angle=>({type:'fit',mode:'single',angle}))]){
+  const raw=legacyNode(model.serialize([...full,a])),f=fixture(raw);assert.equal(f.s.view().legacy,true);assert.equal(f.s.view().legacyProfile,'legacy-node');assert.equal(model.parse(raw).schema,LEGACY_SCHEMA);
+ }
+ const old=JSON.parse(oldRaw('combined-session.json'));old.snapshot.archive.fit=receiptTable.receipts[70].fit;
+ const mixed=JSON.stringify(old);assert.throws(()=>model.parse(mixed),/Canonical/);
+ const bad=JSON.parse(oldRaw('combined-session.json'));bad.snapshot.report.fit.rmsDeg+=1e-13;const badRaw=JSON.stringify(bad);assert.throws(()=>model.parse(badRaw),/Canonical/);const f=fixture(badRaw);assert.equal(f.s.view().invalid,true);assert.equal(f.s.view().legacyUnsupported,true);assert.equal(f.s.export(),badRaw);assert.throws(()=>f.s.repairToken(),/forensic-export only/);assert.throws(()=>f.s.replace(model.serialize([]),badRaw,true),/forensic-export only/);assert.equal(f.writes(),0);
+ // Discarded 65° fit still must replay under one complete historical profile.
+ const events=[...full,{type:'fit',mode:'single',angle:65},{type:'fit',mode:'single',angle:70},combined];
+ const x=JSON.parse(legacyNode(model.serialize(events)));x.snapshot.report.fit=receiptTable.legacyChrome.receipts.combined.fit;x.snapshot.archive.fit=receiptTable.legacyChrome.receipts[70].fit;
+ assert.throws(()=>model.parse(JSON.stringify(x)),/Canonical/);
+});
+test('legacy mounted or held state cannot be cleared, moved, silently migrated or graphics-written even after raw export',async()=>{
+ for(const name of ['combined-session.json','graphics-held.json']){
+  const raw=oldRaw(name),f=lockFixture(raw),h={ok:true},c=createController({model,...f,probe:()=>h.ok});assert.equal(await c.rendered(),true);
+  assert.equal(c.view().session.legacy,true);assert.equal(c.view().session.readOnly,true);assert.equal(c.view().canReplace,false);
+  assert.equal(c.verifyCurrentForExport({rawDownload:true}),true);assert.equal(c.noteLegacyRawExport(raw),true);
+  assert.equal(c.view().canReplace,false);assert.throws(()=>c.importToken(),/terminal/);
+  assert.equal(c.dispatch(act('park')).ok,false);h.ok=false;c.loss();assert.equal(f.raw(),raw);assert.equal(f.writes(),0);assert.equal(c.view().writer,false);c.close();
+ }
+});
+test('legacy terminal replacement needs explicit raw export then exact consent, no automatic rewrite or stale export proof',async()=>{
+ const raw=oldRaw('terminal-session.json'),f=lockFixture(raw),c=createController({model,...f,probe:()=>true});assert.equal(await c.rendered(),true);
+ assert.equal(c.view().session.legacy,true);assert.equal(c.view().canReplace,false);assert.throws(()=>c.importToken(),/Export exact legacy/);
+ assert.equal(c.noteLegacyRawExport(raw),false);assert.equal(c.verifyCurrentForExport(),true);assert.equal(c.noteLegacyRawExport(raw),false);
+ assert.equal(c.verifyCurrentForExport({rawDownload:true}),true);assert.equal(c.noteLegacyRawExport(raw),true);assert.equal(c.view().canReplace,true);
+ const t=c.importToken();assert.equal(c.replace(model.serialize([]),t,false).ok,false);assert.equal(f.raw(),raw);assert.equal(f.writes(),0);
+ const t2=c.importToken();assert.equal(c.replace(model.serialize([]),t2,true).ok,true);assert.equal(c.view().session.legacy,false);assert.equal(c.view().session.record.schema,SCHEMA);assert.equal(f.writes(),1);c.close();
+ const g=lockFixture(raw),d=createController({model,...g,probe:()=>true});assert.equal(await d.rendered(),true);assert.equal(d.verifyCurrentForExport({rawDownload:true}),true);assert.equal(d.noteLegacyRawExport(raw),true);
+ const tok=d.importToken(),external=oldRaw('repair-terminal.json');g.external(external);d.observeStorage({key:KEY,newValue:external});assert.equal(d.replace(model.serialize([]),tok,true).ok,false);assert.equal(g.raw(),external);assert.equal(g.writes(),0);d.close();
+});
+test('legacy exact terminal near cap and quota/GL faults preserve raw, revoke stale replacement and proof',async()=>{
+ const raw=oldRaw('capacity-terminal.json');
+ for(const fault of ['quota','graphics']){
+  const f=lockFixture(raw),h={ok:true},c=createController({model,...f,probe:()=>h.ok});assert.equal(await c.rendered(),true);assert.equal(c.view().session.snapshot.revision,159);
+  assert.equal(c.verifyCurrentForExport({rawDownload:true}),true);assert.equal(c.noteLegacyRawExport(raw),true);const token=c.importToken();
+  if(fault==='quota')f.quota(true);else{h.ok=false;c.loss()}
+  assert.equal(c.replace(model.serialize([]),token,true).ok,false);assert.equal(f.raw(),raw);assert.equal(f.writes(),0);assert.equal(c.view().writer,false);assert.equal(c.view().canReplace,false);c.close();
+ }
+});
+
+test('exact Node24-authored V2 fixture all seven histories replays byte-for-byte in this runtime',()=>{
+ const b=fs.readFileSync(new URL('./fixtures/equipment-05-04-portable-v2.json',import.meta.url));
+ assert.equal(sha(b),'a68a7a22ba6a8a06049f07b44fd756640603f494d90de3e0c70ccb6ef3e22883');
+ const f=JSON.parse(b);assert.equal(f.writerRuntime,'v24.24.0');assert.equal(f.receiptTableSHA256,PORTABLE_RECEIPTS.sha256);assert.equal(f.records.length,7);
+ for(const x of f.records){assert.equal(sha(Buffer.from(x.raw)),x.sha256);assert.equal(model.serialize(model.parse(x.raw).events),x.raw)}
+});
+
+test('oversize observed raw is forensic-only with no parse or reset, even with recognized legacy prefix',async()=>{
+ const raw='{"schema":"'+LEGACY_SCHEMA+'","unknown":"'+('x'.repeat(LIMIT.rawChars))+'"}',f=lockFixture(raw),c=createController({model,...f,probe:()=>true});assert.equal(await c.rendered(),true);
+ assert.equal(c.view().session.oversize,true);assert.equal(c.view().session.invalid,true);assert.equal(c.view().canReplace,false);assert.equal(c.verifyCurrentForExport({rawDownload:true}),true);assert.equal(c.export(),raw);
+ assert.throws(()=>c.importToken({repairInvalid:true}),/forensic-export only/);assert.equal(c.dispatch(act('pick')).ok,false);assert.equal(f.raw(),raw);assert.equal(f.writes(),0);c.close();
 });

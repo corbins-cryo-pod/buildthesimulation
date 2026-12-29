@@ -8,7 +8,15 @@ from playwright.sync_api import sync_playwright,TimeoutError as PlaywrightTimeou
 from PIL import Image
 P=argparse.ArgumentParser();P.add_argument('--public',type=pathlib.Path,required=True);P.add_argument('--out',type=pathlib.Path,required=True);P.add_argument('--chrome',required=True);P.add_argument('--headful',action='store_true');P.add_argument('--production',action='store_true');args=P.parse_args();args.out.mkdir(parents=True,exist_ok=True)
 KEY='bts.instrument.05-04.ellipsometry.v1';ENTRY='/equipment-prototypes/05-04/current/index.html?evidence=1'
-SOURCES={'donor':('/equipment/05-04/alpha-se.glb',322616,'fed44bde8f8d5ed55192577c255ffb9737b2c57bb9b20716f1b87f79e02061d5'),'solver':('/equipment/05-04/solver.mjs',9332,'88121cd011457433878e846685e13a423a75243b85db7cc9ea80ef6c7983bf52'),'reference':('/equipment/05-04/independent-spectrum.json',11448,'aaa31162f306223e159908f8d42597e5e69eceb0ba53ad478ad88302cf959b07')}
+SOURCES={'donor':('/equipment/05-04/alpha-se.glb',322616,'fed44bde8f8d5ed55192577c255ffb9737b2c57bb9b20716f1b87f79e02061d5'),'solver':('/equipment/05-04/solver.mjs',9332,'88121cd011457433878e846685e13a423a75243b85db7cc9ea80ef6c7983bf52'),'reference':('/equipment/05-04/independent-spectrum.json',11448,'aaa31162f306223e159908f8d42597e5e69eceb0ba53ad478ad88302cf959b07'),'portable-receipts':('/equipment-prototypes/05-04/current/portable-fit-receipts.json',173915,'bb7e20f7f208c228592f9e4fa2b6e8bbe7beb44b97ffbfe83f21976701b1c751')}
+CURRENT='/equipment-prototypes/05-04/current/'
+ENTRY_HASH={'raw': 'a2c438d45eeb425181d41d762da9a3ea77459b364a506bc717393de77648951a', 'published': '312953be93b685d6630f67e9000479147495b4fedba23db5bee1b9169ef9154c'}
+VENDOR_HASH={'raw':'d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f','published':'5808864a9b3b341b971e12018c2df30ffeb3ade38e78c3f34e9e6ee31a8eaa79'}
+PROGRAM={'app.mjs': '725b0afe53fd30a06eb250d7c4cedf2e336d22ce5c36c3e7d85dea5b1392af1b', 'charts.mjs': '2141b9935ba3b1104c931597a7dc6d92421de0a8b281026a62ecbfa55348ed2e', 'controller.mjs': 'b1d241443d3ad8ea05e95507897659dc56d492fba7d79d2b4fb1744541e3e1f4', 'identity.mjs': '45f2e2b8be54de777af900e691020b900d54f51a528ff852b1af0a73064eecb1', 'rig.mjs': '1b704daad6b8b5415228c11aa67bfa1d29150a3698bf59b2f4115f5dba306769', 'state.mjs': 'a36a1e8010768b3776aaef0242fe01602884cd2ee4b46069ecaad5bde402b635', 'station.css': '8b8ec8ed79b4a07e8a9d85093d3b5d6d1004b9959d35f4d77e3d657e42b1d1d2'}
+METRIC=['metric-'+x+'.png' for x in ['front','rear','left','right','overall']]
+MACRO={'macro-parked-'+k+'.png':v for k,v in [('source',.36),('detector',.36),('power',.20),('vacuum',.20),('tray',.32),('chuck',.29)]}
+NARROW=['narrow-light.png','narrow-dark.png','narrow-model-light.png','narrow-model-dark.png']
+REQUIRED=METRIC+list(MACRO)+['loaded-chuck-light.png','loaded-report-dark.png','report-detail-dark.png','straight-through-inspection.png']+NARROW
 FLAGS=['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']
 class Handler(SimpleHTTPRequestHandler):
  def log_message(self,fmt,*a):
@@ -52,11 +60,35 @@ def retain(p,name):
 def export(p,selector,name):
  with p.expect_download(timeout=15000) as d:click(p,selector)
  f=args.out/name;d.value.save_as(f);return f.read_bytes()
-def shot(p,name):
+def shot(p,name,scroll_selector=None):
  try:
-  p.evaluate('document.fonts.ready');p.evaluate('window.scrollTo(0,0)');p.screenshot(path=str(args.out/name),timeout=20000,animations='disabled')
-  im=Image.open(args.out/name);d=diag(p);result['screens'].append({'file':name,'width':im.width,'height':im.height,'sha256':sha((args.out/name).read_bytes()),'camera':d.get('camera'),'canvas':d.get('canvas'),'theme':d.get('theme'),'scroll':p.evaluate('({x:scrollX,y:scrollY})')});save()
+  p.evaluate('document.fonts.ready')
+  if scroll_selector:p.locator(scroll_selector).scroll_into_view_if_needed()
+  else:p.evaluate('window.scrollTo(0,0)')
+  p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+  p.screenshot(path=str(args.out/name),timeout=20000,animations='disabled')
+  im=Image.open(args.out/name);d=diag(p)
+  layout=p.evaluate('''()=>{const b=document.querySelector('#model').getBoundingClientRect(),m=document.querySelector('#metric-bar i').getBoundingClientRect();return {viewport:{width:innerWidth,height:innerHeight},dpr:devicePixelRatio,canvas:{x:b.x,y:b.y,width:b.width,height:b.height},metricCSSWidth:m.width,scroll:{x:scrollX,y:scrollY},focus:document.body.dataset.modelFocus==="true"}}''')
+  result['screens'].append({'file':name,'width':im.width,'height':im.height,'format':im.format,'sha256':sha((args.out/name).read_bytes()),'camera':d.get('camera'),'canvas':d.get('canvas'),'poseVisible':d.get('poseVisible'),'theme':d.get('theme'),'scroll':layout['scroll'],'layout':layout,'actualFullViewportPNG':True,'scrollSelector':scroll_selector});im.verify();save()
  except Exception as e:result['captureFailures'].append({'name':name,'error':str(e)});save();print('VISUAL CAPTURE FAILED '+name,flush=True)
+def verify_screens():
+ names=[x['file'] for x in result['screens']];result['requiredScreens']=REQUIRED;save()
+ ck('all 19 named actual viewport PNGs exactly once and no capture failure',len(names)==len(REQUIRED) and set(names)==set(REQUIRED) and len(set(names))==len(names) and not result['captureFailures'])
+ rows={x['file']:x for x in result['screens']}
+ for name in REQUIRED:
+  row=rows[name];data=(args.out/name).read_bytes();layout=row['layout'];w,h=(390,844) if name in NARROW else (1600,1200)
+  with Image.open(args.out/name) as im:im.verify()
+  ck('actual unrescaled viewport PNG bytes dimensions and visible pose '+name,row['format']=='PNG' and row['width']==w and row['height']==h and row['sha256']==sha(data) and row['actualFullViewportPNG'] and layout['dpr']==1 and row['poseVisible'] and row['canvas']['visible'])
+ for name,width in [(n,.76) for n in METRIC]+list(MACRO.items()):
+  row=rows[name];l=row['layout'];b=l['canvas'];camera=row['camera'];cn=row['canvas'];mm=.1 if width>.4 else .025
+  ck('actual fixed-scale integral focus model and scale bar '+name,l['focus'] and camera['orthographic'] and camera['zoom']==1 and abs(camera['horizontalWidthM']-width)<1e-9 and b['x']>=0 and b['y']>=0 and b['x']+b['width']<=1600 and b['y']+b['height']<=1200 and abs(cn['width']-b['width'])<=1 and abs(cn['height']-b['height'])<=1 and abs(l['metricCSSWidth']-(mm/width)*cn['clientWidth'])<=1)
+ common=[rows[n] for n in METRIC]
+ ck('all common cardinal/three-quarter captures use same camera target and actual canvas pixels',all(x['camera']['target']==common[0]['camera']['target'] and x['canvas']['width']==common[0]['canvas']['width'] and x['canvas']['height']==common[0]['canvas']['height'] for x in common))
+ for name,axis,sign in [('metric-front.png',2,1),('metric-rear.png',2,-1),('metric-left.png',0,-1),('metric-right.png',0,1)]:
+  c=rows[name]['camera'];d=[x-y for x,y in zip(c['position'],c['target'])]
+  ck('actual exact cardinal camera direction '+name,abs(d[axis]-sign*1.3)<1e-6 and all(abs(d[i])<1e-6 for i in range(3) if i!=axis))
+ ck('actual three-quarter direction',all(a>b for a,b in zip(rows['metric-overall.png']['camera']['position'],rows['metric-overall.png']['camera']['target'])))
+ ck('actual original optical view themes and supplemental narrow model viewport',rows['loaded-chuck-light.png']['theme']=='light' and rows['loaded-report-dark.png']['theme']=='dark' and rows['report-detail-dark.png']['theme']=='dark' and rows['narrow-light.png']['theme']=='light' and rows['narrow-dark.png']['theme']=='dark' and rows['narrow-model-light.png']['theme']=='light' and rows['narrow-model-dark.png']['theme']=='dark')
 def lose(p):
  p.evaluate('''()=>{const ex=document.querySelector('#model').getContext('webgl2').getExtension('WEBGL_lose_context');if(!ex)throw Error('Actual loss extension unavailable');window.__qaLostExtension=ex;ex.loseContext()}''')
 def restore(p):p.evaluate('()=>window.__qaLostExtension.restoreContext()')
@@ -68,6 +100,31 @@ def exact_response(p,path,name,expected=None):
  (args.out/(name+'.independent.bin')).write_bytes(independent)
  disk=(args.public/urlsplit(path).path.lstrip('/')).read_bytes();result.setdefault('responseIdentity',{})[name]={'url':origin+path,'actualBytes':len(body),'actualSHA256':sha(body),'independentStatus':status,'independentSHA256':sha(independent),'diskSHA256':sha(disk)};save()
  ck('actual browser and distinct refetch exact served source '+name,status==200 and body==independent==disk and (expected is None or sha(body)==expected))
+def exact_orbit_response(p):
+ # One specifically observed Playwright/CDP text-body representation strips the
+ # leading UTF-8 BOM. Never normalize any other URL or accept a changed program.
+ path='/vendor/three/OrbitControls.js';name='vendor-orbit';url=origin+path
+ raw_pin='6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48'
+ decoded_pin='a5844d3cda630c78ea4f6c55ee11a0bd2172ba9a79cafec6e3fa35ccb3157991'
+ bom=b'\xef\xbb\xbf'
+ found=response_objects.get((p,url),[]);ck('one actual response vendor-orbit',len(found)==1 and found[0].status==200 and found[0].url==url)
+ response=found[0];body=response.body();(args.out/'vendor-orbit.browser.bin').write_bytes(body)
+ with urlopen(url,timeout=20) as independent_response:
+  status=independent_response.status;independent_url=independent_response.geturl();independent=independent_response.read()
+ (args.out/'vendor-orbit.independent.bin').write_bytes(independent)
+ disk=(args.public/path.lstrip('/')).read_bytes()
+ row={'url':url,'actualBytes':len(body),'actualSHA256':sha(body),'actualStatus':response.status,'actualHeaders':response.all_headers(),'independentStatus':status,'independentURL':independent_url,'independentBytes':len(independent),'independentSHA256':sha(independent),'diskBytes':len(disk),'diskSHA256':sha(disk),'representation':'Pin the previously observed exact Playwright text response without its single leading UTF-8 BOM; compare separately with browser Fetch arrayBuffer bytes.'}
+ result.setdefault('responseIdentity',{})[name]=row;save()
+ ck('actual OrbitControls raw disk and independent HTTP exact original BOM bytes',status==200 and independent_url==url and disk==independent and len(disk)==38797 and sha(disk)==raw_pin and disk.startswith(bom) and disk.count(bom)==1)
+ ck('actual OrbitControls Playwright response exact BOM-free representation and literal reversal',len(body)==38794 and sha(body)==decoded_pin and not body.startswith(bom) and body==disk[3:] and bom+body==disk==independent)
+ # This extra real browser fetch has the same exact URL, no route interception,
+ # and independent byte-mode evidence; the original Response.body stays retained.
+ fetched=p.evaluate('''async url=>{const r=await fetch(url,{cache:'no-store',credentials:'same-origin'});return {url:r.url,status:r.status,redirected:r.redirected,type:r.type,contentType:r.headers.get('content-type'),bytes:Array.from(new Uint8Array(await r.arrayBuffer()))}}''',url)
+ wire=bytes(fetched.pop('bytes'));(args.out/'vendor-orbit.page-arraybuffer.bin').write_bytes(wire)
+ observed=response_objects.get((p,url),[])
+ row['pageArrayBuffer']={**fetched,'bytes':len(wire),'sha256':sha(wire),'observedSameURLResponses':len(observed),'secondResponseStatus':observed[1].status if len(observed)==2 else None}
+ row['literalBOMReversal']=bom+body==wire==disk==independent;save()
+ ck('actual same-URL browser Fetch arrayBuffer exact full original BOM bytes, separate from Playwright body',fetched['url']==url and fetched['status']==200 and not fetched['redirected'] and fetched['type']=='basic' and len(observed)==2 and observed[1].status==200 and observed[1].url==url and len(wire)==38797 and sha(wire)==raw_pin and wire==disk==independent and row['literalBOMReversal'])
 def unknown_ui(p):
  d=diag(p);v=d['authority'];s=v['session']
  return d['rig'] is None and not d['poseVisible'] and not d['canvas']['visible'] and p.locator('#model').is_hidden() and p.locator('#metric-bar').is_hidden() and p.locator('#view-tag').is_hidden() and s['unknown'] and not s['rawKnown'] and s['raw'] is None and s['record'] is None and s['snapshot'] is None and v['conflict'] is None and not v['writer'] and not v['lease'] and not v['canReplace'] and all(p.locator(sel).is_disabled() for sel in ['#export-raw','#export-capture','#export-spectrum','#export-report','#export-csv','#repair-confirm','#replace-confirm','#reacquire']) and 'unavailable' in p.locator('#sample-info').text_content().lower() and p.locator('#hover').is_hidden() and p.locator('#labels').locator('span').count()==0
@@ -89,7 +146,7 @@ try:
   cdp=b.new_browser_cdp_session()
   try:result['observedArguments']=cdp.send('Browser.getBrowserCommandLine')['arguments'];ck('actual requested flags observed',all(f in result['observedArguments'] for f in FLAGS))
   finally:cdp.detach()
-  stage('actual three immutable source negative gates')
+  stage('actual three immutable original source negative gates and authored portable receipt table')
   for name,(path,size,digest) in SOURCES.items():
    data=(args.public/path.lstrip('/')).read_bytes();ck('exact served pre-gate '+name,len(data)==size and sha(data)==digest)
    bad=bytearray(data);bad[-5]^=1;bad=bytes(bad)
@@ -107,8 +164,16 @@ try:
   result['actualWebGL']=p.evaluate('''()=>{const g=document.querySelector('#model').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info');return {version:g.getParameter(g.VERSION),renderer:g.getParameter(g.RENDERER),actualRenderer:e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):null,lost:g.isContextLost()}}''')
   ck('actual WebGL2 and observed SwiftShader',result['actualWebGL']['version'].startswith('WebGL 2.0') and not result['actualWebGL']['lost'] and 'swiftshader' in ((result['actualWebGL'].get('actualRenderer') or '')+' '+str((result['actualBrowserGPU'].get('auxAttributes') or {}).get('glRenderer',''))).lower())
   for name,(path,size,digest) in SOURCES.items():exact_response(p,path,name,digest)
-  exact_response(p,ENTRY,'entry')
+  kind='published' if args.production else 'raw'
+  exact_response(p,ENTRY,'entry',ENTRY_HASH[kind])
+  for file,digest in PROGRAM.items():
+   query='?viewer-theme=1' if file=='app.mjs' and args.production else ''
+   exact_response(p,CURRENT+file+query,'current-'+file,digest)
+  exact_response(p,'/vendor/three/three.module.js','vendor-module',VENDOR_HASH[kind])
+  exact_response(p,'/vendor/three/three.core.js','vendor-core','283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90')
+  exact_orbit_response(p)
   d=diag(p);ck('actual 1:1 donor source, 11/36/6662 and decoded embedded textures',d['rig']['rootScale']==[1,1,1] and d['rig']['sourceTopology']=={'nodes':11,'draws':36,'triangles':6662,'materials':11,'embeddedTexturesDecoded':True} and raw(p) is None)
+  ck('actual portable receipt authority exact before operation',d['receiptIdentity']['sha256']==SOURCES['portable-receipts'][2] and d['authority']['session']['record']['schema']=='bts.instrument.05-04.ellipsometry-session.v2' and d['authority']['session']['record']['receiptTableSHA256']==SOURCES['portable-receipts'][2])
   ck('actual light viewport',d['actualBackdrop']=='e8dfce')
   click(p,'#focus-view')
   for pose in ['front','rear','left','right','overall']:
@@ -135,12 +200,13 @@ try:
   action(p,'[data-action="align"]');action(p,'[data-action="acquire"]');action(p,'[data-action="park"]');index_accessible(p,75);action(p,'[data-action="align"]');action(p,'[data-action="acquire"]');action(p,'#fit-combined')
   s=snap(p);f=s['report']['fit'];ck('actual independently captured 81 rows fixed-index fit exact reference interval',f['rowCount']==81 and 123.38<=f['thicknessNm']<=123.42 and f['rmsDeg']<1e-5 and f['diagnostics']['status']=='unique-in-search' and f['parentRevision']==0 and f['revision']==1 and not s['report']['measuredPhysical'] and not s['report']['materialModified'])
   report=json.loads(export(p,'#export-report','combined-report.json'));ck('actual report export exact active record',report==s['report'])
+  ck('actual canonical full fit authority and separately visible runtime solver diagnostic',report['schema']=='bts.alpha-se.reference-report.v2' and report['fitAuthority']['runtime']=='Node v24.24.0' and report['fitAuthority']['fitSHA256']=='c62644e87fdd8eea4ade9e4a2a87740f94bfb0a7fb223d025bc846cdbee1f74e' and 'Current browser original solver diagnostic (not persisted)' in p.locator('#fit-info').text_content())
   spec=json.loads(export(p,'#export-spectrum','collected-spectrum.json'));original=json.loads((args.public/SOURCES['reference'][0].lstrip('/')).read_text());ck('actual collected 81 independent original rows exact',spec['rows']==original['rows'])
   for angle in (65,70,75):
    p.locator('#capture-angle').select_option(str(angle));data=json.loads(export(p,'#export-capture','capture-'+str(angle)+'.json'));ck('actual captured angle exact '+str(angle),data==s['captures'][str(angle)])
   csv=export(p,'#export-csv','residuals.csv').decode();ck('actual residual CSV 81 source-consistent rows and revision',len(csv.splitlines())==84 and csv.startswith('# sampleId: DIELECTRIC-REF-1234\n# revision: 1\n'))
   saved=retain(p,'combined-session');ck('actual exact canonical session export',export(p,'#export-raw','combined-export.json').decode()==saved)
-  click(p,'[data-view="chuck"]');shot(p,'loaded-chuck-light.png');click(p,'#theme');ck('actual renderer dark scene follows site theme',diag(p)['theme']=='dark' and diag(p)['actualBackdrop']=='302f2d');shot(p,'loaded-report-dark.png')
+  click(p,'[data-view="chuck"]');shot(p,'loaded-chuck-light.png');click(p,'#theme');ck('actual renderer dark scene follows site theme',diag(p)['theme']=='dark' and diag(p)['actualBackdrop']=='302f2d');shot(p,'loaded-report-dark.png');shot(p,'report-detail-dark.png','#fit-info')
   stage('actual exclusive passive peer and graphics loss')
   peer=c.new_page();monitor(peer);ready(peer,False);peer.wait_for_function('()=>!window.__alphaInspection().authority.waiting',timeout=15000)
   ck('actual peer exact raw passive, no mutation authority',raw(peer)==saved and not writer(peer) and peer.locator('[data-action="acquire"]').is_disabled())
@@ -155,7 +221,7 @@ try:
   stage('actual finite reserve seeded fixture and repeated genuine GL loss')
   cap=context(b);p=cap.new_page();monitor(p);p.goto(origin+'/equipment-prototypes/05-04/current/model-manifest.json')
   seed=p.evaluate('''async k=>{
-   const m=await import('/equipment-prototypes/05-04/current/state.mjs'),i=await import('/equipment-prototypes/05-04/current/identity.mjs'),x=await i.loadScience(),model=m.createModel(x.solver,x.reference);
+   const m=await import('/equipment-prototypes/05-04/current/state.mjs'),i=await import('/equipment-prototypes/05-04/current/identity.mjs'),x=await i.loadScience(),model=m.createModel(x.solver,x.reference,x.receipts);
    const e=[];for(let j=0;j<74;j++)e.push({type:'power',on:true},{type:'power',on:false});
    e.push({type:'pick'},{type:'seat'},{type:'power',on:true},{type:'vacuum',on:true},{type:'align'});
    const raw=model.serialize(e);localStorage.setItem(k,raw);return raw
@@ -268,11 +334,67 @@ try:
     (args.out/('export-fault-'+mode+'-'+sel[1:]+'.json')).write_text(json.dumps(obs,indent=2)+'\n')
     ck('actual trusted download blocked, live read, exact source raw and zero writes '+mode+' '+sel,blocked and obs['raw']==target_raw and obs['reads']==1 and obs['writes']==0 and obs['clicks']==[{'id':sel[1:],'trusted':True}] and unknown_ui(p))
     free(p);cc.close()
+  stage('actual V2 portable raw generation and receiving Node24 fixture histories')
+  fp=args.public.resolve().parent/'tests/fixtures';v2b=(fp/'equipment-05-04-portable-v2.json').read_bytes();v1b=(fp/'equipment-05-04-legacy-v1.json').read_bytes()
+  ck('exact independent Node24 portable fixture and previous actual legacy source',sha(v2b)=='a68a7a22ba6a8a06049f07b44fd756640603f494d90de3e0c70ccb6ef3e22883' and sha(v1b)=='ab65d3f792b4274980ea9d8b9be33806f9f8d8951a56cb97c9ac5598d739883b')
+  v2=json.loads(v2b);v1=json.loads(v1b);pc=context(b);p=pc.new_page();monitor(p);ready(p)
+  cross=p.evaluate('''async a=>{
+   const m=await import('/equipment-prototypes/05-04/current/state.mjs'),i=await import('/equipment-prototypes/05-04/current/identity.mjs'),x=await i.loadScience(),model=m.createModel(x.solver,x.reference,x.receipts);
+   const portable=a.v2.map(f=>{const q=model.parse(f.raw),report=q.snapshot.report??q.snapshot.archive;return {name:f.name,raw:model.serialize(q.events),live:report?JSON.stringify(model.liveDiagnostic(report)):null,canonicalFit:report?.fitAuthority??null}});
+   const legacy=a.v1.map(f=>{const s=model.session({raw:f.raw}),v=s.view();return {file:f.file,raw:s.export(),profile:v.legacyProfile,readOnly:v.readOnly,legacy:v.legacy,invalid:v.invalid,canonical:JSON.stringify(model.parse(f.raw))}});
+   return {portable,legacy};
+  }''',{'v2':v2['records'],'v1':v1['records']})
+  evidence=[]
+  for x in cross['portable']:
+   expected=next(r for r in v2['records'] if r['name']==x['name']);raw=x['raw'].encode()
+   (args.out/('browser-portable-'+x['name']+'.json')).write_bytes(raw)
+   ck('actual Chromium generates exact same portable Node24 bytes '+x['name'],x['raw']==expected['raw'] and sha(raw)==expected['sha256'] and x['canonicalFit']['tableSHA256']==SOURCES['portable-receipts'][2])
+   if x['name'].startswith('fit-'):
+    live=x['live'].encode();l=json.loads(live);canonical=json.loads(x['raw'])['snapshot']['report']['fit'];(args.out/('browser-live-'+x['name']+'.json')).write_bytes(live)
+    ck('actual original runtime diagnostic separate from canonical fit '+x['name'],l['sampleId']==canonical['sampleId'] and l['rowCount']==canonical['rowCount'] and 123.38<=l['thicknessNm']<=123.42 and 123.38<=canonical['thicknessNm']<=123.42 and l['diagnostics']['status']==canonical['diagnostics']['status'] and l['diagnostics']['candidateCount']==canonical['diagnostics']['candidateCount'])
+    evidence.append({'name':x['name'],'canonicalSHA256':x['canonicalFit']['fitSHA256'],'runtimeSHA256':sha(live),'runtimeThicknessNm':l['thicknessNm'],'runtimeRmsDeg':l['rmsDeg'],'canonicalRmsDeg':canonical['rmsDeg']})
+  for x in cross['legacy']:
+   expected=next(r for r in v1['records'] if r['file']==x['file'])
+   ck('actual Chromium exact historical V1 whole profile read-only '+x['file'],x['raw']==x['canonical']==expected['raw'] and sha(x['raw'].encode())==expected['sha256'] and x['legacy'] and x['readOnly'] and not x['invalid'])
+  result['portableCrossRuntime']={'fixtureWriter':v2['writerRuntime'],'browser':result['browser'],'portableExact':len(cross['portable']),'legacyExact':len(cross['legacy']),'liveDiagnostics':evidence};save();pc.close()
+  for x in v2['records']:
+   if not x['name'].startswith('fit-'):continue
+   cc=context(b);p=cc.new_page();monitor(p);ready(p);click(p,'#replace-confirm')
+   p.locator('#import-file').set_input_files({'name':x['name']+'.json','mimeType':'application/json','buffer':x['raw'].encode()})
+   p.wait_for_function('a=>localStorage.getItem(a[0])===a[1]',arg=[KEY,x['raw']],timeout=15000)
+   d=diag(p);ck('actual terminal consent imports exact Node24 V2 session '+x['name'],raw(p)==x['raw'] and d['authority']['session']['record']['schema']=='bts.instrument.05-04.ellipsometry-session.v2' and writer(p) and d['rig']['sampleId']=='DIELECTRIC-REF-1234' and 'Current browser original solver diagnostic (not persisted)' in p.locator('#fit-info').text_content())
+   downloaded=export(p,'#export-raw','node24-import-export-'+x['name']+'.json');ck('actual browser re-exports imported Node24 canonical bytes '+x['name'],downloaded==x['raw'].encode());cc.close()
+  for name in ['combined-session.json','graphics-held.json','terminal-session.json']:
+   cc=context(b);p=cc.new_page();monitor(p);p.goto(origin+CURRENT+'model-manifest.json');x=next(r for r in v1['records'] if r['file']==name)
+   p.evaluate('a=>localStorage.setItem(a[0],a[1])',[KEY,x['raw']]);ready(p)
+   d=diag(p);ck('actual supported legacy V1 remains exact visible read-only and unmodified '+name,d['authority']['session']['legacy'] and d['authority']['session']['readOnly'] and raw(p)==x['raw'] and d['poseVisible'] and p.locator('#power').is_disabled() and p.locator('#replace-confirm').is_disabled())
+   downloaded=export(p,'#export-raw','legacy-exact-export-'+name);ck('actual legacy raw download preserves exact original '+name,downloaded==x['raw'].encode() and raw(p)==x['raw'])
+   if name=='terminal-session.json':
+    ck('actual legacy terminal replacement only after exact raw export and saved-copy confirmation',not p.locator('#replace-confirm').is_disabled() and 'I saved the exact legacy JSON' in p.locator('#replace-confirm-label').text_content())
+    click(p,'#replace-confirm');click(p,'#new-session');p.wait_for_function('k=>JSON.parse(localStorage.getItem(k)).schema.endsWith(".v2")',arg=KEY,timeout=15000)
+    ck('actual explicit terminal legacy replacement writes fresh V2, original downloaded copy unchanged',snap(p)['revision']==0 and not diag(p)['authority']['session']['legacy'] and downloaded==x['raw'].encode())
+   else:
+    ck('actual mounted or held legacy cannot be replaced after export',p.locator('#replace-confirm').is_disabled() and p.locator('#new-session').is_disabled() and raw(p)==x['raw'])
+    lose(p);p.wait_for_function('()=>!window.__alphaInspection().authority.lease',timeout=20000)
+    ck('actual legacy read-only graphics loss releases lease without modifying raw',raw(p)==x['raw'] and not writer(p))
+   cc.close()
+  cc=context(b);p=cc.new_page();monitor(p);p.goto(origin+CURRENT+'model-manifest.json');x=next(r for r in v1['records'] if r['file']=='combined-session.json')
+  bad=p.evaluate('''a=>{const q=JSON.parse(a[1]);q.snapshot.report.fit.rmsDeg+=1e-13;const raw=JSON.stringify(q);localStorage.setItem(a[0],raw);return raw}''',[KEY,x['raw']]);ready(p)
+  ck('actual unsupported recognized legacy V1 forfeits pose and repair/replacement even with a tiny changed fit',diag(p)['authority']['session']['legacyUnsupported'] and diag(p)['authority']['session']['invalid'] and diag(p)['rig'] is None and p.locator('#repair-confirm').is_disabled() and p.locator('#replace-confirm').is_disabled() and p.locator('#new-session').is_disabled())
+  ck('actual unsupported old raw forensic bytes exact and no automatic reset',export(p,'#export-raw','unsupported-legacy-v1.utf16le.bin')==bad.encode('utf-16le','surrogatepass') and raw(p)==bad);cc.close()
+  cc=context(b);p=cc.new_page();monitor(p);p.goto(origin+CURRENT+'model-manifest.json')
+  huge=p.evaluate('''k=>{const raw='{"schema":"bts.instrument.05-04.ellipsometry-session.v1","unknown":"'+('x'.repeat(512000))+'"}';localStorage.setItem(k,raw);return raw}''',KEY);ready(p)
+  ck('actual oversize observed raw forensic-only no repair or replacement',diag(p)['authority']['session']['oversize'] and diag(p)['rig'] is None and p.locator('#repair-confirm').is_disabled() and p.locator('#replace-confirm').is_disabled() and p.locator('#new-session').is_disabled())
+  ck('actual oversize raw forensic bytes exact, no automatic reset',export(p,'#export-raw','oversize-legacy.utf16le.bin')==huge.encode('utf-16le','surrogatepass') and raw(p)==huge);cc.close()
+  for name in ['combined-session','graphics-held','terminal-session']:
+   x=next(r for r in v2['records'] if r['name']=='actual-history-'+name);observed=(args.out/(name+'.json')).read_bytes()
+   ck('actual trusted action history matches independent Node24 portable journal '+name,observed==x['raw'].encode() and sha(observed)==x['sha256'])
   stage('actual fresh narrow viewport')
   n=b.new_context(viewport={'width':390,'height':844},device_scale_factor=1,is_mobile=True,has_touch=True,accept_downloads=True,color_scheme='light');p=n.new_page();monitor(p);ready(p)
-  result['narrowDOM']=p.evaluate('''()=>({innerWidth,visualViewportWidth:visualViewport?.width??null,root:{scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth},body:{scrollWidth:document.body.scrollWidth,clientWidth:document.body.clientWidth},scrollX,devicePixelRatio})''');save();shot(p,'narrow-light.png')
+  result['narrowDOM']=p.evaluate('''()=>({innerWidth,visualViewportWidth:visualViewport?.width??null,root:{scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth},body:{scrollWidth:document.body.scrollWidth,clientWidth:document.body.clientWidth},scrollX,devicePixelRatio})''');save();shot(p,'narrow-light.png');shot(p,'narrow-model-light.png','#model')
   d=result['narrowDOM'];ck('actual strict narrow root/body no horizontal overflow',d['root']['scrollWidth']==d['root']['clientWidth'] and d['body']['scrollWidth']<=d['root']['clientWidth'] and d['scrollX']==0)
-  click(p,'#theme');ck('actual narrow dark renderer background',diag(p)['theme']=='dark' and diag(p)['actualBackdrop']=='302f2d');shot(p,'narrow-dark.png');n.close()
+  click(p,'#theme');ck('actual narrow dark renderer background',diag(p)['theme']=='dark' and diag(p)['actualBackdrop']=='302f2d');shot(p,'narrow-dark.png');shot(p,'narrow-model-dark.png','#model');n.close()
+  stage('required actual composed viewport PNG evidence');verify_screens()
   ck('no uncaught application errors',not result['errors']);ck('loopback only, no external HTTP',not result['externalRequests'])
   result['waitingStage']='complete';b.close()
 except Exception as e:result['failure']=str(e);traceback.print_exc()
