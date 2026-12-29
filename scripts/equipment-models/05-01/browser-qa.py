@@ -88,8 +88,31 @@ def main():
         log('exact virtual reference acquisition',a);mounted_raw=a['raw'];mounted_count=a['state']['eventCount'];cap(pg,'05-reference-trace',True)
         rfile=export(pg,'#export-result','reference-trace.json');assert json.loads(rfile.read_text())==r
         cfile=export(pg,'#export-csv','reference-trace.csv');rows=list(csv.reader(io.StringIO(cfile.read_text())));assert len(rows)==803 and rows[0][0]=='sampleId'
-        pg.locator('[data-setting="range"]').select_option('6.5');a=settled(pg);prior=a['raw'];a=click(pg,'#scan');assert a['raw']==prior and 'range' in pg.locator('#action-status').inner_text()
-        log('vertical range refused without mutation',a);pg.locator('[data-setting="range"]').select_option('65.5');settled(pg)
+        # Playwright select_option dispatches synthetic input/change (v1.57.0
+        # injectedScript.ts); the production control deliberately ignores it.
+        # Use genuine Chromium keyboard events and passively witness the native
+        # trusted change, actual DOM selection and exact durable settings event.
+        selection=pg.locator('[data-setting="range"]')
+        pg.evaluate("""()=>{window.__qaRangeChanges=[];document.querySelector('[data-setting="range"]').addEventListener('change',ev=>window.__qaRangeChanges.push({trusted:ev.isTrusted,value:ev.target.value}),{capture:true})}""")
+        def range_observation(page,selected):
+            return {'domValue':selected.input_value(),'changes':page.evaluate('window.__qaRangeChanges.slice()'),
+                    'status':page.locator('#action-status').inner_text(),'persistentRaw':page.evaluate('(k)=>localStorage.getItem(k)',STORE)}
+        def choose_range(previous,key,value):
+            selection.focus();pg.keyboard.press(key);current=settled(pg);details=range_observation(pg,selection)
+            log('native keyboard digitizing span '+str(value),current,details)
+            assert details['domValue']==str(value) and details['changes'][-1:]==[{'trusted':True,'value':str(value)}],details
+            assert current['writer'] and current['state']['range']==value and current['state']['eventCount']==previous['state']['eventCount']+1 and current['state']['receipt'] is None
+            assert current['raw']!=previous['raw'] and details['persistentRaw']==current['raw'] and json.loads(current['raw'])['events'][-1]['command']=={'type':'settings','key':'range','value':value},details
+            return current
+        a=settled(pg);log('mounted original span before keyboard change',a,range_observation(pg,selection))
+        assert a['state']['range']==65.5 and selection.input_value()=='65.5'
+        a=choose_range(a,'ArrowUp',6.5);prior=a
+        a=click(pg,'#scan');details=range_observation(pg,selection)
+        log('vertical range refused without mutation',a,details)
+        assert a['raw']==prior['raw'] and details['persistentRaw']==prior['raw'] and a['state']['eventCount']==prior['state']['eventCount'] and a['state']['receipt'] is None and a['writer']
+        assert details['status']=='Profile exceeds selected LVDT range; choose a larger range or shorter path.',details
+        restored=choose_range(a,'ArrowDown',65.5)
+        assert range_observation(pg,selection)['changes']==[{'trusted':True,'value':'6.5'},{'trusted':True,'value':'65.5'}]
         a=cleanup(pg);assert not any(a['state'][k] for k in ['power','hood','down','loaded','hold'])
         pg.locator('#theme').click();pg.locator('#theme').click();pg.wait_for_timeout(200);assert audit(pg)['source']['background']!=before['source']['background'];cap(pg,'06-dark-terminal',True)
         click(pg,'#power');click(pg,'#hood');pg.locator('#example').click();pg.wait_for_function('window.bts0501Audit?.().state?.sample.sampleId==="AU-STEP-TRANSFER"');a=settled(pg);assert a['state']['sample']['sampleId']=='AU-STEP-TRANSFER' and not a['state']['loaded'] and a['state']['sample']['map']['row']==8
