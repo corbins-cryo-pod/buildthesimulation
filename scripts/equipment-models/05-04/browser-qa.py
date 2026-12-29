@@ -9,6 +9,14 @@ from PIL import Image
 P=argparse.ArgumentParser();P.add_argument('--public',type=pathlib.Path,required=True);P.add_argument('--out',type=pathlib.Path,required=True);P.add_argument('--chrome',required=True);P.add_argument('--headful',action='store_true');P.add_argument('--production',action='store_true');args=P.parse_args();args.out.mkdir(parents=True,exist_ok=True)
 KEY='bts.instrument.05-04.ellipsometry.v1';ENTRY='/equipment-prototypes/05-04/current/index.html?evidence=1'
 SOURCES={'donor':('/equipment/05-04/alpha-se.glb',322616,'fed44bde8f8d5ed55192577c255ffb9737b2c57bb9b20716f1b87f79e02061d5'),'solver':('/equipment/05-04/solver.mjs',9332,'88121cd011457433878e846685e13a423a75243b85db7cc9ea80ef6c7983bf52'),'reference':('/equipment/05-04/independent-spectrum.json',11448,'aaa31162f306223e159908f8d42597e5e69eceb0ba53ad478ad88302cf959b07')}
+CURRENT='/equipment-prototypes/05-04/current/'
+ENTRY_HASH={'raw':'2499b3af0b09d7f7f73a8ed1e2d0711a9bff7a0a827c38052f471118c8c74fa5','published':'01fd0a1610027919fd22fad34bec2c8cb632231184b9b6b6e9e51b2b3481f06e'}
+VENDOR_HASH={'raw':'d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f','published':'5808864a9b3b341b971e12018c2df30ffeb3ade38e78c3f34e9e6ee31a8eaa79'}
+PROGRAM={'app.mjs':'c817b5c042d6f9b79a82045b1f280dfc279838e67972c1a9ae4235a0ac874e0f','charts.mjs':'2141b9935ba3b1104c931597a7dc6d92421de0a8b281026a62ecbfa55348ed2e','controller.mjs':'c90ae45587e741d77e0496fd1b0f46f6dc4d251c7a9867e27667e405723d2423','identity.mjs':'3fea925d836b314e296d97b91edfec152f3b857464e47b3a733a6d0412dc670b','rig.mjs':'1b704daad6b8b5415228c11aa67bfa1d29150a3698bf59b2f4115f5dba306769','state.mjs':'dec29c8f37454e44dda55295148346e68d1a7952abb3843aacda6f543468b07f','station.css':'8b8ec8ed79b4a07e8a9d85093d3b5d6d1004b9959d35f4d77e3d657e42b1d1d2'}
+METRIC=['metric-'+x+'.png' for x in ['front','rear','left','right','overall']]
+MACRO={'macro-parked-'+k+'.png':v for k,v in [('source',.36),('detector',.36),('power',.20),('vacuum',.20),('tray',.32),('chuck',.29)]}
+NARROW=['narrow-light.png','narrow-dark.png','narrow-model-light.png','narrow-model-dark.png']
+REQUIRED=METRIC+list(MACRO)+['loaded-chuck-light.png','loaded-report-dark.png','report-detail-dark.png','straight-through-inspection.png']+NARROW
 FLAGS=['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']
 class Handler(SimpleHTTPRequestHandler):
  def log_message(self,fmt,*a):
@@ -52,11 +60,35 @@ def retain(p,name):
 def export(p,selector,name):
  with p.expect_download(timeout=15000) as d:click(p,selector)
  f=args.out/name;d.value.save_as(f);return f.read_bytes()
-def shot(p,name):
+def shot(p,name,scroll_selector=None):
  try:
-  p.evaluate('document.fonts.ready');p.evaluate('window.scrollTo(0,0)');p.screenshot(path=str(args.out/name),timeout=20000,animations='disabled')
-  im=Image.open(args.out/name);d=diag(p);result['screens'].append({'file':name,'width':im.width,'height':im.height,'sha256':sha((args.out/name).read_bytes()),'camera':d.get('camera'),'canvas':d.get('canvas'),'theme':d.get('theme'),'scroll':p.evaluate('({x:scrollX,y:scrollY})')});save()
+  p.evaluate('document.fonts.ready')
+  if scroll_selector:p.locator(scroll_selector).scroll_into_view_if_needed()
+  else:p.evaluate('window.scrollTo(0,0)')
+  p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+  p.screenshot(path=str(args.out/name),timeout=20000,animations='disabled')
+  im=Image.open(args.out/name);d=diag(p)
+  layout=p.evaluate('''()=>{const b=document.querySelector('#model').getBoundingClientRect(),m=document.querySelector('#metric-bar i').getBoundingClientRect();return {viewport:{width:innerWidth,height:innerHeight},dpr:devicePixelRatio,canvas:{x:b.x,y:b.y,width:b.width,height:b.height},metricCSSWidth:m.width,scroll:{x:scrollX,y:scrollY},focus:document.body.dataset.modelFocus==="true"}}''')
+  result['screens'].append({'file':name,'width':im.width,'height':im.height,'format':im.format,'sha256':sha((args.out/name).read_bytes()),'camera':d.get('camera'),'canvas':d.get('canvas'),'poseVisible':d.get('poseVisible'),'theme':d.get('theme'),'scroll':layout['scroll'],'layout':layout,'actualFullViewportPNG':True,'scrollSelector':scroll_selector});im.verify();save()
  except Exception as e:result['captureFailures'].append({'name':name,'error':str(e)});save();print('VISUAL CAPTURE FAILED '+name,flush=True)
+def verify_screens():
+ names=[x['file'] for x in result['screens']];result['requiredScreens']=REQUIRED;save()
+ ck('all 19 named actual viewport PNGs exactly once and no capture failure',len(names)==len(REQUIRED) and set(names)==set(REQUIRED) and len(set(names))==len(names) and not result['captureFailures'])
+ rows={x['file']:x for x in result['screens']}
+ for name in REQUIRED:
+  row=rows[name];data=(args.out/name).read_bytes();layout=row['layout'];w,h=(390,844) if name in NARROW else (1600,1200)
+  with Image.open(args.out/name) as im:im.verify()
+  ck('actual unrescaled viewport PNG bytes dimensions and visible pose '+name,row['format']=='PNG' and row['width']==w and row['height']==h and row['sha256']==sha(data) and row['actualFullViewportPNG'] and layout['dpr']==1 and row['poseVisible'] and row['canvas']['visible'])
+ for name,width in [(n,.76) for n in METRIC]+list(MACRO.items()):
+  row=rows[name];l=row['layout'];b=l['canvas'];camera=row['camera'];cn=row['canvas'];mm=.1 if width>.4 else .025
+  ck('actual fixed-scale integral focus model and scale bar '+name,l['focus'] and camera['orthographic'] and camera['zoom']==1 and abs(camera['horizontalWidthM']-width)<1e-9 and b['x']>=0 and b['y']>=0 and b['x']+b['width']<=1600 and b['y']+b['height']<=1200 and abs(cn['width']-b['width'])<=1 and abs(cn['height']-b['height'])<=1 and abs(l['metricCSSWidth']-(mm/width)*cn['clientWidth'])<=1)
+ common=[rows[n] for n in METRIC]
+ ck('all common cardinal/three-quarter captures use same camera target and actual canvas pixels',all(x['camera']['target']==common[0]['camera']['target'] and x['canvas']['width']==common[0]['canvas']['width'] and x['canvas']['height']==common[0]['canvas']['height'] for x in common))
+ for name,axis,sign in [('metric-front.png',2,1),('metric-rear.png',2,-1),('metric-left.png',0,-1),('metric-right.png',0,1)]:
+  c=rows[name]['camera'];d=[x-y for x,y in zip(c['position'],c['target'])]
+  ck('actual exact cardinal camera direction '+name,abs(d[axis]-sign*1.3)<1e-6 and all(abs(d[i])<1e-6 for i in range(3) if i!=axis))
+ ck('actual three-quarter direction',all(a>b for a,b in zip(rows['metric-overall.png']['camera']['position'],rows['metric-overall.png']['camera']['target'])))
+ ck('actual original optical view themes and supplemental narrow model viewport',rows['loaded-chuck-light.png']['theme']=='light' and rows['loaded-report-dark.png']['theme']=='dark' and rows['report-detail-dark.png']['theme']=='dark' and rows['narrow-light.png']['theme']=='light' and rows['narrow-dark.png']['theme']=='dark' and rows['narrow-model-light.png']['theme']=='light' and rows['narrow-model-dark.png']['theme']=='dark')
 def lose(p):
  p.evaluate('''()=>{const ex=document.querySelector('#model').getContext('webgl2').getExtension('WEBGL_lose_context');if(!ex)throw Error('Actual loss extension unavailable');window.__qaLostExtension=ex;ex.loseContext()}''')
 def restore(p):p.evaluate('()=>window.__qaLostExtension.restoreContext()')
@@ -107,7 +139,14 @@ try:
   result['actualWebGL']=p.evaluate('''()=>{const g=document.querySelector('#model').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info');return {version:g.getParameter(g.VERSION),renderer:g.getParameter(g.RENDERER),actualRenderer:e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):null,lost:g.isContextLost()}}''')
   ck('actual WebGL2 and observed SwiftShader',result['actualWebGL']['version'].startswith('WebGL 2.0') and not result['actualWebGL']['lost'] and 'swiftshader' in ((result['actualWebGL'].get('actualRenderer') or '')+' '+str((result['actualBrowserGPU'].get('auxAttributes') or {}).get('glRenderer',''))).lower())
   for name,(path,size,digest) in SOURCES.items():exact_response(p,path,name,digest)
-  exact_response(p,ENTRY,'entry')
+  kind='published' if args.production else 'raw'
+  exact_response(p,ENTRY,'entry',ENTRY_HASH[kind])
+  for file,digest in PROGRAM.items():
+   query='?viewer-theme=1' if file=='app.mjs' and args.production else ''
+   exact_response(p,CURRENT+file+query,'current-'+file,digest)
+  exact_response(p,'/vendor/three/three.module.js','vendor-module',VENDOR_HASH[kind])
+  exact_response(p,'/vendor/three/three.core.js','vendor-core','283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90')
+  exact_response(p,'/vendor/three/OrbitControls.js','vendor-orbit','6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48')
   d=diag(p);ck('actual 1:1 donor source, 11/36/6662 and decoded embedded textures',d['rig']['rootScale']==[1,1,1] and d['rig']['sourceTopology']=={'nodes':11,'draws':36,'triangles':6662,'materials':11,'embeddedTexturesDecoded':True} and raw(p) is None)
   ck('actual light viewport',d['actualBackdrop']=='e8dfce')
   click(p,'#focus-view')
@@ -140,7 +179,7 @@ try:
    p.locator('#capture-angle').select_option(str(angle));data=json.loads(export(p,'#export-capture','capture-'+str(angle)+'.json'));ck('actual captured angle exact '+str(angle),data==s['captures'][str(angle)])
   csv=export(p,'#export-csv','residuals.csv').decode();ck('actual residual CSV 81 source-consistent rows and revision',len(csv.splitlines())==84 and csv.startswith('# sampleId: DIELECTRIC-REF-1234\n# revision: 1\n'))
   saved=retain(p,'combined-session');ck('actual exact canonical session export',export(p,'#export-raw','combined-export.json').decode()==saved)
-  click(p,'[data-view="chuck"]');shot(p,'loaded-chuck-light.png');click(p,'#theme');ck('actual renderer dark scene follows site theme',diag(p)['theme']=='dark' and diag(p)['actualBackdrop']=='302f2d');shot(p,'loaded-report-dark.png')
+  click(p,'[data-view="chuck"]');shot(p,'loaded-chuck-light.png');click(p,'#theme');ck('actual renderer dark scene follows site theme',diag(p)['theme']=='dark' and diag(p)['actualBackdrop']=='302f2d');shot(p,'loaded-report-dark.png');shot(p,'report-detail-dark.png','#fit-info')
   stage('actual exclusive passive peer and graphics loss')
   peer=c.new_page();monitor(peer);ready(peer,False);peer.wait_for_function('()=>!window.__alphaInspection().authority.waiting',timeout=15000)
   ck('actual peer exact raw passive, no mutation authority',raw(peer)==saved and not writer(peer) and peer.locator('[data-action="acquire"]').is_disabled())
@@ -270,9 +309,10 @@ try:
     free(p);cc.close()
   stage('actual fresh narrow viewport')
   n=b.new_context(viewport={'width':390,'height':844},device_scale_factor=1,is_mobile=True,has_touch=True,accept_downloads=True,color_scheme='light');p=n.new_page();monitor(p);ready(p)
-  result['narrowDOM']=p.evaluate('''()=>({innerWidth,visualViewportWidth:visualViewport?.width??null,root:{scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth},body:{scrollWidth:document.body.scrollWidth,clientWidth:document.body.clientWidth},scrollX,devicePixelRatio})''');save();shot(p,'narrow-light.png')
+  result['narrowDOM']=p.evaluate('''()=>({innerWidth,visualViewportWidth:visualViewport?.width??null,root:{scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth},body:{scrollWidth:document.body.scrollWidth,clientWidth:document.body.clientWidth},scrollX,devicePixelRatio})''');save();shot(p,'narrow-light.png');shot(p,'narrow-model-light.png','#model')
   d=result['narrowDOM'];ck('actual strict narrow root/body no horizontal overflow',d['root']['scrollWidth']==d['root']['clientWidth'] and d['body']['scrollWidth']<=d['root']['clientWidth'] and d['scrollX']==0)
-  click(p,'#theme');ck('actual narrow dark renderer background',diag(p)['theme']=='dark' and diag(p)['actualBackdrop']=='302f2d');shot(p,'narrow-dark.png');n.close()
+  click(p,'#theme');ck('actual narrow dark renderer background',diag(p)['theme']=='dark' and diag(p)['actualBackdrop']=='302f2d');shot(p,'narrow-dark.png');shot(p,'narrow-model-dark.png','#model');n.close()
+  stage('required actual composed viewport PNG evidence');verify_screens()
   ck('no uncaught application errors',not result['errors']);ck('loopback only, no external HTTP',not result['externalRequests'])
   result['waitingStage']='complete';b.close()
 except Exception as e:result['failure']=str(e);traceback.print_exc()
