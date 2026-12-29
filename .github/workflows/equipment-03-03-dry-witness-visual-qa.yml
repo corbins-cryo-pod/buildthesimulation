@@ -1,0 +1,370 @@
+name: 03-03 isolated PVD 75 exterior and preserved dry witness evidence
+on:
+  push:
+    branches: [equipment/qa-03-03-pvd75-visual-22f445c]
+    paths:
+      - '.github/workflows/equipment-03-03-dry-witness-visual-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: pvd75-03-03-qa-visual-22f445c
+  cancel-in-progress: false
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Initialize runner evidence before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-03-03-pvd75-visual-22f445c"
+          mkdir -p "$out"
+          printf 'BTS_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+          printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Verify exact visual product, immutable consent parent and base, and two-path QA-only successor
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_OUT/provenance.log") 2>&1
+          base='2c44305c6cd29f606c10c401865101dc1592f492'
+          expected_tree='22f445cd7d2a1892b35d818cda45bba3f02b767f'
+          prior='6f6ffdad52ce17f7a0cd1a7bf1b93dda1e919d2a'
+          prior_tree='7d736a8eff168b891bbdbbd7570acb36d4a2aa11'
+          workflow='.github/workflows/equipment-03-03-dry-witness-visual-qa.yml'
+          branch='refs/heads/equipment/qa-03-03-pvd75-visual-22f445c'
+          head="$(git rev-parse HEAD)"
+          test "$GITHUB_REPOSITORY" = 'corbins-cryo-pod/buildthesimulation'
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = "$branch"
+          test "$head" = "$GITHUB_SHA"
+          product="$(git show -s --format=%P "$head")"
+          test "$(printf '%s' "$product" | wc -w)" -eq 1
+          test "$(git cat-file -t "$product")" = commit
+          test "$(git show -s --format=%P "$product")" = "$prior"
+          test "$(git show -s --format=%P "$prior")" = "$base"
+          test "$(git rev-parse "${prior}^{tree}")" = "$prior_tree"
+          test "$(git rev-parse "${product}^{tree}")" = "$expected_tree"
+          jq -e --arg ref "$branch" --arg after "$head" --arg repo "$GITHUB_REPOSITORY" '.ref == $ref and .after == $after and .repository.full_name == $repo and .deleted == false and .forced == false and (.created == true and .before == "0000000000000000000000000000000000000000")' "$GITHUB_EVENT_PATH" >/dev/null
+          jq '{ref, before, after, created, deleted, forced}' "$GITHUB_EVENT_PATH" > "$BTS_OUT/event.json"
+          printf '%s\n' "$base" "$prior" "$product" "$head" > "$BTS_OUT/revision-chain.txt"
+          git rev-list --parents -n 1 "$head" | tee "$BTS_OUT/qa-parent.txt"
+          git rev-list --parents -n 1 "$product" | tee "$BTS_OUT/product-parent.txt"
+          git rev-list --parents -n 1 "$prior" | tee "$BTS_OUT/prior-parent.txt"
+          git rev-parse "${head}^{tree}" "${product}^{tree}" "${prior}^{tree}" "${base}^{tree}" | tee "$BTS_OUT/tree-ids.txt"
+          harness="scripts/equipment-models/03-03/browser-qa.py"
+          printf 'A\t%s\nM\t%s\n' "$workflow" "$harness" > "$BTS_OUT/qa-expected-paths.txt"
+          git diff --name-status --no-renames "$product" "$head" | tee "$BTS_OUT/qa-paths.txt"
+          diff -u "$BTS_OUT/qa-expected-paths.txt" "$BTS_OUT/qa-paths.txt"
+          test "$(git hash-object "$workflow")" = "$(git rev-parse "$head:$workflow")"
+          cp "$workflow" "$BTS_OUT/workflow.yml"
+          cp scripts/equipment-models/03-03/browser-qa.py "$BTS_OUT/harness.py"
+          sha256sum "$BTS_OUT/workflow.yml" "$BTS_OUT/harness.py" | tee "$BTS_OUT/qa-input-sha256.txt"
+          cat > "$BTS_OUT/prior-expected-paths.txt" <<'EXPECTED_PRIOR_PATHS'
+          A	public/equipment/03-03/current/README.md
+          A	public/equipment/03-03/current/app.mjs
+          A	public/equipment/03-03/current/consent.mjs
+          A	public/equipment/03-03/current/index.html
+          A	public/equipment/03-03/current/rig.mjs
+          A	public/equipment/03-03/current/session.mjs
+          A	public/equipment/03-03/current/solver.mjs
+          A	public/equipment/03-03/current/state.mjs
+          A	public/equipment/03-03/current/station.css
+          A	scripts/equipment-models/03-03/browser-qa.py
+          A	tests/equipment-03-03-current.mjs
+          EXPECTED_PRIOR_PATHS
+          git diff --name-status --no-renames "$base" "$prior" | tee "$BTS_OUT/prior-paths.txt"
+          diff -u "$BTS_OUT/prior-expected-paths.txt" "$BTS_OUT/prior-paths.txt"
+          cat > "$BTS_OUT/product-expected-paths.txt" <<'EXPECTED_PRODUCT_PATHS'
+          M	public/equipment/03-03/current/README.md
+          M	public/equipment/03-03/current/app.mjs
+          M	public/equipment/03-03/current/index.html
+          M	public/equipment/03-03/current/rig.mjs
+          M	public/equipment/03-03/current/station.css
+          A	tests/equipment-03-03-exterior.mjs
+          EXPECTED_PRODUCT_PATHS
+          git diff --name-status --no-renames "$prior" "$product" | tee "$BTS_OUT/product-paths.txt"
+          diff -u "$BTS_OUT/product-expected-paths.txt" "$BTS_OUT/product-paths.txt"
+          cat > "$BTS_OUT/cumulative-product-expected-paths.txt" <<'EXPECTED_CUMULATIVE'
+          A	public/equipment/03-03/current/README.md
+          A	public/equipment/03-03/current/app.mjs
+          A	public/equipment/03-03/current/consent.mjs
+          A	public/equipment/03-03/current/index.html
+          A	public/equipment/03-03/current/rig.mjs
+          A	public/equipment/03-03/current/session.mjs
+          A	public/equipment/03-03/current/solver.mjs
+          A	public/equipment/03-03/current/state.mjs
+          A	public/equipment/03-03/current/station.css
+          A	scripts/equipment-models/03-03/browser-qa.py
+          A	tests/equipment-03-03-current.mjs
+          A	tests/equipment-03-03-exterior.mjs
+          EXPECTED_CUMULATIVE
+          git diff --name-status --no-renames "$base" "$product" | tee "$BTS_OUT/cumulative-product-paths.txt"
+          diff -u "$BTS_OUT/cumulative-product-expected-paths.txt" "$BTS_OUT/cumulative-product-paths.txt"
+          cat > "$BTS_OUT/prior-pins.tsv" <<'EXPECTED_PRIOR'
+          fc63f3de74636161b30e51c82353189bc0c9ea26	32a0e4ff810077ed34c34216f693ddec55fb9e6f4c59e8b22cefa33fa76f19a7	public/equipment/03-03/current/README.md
+          9096afbd64e6d1d96b1fd9f560bd0cff5262c912	d31ac061cf491c229b40e59d009a8b7dca7c6d3bd4c6bf42856b1321ca2c2e9e	public/equipment/03-03/current/app.mjs
+          5775db84461c5b97cec448fe8f1621a254b97c79	26b48db8bf7c53fa64008c69ca29d112d288fbd4107a4236901cd8eb0caf2a2b	public/equipment/03-03/current/consent.mjs
+          5654d2dc3e2292082d1ccb1307600a9d06c9bd1f	df7616677e91767b321526e728cf5f8ccc02c484e913a10e9259139caf069314	public/equipment/03-03/current/index.html
+          5cd75f129b3c45313d5337b0991a4ea83bca0eaa	f44d714e69c627b5539417e9814d27a3962ff5370f75d86a0382c422a67c5935	public/equipment/03-03/current/rig.mjs
+          4933337e144240ddb01063d0a79e0ba50e2d461e	3644131ec396916d9ad2e29ffc51683de5737ff297da32ceb1d769c431135f26	public/equipment/03-03/current/session.mjs
+          c9d7c0e24c96fb650db796c9fceb25599a59c75b	e4c3671ee8ed1c28b9ef6bb079ec8d6431265c356485ba6abc9d371c3d95658f	public/equipment/03-03/current/solver.mjs
+          858048b4c7fc9981a365b42eb7a2d676d8b23f53	3ce7a736a20276cd0a74932a3a0218a61b435b570553b99a299c1a8a44d9d4ae	public/equipment/03-03/current/state.mjs
+          4f045a303d385e708a5c8b89f56247c90e7627b7	15d8dfdcc5e63e3dc3e0b4319d5057a26cfab34fcbbb447a8a328fa60f33466c	public/equipment/03-03/current/station.css
+          aac847d9c04e996de2b03df35d789de9037ace87	7194859546c91036263a4efac1b7135958bb4a2b8a78dfea13a912b640d7cdb0	scripts/equipment-models/03-03/browser-qa.py
+          d65ce9d70359fd5565eaabe2f7a1692d6f54942d	c96f553bb5203712a3f92b379871297331d6025d694aac87613d791c0ec9441e	tests/equipment-03-03-current.mjs
+          EXPECTED_PRIOR
+          while IFS=$'	' read -r blob digest path; do
+            test "$(git rev-parse "$prior:$path")" = "$blob"
+            test "$(git ls-tree "$prior" -- "$path" | cut -d' ' -f1)" = 100644
+            test "$(git show "$prior:$path" | sha256sum | cut -d' ' -f1)" = "$digest"
+          done < "$BTS_OUT/prior-pins.tsv"
+          cat > "$BTS_OUT/product-pins.tsv" <<'EXPECTED_PRODUCT'
+          9c7a113df6db1ee43606a6d15d95645d73577058	230191495039b0da9e213a033d50e2bfb4e94896e633882c1a9463cfad3c49b5	public/equipment/03-03/current/README.md
+          c7df38ebf8f3355996abe4910e5ab9ff9616a2a1	77d01ed9f469e2edd2ce174ad2ef66121eaa44179eaa53281e1ea1d72e95c556	public/equipment/03-03/current/app.mjs
+          5775db84461c5b97cec448fe8f1621a254b97c79	26b48db8bf7c53fa64008c69ca29d112d288fbd4107a4236901cd8eb0caf2a2b	public/equipment/03-03/current/consent.mjs
+          746accf7a0b060373ffcd5590895087b24fa43af	8528e2cb18caf27ca1b17349271d0a8d5e680345af7e9199154705d304514575	public/equipment/03-03/current/index.html
+          b09a7691113d4a8a7500adacab13e3eacf40c07b	dcf3921b2855bef05892e1513511dc122b8ae9ca6679307fb4b5637746aa2577	public/equipment/03-03/current/rig.mjs
+          4933337e144240ddb01063d0a79e0ba50e2d461e	3644131ec396916d9ad2e29ffc51683de5737ff297da32ceb1d769c431135f26	public/equipment/03-03/current/session.mjs
+          c9d7c0e24c96fb650db796c9fceb25599a59c75b	e4c3671ee8ed1c28b9ef6bb079ec8d6431265c356485ba6abc9d371c3d95658f	public/equipment/03-03/current/solver.mjs
+          858048b4c7fc9981a365b42eb7a2d676d8b23f53	3ce7a736a20276cd0a74932a3a0218a61b435b570553b99a299c1a8a44d9d4ae	public/equipment/03-03/current/state.mjs
+          3f3355d4b02c4e60c112af7dcb8931ecef6afdf6	415eb527ccb3cdc3ddcedc1e279bae122862ee622fc8678ecc4c0e6ed8ee05b8	public/equipment/03-03/current/station.css
+          aac847d9c04e996de2b03df35d789de9037ace87	7194859546c91036263a4efac1b7135958bb4a2b8a78dfea13a912b640d7cdb0	scripts/equipment-models/03-03/browser-qa.py
+          d65ce9d70359fd5565eaabe2f7a1692d6f54942d	c96f553bb5203712a3f92b379871297331d6025d694aac87613d791c0ec9441e	tests/equipment-03-03-current.mjs
+          cf431a6721ca1201633ff7d698c2b451e5c410fb	35ee526ed83178859090fffcd96e5ded7182ea8596915366b4b1c62a7a236d4c	tests/equipment-03-03-exterior.mjs
+          EXPECTED_PRODUCT
+          while IFS=$'	' read -r blob digest path; do
+            test "$(git rev-parse "$product:$path")" = "$blob"
+            test "$(git ls-tree "$product" -- "$path" | cut -d' ' -f1)" = 100644
+            test "$(git show "$product:$path" | sha256sum | cut -d' ' -f1)" = "$digest"
+            test "$(git ls-tree "$head" -- "$path" | cut -d' ' -f1)" = 100644
+            if test "$path" != "$harness"; then
+              test "$(git rev-parse "$head:$path")" = "$blob"
+              test "$(git hash-object -- "$path")" = "$blob"
+              test "$(sha256sum "$path" | cut -d' ' -f1)" = "$digest"
+            fi
+          done < "$BTS_OUT/product-pins.tsv"
+          test "$(git rev-parse "$head:$harness")" = "60a15c1eceb271c8c4b96eb8a5c9e2561ece4882"
+          test "$(git hash-object "$harness")" = "60a15c1eceb271c8c4b96eb8a5c9e2561ece4882"
+          test "$(sha256sum "$harness" | cut -d' ' -f1)" = "31c8c4bacd7ec6c2caf633b37895cbb03e0089a39de38820892d326f29f81d4e"
+          cat > "$BTS_OUT/base-pins.tsv" <<'EXPECTED_BASE'
+          092652567d78d0cfe23a7ed488ca32e751e8bc78	18e2d5843b0a6f6ffe18f42ea97c5af6d28d62061d20cfd68bf94a704b9997c5	public/equipment/03-03/model-source.json
+          73b2546deda79d77bddb987cca6b15640e3699e9	ecf161c91f8667fc2ddd29d7b48ff08a3cdec87ed9a01f9292619a7ad41b4c0f	public/equipment/03-03/pvd75.gltf
+          1f9de81a1af094366c6558648c26894c8f0a6764	23bd5afa7c1eb995f574fac7831126230a302d7e157456d2b68c47881d5ed882	public/equipment/03-03/demo-rate-map.json
+          c9d7c0e24c96fb650db796c9fceb25599a59c75b	e4c3671ee8ed1c28b9ef6bb079ec8d6431265c356485ba6abc9d371c3d95658f	src/lib/equipment/03-03/solver.mjs
+          1004d03ae50266d08aab673cab2c6c16dd0666aa	1f3a91b67f855879545a26933d79898dac21c45297203f2fcaa1336eb6aa6745	public/simulations/crystal-palace/working-models/03-03.glb.gz
+          dd39f3e5179fdfd9e43a1af04b7c1ed5d0b48433	736b76ae8a16f5ab898732e0c0a0c1dd81fc93ddb064ca70433215f9e77b9bad	tests/equipment-03-03.mjs
+          08dd84044224ad57e10b3edbe7dcaf3a99c89341	d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f	public/vendor/three/three.module.js
+          7116812350e046ca1bdbcd4cfc1db831446980ca	283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90	public/vendor/three/three.core.js
+          26fa6c874463439ff90d211fd91d1882af7286fe	6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48	public/vendor/three/OrbitControls.js
+          2dd7db5253491207e8e65014f3c9f9186b0fc47e	0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843	public/fonts/bodoni/BodoniMT-Compressed.ttf
+          62761b3de40f7fd71c8322a7d7a59577d6556d6f	c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c	public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e	5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae	public/fonts/urw-base35/URWGothic-Demi.otf
+          EXPECTED_BASE
+          while IFS=$'	' read -r blob digest path; do
+            test "$(git rev-parse "$base:$path")" = "$blob"
+            test "$(git rev-parse "$prior:$path")" = "$blob"
+            test "$(git rev-parse "$product:$path")" = "$blob"
+            test "$(git rev-parse "$head:$path")" = "$blob"
+            test "$(git hash-object -- "$path")" = "$blob"
+            test "$(sha256sum "$path" | cut -d' ' -f1)" = "$digest"
+          done < "$BTS_OUT/base-pins.tsv"
+          git diff --exit-code
+          git diff --cached --exit-code
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          # Verified official manifest release 3.12.10-14343898437, python-3.12.10-linux-24.04-x64.tar.gz.
+          python-version: '3.12.10'
+          architecture: x64
+      - name: Prepare dependencies and real system browser before pure tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_OUT/environment.log") 2>&1
+          test "$(node --version)" = 'v22.15.0'
+          test "$(python --version)" = 'Python 3.12.10'
+          python -m pip install --disable-pip-version-check --no-input playwright==1.57.0 pyee==13.0.0 greenlet==3.2.4 typing_extensions==4.15.0
+          python -m pip check
+          python -m pip freeze | tee "$BTS_OUT/python-packages.txt"
+          python -m playwright --version
+          python -m py_compile scripts/equipment-models/03-03/browser-qa.py
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          chrome="$(realpath "$chrome")"
+          "$chrome" --version | tee "$BTS_OUT/chrome-version.txt"
+          sha256sum "$chrome" | tee "$BTS_OUT/chrome-path-sha256.txt"
+          printf 'BTS_CHROME=%s\n' "$chrome" >> "$GITHUB_ENV"
+          command -v xvfb-run
+          command -v xauth
+      - name: Run exactly the original 29 and seven real Three exterior tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap tests/equipment-03-03.mjs tests/equipment-03-03-current.mjs tests/equipment-03-03-exterior.mjs 2>&1 | tee "$BTS_OUT/node-tests.log"
+          grep -Fx '# tests 36' "$BTS_OUT/node-tests.log"
+          grep -Fx '# pass 36' "$BTS_OUT/node-tests.log"
+          grep -Fx '# fail 0' "$BTS_OUT/node-tests.log"
+      - name: One bounded actual headful localhost Chrome WebGL2 run with all prior and visual evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=30s 20m xvfb-run -a -s "-screen 0 2560x1800x24" python scripts/equipment-models/03-03/browser-qa.py --public "$GITHUB_WORKSPACE/public" --out "$BTS_OUT/browser" --chrome "$BTS_CHROME" --headful 2>&1 | tee "$BTS_OUT/browser.log"
+          cat > "$BTS_OUT/expected-browser-checks.json" <<'EXPECTED_CHECKS'
+          [
+            "actual WebGL2 renderer",
+            "initial exact same-body witness rack and no write on load",
+            "actual trusted named door ray committed",
+            "dry shutter moved",
+            "same source wafer attached to stage",
+            "solver and nonphysical flags",
+            "terminal exact body retained",
+            "download matches exact current raw",
+            "reload retained exact bytes",
+            "peer inspection-only",
+            "missing map rejects without journal write",
+            "async import race did not replace current state",
+            "nonblocking explicit dialog disables concurrent imports",
+            "replacement canceled preserved raw",
+            "actual Escape cancellation preserves raw and restores focus",
+            "validated replacement restores exact replay",
+            "loss withdraws mutation authority",
+            "context recovery reacquires lease and exact persisted bytes",
+            "exact corrupt UTF16LE code units preserved",
+            "explicit confirmed repair restored exact validated raw",
+            "narrow no horizontal overflow",
+            "narrow actual light dialog within viewport",
+            "tampered map refused before writer creation",
+            "actual cap127 mounted held",
+            "actual Recover last event terminal exact body",
+            "hard cap DOM controls disabled",
+            "actual next named hold ray refused exact cap128 bytes unchanged",
+            "actual origin quota verified",
+            "actual quota denies durable hold exact prior raw",
+            "combined genuine context loss and storage failure fail closed",
+            "successor exclusive exact mounted recovery no false hold",
+            "successor exact terminal journal after recovery",
+            "restored predecessor read-only and successor exact exclusive",
+            "deferred import predecessor actual GL loss successor exact exclusive lease",
+            "deferred File.text completion after real loss/peer acquisition refused",
+            "consent baseline both exact raw with exclusive writer",
+            "prepared replacement visible with unchanged writer raw",
+            "actual peer direct write immediately read back exact external replay",
+            "peer external bytes retained before consent",
+            "writer observed completed peer raw and withdrawn authority before affirmative",
+            "actual consent-time raw drift does not overwrite external valid replay",
+            "actual refined startup has original source witness and no raw write",
+            "actual 12 matched whole-body and 9 macro fixed-metric source/prior/refined views",
+            "actual common camera matrices identical across modes and whole instrument vertex bounds fit",
+            "actual three appearance modes preserve one source witness and exact empty raw",
+            "actual metric exterior labels visible 14px and nonoverlapping nonpickable",
+            "actual metric fixture styles and viewport restored before ordinary operators",
+            "actual four refined static nearest-ray clicks refuse mutation",
+            "actual door shutter original named witness motion and appearance toggles preserve mounted same-body raw",
+            "actual named teaching console and exact exported original solver 60 120 nm R0",
+            "actual recovered light-theme same body and exact terminal raw",
+            "actual 390px light exterior labels readable zero overflow and exact raw",
+            "actual HTTP traffic confined to localhost",
+            "no uncaught page errors"
+          ]
+          EXPECTED_CHECKS
+          jq -e --slurpfile expected "$BTS_OUT/expected-browser-checks.json" '(.checks == $expected[0]) and .pass == true and (.browser | type == "string") and (.webgl2.version | startswith("WebGL 2.0")) and .actualQuota.verified == true and (.checks | index("actual Recover last event terminal exact body") != null and index("actual next named hold ray refused exact cap128 bytes unchanged") != null and index("combined genuine context loss and storage failure fail closed") != null and index("successor exact terminal journal after recovery") != null and index("deferred File.text completion after real loss/peer acquisition refused") != null and index("actual consent-time raw drift does not overwrite external valid replay") != null) and (.captures | length >= 10) and (.rawRecords | length >= 10) and (.errors | length == 0) and (.externalRequests | length == 0)' "$BTS_OUT/browser/evidence.json" > /dev/null
+          python - "$BTS_OUT/browser" <<'VERIFY_ACTUAL'
+          import hashlib,json,math,struct,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);e=json.loads((root/'evidence.json').read_text())
+          assert e['pass'] and len(e['checks'])==54
+          assert e['visualRenderer']['version'].startswith('WebGL 2.0')
+          def verify(item,dim=None):
+              p=root/item['name'];b=p.read_bytes()
+              assert hashlib.sha256(b).hexdigest()==item['sha256'],p
+              if dim is not None:
+                  assert b[:8]==b'\x89PNG\r\n\x1a\n' and b[12:16]==b'IHDR',p
+                  assert list(struct.unpack('>II',b[16:24]))==dim,p
+              if 'bytes' in item:assert len(b)==item['bytes'],p
+              return b
+          variants=('source','prior','refined')
+          poses=('front','rear','side','broad','console','viewport','rearPanel')
+          views=e['metricViews'];images=e['metricImages'];rects=e['metricCaptureGeometry']
+          assert len(views)==21 and len(images)==len(rects)==23
+          assert [(x['variant'],x['pose']) for x in views]==[(v,p) for v in variants for p in poses]
+          names=[x['name'] for x in images];assert len(set(names))==23
+          assert names==['metric-'+v+'-'+p+'.png' for v in variants for p in poses]+['metric-refined-front-labels.png','metric-refined-console-labels.png']
+          for v,img in zip(views,images):
+              assert v['name']==img['name'] and v['sha256']==img['sha256']
+              assert v['pixels']==[1600,1200] and v['dpr']==1 and v['projectionType']=='orthographic' and v['zoom']==1
+              assert v['actualFrameWait']['count']==8 and v['actualFrameWait']['elapsedMs']>0
+              h={'console':.68,'viewport':.58,'rearPanel':.68}.get(v['pose'],2.30);w=h*1600/1200
+              assert abs(v['height']-h)<=math.ulp(h) and abs(v['width']-w)<=math.ulp(w)
+              b=v['instrumentProjectedBounds'];whole=v['pose'] in poses[:4];assert v['wholeBody']==whole
+              if whole:assert all(-1<=b['min'][i]<=b['max'][i]<=1 for i in range(2))
+              assert all(math.isfinite(k) for k in v['projection']+v['view']+v['position']+v['target'])
+          for pose in poses:
+              per=[{k:v[k] for k in ('position','target','projection','view','zoom','width','height')} for v in views if v['pose']==pose]
+              assert len(per)==3 and per[0]==per[1]==per[2],pose
+          assert sum(x['wholeBody'] for x in views)==12
+          for i,img in enumerate(images):
+              assert img['pixels']==[1600,1200];verify(img,[1600,1200]);r=rects[i]
+              assert r['name']+'.png'==img['name'] and r['restoredStyle']
+              assert all(abs(x)<=.5 for x in r['originAlignment'])
+              for k in ('before','aligned','after'):
+                  m=r[k]
+                  assert m['buffer']==m['client']==[1600,1200] and m['css']==['1600px','1200px'] and m['dpr']==1
+                  assert m['operatorOverlap']==0 and len(m['samples'])==9 and all(x['canvas'] for x in m['samples'])
+                  assert m['camera']==r['before']['camera']
+                  if k!='before':
+                      d=m['documentRect'];assert all(float(d[j]).is_integer() for j in ('left','top','right','bottom'))
+              assert r['aligned']['documentRect']==r['after']['documentRect']
+          bounds=e['visualBodyBounds'];a,b,c=[bounds[v] for v in variants]
+          assert a==b and a['min'][1]==c['min'][1]==0 and a['max'][1]==c['max'][1] and a['min'][2]==c['min'][2]
+          for actual,expected in ((a['size'],[1.194,1.905,1.054]),(c['size'],[1.1980000000949949,1.905,1.0570000001899897])):
+              assert all(abs(x-y)<=1e-7 for x,y in zip(actual,expected))
+          f=e['metricFixtureRestored'];assert all(f['styles'].values()) and f['viewport']==f['expectedViewport']
+          assert set(e['labelObservations'])=={'metric-front','metric-console','narrow-front'}
+          for l in e['labelObservations'].values():
+              assert l['labels'] and not l['overlap'] and not l['outside'] and l['pointerEvents']=='none'
+              assert all(x['size']>=14 and x['pointerEvents']=='none' for x in l['labels'])
+          assert len(e['labelObservations']['metric-front']['labels'])>=2
+          assert len(e['visualStaticHits'])==4 and all(x['name']==x['firstHit'] and x['sameState'] and x['sameRaw'] and x['authority'] for x in e['visualStaticHits'])
+          assert e['visualNarrowLayout']['strictLayoutEquality'] and not e['visualNarrowLayout']['rootHorizontalOverflow']
+          for record in e['rawRecords']:verify(record)
+          for image in e['captures']+e['startupCaptures']:verify(image)
+          verify({'name':'visual-predicted-grid.json',**e['visualGrid']})
+          grid=json.loads((root/'visual-predicted-grid.json').read_text())
+          assert grid['body']=='WITNESS-001' and grid['nonphysical'] and not grid['materialRevisionChanged']
+          assert grid['map']['caseA']['center_nm']==60 and grid['map']['case2A']['center_nm']==120
+          mounted=json.loads((root/'visual-mounted-quarter-turn.json.raw').read_text())['state']
+          compared=json.loads((root/'visual-compare-exact.json.raw').read_text())['state']
+          recovered=json.loads((root/'visual-recovered-terminal.json.raw').read_text())['state']
+          assert mounted['custody']=='stage' and mounted['angle']==90 and mounted['door']
+          assert compared['custody']=='stage' and not compared['door'] and compared['result']['centerRatio']==2
+          assert recovered['custody']=='rack' and not recovered['door'] and not recovered['shutter']
+          assert all(x['bodyId']=='WITNESS-001' and x['materialRevision']==0 for x in [mounted,compared,recovered])
+          print('Actual visual evidence: 21 matched fixed-camera views, 23 original exact whole-canvas PNGs, original raw/solver and label geometry verified; scientific scope unchanged. Independent image review required.')
+          VERIFY_ACTUAL
+          git diff --exit-code
+          git diff --cached --exit-code
+      - name: Always retain partial artifacts and fallback runner status
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-03-03-pvd75-visual-22f445c"
+          mkdir -p "$out"
+          printf 'job-status=%s\nrun=%s\nref=%s\nsha=%s\n' '${{ job.status }}' "$GITHUB_RUN_ID" "$GITHUB_REF" "$GITHUB_SHA" > "$out/final-status.txt"
+          find "$out" -type f -printf '%P\n' | sort > "$out/artifact-inventory.txt"
+      - name: Always upload exact and partial evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: equipment-03-03-pvd75-visual-22f445c-evidence
+          path: ${{ runner.temp }}/bts-03-03-pvd75-visual-22f445c
+          if-no-files-found: error
+          retention-days: 14

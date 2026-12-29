@@ -16,7 +16,7 @@ parser.add_argument("--chrome", type=pathlib.Path, required=True)
 parser.add_argument("--headful", action="store_true")
 args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
-evidence = {"browser":None, "startupObserver":{"installed":False,"mode":"passive DOM, console, network and screenshots only; no injected Canvas observer"}, "checks":[], "captures":[], "rawRecords":[], "errors":[], "externalRequests":[], "localRequests":0, "pass":False, "startupCaptures":[], "startupSnapshots":[] }
+evidence = {"metricViews":[],"metricImages":[],"metricCaptureGeometry":[],"visualStaticHits":[],"labelObservations":{},"browser":None, "startupObserver":{"installed":False,"mode":"passive DOM, console, network and screenshots only; no injected Canvas observer"}, "checks":[], "captures":[], "rawRecords":[], "errors":[], "externalRequests":[], "localRequests":0, "pass":False, "startupCaptures":[], "startupSnapshots":[] }
 diagnostics={"startupObserver":"intentionally absent; existing WebGL context queried after readiness only","console":[],"responses":[],"requestFailures":[],"startup":[],"captureErrors":[]}
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -310,6 +310,278 @@ def consent_snapshot(page,label):
     flush_diagnostics()
     return text,observed
 
+# Separate actual visual pass, after every original functional/storage/consent
+# operator case. These fixtures alter only the QA page layout, never the product,
+# view matrices, source geometry, solver, storage or control authority.
+METRIC_POSES = {
+    "front": ([0,.9525,4],[0,.9525,0],2.30),
+    "rear": ([0,.9525,-4],[0,.9525,0],2.30),
+    "side": ([4,.9525,0],[0,.9525,0],2.30),
+    "broad": ([2.65,2.12,3.75],[0,.9525,0],2.30),
+    "console": ([.306,1.34,2],[.306,1.34,.48],.68),
+    "viewport": ([-.294,1.205,2],[-.294,1.205,.49],.58),
+    "rearPanel": ([.31,.48,-2],[.31,.48,-.445],.68)
+}
+WHOLE_POSES = ("front","rear","side","broad")
+VARIANTS = ("source","prior","refined")
+
+def visual_metrics(page):
+    return page.evaluate("bts0303Diagnostics.exterior")
+
+def visual_mode(page,name):
+    page.locator(f'[data-exterior="{name}"]').click()
+    page.wait_for_function("n=>bts0303Diagnostics.exterior.variant===n",arg=name)
+    expect(page.locator(f'[data-exterior="{name}"]')).to_have_attribute("aria-pressed","true")
+    page.wait_for_timeout(300)
+
+def metric_view(page,name):
+    if not page.locator(".metric-views").evaluate("e=>e.open"):
+        page.locator(".metric-views summary").click()
+    page.locator(f'[data-metric-view="{name}"]').click()
+    page.wait_for_function("n=>bts0303Diagnostics.exterior.pose==='metric-'+n",arg=name)
+    # The actual bundled CPU OrbitControls test shows the console position
+    # requires four spherical roundtrips to reach stable binary64 values.
+    # Wait eight observed frames, not an arbitrary render-success assertion.
+    frames=page.evaluate("""()=>new Promise(resolve=>{let count=0,first=null;function tick(t){if(first===null)first=t;if(++count===8)resolve({count,elapsedMs:t-first});else requestAnimationFrame(t)}requestAnimationFrame(tick)})""")
+    assert frames["count"]==8 and frames["elapsedMs"]>0
+    return frames
+
+def png_dimensions(path):
+    # PNG's actual IHDR width/height, no crop, resampling or dependency.
+    with path.open("rb") as file: header=file.read(24)
+    assert header[:8]==b"\x89PNG\r\n\x1a\n" and header[12:16]==b"IHDR",path.name
+    return [int.from_bytes(header[16:20],"big"),int.from_bytes(header[20:24],"big")]
+
+def metric_measure(page):
+    return page.evaluate("""()=>{
+      const c=document.querySelector('#instrument'),w=c.parentElement,o=document.querySelector('.workbench article:nth-child(2)'),
+        r=c.getBoundingClientRect(),wr=w.getBoundingClientRect(),op=o.getBoundingClientRect(),s=getComputedStyle(c);
+      const rect=b=>({left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height});
+      const samples=[];for(const fx of [.05,.5,.95])for(const fy of [.05,.5,.95]){
+        const x=r.left+r.width*fx,y=r.top+r.height*fy,h=document.elementFromPoint(x,y);
+        samples.push({x,y,canvas:h===c,hit:h?.id||h?.tagName||null});
+      }
+      return {rect:rect(r),documentRect:{left:r.left+scrollX,top:r.top+scrollY,right:r.right+scrollX,bottom:r.bottom+scrollY,width:r.width,height:r.height},
+        wrapper:rect(wr),operator:rect(op),operatorOverlap:Math.max(0,Math.min(r.right,op.right)-Math.max(r.left,op.left))*Math.max(0,Math.min(r.bottom,op.bottom)-Math.max(r.top,op.top)),
+        buffer:[c.width,c.height],client:[c.clientWidth,c.clientHeight],css:[s.width,s.height],dpr:devicePixelRatio,scroll:[scrollX,scrollY],viewport:[innerWidth,innerHeight],
+        samples,camera:bts0303Diagnostics.exterior};
+    }""")
+
+def metric_capture(page,name):
+    # True entire canvas capture. After scroll, align only the fractional
+    # document origin by <= .5 CSS px; do not crop or refit a projection.
+    canvas=page.locator("#instrument");wrap=page.locator(".figure-wrap")
+    canvas.scroll_into_view_if_needed()
+    before=metric_measure(page);entry={"name":name,"before":before}
+    evidence["metricCaptureGeometry"].append(entry);flush_diagnostics()
+    old=wrap.get_attribute("style")
+    def exact(m):
+        assert m["buffer"]==[1600,1200] and m["client"]==[1600,1200] and m["css"]==["1600px","1200px"] and m["dpr"]==1,m
+        assert m["rect"]["width"]==1600 and m["rect"]["height"]==1200,m
+        assert m["operatorOverlap"]==0 and all(x["canvas"] for x in m["samples"]),m
+        assert m["camera"]==before["camera"],m
+    try:
+        exact(before)
+        d=before["documentRect"];dx=round(d["left"])-d["left"];dy=round(d["top"])-d["top"]
+        assert abs(dx)<=.5 and abs(dy)<=.5
+        entry["originAlignment"]=[dx,dy]
+        wrap.evaluate("(e,d)=>{e.style.transformOrigin='0 0';e.style.transform='translate('+d[0]+'px,'+d[1]+'px)'}",[dx,dy])
+        aligned=metric_measure(page);entry["aligned"]=aligned;flush_diagnostics();exact(aligned)
+        d=aligned["documentRect"]
+        assert all(float(d[k]).is_integer() for k in ("left","top","right","bottom")),d
+        assert d["right"]-d["left"]==1600 and d["bottom"]-d["top"]==1200,d
+        out=args.out/(name+".png")
+        canvas.screenshot(path=str(out),animations="allow")
+        item={"name":out.name,"sha256":hashlib.sha256(out.read_bytes()).hexdigest(),"pixels":png_dimensions(out)}
+        evidence["metricImages"].append(item);flush_diagnostics()
+        after=metric_measure(page);entry["after"]=after;exact(after)
+        assert after["documentRect"]==aligned["documentRect"]
+        assert item["pixels"]==[1600,1200],item
+        return item
+    except BaseException:
+        # Failure is retained as a real diagnostic viewport, never a metric pass.
+        try: capture(page,"failed-metric-"+name)
+        except Exception as error: record("captureErrors",{"label":"failed-metric-"+name,"error":str(error)})
+        raise
+    finally:
+        wrap.evaluate("(e,style)=>{if(style===null)e.removeAttribute('style');else e.setAttribute('style',style)}",old)
+        entry["restoredStyle"]=wrap.get_attribute("style")==old
+        flush_diagnostics()
+
+def observe_visual_labels(page,name):
+    # Actual CSS label geometry includes selected label if visible. No hidden
+    # label is counted as an observed visible label; no pointer occluders.
+    data=page.evaluate("""()=>{
+      const wrap=document.querySelector('.figure-wrap').getBoundingClientRect();
+      const labels=[...document.querySelectorAll('#exterior-labels .exterior-label,#float-label')].filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden').map(e=>{
+        const b=e.getBoundingClientRect(),s=getComputedStyle(e);return {text:e.textContent,size:parseFloat(s.fontSize),pointerEvents:s.pointerEvents,left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height};
+      });
+      const overlap=labels.flatMap((a,i)=>labels.slice(i+1).filter(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top).map(b=>[a.text,b.text]));
+      const outside=labels.filter(a=>a.left<wrap.left-.5||a.right>wrap.right+.5||a.top<wrap.top-.5||a.bottom>wrap.bottom+.5).map(a=>a.text);
+      return {labels,overlap,outside,pointerEvents:getComputedStyle(document.querySelector('#exterior-labels')).pointerEvents,wrap:{width:wrap.width,height:wrap.height}};
+    }""")
+    evidence["labelObservations"][name]=data;flush_diagnostics()
+    assert data["labels"] and not data["overlap"] and not data["outside"] and data["pointerEvents"]=="none",data
+    assert all(x["size"]>=14 and x["pointerEvents"]=="none" for x in data["labels"]),data
+    return data
+
+def visual_static_hit(page,name,pose):
+    view(page,pose);page.locator("#instrument").scroll_into_view_if_needed()
+    before=state(page);before_raw=raw(page)
+    hit=page.evaluate("n=>bts0303Diagnostics.firstHit(n)",name)
+    point=page.evaluate("n=>bts0303Diagnostics.point(n)",name)
+    item={"name":name,"pose":pose,"firstHit":hit,"point":point,"rawBefore":before_raw is not None}
+    evidence["visualStaticHits"].append(item);flush_diagnostics()
+    assert hit==name,(name,hit)
+    page.mouse.click(point["x"],point["y"]);expect(page.locator("#selected")).to_contain_text(name)
+    page.wait_for_timeout(200)
+    item.update({"selected":page.locator("#selected").inner_text(),"authority":page.evaluate("bts0303Diagnostics.authority"),"sameState":state(page)==before,"sameRaw":raw(page)==before_raw})
+    assert item["sameState"] and item["sameRaw"] and item["authority"],item
+    capture(page,"passive-"+name);flush_diagnostics()
+
+def metric_compare(page,initial):
+    # A single isolated metric layout fixture, restored before ordinary page
+    # operator/custody/mobile tests. Adjacent article cannot overlay the canvas.
+    initial_viewport=page.viewport_size
+    selectors={"main":"main.wrap","workbench":".workbench","viewer":".workbench article:first-child","wrap":".figure-wrap","canvas":"#instrument"}
+    elements={n:page.locator(s) for n,s in selectors.items()}
+    old_styles={n:e.get_attribute("style") for n,e in elements.items()}
+    positions={};expected_state=state(page);assert raw(page) is None and expected_state["journal"]==[]
+    try:
+        page.set_viewport_size({"width":2000,"height":1480})
+        elements["main"].evaluate("e=>{e.style.width='1800px';e.style.maxWidth='none'}")
+        elements["workbench"].evaluate("e=>{e.style.display='grid';e.style.gridTemplateColumns='minmax(0,1fr)'}")
+        elements["wrap"].evaluate("e=>{e.style.width='1600px';e.style.maxWidth='none'}")
+        elements["canvas"].evaluate("e=>{e.style.width='1600px';e.style.height='1200px';e.style.maxWidth='none';e.style.border='0'}")
+        page.wait_for_function("document.querySelector('#instrument').width===1600 && document.querySelector('#instrument').height===1200")
+        for variant in VARIANTS:
+            visual_mode(page,variant)
+            for pose,(nominal_position,nominal_target,height) in METRIC_POSES.items():
+                frames=metric_view(page,pose);v=visual_metrics(page)
+                descriptor={k:v[k] for k in ("position","target","projection","view","zoom","width","height")}
+                # OrbitControls spherical roundtrip may introduce subpicometre
+                # nominal position noise; exact cross-mode matrices required.
+                assert all(abs(a-b)<=2e-12 for a,b in zip(v["position"],nominal_position)),v
+                assert all(abs(a-b)<=2e-12 for a,b in zip(v["target"],nominal_target)),v
+                import math
+                nominal_width=height*1600/1200
+                assert v["zoom"]==1 and abs(v["height"]-height)<=math.ulp(height) and abs(v["width"]-nominal_width)<=math.ulp(nominal_width),v
+                if pose in positions:assert descriptor==positions[pose],(variant,pose,descriptor,positions[pose])
+                else:positions[pose]=descriptor
+                assert v["couponUUID"]==initial["couponUUID"] and v["couponParent"]==initial["couponParent"] and state(page)==expected_state and raw(page) is None
+                p=v["projectedBounds"];whole=pose in WHOLE_POSES
+                # Product diagnostics inspect actual visible instrument vertices,
+                # excluding the separate authored rack and its staged witness.
+                if whole:assert all(-1<=p["min"][k]<=p["max"][k]<=1 for k in range(2)),(variant,pose,p)
+                image=metric_capture(page,"metric-"+variant+"-"+pose)
+                evidence["metricViews"].append({"name":image["name"],"sha256":image["sha256"],"variant":variant,"pose":pose,"projectionType":"orthographic",**descriptor,
+                    "instrumentBounds":v["bounds"],"instrumentProjectedBounds":p,"wholeBody":whole,"pixels":[1600,1200],"dpr":1,"actualFrameWait":frames,
+                    "scope":"Instrument-only bounds exclude shared separate witness rack and staged body. Whole canvas unmodified; macro poses intentionally inspect details."})
+                flush_diagnostics()
+        assert len(evidence["metricViews"])==21
+        assert sum(x["wholeBody"] for x in evidence["metricViews"])==12
+        by_variant={v:next(x["instrumentBounds"] for x in evidence["metricViews"] if x["variant"]==v) for v in VARIANTS}
+        a,b,c=[by_variant[n] for n in VARIANTS]
+        assert a==b
+        # Compare actual bounds against precisely observed local Three fixture.
+        # 1e-7 metre numeric bound is not an engineering/installed tolerance.
+        expected_a=[1.194,1.905,1.054];expected_c=[1.1980000000949949,1.905,1.0570000001899897]
+        assert all(abs(a["size"][i]-expected_a[i])<=1e-7 and abs(c["size"][i]-expected_c[i])<=1e-7 for i in range(3))
+        assert a["min"][1]==c["min"][1]==0 and a["max"][1]==c["max"][1] and a["min"][2]==c["min"][2]
+        evidence["visualBodyBounds"]=by_variant
+        check("actual 12 matched whole-body and 9 macro fixed-metric source/prior/refined views",True)
+        check("actual common camera matrices identical across modes and whole instrument vertex bounds fit",True)
+        check("actual three appearance modes preserve one source witness and exact empty raw",state(page)==expected_state and raw(page) is None)
+        metric_view(page,"front");page.locator("#exterior-label-toggle").click()
+        assert visual_metrics(page)["labelsOn"]
+        labels=observe_visual_labels(page,"metric-front")
+        assert len(labels["labels"])>=2,labels
+        metric_capture(page,"metric-refined-front-labels")
+        metric_view(page,"console");observe_visual_labels(page,"metric-console")
+        metric_capture(page,"metric-refined-console-labels")
+        page.locator("#exterior-label-toggle").click()
+        check("actual metric exterior labels visible 14px and nonoverlapping nonpickable",not visual_metrics(page)["labelsOn"])
+    except BaseException:
+        try: capture(page,"metric-fixture-failure")
+        except Exception as error: record("captureErrors",{"label":"metric-fixture-failure","error":str(error)})
+        raise
+    finally:
+        restored={}
+        for n in ("canvas","wrap","workbench","viewer","main"):
+            elements[n].evaluate("(e,style)=>{if(style===null)e.removeAttribute('style');else e.setAttribute('style',style)}",old_styles[n])
+            restored[n]=elements[n].get_attribute("style")==old_styles[n]
+        page.set_viewport_size(initial_viewport)
+        evidence["metricFixtureRestored"]={"styles":restored,"viewport":page.viewport_size,"expectedViewport":initial_viewport}
+        flush_diagnostics()
+    check("actual metric fixture styles and viewport restored before ordinary operators",all(restored.values()) and page.viewport_size==initial_viewport)
+    visual_mode(page,"refined")
+
+def visual_pass(browser):
+    context=monitor_context(browser,viewport={"width":1600,"height":1200},device_scale_factor=1,accept_downloads=True,color_scheme="dark")
+    page=context.new_page()
+    try:
+        page.goto(url,wait_until="networkidle");settle(page)
+        page.wait_for_function("bts0303Diagnostics.authority")
+        initial=visual_metrics(page);assert initial["variant"]=="refined" and initial["couponParent"]=="authored-inert-rack"
+        evidence["visualInitial"]={"metrics":initial,"state":state(page)};flush_diagnostics()
+        check("actual refined startup has original source witness and no raw write",raw(page) is None and state(page)["journal"]==[])
+        # Record actual existing context driver on the visual page, not inferred.
+        evidence["visualRenderer"]=page.evaluate("""()=>{const g=document.querySelector('#instrument').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info');return {version:g.getParameter(g.VERSION),renderer:g.getParameter(g.RENDERER),unmaskedRenderer:e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):null,debugExtensionAvailable:!!e}}""")
+        assert evidence["visualRenderer"]["version"].startswith("WebGL 2.0")
+        metric_compare(page,initial)
+        # Trusted passive geometry clicks cannot fall through to source authority.
+        for name,pose in [("refined_pocket_front","front"),("refined_left_lower_pull","front"),("refined_plain_model_identity","front"),("refined_rear_louver_2","rear")]:
+            visual_static_hit(page,name,pose)
+        check("actual four refined static nearest-ray clicks refuse mutation",len(evidence["visualStaticHits"])==4 and raw(page) is None)
+        view(page,"rack");capture(page,"visual-original-shared-witness-tray")
+        view(page,"front");assert page.evaluate("bts0303Diagnostics.firstHit('door_handle')")=="door_handle"
+        trusted_ray(page,"door_handle");assert state(page)["state"]["door"]
+        page.wait_for_function("Math.abs(bts0303Diagnostics.exterior.doorAngle+1.9)<1e-6")
+        view(page,"chamber");capture(page,"visual-refined-open-chamber")
+        button(page,"shutter");page.wait_for_function("Math.abs(bts0303Diagnostics.exterior.shutterAngle+1.45)<1e-6")
+        capture(page,"visual-refined-shutter-inspection")
+        button(page,"shutter");page.wait_for_function("Math.abs(bts0303Diagnostics.exterior.shutterAngle)<1e-6")
+        view(page,"rack");trusted_ray(page,"sample_wafer")
+        assert visual_metrics(page)["couponUUID"]==initial["couponUUID"] and visual_metrics(page)["couponParent"]=="stage_pivot"
+        view(page,"chamber");button(page,"rotate");page.wait_for_function("Math.abs(bts0303Diagnostics.exterior.stageAngle-Math.PI/2)<1e-6")
+        mounted=retain_raw(page,"visual-mounted-quarter-turn");mounted_state=state(page)
+        for mode in VARIANTS:
+            visual_mode(page,mode);capture(page,"visual-"+mode+"-mounted-source-body")
+            v=visual_metrics(page);assert v["couponUUID"]==initial["couponUUID"] and v["couponParent"]=="stage_pivot" and state(page)==mounted_state and raw(page)==mounted
+        check("actual door shutter original named witness motion and appearance toggles preserve mounted same-body raw",True)
+        button(page,"door");page.wait_for_function("Math.abs(bts0303Diagnostics.exterior.doorAngle)<1e-6")
+        view(page,"console");assert page.evaluate("bts0303Diagnostics.firstHit('dry-teaching-console')")=="dry-teaching-console"
+        trusted_ray(page,"dry-teaching-console")
+        s=state(page)["state"]
+        assert s["result"]["short"]["center_nm"]==60 and s["result"]["long"]["center_nm"]==120 and s["result"]["centerRatio"]==2 and s["materialRevision"]==0 and not s["result"]["flags"]["physicalDeposition"]
+        compare_raw=retain_raw(page,"visual-compare-exact")
+        with page.expect_download() as d:page.locator("#export-result").click()
+        out=args.out/"visual-predicted-grid.json";out.write_bytes(d.value.path().read_bytes());grid=json.loads(out.read_text())
+        evidence["visualGrid"]={"sha256":hashlib.sha256(out.read_bytes()).hexdigest(),"bytes":out.stat().st_size}
+        check("actual named teaching console and exact exported original solver 60 120 nm R0",grid["nonphysical"] and not grid["materialRevisionChanged"] and grid["body"]=="WITNESS-001" and grid["map"]["caseA"]["center_nm"]==60 and grid["map"]["case2A"]["center_nm"]==120 and raw(page)==compare_raw)
+        button(page,"recover");terminal_raw=retain_raw(page,"visual-recovered-terminal");v=visual_metrics(page)
+        assert v["couponUUID"]==initial["couponUUID"] and v["couponParent"]=="authored-inert-rack"
+        assert state(page)["state"]["materialRevision"]==0 and state(page)["state"]["custody"]=="rack"
+        page.locator("#theme").click();view(page,"oblique");capture(page,"visual-refined-light-recovered")
+        check("actual recovered light-theme same body and exact terminal raw",raw(page)==terminal_raw)
+        # Normal product narrow layout; never apply the metric fixture here.
+        page.set_viewport_size({"width":390,"height":844});visual_mode(page,"refined");view(page,"front")
+        observe=NARROW_LAYOUT;data=page.evaluate(observe);evidence["visualNarrowLayout"]=data
+        capture(page,"visual-narrow-before-width-assert");flush_diagnostics()
+        assert data["strictLayoutEquality"] and not data["rootHorizontalOverflow"],data
+        page.locator("#exterior-label-toggle").click();page.locator("#instrument").scroll_into_view_if_needed();page.wait_for_timeout(350);observe_visual_labels(page,"narrow-front")
+        capture(page,"visual-narrow-labels")
+        check("actual 390px light exterior labels readable zero overflow and exact raw",raw(page)==terminal_raw)
+        page.locator("#exterior-label-toggle").click()
+    except BaseException:
+        try: capture(page,"visual-pass-failure")
+        except Exception as error: record("captureErrors",{"label":"visual-pass-failure","error":str(error)})
+        raise
+    finally:
+        flush_diagnostics()
+        context.close()
+
+
 try:
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=str(args.chrome),headless=not args.headful,args=CHROME_ARGS)
@@ -523,6 +795,7 @@ try:
             except Exception as exc: record("captureErrors",{"label":"consent-final","error":str(exc)})
             flush_diagnostics()
         retain_raw(second,"consent-after-drift-refusal");race_context.close()
+        visual_pass(browser)
         browser.close()
         check("actual HTTP traffic confined to localhost",evidence["localRequests"]>0 and not evidence["externalRequests"])
         check("no uncaught page errors",not evidence["errors"])
