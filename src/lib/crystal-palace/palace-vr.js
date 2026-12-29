@@ -1945,7 +1945,7 @@ export default function initPalaceVR(root) {
         announce((ready ? 'Ready to walk. ' : '') + 'Could not load ' + missing.map(k => names[k]).join(' and ') + '. Select Retry to load it again.');
         retry.hidden=false;
       }else if(startup.direct && !culture?.active){
-        announce('The probe station could not open. Select Retry loading or Workbench only.');
+        announce('The probe station could not open. Select Retry loading.');
         retry.hidden=false;
       }else if(startup.direct){
         announce('Fast graphics enabled. Leave the probe route to load the garden and reflections.');

@@ -13,8 +13,7 @@ const studies = await instrumentStudies();
     <h3>From mask to signal</h3>
     <p class="eq-lede">Can the lead still conduct when half the electrode is covered? Follow one channel through the Masmanidis 64D, change the alignment, then measure it again. Use the same bench to inspect silicon, polymer, mesh, cuff and optical devices.</p>
     <a class="start" href="/simulations/crystal-palace/?route=probes&amp;probe=03">Start at the 64D reticle →</a>
-    <a class="start" href="/simulations/foundry/bench/?probe=03">Open workbench only →</a>
-    <p>The Palace takes you through the installed laboratory. Workbench only brings one original instrument at a time to a smaller room. Both use the same carrier and saved work order. Switch between the two views in the same browser to continue the build. A link sent to another headset carries the kit selection. Saved progress stays with the original browser.</p>
+    <p>Follow the workpiece from station to station in Crystal Palace. A link sent to another headset carries the kit selection. Saved progress stays with the original browser.</p>
     <section class="plate">
       <p class="eq-meta">Working with the original instruments</p>
       <h3>Follow the workpiece</h3>
@@ -27,7 +26,7 @@ const studies = await instrumentStudies();
       </dl>
       <p>Readings are model forecasts. The portable scope and station readouts follow the same selected path and filed changes. Where supported, the original electronics accept a selected Neuropixels 1.0 site or the series resistance of a closed OECT path. Use <b>Data</b> to inspect the serial, actions, seating, inputs and limits at each stop. Earlier runs keep the records they originally filed.</p>
       <h3>Take a finished probe into the laboratory</h3>
-      <p>Finish the route and park the workpiece on the left. Press <b>LINK</b> to take it to the recording dock at 10-11. From the smaller workbench this opens the Palace. Use the same browser and allow local storage. If the dock is in use, release its clamp and return the previous carrier first. To return to the foundry, place the carrier in the unlocked 10-11 dock and reopen its probe route. The digital reference configuration has no transferable physical part.</p>
+      <p>Finish the route and park the workpiece on the left. Press <b>LINK</b> to take it to the recording dock at 10-11. Use the same browser and allow local storage. If the dock is in use, release its clamp and return the previous carrier first. To return to the foundry, place the carrier in the unlocked 10-11 dock and reopen its probe route. The digital reference configuration has no transferable physical part.</p>
       <p>Grip the carrier to move it. Compare the selected path on N1–N2 at 09-03 and the next path on N3–N4. Use microscopy for mapped sites. For supported conductors, load the durability fixture and compare the path again after cycling. Additional resistance or an open circuit stays with the serial, including when you return to the foundry. A missing site coordinate or material model limits which tests are available.</p>
     </section>
     <section class="plate">
@@ -96,7 +95,6 @@ const studies = await instrumentStudies();
         <details id={'study-' + key}>
           <summary>{key} &nbsp; / &nbsp; {label} · {knobs.length} controls</summary>
           <a href={'/simulations/crystal-palace/?route=probes&probe=' + key}>Take this route →</a>
-          <a href={'/simulations/foundry/bench/?probe=' + key}>Workbench only →</a>
           <ul>{assumptions.map(note => <li>{note}</li>)}</ul>
           <h4>Equipment and workpiece handling</h4>
           <div class="scroll" tabindex="0" role="region" aria-label="Equipment and workpiece handling">

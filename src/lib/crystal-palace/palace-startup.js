@@ -36,14 +36,14 @@ export function createPalaceStartup(params, {model, lighting, stopped, report, o
   };
 }
 
-export function probeWorkbenchURL(params) {
-  return '/simulations/foundry/bench/?probe=' + encodeURIComponent(params.get('probe') || '03');
+export function palaceProbeURL(params) {
+  return '/simulations/crystal-palace/?route=probes&probe=' + encodeURIComponent(params.get('probe') || '03');
 }
 
 // The operator may have changed kits since the deep link. Keep the current
 // kit, leave automatic playback paused, and offer a choice of destinations.
 export function recoverProbeGraphics(root, current, culture, dispose) {
-  const workbench = probeWorkbenchURL(current.searchParams);
+  const probeURL = palaceProbeURL(current.searchParams);
   try {
     culture?.pauseProbe();
     if (culture?.active) culture.save();
@@ -53,12 +53,12 @@ export function recoverProbeGraphics(root, current, culture, dispose) {
   root.innerHTML = `<div class="palace-stage">
     <div class="palace-fallback-intro palace-recovery" role="alert">
       <strong>The laboratory lost its graphics connection.</strong>
-      <p>The smaller workbench uses the same probe and your last local save.</p>
-      <a data-resume-probe>Open workbench only</a>
+      <p>Resume the probe from your last local save or reload the current view.</p>
+      <a data-resume-probe data-astro-reload>Resume probe in Crystal Palace</a>
       <a data-reload-palace data-astro-reload>Reload laboratory</a>
     </div></div>`;
   const resume = root.querySelector('[data-resume-probe]');
-  resume.href = workbench;
+  resume.href = probeURL;
   root.querySelector('[data-reload-palace]').href = current.href;
   resume.focus({preventScroll:true});
 }

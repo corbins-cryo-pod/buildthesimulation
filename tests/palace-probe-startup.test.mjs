@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {createPalaceStartup,probeWorkbenchURL,recoverProbeGraphics} from '../src/lib/crystal-palace/palace-startup.js';
+import {createPalaceStartup,palaceProbeURL,recoverProbeGraphics} from '../src/lib/crystal-palace/palace-startup.js';
 
 function room(query,fail = []) {
   const loaded = new Set(['palace']);
@@ -92,7 +92,7 @@ test('Graphics recovery pauses and checkpoints the live kit before XR teardown, 
   const culture = {active:true, pauseProbe(){events.push('pause');},save(){events.push('save');}};
   recoverProbeGraphics(root,current,culture,()=>events.push('dispose'));
   assert.deepEqual(events,['pause','save','dispose','focus']);
-  assert.equal(resume.href,'/simulations/foundry/bench/?probe=12-open50');
+  assert.equal(resume.href,'/simulations/crystal-palace/?route=probes&probe=12-open50');
   assert.equal(reload.href,current.href);
   assert.match(root.innerHTML,/data-resume-probe/);
   assert.match(root.innerHTML,/data-reload-palace/);
@@ -102,7 +102,7 @@ test('Graphics interruptions before the room exists use the default kit and neve
   const current = new URL('https://example.test/lab/?route=probes');
   const resume = {focus(){}}, root = {querySelector:key => key==='[data-resume-probe]' ? resume : {}};
   recoverProbeGraphics(root,current,null,()=>{});
-  assert.equal(resume.href,'/simulations/foundry/bench/?probe=03');
+  assert.equal(resume.href,'/simulations/crystal-palace/?route=probes&probe=03');
   const params = new URLSearchParams({probe:'03&auto=1',stop:'7',auto:'1'});
-  assert.equal(probeWorkbenchURL(params),'/simulations/foundry/bench/?probe=03%26auto%3D1');
+  assert.equal(palaceProbeURL(params),'/simulations/crystal-palace/?route=probes&probe=03%26auto%3D1');
 });

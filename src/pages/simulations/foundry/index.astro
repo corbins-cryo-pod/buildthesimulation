@@ -41,7 +41,7 @@ const workshops = labs.filter(l => !tools.includes(l));
     <article id="foundry-route" data-probe-runtime={probeRuntime} data-devices={JSON.stringify(deviceRoutes)}>
     <section>
       <h2>Fabricate a device</h2>
-      <p>Choose a configuration. Both views follow the same workpiece and share progress in this browser.</p>
+      <p>Choose a configuration. Crystal Palace saves your progress in this browser.</p>
       <div class="row">
         <label hidden>Device and configuration<select data-config>
           {probes.map(p => <option value={p.key} data-family={p.family}>{p.label}</option>)}
@@ -49,17 +49,9 @@ const workshops = labs.filter(l => !tools.includes(l));
         <a data-study href="#study-03">Study controls →</a>
         <a data-sheet hidden href="/devices/">Device specifications →</a>
       </div>
-      <p data-status role="status">The links open the Masmanidis 64D. You can change devices in the workbench.</p>
-      <div class="columns">
-        <div>
-          <h3><a data-bench href="/simulations/foundry/bench/?probe=03">Open workbench →</a></h3>
-          <p>Operate one instrument at a time. Change a setting, inspect the result and follow the workpiece to the next station.</p>
-        </div>
-        <div>
-          <h3><a data-palace href="/simulations/crystal-palace/?route=probes&amp;probe=03">Enter Crystal Palace →</a></h3>
-          <p>Move through the full Simulation Laboratory on screen or in VR. Visit the same instruments in their rooms.</p>
-        </div>
-      </div>
+      <p data-status role="status">The default device is the Masmanidis 64D.</p>
+      <h3><a data-palace href="/simulations/crystal-palace/?route=probes&amp;probe=03">Enter Crystal Palace →</a></h3>
+      <p>Follow the workpiece from station to station on screen or in VR.</p>
     </section>
     <section id="checks">
       <h2>Process checks</h2>
@@ -94,7 +86,7 @@ const workshops = labs.filter(l => !tools.includes(l));
     </section>
     <details id="workshops">
       <summary>Earlier virtual workshops ({workshops.length})</summary>
-      <p>These standalone experiments have their own controls and examples. They do not update your workbench.</p>
+      <p>These standalone experiments have their own controls and examples. They do not change your saved workpiece in Crystal Palace.</p>
       <ul>{workshops.map(l => <li><a href={l.link}>{l.name} →</a><span>{l.desc}</span></li>)}</ul>
     </details>
     <nav class="references" aria-label="Further reading">
@@ -178,7 +170,6 @@ const workshops = labs.filter(l => !tools.includes(l));
     const key = encodeURIComponent(config.value);
     field('study').href = '#study-' + key;
     field('directory').href = '/simulations/equipment/?probe=' + key;
-    field('bench').href = '/simulations/foundry/bench/?probe=' + key;
     field('palace').href = '/simulations/crystal-palace/?route=probes&probe=' + key;
     const device = sheets.find(record => record.key === config.value);
     panel.dataset.device = device?.slug || '';

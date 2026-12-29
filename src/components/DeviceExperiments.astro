@@ -8,12 +8,11 @@ const fields = instruments.some(([id])=>id===deviceId);
 <section id="device-simulations" aria-label="Device simulations">
   <h2>Simulations</h2>
   {routes.length > 0 && <>
-    <p>Choose a modeled configuration. The workbench and Crystal Palace share progress in this browser.</p>
+    <p>Choose a modeled configuration. Crystal Palace saves your progress in this browser.</p>
     <ul>{routes.map(r =>
       <li>
         <a class="config" href={'/simulations/foundry/?probe='+r.key}>{r.configuration} →</a>
         <span>
-          <a href={'/simulations/foundry/bench/?probe='+r.key}>Workbench</a>
           <a href={'/simulations/crystal-palace/?route=probes&probe='+r.key}>Crystal Palace</a>
           <a href={'/simulations/equipment/?probe='+r.key}>Equipment</a>
         </span>

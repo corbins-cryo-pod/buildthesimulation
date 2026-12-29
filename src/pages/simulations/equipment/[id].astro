@@ -75,7 +75,7 @@ const associated = report ? dossiers.filter(d=>d[2].includes(r.id)) : [];
             </li>)}</ul>
             <div class="eq-stations">
               {route.device && <a href={'/devices/'+route.device.slug+'/'}>{route.device.label} specifications</a>}
-              <a href={'/simulations/foundry/bench/?probe='+route.key}>Open workbench →</a>
+              <a href={'/simulations/crystal-palace/?route=probes&probe='+route.key}>Enter Crystal Palace →</a>
               <a href={base+'?probe='+route.key}>All stations on this route →</a>
             </div>
           </li>)}

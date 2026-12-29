@@ -126,8 +126,8 @@ function renderAudit(r,pane,inspect,open){
     const card=tag('article',null,'ia-route');
     card.append(tag('div','Phase IX · '+seats.length+' original receiver stops','ia-code'),
       tag('h3',demo.receiver.support),tag('p',demo.receiver.scope),
-      link('Open workbench · '+demo.key+' / '+demo.task+' at stop '+demo.stop+' ↗',
-        '/simulations/foundry/bench/?probe='+encodeURIComponent(demo.key),'ia-under'),
+      link('Open in Crystal Palace · '+demo.key+' / '+demo.task+' at stop '+demo.stop+' ↗',
+        '/simulations/crystal-palace/?route=probes&probe='+encodeURIComponent(demo.key),'ia-under'),
       tag('p','AUTO runs the route from your saved position. ONE advances a single stop. Local activity shows filed operations on this browser.','ia-note'));
     pane.append(card);
   }
@@ -214,8 +214,7 @@ function renderWorkflows(r,pane,route){
       if(s.receiver){
         const seat=s.receiver;
         info.append(tag('p',seat.envelopeMm.join(' × ')+' mm article envelope (width × depth × height) · '+
-          seat.clearanceMm+' mm minimum plan margin on support','ia-note'),
-          link('Open focused workbench ↗','/simulations/foundry/bench/?probe='+encodeURIComponent(s.key),'ia-under'));
+          seat.clearanceMm+' mm minimum plan margin on support','ia-note'));
       }else if(s.restricted)info.append(tag('p','The route disables motion on the original model for this article.','ia-note'));
       row.append(tag('span',s.stop+' / '+s.total,'ia-mono'),info,link(s.group==='Foundry'?'Open route ↗':'Visit stop ↗',s.href));
       card.append(row);
