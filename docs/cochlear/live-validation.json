@@ -1,0 +1,645 @@
+{
+  "seed": 8713,
+  "levelDb": 57,
+  "acoustic": [
+    {
+      "stimulus": "silence",
+      "frequencyHz": null,
+      "ms": 1000,
+      "events": 1049197,
+      "active": 26188,
+      "byTrigger": {
+        "spontaneous": 1049197,
+        "acoustic": 0,
+        "electric": 0
+      },
+      "classMeansHz": [
+        56.321,
+        8.79,
+        0.294
+      ],
+      "evokedPeakHz": null,
+      "shortestUs": 750,
+      "largest": 35,
+      "tailCount": 105270
+    },
+    {
+      "stimulus": "tone",
+      "frequencyHz": 500,
+      "ms": 240,
+      "events": 276533,
+      "active": 24823,
+      "byTrigger": {
+        "spontaneous": 250897,
+        "acoustic": 25636,
+        "electric": 0
+      },
+      "classMeansHz": [
+        59.82,
+        12.176,
+        2.878
+      ],
+      "evokedPeakHz": 480,
+      "shortestUs": 750,
+      "largest": 15,
+      "tailCount": 115118
+    },
+    {
+      "stimulus": "tone",
+      "frequencyHz": 1000,
+      "ms": 240,
+      "events": 284977,
+      "active": 25090,
+      "byTrigger": {
+        "spontaneous": 250735,
+        "acoustic": 34242,
+        "electric": 0
+      },
+      "classMeansHz": [
+        61.047,
+        13.278,
+        3.733
+      ],
+      "evokedPeakHz": 941,
+      "shortestUs": 750,
+      "largest": 15,
+      "tailCount": 118172
+    },
+    {
+      "stimulus": "tone",
+      "frequencyHz": 4000,
+      "ms": 240,
+      "events": 255053,
+      "active": 24020,
+      "byTrigger": {
+        "spontaneous": 251731,
+        "acoustic": 3322,
+        "electric": 0
+      },
+      "classMeansHz": [
+        56.751,
+        9.326,
+        0.613
+      ],
+      "evokedPeakHz": 3891,
+      "shortestUs": 750,
+      "largest": 15,
+      "tailCount": 106295
+    },
+    {
+      "stimulus": "modulated",
+      "frequencyHz": 1000,
+      "ms": 240,
+      "events": 282351,
+      "active": 25161,
+      "byTrigger": {
+        "spontaneous": 250810,
+        "acoustic": 31541,
+        "electric": 0
+      },
+      "classMeansHz": [
+        60.674,
+        12.912,
+        3.469
+      ],
+      "evokedPeakHz": 979,
+      "shortestUs": 750,
+      "largest": 15,
+      "tailCount": 118313
+    },
+    {
+      "stimulus": "chord",
+      "frequencyHz": 1000,
+      "ms": 240,
+      "events": 293678,
+      "active": 25473,
+      "byTrigger": {
+        "spontaneous": 250296,
+        "acoustic": 43382,
+        "electric": 0
+      },
+      "classMeansHz": [
+        62.284,
+        14.411,
+        4.688
+      ],
+      "evokedPeakHz": 979,
+      "shortestUs": 750,
+      "largest": 15,
+      "tailCount": 121797
+    },
+    {
+      "stimulus": "noise",
+      "frequencyHz": null,
+      "ms": 240,
+      "events": 257045,
+      "active": 24560,
+      "byTrigger": {
+        "spontaneous": 251727,
+        "acoustic": 5318,
+        "electric": 0
+      },
+      "classMeansHz": [
+        57.041,
+        9.561,
+        0.839
+      ],
+      "evokedPeakHz": 1102,
+      "shortestUs": 750,
+      "largest": 15,
+      "tailCount": 107417
+    },
+    {
+      "stimulus": "click",
+      "frequencyHz": null,
+      "ms": 240,
+      "events": 267107,
+      "active": 25779,
+      "byTrigger": {
+        "spontaneous": 251290,
+        "acoustic": 15817,
+        "electric": 0
+      },
+      "classMeansHz": [
+        58.49,
+        10.889,
+        1.877
+      ],
+      "evokedPeakHz": 834,
+      "shortestUs": 750,
+      "largest": 15,
+      "tailCount": 110087
+    },
+    {
+      "stimulus": "sweep",
+      "frequencyHz": null,
+      "ms": 3200,
+      "events": 3596333,
+      "active": 30310,
+      "byTrigger": {
+        "spontaneous": 3349109,
+        "acoustic": 247224,
+        "electric": 0
+      },
+      "classMeansHz": [
+        58.882,
+        11.177,
+        2.169
+      ],
+      "evokedPeakHz": 1191,
+      "shortestUs": 750,
+      "largest": 35,
+      "tailCount": 105204
+    }
+  ],
+  "implant": {
+    "phaseUs": 40,
+    "gapUs": 8,
+    "currentsUA": [
+      0,
+      110,
+      220,
+      330
+    ],
+    "returns": {
+      "mono": [
+        {
+          "contact": "C1",
+          "recruited": [
+            0,
+            0,
+            568,
+            883
+          ]
+        },
+        {
+          "contact": "C2",
+          "recruited": [
+            0,
+            0,
+            585,
+            891
+          ]
+        },
+        {
+          "contact": "C3",
+          "recruited": [
+            0,
+            0,
+            619,
+            912
+          ]
+        },
+        {
+          "contact": "C4",
+          "recruited": [
+            0,
+            1,
+            613,
+            881
+          ]
+        },
+        {
+          "contact": "C5",
+          "recruited": [
+            0,
+            30,
+            660,
+            938
+          ]
+        },
+        {
+          "contact": "C6",
+          "recruited": [
+            0,
+            73,
+            709,
+            967
+          ]
+        },
+        {
+          "contact": "C7",
+          "recruited": [
+            0,
+            152,
+            735,
+            1006
+          ]
+        },
+        {
+          "contact": "C8",
+          "recruited": [
+            0,
+            211,
+            806,
+            1087
+          ]
+        },
+        {
+          "contact": "C9",
+          "recruited": [
+            0,
+            235,
+            816,
+            1098
+          ]
+        },
+        {
+          "contact": "C10",
+          "recruited": [
+            0,
+            264,
+            863,
+            1155
+          ]
+        },
+        {
+          "contact": "C11",
+          "recruited": [
+            0,
+            286,
+            862,
+            1136
+          ]
+        },
+        {
+          "contact": "C12",
+          "recruited": [
+            0,
+            291,
+            876,
+            1152
+          ]
+        },
+        {
+          "contact": "C13",
+          "recruited": [
+            0,
+            245,
+            819,
+            1081
+          ]
+        },
+        {
+          "contact": "C14",
+          "recruited": [
+            0,
+            181,
+            759,
+            1009
+          ]
+        },
+        {
+          "contact": "C15",
+          "recruited": [
+            0,
+            179,
+            764,
+            1049
+          ]
+        },
+        {
+          "contact": "C16",
+          "recruited": [
+            0,
+            256,
+            841,
+            1289
+          ]
+        }
+      ],
+      "partial": [
+        {
+          "contact": "C1",
+          "recruited": [
+            0,
+            0,
+            544,
+            1126
+          ]
+        },
+        {
+          "contact": "C2",
+          "recruited": [
+            0,
+            0,
+            549,
+            818
+          ]
+        },
+        {
+          "contact": "C3",
+          "recruited": [
+            0,
+            0,
+            579,
+            829
+          ]
+        },
+        {
+          "contact": "C4",
+          "recruited": [
+            0,
+            0,
+            578,
+            824
+          ]
+        },
+        {
+          "contact": "C5",
+          "recruited": [
+            0,
+            18,
+            633,
+            887
+          ]
+        },
+        {
+          "contact": "C6",
+          "recruited": [
+            0,
+            56,
+            675,
+            927
+          ]
+        },
+        {
+          "contact": "C7",
+          "recruited": [
+            0,
+            133,
+            695,
+            943
+          ]
+        },
+        {
+          "contact": "C8",
+          "recruited": [
+            0,
+            184,
+            750,
+            1020
+          ]
+        },
+        {
+          "contact": "C9",
+          "recruited": [
+            0,
+            214,
+            781,
+            1209
+          ]
+        },
+        {
+          "contact": "C10",
+          "recruited": [
+            0,
+            256,
+            899,
+            1510
+          ]
+        },
+        {
+          "contact": "C11",
+          "recruited": [
+            0,
+            280,
+            999,
+            1777
+          ]
+        },
+        {
+          "contact": "C12",
+          "recruited": [
+            0,
+            287,
+            1020,
+            1934
+          ]
+        },
+        {
+          "contact": "C13",
+          "recruited": [
+            0,
+            245,
+            891,
+            1863
+          ]
+        },
+        {
+          "contact": "C14",
+          "recruited": [
+            0,
+            185,
+            900,
+            1602
+          ]
+        },
+        {
+          "contact": "C15",
+          "recruited": [
+            0,
+            183,
+            1140,
+            1735
+          ]
+        },
+        {
+          "contact": "C16",
+          "recruited": [
+            0,
+            270,
+            1269,
+            2030
+          ]
+        }
+      ],
+      "tripolar": [
+        {
+          "contact": "C1",
+          "recruited": [
+            0,
+            27,
+            1155,
+            1654
+          ]
+        },
+        {
+          "contact": "C2",
+          "recruited": [
+            0,
+            0,
+            544,
+            1368
+          ]
+        },
+        {
+          "contact": "C3",
+          "recruited": [
+            0,
+            0,
+            603,
+            1409
+          ]
+        },
+        {
+          "contact": "C4",
+          "recruited": [
+            0,
+            0,
+            746,
+            1570
+          ]
+        },
+        {
+          "contact": "C5",
+          "recruited": [
+            0,
+            10,
+            905,
+            1731
+          ]
+        },
+        {
+          "contact": "C6",
+          "recruited": [
+            0,
+            49,
+            1017,
+            1882
+          ]
+        },
+        {
+          "contact": "C7",
+          "recruited": [
+            0,
+            111,
+            1068,
+            2080
+          ]
+        },
+        {
+          "contact": "C8",
+          "recruited": [
+            0,
+            159,
+            1162,
+            2228
+          ]
+        },
+        {
+          "contact": "C9",
+          "recruited": [
+            0,
+            190,
+            1412,
+            2464
+          ]
+        },
+        {
+          "contact": "C10",
+          "recruited": [
+            0,
+            240,
+            1698,
+            2647
+          ]
+        },
+        {
+          "contact": "C11",
+          "recruited": [
+            0,
+            293,
+            1947,
+            2924
+          ]
+        },
+        {
+          "contact": "C12",
+          "recruited": [
+            0,
+            294,
+            2012,
+            3041
+          ]
+        },
+        {
+          "contact": "C13",
+          "recruited": [
+            0,
+            246,
+            1984,
+            2825
+          ]
+        },
+        {
+          "contact": "C14",
+          "recruited": [
+            0,
+            223,
+            1743,
+            2635
+          ]
+        },
+        {
+          "contact": "C15",
+          "recruited": [
+            0,
+            358,
+            1687,
+            2569
+          ]
+        },
+        {
+          "contact": "C16",
+          "recruited": [
+            0,
+            855,
+            2080,
+            2543
+          ]
+        }
+      ]
+    }
+  }
+}

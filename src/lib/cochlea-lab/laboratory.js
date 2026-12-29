@@ -1,3 +1,4 @@
+import { mountLive } from './live/interface.js';
 import { trialUI, views as linkedViews } from './trial-ui.js';
 import { fiberAt, placeOf } from './science/trial.js';
 import * as THREE from 'three';
@@ -38,6 +39,7 @@ export function mountLab(lab) {
   // The small server-rendered plate stays in place while the GPU draws the first frame.
   const preview = root.getElementById('preview');
   preview.append(lab.querySelector('img[data-preview]'));
+  if (location.hash || location.search) preview.firstElementChild.src = D.stills.electrodes;
   const factories = {};
   let inView = true;
   if ('IntersectionObserver' in window) {
@@ -68,6 +70,7 @@ export function mountLab(lab) {
   function followLink(initial) {
     const [chapter, view, preset] = location.hash.slice(1).split('/');
     const old = initial ? legacy.get(new URLSearchParams(location.search).get('view')) : null;
+    if (chapter === 'live' || (!old && (!chapter || chapter === 'cochlea-lab'))) return enterLive();
     const shared = chapter === 'trial' || (!chapter && !old);
     const key =
       chapter === 'trial'
@@ -485,19 +488,39 @@ export function mountLab(lab) {
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 100),
     lit = lightRig(world);
   let renderer;
-  try {
-    renderer = new T.WebGLRenderer({
-      alpha: true,
-      antialias: true,
-      preserveDrawingBuffer: true,
-      powerPreference: 'high-performance',
+  // The live projection and recording scope work without a GPU context.
+  function ensureRenderer() {
+    if (renderer || S.fallback) return;
+    const context = document.createElement('canvas').getContext('webgl2', {
+      alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance',
     });
-    renderer.localClippingEnabled = true;
-    renderer.outputColorSpace = T.SRGBColorSpace;
-    renderer.setClearColor(0, 0);
-    host.append(renderer.domElement);
-  } catch (e) {
-    S.fallback = true;
+    if (!context) {
+      S.fallback = true;
+      return;
+    }
+    try {
+      renderer = new T.WebGLRenderer({
+        canvas: context.canvas, context,
+        alpha: true,
+        antialias: true,
+        preserveDrawingBuffer: true,
+        powerPreference: 'high-performance',
+      });
+      renderer.localClippingEnabled = true;
+      renderer.outputColorSpace = T.SRGBColorSpace;
+      renderer.setClearColor(0, 0);
+      host.append(renderer.domElement);
+      gpu = renderer.getContext();
+      renderer.domElement.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        S.fallback = true;
+        S.run = false;
+        fallback();
+      });
+    } catch (e) {
+      S.fallback = true;
+    }
+    resize();
   }
   const orbit = { yaw: 0, el: 0, span: 1, defaultSpan: 1, target: new T.Vector3(), depth: 1 };
   function fit() {
@@ -840,6 +863,13 @@ export function mountLab(lab) {
   }
   const isMap = (id) => ['compare', 'sound', 'trains', 'histology'].includes(id);
   function enter(id, i = 0, tour = -1, bank = false) {
+    if (live?.active) {
+      live.show(false);
+      lab.classList.remove('live');
+      if (linked.active) linked.selectIndex(live.selected, false);
+      resize();
+    }
+    ensureRenderer();
     const pulse = id === 'pulse';
     if (pulse) id = 'electrodes';
     if (linked.active ? !linkedViews.some((r) => r[0] === id) : !byId.has(id)) return;
@@ -1370,7 +1400,7 @@ export function mountLab(lab) {
   // The audio clock and scrubber continue while the last frame is in flight.
   let gpuFence = null,
     lastRoot = null;
-  const gpu = renderer?.getContext();
+  let gpu;
   function readyToPaint(root) {
     if (!gpuFence) return true;
     const busy = gpu.clientWaitSync(gpuFence, 0, 0) === gpu.TIMEOUT_EXPIRED;
@@ -1386,7 +1416,7 @@ export function mountLab(lab) {
     requestAnimationFrame(frame);
     let dt = Math.min(0.09, (now - previous) * 0.001);
     previous = now;
-    if (document.hidden || $('modal').open) return;
+    if (document.hidden || live?.active || $('modal').open) return;
     if (!preview.hidden && gpuFence && gpu.clientWaitSync(gpuFence, 0, 0) !== gpu.TIMEOUT_EXPIRED) {
       preview.hidden = true;
     }
@@ -2098,7 +2128,34 @@ export function mountLab(lab) {
     if (k === 'fibers') bindFibers();
     if (isMap(k)) bindCharts();
   }
+  let live;
+  function enterLive() {
+    if (S.focus) focus();
+    if (S.id === 'sound' || S.bank) soundStop();
+    endTone();
+    S.sweep = null;
+    S.tour = -1;
+    S.loader++;
+    linked.enable(false);
+    configureNavigation(true);
+    lab.classList.add('live');
+    $('startTour').hidden = false;
+    $('quitTour').hidden = true;
+    $('chapters').value = 'live';
+    const tab = $('nav').querySelector('[data-id="live"]');
+    tab.setAttribute('aria-current', 'page');
+    reveal(tab);
+    live ??= mountLive($('organLive'), {
+      save, toast,
+      openFiber: () => {
+        enter('population', 1);
+        lab.scrollIntoView({block: 'start'});
+      },
+    });
+    live.show(true);
+  }
   function openChapter(id) {
+    if (id === 'live') return enterLive();
     if (id === 'section') S.position = P.place(S.hz);
     enter(id);
   }
@@ -4703,7 +4760,8 @@ export function mountLab(lab) {
     const chapters = on
       ? [['Shared trial', linkedViews.map((r) => r[0])]]
       : pathsThroughLab.map(([name, ids]) => [name, ids.filter((id) => byId.has(id))]);
-    const label = (id) => (on ? linkedViews.find((r) => r[0] === id)[1] : stepName(id));
+    chapters[0][1].unshift('live');
+    const label = (id) => id === 'live' ? 'Live cochlea' : (on ? linkedViews.find((r) => r[0] === id)[1] : stepName(id));
     fill(
       'nav',
       xp(
@@ -4743,7 +4801,11 @@ export function mountLab(lab) {
   }
   function start() {
     $('sources').setAttribute('aria-label', 'Sources and methods');
-    click('sources', () => reference());
+    click('sources', () => {
+      if (!live?.active) return reference();
+      $('lcMethods').open = true;
+      $('lcMethods').scrollIntoView({ block: 'center' });
+    });
     click('dismiss', () => $('modal').close());
     on('modal', 'close', () => {
       closeMedia();
@@ -4785,6 +4847,13 @@ export function mountLab(lab) {
         (/BUTTON|SUMMARY/.test(control.tagName) && e.key === ' ')
       )
         return;
+      if (live?.active) {
+        if (e.key === ' ') {
+          e.preventDefault();
+          live.toggle();
+        }
+        return;
+      }
       if (e.key === ' ') {
         e.preventDefault();
         if (linked.active) linked.play(!linked.playing);
@@ -4819,13 +4888,6 @@ export function mountLab(lab) {
     window.addEventListener('resize', resize);
     new ResizeObserver(resize).observe(stage);
     document.fonts.ready.then(resize);
-    if (renderer)
-      renderer.domElement.addEventListener('webglcontextlost', (e) => {
-        e.preventDefault();
-        S.fallback = true;
-        S.run = false;
-        fallback();
-      });
     followLink(true);
     window.addEventListener('hashchange', () => followLink(false));
     requestAnimationFrame(frame);

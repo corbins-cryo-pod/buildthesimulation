@@ -24,7 +24,8 @@ export function lesionWeight(hz, { lesionHz = 1000, lesionOctaves = 1 } = {}) {
 // Fit a high-pass, low-pass and three peaking sections by least squares in dB.
 // The eight means at 125..6000 Hz are the constraints. Smooth interpolation,
 // out-of-band behavior and filter phase are model assumptions.
-function middleEar(samples, transmission) {
+function middleEar(samples, transmission, memory) {
+  let cursor = 0;
   const wave = new Float64Array(samples.length);
   const gain = transmission * 10 ** (32.016865 / 20); // µm/s/Pa
   for (let i = 0; i < samples.length; i++) {
@@ -35,8 +36,9 @@ function middleEar(samples, transmission) {
   const hi = warp(214.682),
     lo = warp(2279.487);
   function section(b0, b1, b2, a0, a1, a2) {
-    let d1 = 0,
-      d2 = 0;
+    const saved = memory?.[cursor];
+    let d1 = saved?.[0] ?? 0,
+      d2 = saved?.[1] ?? 0;
     for (let i = 0; i < wave.length; i++) {
       const x = wave[i];
       const y = (b0 * x + d1) / a0;
@@ -44,6 +46,7 @@ function middleEar(samples, transmission) {
       d2 = b2 * x - a2 * y;
       wave[i] = y;
     }
+    if (memory) memory[cursor++] = [d1, d2];
   }
   section(1, -1, 0, 1 + hi, hi - 1, 0);
   section(lo, lo, 0, 1 + lo, lo - 1, 0);
@@ -76,7 +79,9 @@ function bounded(value, min, max, label) {
  * These rates exclude spontaneous activity. They are inputs to the shared
  * nerve model, not measured responses or clinical threshold predictions.
  */
-export function hearing(samples, cfg = {}) {
+export function hearing(samples, cfg = {}, carry) {
+  // Omit carry for an isolated evoked trial. A live stream owns its own
+  // integrator state and must also advance the decay during silent blocks.
   if (!samples || !Number.isSafeInteger(samples.length) || samples.length % stride) {
     throw new RangeError('Expected complete 8-sample acoustic frames');
   }
@@ -96,8 +101,8 @@ export function hearing(samples, cfg = {}) {
     calcium = plane(),
     release = plane();
   const result = { frames, bands, cf, stapes, stapesDisplacement, bm, shearVelocity, bundle, receptor, calcium, release };
-  const drive = middleEar(samples, transmission);
-  if (!transmission || !drive.some(Boolean)) return result;
+  const drive = middleEar(samples, transmission, carry && (carry.filters ??= []));
+  if (!carry && (!transmission || !drive.some(Boolean))) return result;
 
   // Cell-centered form of Elliott & Ni's two-chamber long-wave equations.
   // Geometry and SI parameters match wave.js. https://doi.org/10.1016/j.heares.2017.10.013
@@ -113,16 +118,16 @@ export function hearing(samples, cfg = {}) {
     passive = work(),
     outer = work(),
     inner = work();
-  const x = work(),
-    v = work(),
-    envelope = work();
+  const x = carry?.x ?? work(),
+    v = carry?.v ?? work(),
+    envelope = carry?.envelope ?? work();
   const inv = work(),
     load = work(),
     upper = work(),
     p = work();
-  const voltage = work(),
-    ca = work(),
-    pool = work().fill(1);
+  const voltage = carry?.voltage ?? work(),
+    ca = carry?.ca ?? work(),
+    pool = carry?.pool ?? work().fill(1);
   for (let j = 0; j < bands; j++) {
     const weight = lesionWeight(cf[j], cfg);
     outer[j] = 1 - (1 - ohc) * weight;
@@ -143,8 +148,8 @@ export function hearing(samples, cfg = {}) {
   const voltageRate = 1 - Math.exp(-dt / 0.00022);
   const caRate = 1 - Math.exp(-dt / 0.0003);
   const half = dt / 2;
-  let prev = 0,
-    excursion = 0;
+  let prev = carry?.prev ?? 0,
+    excursion = carry?.excursion ?? 0;
   for (let i = 0; i < drive.length; i++) {
     const frame = Math.floor(i / stride),
       row = frame * bands;
@@ -204,5 +209,6 @@ export function hearing(samples, cfg = {}) {
       release[idx] += rate / stride;
     }
   }
+  if (carry) Object.assign(carry, { x, v, envelope, voltage, ca, pool, prev, excursion });
   return result;
 }
