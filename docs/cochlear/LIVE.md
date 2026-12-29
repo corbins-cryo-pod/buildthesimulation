@@ -84,3 +84,23 @@ The offline builder uses esbuild from the site toolchain, the page template and 
 | Vision Laboratory letter F | 9,939 cells, 45,837 spike events and 300 stored time frames for each of the four graded signals matched the source after conversion. The terminal sample at the next interval’s boundary was excluded. |
 
 The checks use the same neural and field assumptions as the original lab. For the underlying sources see [anatomy](ANATOMY_SOURCES.md), [implant](IMPLANT_SOURCES.md) and [validation](VALIDATION.md).
+
+## 3D anatomy and spacing review
+
+Open **Anatomy** to identify structures on the running organ. The basal cut shows the two perilymph spaces and the intervening cochlear duct. The upper wall is translucent. **Top** looks down the modiolar axis. **Nerve** removes the wall. **Soma** selects a 60 µm slab centered on the chosen cell and sorts its somas by depth. The entire population continues to run while viewing that slab. **Hair rows** aligns with the local 3D tangent at the chosen hair cell. Its support mosaic and stereocilia are schematic. A narrow screen uses shorter labels.
+
+The 641 live sections use the same coordinate frames as Spiral. The previous live display drew a 270–490 µm ribbon. The revised view uses the detailed chapter’s 140–430 µm basilar width, centered on the fitted path. The carrier uses 681 sections and the detailed model's tapered radii of 140 to 88 µm. Each of the 16 bands spans 0.40 mm and is 15 µm proud at its middle, with a center pitch of 1.20 mm measured along the carrier. The carrier surface uses a depth buffer. The other tissues use transparent overlays to expose the activity. Geometric contact sites are unchanged.
+
+Run `node --test tests/cochlea-geometry.mjs` to repeat the geometry checks.
+
+| Quantity | Calculated from model coordinates |
+| --- | --- |
+| Organ of Corti reference path | 35.038 mm over 2.66 turns |
+| Spiral ganglion centerline | 16.462 mm |
+| Minimum 3D soma center spacing | 24.201 µm across 31,500 somas |
+| Median neighbor spacing along inner row | 9.918 µm |
+| Median neighbor spacing along outer rows 1, 2, 3 | 8.961, 9.004, 9.048 µm |
+| Peripheral endpoints | All 31,500 match their assigned inner cell's basal anchor within 0.001 µm, a numerical registration check |
+| Carrier arc | 21.9998 mm from the sampled body. All 16 band centers coincide with the solver coordinates. |
+
+[Kawano, Seldon and Clark](https://pubmed.ncbi.nlm.nih.gov/8800056/) reported means of 35.58 ± 1.41 mm for the organ of Corti and 15.98 ± 1.33 mm for the center of Rosenthal’s canal in eight adult male cochleas. Individual ears and definitions vary. [Other human measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC9643346/) give a shorter mean canal length of 14.57 mm. The [US Army ear anatomy reference](https://usaarl.health.mil/assets/docs/hmds/Section-15-Chapter-8-Ear-Anatomy.pdf) describes the shallow inner and chevron-like outer bundles. The central axon trajectories, support tiles, cell shapes and cut surfaces are illustrations. The reported precision describes the synthetic geometry. It does not establish individual anatomy, contact clearance throughout a real ear, or physiological accuracy.

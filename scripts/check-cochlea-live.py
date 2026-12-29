@@ -109,6 +109,10 @@ def check(page, url):
     page.locator('#nav [data-id="live"]').click()
     wait("!r.getElementById('organLive').hidden")
     assert control("ID").input_value() == "27777"
+    for view in ("atlas", "rows", "soma", "whole"):
+        button = page.locator(f'#organLive [data-view="{view}"]')
+        button.click()
+        assert button.get_attribute("aria-pressed") == "true", view
     assert not errors, errors
     print("Verified single pulse, Nerve handoff and live return")
 

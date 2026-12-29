@@ -531,7 +531,7 @@
   .lc-views {
     bottom: 6px;
   }
-  .lc-views button:nth-child(2) {
+  .lc-views button[data-view='above'] {
     display: none;
   }
 }
@@ -559,5 +559,24 @@
   }
   .lc-zoom {
     right: 4px;
+  }
+}
+
+.lc-tissue {
+  container-type: inline-size;
+}
+@container (max-width: 495px) {
+  #organLive .lc-views button {
+    padding: 4px;
+    font-size: 12px;
+  }
+  .lc-views button[data-view='above'] {
+    display: none;
+  }
+}
+@container (max-width: 333px) {
+  #organLive .lc-views button {
+    padding-inline: 3px;
+    font-size: 11px;
   }
 }

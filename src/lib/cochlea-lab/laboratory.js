@@ -827,7 +827,7 @@ export function mountLab(lab) {
             ),
           ),
     );
-    qa('[data-view]').forEach((b) => (b.onclick = () => preset(+b.dataset.view)));
+    $('presets').querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => preset(+b.dataset.view)));
     reveal($('presets').querySelector('.on'));
     if (sync && ['scan', 'bundle', 'ribbon', 'stimulus', 'corti'].includes(S.id)) panel();
     titlePlate();

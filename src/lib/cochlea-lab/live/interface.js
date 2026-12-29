@@ -158,6 +158,11 @@ export function mountLive(host, { save, toast, openFiber }) {
     }
   }
   function view(name) {
+    if (name === 'atlas' && !labels) {
+      labels = true;
+      scene?.setLabels(true);
+      $('Labels').setAttribute('aria-pressed', 'true');
+    }
     mode = name;
     for (const el of all('data-view')) el.setAttribute('aria-pressed', String(el.dataset.view === name));
     scene?.preset(name, selected);

@@ -1,5 +1,6 @@
 import { CochleaPlace as P } from '../science/place.js';
 import { frame } from '../science/section-frame.js';
+import { section, carrierMesh } from './structure.js';
 import { CurvedArray } from '../science/array.js';
 
 // The four control points are the same per-fiber paths used by the trial's
@@ -15,7 +16,8 @@ export function anatomy(bytes) {
     paths[i] = v;
     if (i % 12 >= 9) soma[3 * Math.floor(i / 12) + (i % 12) - 9] = v;
   }
-  const points = new Float32Array(15500 * 3),
+  const places = new Float64Array(15500),
+    points = new Float32Array(15500 * 3),
     length = new Float32Array(15500);
   // Match the site atlas row coordinates and its sequence of seeded draws.
   let seed = 13490;
@@ -28,36 +30,28 @@ export function anatomy(bytes) {
         h = (row ? 0.02 + 0.047 * p ** 1.25 : 0.032) * (1 + 0.06 * (random() - 0.5));
       const radial = row ? 0.071 + 0.03 * p - 0.057 + 0.012 * row : -0.022;
       points.set(f.point(radial + 0.00065 * (random() - 0.5), 0.075 + 0.005 * p - 0.5 * h), 3 * k);
+      places[k] = p;
       length[k] = h;
       random(); // The atlas also samples a color at every receptor.
     }
   }
-  const stations = Array.from({ length: 361 }, (_, i) => {
-    const f = frame(i / 360);
-    const rim = Array.from({ length: 33 }, (_, j) => f.edge((j * Math.PI) / 16));
-    return {
-      rim,
-      foot: f.point(-0.15),
-      edge: f.point(0.12 + 0.22 * f.p),
-      base: f.point(0, 0.06),
-      ganglion: P.sg(f.p),
-    };
-  });
+  const stations = Array.from({ length: 641 }, (_, i) => section(i / 640));
   // The detailed carrier compares every contact against every afferent.
   // Defer that work until a stimulation setting actually needs it.
-  let carrier, wire;
+  let carrier, mesh;
   const layout = () => (carrier ??= CurvedArray.build(frame, { length: 22, offset: 0 }));
   return {
     soma,
     paths,
     points,
+    places,
     length,
     stations,
     get contacts() {
       return layout().contacts;
     },
-    get shaft() {
-      return (wire ??= Array.from({ length: 221 }, (_, j) => layout().coords(j / 10)));
+    get carrier() {
+      return (mesh ??= carrierMesh(layout()));
     },
   };
 }

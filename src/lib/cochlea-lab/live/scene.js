@@ -1,5 +1,8 @@
+import { mosaic, hairCell, rowAzimuth, rowTilt } from './receptors.js';
+import { central } from './structure.js';
+import { drawCarrier } from './carrier.js';
 import { CochleaPlace as P } from '../science/place.js';
-import { band, frequency } from './model.js';
+import { band } from './model.js';
 import { projection, pathAt, pointAt } from './anatomy.js';
 import { context } from '../../sensory/scope.js';
 
@@ -68,90 +71,148 @@ function fiber(c, control, project) {
   c.moveTo(a[0][0], a[0][1]);
   c.bezierCurveTo(a[1][0], a[1][1], a[2][0], a[2][1], a[3][0], a[3][1]);
 }
+// Build the wall as a series of section strips. Keep the roof optically
+// open so that the same cells can be picked in the Whole and Top views.
 function plate(c, stations, project, scale, outline) {
-  // Project an angular mesh around the existing fitted duct. Back-facing
-  // quadrants are faint and the front roof is kept open over the cell rows.
-  const rings = stations.map((s) => s.rim.map((v) => project(v)));
-  const layers = [];
-  for (let j = 0; j < 32; j++) {
-    const r = [],
-      t = [];
-    for (let i = 0; i < rings.length; i++) {
-      const a = rings[i][j],
-        b = rings[i][j + 1];
-      r.push(a);
-      t.push(b);
-    }
-    const slope = Math.sin((j * TAU) / 32),
-      alpha = 0.037 + 0.048 * Math.abs(Math.cos(((j - 0.5) * TAU) / 32)) ** 10;
-    const color = slope > 0 ? '117,207,200' : '61,157,165';
-    layers.push([r, t, 'rgba(' + color + ',' + alpha + ')']);
+  if (!outline) return;
+  c.lineJoin = 'round';
+  const rings = stations.map((f) => f.rim.map((v) => project(v)));
+  const seam = (a, b, fill) => draw(c, a.concat(b.slice().reverse()), fill, 1, true);
+  const line = (fn) => stations.map((f) => project(fn(f)));
+  const rails = Array.from({ length: 48 }, (_, j) => rings.map((f) => f[j]));
+  // A teal lower scala, with a more transparent upper scala. Emphasise
+  // the two physical cut edges. Hide the old regular wireframe.
+  for (let j = 24; j < 48; j++) {
+    const u = (j - 24) / 24;
+    const q = Math.sin(Math.PI * u);
+    const alpha = 0.125 + 0.16 * q + 0.11 * Math.abs(Math.cos(2 * Math.PI * u)) ** 8;
+    seam(
+      rails[j],
+      rails[(j + 1) % 48],
+      'rgba(' + [29, Math.round(81 + 50 * q), Math.round(92 + 45 * q), alpha] + ')',
+    );
+    if (j % 4 === 0) draw(c, rails[j], '#81cad61c', 0.6);
   }
-  if (outline) {
-    for (let j = 0; j < 32; j++) {
-      const [r, t, color] = layers[j];
-      draw(c, r.concat(t.slice().reverse()), color, 1, true);
-      // The edge facing the observer is strongest at the silhouette.
-      if (j % 2 === 0) draw(c, r, '#a1ced326', 0.65);
-    }
-    for (let i = 0; i < rings.length; i += 6)
-      draw(c, rings[i], i === 0 ? '#cadfc58c' : '#a9d8ce1b', i === 0 ? 1.5 : 0.5);
-    for (const k of [0, 15, 16, 23, 31])
-      draw(c, layers[k][0], k === 0 ? '#e5d0a5a0' : '#9ed6cb52', k === 0 ? 1.25 : 0.8);
-    draw(c, rings[0], '#abddcf17', 1, true);
+  for (let j = 0; j < 24; j++) {
+    seam(
+      rails[j],
+      rails[j + 1],
+      'rgba(129,203,193,' + (0.037 + 0.056 * Math.abs(Math.cos((j * Math.PI) / 12)) ** 8) + ')',
+    );
   }
-  const a = stations.map((s) => project(s.foot)),
-    b = stations.map((s) => project(s.edge));
-  draw(c, a.concat(b.slice().reverse()), '#729c9936', 1, true);
-  draw(c, a, '#8ebfaf66', 0.5);
-  draw(c, b, '#a4e0cf99', 0.85);
-}
-function roots(c, a, project, scale) {
-  c.lineCap = 'round';
-  // Representative central processes follow the modiolus. They are a visual
-  // guide, never additional fiber sources or reconstructed tract positions.
-  for (let n = 0; n < 5; n++) {
+  // Follow the tangent silhouette of each section under arbitrary
+  // camera angles. The normal to the projected tract varies along it.
+  const center = rings.map((r) => [(r[0][0] + r[24][0]) * 0.5, (r[0][1] + r[24][1]) * 0.5]);
+  for (const sign of [-1, 1]) {
+    const edge = rings.map((ring, i) => {
+      const p = center[Math.max(0, i - 1)],
+        q = center[Math.min(i + 1, rings.length - 1)];
+      const nx = sign * (q[1] - p[1]),
+        ny = sign * (p[0] - q[0]);
+      let best = -Infinity,
+        index = 0;
+      for (let j = 0; j < 48; j++) {
+        const t = nx * ring[j][0] + ny * ring[j][1];
+        if (t > best) {
+          best = t;
+          index = j;
+        }
+      }
+      return ring[index];
+    });
     c.beginPath();
-    for (let i = n; i < 31500; i += 85) {
-      const k = 3 * i,
-        x = a.soma[k],
-        y = a.soma[k + 1],
-        z = a.soma[k + 2],
-        q = project(a.soma, k);
-      const v = (x - 0.67) * 0.23,
-        w = (z - 0.55) * 0.25;
-      const b = project([0.65 + v, y - 0.45, 0.58 + w]),
-        d = project([0.48 + v, -2.7, 0.68 + w]),
-        e = project([1.24 + v, -4.12, 0.9 + w]);
-      c.moveTo(q[0], q[1]);
-      c.bezierCurveTo(b[0], b[1], d[0], d[1], e[0], e[1]);
-    }
-    c.strokeStyle = ['#e4b98129', '#63989439', '#e6d19826', '#e6d19820', '#84d9d422'][n];
-    c.lineWidth = clamp(0.005 * scale, 0.46, 1.1);
+    edge.forEach(([x, y], i) => {
+      if (!i || Math.hypot(x - edge[i - 1][0], y - edge[i - 1][1]) > 0.195 * scale) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    });
+    c.lineWidth = 0.84;
+    c.strokeStyle = '#9fdfda6b';
     c.stroke();
   }
-}
-function shaft(c, a, project, scale) {
-  const pts = a.shaft.map((q) => project(q));
-  c.lineCap = 'round';
-  for (const [color, factor] of [
-    ['#04181dcf', 0.24],
-    ['#78bdbcbc', 0.207],
-    ['#478386', 0.175],
-    ['#32616a', 0.09],
-  ])
-    draw(c, pts, color, Math.max(1, factor * scale));
-  for (const contact of a.contacts) {
-    const r = Math.max(2.7, contact.bandRadius * scale),
-      q = project(contact.q);
-    const g = c.createLinearGradient(q[0] - r, q[1] - r * 0.64, q[0] + r, q[1] + r * 0.64);
-    g.addColorStop(0, '#633516');
-    g.addColorStop(0.31, '#fff0b8');
-    g.addColorStop(0.5, '#d4a764');
-    g.addColorStop(1, '#543316');
-    disc(c, q[0], q[1], r, g);
-    disc(c, q[0], q[1], r, '#f8d89c', 0.7);
+  const floor = stations[0].lower.map((_, j) => line((f) => f.lower[j]));
+  const roof = [line((f) => f.roof[0]), line((f) => f.roof[1])];
+  const stria = stations[0].side.map((_, i) => line((f) => f.side[i]));
+  seam(floor[0], floor[1], '#d2b48e2e');
+  seam(floor[1], floor[2], '#c3bb9a25');
+  seam(floor[2], floor[3], '#dcc6a766');
+  seam(floor[3], floor[4], '#6dd5bf8c');
+  seam(floor[4], floor[5], '#42b5a88c');
+  seam(floor[5], floor[6], '#3d968959');
+  draw(c, floor[3], '#9bd0b5aa', 0.8);
+  draw(c, floor[5], '#b5f9d9ce', 1);
+  for (const [lip, outer] of [
+    [0, 'outside'],
+    [24, 'inside'],
+  ]) {
+    const b = line((f) => f[outer]);
+    seam(b, rails[lip], lip ? '#cab89245' : '#d4b78587');
+    draw(c, b, lip ? '#ddccab61' : '#fff1cdbf', 1.1);
+    draw(c, rails[lip], '#ffcc8e85', 0.85);
   }
+  seam(...roof, '#66c2bb38');
+  draw(c, roof[0], '#95dacb6b', 0.75);
+  draw(c, roof[1], '#83cac58c', 1);
+  seam(stria[0], stria[5], '#ab58495e');
+  stria.forEach((s, j) =>
+    draw(c, s, j % 2 ? '#ff9c7b78' : '#a248417f', clamp(scale * (j === 3 ? 0.027 : 0.014), 0.6, 2.1)),
+  );
+  for (let j = 5; j < stations.length; j += 11) {
+    draw(
+      c,
+      stria.map((r, i) => r[j + Math.floor(i * 0.65)]),
+      '#f6b8957d',
+      0.6,
+    );
+  }
+  // Display the basal cut as three distinct compartments. The apical
+  // truncation is deliberately left open, as in the detailed model.
+  const r = rings[0],
+    partition = floor.map((q) => q[0]),
+    cap = roof.map((q) => q[0]);
+  draw(c, r.slice(24).concat(partition.slice().reverse()), '#124458c4', 1, true);
+  draw(c, r.slice(3, 25).concat(partition.slice(0, 3)).concat(cap), '#326963bb', 1, true);
+  draw(c, partition.slice(2).concat(r.slice(0, 4), cap.slice().reverse()), '#499d83c9', 1, true);
+  c.lineJoin = 'round';
+  draw(c, r, '#234353', clamp(0.091 * scale, 2, 8));
+  draw(c, r, '#c6aa80', clamp(0.065 * scale, 1.7, 6));
+  draw(c, r, '#ffe6b9', 1.2);
+  draw(c, partition, '#e9cf9f', 1.55);
+  draw(c, cap, '#9feccf', 1);
+  draw(c, r.slice(0, 4), '#f99777', 2.4);
+}
+
+function roots(c, a, project, scale) {
+  c.lineCap = 'round';
+  const fibers = [];
+  for (let i = 0; i < 31500; i += 17) fibers.push(central(a.soma, i).map((q) => project(q)));
+  fibers.sort((a, b) => a[3][2] - b[3][2]);
+  // Build up the fascicles in depth, with a defined elliptical cut face.
+  const ends = [];
+  for (let group = 0; group < 12; group++) {
+    c.beginPath();
+    for (let i = group; i < fibers.length; i += 12) {
+      const [q, b, d, e] = fibers[i];
+      c.moveTo(q[0], q[1]);
+      c.bezierCurveTo(b[0], b[1], d[0], d[1], e[0], e[1]);
+      ends.push(e);
+    }
+    c.strokeStyle = ['#debf893d', '#6ba89a46', '#ffe0a53a', '#b2bb9445'][group % 4];
+    c.lineWidth = clamp(0.005 * scale, 0.42, 1.1);
+    c.stroke();
+  }
+  const cut = Array.from({ length: 65 }, (_, i) => {
+    const u = 0.52 * Math.cos((TAU * i) / 64),
+      v = 0.52 * Math.sin((TAU * i) / 64);
+    return project([1.41 + 0.88 * u, -4.01 + 0.47 * u + 0.12 * v, 0.94 + v]);
+  });
+  const middle = project([1.41, -4.01, 0.94]);
+  const normal = project([1.41 + 0.47, -4.01 - 0.88, 0.94 + 0.12 * 0.88]);
+  if (normal[2] > middle[2]) {
+    draw(c, cut, '#42716a', 1, true);
+    for (let k = 0; k < ends.length; k += 4)
+      disc(c, ends[k][0], ends[k][1], clamp(scale * 0.008, 0.48, 2), '#f3d89a8c');
+  }
+  draw(c, cut, '#efd3a972', 0.93);
 }
 export function createScene(canvas, a, pick, dirty) {
   // The organ is redrawn from a cached projection and thousands of tiny
@@ -167,7 +228,8 @@ export function createScene(canvas, a, pick, dirty) {
   let ribbon = null;
   function activity(c, w, h, selected) {
     ribbon = null;
-    if (!labels || camera.zoom > 1.6 || view === 'rows' || view === 'soma' || h < 250) return;
+    if (!labels || view === 'atlas' || camera.zoom > 1.6 || view === 'rows' || view === 'soma' || h < 250)
+      return;
     const y = w < 520 ? 54 : 63,
       pad = w < 520 ? 44 : 58;
     const dx = (w - 2 * pad) / 140,
@@ -234,7 +296,7 @@ export function createScene(canvas, a, pick, dirty) {
   function cellView(id, what = 'soma') {
     camera = baseCamera();
     camera.center = Array.from(what === 'soma' ? pointAt(a.soma, id) : pointAt(a.points, Math.floor(id / 9)));
-    camera.zoom = 8;
+    camera.zoom = 14;
     if (what !== 'soma') {
       const i = Math.floor(id / 9);
       station = (i + 0.5) / 3500;
@@ -242,8 +304,9 @@ export function createScene(canvas, a, pick, dirty) {
       rowCells = [i, 3500 + j, 7500 + j, 11500 + j];
       const outer = pointAt(a.points, rowCells[3]);
       camera.center = camera.center.map((v, k) => (v + outer[k]) * 0.5);
-      camera.turn = Math.PI / 2 - P.angle(station) * P.rad;
-      camera.tilt = Math.atan2(a.length[rowCells[1]], 0.0085);
+
+      camera.tilt = rowTilt(a.length[rowCells[1]]);
+      camera.turn = rowAzimuth(station, camera.tilt);
       camera.zoom = 42;
     }
     view = what;
@@ -253,10 +316,15 @@ export function createScene(canvas, a, pick, dirty) {
     camera = baseCamera();
     view = mode;
     if (mode === 'soma' || mode === 'rows') return cellView(id, mode);
+    if (mode === 'atlas') {
+      camera.zoom = 0.9;
+      camera.tilt = 0.79;
+    }
     if (mode === 'above') {
       camera.turn = 0.06;
       camera.tilt = 1.55;
-      camera.zoom = 0.94;
+      camera.zoom = 0.83;
+      camera.center[2] = 0.26;
     }
     if (mode === 'exposed') {
       camera.tilt = 0.63;
@@ -280,6 +348,7 @@ export function createScene(canvas, a, pick, dirty) {
       best = 16 ** 2;
     const scan = (xy, body) => {
       for (let k = 0; k < xy.length; k += 3) {
+        if (view === 'soma' && Math.abs(xy[k + 2]) > 0.03) continue;
         const d = (xy[k] - x) ** 2 + (xy[k + 1] - y) ** 2;
         if (d >= best) continue;
         best = d;
@@ -331,7 +400,12 @@ export function createScene(canvas, a, pick, dirty) {
     else if (e.key === 'Home') pick({ view: 'whole' });
     else if (e.key.startsWith('Arrow')) {
       if (['ArrowLeft', 'ArrowRight'].includes(e.key)) camera.turn += e.key === 'ArrowLeft' ? -0.12 : 0.12;
-      else camera.tilt = clamp(camera.tilt + (e.key === 'ArrowUp' ? 0.12 : -0.12), -1.5, 1.55);
+      else
+        camera.tilt = clamp(
+          camera.tilt + (e.key === 'ArrowUp' ? 0.12 : -0.12),
+          -1.5,
+          view === 'rows' ? 1.84 : 1.55,
+        );
       invalidate();
     } else return;
     e.preventDefault();
@@ -349,8 +423,9 @@ export function createScene(canvas, a, pick, dirty) {
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
     if (view !== 'rows') {
-      roots(c, a, project, scale);
-      plate(c, a.stations, project, scale, view === 'whole' || view === 'above');
+      const slice = view === 'soma';
+      if (!slice) roots(c, a, project, scale);
+      plate(c, a.stations, project, scale, view === 'atlas' || view === 'whole' || view === 'above');
       // Draw a subset of the 31,500 peripheral paths at organ scale and
       // increase line detail in close-up. All somas are always projected.
       const skip = dragging ? 47 : camera.zoom > 3 ? 1 : 13;
@@ -358,6 +433,7 @@ export function createScene(canvas, a, pick, dirty) {
       for (let i = 0; i < 31500; i += skip) {
         const q = project(a.paths, i * 12),
           r = project(a.soma, i * 3);
+        if (slice && Math.abs(r[2]) > 0.03) continue;
         if (
           Math.max(q[0], r[0]) < -30 ||
           Math.min(q[0], r[0]) > w + 30 ||
@@ -368,26 +444,47 @@ export function createScene(canvas, a, pick, dirty) {
         fiber(c, pathAt(a.paths, i), project);
       }
       c.lineWidth = clamp(0.002 * scale, 0.46, 2);
-      c.strokeStyle = skip === 1 ? '#f4d19b2a' : '#f2d09967';
+      c.strokeStyle = skip === 1 ? '#f4d19b20' : '#f8d79f58';
       c.stroke();
-      if (implant) shaft(c, a, project, scale);
+      if (implant && view !== 'soma') drawCarrier(c, a.carrier, project, scale);
+      const visible = [];
       for (let k = 0; k < screen.length; k += 3) {
         const [x, y, z] = project(a.soma, k);
         screen[k] = x;
         screen[k + 1] = y;
         screen[k + 2] = z;
         if (x < -50 || y < -50 || x > w + 50 || y > h + 50) continue;
+        if (slice && Math.abs(z) > 0.03) continue;
+        visible.push(k);
+      }
+      if (slice) visible.sort((l, r) => screen[l + 2] - screen[r + 2]);
+      for (const k of visible) {
+        const x = screen[k],
+          y = screen[k + 1],
+          z = screen[k + 2];
         const r = Math.max(0.8, scale * 0.0114);
         c.fillStyle = alive && !alive[k / 3] ? '#324849' : k % 7 < 2 ? '#508c84' : '#30665f';
         if (r < 2) {
           c.globalAlpha = clamp(0.43 + 0.05 * z, 0.24, 0.78);
           c.fillRect(x - r, y - r, 2 * r, 2 * r);
         } else {
-          c.globalAlpha = 0.88;
+          c.globalAlpha = slice ? 0.72 + (0.26 * z) / 0.03 : 0.88;
+          if (slice) {
+            const shade = c.createRadialGradient(x - r * 0.32, y - r * 0.4, 0, x, y, r);
+            const lost = alive && !alive[k / 3];
+            shade.addColorStop(0, lost ? '#657777' : '#99cfac');
+            shade.addColorStop(0.62, lost ? '#3a5154' : k % 7 < 2 ? '#4b9986' : '#3c847d');
+            shade.addColorStop(1, '#183b43');
+            c.fillStyle = shade;
+          }
           disc(c, x, y, r, c.fillStyle);
           disc(c, x, y, r, '#123f45', 0.7);
           if (r > 3) {
-            disc(c, x, y, r * 0.48, '#204d57af');
+            disc(c, x, y, r * 0.48, '#204d57bd');
+            if (slice) {
+              disc(c, x, y, r * 0.48, '#bdd7bd95', 0.8);
+              disc(c, x + 0.11 * r, y - 0.12 * r, r * 0.136, '#b0d4bcba');
+            }
             disc(c, x - r * 0.33, y - r * 0.48, r * 0.23, '#c5f7e67a');
           }
         }
@@ -396,6 +493,7 @@ export function createScene(canvas, a, pick, dirty) {
       // Restrict the microscopic window to this short arc so other turns
       // cannot project through it. This mask never touches the solver.
       receptors.fill(-1e6);
+      mosaic(c, station, project, scale);
       c.beginPath();
       const m = Math.floor(station * 3500);
       for (let i = Math.max(0, m - 65); i < Math.min(3500, m + 65); i++)
@@ -405,58 +503,63 @@ export function createScene(canvas, a, pick, dirty) {
       c.stroke();
     }
     c.globalAlpha = 1;
-    for (let k = 0; k < receptors.length; k += 3) {
-      if (view === 'rows') {
-        const index = k / 3;
-        const p = index < 3500 ? (index + 0.5) / 3500 : (((index - 3500) % 4000) + 0.5) / 4000;
-        if (Math.abs(p - station) > 0.021) continue;
+    if (view === 'soma') receptors.fill(-1e6);
+    else
+      for (let k = 0; k < receptors.length; k += 3) {
+        if (view === 'rows') {
+          const index = k / 3;
+          const p = index < 3500 ? (index + 0.5) / 3500 : (((index - 3500) % 4000) + 0.5) / 4000;
+          if (Math.abs(p - station) > 0.021) continue;
+        }
+        const [x, y, z] = project(a.points, k);
+        receptors[k] = x;
+        receptors[k + 1] = y;
+        receptors[k + 2] = z;
+        if (x < -130 || y < -130 || x > w + 130 || y > h + 130) continue;
+        const inner = k < 10500,
+          r = Math.max(0.62, scale * (inner ? 0.0041 : 0.00355));
+        const height = Math.max(1.1, a.length[k / 3] * scale * Math.cos(camera.tilt));
+        if (r < 1.4) {
+          c.fillStyle = inner ? '#ffcf8fc2' : '#ee8a6e8e';
+          c.fillRect(x - r, y - height / 2, 2 * r, height);
+        } else {
+          hairCell(c, a, k / 3, project, scale);
+        }
       }
-      const [x, y, z] = project(a.points, k);
-      receptors[k] = x;
-      receptors[k + 1] = y;
-      receptors[k + 2] = z;
-      if (x < -130 || y < -130 || x > w + 130 || y > h + 130) continue;
-      const inner = k < 10500,
-        r = Math.max(0.62, scale * (inner ? 0.0041 : 0.00355));
-      const height = Math.max(1.1, a.length[k / 3] * scale * Math.cos(camera.tilt));
-      if (r < 1.4) {
-        c.fillStyle = inner ? '#ffcf8fc2' : '#ee8a6e8e';
-        c.fillRect(x - r, y - height / 2, 2 * r, height);
-      } else {
-        c.save();
-        c.translate(x, y);
-        c.rotate(
-          (inner ? -0.048 : 0.094) *
-            Math.cos(P.angle(k < 10500 ? k / 10500 : ((k - 10500) % 12000) / 12000) * P.rad + camera.turn),
-        );
-        const g = c.createLinearGradient(-r, 0, r, 0);
-        g.addColorStop(0, inner ? '#935838' : '#893e36');
-        g.addColorStop(0.34, inner ? '#ffe3a6' : '#f7bca1');
-        g.addColorStop(1, inner ? '#af7543' : '#a95445');
-        c.fillStyle = g;
-        c.beginPath();
-        c.roundRect(-r, -height / 2, 2 * r, height, r);
-        c.fill();
-        disc(c, 0, height * 0.27, 0.68 * r, '#652d3488');
-        if (r > 4)
-          for (let j = -2; j <= 2; j++)
-            draw(
-              c,
-              [
-                [j * r * 0.32, -height / 2 + 1],
-                [(j * 0.32 + 0.12) * r, -height / 2 - r * (0.48 + 0.1 * j)],
-              ],
-              '#f3d097',
-              0.9,
-            );
-        c.restore();
-      }
-    }
     registry = [];
-    if (labels && view !== 'rows' && camera.zoom <= 1.6) {
+    if (labels && view === 'atlas') {
+      const compact = w < 625 || h < 398;
+      const call = (q, name, right, v) => {
+        if (q[0] < 0 || q[1] < 0 || q[0] > w || q[1] > h) return;
+        const x = right ? w - 12 : 12,
+          y = clamp(h * v, compact ? 69 : 82, h - 55);
+        const x0 = x + (right ? -1 : 1) * (name.length * 6.65 + 6);
+        const elbow = x0 + Math.sign(q[0] - x0) * Math.min(23, Math.abs(q[0] - x0) * 0.44);
+        draw(c, [q, [elbow, y], [x0, y]], '#051820bf', 2.8);
+        draw(c, [q, [elbow, y], [x0, y]], '#f0e3bc', 0.94);
+        disc(c, q[0], q[1], 3.1, '#102127');
+        disc(c, q[0], q[1], 1.9, '#fff2bf');
+        label(c, name, x, y, '#fbe7b6', right ? 'right' : 'left');
+      };
+      call(project(a.stations[109].side[3]), compact ? 'Stria' : 'Stria vascularis', false, 0.18);
+      call(project(a.points, 3 * 320), compact ? 'Hair cells' : 'Organ of Corti', false, 0.355);
+      call(project(a.soma, 3 * 1360), compact ? 'Ganglion' : 'Spiral ganglion', false, 0.541);
+      const f = a.stations[0];
+      const halfway = (a, b) => project(a.map((v, i) => (v + b[i]) * 0.5));
+      if (!compact) {
+        call(halfway(f.rim[12], f.roof[0]), 'Scala vestibuli', false, 0.645);
+        call(halfway(f.side[1], f.lower[3]), 'Scala media', false, 0.742);
+      }
+      call(halfway(f.rim[36], f.lower[4]), compact ? 'Base' : 'Scala tympani', false, compact ? 0.694 : 0.84);
+      call(project(a.stations.at(-1).base), 'Apex', true, 0.18);
+      call(halfway(...a.stations[206].roof), compact ? 'Duct' : 'Reissner’s membrane', true, 0.315);
+      if (!compact) call(project(a.stations[262].edge), 'Basilar membrane', true, 0.494);
+      call(project(a.paths, 12 * 12960 + 6), compact ? 'Fibers' : 'Peripheral fibers', true, 0.672);
+      call(project([1.1, -3.32, 0.83]), compact ? 'Nerve' : 'Cochlear nerve', true, compact ? 0.8 : 0.86);
+    } else if (labels && view !== 'rows' && camera.zoom <= 1.6) {
       for (const freq of [8000, 4000, 2000, 1000, 500, 250]) {
-        if (w < 345 && freq === 250) continue;
-        const q = project(P.base(P.place(freq)).point(0, 0.06));
+        if (w < 370 && (freq === 250 || freq === 500)) continue;
+        const q = project(a.points, 3 * Math.min(3499, Math.floor(3500 * P.place(freq))));
         const text = freq >= 1000 ? freq / 1000 + ' kHz' : freq + ' Hz';
         const side2 = q[0] < w * 0.5 ? -1 : 1;
         let y = clamp(q[1] + (q[1] < h * 0.5 ? -14 : 14), w < 520 ? 68 : 78, h - 38);
@@ -475,7 +578,7 @@ export function createScene(canvas, a, pick, dirty) {
       [2, 1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01].find(
         (v) => v * scale <= Math.min(w < 520 ? 43 : 85, w * 0.23),
       ) || 0.01;
-    const y0 = h - (w < 340 ? 54 : 16);
+    const y0 = h - (w < 498 ? 53 : 16);
     draw(
       c,
       [
@@ -488,7 +591,9 @@ export function createScene(canvas, a, pick, dirty) {
       1.2,
     );
     label(c, mm >= 1 ? mm + ' mm' : Math.round(mm * 1000) + ' µm', 16, y0 - 15, '#e2e4d3', 'left', false);
-    label(c, camera.zoom.toFixed(1) + '×', w - 13, y0 - 2, '#cad8d5', 'right', false);
+    if (labels && view === 'soma') label(c, '60 µm section', 16, 49, '#b6dacd');
+    if (view !== 'atlas' || w >= 498)
+      label(c, camera.zoom.toFixed(1) + '×', w - 13, y0 - 2, '#cad8d5', 'right', false);
   }
   function render({ history, selected, alive, probes, active, implant, contact, bank }) {
     const par = context(canvas);
@@ -545,10 +650,11 @@ export function createScene(canvas, a, pick, dirty) {
         rowCells.forEach((id, k) => {
           // Label each curved row at its actual left-edge position.
           let near = id;
+          const goal = station < 0.005 ? w - 52 : 46;
           const lo = k === 0 ? 0 : 3500 + (k - 1) * 4000;
           const hi = k === 0 ? 3500 : lo + 4000;
           for (let j = Math.max(lo, id - 82); j < Math.min(hi, id + 83); j++) {
-            if (Math.abs(receptors[3 * j] - 46) < Math.abs(receptors[3 * near] - 46)) near = j;
+            if (Math.abs(receptors[3 * j] - goal) < Math.abs(receptors[3 * near] - goal)) near = j;
           }
           const yy = receptors[3 * near + 1];
           if (yy > 35 && yy < h - 24 && receptors[3 * near] > 0 && receptors[3 * near] < w) {
@@ -559,7 +665,7 @@ export function createScene(canvas, a, pick, dirty) {
       }
       return;
     }
-    if (voltages) {
+    if (voltages && view !== 'soma') {
       for (let j = 0; j < 140; j++) {
         const val = Math.min(1, voltages[j] / 17);
         const motionValue = Math.min(1, Math.log1p(Math.abs(motion[j])) / 4.2);
@@ -586,6 +692,7 @@ export function createScene(canvas, a, pick, dirty) {
       c.beginPath();
       const detail = camera.zoom > 4;
       for (let i = 0; i < history.count; i += detail ? 1 : 5) {
+        if (view === 'soma' && Math.abs(screen[3 * i + 2]) > 0.03) continue;
         if (history.kind[i] !== k || now - history.last[i] >= 3100) continue;
         const sx = screen[i * 3],
           sy = screen[i * 3 + 1],
@@ -612,12 +719,12 @@ export function createScene(canvas, a, pick, dirty) {
     for (let i = 0; i < history.count; i++) {
       const age = now - history.last[i];
       if (age < 5000) counts[band(i) * 3 + history.kind[i]]++;
-      if (age >= 4900) continue;
+      if (age >= 4900 || (view === 'soma' && Math.abs(screen[3 * i + 2]) > 0.03)) continue;
       const x = screen[i * 3],
         y = screen[i * 3 + 1],
         tag = history.kind[i];
       if (x < -radius || y < -radius || x > w + radius || y > h + radius) continue;
-      const r = radius * (tag === 0 ? 1.04 : 1.55);
+      const r = view === 'soma' ? Math.max(1.5, scale * 0.016) : radius * (tag === 0 ? 1.04 : 1.55);
       c.globalAlpha = (1 - age / 4900) * (tag === 0 ? 0.88 : 1);
       c.drawImage(light[tag], x - r, y - r, 2 * r, 2 * r);
       if (age < 950) {
@@ -629,12 +736,12 @@ export function createScene(canvas, a, pick, dirty) {
     }
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
-    if (implant) {
+    if (implant && view !== 'soma') {
       let age = Infinity;
       for (const b of history.blocks) for (const t of b.pulses) if (t < now) age = now - t;
       for (const q of a.contacts) {
         const [x, y] = project(q.q),
-          range = Math.max(8, q.bandRadius * scale);
+          range = Math.max(8, Math.hypot(q.bandRadius, 0.2) * scale);
         marks.push({ x, y, range, contact: q.idx });
         if (q.idx === contact) {
           disc(c, x, y, range + 2, '#ffd184', 1.6);
@@ -643,13 +750,16 @@ export function createScene(canvas, a, pick, dirty) {
             c.drawImage(light[2], x - 30, y - 30, 60, 60);
             c.globalAlpha = 1;
           }
-          label(c, 'C' + (contact + 1), x + range + 3, y, '#ffd097');
+          const sx = screen[selected * 3],
+            sign = sx > x ? -1 : 1;
+          label(c, 'C' + (contact + 1), x + sign * (range + 5), y, '#ffd097', sign === 1 ? 'left' : 'right');
         }
       }
     }
     if (bank)
       for (const { id, lead } of bank) {
-        const [x, y] = project(lead.point);
+        const [x, y, z] = project(lead.point);
+        if (view === 'soma' && Math.abs(z) > 0.036) continue;
         if (x < 0 || x > w || y < 0 || y > h) continue;
         c.fillStyle = '#11292d';
         c.fillRect(x - 2.75, y - 2.75, 5.5, 5.5);
@@ -669,10 +779,10 @@ export function createScene(canvas, a, pick, dirty) {
     disc(c, sx, sy, Math.max(6, scale * 0.017), '#ffdd8c', 1.4);
     const rx = receptors[Math.floor(selected / 9) * 3],
       ry = receptors[Math.floor(selected / 9) * 3 + 1];
-    disc(c, rx, ry, Math.max(3, scale * 0.006), '#ffde98', 1);
-    if (labels && sx > 0 && sx < w && sy > 0 && sy < h) {
+    if (view !== 'soma') disc(c, rx, ry, Math.max(3, scale * 0.006), '#ffde98', 1);
+    if (labels && view !== 'atlas' && sx > 0 && sx < w && sy > 0 && sy < h) {
       const sign = sx > w - 92 ? -1 : 1;
-      const ly = sy > 46 ? sy - 27 : sy + 29;
+      const ly = clamp(sy > 46 ? sy - Math.max(27, scale * 0.018 + 12) : sy + 29, 43, h - 51);
       draw(
         c,
         [
@@ -693,8 +803,10 @@ export function createScene(canvas, a, pick, dirty) {
       );
     }
     probes.forEach(({ lead }, i) => {
-      const [x, y] = project(lead.point),
+      if (view === 'atlas') return;
+      const [x, y, z] = project(lead.point),
         k = active === i ? '#fff0bf' : '#c5e4e1';
+      if (view === 'soma' && Math.abs(z) > 0.036) return;
       const s = x < w / 2 ? -1 : 1;
       let yy = y + 25 + i * 4;
       if (Math.abs(sx - x) < 36 && Math.abs(sy - y) < 40) yy = y + 32;
