@@ -98,21 +98,29 @@ try:
   observed=(result['actualWebglDriver'].get('unmaskedRenderer') or '')+' '+str((result['observedBrowserGPU'].get('auxAttributes') or {}).get('glRenderer',''))
   ck('actual SwiftShader renderer witnessed, not inferred from flags','swiftshader' in observed.lower())
   from urllib.request import urlopen
+  from urllib.parse import urlsplit
   def exact_response(path,name,expected=None):
    actual=response_objects.get((p,origin+path),[])
    ck('one actual browser response '+name,len(actual)==1 and actual[0].status==200)
    body=actual[0].body();(args.out/(name+'.browser.bin')).write_bytes(body)
    with urlopen(origin+path,timeout=20) as refetch:status_code=refetch.status;independent=refetch.read()
    (args.out/(name+'.independent.bin')).write_bytes(independent)
-   dist=(args.public/path.lstrip('/')).read_bytes()
-   data={'url':origin+path,'browserStatus':actual[0].status,'browserBytes':len(body),'browserSHA256':hashlib.sha256(body).hexdigest(),'independentStatus':status_code,'independentBytes':len(independent),'independentSHA256':hashlib.sha256(independent).hexdigest(),'servedFileSHA256':hashlib.sha256(dist).hexdigest()}
+   disk_relative=urlsplit(path).path.lstrip('/')
+   dist=(args.public/disk_relative).read_bytes()
+   data={'url':origin+path,'browserStatus':actual[0].status,'browserBytes':len(body),'browserSHA256':hashlib.sha256(body).hexdigest(),'independentStatus':status_code,'independentBytes':len(independent),'independentSHA256':hashlib.sha256(independent).hexdigest(),'servedFilePath':disk_relative,'servedFileSHA256':hashlib.sha256(dist).hexdigest()}
    result.setdefault('responseIdentity',{})[name]=data;save()
    ck('actual browser response and distinct HTTP refetch equal served bytes '+name,status_code==200 and body==independent==dist and (expected is None or data['browserSHA256']==expected))
   exact_response(DONOR,'donor',DONOR_SHA)
   ck('actual donor size',result['responseIdentity']['donor']['browserBytes']==263704)
   exact_response('/equipment/02-12/solver.mjs','original-solver','b37d51f5a4cf7454e51513e40bcbe8b460054794e334f8b33b532ed9eac47c49')
   for filename,expected in [('app.mjs','238bd46a767831dbc09ad0ac99eb07859df30055b8399b78ad5486691cab4e5b'),('controller.mjs','0514219da4654277cc428fc1948224f042d20657e9455d6a93f470ef5fc5aecb'),('rig.mjs','95e09686133d5d44984fef06fb53663d963a6ba3142bcbd8a4df0b180183f849'),('state.mjs','0a3c3bc9a8ff92e832c04db9258ccd6e1df6162456e5823e3defca2d7d798c29')]:
-   exact_response('/equipment-prototypes/02-12/current/'+filename,'actual-'+filename,expected)
+   actual_path='/equipment-prototypes/02-12/current/'+filename+('?viewer-theme=1' if args.production and filename=='app.mjs' else '')
+   exact_response(actual_path,'actual-'+filename,expected)
+  exact_response('/vendor/three/three.module.js','actual-three.module.js','5808864a9b3b341b971e12018c2df30ffeb3ade38e78c3f34e9e6ee31a8eaa79' if args.production else 'd835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f')
+  ck('actual vendor production or raw expected size',result['responseIdentity']['actual-three.module.js']['browserBytes']==(631075 if args.production else 631039))
+  exact_response(urlpath,'actual-entry','534223f1f1a5e53a0502311a10ad7dab2c4ae179bd95094aff5b5cebb45faf57' if args.production else '94f280c49e42e3b61797a437371bf9940e1e2539036f91a6b20e36f50ee830a9')
+  ck('actual entry production or raw expected size',result['responseIdentity']['actual-entry']['browserBytes']==(9719 if args.production else 9556))
+  ck('actual app request uses exact expected publication query',result['responseIdentity']['actual-app.mjs']['url']==origin+'/equipment-prototypes/02-12/current/app.mjs'+('?viewer-theme=1' if args.production else ''))
   # Actual entry request includes query; retain its published wrapper body separately from immutable source.
   entry=response_objects.get((p,origin+urlpath),[])
   ck('actual production or raw standalone entry HTTP response',len(entry)==1 and entry[0].status==200)
