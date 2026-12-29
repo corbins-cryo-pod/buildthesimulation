@@ -1,6 +1,14 @@
+import {catalog} from './catalog.mjs';
 import {solid,rotation,displaySkin} from './geometry.mjs';
 // Root converts µm to metres exactly once. Each instance has a stable ID.
 export function modelGLB(spec,detail=false,chosen=spec.initial){
+  const entry=detail&&catalog.find(e=>e.id===spec.id);
+  const slice=entry?.detail?.(spec,chosen);
+  if(slice){spec=slice;if(slice.sites.length===1)chosen=0}
+  const crop=entry?.crop?.(spec,chosen);
+  const compound=detail&&spec.detailAssembly;
+  if(compound)spec={...spec,dimensions:compound.dimensions,
+    parts:spec.parts.map(part=>({...part,shape:compound.shapes[part.id]}))};
   const selected=spec.sites[chosen],group=detail?selected.detailGroup:null;
   const pivot=group?selected.center:[0,0,0];
   const instancesOrigin=spec.parts.find(p=>p.id===selected.part).instances.find(o=>o.id===selected.instance).at;
@@ -15,10 +23,14 @@ export function modelGLB(spec,detail=false,chosen=spec.initial){
     return [m[0],m[3],m[6],0,m[1],m[4],m[7],0,m[2],m[5],m[8],0,...at,1];
   }
   nodes.push({name:'Pose',matrix:matrix(spec.pose.rotation,spec.pose.translation),children:[]});
-  const materials=spec.materials.map(({name,optical:o})=>{
+  const materials=spec.materials.map(({name,optical:o,exportOpacity})=>{
     const rgb=o.linearRGB??o.rgb.map(c=>o.colorSpace==='srgb'?(c<=.04045?c/12.92:((c+.055)/1.055)**2.4):c);
     const mat={name,pbrMetallicRoughness:{baseColorFactor:[...rgb,spec.showBuried?1-(o.transmission??0):1],metallicFactor:o.metal,roughnessFactor:o.roughness}};
-    if(o.transmission){
+    const opacity=exportOpacity??o.coverOpacity??o.opacity??((spec.neutralTransmission||spec.hasWindow)&&o.transmission?1-o.transmission:null);
+    if(opacity!=null){
+      mat.pbrMetallicRoughness.baseColorFactor[3]=opacity;
+      if(opacity<1)mat.alphaMode='BLEND';
+    }else if(o.transmission){
       if(spec.showBuried)mat.alphaMode='BLEND';
       else mat.extensions={KHR_materials_transmission:{transmissionFactor:o.transmission}};
     }
@@ -51,30 +63,65 @@ export function modelGLB(spec,detail=false,chosen=spec.initial){
   const neighborhood=detail&&spec.detailNeighborhood;
   if(neighborhood)nodes[0].extras.cropCenterUm=selected.center;
   const allowed=spec.detailGroup??spec.detailParts??[spec.detailPart];
-  for(const part of cut?cut.parts:spec.parts){
-    if(detail&&!group&&!neighborhood&&!cut&&!allowed.includes(part.id))continue;
+  let instanced=false;
+  const context=detail&&spec.detailContext;
+  const local=context?.[selected.detailClass]??[];
+  let components=cut?cut.parts:crop?.parts??spec.parts;
+  if(context?.base){
+    components=[...spec.parts.filter(p=>p.id===selected.part||p.id===context.surround),
+      ...context.base.map(p=>({...p,instances:p.instances.map(o=>({...o,at:[...selected.center.slice(0,2),o.at[2]]}))}))];
+  }else if(Array.isArray(context)&&!local.length){
+    components=[spec.parts.find(p=>p.id===spec.detailPart),...context.map(p=>({...p,
+      shape:p.bySite?.[chosen]??p.shape,instances:[{at:selected.center,id:p.id+'-'+selected.id}]}))];
+  }else if(local.length)components=[...spec.parts.filter(p=>p.id===spec.detailPart),...local];
+  const offset=slice?.cropOrigin??slice?.detailOrigin??crop?.center??(context?.base?selected.center:null);
+  const complete=slice||compound||crop||spec.detailSet;
+  if(detail)Object.assign(nodes[0].extras,{selected:selected.id,sourceCenterUm:selected.center,detailOriginUm:offset,cut:crop?.note});
+  for(const part of components){
+    if(detail&&spec.detailSet&&!spec.detailSet.includes(part.id))continue;
+    if(detail&&spec.detailBySite&&part.id!==selected.part)continue;
+    if(detail&&!complete&&!context&&!spec.detailBySite&&!spec.detailRegions&&!group&&!neighborhood&&!cut&&!allowed.includes(part.id))continue;
     let instances=part.instances;
-    if(cut)instances=instances.map(o=>({...o,id:part.id===spec.detailPart?selected.instance:o.id+'-'+selected.id}));
+    if(detail&&spec.detailRegions)instances=instances.filter(o=>o.region===selected.region);
+    else if(cut)instances=instances.map(o=>({...o,id:part.id===spec.detailPart?selected.instance:o.id+'-'+selected.id}));
     else if(group)instances=instances.filter(o=>o.detailGroup===group);
     else if(neighborhood)instances=instances.filter(o=>o.id===selected.instance||o.detailFor?.includes(chosen));
-    else if(detail)instances=[spec.detailParts?instances[chosen]:instances.find(o=>o.id===selected.instance||o.siteId===selected.id)??instances[0]];
+    else if(context?.surround===part.id)instances=[instances[chosen]];
+    else if(detail&&!complete)instances=[spec.detailParts?instances[chosen]:instances.find(o=>o.id===selected.instance||o.siteId===selected.id)??instances[0]];
     if(!instances.length)continue;
     const mesh=displaySkin(part,solid(part.shape,detail?'export':'standard',instances[0].at));
     const attributes={POSITION:accessor(mesh.v,true),NORMAL:accessor(mesh.normal,true)};
-    const indices=[0,mesh.top,mesh.bottom,mesh.idx.length],primitives=[];
+    const indices=part.batch&&part.faces.all?[0,mesh.idx.length,mesh.idx.length,mesh.idx.length]:[0,mesh.top,mesh.bottom,mesh.idx.length],primitives=[];
     for(const [i,name] of ['top','wall','bottom'].entries()){
       if(indices[i]===indices[i+1])continue;
       const material=spec.materials.findIndex(m=>m.id===(part.faces[name]??part.faces.all));
       primitives.push({attributes,indices:accessor(mesh.idx.slice(indices[i],indices[i+1]),false),material});
     }
     const index=meshes.push({name:part.name,primitives})-1;
+    // Keep the numerical lattice in translations and a parallel ID table.
+    if(!detail&&part.batch&&instances.every(o=>!o.rotation)){
+      instanced=true;
+      const translation=accessor(instances.flatMap(o=>o.at),true);
+      const ids=instances.map(o=>o.id),mapped=instances.map(o=>siteMap.get(o.id)?.[0]);
+      const extras={part:part.id,instances:ids};
+      if(mapped.every(Boolean)){
+        extras.sites=mapped.map(s=>s.id);extras.terminals=mapped.map(s=>s.terminal);
+        extras.projectedAreaUm2=mapped[0].areaUm2;
+      }
+      nodes[1].children.push(nodes.push({name:part.name,mesh:index,extras,
+        extensions:{EXT_mesh_gpu_instancing:{attributes:{TRANSLATION:translation}}}})-1);
+      continue;
+    }
     for(const obj of instances){
       const attached=siteMap.get(obj.id)??[],site=attached.length===1?attached[0]:null;
+      const datum=offset??(group||neighborhood?selected.center:spec.detailParts?selected.rootUm:instancesOrigin);
+      const at=!detail||cut||spec.detailRegions||compound||spec.detailSet?obj.at:
+        local.includes(part)?[0,0,0]:obj.at.map((v,i)=>v-datum[i]);
       const node={name:site?'Site '+site.id:part.name+' '+obj.id,mesh:index,
-        matrix:matrix(obj.rotation,detail&&!cut?obj.at.map((v,i)=>v-(group||neighborhood?selected.center:spec.detailParts?selected.rootUm:instancesOrigin)[i]):obj.at),
-        extras:{instance:obj.id,part:part.id,site:site?.id,terminal:site?.terminal??terminals.get(obj.id),
+        matrix:matrix(obj.rotation,at),
+        extras:{instance:obj.id,part:part.id,...(spec.detailRegions?{siteCenterUm:site?.center,normal:site?.normal,net:obj.net}:{}),site:site?.id,terminal:site?.terminal??terminals.get(obj.id),
         sourceOffsetUm:cut?obj.at.map((q,j)=>q+origin[j]):obj.at,areaUm2:site?.areaUm2,
-        siteIndex:obj.siteIndex,mask:site?.face,centerUm:site?.center,face:site?.face,registryPart:part.registryPart,
+        siteIndex:obj.siteIndex,mask:site?.face,centerUm:site?.center,face:site?.face,registryPart:part.registryPart??part.group,wetIndices:part.wetIndices,wetAreaUm2:site?.wetAreaUm2,normal:site?.normal,activeMask:site?.activeMask,sectionOnly:local.includes(part)||undefined,
         associatedSite:obj.siteId,annotationFor:obj.marks,
         ...(attached.length>1?{locations:attached.map(({id,terminal,center,areaUm2})=>({id,terminal,center,areaUm2}))}:{}),
         ...(site?.mask?{wetAreaUm2:site.wetAreaUm2,mask:{...site.mask,indexCount:mesh.top},exposedPrimitive:0}:{})}};
@@ -84,6 +131,10 @@ export function modelGLB(spec,detail=false,chosen=spec.initial){
   const doc={asset:{version:'2.0',generator:'Build the Simulation • shared atlas'},scene:0,
     scenes:[{nodes:[0]}],nodes,meshes,materials,accessors,bufferViews,buffers:[{byteLength:bytes}]};
   if(materials.some(m=>m.extensions))doc.extensionsUsed=['KHR_materials_transmission'];
+  if(instanced){
+    doc.extensionsUsed=[...(doc.extensionsUsed??[]),'EXT_mesh_gpu_instancing'];
+    doc.extensionsRequired=['EXT_mesh_gpu_instancing'];
+  }
   const json=new TextEncoder().encode(JSON.stringify(doc)),padded=(json.length+3)&~3;
   const padding=new Uint8Array(padded-json.length).fill(32);
   return new Blob([new Uint32Array([0x46546c67,2,28+padded+bytes,padded,0x4e4f534a]),json,padding,

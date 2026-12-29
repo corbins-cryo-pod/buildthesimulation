@@ -175,7 +175,8 @@ for (const model of Object.values(deviceModels)) {
     assert.deepEqual(root.scale,[1e-6,1e-6,1e-6]);
     assert.equal(root.extras.id,model.deviceId);
     const ids=json.nodes.flatMap(({extras:e})=>e?.locations?.map(t=>t.id)??(e?.site?[e.site]:[]));
-    assert.deepEqual(ids.sort(),sites.map(t=>t.id).sort());
+    const exportedFaces=model.kind==='time4h'?[...sites,...exported.returns]:sites;
+    assert.deepEqual(ids.sort(),exportedFaces.map(t=>t.id).sort());
   }else{
   const root = json.nodes.find(n=>n.name === model.id);
   close(root.matrix[0],.001); close(root.matrix[5],.001); close(root.matrix[10],.001);
@@ -193,7 +194,7 @@ for (const id of ['BTSD-ACAD-0068']) {
   assert.equal(geometryLabel(deviceModels[id]), 'Intracortical recording window', id);
 }
 assert.equal(geometryLabel(deviceModels['BTSD-ACAD-0056']), 'CMOS recording probe');
-assert.equal(geometryLabel(deviceModels['BTSD-0006']), 'Intrafascicular contact window');
+assert.equal(geometryLabel(deviceModels['BTSD-0006']), 'Folded intrafascicular array');
 assert.equal(geometryLabel(deviceModels['BTSD-ACAD-0051']), 'Surface contact patch');
 
 for (const model of Object.values(deviceModels).filter(m=>m.kind === 'surface-grid'&&!m.atlasGrid)) {

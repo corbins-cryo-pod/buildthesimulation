@@ -63,9 +63,9 @@ Interactive research model: [Retina Laboratory: PRIMA](/simulations/retinal-impl
 
 | Field | Value and source scope |
 | --- | --- |
-| Exposed site area |  |
-| Electrode material |  |
-| Impedance (with measurement frequency) |  |
+| Exposed site area | Approximately 616 µm² per active disk in the reconstruction, based on a 28 µm diameter estimated from the [pixel drawing](https://web.stanford.edu/~palanker/publications/PRIMA_2020_pub.pdf#page=3). The electrochemically effective area is unknown. |
+| Electrode material | Sputtered iridium oxide film on the active disk and connected return [6] |
+| Impedance (with measurement frequency) | A measured spectrum for this specific clinical array was unavailable. The electrical bench uses a capacitive approximation. |
 | Noise floor or SNR |  |
 | Recording modality |  |
 | Sampling rate |  |

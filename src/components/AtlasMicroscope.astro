@@ -2,6 +2,7 @@
 import { catalog } from '../lib/crystal-palace/imaging/atlas/catalog.mjs';
 const { deviceId } = Astro.props;
 const entry = catalog.find(row => row.id === deviceId && row.device);
+const file = '/models/devices/' + deviceId;
 const url = '/atlas-microscope.html?id=' + encodeURIComponent(deviceId);
 const field = entry?.field ?? 'tip';
 const overview = entry?.overview ?? 'tip';
@@ -9,11 +10,12 @@ const views = [['light','Reflected light'], ['sem','SEM'], ['both','Compare'], [
 const start = entry?.field ? '#' + (entry.mode ?? 'both') + '/' + field : '';
 ---
 <section id="device-microscope" aria-label="Device microscopy">
-  <nav aria-label="Microscope views">
+  <nav id={entry?.primary ? "instrument-plate" : undefined} aria-label="Microscope views">
     {views.map(([mode,label]) => <a href={url + '#' + mode + '/' + (mode === '3d' ? overview : field)} target="_blank" rel="noopener">{label} ↗</a>)}
-    <a href="#instrument-plate">Assembly inspector ↓</a>
+    {entry?.primary ? <><a href={file+'.glb'} download>Full model · GLB ↓</a>
+    <a href={file+'.json'} download>Site map · JSON ↓</a></> : <a href="#instrument-plate">Assembly inspector ↓</a>}
   </nav>
-  <iframe title="Simulated reflected light, SEM and 3D specimen" data-atlas={deviceId} loading={entry?.field ? 'eager' : 'lazy'} src={url + start}></iframe>
+  <iframe id={entry?.primary ? "model-3d" : undefined} title="Simulated reflected light, SEM and 3D specimen" data-atlas={deviceId} loading={entry?.field ? 'eager' : 'lazy'} src={url + start}></iframe>
 </section>
 <style>
   #device-microscope { margin-block:1.5rem; scroll-margin-top:4rem; }

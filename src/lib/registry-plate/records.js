@@ -104,6 +104,7 @@ export function getPlateRecord(id) {
   };
 }
 function partsFor(k,licensed) {
+  if(k==="time4h")return [['film','Folded polyimide','The U-shaped film folds at the sling.'],['active','Active sites','L1–L7 and R1–R7, 375 µm apart across faces.'],['ground','Split returns','Each row group has 109 connected apertures.'],['metal','Buried conductors','Reconstructed Pt tracks, pads, adhesion and Ir.'],['joint','Transition','MFI and interconnecting ceramic.'],['lead','Cable','16 insulated MP35N wires with silicone protection.'],['plug','NCP-16-DD','Mount and terminal arrangement are illustrative.'],['needle','Sling and needle','Illustrative threading pose.']];
   if (licensed) return [['insulator','Lead insulation','Insulating segments grouped by the source mesh names.'],['contacts','Conductive surfaces','The Lead-DBS asset groups conductive geometry; mesh count does not establish the number of electrical channels.']];
   return ({
    'npx-assembly':[['shank','Silicon shank','Surface-coated silicon carries the recording sites into tissue.'],['contacts','Recording sites','960 TiN site faces; 384 simultaneous readout channels.'],['base','Probe base and cap','Proximal package carries the electronics.'],['flex','Polyimide flex','Flex cable connects the rigid base to the external connector.'],['routes','Trace artwork','Illustrative routing, not a conductor netlist.'],['terminal','Terminal contacts','Flex termination mates with the external connector.'],['electronics','Package components','Reconstructed electronic packages; not a verified board layout.']],

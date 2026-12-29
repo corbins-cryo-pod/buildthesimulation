@@ -40,7 +40,7 @@ export function fromSearch(search){
 export function placement(state){
   const probe=probes.find(p=>p.id===state.device);
   const {model,sites,anchor,size,circle}=probe;
-  const long=model.kind!=='surface-grid';
+  const long=!['surface-grid','time4h'].includes(model.kind);
   // Rotate the probe face toward +Z, then use a rigid pose about a fixed pad.
   // Changing the selected electrode never translates the body.
   const matrix=new Matrix4().makeTranslation(state.x,state.y,state.z)
@@ -78,7 +78,8 @@ export function placement(state){
 export function intersectsDevice(cell,placed,offset=0){
   const {model:m}=placed.probe, inverse=placed.matrix.clone().invert();
   const half=m.width/2, h=m.thickness/2;
-  const boxes=m.kind==='neuropixels'?[[[-half,-h,0],[half,h,m.length]]]:
+  const boxes=m.kind==='time4h'?[-.1,.1].map(z=>[[-half,0,z-h],[half,m.length,z+h]]):
+    m.kind==='neuropixels'?[[[-half,-h,0],[half,h,m.length]]]:
     m.kind==='flat-cuff'?cuffBoxes(m):[[[-half,-m.length/2,-m.thickness],[half,m.length/2,0]]];
   const p=new Vector3(),q=new Vector3();
   const [dx,dy,dz]=Array.isArray(offset)?offset:[offset,0,0];

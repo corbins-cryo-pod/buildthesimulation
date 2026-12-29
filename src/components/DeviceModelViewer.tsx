@@ -204,10 +204,10 @@ export default function DeviceModelViewer({ deviceId }: { deviceId: string }) {
         },
       };
       const selectSite=(e:any)=>{
-        if(e.detail?.id!==deviceId||!Number.isInteger(e.detail.chosen)||!sites[e.detail.chosen])return;
+        if(e.detail?.id!==deviceId||!Number.isInteger(e.detail.chosen)||(!sites[e.detail.chosen]&&!(model.kind==='time4h'&&e.detail.chosen>=14&&e.detail.chosen<232)))return;
         if(e.detail.chosen===selected.current)return;
         selected.current=e.detail.chosen;
-        if(view==='thread'||view==='detail')setView(view);
+        if(view==='thread'||view==='detail'||(model.kind==='time4h'&&view==='ground'))setView(view);
       };
       let hostWindow:Window|null=null;
       if(model.atlasSpecimen){
@@ -249,6 +249,7 @@ export default function DeviceModelViewer({ deviceId }: { deviceId: string }) {
       <button disabled={!ready} onClick={() => api.current?.setView('default')}>Reset view</button>
       <button disabled={!ready} onClick={() => api.current?.setView('front')}>{model.kind === 'surface-grid' ? 'Contact face' : 'Front'}</button>
       <button disabled={!ready} onClick={() => api.current?.setView('side')}>{model.kind === 'surface-grid' ? 'Low angle' : 'Side'}</button>
+      {model.kind === 'time4h' && ['film','detail','opposed','ground','loop'].map((key,i)=><button disabled={!ready} onClick={()=>api.current?.setView(key)}>{['Thin film','Selected opening','R face','Ground','Fold'][i]}</button>)}
       {(model.kind === 'surface-grid'||model.kind==='ultra') && <button disabled={!ready} onClick={() => api.current?.setView('oblique')}>{(model.atlasGrid||model.kind==='ultra')?'Full assembly':'Full patch'}</button>}
       {['carbon-row', 'cylindrical-lead', 'exposed-wire'].includes(model.kind) && <button disabled={!ready} onClick={() => api.current?.setView('oblique')}>Full structure</button>}
       {model.kind==='neuralink' && <button disabled={!ready} onClick={() => api.current?.setView('underside')}>Underside</button>}
@@ -265,7 +266,7 @@ export default function DeviceModelViewer({ deviceId }: { deviceId: string }) {
       <button disabled={!ready} onClick={() => api.current?.zoom(1.4)} aria-label="Zoom out">Zoom −</button>
       <button disabled={!ready || model.physicalSites === 0} aria-pressed={highlightContacts} onClick={() => { const value = !highlightContacts; setHighlightContacts(value); api.current?.highlight(value); }}>{model.kind==='neuralink'?'Highlight marks':'Highlight contacts'}</button>
       <button disabled={!ready} aria-pressed={showGrid} onClick={() => { const value = !showGrid; setShowGrid(value); api.current?.grid(value); }}>Scale grid</button>
-      <button disabled={!ready || model.physicalSites === 0} aria-pressed={onlyContacts} onClick={() => { const value = !onlyContacts; setOnlyContacts(value); api.current?.contacts(value); }}>{model.kind==='neuralink'?'Marks only':'Contacts only'}</button>
+      <button disabled={!ready || model.physicalSites === 0} aria-pressed={onlyContacts} onClick={() => { const value = !onlyContacts; setOnlyContacts(value); api.current?.contacts(value); }}>{model.kind==='neuralink'?'Marks only':model.kind==='time4h'?'Active sites only':'Contacts only'}</button>
     </div>
     <div class="model-specs">{model.specs.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
     {model.fidelity && <div class="model-evidence">{[['documented', 'Documented measurements'], ['reconstructed', 'Reconstructed or assumed'], ['omitted', 'Not modeled']].map(([key, label]) => <div><h4>{label}</h4><ul>{(model.fidelity[key] ?? []).map((item: string) => <li>{item}</li>)}</ul></div>)}</div>}

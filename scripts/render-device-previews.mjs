@@ -3,6 +3,7 @@
  * This deterministic rasterizer is visual evidence, not browser/WebGL QA.
  * sharp is already supplied by the Astro image pipeline.
  */
+import {catalog,loadSpecimen,releaseSpecimen,rasterAtlas} from '../src/lib/crystal-palace/imaging/atlas/loader.mjs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import sharp from 'sharp';
@@ -127,7 +128,26 @@ function rasterize(model, group, pose) {
 }
 await mkdir(output,{recursive:true});
 const entries=[];
+const primary=new Set();
+for(const entry of catalog.filter(e=>e.primary||e.atlasPreview)){
+  primary.add(entry.id);
+  const spec=loadSpecimen(entry.id);
+  try {
+    const legacy=Object.values(deviceModels).find(m=>m.deviceId===entry.id);
+    const id=legacy?.id??entry.id, file=id+'.webp';
+    const rgba=rasterAtlas(spec,width,height,{mode:'3d',field:entry.overview});
+    const image=await sharp(Buffer.from(rgba),{raw:{width,height,channels:4}}).webp({quality:92}).toBuffer();
+    await writeFile(path.join(output,file),image);
+    if(entry.primary&&output===path.resolve('dist/models/devices')){
+      const plates=path.resolve('dist/models/registry-plates');
+      await mkdir(plates,{recursive:true});
+      await writeFile(path.join(plates,entry.id+'.webp'),image);
+    }
+    entries.push({id,file,revision:spec.revision,view:entry.overview,label:spec.title,units:'mm',note:'Shared atlas · simulated 3D'});
+  } finally {releaseSpecimen(entry.id)}
+}
 for (const model of Object.values(deviceModels)) {
+  if(primary.has(model.deviceId))continue;
   const licensed = Boolean(model.licensedGlb);
   const group = licensed ? await licensedGroup(model) : buildDeviceMesh(model,!!model.atlasGrid).group;
   group.updateMatrixWorld(true);

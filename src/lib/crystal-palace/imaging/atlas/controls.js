@@ -6,7 +6,7 @@ const url=new URL(location.href),startup=document.documentElement.dataset;
 const hash=location.hash?location.hash.slice(1).split('/'):url.searchParams.has('id')?[]:[startup.startMode,startup.startField];
 let mode=['light','sem','both','3d'].includes(hash[0])?hash[0]:'sem';
 let spec,field,chosen,stage,focus=0,autoFrame=true,serial=0,settle,workerURL,workers=0,closed=false,epoch=0;
-let themeObserver,panelKey,unmount,extension;
+let displayPose,accessories,themeObserver,panelKey,unmount,extension;
 const panel=document.createElement('section');
 document.querySelector('main').after(panel);
 const jump=document.createElement('button');
@@ -29,7 +29,9 @@ function syncTheme(){
 syncTheme();
 try{if(parent!==window){themeObserver=new MutationObserver(syncTheme);themeObserver.observe(parent.document.documentElement,{attributes:true,attributeFilter:['data-theme']})}}catch{}
 $('theme').onclick=()=>document.documentElement.dataset.theme=getComputedStyle(document.documentElement).colorScheme==='dark'?'light':'dark';
-const workerCode=$('runtime').textContent+';let specimen;onmessage=({data:m})=>{if(m.spec){specimen=Atlas.validate(m.spec);return}const p=m.p,pixels=Atlas.renderAtlas(specimen,p);postMessage({p,pixels},[pixels.buffer])}';
+// Workers receive only registered records or trusted derived views. Reuse
+// immutable factory geometry for the very large instanced array.
+const workerCode=$('runtime').textContent+';let specimen;onmessage=({data:m})=>{if(m.factory){specimen=Atlas.catalog.find(row=>row.id===m.factory).create("raster");return}if(m.spec){specimen=m.spec;return}const p=m.p,pixels=Atlas.renderAtlas(specimen,p);postMessage({p,pixels},[pixels.buffer])}';
 function stop(){
   clearTimeout(settle);
   ++serial;++epoch;
@@ -42,9 +44,25 @@ function stop(){
 }
 function message(t=''){$('error').hidden=!t;$('error').textContent=t}
 // One coalescing queue per visible field. Never accept data from an old epoch.
+// Transfer a camera window, never the full electrical table or detail-only
+// export solids. Typed copies leave the immutable source available to the UI.
+function postView(worker,view){
+  const buffers=[];
+  function mesh(g){
+    if(g?.type!=='mesh')return g;
+    const xyz=new Float64Array(g.xyz),indices=new Uint32Array(g.indices);
+    buffers.push(xyz.buffer,indices.buffer);
+    return {...g,xyz,indices,detail:undefined,fine:mesh(g.fine),draft:mesh(g.draft)};
+  }
+  const parts=view.parts.map(p=>({...p,shape:mesh(p.shape),coarseShape:mesh(p.coarseShape)}));
+  const {id,pose,fields,dimensions,lod,materials,hiddenSide,neutralTransmission,hasWindow,showBuried,mergeCoplanar}=view;
+  const spec={id,pose,fields,dimensions,lod,materials,hiddenSide,neutralTransmission,hasWindow,showBuried,mergeCoplanar,parts,sites:[]};
+  worker.postMessage({spec},buffers);
+}
 function queue(accept){
   let worker,busy=false,pending,dead=false,loaded;
-  const windowFor=catalog.find(e=>e.id===spec.id)?.windowFor;
+  const entry=catalog.find(e=>e.id===spec.id);
+  const source=p=>displayPose??entry?.windowFor?.(spec,p,p.site)??Atlas.viewSpecimen(spec,p.field,p.site);
   const retire=()=>{if(worker){worker.terminate();worker=null;workers--}};
   function finished({data}){if(dead)return;busy=false;accept(data);if(pending)send(pending)}
   function send(p){
@@ -53,12 +71,17 @@ function queue(accept){
     busy=true;pending=null;
     if(worker){
       worker.onerror=e=>{e.preventDefault();retire();busy=false;send(pending??p)};
-      const visibleSpec=windowFor?.(spec,p,chosen)??spec;
-      if(loaded!==visibleSpec){worker.postMessage({spec:visibleSpec});loaded=visibleSpec}
+      const visibleSpec=source(p);
+      if(loaded!==visibleSpec){
+        if(entry?.owned)worker.postMessage({factory:spec.id});
+        else if(entry?.primary||entry?.atlasPreview)postView(worker,visibleSpec);
+        else worker.postMessage({spec:visibleSpec});
+        loaded=visibleSpec;
+      }
       worker.postMessage({p});
     }else setTimeout(()=>{
       if(dead)return;
-      try{finished({data:{p,pixels:renderAtlas(windowFor?.(spec,p,chosen)??spec,p)}})}
+      try{finished({data:{p,pixels:renderAtlas(source(p),p)}})}
       catch(e){busy=false;message(e.message)}
     },0);
   }
@@ -105,8 +128,11 @@ function setup(){
   document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
   $('stop').hidden=mode!=='light';$('aperture').hidden=mode==='sem'||mode==='3d';$('exposure').hidden=mode==='light'||mode==='3d';
   $('focus').closest('label').hidden=mode==='3d';
-  $('incline').max=spec.orbit360?360:mode==='3d'?180:Math.max(78,stage?.tilt??0);
-  $('na').min=spec.minNA??.15;
+  $('incline').min=spec.axialStage?-89:0;
+  $('incline').max=spec.axialStage?89:spec.orbit360?360:mode==='3d'||spec.orbitSite?180:Math.max(78,stage?.tilt??0);
+  const entry=catalog.find(e=>e.id===spec.id);
+  if(entry?.tiltLimit&&mode!=='3d')$('incline').max=entry.tiltLimit;
+  $('na').min=entry?.minNA??spec.minNA??.15;
   document.querySelector('.hint').textContent=mode==='3d'?'Drag to orbit   /   Shift-drag to pan   /   Scroll to zoom':'Drag to pan   /   Scroll to zoom   /   Double-click a site';
 }
 const currentField=()=>spec.fields.find(f=>f.id===field);
@@ -129,6 +155,12 @@ function update(){
   window.dispatchEvent(new CustomEvent('atlas-selection',{detail:{id:spec.id,chosen,field}}));
   if(spec.readXYZ)document.dispatchEvent(new CustomEvent('atlas-site',{detail:{id:spec.id,chosen}}));
   extension?.update(chosen);
+  accessories?.update();
+  if(spec.axialStage)label('spin',stage.spin,stage.spin+'°');
+  if(spec.orbitSite){
+    if(site.role==='return')$('distance').textContent=site.id+' · '+site.terminal+' / 109';
+    $('stamp').textContent='Simulated · '+(stage.layout?'Separate faces · spacing for display':['fold','film','full'].includes(field)?'Estimated pose':spec.title);
+  }
   if(document.activeElement!==$('station'))$('station').value=chosen;
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===field));
 }
@@ -145,8 +177,8 @@ function schedule(){
   for(const pane of visible()){
     const sem=pane===panes[1];
     pane.el.classList.add('busy');
-    const offset=focus*.01*(sem?Math.max(85,stage.span*1.3):(currentField().focusRange??Math.max(6,4/stage.na)));
-    const params={...stage,mode,field,eye:eye(),model:mode==='3d',sem,focus:stage.focus+offset,gain:sem?stage.gain:1,key,epoch};
+    const offset=focus*.01*(stage.rangeUm??(sem?Math.max(85,stage.span*1.3):(currentField().focusRange??Math.max(6,4/stage.na))));
+    const params={...stage,mode,field,site:chosen,eye:eye(),model:mode==='3d',sem,focus:stage.focus+offset,gain:sem?stage.gain:1,key,epoch};
     const job=(scale,draft)=>({...params,draft,w:Math.max(1,Math.round(W*scale)),h:Math.max(1,Math.round(H*scale))});
     pane.queue??=queue(pane.accept);
     pane.queue.send(job(Math.min(1,Math.sqrt(49000/(W*H))),true));
@@ -154,24 +186,84 @@ function schedule(){
   }
   settle=setTimeout(()=>{if(key===serial)jobs.forEach(f=>f())},115);
 }
-function select(id){
-  field=id;autoFrame=true;focus=0;defaults();setup();schedule();
+function select(id,keepSite=false){
+  if(displayPose){displayPose=null;$('stamp').textContent='Simulated · '+spec.title}
+  const landmark=spec.fields.find(f=>f.id===id);
+  if(!keepSite&&landmark?.index!=null)chosen=landmark.index;
+  field=id;autoFrame=true;focus=0;
+  if(spec.orbitSite){
+    const f=currentField();
+    if(f.target!=null)chosen=f.target;
+    if(f.side)chosen=spec.sites.findIndex(s=>s.id===f.side+(spec.sites[chosen].role==='drive'?spec.sites[chosen].id.slice(1):'4'));
+  }
+  defaults();setup();schedule();
 }
 function centerSite(i){
   chosen=clamp(Math.round(Number.isFinite(i)?i:chosen),0,spec.sites.length-1);
   $('station').value=chosen;
+  const entry=catalog.find(e=>e.id===spec.id);
+  if(entry?.view||spec.axialStage||displayPose){
+    select(currentField().follow==='site'||currentField().section?field:entry?.siteField??'contact',true);return;
+  }
+  if(spec.orbitSite&&!currentField().follow){select('contact');return}
   if(!spec.fields.find(f=>f.id===field)?.follow){select(spec.fields.find(f=>f.follow==='site')?.id??spec.fields[0].id);return}
   const f=spec.fields.find(f=>f.id===field);
-  if(f.radial){select(field);return}
+  if(f.radial){select(field,true);return}
   const c=visible()[0].canvas;
   const p=preset(spec,field,mode,chosen,c.clientWidth/Math.max(1,c.clientHeight),eye());
+  if(spec.orbitSite&&(stage.tilt>90)!==(p.tilt>90))stage.tilt=180-stage.tilt;
   Object.assign(stage,{cx:p.cx,cy:p.cy,cz:p.cz,focus:p.focus,isolate:p.isolate,focusOffset:p.focusOffset});
   autoFrame=false;schedule();
+}
+function showPose(model,id,tilt,roll){
+  stop();displayPose=model;mode='3d';field=id;autoFrame=false;focus=0;
+  $('stamp').textContent='Simulated · '+spec.title+(model?' · R '+model.radiusUm/1000+' mm · assumed':'');
+  setup();defaults();Object.assign(stage,{tilt,roll,axis:0});schedule();
+}
+// Each optional instrument is scoped to the active registration.
+function mountAccessories(entry){
+  const dialog=$('experiment'),button=$('experimentButton'),host=$('extension');
+  const api={spec,choose:centerSite,select,schedule,download,getField:()=>field,getChosen:()=>chosen};
+  const teardown=entry?.install?.({spec,state:window.instrument.state,showPose,
+    position:(index,view)=>{centerSite(index);if(view)select(view)}});
+  const strip=entry?.attach?.(api);
+  const sieve=entry?.mountSieve?.(window.instrument,Atlas);
+  const array=entry?.mountArray?.(spec,centerSite);
+  host.hidden=!entry?.mountWire;
+  const wire=entry?.mountWire?.(host,spec,{select,lab:Atlas.labInputs(spec),
+    move(values){autoFrame=false;Object.assign(stage,values);schedule()}});
+  $('spindle').hidden=!spec.axialStage;
+  $('spin').oninput=()=>{stage.spin=+$('spin').value;autoFrame=false;schedule()};
+  button.hidden=!(entry?.accessory||entry?.bench||entry?.cuffBench||entry?.inspectPixel||entry?.analysis);
+  button.textContent=entry?.inspectPixel?'Pixel bench':entry?.analysis?'Recording & bend':'Bench';
+  button.onclick=()=>{
+    if(entry.accessory)entry.accessory(dialog,spec,chosen,centerSite);
+    if(entry.bench){entry.bench(dialog,spec,chosen);dialog.showModal()}
+    entry.cuffBench?.(spec,chosen,dialog,centerSite);
+    entry.inspectPixel?.(spec,chosen,$('runtime').textContent);
+    entry.analysis?.(spec,chosen);
+  };
+  return {
+    update(){
+      if(entry?.measure)$('distance').textContent=entry.measure(spec,chosen);
+      strip?.update({chosen,field,stage,focus});array?.update(chosen);wire?.update({field,stage,chosen,mode});
+      if(teardown)window.dispatchEvent(new CustomEvent('atlas-site'));
+      if(currentField().section)$('stamp').textContent='Simulated · '+spec.title+' · Cutaway';
+      else if(!displayPose&&!spec.orbitSite)$('stamp').textContent='Simulated · '+spec.title;
+    },
+    dispose(){
+      dialog.close();dialog.replaceChildren();button.onclick=null;teardown?.();sieve?.();
+      array?.remove();strip?.dispose();wire?.dispose();host.replaceChildren();
+      for(const el of document.querySelectorAll('#ng-readout,#prima-bench')){
+        el.close();el.remove();
+      }
+    }
+  };
 }
 function switchSpecimen(id,first=false){
   try{
     const next=loadSpecimen(id);
-    stop();unmount?.();
+    stop();unmount?.();accessories?.dispose();accessories=null;displayPose=null;
     if(spec&&spec.id!==id)Atlas.releaseSpecimen(spec.id);
     spec=next;chosen=spec.initial;
     unmount=catalog.find(e=>e.id===id)?.mount?.(spec,Atlas);
@@ -181,6 +273,9 @@ function switchSpecimen(id,first=false){
     extension?.dispose();
     extension=entry?.panel?.({spec,centerSite,download,host:document.querySelector('aside'),labInputs:Atlas.labInputs});
     $('bench').hidden=!entry?.readout;
+    accessories=mountAccessories(entry);
+    $('single').textContent=spec.detailSet?'Array · GLB ↓':'Detail · GLB ↓';
+    $('originNote').textContent=spec.detailSet?'Full and array GLBs use the same frame in metres.':'GLBs use metres. Detail files identify the selected site and preserve source coordinates.';
     document.dispatchEvent(new CustomEvent('atlas-loaded',{detail:{id}}));
     $('gridBench')?.remove();
     if(entry?.showBench){
@@ -214,11 +309,12 @@ function switchSpecimen(id,first=false){
       }
       button.onclick=()=>select(f.id);nav.append(button);
     }
-    message();setup();select(first&&spec.fields.some(f=>f.id===hash[1])?hash[1]:spec.fields[0].id);return true;
+    message();setup();select(first&&spec.fields.some(f=>f.id===hash[1])?hash[1]:entry?.field??spec.fields[0].id);return true;
   }catch(e){message(e.message);if(spec)$('specimen').value=spec.id;return false}
 }
 function changeMode(value){
   if(mode===value)return;
+  if(displayPose&&value!=='3d'){displayPose=null;$('stamp').textContent='Simulated · '+spec.title}
   mode=value;autoFrame=false;setup();schedule();
 }
 function change(x,y,fieldWidth){
@@ -246,6 +342,7 @@ function bindStage(canvas){
     const [x,y]=rel(e);
     const w=canvas.clientWidth,h=canvas.clientHeight;
     const params={...stage,w,h};
+    const picking=Atlas.viewSpecimen(displayPose??spec,field,chosen);
     if(spec.detailGroup){
       const {hit,items}=Atlas.surfaceBuffer(spec,{...params,model:true});
       const code=hit[Math.floor(y+h/2)*w+Math.floor(x+w/2)];
@@ -256,13 +353,18 @@ function bindStage(canvas){
     }
     let nearest=Infinity,front=-Infinity,idx=-1;
     for(let i=0;i<spec.sites.length;i++){
+      if(picking.visibleIndices&&(i<picking.visibleIndices[0]||i>picking.visibleIndices[1]))continue;
       if(stage.isolate!=null&&spec.sites[i].detailGroup!==stage.isolate)continue;
-      const [u,v,depth]=Atlas.project(sitePoint(spec,i),params);
+      const site=spec.sites[i],alt=stage.layout&&site.layouts?.[stage.layout];
+      if(stage.layout&&!alt)continue;
+      if(spec.orbitSite&&!alt&&site.normal?.[2]*Math.cos(stage.tilt*Math.PI/180)<0)continue;
+      const [u,v,depth]=Atlas.project(alt??sitePoint(picking,i).map((x,k)=>x*(stage.stretch?.[k]??1)),params);
       const d=Math.hypot(u-w/2-x,v-h/2-y);
       if(d<nearest-1e-6||(Math.abs(d-nearest)<1e-6&&depth>front)){nearest=d;idx=i;front=depth}
     }
     if(idx>=0&&nearest<Math.max(6,(spec.sites[idx].locationOnly?spec.sites[idx].widthUm/2:.78*Math.sqrt(spec.sites[idx].areaUm2||0))*w/stage.span)){
-      chosen=idx;$('station').value=idx;select(spec.fields.find(f=>f.follow==='site')?.id??field);
+      if(catalog.find(e=>e.id===spec.id)?.view){centerSite(idx);return}
+      chosen=idx;$('station').value=idx;select(spec.orbitSite?'contact':spec.fields.find(f=>f.follow==='site')?.id??field);
     }else zoom(canvas,.5,x,y);
   };
   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,rel(e));};
@@ -409,9 +511,9 @@ window.instrument={
     try{const s=registerSpecimen(record);$('specimen').add(new Option(s.title,s.id));return switchSpecimen(s.id)}
     catch(e){message(e.message);return false}
   },
-  state:()=>({id:spec?.id,chosen,stage:{...stage},mode,field,workers,epoch,version,serial,ready:!$('save').disabled,
+  state:()=>({id:spec?.id,pose:displayPose?.radiusUm,chosen,stage:{...stage},mode,field,workers,epoch,version,serial,ready:!$('save').disabled,
     frames:visible().map(p=>p.frame)}),
-  dispose(){closed=true;extension?.dispose();unmount?.();stop();resize.disconnect();themeObserver?.disconnect()}
+  dispose(){closed=true;accessories?.dispose();extension?.dispose();unmount?.();stop();resize.disconnect();themeObserver?.disconnect()}
 };
 const startupId=url.searchParams.get('id')??startup.startSpecimen??startup.specimen??document.body.dataset.defaultSpecimen??
   document.querySelector('meta[name="default-specimen"],meta[name="initial-specimen"]')?.content??catalog[0].id;

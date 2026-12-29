@@ -47,12 +47,12 @@ Company brief: [Medtronic plc](/companies/53-medtronic-company-brief/).
 | Interface type | SenSight directional lead with 1-3-3-1 electrode configuration, insulated orientation markers and single set-screw connection on a non-active contact [2] |
 | Array layout | 1-3-3-1 configuration [2] |
 | Electrode count | 8 contacts per SenSight lead (1-3-3-1) [2] |
-| Pitch | 1.5 mm and 0.5 mm electrode spacing options [2] |
-| Electrode lengths |  |
-| Shank width and thickness |  |
-| Tip and exposed site geometry |  |
+| Pitch | B33005 has 2 mm centre pitch with 0.5 mm gaps. B33015 has 3 mm pitch with 1.5 mm gaps [9] |
+| Electrode lengths | 1.5 mm per level, 7.5 mm across all four B33005 levels [9] |
+| Shank width and thickness | 1.36 mm nominal lead diameter [9] |
+| Tip and exposed site geometry | 1 mm tip distance. Rings at 0 and 3, three segments each at 1 and 2 [9] |
 | Contact coating |  |
-| Insulation |  |
+| Insulation | Polyurethane. The orientation markers are insulated [2, 9] |
 | Insertion method | Stereotactic lead with burr hole device and depth stop; SureTune 4 software automates orientation [1][2] |
 | Anchoring and fixation | Burr hole device anchors the lead to the skull [1] |
 
@@ -60,9 +60,9 @@ Company brief: [Medtronic plc](/companies/53-medtronic-company-brief/).
 
 | Field | Value and source scope |
 | --- | --- |
-| Exposed site area |  |
-| Electrode material |  |
-| Impedance (with measurement frequency) |  |
+| Exposed site area | 6.41 mm² for an ideal smooth ring by πdL. Measured segment area unknown [9] |
+| Electrode material | Platinum–iridium [9] |
+| Impedance (with measurement frequency) | Lead conductor resistance ≤100 Ω. Electrode impedance magnitude and phase are unspecified [9] |
 | Noise floor or SNR |  |
 | Recording modality | Bipolar local field potential sensing in BrainSense modes (Setup, Streaming, Survey, Indefinite Streaming, Timeline) [5]. In Survey mode, one SenSight lead records six differential level pairs simultaneously with stimulation off. Segment pairs take two passes [8]. |
 | Sampling rate | Time-domain LFP at 250 Hz in the exported JSON files [5] |
@@ -146,3 +146,4 @@ The newest approval in the SSED component list is Percept RC (S438, January 8, 2
 6. [FDA, adaptive DBS approval letter](https://www.accessdata.fda.gov/cdrh_docs/pdf/P960009S478A.pdf#page=1).
 7. [FDA, adaptive programming and indications](https://www.accessdata.fda.gov/cdrh_docs/pdf/P960009S478C.pdf#page=38).
 8. [Medtronic Percept PC white paper, BrainSense Survey, pp. 3–4](https://www.medtronic.com/content/dam/medtronic-wide/public/western-europe/products/neurological/percept-pc-neurostimulator-whitepaper.pdf#page=4).
+9. [Medtronic B33005 and B33015 implant manual, Figs. 1–3 and Table 1, pp. 7–10](https://trajectoryguide.greydongilmore.com/static/medtronic_sensight_B33005_B33015_manual_2021.pdf#page=7).

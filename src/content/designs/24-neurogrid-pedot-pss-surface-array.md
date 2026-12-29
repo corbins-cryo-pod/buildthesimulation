@@ -7,7 +7,7 @@ device_id: "BTSD-ACAD-0003"
 interface_class: "ecog"
 status: "research"
 last_updated: 2026-10-06
-description: "A 4 µm thick organic electrode array with 10 × 10 µm sites on 30 µm pitch that records single-neuron action potentials from the brain surface. NYU and collaborators, 2015."
+description: "A 4 µm thick organic electrode array with 10 × 10 µm sites and 30 µm reported spacing that records single-neuron action potentials from the brain surface. NYU and collaborators, 2015."
 modality: "Cortical surface"
 successRank: 24
 website: "https://www.nature.com/articles/nn.3905"
@@ -45,7 +45,7 @@ All rows follow the shared implant-device template. Measurements belong to the n
 | Interface type | Thin conformable nonpenetrating recording film |
 | Array layout | Dense planar sites; 256-electrode micrograph and 64-channel configurations in supplementary captions |
 | Electrode count | 256-site and 64-channel designs appear in source; not assumed all recordings use 256 |
-| Pitch | 30 µm interelectrode spacing |
+| Pitch | The paper reports 30 µm spacing. Scale bars in Fig. 1a and Supplementary Fig. 1a suggest a gap of about 30 µm and center pitch near 40 µm. The model uses 40 µm. |
 | Electrode lengths | Not applicable to recording shanks; film placed on surface |
 | Shank width and thickness | No shanks; 4 µm total array film thickness |
 | Tip and exposed site geometry | 10 x 10 µm recording sites |
@@ -60,7 +60,7 @@ All rows follow the shared implant-device template. Measurements belong to the n
 | --- | --- |
 | Exposed site area | 100 µm² nominal planar site area from 10 x 10 µm; polymer effective electrochemical area not equated to planar area |
 | Electrode material | PEDOT:PSS at tissue; Ti/Pt/Au film stack and Pt/Au interconnects underneath |
-| Impedance (with measurement frequency) | Frequency-dependent comparison in supplementary Figure 1d; no single numerical 1 kHz rating extracted here |
+| Impedance (with measurement frequency) | About 24 kΩ at 1 kHz by graphical reading of Supplementary Fig. 1d in [the supplement](https://buzsakilab.org/content/PDFs/Khodagholy2014Supp.pdf). PBS with tungsten reference. Phase and array identity unspecified |
 | Noise floor or SNR | Postmortem rat RMS noise 3 µV in spike band, 8 µV in full 0.1-7500 Hz recording band. Spike selection threshold five times background RMS |
 | Recording modality | LFP and putative single-neuron spikes, based on neighboring-site waveforms/clustering |
 | Sampling rate | 20 kHz, 16-bit acquisition format |

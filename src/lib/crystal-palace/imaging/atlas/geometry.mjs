@@ -72,8 +72,8 @@ function finish(vertices,indices,top=indices.length,bottom=indices.length){
 // angle by angle. Include the exact rectangle corner angles for an open bore.
 export function solid(g,level='standard',at=[0,0,0]){
   if(g.type==='mesh'){
-    const m=(level==='export'?g.detail:level==='coarse'?g.draft:null)??g;
-    return finish(m.xyz,m.indices,m.topEnd,m.wallEnd);
+    const m=(level==='export'?g.detail??g.fine:level==='coarse'?g.draft:null)??g;
+    return finish(m.xyz,m.indices,m.topEnd??m.faceCuts?.[0]??m.top,m.wallEnd??m.faceCuts?.[1]??m.bottom);
   }
   if(g.type==='grooved'&&level!=='coarse')return reliefGrid(g,level==='export'?384:level==='fine'?128:0,at,level==='export'||level==='fine');
   const h=g.height??g.relief,v=[],top=[],wall=[],bottom=[];
@@ -131,7 +131,7 @@ export function compose(a,b){
   for(let r=0;r<9;r+=3)for(let c=0;c<3;c++)m.push(a[r]*b[c]+a[r+1]*b[3+c]+a[r+2]*b[6+c]);
   return m;
 }
-const assemblies=new WeakMap();
+const assemblies=new WeakMap(),fineMeshes=new WeakMap();
 export function assembly(spec){
   if(assemblies.has(spec))return assemblies.get(spec);
   const global=rotation(spec.pose.rotation),offset=spec.pose.translation;
@@ -140,11 +140,12 @@ export function assembly(spec){
   const items=[],batches=[];
   for(const part of spec.parts){
     const faces=['top','wall','bottom'].map(k=>mats.get(part.faces[k]??part.faces.all));
-    const standard=solid(part.shape),coarse=part.shape.type==='grooved'||part.shape.draft?solid(part.shape,'coarse'):standard;
+    const standard=solid(part.shape),coarse=part.coarseShape?solid(part.coarseShape):part.shape.type==='grooved'||part.shape.draft?solid(part.shape,'coarse'):standard;
     const ids=[];
     for(const obj of part.instances){
+      if(spec.hiddenSide && spec.hiddenSide===obj.side)continue;
       const at=applyMatrix(global,obj.at).map((v,j)=>v+offset[j]);
-      const item={part,obj,faces,at,rot:compose(global,rotation(obj.rotation)),standard,coarse,sites:sites.get(obj.id)??[],site:sites.get(obj.id)?.length===1?sites.get(obj.id)[0]:undefined,index:items.length};
+      const item={part,obj,faces,at,shadingIndex:part.continuous?items.length-ids.length:items.length,rot:compose(global,rotation(obj.rotation)),standard,coarse,sites:sites.get(obj.id)??[],site:sites.get(obj.id)?.length===1?sites.get(obj.id)[0]:undefined,index:items.length};
       ids.push({instance:obj.id,site:item.site?.id??null,sites:item.sites.map(s=>s.id),index:item.index});
       items.push(item);
     }
@@ -157,15 +158,22 @@ export function assembly(spec){
 export function camera(p){
   const a=p.tilt*Math.PI/180,m=(p.axis||0)*Math.PI/180,b=p.roll*Math.PI/180+m;
   const x=Math.cos(m),y=Math.sin(m),c=Math.cos(a),s=Math.sin(a),u=Math.cos(b),v=Math.sin(b);
-  return [u*c*x+v*y,u*c*y-v*x,u*s,-v*c*x+u*y,-v*c*y-u*x,-v*s,-s*x,-s*y,c];
+  const m0=[u*c*x+v*y,u*c*y-v*x,u*s,-v*c*x+u*y,-v*c*y-u*x,-v*s,-s*x,-s*y,c];
+  if(p.spin)return compose(m0,rotation([0,p.spin,0]));
+  return p.spinX?compose(m0,rotation([p.spinX,0,0])):m0;
+}
+// Pan in the stage plane even when the sample turns about its long axis.
+export function stageCenter(p){
+  const a=(p.spinX||0)*Math.PI/180;
+  return [p.cx,p.cy*Math.cos(a),(p.cz??0)-p.cy*Math.sin(a)];
 }
 export function project([x,y,z],p){
-  const q=applyMatrix(camera(p),[x-p.cx,y-p.cy,z-(p.cz??0)]);
+  const c=stageCenter(p),q=applyMatrix(camera(p),[x-c[0],y-c[1],z-c[2]]);
   return [p.w*(.5+q[0]/p.span),p.h/2+q[1]*p.w/p.span,q[2]];
 }
 export function unproject(i,j,z,p){
-  const a=camera(p),x=(i-p.w/2)*p.span/p.w,y=(j-p.h/2)*p.span/p.w;
-  return [p.cx+a[0]*x+a[3]*y+a[6]*z,p.cy+a[1]*x+a[4]*y+a[7]*z,(p.cz??0)+a[2]*x+a[5]*y+a[8]*z];
+  const c=stageCenter(p),a=camera(p),x=(i-p.w/2)*p.span/p.w,y=(j-p.h/2)*p.span/p.w;
+  return [c[0]+a[0]*x+a[3]*y+a[6]*z,c[1]+a[1]*x+a[4]*y+a[7]*z,c[2]+a[2]*x+a[5]*y+a[8]*z];
 }
 export function scaleBar(field,width){
   const want=field*Math.min(.225,116/width),unit=10**Math.floor(Math.log10(want));
@@ -177,22 +185,66 @@ export function lengthLabel(v){
 }
 // One shared depth buffer, with exact instance IDs. Translate to camera-local
 // doubles before projection. The small shared mesh stays in its local frame.
+function* latticeInstances(grid,cam,p,radius){
+  const {origin,nx,ny,dx,dy,stride,rowStride,first}=grid;
+  // A conservative projected box, inverted on the electrode plane.
+  const a=p.span/2+radius,b=p.span*p.h/(2*p.w)+radius;
+  const u=Math.abs(cam[8]),rx=(a*Math.abs(cam[4])+b*Math.abs(cam[1]))/u;
+  const ry=(a*Math.abs(cam[3])+b*Math.abs(cam[0]))/u;
+  const x=(p.cx-origin[0])/dx,y=(p.cy-origin[1])/dy;
+  const bounds=(v,r,n)=>u<1e-6?[0,n-1]:[Math.max(0,Math.floor(v-r)),Math.min(n-1,Math.ceil(v+r))];
+  const [l,h]=bounds(x,rx/Math.abs(dx),nx),[t,f]=bounds(y,ry/Math.abs(dy),ny);
+  for(let j=t;j<=f;j++)for(let i=l;i<=h;i++)
+    yield {at:[origin[0]+dx*i,origin[1]+dy*j,0],siteIndex:first+j*rowStride+i*stride};
+}
+function fieldItems(spec,cam,p){
+  const items=[],rot=rotation(),mats=new Map(spec.materials.map(m=>[m.id,m]));
+  const far=spec.overview&&spec.dimensions.columnPitch*p.w/p.span<(p.draft?3:1.45);
+  const parts=far?[...spec.parts.filter(q=>!q.batch),spec.overview]:spec.parts;
+  for(const part of parts){
+    const standard=solid(part.shape),coarse=part.coarseShape?solid(part.coarseShape):standard;
+    const faces=['top','wall','bottom'].map(k=>mats.get(part.faces[k]??part.faces.all));
+    const sx=p.span/2+standard.radius,sy=p.span*p.h/p.w/2+standard.radius;
+    const instances=part.lattice?latticeInstances(part.lattice,cam,p,standard.radius):part.instances;
+    for(const obj of instances){
+      const at=obj.at,x=at[0]-p.cx,y=at[1]-p.cy,z=at[2];
+      if(Math.abs(cam[0]*x+cam[1]*y+cam[2]*z)>sx||Math.abs(cam[3]*x+cam[4]*y+cam[5]*z)>sy)continue;
+      const site=part.exposed.length&&obj.siteIndex!=null?spec.sites[obj.siteIndex]:undefined;
+      items.push({part,obj,at,rot:obj.rotation?rotation(obj.rotation):rot,standard,coarse,faces,site,index:items.length});
+    }
+  }
+  return items;
+}
 export function surfaceBuffer(spec,p){
   const {w,h,span}=p,N=w*h,scale=w/span,cam=camera(p);
   const depth=new Float32Array(N).fill(-Infinity),hit=new Int32Array(N).fill(-1);
-  const {items}=assembly(spec);
-  const transmit=!p.sem&&(!p.model||spec.showBuried)&&spec.materials.some(m=>m.optical.transmission>0);
+  // Registered, translation-only batches can be clipped before expanding
+  // matrices. Public assembly() remains complete even for a cropped field.
+  const raw=spec.parts.some(o=>o.batch)&&spec.pose.rotation.every(x=>x===0)&&spec.pose.translation.every(x=>x===0)
+    ? fieldItems(spec,cam,p) : assembly(spec).items;
+  const origin=stageCenter(p);
+  const field=spec.fields.find(f=>f.id===p.field);
+  const stretch=p.stretch??[1,1,1],transform=cam.map((x,i)=>x*stretch[i%3]);
+  // Only the registered strip comparison uses a separate display transform.
+  const items=p.layout?raw.map(item=>{
+    const a=item.obj.layouts?.[p.layout];
+    return a?{...item,at:a.at,rot:rotation(a.rotation)}:item;
+  }):raw;
+  const transmit=!p.sem&&(!p.model||spec.showBuried||spec.neutralTransmission||spec.hasWindow)&&spec.materials.some(m=>m.optical.transmission>0);
   const rear=transmit?new Int32Array(N).fill(-1):null,backZ=transmit?new Float32Array(N).fill(-Infinity):null;
   let visible=0,triangles=0;
   for(const item of items){
+    if(p.layout&&!item.obj.layouts?.[p.layout])continue;
     if(p.isolate!=null&&item.obj.detailGroup!==p.isolate)continue;
     const {at,standard,part}=item;
-    const [x,y,z]=applyMatrix(cam,[at[0]-p.cx,at[1]-p.cy,at[2]-(p.cz??0)]);
-    if(Math.abs(x)>span/2+standard.radius||Math.abs(y)>h/scale/2+standard.radius)continue;
+    if(field?.hideGroups?.includes(part.group))continue;
+    const [x,y,z]=applyMatrix(cam,[at[0]*stretch[0]-origin[0],at[1]*stretch[1]-origin[1],at[2]*stretch[2]-origin[2]]);
+    const radius=standard.radius*Math.max(...stretch);
+    if(Math.abs(x)>span/2+radius||Math.abs(y)>h/scale/2+radius)continue;
     // A long flat flex may have its local origin far outside the solid.
     // Its projected bounding box is much tighter than a sphere at that origin.
     if(standard.radius>span){
-      const b=standard.box,m=compose(cam,item.rot);
+      const b=standard.box,m=compose(transform,item.rot);
       const off=(row,o,limit)=>{
         let center=o,r=0;
         for(let j=0;j<3;j++){
@@ -211,12 +263,17 @@ export function surfaceBuffer(spec,p){
       if(Math.abs(x+cam[2]*t)>span/2+Math.abs(cam[2])*d+r ||
          Math.abs(y+cam[5]*t)>h/scale/2+Math.abs(cam[5])*d+r)continue;
     }
-    if(part.shape.type==='grooved'){
+    if(part.coarseShape&&(p.draft||span>=spec.lod.detailBelowUm||part.pitch*scale<spec.lod.coarseBelowPx))mesh=item.coarse;
+    if(part.shape.fine&&span<spec.lod.detailBelowUm&&!p.draft){
+      const shape=part.shape.fine;
+      if(!fineMeshes.has(shape))fineMeshes.set(shape,solid(shape));
+      mesh=fineMeshes.get(shape);
+    }else if(part.shape.type==='grooved'){
       if(span<spec.lod.detailBelowUm&&!p.draft&&Math.abs(x)<span/2+standard.radius&&Math.abs(y)<h/scale/2+standard.radius)
         mesh=solid(part.shape,'fine',item.obj.at);
       else if(part.shape.size*scale<spec.lod.coarseBelowPx||p.draft&&span>150)mesh=item.coarse;
     }
-    const {v,idx,top,bottom}=mesh,rot=compose(cam,item.rot);
+    const {v,idx,top,bottom}=mesh,rot=compose(transform,item.rot);
     const pts=new Float64Array(v.length);
     visible++;triangles+=idx.length/3;
     for(let j=0;j<v.length;j+=3){
@@ -235,17 +292,36 @@ export function surfaceBuffer(spec,p){
       const dx=bx-ax,dy=by-ay,ex=cx-ax,ey=cy-ay,det=dx*ey-dy*ex;
       if(Math.abs(det)<1e-12)continue;
       const az=pts[A+2],dz=pts[B+2]-az,ez=pts[C+2]-az;
-      const code=3*item.index+(t<top?0:t<bottom?1:2);
-      for(let j=low;j<=high;j++)for(let i=l;i<=r;i++){
+      const code=3*(item.shadingIndex??item.index)+(t<top?0:t<bottom?1:2);
+      // On long rotated traces a bounding box can cover a whole field.
+      // Narrow it per scanline, keeping the original barycentric inclusion test.
+      const clip=spec.scanline&&r-l>12&&high-low>6;
+      for(let j=low;j<=high;j++){
+        let start=l,end=r;
+        if(clip){
+          const ab=dy?(j-ay)/dy:-1,ac=ey?(j-ay)/ey:-1,bc=cy!==by?(j-by)/(cy-by):-1;
+          let a=Infinity,b=-Infinity;
+          if(ab>=0&&ab<=1){const x=ax+ab*dx;a=x;b=x}
+          if(ac>=0&&ac<=1){const x=ax+ac*ex;a=Math.min(a,x);b=Math.max(b,x)}
+          if(bc>=0&&bc<=1){const x=bx+bc*(cx-bx);a=Math.min(a,x);b=Math.max(b,x)}
+          if(a<=b){start=Math.max(l,Math.floor(a)-1);end=Math.min(r,Math.ceil(b)+1)}
+        }
+        for(let i=start;i<=end;i++){
         const u=((i-ax)*ey-(j-ay)*ex)/det,b=(dx*(j-ay)-dy*(i-ax))/det;
         if(u< -1e-8||b< -1e-8||u+b>1.00000001)continue;
         const k=j*w+i,d=az+u*dz+b*ez;
-        if(transmit&&d>backZ[k]&&!item.faces[code%3].optical.transmission){rear[k]=code;backZ[k]=d}
+        if(field?.excludeBefore!=null){
+          const yy=(cam[1]*((i+.5-w/2)/scale)+cam[4]*((j+.5-h/2)/scale)+cam[7]*d+p.cy)/stretch[1];
+          if(yy<field.excludeBefore-1e-6||yy>field.excludeAfter)continue;
+        }
+        if(transmit&&d>backZ[k]&&(!item.faces[code%3].optical.transmission||(item.faces[code%3].optical.boundary&&
+           Math.abs(cam[0]*((i+.5-w/2)/scale)+cam[3]*((j+.5-h/2)/scale)+cam[6]*d+p.cx-at[0]*stretch[0])<=part.windowWidth*stretch[0]/2))){rear[k]=code;backZ[k]=d}
         if(d>depth[k]){depth[k]=d;hit[k]=code}
+        }
       }
     }
   }
-  return {depth,hit,items,cam,visible,triangles,rear};
+  return {depth,hit,items,cam,visible,triangles,rear,backZ};
 }
 
 // An optional display skin suppresses internal clear-to-clear boundaries.

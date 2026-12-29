@@ -46,7 +46,7 @@ The dimensions below describe TIME-4H from the human nerve interface program. A 
 | Electrode count | 14 independent stimulation sites and two ground sites, TIME-4H 2021 |
 | Pitch | 0.75 mm within a side, opposite side offset 0.375 mm, TIME-4H 2021 |
 | Electrode lengths |  |
-| Shank width and thickness |  |
+| Shank width and thickness | About 11 µm per film (Krähenbühl 2017, §2.2). The model assumes 350 µm width. The earlier 160 µm window was a crop. |
 | Tip and exposed site geometry | 80 µm diameter active openings; each ground comprises 109 connected 80 µm contacts, TIME-4H 2021 |
 | Contact coating | Highly porous sputtered iridium oxide on active sites, TIME-4H 2021 |
 | Insulation | Polyimide thin-film substrate and insulation; PEI insulated cable, silicone protection, 2021 Methods |
@@ -59,7 +59,7 @@ The dimensions below describe TIME-4H from the human nerve interface program. A 
 | --- | --- |
 | Exposed site area | The active aperture is 80 µm in diameter, giving \*≈0.00503 mm²\* projected area per site (πr² approximation). This does not give the SIROF electrochemical surface area. The reported aggregate for each ground is about 0.55 mm². |
 | Electrode material | Platinum tracks, silicon carbide adhesion promoter, SIROF active contacts, TIME-4H 2021 |
-| Impedance (with measurement frequency) | One separate ground contact measured by 1 kHz EIS was 508 Ω before implant and 355 Ω after explant (Čvančara 2023, Fig. 3b). Do not assign that value to the stimulation sites. |
+| Impedance (with measurement frequency) | [Čvančara 2023, Supplementary Table 1](https://doi.org/10.1038/s41528-023-00284-x) reports 5.7 kΩ at −9.8° for a TIME-4H stimulation site and 0.5 kΩ at −1.1° for a ground in PBS at 1 kHz. One separate ground contact measured by 1 kHz EIS was 508 Ω before implant and 355 Ω after explant (Čvančara 2023, Fig. 3b). Do not assign that value to the stimulation sites. |
 | Noise floor or SNR |  |
 | Recording modality | Human tibial-nerve ENG in the 2026 transfemoral study; this differs from the 2021 external muscle CMAP assay. |
 | Sampling rate | 2026 human ENG: 30 ksample/s per site on an external Grapevine system; four TIME-4Hs provide 56 signal sites per participant. The 20 kHz in the 2021 study refers to external EMG. |

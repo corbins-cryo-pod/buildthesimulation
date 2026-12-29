@@ -2,11 +2,11 @@
 title: "Argus II retinal prosthesis"
 order: 165
 pubDate: 2026-10-06
-updatedDate: 2026-11-30
+updatedDate: 2026-12-29
 device_id: "BTSD-FDA-0016"
 interface_class: "retinal"
 status: "human"
-last_updated: 2026-11-30
+last_updated: 2026-12-29
 description: "An epiretinal implant that sends camera-derived stimulation to a platinum electrode array tacked over the fovea. FDA humanitarian device approval in 2013; discontinued by its maker in 2019, leaving more than 350 users with an unsupported implant."
 successRank: 38
 modality: "Other"
@@ -49,12 +49,12 @@ Interactive research model: [Retina Laboratory: electrical stimulation](/simulat
 | --- | --- |
 | Interface type | Epiretinal array on a polymer cable, secured over the fovea by a spring retinal tack, with an electronics case and antenna fixed to the outer surface of the eye [2][4] |
 | Array layout | Thin-film electrode array in a 6 x 10 pattern on the retinal surface, connected by a thin-film cable to the electronics package [3] |
-| Electrode count | 60 exposed platinum electrodes, of which 55 are enabled for use [3]; the physician labeling describes 55 enabled platinum electrodes [4] |
+| Electrode count | 60 exposed disks. The original label enables 55 [3][4]. Enabled-site maps for subjects 2–4 in [7] are unknown. |
 | Pitch | 525 µm center spacing in the 6 × 10 Argus II arrays of study participants 2–4; not a universal specification for every prototype [7] |
 | Electrode lengths |  |
 | Shank width and thickness |  |
 | Tip and exposed site geometry | 200 µm diameter flat platinum disks; an epiretinal surface array, not penetrating tips [7] |
-| Contact coating |  |
+| Contact coating | Platinum gray in the Argus II trial [8]. Surface morphology varies with deposition. |
 | Insulation | Implant coil wire encased in silicone; polymer cable carries the electrode wires, with silicone over much of the array to buffer the polymer from retinal tissue [3] |
 | Insertion method | Array carried through a pars plana incision, grasped by a handle at its distal end with intraocular forceps, positioned over the fovea and fixed with a retinal tack; case and coil sutured to the sclera and held by a scleral band. A 5 mm wide sclerotomy is made at a setback set by axial length [3] |
 | Anchoring and fixation | Array secured to the retina with a retinal tack (a titanium alloy tack; two included); the implant is secured to the outside of the eye with a scleral band (equivalent to a 240 band used in scleral buckling) and a suture-tab assembly around the electronics package [3][4] |
@@ -63,15 +63,15 @@ Interactive research model: [Retina Laboratory: electrical stimulation](/simulat
 
 | Field | Value and source scope |
 | --- | --- |
-| Exposed site area |  |
+| Exposed site area | 0.031416 mm² projected per 200 µm disk [7]. Wetted and electrochemically effective areas are unknown. |
 | Electrode material | Platinum [3] |
 | Impedance (with measurement frequency) |  |
 | Noise floor or SNR |  |
 | Recording modality |  |
 | Sampling rate |  |
-| Stimulation capability | Electrical stimulation of the retina [4] |
+| Stimulation capability | In [7], direct stimulation used cathodic-first biphasic pulses at 20 Hz for 250 ms, 0.45 ms per phase with no interphase delay. Current was twice individual threshold. |
 | Charge injection limit |  |
-| Reference and ground |  |
+| Reference and ground | The electronics can provides the remote return [9]. No local return is assigned to the disk field. |
 
 ## Tissue interface and bioresponse
 
@@ -123,7 +123,7 @@ Interactive research model: [Retina Laboratory: electrical stimulation](/simulat
 | Indications | Adults aged 25 or older with severe to profound retinitis pigmentosa and bare or no light perception in both eyes (the order statement lists further criteria not extracted here) [1]. The summary also lists a previous history of useful form vision and being aphakic or pseudophakic [3] |
 | Trials and registries | FDA HDE H110002 [1] |
 | Primary outcomes |  |
-| Key limitations | Electrode count, array layout and pivotal-study population now come from the original HDE summary (configuration at original approval, not later supplements); stimulation parameters and clinical outcomes are still not in the sources read. The HDE and later supplements (S001 to S033) were not reviewed [1]. Implant dimensions and electrode diameter are in the FDA labeling figures, not extracted here; effectiveness not demonstrated, as is standard for an HDE [4] |
+| Key limitations | Electrode count, array layout and pivotal-study population now come from the original HDE summary (configuration at original approval, not later supplements); study waveforms are listed separately from labeling. The HDE and later supplements (S001 to S033) were not reviewed [1]. Implant dimensions and electrode diameter are in the FDA labeling figures, not extracted here; effectiveness not demonstrated, as is standard for an HDE [4] |
 
 ## Engineering tradeoffs
 
@@ -139,7 +139,7 @@ Interactive research model: [Retina Laboratory: electrical stimulation](/simulat
 
 *How it works:* Glasses carry a miniature video camera and radio-frequency coils. A battery-powered video processing unit turns the video into stimulation data, which the glasses send with power to the implant by telemetry.
 
-*What is implanted:* An electronics case and coil, held around the eyeball by a scleral band, and an electrode array tacked onto the retina. The array has 55 enabled platinum electrodes on a polymer cable and is secured over the fovea with a spring retinal tack.
+*What is implanted:* An electronics case and coil, held around the eyeball by a scleral band, and an electrode array tacked onto the retina. A spring retinal tack secures the array over the fovea. The original label lists 55 enabled electrodes.
 
 *What happened:* IEEE Spectrum reports that Second Sight discontinued the implant in 2019 and nearly went out of business in 2020, and that more than 350 people with its implants were left with technology that is obsolete and unsupported.
 
@@ -168,7 +168,9 @@ The HDE has 33 supplements (S001 to S033) listed on the FDA record; the sheet de
 1. [FDA HDE record, H110002](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfhde/hde.cfm?id=h110002).
 2. [Cortigent legacy technology page](https://cortigent.com/technology-legacy/).
 3. FDA HDE H110002, Summary of Safety and Probable Benefit (Second Sight Medical Products, Argus II Retinal Prosthesis System), original HDE configuration. [FDA PDF](https://www.accessdata.fda.gov/cdrh_docs/pdf11/H110002B.pdf)
-4. FDA. *Argus II Retinal Prosthesis System, surgeon manual (physician labeling).* [FDA PDF](https://www.accessdata.fda.gov/cdrh_docs/pdf11/H110002C.pdf)
+4. FDA. *Argus II Retinal Prosthesis System, surgeon manual (physician labeling).* [FDA PDF](https://www.accessdata.fda.gov/cdrh_docs/pdf11/h110002c.pdf)
 5. IEEE Spectrum. *Their Bionic Eyes Are Now Obsolete and Unsupported.* 15 Feb 2022. <https://spectrum.ieee.org/bionic-eye-obsolete>
 6. [Assessment of MRI issues for the Argus II retinal prosthesis, PubMed 22260934](https://pubmed.ncbi.nlm.nih.gov/22260934/). Peer-reviewed bench study abstract.
 7. [Beyeler et al., Scientific Reports (2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6591412/), Methods: implant geometry in subjects 2–4.
+8. [Dorn et al., Methods, electrode material](https://jamanetwork.com/journals/jamaophthalmology/fullarticle/1375731).
+9. [Kandagor et al., In situ characterization, §2.1, p. 141](https://ndl.ethernet.edu.et/bitstream/123456789/43518/1/228.pdf.pdf#page=155).

@@ -225,7 +225,13 @@ export function getNeuralinkThread(model, thread) {
 
 // Right-handed local coordinates: substrate/tip plane is XY; insertion is +Z.
 // Utah origin: center of substrate tissue-facing surface. NP origin: shank base.
+import {positions as timePositions, terminalTable} from '../crystal-palace/imaging/atlas/specimens/time4h-data.mjs';
+function timeContacts(role){
+  return timePositions().filter(a=>a.role===role).map(a=>({id:a.id,terminal:a.terminal,role,normal:a.normal,channel:null,
+    positionMm:a.center.map(x=>x/1000),contactAreaMm2:a.areaUm2/1e6,positionMeaning:'SIROF opening centre, folded pose'}));
+}
 export function getContactGeometry(model) {
+  if(model.kind==='time4h')return timeContacts('drive');
   if(model.kind==='ultra')return loadSpecimen(model.deviceId).sites.map(t=>({
     id:t.id,terminal:t.terminal,instance:t.instance,positionMm:t.center.map(v=>v*.001),normal:[0,0,1],
     channel:null,contactAreaMm2:t.areaUm2*1e-6,positionMeaning:'TiN center at the groove floor'
@@ -287,6 +293,10 @@ export function getContactGeometry(model) {
 }
 
 export function exportGeometry(model) {
+  if(model.kind==='time4h')return {schemaVersion:1,units:'mm',model,origin:'Ribbon elbow, mid-gap',coordinateSystem:'X lead, Y strip, Z toward L',
+    sites:getContactGeometry(model),returns:timeContacts('return'),terminals:terminalTable(timePositions()),
+    simulationNote:'Logical channel labels only. Ground apertures share one return per face. No cross-tie assumed.'};
+
   if(model.kind==='ultra'||model.atlasGrid){
     const spec=loadSpecimen(model.deviceId);
     return {schemaVersion:1,units:'mm',coordinateSystem:'right-handed; '+spec.axes.join(', '),

@@ -46,8 +46,8 @@ All rows follow the shared implant-device template. Measurements belong to the n
 | Electrode count | 100 initial SM contacts; 84 redesigned MPM contacts, Veith 2021. Not demonstrated simultaneously active neural channels |
 | Pitch | Not given as contact pitch; pore diameters are not pitch |
 | Electrode lengths | Not applicable to penetrating shanks; implanted assembly crosses 3 mm nerve gap |
-| Shank width and thickness | Mesh total thickness 800 nm-1 µm; interconnect between two 400-500 nm SU-8 layers, Results |
-| Tip and exposed site geometry | Contact exposure through top SU-8 openings; numerical exposed area not reported |
+| Shank width and thickness | Initial film 0.8–1 µm (Fig. 1B and Results). Methods describe two nominal 500 nm SU-8 layers. No separate MPM thickness measurement identified. |
+| Tip and exposed site geometry | Gold faces connect through the upper SU-8. Approx. 50 µm disk diameter estimated from Fig. 3C. Exposed area unreported. |
 | Contact coating | Gold electrode/contact layers; nickel/gold pad layers, Methods |
 | Insulation | SU-8 mesh layers; silicone conduit 1.5 mm inner diameter, Figure 3 |
 | Insertion method | Sciatic nerve transection with proximal/distal stumps inserted into silicone conduit around mesh |

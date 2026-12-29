@@ -44,7 +44,7 @@ Company brief: [Cochlear Corporation](/companies/36-cochlear-corporation-company
 
 | Field | Value and source scope |
 | --- | --- |
-| Interface type |  |
+| Interface type | CI1032 Slim Modiolar has a precurved intracochlear array with 22 contacts [5, 8]. |
 | Array layout | Intracochlear array with 22 contacts in all three electrode options below [3, 4, 5]. The CI1012 sheet also lists an extracochlear electrode on the implant [3] |
 | Electrode count | 22 intracochlear contacts; 50 independent current sources in the implant [3, 4, 5] |
 | Pitch | Contour Advance (CI1012): non-uniform spacing from 0.4 to 0.8 mm; CI1032 Slim Modiolar: nominal 0.6 mm center spacing when curled [8] |
@@ -60,7 +60,7 @@ Company brief: [Cochlear Corporation](/companies/36-cochlear-corporation-company
 
 | Field | Value and source scope |
 | --- | --- |
-| Exposed site area |  |
+| Exposed site area | CI1032 Slim Modiolar contact surface area is 0.15–0.16 mm² [8, p. 66]. Electrochemically effective area is unknown. |
 | Electrode material | Platinum half-banded contacts (CI1012, CI1022); platinum iridium contacts (CI1032) [3, 4, 5] |
 | Impedance (with measurement frequency) |  |
 | Noise floor or SNR |  |

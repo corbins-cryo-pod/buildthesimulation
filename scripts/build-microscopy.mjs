@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {resolve,dirname,relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {catalog,loadSpecimen,version} from '../src/lib/crystal-palace/imaging/atlas/loader.mjs';
+import {catalog,loadSpecimen,releaseSpecimen,version} from '../src/lib/crystal-palace/imaging/atlas/loader.mjs';
 const directory='src/lib/crystal-palace/imaging/atlas/';
 const root=()=>resolve(process.cwd(),directory);
 // Tiny offline packer. Supports local named imports, named exports and one
@@ -11,7 +11,8 @@ export function buildMicroscope(base=root()){
   const modules=new Map(),chunks=[];
   function bundle(path){
     path=resolve(path);
-    if(relative(base,path).startsWith('..'))throw Error('Import outside the instrument: '+path);
+    const prima=resolve(base,'../../../prima');
+    if(relative(base,path).startsWith('..')&&![resolve(prima,'physics.mjs'),resolve(prima,'geometry.mjs')].includes(path))throw Error('Import outside the instrument: '+path);
     if(modules.has(path))return modules.get(path);
     const name='module'+modules.size;
     modules.set(path,name);
@@ -42,7 +43,7 @@ export function buildMicroscope(base=root()){
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const {html,hash}=buildMicroscope();
-  const ids=catalog.map(e=>loadSpecimen(e.id).id);
+  const ids=catalog.map(e=>{const id=loadSpecimen(e.id).id;releaseSpecimen(id);return id});
   if(new Set(ids).size!==ids.length)throw Error('Duplicate catalog IDs');
   mkdirSync('dist',{recursive:true});
   writeFileSync('dist/Atlas-Microscope.html',html);

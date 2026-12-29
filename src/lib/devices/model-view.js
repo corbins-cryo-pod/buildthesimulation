@@ -1,3 +1,4 @@
+import {positions as timeSites} from '../crystal-palace/imaging/atlas/specimens/time4h-data.mjs';
 // Camera and scale calculations only. No geometry is stretched to improve visibility.
 export const MODEL_FOV = 34;
 const add = (a, b) => a.map((v, i) => v + b[i]);
@@ -41,6 +42,25 @@ export function modelView(model, fullBounds, sites, requested = 'default', aspec
   const next = requested === 'default' ? defaultModelView(model) : requested;
   let bounds = { min: [...fullBounds.min], max: [...fullBounds.max] };
   let direction = [0.8, -1.3, 1], up = [0, 0, 1], label = 'Overview', detail = false;
+  if(model.kind==='time4h'){
+    up=[0,-1,0];direction=[0,0,-1];label='Whole assembly';
+    if(next==='detail'||next==='opposed'){
+      const table=timeSites(),selected=table[selectedIndex]??table[3];
+      const site=next==='opposed'?table[selected.index<14?selected.index%7+7:10]:selected;
+      bounds=boxAt(site.center.map(x=>x/1000),[.22,.24,.024]);
+      direction=[-.48,.22,site.normal[2]];up=[0,1,0];detail=true;label=site.id+' · '+site.terminal;
+    }else if(next==='ground'){
+      const table=timeSites(),site=table[selectedIndex>=14?selectedIndex:67];
+      bounds=boxAt(site.center.map(x=>x/1000),[1.4,.52,.025]);direction=[.04,-.32,site.normal[2]];up=[0,1,0];detail=true;label=site.terminal+' · return detail';
+    }else if(next==='front'||next==='side'){
+      bounds=boxAt([0,7.45,0],[.36,5.8,.22]);direction=next==='side'?[1,0,.28]:[0,0,1];up=[-1,0,0];label='Active strip';detail=true;
+    }else if(next==='film'){
+      bounds=boxAt([10,5,0],[22,15,.4]);direction=[-.12,-.25,-1];label='Folded film';detail=true;
+    }else if(next==='loop'){
+      bounds=boxAt([0,11.5,0],[.38,.75,.23]);direction=[1,.23,.4];up=[0,0,1];detail=true;label='Loop · assumed bend';
+    }
+    return {...fitModelView(bounds,direction,up,aspect),bounds,view:next,label,detail,cutaway:false};
+  }
   const surface = ['ultra', 'surface-grid', 'chip-envelope', 'neuralink'].includes(model.kind);
   if (surface) { direction = [0.35, -0.75, 1.65]; up = [0, 1, 0]; }
   if (model.kind === 'neuralink') {direction = [1, .54, .87];up=[0,0,1];}

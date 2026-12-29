@@ -42,7 +42,9 @@ function ribbonGeometry(points, widthAt, thickness, normalAt) {
 }
 
 // Renderer and exporters consume this same mm-scale mesh.
+import {buildTime4h} from './time4h.js';
 export function buildDeviceMesh(model,individual=false) {
+  if(model.kind==='time4h')return buildTime4h(model);
   const group = new THREE.Group();
   group.name = model.id;
   group.userData = { atlasSpecimen:model.atlasSpecimen, units: 'mm', revision: model.revision, visualRevision: model.visualRevision ?? model.revision, deviceId: model.deviceId, physicalSites: model.physicalSites, modeledScope: model.modeledScope ?? null, fidelity: model.fidelity ?? null, appearance: model.appearance ?? null, sourceDimensionUnits: 'mm', notes: model.notes, sources: model.sources.map(source => source.url) };

@@ -1,5 +1,5 @@
 // Executable schema. Descriptors contain data only and cross a structured-clone boundary.
-export const version='1.1.0';
+export const version='1.2.0';
 export const format='bts.atlas/1';
 export function validate(s){
   const finite=Number.isFinite,positive=n=>finite(n)&&n>0;
@@ -40,7 +40,16 @@ export function validate(s){
     if(g.contour)check(g.type==='aperture'&&Array.isArray(g.contour)&&g.contour.every(p=>vec(p,2)&&Math.hypot(...p)>g.radius),'contour');
     if(g.segments!=null)check(Number.isInteger(g.segments)&&g.segments>=8&&g.segments<=512,'segments');
     if(g.type==='mesh'){
-      for(const mesh of [g,g.detail,g.draft].filter(Boolean)){
+      if(g.faceCuts){
+        const [a,b]=g.faceCuts;
+        check(g.faceCuts.length===2&&[a,b].every(i=>Number.isInteger(i)&&i>=0&&i%3===0)&&a<=b&&b<=g.indices.length,'face cuts');
+        const limits=[0,a,b,g.indices.length];
+        for(const face of p.exposed){
+          const i=['top','wall','bottom'].indexOf(face);
+          check(limits[i]<limits[i+1],'empty exposure');
+        }
+      }
+      for(const mesh of [g,g.detail,g.draft,g.fine].filter(Boolean)){
         const top=mesh.topEnd??mesh.indices?.length,wall=mesh.wallEnd??mesh.indices?.length;
         check([top,wall].every(v=>Number.isInteger(v)&&v%3===0)&&top>=0&&wall>=top&&wall<=mesh.indices.length,'mesh masks');
         check(mesh.xyz?.length%3===0&&mesh.xyz.every(finite)&&mesh.indices.length%3===0&&mesh.indices.every(i=>Number.isInteger(i)&&i>=0&&i*3<mesh.xyz.length),'mesh detail');
@@ -76,8 +85,18 @@ export function validate(s){
   const c=s.circuit;
   check(c&&['recording','passive','stimulation','photovoltaic','bidirectional'].includes(c.kind)&&Number.isInteger(c.maxChannels)&&c.maxChannels>=0&&str(c.conditions)&&(c.impedanceOhm===null||finite(c.impedanceOhm)),'circuit');
   const terminals=new Map(s.terminals.map(t=>[t.id,t]));
-  for(const t of s.terminals)check(instances.has(t.instance)&&['sense','drive','dual','reference','return'].includes(t.role)&&(t.channel===null||Number.isInteger(t.channel)&&t.channel>=0&&t.channel<c.maxChannels),'terminal '+t.id);
+  const externalReturn=t=>t.role==='return'&&t.external===true&&t.instance===null&&!t.instances&&c.returns.includes(t.id);
+  for(const t of s.terminals)check((instances.has(t.instance)||externalReturn(t))&&['sense','drive','dual','reference','return'].includes(t.role)&&(t.channel===null||Number.isInteger(t.channel)&&t.channel>=0&&t.channel<c.maxChannels),'terminal '+t.id);
   for(const [k,role] of [['references','reference'],['returns','return']])check(Array.isArray(c[k])&&c[k].every(id=>terminals.get(id)?.role===role),k);
+  const owners=new Map(),bundled=s.terminals.some(t=>t.instances);
+  for(const t of s.terminals){
+    if(externalReturn(t))continue;
+    check(!t.instances||Array.isArray(t.instances)&&t.instances.includes(t.instance),'bundle '+t.id);
+    for(const member of t.instances??[t.instance]){
+      check(instances.has(member)&&(!bundled||!owners.has(member)),'terminal member '+member);
+      owners.set(member,t.id);
+    }
+  }
   if(c.routing!==null){
     check(Array.isArray(c.routing),'routing');
     for(const bank of c.routing){
@@ -92,7 +111,7 @@ export function validate(s){
   s.sites.forEach((a,i)=>{
     check(a.index===i&&instances.get(a.instance)===a.part&&partById.get(a.part)?.exposed.includes(a.face)&&vec(a.center)&&
       (a.areaUm2===null||positive(a.areaUm2))&&(a.wetAreaUm2===null||positive(a.wetAreaUm2)),'site '+i);
-    check(a.terminal===null||terminals.get(a.terminal)?.instance===a.instance,'site terminal '+i);
+    check(a.terminal===null||(bundled?owners.get(a.instance)===a.terminal:terminals.get(a.terminal)?.instance===a.instance),'site terminal '+i);
   });
   check(keys(s.fields,'field').size>0,'fields');
   for(const f of s.fields)check([f.pivotUm??0,f.dx??0,f.dy??0,f.focusRange??0].every(finite)&&/^[a-z0-9_-]+$/i.test(f.id)&&str(f.label)&&str(f.caption)&&vec(f.center,2)&&positive(f.span)&&positive(f.na)&&f.na<=1&&[f.roll,f.axis,f.semTilt,f.optTilt].every(finite)&&(!f.follow||['site','row'].includes(f.follow))&&(f.follow!=='row'||vec(f.range,2))&&(f.focus==null||finite(f.focus)),'field '+f.id);
@@ -108,7 +127,7 @@ export function validate(s){
 }
 export function immutable(v){
   if(v&&typeof v==='object'&&!Object.isFrozen(v)){
-    for(const x of Object.values(v))immutable(x);
+    for(const x of Array.isArray(v)?v:Object.values(v))immutable(x);
     Object.freeze(v);
   }
   return v;
@@ -116,8 +135,8 @@ export function immutable(v){
 export function createRegistry(){
   const index=new Map();
   return {
-    register(record){
-      const next=immutable(validate(structuredClone(record)));
+    register(record,owned=false){
+      const next=immutable(validate(owned?record:structuredClone(record)));
       if(index.has(next.id))throw Error('Duplicate specimen '+next.id);
       index.set(next.id,next);
       return next;

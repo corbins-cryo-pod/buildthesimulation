@@ -12,7 +12,7 @@ const schema='bts.selectivity-laboratory/1';
 
 export function recordingPair(state){
   const {probe,site}=placement(state);
-  const [senseSite,referenceSite]=probe.sites.length>12?[2,12]:[0,1];
+  const [senseSite,referenceSite]=probe.model.kind!=='time4h'&&probe.sites.length>12?[2,12]:[0,1];
   return {id:probe.id,revision:probe.model.revision,name:probe.name,senseSite,referenceSite,padSamples:site.samples.length};
 }
 

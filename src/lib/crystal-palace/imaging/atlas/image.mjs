@@ -1,13 +1,14 @@
-import {surfaceBuffer} from './geometry.mjs';
+import {surfaceBuffer,stageCenter} from './geometry.mjs';
 import {s,n,lut,porous,bell,box,mix} from './texture.mjs';
 
 // Material profiles follow the reference exposure. Spatial frequencies are per µm.
 // The input is the nearest physical face. The profiles never determine visibility.
 export function renderAtlas(spec,p){
   const {sqrt,abs,max,min,floor,cos,sin,PI,round}=Math;
-  const {w,h,span,cx,cy,sem=false,model=false,focus=0,na=.6,gain=1}=p;
+  const [cx,cy,cz]=stageCenter(p);
+  const {w,h,span,sem=false,model=false,focus=0,na=.6,gain=1}=p;
   if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>12582912||!(span>0&&na>0))throw Error('Bad field');
-  const {hit,depth,items,cam,rear}=surfaceBuffer(spec,p);
+  const {hit,depth,items,cam,rear,backZ}=surfaceBuffer(spec,p);
   const px=span/w,st=sin(p.tilt*PI/180),ct=max(.16,abs(cam[8])),det=p.detector===-1?-1:1;
   const fine=1-s(.015,.095,px),micro=1-s(.10,.35,px),aa=max(.014,.57*px/ct);
   const airy=.218*(p.wavelengthNm??550)*.001/na,offAxis=1/(1+6*st*st);
@@ -40,10 +41,18 @@ export function renderAtlas(spec,p){
       const item=items[(code/3)|0],mat=item.faces[code%3],o=mat.optical,shape=item.part.shape,film=item.part.surface;
       const L=i?k-1:k,R=i<w-1?k+1:k,U=j?k-w:k,D=j<h-1?k+w:k;
       const dx=slope(k,L,R),dy=slope(k,U,D),norm=1/sqrt(1+dx*dx+dy*dy);
-      const rim=(boundary(code,hit[L])||boundary(code,hit[R])||boundary(code,hit[U])||boundary(code,hit[D]))?1:0;
+      let rim=(boundary(code,hit[L])||boundary(code,hit[R])||boundary(code,hit[U])||boundary(code,hit[D]))?1:0;
+      if(rim&&item.part.continuous){
+        const same=t=>hit[t]===code||(hit[t]>=0&&items[Math.floor(hit[t]/3)].part===item.part&&abs(depth[k]-depth[t])<=px/ct+.001);
+        if(same(L)&&same(R)&&same(U)&&same(D))rim=0;
+      }
+      if(spec.hasWindow){
+      const edge=k2=>{const h2=hit[k2];return h2!==code&&(h2<0||!o.transmission||items[(h2/3)|0].faces[h2%3].id!==mat.id||abs(depth[k2]-z)>px*2)};
+      rim=(edge(L)||edge(R)||edge(U)||edge(D))?1:0;
+      }
       const side=(dx*det*.84+dy*.42)*norm;
       const light=max(0,norm*(.74+.52*dx+.41*dy));
-      const a=x-item.at[0],b=y-item.at[1],c=(p.cz??0)+cam[2]*u+cam[5]*v+cam[8]*z-item.at[2],rot=item.rot;
+      const a=x-item.at[0],b=y-item.at[1],c=cz+cam[2]*u+cam[5]*v+cam[8]*z-item.at[2],rot=item.rot;
       const X=rot[0]*a+rot[3]*b+rot[6]*c,Y=rot[1]*a+rot[4]*b+rot[7]*c,Z=rot[2]*a+rot[5]*b+rot[8]*c;
       const body=3.3*n(x*.031,y*.029)+2.3*n(x*.097+3.9,y*.109)+1.5*n(x*.39,y*.38);
       const rough=1.7*n(2.1*x,2.1*y)+2.1*n(6.41*x,6.8*y);
@@ -54,7 +63,15 @@ export function renderAtlas(spec,p){
         r=o.rgb[0]*power+specular;g=o.rgb[1]*power+specular;bl=o.rgb[2]*power+specular;
         if(!model){
           if(sem)r=g=bl=grey+rough+body+29*(1-norm);
-          else{r+=body;g+=body;bl+=body}
+          else{
+            r+=body;g+=body;bl+=body;
+            // Optional thin transparent layer, weak first-order interference.
+            // Only optical rays see buried material. No patterns added to SEM.
+            if(o.filmUm&&o.index){
+              const path=4*PI*o.filmUm*sqrt(o.index**2-1+norm*norm);
+              r+=9*cos(path/.630);g+=9*cos(path/.550);bl+=9*cos(path/.455);
+            }
+          }
         }
       }else if(o.profile==='porous'&&o.grainUm>0){
         // Optional SEM-only statistical finish. Object space, fixed physical scale.
@@ -146,7 +163,8 @@ export function renderAtlas(spec,p){
       }
     }
     if(model){data[q]=r;data[q+1]=g;data[q+2]=bl;data[q+3]=255;continue}
-    const dz=z-focus,sigma=sem?sqrt(.008*.008+.000005*dz*dz):sqrt(airy*airy+.14*na*na*dz*dz);
+    const through=spec.hasWindow&&rear&&rear[k]>=0&&code>=0&&items[(code/3)|0].faces[code%3].optical.transmission>.5;
+    const dz=(through?backZ[k]:z)-focus,sigma=sem?sqrt(.008*.008+.000005*dz*dz):sqrt(airy*airy+.14*na*na*dz*dz);
     buf[q]=r;buf[q+1]=g;buf[q+2]=bl;buf[q+3]=min(.07*min(w,h),sigma/px);
   }
   if(model)return data;

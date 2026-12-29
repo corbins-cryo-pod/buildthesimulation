@@ -50,7 +50,7 @@ export async function createScene(el,record,status){
    p.group.position.set(0,0,0);if(!exploded)continue;
    let factor=(i/(parts.length-1)-.5)*.60;const spread=Math.max(...size.toArray());
    if(record.kind==='bisc')p.group.position.z=(layers[p.id]??0)*spread*.13;
-   else if(record.flat||['surface-grid','rice-ecog','nanochap-retinal','prima','argus','edura','net50','dust','stimdust','laminate','orion','neurocam','npx-assembly'].includes(record.kind))p.group.position.z=factor*spread*.65;
+   else if(record.flat||['time4h','surface-grid','rice-ecog','nanochap-retinal','prima','argus','edura','net50','dust','stimdust','laminate','orion','neurocam','npx-assembly'].includes(record.kind))p.group.position.z=factor*spread*.65;
    else p.group.position.x=factor*spread*.76;
   }
   root.updateMatrixWorld(true);q('[data-act=explode]')?.setAttribute('aria-pressed',String(exploded));
@@ -95,11 +95,12 @@ export async function createScene(el,record,status){
    if(['cylindrical-lead','altius','inspire','octrode','stentrode','nerve-cuff','flat-cuff','exposed-wire'].includes(record.kind))dir=[.55,-1.4,.52];
    if(['neuropixels','planar-probe','ultra'].includes(record.kind))dir=[.25,-1,.12];
    if(record.kind==='npx-assembly'){dir=[.23,-.22,1];up=[0,1,0];}
-   if(['surface-grid','rice-ecog','nanochap-retinal','prima','argus','dust','microchannel','arc','abi541','neurocam','orion','mnis','merf','wh01a','bisc','wimagine-cranial','inbrain-gci','pressure-cavity','neo-epidural','ci1032','flex28','slimj','net50','edura','revi','chip-envelope'].includes(record.kind)){dir=[.4,-.8,1.65];up=[0,1,0];}
+   if(['time4h','surface-grid','rice-ecog','nanochap-retinal','prima','argus','dust','microchannel','arc','abi541','neurocam','orion','mnis','merf','wh01a','bisc','wimagine-cranial','inbrain-gci','pressure-cavity','neo-epidural','ci1032','flex28','slimj','net50','edura','revi','chip-envelope'].includes(record.kind)){dir=[.4,-.8,1.65];up=[0,1,0];}
    if([159,253,258,260].includes(record.study))dir=[1.56,-.54,1.25];
    if(record.flat){dir=[.32,-.61,1.33];up=[0,1,0];}
    if(record.kind==='flex-isms')dir=[.16,-1,.75];
-   if(mode==='front'){dir=record.flat||['npx-assembly','surface-grid','rice-ecog','nanochap-retinal','prima','argus','dust','microchannel','arc','abi541','neurocam','orion','mnis','merf','wh01a','bisc','wimagine-cranial','inbrain-gci','pressure-cavity','neo-epidural','ci1032','flex28','slimj','net50','edura','revi'].includes(record.kind)?[0,0,1]:[0,-1,0];up=dir[2]?[0,1,0]:[0,0,1];}
+   if(mode==='front'){dir=record.flat||['time4h','npx-assembly','surface-grid','rice-ecog','nanochap-retinal','prima','argus','dust','microchannel','arc','abi541','neurocam','orion','mnis','merf','wh01a','bisc','wimagine-cranial','inbrain-gci','pressure-cavity','neo-epidural','ci1032','flex28','slimj','net50','edura','revi'].includes(record.kind)?[0,0,1]:[0,-1,0];up=dir[2]?[0,1,0]:[0,0,1];}
+   if(record.kind==='time4h'&&mode==='focus'&&box.getCenter(V()).z<0)dir=[.4,-.8,-1.65];
    if(mode==='side'){dir=[1,0,0];up=record.kind==='npx-assembly'?[0,1,0]:[0,0,1];}
    if(keep){dir=camera.position.clone().sub(orbit.target).normalize().toArray();up=camera.up.toArray();}
    const pose=fitModelView({min:box.min.toArray(),max:box.max.toArray()},dir,up,camera.aspect,1.36);
@@ -142,6 +143,19 @@ export async function createScene(el,record,status){
   if(mode==='explode'&&parts.length>1){exploded=!exploded;isolated=false;applyExplode();if(context)q('[data-act=context]').setAttribute('aria-pressed','false');reflect();orient('exploded',assembled(),true);status(exploded?'*Components have been separated for inspection; gaps are not assembly distances or an indication of disassembly order.*':'Assembled reference pose restored.');return;}
   if(mode==='labels'){labelled=!labelled;reflect();return;}if(mode==='clear'){selected=null;isolated=false;exploded=false;applyExplode();reflect();orient('home');return;}
   if(mode==='focus'&&selected){
+    if(record.kind==='time4h'&&['active','ground'].includes(selected.id)){
+      const key=microscope()?.state().chosen;
+      const items=selected.group.children.flatMap(m=>m.userData.instanceMap??[m.userData]).filter(x=>x.site);
+      const o=items.find(x=>x.siteIndex===key)??items.find(x=>x.site===selected.lastSite)??items.find(x=>x.site===(selected.id==='active'?'L4':'GL-2-21'))??items[0];
+      if(o){
+        isolated=false;exploded=false;applyExplode();reflect();microscope()?.selectSite(o.site);
+        const p=V().fromArray(o.centerUm).multiplyScalar(.001);
+        const size=selected.id==='active'?[.24,.24,.025]:[.92,.51,.028];
+        orient('focus',new T.Box3().setFromCenterAndSize(p,new T.Vector3(...size)));
+        q('[data-readout]').textContent=o.site+' · '+o.terminal+' · '+o.centerUm.map(x=>+x.toFixed(3)).join(' / ')+' µm';
+        status('Selected '+o.site+'. The assembled layers remain visible.');return;
+      }
+    }
     if(record.kind==='connexus'&&['contacts','wires'].includes(selected.id)){
       const t=cmSites()[microscope()?.state().chosen??0];
       isolated=false;exploded=false;applyExplode();reflect();
@@ -193,6 +207,14 @@ export async function createScene(el,record,status){
       const i=meta.siteIndex;microscope()?.selectSite(i);status('Selected site-'+i+' · T'+i+'. Use Single feature to inspect it.');return;
     }
 
+    if(record.kind==='time4h'){
+      const h=hits[0],o=h.object.userData.instanceMap?.[h.instanceId]??h.object.userData;
+      if(o.site){
+        part.lastSite=o.site;microscope()?.selectSite(o.site);
+        q('[data-readout]').textContent=o.site+' · '+o.terminal+' · '+o.centerUm.map(x=>+x.toFixed(3)).join(' / ')+' µm';
+        status('Selected '+o.site+'. Use Single feature to inspect it.');return;
+      }
+    }
     if(record.kind==='stentrode'){
       const h=hits[0],u=h.object.userData.instanceMap?.[h.instanceId]??h.object.userData;
       if(u.site){

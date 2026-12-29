@@ -7,6 +7,7 @@ import {getDeviceModel,getContactGeometry} from '../src/lib/devices/catalog.js';
 import {getPlateRecord} from '../src/lib/registry-plate/records.js';
 
 const counts={
+ 'BTSD-0006':14,
  'BTSD-0001':100,'BTSD-0002':1024,'BTSD-0003':16,'BTSD-IMBCI-0010':421,
  'BTSD-ACAD-0051':1024,'BTSD-ACAD-0056':6144
 };
@@ -25,7 +26,7 @@ test('Device sheets and microscope share physical site identities, field links a
   assert(model.atlasSpecimen);
   assert.equal(getPlateRecord(id).id,id);
   assert.equal(sites.length,count);
-  assert.equal(spec.sites.length,count);
+  assert.equal(spec.sites.length,id==='BTSD-0006'?count+218:count);
   for(const mode of ['3d','light','sem','both']){
    const pose=preset(spec,mode==='3d'?entry.overview:entry.field,mode);
    assert([pose.span,pose.cx,pose.cy,pose.tilt,pose.focus].every(Number.isFinite),id+' '+mode);

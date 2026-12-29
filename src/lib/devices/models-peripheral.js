@@ -1,3 +1,4 @@
+import {params as time,stack as timeStack} from '../crystal-palace/imaging/atlas/specimens/time4h-data.mjs';
 // Selected implanted peripheral contact architectures. Coordinates and lengths: mm.
 // A partial model is deliberately not a complete implant or a fabrication drawing.
 const fineContacts = [
@@ -35,18 +36,17 @@ export const peripheralDeviceModels = {
     references: [],
   },
   'BTSD-0006': {
-    id: 'time4h-one-side-seven-contact-window', revision: 2, deviceId: 'BTSD-0006', kind: 'surface-grid',
-    appearance: { substrate: 'polyimide', contact: 'iridium-oxide' },
-    name: 'TIME-4H · one-side seven-contact window', slug: '06-time-transverse-intrafascicular-multichannel-electrode',
-    modeledScope: 'One-sided stimulation contact window; partial thin film',
-    fidelity: { documented: ['Seven 80 µm apertures per side at 750 µm pitch', 'Approximately 11 µm TIME-4H thin-film thickness'], reconstructed: ['160 µm × 5.25 mm cropped film envelope', 'Flat one-sided window in local coordinates'], omitted: ['Opposite folded side, both grounds and loop', 'Needle, traces, ceramic and cable'] },
-    physicalSites: 7, simultaneousChannels: null,
-    rows: 7, columns: 1, pitch: 0.75, rowPitch: 0.75, siteSize: 0.08, siteShape: 'circle',
-    thickness: 0.011, width: 0.16, length: 5.25,
-    specs: [['Modeled structure', 'Seven stimulation apertures on one side only'], ['Aperture diameter / pitch', '80 µm / 750 µm'], ['Thin-film total thickness', 'Approximately 11 µm, 2017 TIME-4H Methods'], ['Display crop', '160 µm × 5.25 mm; not the full strip outline'], ['Complete device', '14 stimulation sites and two grounds; not reproduced here'], ['Omitted', 'Opposite folded side, grounds, loop, needle, cable and ceramic']],
-    notes: 'Partial contact window, not a complete TIME-4H or an ECoG implant. The 2021 study establishes seven 80 µm stimulation apertures per side at 0.75 mm pitch; the 2017 TIME-4H Methods report approximately 11 µm overall thin-film thickness. The 160 µm width is a display crop around the contact row, not a published strip width. The 5.25 mm crop uses half-pitch axial margins around the 4.5 mm center span. It is laid flat in local crop coordinates. The actual folded second side and its half-pitch offset, the two 109-opening grounds, loop, traces, needle, interconnection ceramic and cable are omitted. Exported seven site IDs represent only this window and are not the complete device count or electrical channel map. The polyimide film is rendered amber with dark iridium-oxide apertures, matching the documented PI substrate and SIROF active coating; optical finish is illustrative. SIROF microtexture and contact recess are not reconstructed.',
-    sources: [{ label: 'Guiho et al. (2021), TIME-4H geometry, section 2.2.2', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8587292/' }, { label: 'Krähenbühl et al. (2017), TIME-4H thickness, section 2.2', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5521907/' }],
-    references: [],
+    id:'time4h-guiho-2021',atlasSpecimen:true,revision:3,deviceId:'BTSD-0006',kind:'time4h',
+    name:'TIME-4H · folded thin film',slug:'06-time-transverse-intrafascicular-multichannel-electrode',
+    modeledScope:'Two active faces, split returns, loop, ceramic, helical cable and connector. The fold and lead pose are illustrative.',
+    fidelity:{documented:['14 active openings and two 109-opening grounds','750 µm pitch with a 375 µm stagger','100 mm lead'],
+      reconstructed:['350 µm strip proxy, 100 µm fold radius, artwork, mount and lead pose'],
+      omitted:['Factory masks, hidden bond geometry and pin numbering']},
+    physicalSites:14,groundTerminals:2,simultaneousChannels:null,siteShape:'circle',
+    width:time.strip/1000,length:time.run/1000,thickness:timeStack().total/1000,pitch:time.pitch/1000,siteSize:time.aperture/1000,
+    specs:[['Active sites','7 per face · 14 independent terminals'],['Stagger / pitch','375 / 750 µm'],['Grounds','2 × 109 connected openings'],['Cable','100 mm · 16 wires'],['Assembly pose','Illustrative, including loop, sling and cable bow']],
+    notes:'The 350 µm strip width is a modeling proxy. The published 2021 configuration uses a 10 cm cable. Each return is modeled separately. The connector pinout and the clinical fold radius are unknown.',
+    sources:[{label:'Guiho et al. · Fig. 2 and §2.2.2',url:'https://www.mdpi.com/1424-8220/21/21/7219'},{label:'Čvančara et al. · Figs. 4, 7 and 8',url:'https://doi.org/10.1038/s41528-023-00284-x'}],references:[],
   },
   'BTSD-PNI-0012': {
     id: 'itis-2018-single-triplet-cuff-reference', revision: 2, deviceId: 'BTSD-PNI-0012', kind: 'nerve-cuff',

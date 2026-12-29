@@ -16,8 +16,8 @@ const geometryLabels = {
 
 // A flat rendering crop can belong to an intracortical or intrafascicular device.
 export function geometryLabel(model) {
+  if(model?.kind==='time4h')return 'Folded intrafascicular array';
   if (model?.kind !== 'surface-grid') return geometryLabels[model?.kind];
   if (model.id.startsWith('neuropixels-')) return 'Intracortical recording window';
-  if (model.deviceId === 'BTSD-0006') return 'Intrafascicular contact window';
   return 'Surface contact patch';
 }

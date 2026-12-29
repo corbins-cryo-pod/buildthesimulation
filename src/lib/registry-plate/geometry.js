@@ -77,7 +77,7 @@ export async function loadPlateGeometry(record){
        if(record.id==='BTSD-0001')inst.userData.instanceSites=group.map(m=>m.userData.siteId??null);
        if(record.kind==='connexus')inst.userData.physical=group.map(o=>o.userData);
        if(record.kind==='neuralink')inst.userData.marks=group.map(m=>m.userData.marks);
-       if(record.kind==='stentrode')inst.userData.instanceMap=group.map(m=>m.userData);
+       if(['time4h','stentrode'].includes(record.kind))inst.userData.instanceMap=group.map(m=>m.userData);
        if(record.id==='BTSD-ACAD-0051'&&group[0].userData.registryPart){
          inst.name=group[0].userData.part;
          inst.userData={part:inst.name,registryPart:part.id,instances:group.map(m=>m.userData)};

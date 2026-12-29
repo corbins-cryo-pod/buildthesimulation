@@ -61,7 +61,7 @@ const target = facets.axis.map(value => AXIS.find(([key]) => key === value)?.[1]
 const photo = getDevicePhoto(entry.data.device_id);
 const plate = getPlateRecord(entry.data.device_id);
 const scopeEntry = microscopyCatalog.find(row => row.device && row.id === entry.data.device_id);
-const illustration = !photo && !isParkinsons && dedicatedPoster(entry.data.device_id);
+const illustration = !scopeEntry?.primary && !photo && !isParkinsons && dedicatedPoster(entry.data.device_id);
 const photoReference = getDevicePhotoReference(entry.data.device_id);
 ---
 
@@ -183,7 +183,7 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
       {hasHandwriting && <HandwritingDecoder client:visible />}
     </section>}
 
-    {getDeviceModel(entry.data.device_id) && <details class="supplement" id={isN1 ? "n1-model-files" : undefined}>
+    {!scopeEntry?.primary && getDeviceModel(entry.data.device_id) && <details class="supplement" id={isN1 ? "n1-model-files" : undefined}>
       <summary>{scopeEntry?.field ? '3D model, dimensions and downloads' : 'Models and reference visualizations'}</summary>
       <DeviceModelViewer deviceId={entry.data.device_id} client:visible />
     </details>}
@@ -197,7 +197,7 @@ const photoReference = getDevicePhotoReference(entry.data.device_id);
       </section>
     ) : null}
 
-    {!isParkinsons && !isN1 && <RegistryInstrumentPlate deviceId={entry.data.device_id} title={titleNoPrefix} placement={placement ?? (target || undefined)} components={evidence?.components ?? []} />}
+    {!scopeEntry?.primary && !isParkinsons && !isN1 && <RegistryInstrumentPlate deviceId={entry.data.device_id} title={titleNoPrefix} placement={placement ?? (target || undefined)} components={evidence?.components ?? []} />}
 
   </article>}
 </Layout>

@@ -22,7 +22,7 @@ draft: false
 
 # FINE (Flat Interface Nerve Electrode)
 
-Every field follows the shared implant-device template. Values belong to a named configuration or study; not reported means the reviewed sources do not establish the value. Family-wide and deployment-specific evidence are kept separate.
+The model shows the 2013 lower-limb cuff. Four recessed Pt/Ir contacts face four more across the lumen. Two bundles of insulated leads leave the hinge. The 2016 photographs show a separate high-density cuff with a PEEK frame. [Schiefer et al., Fig. 1 and §2.2](https://pmc.ncbi.nlm.nih.gov/articles/PMC3809099/)
 
 ## Identity
 
@@ -59,7 +59,7 @@ Every field follows the shared implant-device template. Values belong to a named
 
 | Field | Value and source scope |
 | --- | --- |
-| Exposed site area | A separate lower-limb FINE used 0.5 mm circular openings: \*≈0.196 mm²\* of projected area per aperture (πr²). The estimate does not assign a contact area to the Tan upper-limb cuff. |
+| Exposed site area | A separate lower-limb FINE used 0.5 mm circular openings: ≈0.196 mm² of projected area per aperture (πr²). The estimate does not assign a contact area to the Tan upper-limb cuff. |
 | Electrode material | Eight PtIr contacts in the Schiefer lower-limb cuff; Dweiri 2016 reports Pt/10%Ir for its separate high-density design. Neither establishes a material for all FINE generations. |
 | Impedance (with measurement frequency) | Dweiri 2016: 2.55 ± 0.25 kΩ at 7.5 months, measurement frequency not reported in audited abstract. Tan 2015 pairwise pulse-derived values about 2.66-3.12 kΩ, measured with 0.3 mA/50 µs pulses at 20/100 Hz; not one 1 kHz rating |
 | Noise floor or SNR | 2016 protocol: chronic recording SNR 5.10 ± 0.81 dB at 7.5 months; not a device-wide noise floor |

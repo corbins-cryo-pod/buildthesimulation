@@ -118,6 +118,33 @@ aside:has(#gridBench){gap:5px}
 aside:has(#gridBench) .presets button{min-width:45px;font-size:10px}
 aside:has(#gridBench) .presets button:last-child{min-width:56px}
 }
+#inspection{border-block:1px solid var(--line);padding:7px 0;font:12px var(--mono)}
+#inspection select{background:var(--paper);color:var(--ink);border:1px solid var(--line);font:inherit;padding:4px}
+#inspection button{font:12px var(--mono);background:var(--ink);color:var(--paper);min-height:27px;padding:6px 9px}
+#inspection .pick{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#inspection .point{margin-top:6px;font-size:11px;color:var(--soft)}
+#inspection table{width:100%;font:13px var(--mono);border-collapse:collapse}
+#inspection td{border-bottom:1px solid var(--line);padding:7px 0;text-align:right}
+#inspection td:first-child{text-align:left}
+#inspection dialog{width:min(530px,95vw)}#inspection dialog h2{font:26px var(--serif)}
+#inspection dialog label{display:block;margin:15px 0 5px}#inspection dialog p{font-size:14px}
+.hasInspector aside{justify-content:flex-start;gap:11px}
+.hasInspector .presets button{min-height:32px;font-size:15px}
+.hasInspector .controls{gap:6px}
+@media(max-width:888px){
+.hasInspector main{min-height:775px}.hasInspector .presets{display:grid;grid-template-columns:repeat(5,1fr)}
+.hasInspector .presets button{min-width:0;padding:5px 1px;font-size:11px;gap:2px}
+.hasInspector .presets b{display:none}
+.hasInspector aside{gap:6px}.hasInspector #inspection{padding:4px 0}
+.hasInspector .views{min-height:245px}
+.hasInspector #inspection .point{margin:3px 0}
+}
+
+#experiment{width:min(700px,95vw);max-height:90dvh;overflow:auto}
+#experiment input[type=range],#spindle input{max-width:100%}
+#experiment svg{max-width:100%}
+#experimentButton{color:var(--action)}
+aside{overflow:auto}footer{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -157,15 +184,18 @@ aside:has(#gridBench) .presets button:last-child{min-width:56px}
         <button id="next" aria-label="Next site">+</button>
       </div>
     </div>
+    <div id="extension" hidden></div>
+    <label id="spindle" hidden>Axial rotation <output id="spinVal"></output><input id="spin" type="range" min="-360" max="360" step="1"></label>
   </aside>
 </div>
 <footer>
   <span><span id="stamp">Simulated</span></span>
   <span class="hint">Drag to pan &nbsp; / &nbsp; Scroll to zoom &nbsp; / &nbsp; Double-click a site to inspect</span>
   <button id="inspect" class="export" hidden>Bench</button>
-  <button id="bench" class="export" hidden>Site analysis</button><button id="theme" aria-label="Switch theme">◐ Theme</button><button id="reset"><svg viewBox="0 0 20 20"><path d="M4 8a7 7 0 1 1 1 7M4 3v5h5"/></svg>Reset view</button>
+  <button id="experimentButton" hidden>Bench</button><button id="bench" class="export" hidden>Site analysis</button><button id="theme" aria-label="Switch theme">◐ Theme</button><button id="reset"><svg viewBox="0 0 20 20"><path d="M4 8a7 7 0 1 1 1 7M4 3v5h5"/></svg>Reset view</button>
 </footer>
 </main><output id="error" role="alert" hidden></output>
+<dialog id="experiment"></dialog>
 <dialog id="readout"></dialog>
 <dialog id="analysis" aria-labelledby="analysisTitle">
  <div class="row"><h2 id="analysisTitle"></h2><button id="dismissTrial" aria-label="Cancel">×</button></div>
@@ -178,7 +208,7 @@ aside:has(#gridBench) .presets button:last-child{min-width:56px}
 <dialog id="files"  aria-labelledby="modelsHeading">
   <div class="row"><h2 id="modelsHeading">3D models</h2><button id="dismiss" aria-label="Close models">×</button></div>
 <p id="exportInfo"></p>
-<p>Both files use glTF metres. The detail export uses a local origin. Each node carries its source offset in micrometres.</p>
+<p id="originNote">Both files use glTF metres. The detail export uses a local origin. Each node carries its source offset in micrometres.</p>
 <p><button id="shank" class="export">Full model · GLB ↓</button> <button id="single" class="export">Detail · GLB ↓</button> <button id="record" class="export">Specimen · JSON ↓</button></p>
 <p><a id="archive" target="_blank" rel="noopener">Original assembly and engineering archive ↗</a></p>
 </dialog>

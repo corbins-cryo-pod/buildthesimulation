@@ -7,7 +7,7 @@ device_id: "BTSD-ACAD-0050"
 interface_class: "ecog"
 status: "preclinical"
 last_updated: 2026-12-29
-description: "A 50 µm-thick wireless cortical chip with 65,536 physical electrodes and a selectable subset of up to 1,024 simultaneous channels. Published pig and non-human-primate recordings, December 2025."
+description: "A wireless cortical chip with 65,536 physical electrodes and a selectable subset of up to 1,024 simultaneous channels. Published pig and non-human-primate recordings, December 2025."
 modality: "Cortical surface"
 website: "https://www.nature.com/articles/s41928-025-01509-9"
 axis: ["cortex"]
@@ -51,7 +51,7 @@ The [Columbia University, Shepard lab](/companies/45-columbia-shepard-optical-an
 | Shank width and thickness | No penetrating shank; die envelope 12 × 12 mm and total passivated thickness less than 50 µm [1] |
 | Tip and exposed site geometry | Square, 14 × 14 µm TiN surface electrodes; no penetrating tip [1, Fig. 1e]. |
 | Contact coating | Titanium nitride [2] |
-| Insulation |  |
+| Insulation | 2.5 µm front polyimide and 10 µm rear parylene C [1, Methods]. |
 | Insertion method | Placed below the dura [1] |
 | Anchoring and fixation |  |
 
@@ -67,7 +67,7 @@ The [Columbia University, Shepard lab](/companies/45-columbia-shepard-optical-an
 | Sampling rate | 33.9 kS/s per channel with 256 channels (Figs. 2–3); 8.475 kS/s per channel with 1,024 [1, 3, 4]. |
 | Stimulation capability | The smallest stimulation group contains four contacts in a 2 × 2 square. Groups can combine into a single electrode spanning up to 65,536 contacts. [Stimulation architecture, p. 13](https://bioee.ee.columbia.edu/wp-content/uploads/2025/12/s41928-025-01509-9.pdf#page=13) |
 | Charge injection limit |  |
-| Reference and ground |  |
+| Reference and ground | The amplifier can use column references or the global counterelectrode. The experiments used the latter as chip ground [1, Methods]. |
 
 ## Tissue interface and bioresponse
 
@@ -153,7 +153,7 @@ Motor-feature prediction during a trained reach is not the same as a paralyzed p
 
 This entry uses the peer-reviewed 2025 paper rather than treating the earlier preprint as a separate hardware device. It keeps physical electrode count, simultaneous channel capacity and example recording subset distinct.
 
-The [interactive plate](#instrument-plate) shows the published implant envelope and all 65,536 contact faces. The displayed layer partition and electronics regions are *illustrative reconstructions*. The plate does not model the wireless coil winding, trace layout, exact electrode-to-channel map, external relay enclosure, or individual cortical curvature. Recorded porcine sensory responses were triggered by external peripheral stimulation, not demonstrated therapeutic stimulation by the implanted chip. Chronic tissue and material reliability beyond the stated pig and primate durations are not established here.
+The [shared viewer](#device-microscope) shows all 65,536 sites. A 32 × 32 window represents one dense recording selection. Each quartet shares a pixel amplifier. A 16 × 16 selection of amplifiers reads one or all four sites per pixel. The model uses a flat 48 µm section, with estimated lip depth and field placement. The reference strip and circuit regions follow Figure 1d. Individual reference openings, antenna routing, external relay hardware and cortical curvature remain unresolved. Recorded porcine sensory responses were triggered by external peripheral stimulation, not demonstrated therapeutic stimulation by the implanted chip. Chronic tissue and material reliability beyond the stated pig and primate durations are not established here.
 
 ## References
 
