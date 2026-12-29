@@ -42,6 +42,10 @@ def check(page, url):
             return list(csv.reader(file))
 
     wait("parseFloat(el('Time').textContent)>.21")
+    assert control("Style").input_value()=="ticks"
+    assert page.locator("#nav").is_hidden()
+    assert page.locator(".lc-study").count()==5
+    assert control("Array").locator("option").count()==6
     pause()
     first = float(control("Time").text_content().split()[0])
     click("Step")
@@ -87,7 +91,7 @@ def check(page, url):
     bank = download("Sites")
     assert len(bank[0]) == 65 and "G27777_uV" in bank[0]
     assert len(bank) == len(high)
-    control("Style").select_option("shape")
+    control("Style").select_option("ticks")
     click("Across")
     control("Signal").select_option("silence")
     control("Baseline").uncheck()

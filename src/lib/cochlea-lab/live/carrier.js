@@ -58,7 +58,7 @@ export function drawCarrier(c, mesh, project, scale) {
         ];
       });
       if (last)
-        for (let j = 0; j < arc.length; j++) {
+        for (let j = 0; j < arc.length - (rings[i].open ? 1 : 0); j++) {
           const k = (j + 1) % arc.length;
           triangle(last[j], arc[j], last[k], gold);
           triangle(last[k], arc[j], arc[k], gold);

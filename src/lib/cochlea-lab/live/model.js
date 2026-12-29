@@ -1,6 +1,7 @@
+import { arrayOptions } from '../science/array.js';
 import { events } from '../../sensory/stream.js';
 import { CochleaPlace as P } from '../science/place.js';
-import { electrical } from '../science/electrical.js';
+import { liveField } from '../science/electrical.js';
 import { hearing, lesionWeight } from '../science/hearing.js';
 import {
   Neuron,
@@ -102,7 +103,7 @@ export function sweepHz(us) {
   const a = (us / 8e5) % 2;
   return 160 * 40 ** Math.abs(1 - a);
 }
-export function makeStream(options = {}, clip, fieldFactory = electrical) {
+export function makeStream(options = {}, clip, fieldFactory = liveField) {
   const cfg = { ...initial, ...options };
   if (
     !conditions.includes(cfg.condition) ||
@@ -115,7 +116,7 @@ export function makeStream(options = {}, clip, fieldFactory = electrical) {
     ['hz', 100, 8000],
     ['nerve', 0, 1],
     ['rate', 100, 600],
-    ['contact', 0, 15],
+    ['contact', 0, arrayOptions(cfg.arrayId).channels - 1],
     ['amp', 0, 400],
     ['width', 25, 75],
     ['lesionHz', 100, 8000],
@@ -134,7 +135,7 @@ export function makeStream(options = {}, clip, fieldFactory = electrical) {
   // Use the trial's 21-node cable transfer. Only the chosen contact's
   // column is retained in this stream. Build the bank outside the paint loop.
   const field = current ? fieldFactory(new Float32Array(32), { ...cfg, strategy: 'single' }) : null;
-  const col = cfg.contact * FIBERS;
+  const col = field?.column ?? cfg.contact * FIBERS;
   const carry = {},
     units = [],
     alive = new Uint8Array(FIBERS);
@@ -226,6 +227,7 @@ export function makeStream(options = {}, clip, fieldFactory = electrical) {
     }
     return head;
   }
+  const releasePhase = new Float64Array(140);
   function next(ms = 16) {
     if (!Number.isSafeInteger(ms) || ms < 1 || ms > 500) throw RangeError('Invalid chunk size');
     const n = ms * 32,
@@ -269,8 +271,20 @@ export function makeStream(options = {}, clip, fieldFactory = electrical) {
         pulse(Math.round(pulseNumber++ * interval + cfg.width));
     sampleIndex += n;
     const plane = (values) => ({ channels: a.bands, strideUs: step, values });
+    // Integrate release at the original time step so scrubbing and
+    // off-screen view changes leave the synapse at the same phase.
+    const phase = new Float32Array(a.release.length);
+    for (let i = 0; i < phase.length; i++) {
+      const j = i % a.bands;
+      phase[i] = releasePhase[j] = (releasePhase[j] + a.release[i] / 4000) % 1;
+    }
     const result = out.finish(start, end, {
+      phase: plane(phase),
       bm: plane(a.bm),
+      shear: plane(a.shearVelocity),
+      open: plane(a.bundle),
+      calcium: plane(a.calcium),
+      stapes: { channels: 1, strideUs: step, values: a.stapesDisplacement },
       receptor: plane(a.receptor),
       release: plane(a.release),
       sound: {

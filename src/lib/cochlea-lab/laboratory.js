@@ -864,7 +864,7 @@ export function mountLab(lab) {
   const isMap = (id) => ['compare', 'sound', 'trains', 'histology'].includes(id);
   function enter(id, i = 0, tour = -1, bank = false) {
     if (live?.active) {
-      live.show(false);
+      lab.scrollTop=0;live.show(false);
       lab.classList.remove('live');
       if (linked.active) linked.selectIndex(live.selected, false);
       resize();
@@ -2146,16 +2146,23 @@ export function mountLab(lab) {
     tab.setAttribute('aria-current', 'page');
     reveal(tab);
     live ??= mountLive($('organLive'), {
-      save, toast,
+      save, toast, loadModel, dispose,
+      openStudy: (id,view=0)=>{
+        configureNavigation(true);
+        enter(id,view);
+        lab.scrollIntoView({block:'start'});
+        if(lab.classList.contains('expanded'))lab.scrollTop=0;
+      },
       openFiber: () => {
         enter('population', 1);
         lab.scrollIntoView({block: 'start'});
       },
     });
     live.show(true);
+    if(!location.hash||location.hash.startsWith('#live'))lab.scrollTop=0;
   }
   function openChapter(id) {
-    if (id === 'live') return enterLive();
+    if (id === 'live') {enterLive();lab.scrollTop=0;lab.scrollIntoView({block:'start'});return;}
     if (id === 'section') S.position = P.place(S.hz);
     enter(id);
   }
@@ -4770,7 +4777,7 @@ export function mountLab(lab) {
             '<div role="group" aria-label="' +
             name +
             '">' +
-            xp(ids.map((id) => '<button data-id="' + id + '">' + label(id) + '</button>')) +
+            xp(ids.filter(id=> !on||!['population','electrodes','spiral'].includes(id)).map((id) => '<button data-id="' + id + '">' + label(id) + '</button>')) +
             '</div>',
         ),
       ),
@@ -4787,7 +4794,7 @@ export function mountLab(lab) {
             xp(
               ids.map(
                 (id) =>
-                  '<option value="' +
+                  (on && ['population','electrodes','spiral'].includes(id)?'<option hidden value="':'<option value="') +
                   id +
                   '">' +
                   (id === 'stimulus' ? 'Spread' : id === 'compare' ? 'Compare' : label(id)) +

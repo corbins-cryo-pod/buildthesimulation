@@ -38,8 +38,10 @@ export function anatomy(bytes) {
   const stations = Array.from({ length: 641 }, (_, i) => section(i / 640));
   // The detailed carrier compares every contact against every afferent.
   // Defer that work until a stimulation setting actually needs it.
-  let carrier, mesh;
-  const layout = () => (carrier ??= CurvedArray.build(frame, { length: 22, offset: 0 }));
+  let carrier,
+    mesh,
+    arrayId = 'reference';
+  const layout = () => (carrier ??= CurvedArray.build(frame, { arrayId }));
   return {
     soma,
     paths,
@@ -47,6 +49,12 @@ export function anatomy(bytes) {
     places,
     length,
     stations,
+    useArray(id) {
+      if (id === arrayId) return;
+      carrier = CurvedArray.build(frame, { arrayId: id });
+      arrayId = id;
+      mesh = null;
+    },
     get contacts() {
       return layout().contacts;
     },

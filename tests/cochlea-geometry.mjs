@@ -110,3 +110,31 @@ test('tapered carrier, 16 circumferential bands and rendered centerline agree wi
   assert.ok(Math.abs(length - 22) < 0.002 && minVertical > 0);
   console.log('Carrier arc length and smallest vertical gap at a band center, mm', length, minVertical);
 });
+
+test('each selectable carrier matches its electrical sites and physical pad count', () => {
+  for (const [id, mm, channels, pads] of [
+    ['cochlear-ci622', 25, 22, 22],
+    ['cochlear-ci632', 18.4, 22, 22],
+    ['medel-flex28', 28, 12, 19],
+    ['ab-slimj', 23, 16, 16],
+    ['ab-mid-scala', 18.5, 16, 16],
+    ['reference', 22, 16, 16],
+  ]) {
+    a.useArray(id);
+    assert.equal(a.contacts.length, channels);
+    const { bands, body } = a.carrier;
+    assert.equal(bands.length, pads);
+    assert.equal(body.at(-1).s, mm);
+    let index = 0;
+    for (const [j, site] of a.contacts.entries()) {
+      assert.ok(site.mm > 0 && site.mm < mm && site.idx === j);
+      if (j) assert.ok(site.mm > a.contacts[j - 1].mm);
+      for (let k = 0; k < (site.pads?.length ?? 1); k++) {
+        const band = bands[index++];
+        assert.ok(dist(band[6].center, site.q) < 1e-9);
+        assert.ok(band.every((r) => r.vertices.every((v) => v.every(Number.isFinite))));
+      }
+    }
+    assert.equal(index, pads);
+  }
+});

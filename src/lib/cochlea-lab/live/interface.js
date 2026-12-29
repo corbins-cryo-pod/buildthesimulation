@@ -1,3 +1,6 @@
+import { IMPLANT_PROFILES } from '../../cochlear/implants.js';
+import { arrayOptions } from '../science/array.js';
+import { mountStudies } from './studies.js';
 import { SignalWindow, Playback } from '../../sensory/stream.js';
 import { leadAt, record, recordingCSV } from '../../sensory/recording.js';
 import { makeScope, context, overview } from '../../sensory/scope.js';
@@ -57,14 +60,31 @@ function analog(canvas, history, id, windowMs) {
     c.stroke();
   });
 }
-export function mountLive(host, { save, toast, openFiber }) {
+export function mountLive(host, { save, toast, openFiber, openStudy, loadModel, dispose }) {
   const $ = (key) => host.querySelector('#lc' + key);
   const all = (attr) => [...host.querySelectorAll('[' + attr + ']')];
   const set = (key, value) => {
     if ($(key).textContent !== value) $(key).textContent = value;
   };
   const on = (key, fn) => ($(key).onclick = fn);
-  const config = { ...initial, muted: [] };
+  const config = { ...initial, muted: [], arrayId: 'reference' };
+  const layers = { shell: true, nerves: true, somas: true, hair: true, array: false };
+  const profiles = [
+    { id: 'reference', name: 'Reference', channelCount: 16, nominalInsertionMm: 22 },
+    ...IMPLANT_PROFILES,
+  ];
+  const profile = () => profiles.find((p) => p.id === config.arrayId);
+
+  let pinnedArray = null;
+  const studies = mountStudies($('Studies'), {
+    openStudy,
+    loadModel,
+    dispose,
+    sample: () => ({ history, selected, config }),
+    goTop: () => host.scrollIntoView({ block: 'start' }),
+  });
+  on('Compare', () => openStudy('compare'));
+  on('Down', () => $('Studies').scrollIntoView({ block: 'start' }));
   let selected = fiberAt(1000),
     active = 0,
     labels = true,
@@ -154,10 +174,14 @@ export function mountLive(host, { save, toast, openFiber }) {
       config.contact = event.contact;
       $('Contact').value = config.contact;
       select(geometry.contacts[event.contact].near.id);
-      reset();
+      if (usesCurrent(config.condition)) reset();
+      else options();
     }
   }
   function view(name) {
+    if (name === 'rows') showLayer('hair', true);
+    if (name === 'soma') showLayer('somas', true);
+    if (name === 'soma' || name === 'rows') model(true);
     if (name === 'atlas' && !labels) {
       labels = true;
       scene?.setLabels(true);
@@ -352,18 +376,19 @@ export function mountLive(host, { save, toast, openFiber }) {
   }
   function update(now, full) {
     if (!geometry) return;
-    const showPulse = usesCurrent(config.condition);
+    const showPulse = layers.array;
     const sites = $('Style').value === 'sites';
-    scene.render({
-      history,
-      selected,
-      alive,
-      probes,
-      active,
-      implant: showPulse,
-      contact: config.contact,
-      bank: sites ? siteBank() : null,
-    });
+    if ($('Model').checked)
+      scene.render({
+        history,
+        selected,
+        alive,
+        probes,
+        active,
+        implant: showPulse,
+        contact: config.contact,
+        bank: sites ? siteBank() : null,
+      });
     if (!running || !history.started) return;
     const traces = scope({
       history,
@@ -374,7 +399,7 @@ export function mountLive(host, { save, toast, openFiber }) {
       windowMs,
       colors,
       sites,
-      raster: $('Style').value === 'ticks',
+      raster: true,
     });
     if ($('Mini').clientWidth) overview($('Mini'), history, rows, selected, windowMs, colors);
     analog($('Analog'), history, selected, windowMs);
@@ -444,6 +469,11 @@ export function mountLive(host, { save, toast, openFiber }) {
     refresh();
   });
   observer.observe(host);
+  let instrumentVisible = true;
+  new IntersectionObserver(([entry]) => {
+    instrumentVisible = entry.isIntersecting;
+    refresh();
+  }).observe(host.querySelector('.lc-deck'));
   function draw(now) {
     requestId = null;
     if (!visible) return;
@@ -458,6 +488,7 @@ export function mountLive(host, { save, toast, openFiber }) {
       delay = history.cursor === history.end;
       if (history.end - history.cursor + pending * 16000 < 48000 && pending < 3) post('step', 3);
     }
+    if (!instrumentVisible && !dirty) return;
     if (!dirty && (!running || clock.paused || now - prevPaint < ($('Style').value === 'sites' ? 48 : 24)))
       return;
     update(now, dirty);
@@ -502,10 +533,80 @@ export function mountLive(host, { save, toast, openFiber }) {
   };
   $('Style').onchange = () => {
     $('Sites').hidden = $('Style').value !== 'sites';
+    set('Heading', $('Sites').hidden ? '32 fibers' : '32 sites');
     refresh();
+  };
+  function showLayer(key, value) {
+    layers[key] = value;
+    host.querySelector('[data-layer="' + key + '"]').checked = value;
+    scene?.refresh();
+  }
+  function model(on) {
+    $('Model').checked = on;
+    host.classList.toggle('lc-traces-only', !on);
+    for (const el of all('data-layer')) el.disabled = !on;
+    scene?.refresh();
+    refresh();
+  }
+
+  for (const el of all('data-layer'))
+    el.onchange = () => {
+      const key = el.dataset.layer;
+      showLayer(key, el.checked);
+      if (key === 'array') pinnedArray = el.checked;
+      if (
+        (mode === 'soma' && key === 'somas' && !el.checked) ||
+        (mode === 'rows' && key === 'hair' && !el.checked) ||
+        ((mode === 'rows' || mode === 'soma') && el.checked && key !== 'nerves')
+      )
+        view('whole');
+      if (!Object.values(layers).some(Boolean)) model(false);
+    };
+  $('Model').onchange = () => {
+    if ($('Model').checked && !Object.values(layers).some(Boolean)) {
+      for (const key of ['shell', 'hair', 'nerves', 'somas']) showLayer(key, true);
+      view('whole');
+    }
+    model($('Model').checked);
+  };
+  function contacts() {
+    const p = profile();
+    config.contact = Math.min(config.contact, p.channelCount - 1);
+    $('Contact').replaceChildren(
+      ...Array.from({ length: p.channelCount }, (_, i) => new Option('C' + (i + 1), i)),
+    );
+    $('Contact').value = config.contact;
+  }
+  const compact = matchMedia('(max-width: 550px)');
+  function arrayNames() {
+    const short = ['Reference', 'CI622', 'CI632', 'FLEX28', 'SlimJ', 'Mid-Scala'];
+    $('Array').replaceChildren(
+      ...profiles.map((p, i) => {
+        const long = p.name + ' · ' + p.channelCount + ' ch · ' + p.nominalInsertionMm + ' mm';
+        const opt = new Option(compact.matches ? short[i] + ' · ' + p.channelCount + ' ch' : long, p.id);
+        opt.title = long;
+        return opt;
+      }),
+    );
+    $('Array').value = config.arrayId;
+  }
+  arrayNames();
+  compact.addEventListener('change', arrayNames);
+  $('Array').onchange = () => {
+    const id = $('Array').value;
+    geometry?.useArray(id);
+    Object.assign(config, arrayOptions(id));
+    contacts();
+    pinnedArray = true;
+    showLayer('array', true);
+    model(true);
+    if (mode === 'soma' || mode === 'rows') view('whole');
+    if (usesCurrent(config.condition)) reset();
+    else options();
   };
   function options() {
     const current = usesCurrent(config.condition);
+    if (pinnedArray === null && layers.array !== current) showLayer('array', current);
     for (const el of all('data-condition'))
       el.setAttribute('aria-pressed', String(el.dataset.condition === config.condition));
     $('Signal').disabled = config.condition === 'implant';
@@ -518,8 +619,11 @@ export function mountLive(host, { save, toast, openFiber }) {
     set(
       'Stim',
       (current ? 'Contact ' + (config.contact + 1) + ' · ' : '') +
-        '22 mm array. Biphasic, 40 µs per phase. ' +
-        (current ? 'Amber marks pulse triggers.' : 'Start stimulation to see the array.'),
+        profile().name +
+        ' · ' +
+        profile().nominalInsertionMm +
+        ' mm. Biphasic, 40 µs per phase. ' +
+        (current ? 'Amber marks pulse triggers.' : 'Current is off.'),
     );
     set(
       'Info',
@@ -561,8 +665,7 @@ export function mountLive(host, { save, toast, openFiber }) {
       reset();
     } else stimulate(false);
   });
-  $('Contact').replaceChildren(...Array.from({ length: 16 }, (_, i) => new Option('C' + (i + 1), i)));
-  $('Contact').value = config.contact;
+  contacts();
   $('Contact').onchange = (e) => {
     config.contact = +e.target.value;
     if (geometry) select(geometry.contacts[config.contact].near.id);
@@ -676,7 +779,8 @@ export function mountLive(host, { save, toast, openFiber }) {
       else restartAfterLoad = false;
       await prepare('fibers');
       geometry = anatomy(D.fibers);
-      scene = createScene($('Organ'), geometry, pick, refresh);
+      geometry.useArray(config.arrayId);
+      scene = createScene($('Organ'), geometry, pick, refresh, layers);
       scene.preset(mode, selected);
       scene.setLabels(labels);
       probes = [place(fiberAt(4000)), place(selected)];
@@ -721,6 +825,7 @@ export function mountLive(host, { save, toast, openFiber }) {
     show(value) {
       visible = value;
       host.hidden = !value;
+      studies.show(value);
       clock.wall = null;
       if (value) {
         boot();

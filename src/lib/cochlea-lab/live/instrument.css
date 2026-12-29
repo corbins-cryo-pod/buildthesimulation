@@ -580,3 +580,301 @@
     font-size: 11px;
   }
 }
+
+:host(.live) #nav,
+:host(.live) #chapters {
+  display: none;
+}
+:host(.live) header {
+  border-bottom: 1px solid var(--rule);
+}
+.lc-layers,
+.lc-checks,
+.lc-array-choice,
+.lc-layers label,
+.lc-links {
+  display: flex;
+  align-items: center;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+}
+.lc-layers {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+}
+.lc-layers h2,
+.lc-study h2 {
+  font:
+    400 clamp(31px, 2.4vw, 40px) / 1.05 'Bodoni MT Compressed',
+    serif;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+.lc-layers label {
+  white-space: nowrap;
+  flex-wrap: nowrap;
+  flex: none;
+  gap: 6px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.lc-layers input,
+.lc-study input {
+  margin: 0;
+  accent-color: var(--ink);
+}
+.lc-layers label:has(input:disabled) {
+  opacity: 0.55;
+}
+.lc-array-choice {
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+#organLive #lcArray {
+  font-size: 14px;
+  width: 265px;
+  max-width: 100%;
+  padding: 5px 6px;
+}
+#organLive.lc-traces-only .lc-deck {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+}
+#organLive.lc-traces-only .lc-left {
+  display: block;
+  order: 2;
+  height: auto;
+}
+#organLive.lc-traces-only .lc-wave {
+  height: 88px;
+}
+#organLive.lc-traces-only .lc-left :is(.lc-tissue, .lc-summary) {
+  display: none;
+}
+#organLive.lc-traces-only .lc-right {
+  height: clamp(560px, 70svh, 960px);
+}
+.lc-links {
+  padding: 10px 13px;
+  border-top: 1px solid var(--rule);
+  justify-content: space-between;
+}
+#organLive :is(.lc-links, .lc-study-links) button {
+  font-style: italic;
+  border: none;
+  padding: 4px 0;
+  background: none;
+  border-bottom: 1px solid var(--line);
+}
+#organLive :is(.lc-links, .lc-study-links) button:hover {
+  border-color: var(--ink);
+}
+.lc-study {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(285px, 1fr);
+  border-top: 1px solid var(--rule);
+  padding: 20px 0;
+  gap: clamp(18px, 2.2vw, 38px);
+}
+.lc-study-body {
+  align-self: center;
+  padding: 10px 12px 10px 0;
+}
+#organLive .lc-study h2 {
+  font-size: clamp(40px, 3.6vw, 62px);
+}
+#organLive .lc-study p {
+  font-size: 17px;
+  max-width: 44ch;
+}
+.lc-study output {
+  display: block;
+  margin: 15px 0;
+  font: 13px var(--mono);
+  letter-spacing: 0;
+}
+.lc-study .lc-row {
+  margin-top: 10px;
+}
+.lc-study .lc-study-links {
+  margin-top: 18px;
+  gap: 18px;
+}
+.lc-study details {
+  margin-top: 14px;
+}
+.lc-study summary {
+  font-style: italic;
+}
+.lc-study details div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: 12px 0;
+}
+.lc-study details label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+.lc-figure {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 48% 38%, #21454a, #0b232b 65%, #081920);
+  height: clamp(360px, 36vw, 570px);
+  align-self: center;
+}
+.lc-figure :is(canvas, img) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.lc-figure canvas {
+  cursor: grab;
+  touch-action: pan-y;
+}
+.lc-figure canvas:active {
+  cursor: grabbing;
+}
+.lc-bar,
+.lc-fallback {
+  position: absolute;
+  left: 16px;
+  bottom: 15px;
+  font: 11px var(--mono);
+  color: #f5edd6;
+  pointer-events: none;
+  background: #0b2128ae;
+}
+.lc-bar {
+  white-space: nowrap;
+  border-bottom: 2px solid currentColor;
+  padding-bottom: 4px;
+}
+.lc-bar:empty,
+.lc-fallback:empty {
+  display: none;
+}
+.lc-fallback {
+  max-width: calc(100% - 32px);
+  padding: 4px;
+}
+@media (max-width: 1150px) {
+  .lc-layers {
+    gap: 7px 13px;
+  }
+  .lc-checks {
+    gap: 10px;
+  }
+  .lc-layers label {
+    font-size: 14px;
+  }
+  #organLive #lcArray {
+    max-width: 230px;
+  }
+}
+@media (max-width: 1000px) {
+  .lc-checks {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .lc-figure {
+    height: 350px;
+  }
+}
+@media (max-width: 780px) {
+  :host(.live) #actions {
+    grid-column: 1/-1;
+    justify-content: space-between;
+  }
+  .lc-study {
+    display: flex;
+    flex-direction: column;
+    padding: 14px 0;
+    gap: 0;
+  }
+  .lc-study-body {
+    display: contents;
+  }
+  #organLive .lc-study h2 {
+    order: -2;
+    font-size: 38px;
+  }
+  #organLive .lc-study p {
+    order: -1;
+    font-size: 15px;
+    max-width: none;
+  }
+  .lc-figure {
+    height: clamp(230px, 60vw, 410px);
+    width: 100%;
+  }
+  .lc-study .lc-study-links {
+    justify-content: space-between;
+  }
+  .lc-study-controls:not([hidden]) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .lc-study-controls .lc-row {
+    margin: 0;
+  }
+  #organLive .lc-study-controls :is(button, select) {
+    padding: 5px 7px;
+    font-size: 14px;
+  }
+  .lc-study output {
+    margin: 10px 0;
+  }
+}
+@media (max-width: 550px) {
+  .lc-layers h2 {
+    font-size: 26px;
+  }
+  .lc-layers label {
+    font-size: 12px;
+    gap: 4px;
+  }
+  #organLive .lc-layers input {
+    width: 13px;
+    height: 13px;
+  }
+  .lc-checks {
+    gap: 6px;
+    justify-content: space-between;
+  }
+  .lc-array-choice {
+    gap: 5px;
+    flex: 1;
+    justify-content: flex-end;
+  }
+  #organLive #lcArray {
+    width: clamp(115px, 40vw, 225px);
+    font-size: 12px;
+    padding: 5px 2px;
+  }
+  .lc-left {
+    height: clamp(408px, 109vw, 625px);
+  }
+}
+@media (max-width: 390px) {
+  .lc-layers h2 {
+    font-size: 24px;
+  }
+  .lc-checks {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px 6px;
+  }
+  .lc-layers {
+    gap: 5px 8px;
+  }
+}

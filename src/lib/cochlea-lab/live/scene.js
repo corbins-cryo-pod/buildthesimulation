@@ -214,7 +214,7 @@ function roots(c, a, project, scale) {
   }
   draw(c, cut, '#efd3a972', 0.93);
 }
-export function createScene(canvas, a, pick, dirty) {
+export function createScene(canvas, a, pick, dirty, layers) {
   // The organ is redrawn from a cached projection and thousands of tiny
   // transparent stamps. Keep those stamps on the same software surface.
   // This avoids unbounded GPU command queues on software WebGL adapters.
@@ -357,8 +357,8 @@ export function createScene(canvas, a, pick, dirty) {
         id = body ? i : ihc * 9 + 4;
       }
     };
-    if (view !== 'rows') scan(screen, true);
-    scan(receptors, false);
+    if (layers.somas && view !== 'rows') scan(screen, true);
+    if (layers.hair) scan(receptors, false);
     if (id >= 0) pick({ id });
   }
   canvas.onwheel = (e) => {
@@ -424,25 +424,27 @@ export function createScene(canvas, a, pick, dirty) {
     c.fillRect(0, 0, w, h);
     if (view !== 'rows') {
       const slice = view === 'soma';
-      if (!slice) roots(c, a, project, scale);
-      plate(c, a.stations, project, scale, view === 'atlas' || view === 'whole' || view === 'above');
+      if (layers.nerves && !slice) roots(c, a, project, scale);
+      if (layers.shell)
+        plate(c, a.stations, project, scale, view === 'atlas' || view === 'whole' || view === 'above');
       // Draw a subset of the 31,500 peripheral paths at organ scale and
       // increase line detail in close-up. All somas are always projected.
       const skip = dragging ? 47 : camera.zoom > 3 ? 1 : 13;
       c.beginPath();
-      for (let i = 0; i < 31500; i += skip) {
-        const q = project(a.paths, i * 12),
-          r = project(a.soma, i * 3);
-        if (slice && Math.abs(r[2]) > 0.03) continue;
-        if (
-          Math.max(q[0], r[0]) < -30 ||
-          Math.min(q[0], r[0]) > w + 30 ||
-          Math.max(q[1], r[1]) < -30 ||
-          Math.min(q[1], r[1]) > h + 30
-        )
-          continue;
-        fiber(c, pathAt(a.paths, i), project);
-      }
+      if (layers.nerves)
+        for (let i = 0; i < 31500; i += skip) {
+          const q = project(a.paths, i * 12),
+            r = project(a.soma, i * 3);
+          if (slice && Math.abs(r[2]) > 0.03) continue;
+          if (
+            Math.max(q[0], r[0]) < -30 ||
+            Math.min(q[0], r[0]) > w + 30 ||
+            Math.max(q[1], r[1]) < -30 ||
+            Math.min(q[1], r[1]) > h + 30
+          )
+            continue;
+          fiber(c, pathAt(a.paths, i), project);
+        }
       c.lineWidth = clamp(0.002 * scale, 0.46, 2);
       c.strokeStyle = skip === 1 ? '#f4d19b20' : '#f8d79f58';
       c.stroke();
@@ -458,52 +460,54 @@ export function createScene(canvas, a, pick, dirty) {
         visible.push(k);
       }
       if (slice) visible.sort((l, r) => screen[l + 2] - screen[r + 2]);
-      for (const k of visible) {
-        const x = screen[k],
-          y = screen[k + 1],
-          z = screen[k + 2];
-        const r = Math.max(0.8, scale * 0.0114);
-        c.fillStyle = alive && !alive[k / 3] ? '#324849' : k % 7 < 2 ? '#508c84' : '#30665f';
-        if (r < 2) {
-          c.globalAlpha = clamp(0.43 + 0.05 * z, 0.24, 0.78);
-          c.fillRect(x - r, y - r, 2 * r, 2 * r);
-        } else {
-          c.globalAlpha = slice ? 0.72 + (0.26 * z) / 0.03 : 0.88;
-          if (slice) {
-            const shade = c.createRadialGradient(x - r * 0.32, y - r * 0.4, 0, x, y, r);
-            const lost = alive && !alive[k / 3];
-            shade.addColorStop(0, lost ? '#657777' : '#99cfac');
-            shade.addColorStop(0.62, lost ? '#3a5154' : k % 7 < 2 ? '#4b9986' : '#3c847d');
-            shade.addColorStop(1, '#183b43');
-            c.fillStyle = shade;
-          }
-          disc(c, x, y, r, c.fillStyle);
-          disc(c, x, y, r, '#123f45', 0.7);
-          if (r > 3) {
-            disc(c, x, y, r * 0.48, '#204d57bd');
+      if (layers.somas)
+        for (const k of visible) {
+          const x = screen[k],
+            y = screen[k + 1],
+            z = screen[k + 2];
+          const r = Math.max(0.8, scale * 0.0114);
+          c.fillStyle = alive && !alive[k / 3] ? '#324849' : k % 7 < 2 ? '#508c84' : '#30665f';
+          if (r < 2) {
+            c.globalAlpha = clamp(0.43 + 0.05 * z, 0.24, 0.78);
+            c.fillRect(x - r, y - r, 2 * r, 2 * r);
+          } else {
+            c.globalAlpha = slice ? 0.72 + (0.26 * z) / 0.03 : 0.88;
             if (slice) {
-              disc(c, x, y, r * 0.48, '#bdd7bd95', 0.8);
-              disc(c, x + 0.11 * r, y - 0.12 * r, r * 0.136, '#b0d4bcba');
+              const shade = c.createRadialGradient(x - r * 0.32, y - r * 0.4, 0, x, y, r);
+              const lost = alive && !alive[k / 3];
+              shade.addColorStop(0, lost ? '#657777' : '#99cfac');
+              shade.addColorStop(0.62, lost ? '#3a5154' : k % 7 < 2 ? '#4b9986' : '#3c847d');
+              shade.addColorStop(1, '#183b43');
+              c.fillStyle = shade;
             }
-            disc(c, x - r * 0.33, y - r * 0.48, r * 0.23, '#c5f7e67a');
+            disc(c, x, y, r, c.fillStyle);
+            disc(c, x, y, r, '#123f45', 0.7);
+            if (r > 3) {
+              disc(c, x, y, r * 0.48, '#204d57bd');
+              if (slice) {
+                disc(c, x, y, r * 0.48, '#bdd7bd95', 0.8);
+                disc(c, x + 0.11 * r, y - 0.12 * r, r * 0.136, '#b0d4bcba');
+              }
+              disc(c, x - r * 0.33, y - r * 0.48, r * 0.23, '#c5f7e67a');
+            }
           }
         }
-      }
     } else {
       // Restrict the microscopic window to this short arc so other turns
       // cannot project through it. This mask never touches the solver.
       receptors.fill(-1e6);
-      mosaic(c, station, project, scale);
+      if (layers.shell) mosaic(c, station, project, scale);
       c.beginPath();
       const m = Math.floor(station * 3500);
-      for (let i = Math.max(0, m - 65); i < Math.min(3500, m + 65); i++)
-        fiber(c, pathAt(a.paths, i * 9 + 4), project);
+      if (layers.nerves)
+        for (let i = Math.max(0, m - 65); i < Math.min(3500, m + 65); i++)
+          fiber(c, pathAt(a.paths, i * 9 + 4), project);
       c.lineWidth = clamp(scale * 0.001, 0.5, 2.7);
       c.strokeStyle = '#ecd7a749';
       c.stroke();
     }
     c.globalAlpha = 1;
-    if (view === 'soma') receptors.fill(-1e6);
+    if (!layers.hair || view === 'soma') receptors.fill(-1e6);
     else
       for (let k = 0; k < receptors.length; k += 3) {
         if (view === 'rows') {
@@ -541,22 +545,34 @@ export function createScene(canvas, a, pick, dirty) {
         disc(c, q[0], q[1], 1.9, '#fff2bf');
         label(c, name, x, y, '#fbe7b6', right ? 'right' : 'left');
       };
-      call(project(a.stations[109].side[3]), compact ? 'Stria' : 'Stria vascularis', false, 0.18);
-      call(project(a.points, 3 * 320), compact ? 'Hair cells' : 'Organ of Corti', false, 0.355);
-      call(project(a.soma, 3 * 1360), compact ? 'Ganglion' : 'Spiral ganglion', false, 0.541);
+      if (layers.shell)
+        call(project(a.stations[109].side[3]), compact ? 'Stria' : 'Stria vascularis', false, 0.18);
+      if (layers.hair)
+        call(project(a.points, 3 * 320), compact ? 'Hair cells' : 'Organ of Corti', false, 0.355);
+      if (layers.somas)
+        call(project(a.soma, 3 * 1360), compact ? 'Ganglion' : 'Spiral ganglion', false, 0.541);
       const f = a.stations[0];
       const halfway = (a, b) => project(a.map((v, i) => (v + b[i]) * 0.5));
       if (!compact) {
-        call(halfway(f.rim[12], f.roof[0]), 'Scala vestibuli', false, 0.645);
-        call(halfway(f.side[1], f.lower[3]), 'Scala media', false, 0.742);
+        if (layers.shell) call(halfway(f.rim[12], f.roof[0]), 'Scala vestibuli', false, 0.645);
+        if (layers.shell) call(halfway(f.side[1], f.lower[3]), 'Scala media', false, 0.742);
       }
-      call(halfway(f.rim[36], f.lower[4]), compact ? 'Base' : 'Scala tympani', false, compact ? 0.694 : 0.84);
-      call(project(a.stations.at(-1).base), 'Apex', true, 0.18);
-      call(halfway(...a.stations[206].roof), compact ? 'Duct' : 'Reissner’s membrane', true, 0.315);
-      if (!compact) call(project(a.stations[262].edge), 'Basilar membrane', true, 0.494);
-      call(project(a.paths, 12 * 12960 + 6), compact ? 'Fibers' : 'Peripheral fibers', true, 0.672);
-      call(project([1.1, -3.32, 0.83]), compact ? 'Nerve' : 'Cochlear nerve', true, compact ? 0.8 : 0.86);
-    } else if (labels && view !== 'rows' && camera.zoom <= 1.6) {
+      if (layers.shell)
+        call(
+          halfway(f.rim[36], f.lower[4]),
+          compact ? 'Base' : 'Scala tympani',
+          false,
+          compact ? 0.694 : 0.84,
+        );
+      if (layers.shell) call(project(a.stations.at(-1).base), 'Apex', true, 0.18);
+      if (layers.shell)
+        call(halfway(...a.stations[206].roof), compact ? 'Duct' : 'Reissner’s membrane', true, 0.315);
+      if (!compact) if (layers.shell) call(project(a.stations[262].edge), 'Basilar membrane', true, 0.494);
+      if (layers.nerves)
+        call(project(a.paths, 12 * 12960 + 6), compact ? 'Fibers' : 'Peripheral fibers', true, 0.672);
+      if (layers.nerves)
+        call(project([1.1, -3.32, 0.83]), compact ? 'Nerve' : 'Cochlear nerve', true, compact ? 0.8 : 0.86);
+    } else if ((layers.shell || layers.hair) && labels && view !== 'rows' && camera.zoom <= 1.6) {
       for (const freq of [8000, 4000, 2000, 1000, 500, 250]) {
         if (w < 370 && (freq === 250 || freq === 500)) continue;
         const q = project(a.points, 3 * Math.min(3499, Math.floor(3500 * P.place(freq))));
@@ -665,7 +681,7 @@ export function createScene(canvas, a, pick, dirty) {
       }
       return;
     }
-    if (voltages && view !== 'soma') {
+    if (layers.hair && voltages && view !== 'soma') {
       for (let j = 0; j < 140; j++) {
         const val = Math.min(1, voltages[j] / 17);
         const motionValue = Math.min(1, Math.log1p(Math.abs(motion[j])) / 4.2);
@@ -688,38 +704,39 @@ export function createScene(canvas, a, pick, dirty) {
     // These paths identify the active afferent. The flash is simultaneous
     // with its modeled event. It is not a propagation-delay calculation.
     c.globalCompositeOperation = 'source-over';
-    for (const k of [1, 2]) {
-      c.beginPath();
-      const detail = camera.zoom > 4;
-      for (let i = 0; i < history.count; i += detail ? 1 : 5) {
-        if (view === 'soma' && Math.abs(screen[3 * i + 2]) > 0.03) continue;
-        if (history.kind[i] !== k || now - history.last[i] >= 3100) continue;
-        const sx = screen[i * 3],
-          sy = screen[i * 3 + 1],
-          q = project(a.paths, 12 * i);
-        if (
-          Math.max(q[0], sx) < 0 ||
-          Math.min(q[0], sx) > w ||
-          Math.max(q[1], sy) < 0 ||
-          Math.min(q[1], sy) > h
-        )
-          continue;
-        const a1 = project(a.paths, 12 * i + 3),
-          a2 = project(a.paths, 12 * i + 6);
-        c.moveTo(q[0], q[1]);
-        c.bezierCurveTo(a1[0], a1[1], a2[0], a2[1], sx, sy);
+    if (layers.nerves)
+      for (const k of [1, 2]) {
+        c.beginPath();
+        const detail = camera.zoom > 4;
+        for (let i = 0; i < history.count; i += detail ? 1 : 5) {
+          if (view === 'soma' && Math.abs(screen[3 * i + 2]) > 0.03) continue;
+          if (history.kind[i] !== k || now - history.last[i] >= 3100) continue;
+          const sx = screen[i * 3],
+            sy = screen[i * 3 + 1],
+            q = project(a.paths, 12 * i);
+          if (
+            Math.max(q[0], sx) < 0 ||
+            Math.min(q[0], sx) > w ||
+            Math.max(q[1], sy) < 0 ||
+            Math.min(q[1], sy) > h
+          )
+            continue;
+          const a1 = project(a.paths, 12 * i + 3),
+            a2 = project(a.paths, 12 * i + 6);
+          c.moveTo(q[0], q[1]);
+          c.bezierCurveTo(a1[0], a1[1], a2[0], a2[1], sx, sy);
+        }
+        c.strokeStyle = colors[k];
+        c.globalAlpha = detail ? 0.49 : 0.38;
+        c.lineWidth = clamp(scale * 0.0018, 0.6, 2.2);
+        c.stroke();
       }
-      c.strokeStyle = colors[k];
-      c.globalAlpha = detail ? 0.49 : 0.38;
-      c.lineWidth = clamp(scale * 0.0018, 0.6, 2.2);
-      c.stroke();
-    }
     const radius = clamp(0.043 * scale, 1.85, Math.max(15, 0.034 * scale));
     counts.fill(0);
     for (let i = 0; i < history.count; i++) {
       const age = now - history.last[i];
       if (age < 5000) counts[band(i) * 3 + history.kind[i]]++;
-      if (age >= 4900 || (view === 'soma' && Math.abs(screen[3 * i + 2]) > 0.03)) continue;
+      if (!layers.somas || age >= 4900 || (view === 'soma' && Math.abs(screen[3 * i + 2]) > 0.03)) continue;
       const x = screen[i * 3],
         y = screen[i * 3 + 1],
         tag = history.kind[i];
@@ -756,7 +773,7 @@ export function createScene(canvas, a, pick, dirty) {
         }
       }
     }
-    if (bank)
+    if (bank && layers.somas)
       for (const { id, lead } of bank) {
         const [x, y, z] = project(lead.point);
         if (view === 'soma' && Math.abs(z) > 0.036) continue;
@@ -769,18 +786,18 @@ export function createScene(canvas, a, pick, dirty) {
         marks.push({ id, x, y, range: 5 });
       }
     c.beginPath();
-    fiber(c, pathAt(a.paths, selected), project);
+    if (layers.nerves) fiber(c, pathAt(a.paths, selected), project);
     c.lineWidth = 1.55;
     c.strokeStyle = '#fff2b9';
     c.stroke();
     const sx = screen[selected * 3],
       sy = screen[selected * 3 + 1];
-    disc(c, sx, sy, Math.max(6, scale * 0.017), '#07171b', 3);
-    disc(c, sx, sy, Math.max(6, scale * 0.017), '#ffdd8c', 1.4);
+    if (layers.somas) disc(c, sx, sy, Math.max(6, scale * 0.017), '#07171b', 3);
+    if (layers.somas) disc(c, sx, sy, Math.max(6, scale * 0.017), '#ffdd8c', 1.4);
     const rx = receptors[Math.floor(selected / 9) * 3],
       ry = receptors[Math.floor(selected / 9) * 3 + 1];
-    if (view !== 'soma') disc(c, rx, ry, Math.max(3, scale * 0.006), '#ffde98', 1);
-    if (labels && view !== 'atlas' && sx > 0 && sx < w && sy > 0 && sy < h) {
+    if (layers.hair && view !== 'soma') disc(c, rx, ry, Math.max(3, scale * 0.006), '#ffde98', 1);
+    if (layers.somas && labels && view !== 'atlas' && sx > 0 && sx < w && sy > 0 && sy < h) {
       const sign = sx > w - 92 ? -1 : 1;
       const ly = clamp(sy > 46 ? sy - Math.max(27, scale * 0.018 + 12) : sy + 29, 43, h - 51);
       draw(

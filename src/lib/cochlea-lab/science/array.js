@@ -1,3 +1,4 @@
+import { getImplantProfile, getImplantContactMap } from '../../cochlear/implants.js';
 import { CochleaPlace as P } from './place.js';
 import { NineFibers } from './fibers.js';
 
@@ -36,11 +37,25 @@ function compare(a) {
 }
 const body = (i) => 'G' + String(i + 1).padStart(5, '0'),
   cell = (i) => 'I' + String(i + 1).padStart(4, '0');
+// Named arrays use the site's reference profiles. Those profiles count
+// sites from the tip. The laboratory numbers electrical channels from base.
+export function arrayOptions(id = 'reference') {
+  if (id === 'reference') return { arrayId: id, length: 22, offset: 0, channels: 16 };
+  const p = getImplantProfile(id);
+  if (p.id === 'generic') throw RangeError('Use the laboratory reference instead');
+  const offset = id === 'cochlear-ci632' ? -0.35 : id === 'ab-mid-scala' ? 0 : 0.35;
+  return { arrayId: id, length: p.nominalInsertionMm, offset, channels: p.channelCount };
+}
 function build(frame, opts = {}) {
+  const profile = opts.arrayId && opts.arrayId !== 'reference' ? getImplantProfile(opts.arrayId) : null;
+  if (profile) opts = { ...opts, ...arrayOptions(profile.id) };
+  const pads = profile ? getImplantContactMap(profile) : null;
+  const sites = pads?.filter((q) => q.padInSite === 0).reverse();
+  const g = profile?.geometry;
   const length = opts.length ?? 22,
     offset = opts.offset ?? 0,
     n = opts.segments ?? 2600;
-  if (![-0.35, 0, 0.35].includes(offset) || !(length >= 19.5 && length <= 25.5))
+  if (![-0.35, 0, 0.35].includes(offset) || (!profile && !(length >= 19.5 && length <= 25.5)))
     throw Error('Unknown carrier comparison');
   function route(p) {
     let f = frame(p),
@@ -60,9 +75,30 @@ function build(frame, opts = {}) {
   if (s < length) throw Error('Reference length out of range');
   const station = (mm) => P.sample(line, mm);
   const coords = (mm) => route(station(mm));
-  const radius = (mm) => 0.14 - (0.052 * mm) / length;
-  const contacts = Array.from({ length: channels }, (_, j) => {
-    const mm = length - 0.65 - pitch * (channels - 1 - j),
+  const radii = profile
+    ? (mm) => {
+        const tipDistance = length - mm;
+        const t = Math.min(1, Math.max(0, tipDistance / g.carrierBaseAtMm));
+        const e = g.entryAtMm
+          ? P.clamp((tipDistance - g.carrierBaseAtMm) / (g.entryAtMm - g.carrierBaseAtMm))
+          : 0;
+        return profile.tipSizeMm.map(
+          (r, k) =>
+            (r +
+              (profile.baseSizeMm[k] - r) * t +
+              ((g.entrySizeMm?.[k] ?? profile.baseSizeMm[k]) - profile.baseSizeMm[k]) * e) /
+            2,
+        );
+      }
+    : null;
+  const radius = profile
+    ? (mm) => {
+        const [x, y] = radii(mm);
+        return Math.sqrt(x * y);
+      }
+    : (mm) => 0.14 - (0.052 * mm) / length;
+  const contacts = Array.from({ length: sites?.length ?? channels }, (_, j) => {
+    const mm = profile ? length - sites[j].distanceFromTipMm : length - 0.65 - pitch * (channels - 1 - j),
       p = station(mm),
       q = route(p),
       site = frame(p),
@@ -73,12 +109,13 @@ function build(frame, opts = {}) {
       nearestPitch = P.freq((near.group + 0.5) / 3500);
     return {
       idx: j,
+      ...(profile ? { pads: pads.filter((pad) => pad.siteIndex === sites[j].siteIndex) } : {}),
       mm,
       p,
       q,
       angle: site.a,
       basilar: p * P.L,
-      bandRadius: radius(mm) + 0.015,
+      bandRadius: radius(mm) + (profile?.id ? 0.006 : 0.015),
       nominal,
       projectedID: cell(nominal),
       mappedPoint,
@@ -90,7 +127,7 @@ function build(frame, opts = {}) {
       octaves: Math.log2(nearestPitch / freq),
     };
   });
-  return { contacts, coords, radius, station, line, length, offset, available: s };
+  return { contacts, coords, radius, radii, profile, station, line, length, offset, available: s };
 }
 const headers = [
   'contact',
