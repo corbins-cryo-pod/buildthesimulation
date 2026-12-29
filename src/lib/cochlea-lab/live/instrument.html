@@ -1,0 +1,137 @@
+<section id="organLive" hidden aria-label="Live cochlea">
+  <div class="lc-layers" role="group" aria-label="Live cochlea visibility">
+    <h2>Live cochlea</h2>
+    <div class="lc-checks">
+      <label><input id="lcModel" type="checkbox" checked>3D model</label>
+      <label><input data-layer="shell" type="checkbox" checked>Cochlea</label>
+      <label><input data-layer="hair" type="checkbox" checked>Hair cells</label>
+      <label><input data-layer="nerves" type="checkbox" checked>Nerve fibers</label>
+      <label><input data-layer="somas" type="checkbox" checked>Neurons</label>
+    </div>
+    <div class="lc-array-choice">
+      <label><input data-layer="array" type="checkbox">Array</label>
+      <select id="lcArray" aria-label="Electrode array"></select>
+    </div>
+  </div>
+  <div class="lc-controls">
+    <div class="lc-row">
+      <button class="lc-ink" id="lcPause">Pause</button>
+      <select id="lcRate" aria-label="Simulation speed">
+        <option value=".025">1/40×</option><option value=".0625">1/16×</option><option value=".125" selected>1/8×</option>
+        <option value=".25">1/4×</option><option value=".5">1/2×</option><option value="1">1×</option>
+      </select>
+      <output id="lcTime">0.000 s</output>
+    </div>
+    <div class="lc-row">
+      <select id="lcSignal" aria-label="Sound stimulus">
+        <option value="sweep">Frequency sweep</option><option value="silence">Silence</option>
+        <option value="tone">Pure tone</option><option value="modulated">Pulsing tone</option>
+        <option value="chord">Three tones</option><option value="click">Clicks</option>
+        <option value="noise">Broadband noise</option><option value="file">Local audio…</option>
+      </select>
+      <output id="lcPitch">6,400 Hz</output>
+    </div>
+    <div class="lc-row lc-cond" role="group" aria-label="Live hearing condition">
+      <button data-condition="healthy" aria-pressed="true">Healthy</button><button data-condition="residual">Residual</button><button data-condition="implant">Implant</button><button data-condition="combined">Combined</button>
+    </div>
+  </div>
+  <div class="lc-deck">
+    <div class="lc-left">
+      <div class="lc-tissue">
+        <canvas id="lcOrgan" tabindex="0" aria-label="Cochlear spiral. Drag to rotate, scroll to zoom, shift and drag to pan, or use arrow keys and plus or minus. Click a soma or a hair cell."></canvas>
+        <span id="lcLoading" role="status">Placing the sensory cells…</span>
+        <div class="lc-over"><span>31,500 fibers</span><span>15,500 hair cells</span></div>
+        <div class="lc-zoom"><button id="lcMinus" aria-label="Zoom out">−</button><button id="lcPlus" aria-label="Zoom in">+</button></div>
+        <div class="lc-views">
+          <button data-view="whole" aria-pressed="true">Whole</button><button data-view="atlas" title="Label the cochlear structures">Anatomy</button><button data-view="above">Top</button><button data-view="soma">Soma</button><button data-view="rows">Hair rows</button>
+        </div>
+      </div>
+      <div class="lc-summary"><canvas id="lcMini" aria-label="Overview of all 32 spike trains"></canvas></div>
+      <div class="lc-wave"><canvas id="lcAnalog" aria-label="Basilar membrane motion, inner hair-cell depolarization and ribbon release near the selected fiber"></canvas></div>
+    </div>
+    <div class="lc-right">
+      <div class="lc-strip">
+        <strong id="lcHeading">32 fibers</strong>
+        <select id="lcStyle" aria-label="Trace style"><option value="ticks">Spikes</option><option value="sites">32 contacts</option></select>
+        <select id="lcRange" aria-label="Time window"><option value="200">200 ms</option><option value="100" selected>100 ms</option><option value="40">40 ms</option><option value="10">10 ms</option></select>
+      </div>
+      <div class="lc-scope"><canvas id="lcScope" aria-label="Recording contacts and 32 auditory fibers. Select a row to locate the fiber on the cochlea."></canvas></div>
+      <div class="lc-key"><span>Spontaneous</span><span>Sound</span><span>Pulse</span><span>Selected</span></div>
+    </div>
+  </div>
+  <div class="lc-readout">
+    <strong id="lcFocus">Click a fiber or trace</strong>
+    <span class="lc-row"><label for="lcSeek">History</label><input id="lcSeek" type="range" min="0" max="1" value="1" step="250" aria-label="Review recent activity"><button id="lcNow">Live</button><button id="lcStep">+5 ms</button></span>
+    <span id="lcStatus">Preparing the first sweep…</span>
+  </div>
+  <div class="lc-detail">
+    <section>
+      <h2>Selected fiber</h2>
+      <div class="lc-row"><label for="lcID">Fiber G</label><input id="lcID" type="number" min="1" max="31500" step="1" value="18896"><button id="lcFind">Locate</button><button id="lcNext">Next</button></div>
+      <p id="lcTraits"></p>
+      <div class="lc-row"><button id="lcNearby">32 nearby</button><button id="lcAcross">All turns</button><button id="lcLabels" aria-pressed="true">Labels</button></div>
+      <div class="lc-row"><button id="lcTake">Detailed fiber trial →</button></div>
+      <p>The separate 320 ms trial uses this fiber ID and its own stimulus settings.</p>
+    </section>
+    <section>
+      <h2>Sound &amp; hearing</h2>
+      <div class="lc-pair">
+        <label>Frequency, Hz<input type="number" id="lcHz" min="100" max="8000" step="1" value="1000"></label>
+        <label>Level, dB SPL<input type="number" id="lcSpl" min="20" max="90" step="1" value="57"></label>
+      </div>
+      <div class="lc-row"><button id="lcLoad">Load audio</button><input type="file" id="lcFile" accept="audio/*" hidden>
+        <label><input id="lcBaseline" type="checkbox" checked> Spontaneous</label>
+      </div>
+      <p id="lcInfo"></p>
+      <details>
+        <summary>Hearing loss</summary>
+        <div class="lc-pair">
+          <label>Center, Hz<input type="number" id="lcLesion" min="100" max="8000" value="1000"></label>
+          <label>Width, octaves<input id="lcWidth" type="number" min=".25" max="8" step=".25" value="1.5"></label>
+        </div>
+        <label>Inner hair cell <output id="lcIVal"></output><input id="lcI" type="range" min="0" max="100" value="30"></label>
+        <label>Outer hair cell <output id="lcOVal"></output><input id="lcO" type="range" min="0" max="100" value="35"></label>
+        <label>Fiber survival <output id="lcNVal"></output><input id="lcN" type="range" min="0" max="100" value="100"></label>
+        <p>Hair-cell loss follows the selected frequency region. Fiber survival applies across the spiral.</p>
+      </details>
+    </section>
+    <section>
+      <h2>Recording</h2>
+      <div class="lc-row"><select id="lcProbe" aria-label="Recording contact"></select><button id="lcAdd">+ Electrode</button><button id="lcRemove">Remove</button></div>
+      <div class="lc-row"><button id="lcMove">Move to selected soma</button></div>
+      <label>Threshold <output id="lcThresholdVal"></output><input type="range" id="lcThreshold" min="-80" max="-3" step="1" value="-18"></label>
+      <p id="lcHit"></p>
+      <div class="lc-row"><button id="lcExport">Voltage CSV</button><button id="lcEvents">Spike times CSV</button><button id="lcAll">All fibers CSV</button><button id="lcSites" hidden>32 contacts CSV</button></div>
+    </section>
+    <section>
+      <h2>Stimulation</h2>
+      <div class="lc-pair">
+        <label>Array contact<select id="lcContact"></select></label>
+        <label>Return<select id="lcReturn"><option value="mono">Monopolar</option><option value="partial">Partial</option><option value="tripolar">Tripolar</option></select></label>
+        <label>Current, µA<input id="lcAmp" type="number" min="0" max="400" step="1" value="220"></label>
+        <label>Rate, pps<input id="lcPps" type="number" min="100" max="600" step="1" value="200"></label>
+      </div>
+      <div class="lc-row"><button id="lcSingle">One pulse</button><button id="lcTrain">Start train</button></div>
+      <p id="lcStim"></p>
+    </section>
+  </div>
+  <div class="lc-links"><button id="lcCompare">Compare spikes →</button><button id="lcDown">Explore the anatomy ↓</button></div>
+  <details class="lc-methods" id="lcMethods">
+    <summary>Live model, assumptions &amp; controls</summary>
+    <div>
+      <p>Click a hair cell or soma to select its pathway. Drag to turn the spiral, shift-drag to pan and scroll to zoom. Close views pan by default. Home restores the full spiral. Select a trace or enter any G number. Changing a stimulus or ear condition restarts a reproducible run. The recording controls simply inspect that run.</p>
+      <p>The live view uses the same fitted human spiral, 3,500 inner and 12,000 outer hair-cell sites and 31,500 synthetic type-I-like afferents as the trial. Assigning nine fibers to each inner cell is a sampling choice. All somas are represented. Peripheral paths are thinned at organ scale. A lit path marks an evoked event without modeling travel time. The central nerve bundle is illustrative. Type II fibers, efferent feedback and individual supporting-cell physiology are outside this model.</p>
+      <p>At 32 kHz the existing fluid, membrane and hair-cell model advances 140 stations. Each spans 25 inner hair cells. Orange light indicates inner hair-cell depolarization and outer-row motion, both shared within a station. The three lower traces show its signed peak displacement, receptor rise and expected evoked release. Scales show the largest magnitude in the window.</p>
+      <p>Each fiber draws events from a seeded release process with recovery. The assumed high, medium and low resting drives span 42–78, 2–16 and 0.10–0.48 events/s respectively, with five, two and two fibers per site. These illustrative groups reflect animal data. Human spontaneous rates remain uncertain. The opening sample favors high-rate fibers across the frequency map. Use 32 nearby for an unfiltered neighborhood. Synaptic event times resolve to 0.25 ms bins. High-frequency phase locking cannot be inferred from this display. Flash persistence is 4.9 ms of simulation time.</p>
+      <p>The live array uses one selected contact and the passive cable calculation, with 40 µs per phase and an 8 µs gap. Pulse color marks events crossing the reduced threshold at a pulse. Combined drive shares one recovery state. Implant alone omits acoustic and spontaneous drive. See Compare spikes for the separate processor trial and active cable check.</p>
+      <p>The reference array has 16 rings. The five named profiles use the site’s implant atlas for dimensions and contact counts. The paths, taper and pad shapes are reconstructions. For the electric field, each channel uses an equivalent 0.4 mm cylindrical band at the selected site, including paired pads. Numbers run from base to apex in this lab. These estimates do not predict commercial device performance.</p>
+      <p>Layer switches affect only the picture. Selecting a new array changes the contact locations. In Implant and Combined modes the field and spike history are recalculated. In Healthy and Residual modes you can inspect the array without applying current.</p>
+      <p>At organ scale the strip from base to apex shows the fraction of each station’s 225 fibers active in the last 5 ms, colored by their latest spike. Click a column to inspect its middle fiber. The thin gold line marks the selected station.</p>
+      <p>Each vertical tick is a spike. E contacts sum distance-weighted templates within 115 µm, recorded at 20 kHz. The 42 µV reference magnitude is assumed. Counts mark downward crossings with a 1 ms holdoff. Moving a contact reprojects the retained events. The recording omits stimulus artifact, polarity changes with source orientation, and sensor noise. For 32 simultaneous extracellular traces choose 32 contacts. Each virtual site is 20 µm above its labeled soma and uses the selected electrode’s threshold. Row numbers on the right count crossings. The movable E contacts retain their individual thresholds. All voltage and current values here are simulation parameters.</p>
+      <p>Spike times CSV saves every event in the 32 displayed trains. All fibers CSV counts triggers for each of the 31,500 IDs over the current window. Voltage CSV covers the E electrodes. The 32 contacts view adds a separate bank export. CSV sampling stops at the cursor.</p>
+      <p>Local audio stays in the browser and loops up to the first 30 seconds. The model level is an input pressure reference. Audio output is off. The simulation slows if computation falls behind. The clock and CSV use simulated time.</p>
+      <p><a href="https://pubmed.ncbi.nlm.nih.gov/30135035/" target="_blank" rel="noopener">Spontaneous discharge</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/11669395/" target="_blank" rel="noopener">Recovery</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5658794/" target="_blank" rel="noopener">Hair-cell transduction</a></p>
+    </div>
+  </details>
+  <div id="lcStudies"></div>
+</section>

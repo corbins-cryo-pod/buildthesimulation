@@ -1,5 +1,5 @@
 import { assertPulseSchedule, makeLogBands, runProcessor } from '../../cochlear/processor.js';
-import { CurvedArray } from './array.js';
+import { CurvedArray, arrayOptions } from './array.js';
 import { NineFibers } from './fibers.js';
 import { implant } from './implant.js';
 import { frame } from './section-frame.js';
@@ -34,11 +34,13 @@ function validate(samples, c) {
     throw new RangeError('Supply a mono pressure waveform sampled at 32 kHz for up to 60 seconds.');
   if (!['mono', 'partial', 'tripolar'].includes(c.mode)) throw new RangeError('Unknown return mode');
   if (!['processor', 'single'].includes(c.strategy)) throw new RangeError('Unknown implant strategy');
-  if (!Number.isInteger(c.contact) || c.contact < 0 || c.contact >= CHANNELS)
+  if (c.arrayId && c.arrayId !== 'reference' && c.strategy !== 'single')
+    throw RangeError('Array profiles require direct stimulation');
+  if (!Number.isInteger(c.contact) || c.contact < 0 || c.contact >= arrayOptions(c.arrayId).channels)
     throw new RangeError('Unknown implant contact');
   if (![-0.35, 0, 0.35].includes(c.offset)) throw new RangeError('Unknown carrier offset');
   for (const [key, lo, hi] of [
-    ['length', 19.5, 25.5],
+    ['length', ...(c.arrayId && c.arrayId !== 'reference' ? [18.4, 28] : [19.5, 25.5])],
     ['amp', 0, 400],
     ['width', 25, 75],
     ['rate', 100, 600],
@@ -177,7 +179,7 @@ export function leadVoltage(contacts, contact, mode, xyz) {
   if (mode === 'mono') return center;
   if (mode !== 'partial' && mode !== 'tripolar') throw new RangeError('Unknown return mode');
   const left = contact === 0 ? 1 : contact - 1;
-  const right = contact === CHANNELS - 1 ? contact - 1 : contact + 1;
+  const right = contact === contacts.length - 1 ? contact - 1 : contact + 1;
   return center - (mode === 'partial' ? 0.25 : 0.5) * (voltage(left) + voltage(right));
 }
 
@@ -198,31 +200,40 @@ function solve(values, start, inv, alpha) {
     values[start + j] += (j === 0 ? 2 : 1) * alpha * inv[j] * values[start + j + 1];
 }
 
-export function placedContacts({ length = defaults.length, offset = defaults.offset } = {}) {
-  const layout = CurvedArray.build(frame, { length, offset });
+export function placedContacts({ length = defaults.length, offset = defaults.offset, arrayId } = {}) {
+  const layout = CurvedArray.build(frame, { length, offset, arrayId });
+  const bands = layout.contacts.length === CHANNELS ? BANDS : makeLogBands(layout.contacts.length, 200, 8000);
   return layout.contacts.map((contact, j) => {
     const { mm } = contact;
     const a = layout.coords(mm - 0.002),
       b = layout.coords(mm + 0.002);
     const v = b.map((x, k) => x - a[k]),
       norm = Math.hypot(...v);
-    return { ...contact, ...BANDS[j], axis: v.map((x) => x / norm) };
+    return { ...contact, ...bands[j], axis: v.map((x) => x / norm) };
   });
 }
 
-function transfer(c) {
+function transfer(c, selected = null) {
   const { xyz, axial } = cables();
-  const contacts = placedContacts(c);
+  const contacts = placedContacts(c),
+    count = contacts.length;
+  // Direct stimulation requires only the active contact and its immediate
+  // returns. The processor and the independent trials keep the full bank.
+  const first = selected ?? 0,
+    end = selected === null ? count : selected + 1;
+  const lo = Math.max(0, first - 1),
+    hi = Math.min(count, end + 1);
+  const size = (end - first) * FIBERS;
   const bank = {
-    mono: new Float32Array(CHANNELS * FIBERS),
-    partial: new Float32Array(CHANNELS * FIBERS),
-    tripolar: new Float32Array(CHANNELS * FIBERS),
+    mono: new Float32Array(size),
+    partial: new Float32Array(size),
+    tripolar: new Float32Array(size),
   };
   const ve = new Float64Array(NODES),
     inv = ve.slice(),
     source = ve.slice(),
     midpoint = ve.slice();
-  const response = new Float64Array(CHANNELS * NODES);
+  const response = new Float64Array(count * NODES);
   const h = (c.width * gamma) / 4;
   for (let i = 0; i < FIBERS; i++) {
     const alpha = h * axial[i],
@@ -230,7 +241,7 @@ function transfer(c) {
     inv[0] = 1 / diag;
     for (let j = 1; j < NODES; j++)
       inv[j] = 1 / (diag - (j === 1 || j === SEGMENTS ? 2 : 1) * alpha * alpha * inv[j - 1]);
-    for (let k = 0; k < CHANNELS; k++) {
+    for (let k = lo; k < hi; k++) {
       const contact = contacts[k];
       for (let j = 0; j < NODES; j++) {
         const p = (i * NODES + j) * 3;
@@ -258,10 +269,10 @@ function transfer(c) {
     }
     // Superpose signed responses at each node BEFORE taking the positive
     // maximum. The end bands use the single available adjacent return.
-    for (let k = 0; k < CHANNELS; k++) {
+    for (let k = first; k < end; k++) {
       const middle = k * NODES;
       const left = (k === 0 ? 1 : k - 1) * NODES,
-        right = (k === CHANNELS - 1 ? k - 1 : k + 1) * NODES;
+        right = (k === count - 1 ? k - 1 : k + 1) * NODES;
       let mono = 0,
         partial = 0,
         tripolar = 0;
@@ -272,7 +283,7 @@ function transfer(c) {
         partial = Math.max(partial, signal - 0.5 * local);
         tripolar = Math.max(tripolar, signal - local);
       }
-      const idx = k * FIBERS + i;
+      const idx = (k - first) * FIBERS + i;
       bank.mono[idx] = mono / SCALE_MV;
       bank.partial[idx] = partial / SCALE_MV;
       bank.tripolar[idx] = tripolar / SCALE_MV;
@@ -284,10 +295,21 @@ function transfer(c) {
 let last;
 export function electrical(samples, cfg = {}) {
   const c = { ...defaults, ...cfg };
+  if (c.arrayId && c.arrayId !== 'reference') Object.assign(c, arrayOptions(c.arrayId));
   validate(samples, c);
   const pulses = schedule(samples, c);
-  const key = [c.length, c.offset, c.width].join('/');
+  const key = [c.arrayId || 'reference', c.length, c.offset, c.width].join('/');
   if (!last || last.key !== key) last = { key, ...transfer(c) };
   // A transferable copy avoids detaching the worker's cached transfer matrix.
   return { contacts: structuredClone(last.contacts), pulses, drive: last.bank[c.mode].slice() };
+}
+
+// Preserve the active channel across changes of current, return and sound.
+let direct;
+export function liveField(samples, cfg) {
+  const c = { ...defaults, ...cfg, ...arrayOptions(cfg.arrayId), strategy: 'single' };
+  validate(samples, c);
+  const key = [c.arrayId, c.width, c.contact].join('/');
+  if (!direct || direct.key !== key) direct = { key, bank: transfer(c, c.contact).bank };
+  return { drive: direct.bank[c.mode].slice(), column: 0 };
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { D } from '../src/lib/cochlea-lab/data.js';
-import { electrical, leadVoltage, placedContacts } from '../src/lib/cochlea-lab/science/electrical.js';
+import { electrical, liveField, leadVoltage, placedContacts } from '../src/lib/cochlea-lab/science/electrical.js';
 import { implant } from '../src/lib/cochlea-lab/science/implant.js';
 import { NineFibers } from '../src/lib/cochlea-lab/science/fibers.js';
 
@@ -124,6 +124,19 @@ test('ring voltage follows the analytic axial solution and local returns suppres
         }
       }
     }
+});
+
+test('live contact and both edges agree with full cable banks, including paired pads', () => {
+  for (const [arrayId, count] of [['reference', 16], ['medel-flex28', 12]]) {
+    for (const contact of [0, 6, count - 1]) {
+      for (const mode of ['mono', 'partial', 'tripolar']) {
+        const cfg = { arrayId, contact, mode, strategy: 'single' };
+        const full = electrical(silence, cfg).drive;
+        assert.deepEqual(liveField(silence, cfg).drive, row(full, contact));
+      }
+    }
+    assert.throws(() => liveField(silence, { arrayId, contact: count }), /contact/);
+  }
 });
 
 test('signed superposition acts before rectification, including returns at the two array ends', () => {

@@ -1,6 +1,8 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import '../../../styles/company-brief.css';
+import liveCSS from '../../../lib/cochlea-lab/live/instrument.css?inline';
+import liveHTML from '../../../lib/cochlea-lab/live/instrument.html?raw';
 import instrument from '../../../lib/cochlea-lab/instrument.css?inline';
 
 // Emit a native slot in the shadow template instead of an Astro content slot.
@@ -14,18 +16,18 @@ const resources = [
 ];
 ---
 <Layout pageTitle="Cochlear Implant Laboratory" compactHeader wide
-  description="Follow one sound through cochlear mechanics, hair cells, an implant and 31,500 synthetic auditory nerve fibers. Compare healthy, residual, electric and combined responses.">
+  description="Watch 31,500 modeled auditory nerve fibers respond to sound and stimulation. Inspect hair cells, 32 live traces, electrode signals and cochlear implant trials.">
   <section id="cochlea-lab" aria-labelledby="top-of-brief">
     <h1 slot="heading" class="brief-name" id="top-of-brief" lang="en">Cochlear Implant Laboratory</h1>
     <p class="loader" role="status">Opening the cochlea…</p>
-    <img data-preview src="/assets/cochlea-lab/v1/plates/electrodes.webp" alt="Curved implant in the lower turn of a reconstructed cochlea" />
+    <img data-preview src="/assets/cochlea-lab/v1/plates/population.webp" alt="Spiral ganglion and auditory nerve fibers of the model cochlea" />
     <noscript>
       <p>Enable JavaScript to rotate the model and run experiments. The reference plates and methods below are available without it.</p>
     </noscript>
   </section>
 
   <template id="cochlea-template">
-    <style is:inline set:html={instrument}></style>
+    <style is:inline set:html={instrument + liveCSS}></style>
     <header>
       <HeadingSlot name="heading" />
       <select id="chapters" aria-label="Laboratory chapter"></select>
@@ -38,6 +40,7 @@ const resources = [
       </div>
     </header>
     <nav id="nav" aria-label="Laboratory chapters"></nav>
+    <Fragment set:html={liveHTML} />
     <div class="workspace">
       <section id="stage" aria-label="Interactive specimen" tabindex="0">
         <div id="host"></div>
