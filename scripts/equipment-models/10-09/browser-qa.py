@@ -1,0 +1,428 @@
+"""Isolated standard production-dist, passive Intan source and authority proof."""
+import argparse,base64,hashlib,json,math,pathlib,threading,traceback
+from functools import partial
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from urllib.parse import urlsplit
+from urllib.request import urlopen
+from playwright.sync_api import sync_playwright
+from PIL import Image
+P=argparse.ArgumentParser()
+for k in ['public','out','runtime22','runtime24']:P.add_argument('--'+k,type=pathlib.Path,required=True)
+P.add_argument('--chrome',required=True);P.add_argument('--headful',action='store_true');args=P.parse_args();args.out.mkdir(parents=True,exist_ok=True)
+CURRENT='/equipment-prototypes/10-09/current/';ENTRY=CURRENT+'index.html?evidence=1';KEY='bts.instrument.10-09.rhs-passive-fixture.v1'
+SOURCES={
+ 'geometry':('/equipment/10-09/intan-rhs-m4200.glb',297192,'3732eabe1c6bb63fc9a15e67bd9dcce9e2dee30960ec9132792e784b66569748'),
+ 'solver':('/equipment/10-09/solver.mjs',2800,'c485dce8741b2fe36fc96017a277d8f3d739955c7e595e6eb0a8a0f1a9500f32'),
+ 'reference':('/equipment/10-09/reference-plan.json',1040,'ff01055e7bf543c1b1c0a78bfc2e4338eb7aa2de19cbad345ed38013cf920304'),
+ 'manifest':('/equipment/10-09/interactions.json',2053,'bba42957075353c365b5f5220fe377ff95758c2fe928c30578e5983236cb5819'),
+ 'example':('/equipment/10-09/example-trace.json',2247,'358ad1d7f744df87d78eda26eea96407cf89eba79daa1763495dc3ecb000fd10'),
+ 'verification':('/equipment/10-09/verification.json',1442,'bd6131f9bdfe50a41cf2d68712f9b931379e0078b001e78a512783cc9384c85a')}
+PROGRAM=['app.mjs?viewer-theme=1','identity.mjs','state.mjs','controller.mjs','rig.mjs','labels.mjs','chart.mjs','station.css']
+FLAGS=['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--force-device-scale-factor=1']
+METRIC=['metric-'+x+'.png' for x in ['front','rear','left','right','overall']]
+MACROS=['macro-ports.png','macro-head-A.png','macro-head-B.png','macro-head-C.png']
+DESKTOP_CHART=['chart-A-01.png','chart-A-02.png','chart-B-01.png','chart-C-01.png']
+NARROW_MODEL=['narrow-'+x+'-'+t+'.png' for t in ['light','dark'] for x in ['entry','focus','ports','head-A','head-B','head-C']]
+NARROW_CHART=['narrow-chart-'+t+'-'+a+'.png' for t in ['light','dark'] for a in ['native','aligned']]
+CHARTS=DESKTOP_CHART+NARROW_CHART
+NO_DATA=['empty-D.png','missing-A32.png']
+REQUIRED=METRIC+MACROS+CHARTS+NARROW_MODEL+NO_DATA
+LABEL_NAMES={'port_A':'RHS A','port_B':'RHS B','port_C':'RHS C','port_D':'RHS D · empty','head_A':'M4032-A','head_B':'M4016-B','head_C':'M4032-C','red_lead_A':'A lead*','red_lead_B':'B lead*','red_lead_C':'C lead*'}
+FIXED={'A-01':(40,.012),'A-02':(42,-.010),'B-01':(46,.016),'C-01':(38,.008)}
+FIXTURE_SOURCE=args.runtime22/'runtime-manifest.json'
+FIXTURE_SHA=json.loads(FIXTURE_SOURCE.read_text())['fixtureSHA256']
+overrides={}
+class Handler(SimpleHTTPRequestHandler):
+ def log_message(self,*a):pass
+ def do_GET(self):
+  p=urlsplit(self.path).path
+  if p in overrides:
+   payload=overrides[p];self.send_response(200);self.send_header('Content-Type',self.guess_type(p));self.send_header('Content-Length',str(len(payload)));self.end_headers();self.wfile.write(payload);return
+  super().do_GET()
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(args.public.resolve())));threading.Thread(target=server.serve_forever,daemon=True).start();origin='http://127.0.0.1:'+str(server.server_port)
+result={'scope':'actual isolated standard production dist; passive fixture, not published/native/physical or measured','checks':[],'requests':[],'requestFailures':[],'externalRequests':[],'errors':[],'warnings':[],'screens':[],'captureFailures':[],'rayHits':[],'rawRecords':[],'downloads':[],'serializationAnomalies':[],'labelChecks':[],'chartProofs':[],'waitingStage':'initial','physicalHeadset':False,'nativePalace':False,'hardwareConnected':False,'physicalStimulation':False,'measuredBiology':False,'headfulRequested':args.headful,'requestedArguments':FLAGS}
+response_objects={};download_objects={}
+browser_index={'fixtureSHA256':FIXTURE_SHA,'portable':[],'peers':[],'imports':[],'operator':[],'reports':[]}
+def sha(data):return hashlib.sha256(data).hexdigest()
+def evidence_value(value,location='root'):
+ if value is None or isinstance(value,(str,bool,int)):return value
+ if isinstance(value,float):
+  if math.isfinite(value):return value
+  marker={'path':location,'observedNonfinite':repr(value)}
+ elif isinstance(value,list):return [evidence_value(x,location+'.'+str(i)) for i,x in enumerate(value)]
+ elif isinstance(value,dict) and all(isinstance(k,str) for k in value):return {k:evidence_value(v,location+'.'+k) for k,v in value.items()}
+ else:marker={'path':location,'unexpectedType':type(value).__name__}
+ if marker not in result['serializationAnomalies']:result['serializationAnomalies'].append(marker)
+ return marker
+def save():
+ safe=evidence_value(result,'result');safe_index=evidence_value(browser_index,'runtime');safe['serializationAnomalies']=list(result['serializationAnomalies'])
+ (args.out/'result.json').write_text(json.dumps(safe,indent=2,ensure_ascii=True,allow_nan=False)+'\n')
+ (args.out/'runtime-browser.json').write_text(json.dumps(safe_index,indent=2,ensure_ascii=True,allow_nan=False)+'\n')
+def ck(name,value):
+ result['checks'].append({'name':name,'pass':bool(value)});save();print(('PASS ' if value else 'FAIL ')+name,flush=True);assert value,name
+def stage(name):result['waitingStage']=name;save();print('START '+name,flush=True)
+def diag(page):return page.evaluate('window.__intanInspection?.()')
+def session_raw(page):return page.evaluate('k=>window.__qaPeek(k)',KEY)
+def counts(page):return page.evaluate('()=>({reads:window.__qaReads,writes:window.__qaWrites,attempts:window.__qaAttempts,events:window.__qaEvents})')
+def snapshot(page):return diag(page)['authority']['session']['snapshot']
+def monitor(page):
+ def response(r):
+  result['requests'].append({'status':r.status,'url':r.url,'page':str(page.url)})
+  if r.url.startswith(origin+'/'):response_objects.setdefault((page,r.url),[]).append(r)
+ def got_download(d):
+  row={'url':d.url,'suggestedName':d.suggested_filename};result['downloads'].append(row);download_objects.setdefault(page,[]).append(row)
+ page.on('download',got_download);page.on('response',response);page.on('request',lambda r:result['externalRequests'].append(r.url) if r.url.startswith(('http://','https://')) and not r.url.startswith(origin+'/') else None)
+ page.on('requestfailed',lambda r:result['requestFailures'].append({'url':r.url,'failure':r.failure}));page.on('pageerror',lambda e:result['errors'].append(str(e)));page.on('console',lambda e:result['warnings'].append({'type':e.type,'text':e.text,'location':e.location}) if e.type in ('error','warning') else None)
+def context(browser,viewport=None,deny_start=False,gate_lease=False,no_locks=False):
+ c=browser.new_context(viewport=viewport or {'width':1600,'height':1200},device_scale_factor=1,color_scheme='light',accept_downloads=True)
+ c.add_init_script("""(()=>{
+ const K='bts.instrument.10-09.rhs-passive-fixture.v1',area=window.localStorage,origGet=Storage.prototype.getItem,origSet=Storage.prototype.setItem,origClear=Storage.prototype.clear;
+ window.__qaReads=0;window.__qaWrites=0;window.__qaAttempts=0;window.__qaEvents=[];window.__qaQuota=false;window.__qaDenyRead=DENY_START_TOKEN;
+ window.__qaPeek=k=>origGet.call(area,k);window.__qaExternalSet=(k,v)=>origSet.call(area,k,v);window.__qaExternalClear=()=>origClear.call(area);
+ Storage.prototype.getItem=function(k){if(this===area&&k===K){window.__qaReads++;if(window.__qaDenyRead)throw Error('test-only read denial')}return origGet.call(this,k)};
+ Storage.prototype.setItem=function(k,v){if(this===area&&k===K){window.__qaAttempts++;if(window.__qaQuota)throw new DOMException('test-only quota','QuotaExceededError');const ret=origSet.call(this,k,v);window.__qaWrites++;return ret}return origSet.call(this,k,v)};
+ window.__qaSuppressStorage=false;window.__qaGLEvents=[];window.__qaBlobModules=[];
+ let viewer;const observedRenderers=new WeakSet();window.__qaActualFrame=null;window.__qaRenderSequence=0;window.__qaTrackRenderWitness=false;window.__qaRenderWitnesses=[];window.__qaThemeRAF=[];
+ Object.defineProperty(window,'BTSViewer',{configurable:true,get:()=>viewer,set(value){if(!value?.attach){viewer=value;return}
+  viewer=Object.freeze({...value,attach(renderer){const r=value.attach(renderer);if(r.domElement?.id==='model'&&!observedRenderers.has(r)){
+   observedRenderers.add(r);const actualRender=r.render.bind(r);r.render=(scene,camera)=>{const source=scene.getObjectByName('Intan_RHS_M4200_source_10-09'),witness=window.__qaTrackRenderWitness?{raw:origGet.call(area,K),sourceVisible:!!source?.visible,canvasVisible:!r.domElement.hidden,selectedOutlines:source?.children.filter(x=>x.userData.presentation&&x.visible).map(x=>x.name)??[]}:null;const result=actualRender(scene,camera);window.__qaActualFrame={scene,camera,sequence:++window.__qaRenderSequence};if(witness){window.__qaRenderWitnesses.push({...witness,sequence:window.__qaRenderSequence});if(window.__qaRenderWitnesses.length>80)window.__qaRenderWitnesses.shift()}return result};
+  }return r}})}
+ });
+ // Passive recording of genuine Canvas calls. One source draw per actual
+ // application invocation; no extra drawing, readbacks, hints or filtering.
+ const C=CanvasRenderingContext2D.prototype,rect=C.fillRect,text=C.fillText,begin=C.beginPath,move=C.moveTo,line=C.lineTo,stroke=C.stroke,arc=C.arc;
+ window.__qaPlotFrame=null;window.__qaPlotSeq=0;let pending=[];
+ C.fillRect=function(x,y,w,h){if(this.canvas.id==='plot'){const t=this.getTransform();if(x===0&&y===0&&t.b===0&&t.c===0&&t.e===0&&t.f===0&&Math.abs(w*t.a-this.canvas.width)<1e-7&&Math.abs(h*t.d-this.canvas.height)<1e-7)window.__qaPlotFrame={sequence:++window.__qaPlotSeq,width:w,height:h,backing:[this.canvas.width,this.canvas.height],transform:[t.a,t.b,t.c,t.d,t.e,t.f],background:this.fillStyle,texts:[],strokes:[],arcs:[]}}return rect.apply(this,arguments)};
+ C.fillText=function(t,x,y){if(this.canvas.id==='plot'&&window.__qaPlotFrame){const m=this.measureText(t),z=this.getTransform();window.__qaPlotFrame.texts.push({text:String(t),x,y,font:this.font,align:this.textAlign,baseline:this.textBaseline,ink:this.fillStyle,transform:[z.a,z.b,z.c,z.d,z.e,z.f],metrics:{width:m.width,left:m.actualBoundingBoxLeft,right:m.actualBoundingBoxRight,ascent:m.actualBoundingBoxAscent,descent:m.actualBoundingBoxDescent}})}return text.apply(this,arguments)};
+ C.beginPath=function(){if(this.canvas.id==='plot')pending=[];return begin.apply(this,arguments)};
+ C.moveTo=function(x,y){if(this.canvas.id==='plot')pending.push([x,y]);return move.apply(this,arguments)};
+ C.lineTo=function(x,y){if(this.canvas.id==='plot')pending.push([x,y]);return line.apply(this,arguments)};
+ C.stroke=function(){if(this.canvas.id==='plot'&&window.__qaPlotFrame)window.__qaPlotFrame.strokes.push({points:pending.slice(),ink:this.strokeStyle,dash:this.getLineDash(),width:this.lineWidth});return stroke.apply(this,arguments)};
+ C.arc=function(x,y,r,start,end){if(this.canvas.id==='plot'&&window.__qaPlotFrame)window.__qaPlotFrame.arcs.push({x,y,r,start,end,ink:this.fillStyle});return arc.apply(this,arguments)};
+ window.addEventListener('storage',e=>{const relevant=e.isTrusted&&e.storageArea===area&&(e.key===K||e.key===null),suppressed=relevant&&window.__qaSuppressStorage;window.__qaEvents.push({key:e.key,clear:e.newValue===null,trusted:e.isTrusted,local:e.storageArea===area,other:e.storageArea!==area,length:e.newValue?.length??null,suppressed});if(suppressed)e.stopImmediatePropagation()},true);
+ for(const type of ['webglcontextlost','webglcontextrestored'])document.addEventListener(type,e=>{if(e.target.id==='model')window.__qaGLEvents.push({type,trusted:e.isTrusted,actualLost:e.target.getContext('webgl2').isContextLost()})},true);
+ const nativeCreate=URL.createObjectURL.bind(URL);URL.createObjectURL=blob=>{const u=nativeCreate(blob);if(blob.type==='text/javascript'){const event={url:u,size:blob.size,type:blob.type};window.__qaBlobModules.push(event);blob.arrayBuffer().then(b=>crypto.subtle.digest('SHA-256',b)).then(b=>event.sha256=Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join(''))}return u};
+ if(NO_LOCKS_TOKEN)Object.defineProperty(navigator,'locks',{configurable:true,value:undefined});window.__qaGateLease=GATE_LEASE_TOKEN;window.__qaLeaseCallbacks=[];const lockRequest=LockManager.prototype.request;
+ LockManager.prototype.request=function(name,opts,fn){return lockRequest.call(this,name,opts,async lock=>{if(name===K&&lock&&window.__qaGateLease)await new Promise(resolve=>window.__qaLeaseCallbacks.push(resolve));return fn(lock)})};
+ const nativeRAF=window.requestAnimationFrame.bind(window);window.__qaTraceFns=[];window.__qaHeldTrace=[];window.__qaHoldTrace=false;
+ window.requestAnimationFrame=fn=>{const source=Function.prototype.toString.call(fn),trace=fn.name==='traceFrame'&&source.includes('playback!==token');if(trace)window.__qaTraceFns.push(fn);
+ const theme=window.__qaTrackRenderWitness&&source.includes('renderer.render(...last)')&&source.includes('canvas.isConnected')&&source.includes('getScissorTest'),w=theme?{source,scheduledSequence:window.__qaRenderSequence,ran:false}:null;if(w)window.__qaThemeRAF.push(w);
+ return nativeRAF(ts=>{if(trace&&window.__qaHoldTrace){window.__qaHeldTrace.push({fn,ts});return}if(w){w.sequenceBefore=window.__qaRenderSequence;w.rawBefore=origGet.call(area,K);w.ran=true}try{return fn(ts)}finally{if(w){w.sequenceAfter=window.__qaRenderSequence;w.rawAfter=origGet.call(area,K)}}})};
+ })()""".replace("DENY_START_TOKEN","true" if deny_start else "false").replace("GATE_LEASE_TOKEN","true" if gate_lease else "false").replace("NO_LOCKS_TOKEN","true" if no_locks else "false"))
+ return c
+def page_new(c):p=c.new_page();monitor(p);return p
+def ready(p,writer=True):
+ p.goto(origin+ENTRY,wait_until='domcontentloaded',timeout=60000)
+ p.wait_for_function('()=>window.__intanInspection?.().ready===true && !!window.__intanInspection().authority',timeout=45000)
+ if writer:p.wait_for_function('()=>window.__intanInspection().authority.writer===true',timeout=45000)
+def click(p,sel):p.locator(sel).click(timeout=15000)
+def action(p,sel,accepted=True):
+ before=session_raw(p);click(p,sel);after=session_raw(p);ck('trusted accessible '+sel,(after!=before)==accepted);return after
+def select_channel(p,id):
+ before=session_raw(p);p.locator('#channel').select_option(id,timeout=15000);after=session_raw(p);ck('actual catalogued channel selector '+id,after!=before and snapshot(p)['selected']==id);return after
+def set_view(p,name):
+ click(p,'[data-view="'+name+'"]');p.locator('#model').scroll_into_view_if_needed();p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+def ray(p,kind):
+ stage('actual whole-rig source ray '+kind);set_view(p,'overall');d=diag(p);target=d['targets'].get(kind)
+ ck('actual visible original source anchor '+kind,target is not None);before=session_raw(p);p.mouse.click(target['x'],target['y']);after=session_raw(p);d=diag(p);hit=d['lastRay'];result['rayHits'].append({'kind':kind,'target':target,'lastRay':hit});save()
+ expected=kind[-1]+'-01'
+ ck('actual nearest source action '+kind,hit and hit['hit']['kind']==kind and hit['hit']['name'].startswith(kind+'__source_') and hit['action']=={'type':'select','channelId':expected} and hit['accepted'] and before!=after and d['authority']['session']['snapshot']['selected']==expected)
+def retain(p,name):
+ raw=session_raw(p);assert raw is not None;f=args.out/('operator-'+name+'.json');f.write_bytes(raw.encode());row={'name':name,'file':f.name,'sha256':sha(f.read_bytes()),'revision':json.loads(raw)['snapshot']['revision']};browser_index['operator'].append(row);result['rawRecords'].append(row);save();return raw,f.name
+def download(p,selector,name):
+ with p.expect_download(timeout=15000) as d:click(p,selector)
+ f=args.out/name;d.value.save_as(f);return f.read_bytes()
+def import_bytes(p,name,body,expected=True):
+ before=session_raw(p);p.locator('#replace-confirm').check(timeout=15000)
+ with p.expect_file_chooser(timeout=15000) as fc:click(p,'#choose-import')
+ fc.value.set_files({'name':name+'.json','mimeType':'application/json','buffer':body})
+ if expected:p.wait_for_function('a=>window.__qaPeek(a[0])===a[1]',arg=[KEY,body.decode()],timeout=25000)
+ else:p.wait_for_function('()=>!document.querySelector("#replace-confirm").checked',timeout=15000)
+ ck('trusted actual session archive selection '+name,(session_raw(p)==body.decode()) if expected else session_raw(p)==before);return session_raw(p)
+def unknown(p):
+ d=diag(p);return d['authority']['session']['unknown'] and not d['authority']['writer'] and d['authority']['session']['raw'] is None and d['authority']['session']['snapshot'] is None and not d['poseVisible'] and d['actual'] is None and all(p.locator('#'+k).is_hidden() for k in ['model','plot','labels']) and p.locator('#ports tr').count()==0 and p.locator('#samples tr').count()==0 and all(p.locator('#'+k).is_disabled() for k in ['report-json','report-csv','export-raw','export-forensic','lease']) and d['lastRay'] is None and d['lastAction'] is None and d['playback'] is None
+def unlock(p):p.wait_for_function('async k=>!(await navigator.locks.query()).held.some(x=>x.name===k)',arg=KEY,timeout=15000)
+def lose(p):
+ p.evaluate("""()=>{const gl=document.querySelector('#model').getContext('webgl2'),e=gl.getExtension('WEBGL_lose_context');if(!e)throw Error('Actual loss extension missing');window.__qaLoss=e;e.loseContext()}""")
+ p.wait_for_function('()=>document.querySelector("#model").getContext("webgl2").isContextLost()&&!window.__intanInspection().authority.writer&&window.__qaGLEvents.some(e=>e.type==="webglcontextlost"&&e.trusted&&e.actualLost)',timeout=20000)
+def restore(p,known=True):
+ p.evaluate('()=>window.__qaLoss.restoreContext()')
+ p.wait_for_function('()=>!document.querySelector("#model").getContext("webgl2").isContextLost()&&window.__qaGLEvents.some(e=>e.type==="webglcontextrestored"&&e.trusted&&!e.actualLost)',timeout=30000)
+ if known:p.wait_for_function('()=>window.__intanInspection().authority.healthy',timeout=15000)
+ else:p.wait_for_function('()=>window.__intanInspection().authority.session.unknown',timeout=15000)
+def wait_writer(p):p.wait_for_function('()=>window.__intanInspection().authority.writer',timeout=20000)
+def wait_peer(p):p.wait_for_function('()=>window.__intanInspection().authority.healthy&&!window.__intanInspection().authority.waiting',timeout=20000)
+def source_bytes(page,url,expected):
+ responses=response_objects.get((page,origin+url),[]);assert responses,'Required exact response absent: '+url
+ resp=responses[-1];body=resp.body()
+ with urlopen(origin+url) as r:refetch=r.read();status=r.status
+ disk=(args.public/urlsplit(url).path.lstrip('/')).read_bytes()
+ row={'url':resp.url,'status':resp.status,'refetchStatus':status,'browserBytes':len(body),'browserSHA256':sha(body),'refetchSHA256':sha(refetch),'diskSHA256':sha(disk)}
+ result.setdefault('resourceIdentity',[]).append(row);save();ck('actual browser/refetch/disk resource exact '+url,resp.status==200 and status==200 and body==refetch==disk==expected)
+ return body
+def figure_state(p,prior=None):
+ d=diag(p);actual=d['actual'];s=d['authority']['session']['snapshot'];assert actual is not None and s is not None
+ result.setdefault('sourcePoses',[]).append({'selected':s['selected'],'actual':actual});save()
+ ck('actual exact source topology and fixed original witness bodies',actual['topology']=={'nodes':14,'meshes':14,'draws':46,'triangles':4748,'materials':14,'sourceNormals':True} and actual['sourceSHA256']==SOURCES['geometry'][2] and actual['rootScale']==[1,1,1] and actual['sourceBodyCount']==14 and actual['sourceUnmoved'] and set(actual['authoredPlaques'])=={'Authored_instrument_ID','Authored_port_A_legend','Authored_port_B_legend','Authored_port_C_legend','Authored_port_D_legend'} and actual['sampleId']=='rhs-synthetic-bench-01' and not any(actual[k] for k in ['hardwareConnected','stimulationDelivered','measuredBiology']))
+ ck('actual source identities fixed A/B/C and D empty',[(x['portId'],x['headstageId'],x['capacity'],x['headstageNode'],x['leadNode']) for x in actual['connections']]==[('RHS-A','M4032-A',32,'head_A','red_lead_A'),('RHS-B','M4016-B',16,'head_B','red_lead_B'),('RHS-C','M4032-C',32,'head_C','red_lead_C'),('RHS-D',None,0,None,None)] and [x['portId'] for x in actual['connections'] if x['selected']]==['RHS-'+s['selected'][0]] and not any(x['physicalConnected'] for x in actual['connections']))
+ if prior is not None:ck('actual same original port/head/lead UUIDs and transforms retained',actual['sourceTransforms']==prior['sourceTransforms'] and [[x[k] for k in ('sourcePortUUID','sourceHeadUUID','sourceLeadUUID')] for x in actual['connections']]==[[x[k] for k in ('sourcePortUUID','sourceHeadUUID','sourceLeadUUID')] for x in prior['connections']])
+ return actual
+def no_data(p,expected):
+ s=snapshot(p);ck('actual missing datum clears old trace and disables report '+expected,s['outcome']==expected and s['receipt'] is None and p.locator('#plot').is_hidden() and p.locator('#samples tr').count()==0 and p.locator('#report-json').is_disabled() and p.locator('#report-csv').is_disabled() and p.locator('#trace-empty').is_visible())
+def actual_label_dom(p):
+ return p.evaluate("""()=>{const d=window.__intanInspection(),c=document.querySelector('#model'),layer=document.querySelector('#labels'),r=c.getBoundingClientRect(),relative=e=>{const b=e.getBoundingClientRect();return {left:b.left-r.left,top:b.top-r.top,right:b.right-r.left,bottom:b.bottom-r.top}},pointer=e=>getComputedStyle(e).pointerEvents;return {hidden:layer.hidden,layout:d.labelLayout,targets:d.targets,visible:[...layer.querySelectorAll('span:not([hidden])')].map(e=>({kind:e.dataset.anchor,text:e.textContent,...relative(e),pointer:pointer(e),visible:!!e.getClientRects().length})),reserved:[relative(document.querySelector('#view-caption')),relative(document.querySelector('#metric-bar'))],layerPointer:pointer(layer),svgPointer:pointer(layer.querySelector('svg')),lines:[...layer.querySelectorAll('line')].map(e=>({x1:Number(e.getAttribute('x1')),y1:Number(e.getAttribute('y1')),x2:Number(e.getAttribute('x2')),y2:Number(e.getAttribute('y2')),pointer:pointer(e)})),hitElements:Object.entries(d.targets).map(([kind,t])=>({kind,element:document.elementFromPoint(t.x,t.y)===c,within:t.x>=0&&t.y>=0&&t.x<innerWidth&&t.y<innerHeight}))}} """)
+def rectangles_overlap(a,b,gap=0):return a['left']<b['right']+gap and a['right']+gap>b['left'] and a['top']<b['bottom']+gap and a['bottom']+gap>b['top']
+def centroid_rect(x,y,pad=4):return {'left':x-pad,'right':x+pad,'top':y-pad,'bottom':y+pad}
+def rect_equal(a,b):return all(abs(a[k]-b[k])<.02 for k in ['left','top','right','bottom'])
+def check_labels(row):
+ name=row['file'];data=row['labels'];layout=data['layout'];visible=data['visible'];targets=data['targets'];box=row['layout']['canvas'];assert layout is not None,name
+ kinds=[x['kind'] for x in visible];eligible=layout['eligible'];placements=layout['placements'];micro=layout['micro'];focus='head_'+row['camera']['view'][-1] if micro else None
+ expected=[k for k in targets if k in LABEL_NAMES and (not micro or k==focus)]
+ result['labelChecks'].append({'file':name,'actualDOM':data,'expectedEligible':expected});save()
+ ck('actual eligible original labels retained '+name,not data['hidden'] and set(kinds)==set(eligible)==set(expected)==set(x['kind'] for x in placements) and len(kinds)==len(set(kinds)) and not layout['omitted'])
+ ck('actual label names and measured bounds '+name,all(x['visible'] and x['text']==LABEL_NAMES[x['kind']] and x['left']>=0 and x['top']>=0 and x['right']<=box['width'] and x['bottom']<=box['height'] and rect_equal(x,next(z for z in layout['visible'] if z['kind']==x['kind'])) for x in visible))
+ ck('actual disjoint source tags and protected metric/anchor regions '+name,all(not rectangles_overlap(a,b,3) for i,a in enumerate(visible) for b in visible[:i]) and all(not rectangles_overlap(a,b,3) for a in visible for b in data['reserved']) and all(not rectangles_overlap(a,centroid_rect(targets[k]['localX'],targets[k]['localY']),3) for a in visible for k in eligible))
+ ck('actual overlay pointer transparent and genuine anchor elements '+name,data['layerPointer']==data['svgPointer']=='none' and all(x['pointer']=='none' for x in visible+data['lines']) and all(x['element'] for x in data['hitElements'] if x['within'] and x['kind'] in eligible) and all(abs(x['anchorX']-targets[x['kind']]['localX'])<1e-7 and abs(x['anchorY']-targets[x['kind']]['localY'])<1e-7 for x in placements))
+ if micro:
+  group=layout['featureGroup'];ck('actual headstage identity in margin and protected original features '+name,group is not None and kinds==[focus] and visible[0]['top']<=10 and len(group['features'])==4 and not data['lines'] and placements[0]['leader'] is None and all(not rectangles_overlap(a,b,3) for a in visible for b in [group['bounds']]+group['features']))
+ else:ck('actual leaders from real original source anchors '+name,len(data['lines'])==len(placements) and all(any(all(abs(line[k]-place['leader'][k])<1e-7 for k in ['x1','y1','x2','y2']) for line in data['lines']) and abs(place['leader']['x1']-place['anchorX'])<1e-7 and abs(place['leader']['y1']-place['anchorY'])<1e-7 for place in placements))
+def shot(p,name,scroll=None,capture_labels=True):
+ try:
+  p.evaluate('document.fonts.ready')
+  if scroll:p.locator(scroll).scroll_into_view_if_needed()
+  else:p.evaluate('window.scrollTo(0,0)')
+  p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+  p.screenshot(path=str(args.out/name),timeout=20000,animations='disabled')
+  with Image.open(args.out/name) as im:
+   d=diag(p);layout=p.evaluate("""()=>{const r=document.querySelector('#model').getBoundingClientRect(),b=document.querySelector('#metric-bar i').getBoundingClientRect();return {rootWidth:document.documentElement.clientWidth,rootScroll:document.documentElement.scrollWidth,bodyScroll:document.body.scrollWidth,scrollX,scrollY,dpr:devicePixelRatio,viewport:[innerWidth,innerHeight],focus:document.body.dataset.modelFocus==='true',canvas:{x:r.x,y:r.y,width:r.width,height:r.height},barWidth:b.width}}""")
+   canonical=p.evaluate('()=>JSON.stringify(window.__intanInspection().authority.session.record)')
+   result['screens'].append({'file':name,'format':im.format,'width':im.width,'height':im.height,'sha256':sha((args.out/name).read_bytes()),'camera':d['camera'],'canvas':d['canvas'],'selected':d['authority']['session']['snapshot']['selected'],'theme':d['theme'],'poseVisible':d['poseVisible'],'layout':layout,'labels':actual_label_dom(p) if capture_labels else None,'actualFullViewportPng':True,'canonical':canonical});im.verify();save()
+ except Exception as e:result['captureFailures'].append({'file':name,'error':str(e)});save();raise
+def chart_proof(p,name):
+ screen=next(x for x in result['screens'] if x['file']==name);raw=session_raw(p);writes=counts(p)['writes'];raw_file='chart-raw-'+name.replace('.png','.json');(args.out/raw_file).write_bytes(raw.encode())
+ observ=p.evaluate("""()=>{const c=document.querySelector('#plot'),r=c.getBoundingClientRect(),f=window.__qaPlotFrame,style=getComputedStyle(c),root=getComputedStyle(document.documentElement),d=window.__intanInspection(),s=d.authority.session.snapshot;return {frame:f,rect:{x:r.x,y:r.y,width:r.width,height:r.height},contentRect:{x:r.x+parseFloat(style.borderLeftWidth),y:r.y+parseFloat(style.borderTopWidth),width:r.width-parseFloat(style.borderLeftWidth)-parseFloat(style.borderRightWidth),height:r.height-parseFloat(style.borderTopWidth)-parseFloat(style.borderBottomWidth)},actualCanvas:{width:c.width,height:c.height},client:[c.clientWidth,c.clientHeight],actualView:[innerWidth,innerHeight],devicePixelRatio,fontStatus:document.fonts.status,theme:document.documentElement.dataset.theme,receipt:s.receipt,relative:s.relative,playback:d.playback,colors:{gold:root.getPropertyValue('--gold').trim(),teal:root.getPropertyValue('--teal').trim(),muted:root.getPropertyValue('--muted').trim()},nativePNG:c.toDataURL('image/png'),frameSequenceAfter:window.__qaPlotFrame.sequence}}""")
+ rect=observ['rect'];content=observ['contentRect'];frame=observ['frame'];cw=observ['actualCanvas']['width'];ch=observ['actualCanvas']['height'];w=frame['width'];h=frame['height'];sx=content['width']/w;sy=content['height']/h;bx=cw/w;by=ch/h
+ encoded=observ.pop('nativePNG');assert encoded.startswith('data:image/png;base64,');native_file='chart-native-'+name;native_bytes=base64.b64decode(encoded.split(',',1)[1],validate=True);(args.out/native_file).write_bytes(native_bytes)
+ box=(math.floor(rect['x']),math.floor(rect['y']),math.ceil(rect['x']+rect['width']),math.ceil(rect['y']+rect['height']))
+ proof={'file':name,'screenSHA256':screen['sha256'],'nativeFile':native_file,'nativeSHA256':sha(native_bytes),'nativeSize':[cw,ch],'nativeBytes':len(native_bytes),'singleNativeExport':True,'plotRect':rect,'cropBox':list(box),'rawFile':raw_file,'rawSHA256':sha(raw.encode()),'writesBefore':writes,'writesAfter':counts(p)['writes'],'observation':observ};result['chartProofs'].append(proof);save()
+ def rgb(v):
+  assert isinstance(v,str) and len(v)==7 and v[0]=='#',v
+  return [int(v[i:i+2],16) for i in (1,3,5)]
+ def pixels(image,pb,ink,bg,cutoff):
+  crop=image.crop(pb);return sum(math.dist(v,ink)<cutoff and math.dist(v,bg)>45 for v in crop.getdata()),sha(crop.tobytes())
+ fields=frame['texts']
+ with Image.open(args.out/name) as original, Image.open(args.out/native_file) as native:
+  im=original.convert('RGB');ni=native.convert('RGB');assert native.format=='PNG' and ni.size==(cw,ch);assert 0<=box[0]<box[2]<=im.width and 0<=box[1]<box[3]<=im.height
+  crop_file='chart-crop-'+name;im.crop(box).save(args.out/crop_file)
+  for t in fields:
+   m=t['metrics'];b={'left':t['x']-m['left'],'right':t['x']+m['right'],'top':t['y']-m['ascent'],'bottom':t['y']+m['descent']};nb=(math.floor(bx*b['left']),math.floor(by*b['top']),math.ceil(bx*b['right']),math.ceil(by*b['bottom']));pb=(math.floor(content['x']+sx*b['left']),math.floor(content['y']+sy*b['top']),math.ceil(content['x']+sx*b['right']),math.ceil(content['y']+sy*b['bottom']))
+   assert 0<=nb[0]<nb[2]<=cw and 0<=nb[1]<nb[3]<=ch,(name,t['text'],nb,(cw,ch));assert box[0]<=pb[0]<pb[2]<=box[2] and box[1]<=pb[1]<pb[3]<=box[3],(name,t['text'],pb,box)
+   ink=rgb(t['ink']);bg=rgb(frame['background']);nn,nh=pixels(ni,nb,ink,bg,45);pn,ph=pixels(im,pb,ink,bg,65)
+   t.update(bounds=b,nativePixelBox=list(nb),nativeInkPixels=nn,nativeRGBSHA256=nh,viewportPixelBox=list(pb),viewportInkPixels=pn,viewportRGBSHA256=ph,effectiveGlyphHeightCSS=sy*(b['bottom']-b['top']))
+ proof.update(derivedCropFile=crop_file,derivedCropSHA256=sha((args.out/crop_file).read_bytes()),writesAfter=counts(p)['writes']);save()
+ id=observ['receipt']['channelId'];k,v=FIXED[id];top=82 if w<300 else 62;bottom=h-60;left=50;right=19
+ X=lambda i:left+i/120*(w-left-right)
+ Y=lambda val:bottom-(val+.020)/.040*(bottom-top)
+ def vertices(index,amplitude):
+  a=[0 if i<index or i>=index+10 else amplitude*(1 if i<index+6 else .5) for i in range(121)];points=[[X(0),Y(a[0])]]
+  for i in range(1,len(a)):points.extend([[X(i),Y(a[i-1])],[X(i),Y(a[i])]])
+  return points
+ frame.update(left=left,right=right,top=top,bottom=bottom)
+ selected=[p for p in frame['strokes'] if p['ink']==observ['colors']['gold'] and p['dash']==[] and len(p['points'])==241]
+ reference=[p for p in frame['strokes'] if p['ink']==observ['colors']['teal'] and p['dash']==[5,4]]
+ frame['selectedStepVertices']=selected[0]['points'] if len(selected)==1 else []
+ collisions=[{'a':a['text'],'b':b['text'],'aBounds':a['bounds'],'bBounds':b['bounds']} for i,a in enumerate(fields) for b in fields[:i] if rectangles_overlap(a['bounds'],b['bounds'],1)]
+ expected=['Stored synthetic voltage','No hardware or live signal','Voltage (mV)']+[str(x) for x in [-20,-10,0,10,20]]+[str(i//2-(20 if observ['relative'] else 0)) for i in [0,40,80,120]]+['Time relative to A-01 (ms)' if observ['relative'] else 'Native time (ms)']
+ expected_align=['left','left','right']+['right']*5+['center']*5
+ conditions={'currentCSSHeight':rect['height']==320 and [w,h]==observ['client'] and [cw,ch]==[round(w*max(1,min(2,observ['devicePixelRatio']))),round(h*max(1,min(2,observ['devicePixelRatio'])))] and abs(sx-1)<.01 and abs(sy-1)<.01,'sourceSnapshotExact':screen['sha256']==sha((args.out/name).read_bytes()) and frame['backing']==[cw,ch] and frame['sequence']==observ['frameSequenceAfter'] and observ['fontStatus']=='loaded' and observ['playback'] is None and session_raw(p)==raw and counts(p)['writes']==writes and observ['theme']==screen['theme'],'signedTicksAndAxis':[t['text'] for t in fields]==expected,'actualAlignment':[t['align'] for t in fields]==expected_align,'allInkBoxesInside':all(t['transform']==frame['transform']==[bx,0,0,by,0,0] and 0<=t['bounds']['left']<t['bounds']['right']<=w and 0<=t['bounds']['top']<t['bounds']['bottom']<=h and t['metrics']['ascent']>0 and t['metrics']['width']>0 for t in fields),'disjointInkBoxes':not collisions,'actualFontAndNativeInk':all(t['effectiveGlyphHeightCSS']>=9 and t['nativeInkPixels']>=5 and t['viewportInkPixels']>=5 for t in fields) and all(('15px Century' if i<3 or i==len(fields)-1 else '17px Century') in t['font'] for i,t in enumerate(fields)),'all121OriginalSelectedSteps':len(selected)==1 and all(abs(a-b)<1e-7 for u,z in zip(frame['selectedStepVertices'],vertices(k,v)) for a,b in zip(u,z)),'originalA1Reference':len(reference)==(0 if id=='A-01' else 1) and (id=='A-01' or len(reference[0]['points'])==241 and all(abs(a-b)<1e-7 for u,z in zip(reference[0]['points'],vertices(40,.012)) for a,b in zip(u,z))),'actualSignedMarker':len(frame['arcs'])==1 and abs(frame['arcs'][0]['x']-X(k))<1e-7 and abs(frame['arcs'][0]['y']-Y(v))<1e-7 and frame['arcs'][0]['r']==3.5}
+ proof['chartConditions']=conditions;proof['collisions']=collisions;proof['expectedText']=expected;proof['expectedAlign']=expected_align;save()
+ for label,value in conditions.items():ck('actual chart '+label+' '+name,value)
+def report(p,name):
+ raw,file=retain(p,name+'-report');d=snapshot(p)['receipt'];assert d
+ js='report-'+name+'.json';cs='report-'+name+'.csv';b=download(p,'#report-json',js);c=download(p,'#report-csv',cs);q=json.loads(b);k,v=FIXED[d['channelId']];w=q['waveform']
+ row={'name':name,'rawFile':file,'rawSHA256':sha(raw.encode()),'jsonFile':js,'jsonSHA256':sha(b),'csvFile':cs,'csvSHA256':sha(c)};browser_index['reports'].append(row);save()
+ ck('actual report original source identity and signed 121 fixed samples '+name,q['receipt']==d and w['channels'][0]['id']==d['channelId'] and w['channels'][0]['samples']==[0 if i<k or i>=k+10 else v*(1 if i<k+6 else .5) for i in range(121)] and w['dtS']==.0005 and w['playback']['markerIndex']==k and w['playback']['relativeToAms']==(k-40)*.5 and not any(q[k] for k in ['physicalStimulation','hardwareConnected','measuredBiology','resampled']) and session_raw(p)==raw)
+ ck('actual native CSV no display alignment time mutation '+name,len(c.decode().splitlines())==122 and c.decode().splitlines()[0]=='sampleId,revision,channelId,headstageId,time_s,voltage_v')
+ return b,c
+def verify_screens():
+ rows={x['file']:x for x in result['screens']};ck('all named actual composed PNGs once',set(rows)==set(REQUIRED) and len(result['screens'])==len(REQUIRED) and not result['captureFailures'])
+ for name in REQUIRED:
+  r=rows[name];w,h=(390,844) if name in NARROW_MODEL+NARROW_CHART else (1600,1200);f=args.out/name
+  with Image.open(f) as im:im.verify()
+  ck('actual viewport screenshot '+name,r['format']=='PNG' and r['width']==w and r['height']==h and r['sha256']==sha(f.read_bytes()) and r['layout']['dpr']==1 and r['actualFullViewportPng'] and r['poseVisible'])
+ for name in METRIC+MACROS:
+  r=rows[name];l=r['layout'];c=r['camera'];v=l['canvas'];width,bar=(.72,.05) if name in METRIC else ((.29,.02) if name=='macro-ports.png' else (.052,.005))
+  ck('actual fixed metric camera and scale bar '+name,c['orthographic'] and abs(c['horizontalWidthM']-width)<1e-9 and c['zoom']==1 and l['focus'] and v['x']>=0 and v['y']>=0 and v['x']+v['width']<=1600 and v['y']+v['height']<=1200 and abs(r['canvas']['width']-v['width'])<=1 and abs(r['canvas']['height']-v['height'])<=1 and abs(l['barWidth']-bar/width*r['canvas']['clientWidth'])<=1)
+ for name,axis,sign in [('metric-front.png',2,1),('metric-rear.png',2,-1),('metric-left.png',0,-1),('metric-right.png',0,1)]:
+  c=rows[name]['camera'];delta=[a-b for a,b in zip(c['position'],c['target'])];ck('actual common cardinal camera '+name,abs(delta[axis]-sign)<1e-7 and all(abs(delta[i])<1e-7 for i in range(3) if i!=axis))
+ base=rows['metric-front.png'];ck('same actual common target and canvas across five',all(rows[n]['camera']['target']==base['camera']['target'] and rows[n]['canvas']['width']==base['canvas']['width'] and rows[n]['canvas']['height']==base['canvas']['height'] for n in METRIC))
+ ck('actual common three-quarter camera',all(a>b for a,b in zip(rows['metric-overall.png']['camera']['position'],rows['metric-overall.png']['camera']['target'])))
+ for n in NARROW_MODEL+NARROW_CHART:
+  x=rows[n];l=x['layout'];ck('actual narrow root/body no horizontal scroll '+n,l['rootWidth']==l['rootScroll'] and l['bodyScroll']<=l['rootWidth'] and l['scrollX']==0 and x['theme']==('dark' if 'dark' in n else 'light'))
+ for n in REQUIRED:
+  if n in NARROW_MODEL:
+   r=rows[n];v=r['layout']['canvas'];width=.29 if '-ports-' in n else .052 if '-head-' in n else .72
+   ck('actual narrow complete metric source canvas '+n,v['x']>=0 and v['y']>=0 and v['x']+v['width']<=390 and v['y']+v['height']<=844 and r['camera']['orthographic'] and abs(r['camera']['horizontalWidthM']-width)<1e-9 and r['camera']['zoom']==1)
+  if rows[n]['labels'] is not None:check_labels(rows[n])
+ ck('actual eight single-export native/crop chart PNGs retained',len(result['chartProofs'])==8 and {x['file'] for x in result['chartProofs']}==set(CHARTS) and len({x['nativeFile'] for x in result['chartProofs']})==8 and all(x['singleNativeExport'] and sha((args.out/x['nativeFile']).read_bytes())==x['nativeSHA256'] and sha((args.out/x['derivedCropFile']).read_bytes())==x['derivedCropSHA256'] for x in result['chartProofs']))
+try:
+ with sync_playwright() as play:
+  browser=play.chromium.launch(executable_path=args.chrome,headless=not args.headful,args=FLAGS)
+  result['browser']=browser.version;browser_index['browser']=browser.version;save()
+  stage('six verified-source same-length real-browser negative routes')
+  for key,(url,n,digest) in SOURCES.items():
+   b=(args.public/url.lstrip('/')).read_bytes();ck('actual built raw source pin before negative '+key,len(b)==n and sha(b)==digest)
+   modified=bytearray(b);modified[3]^=1;overrides[url]=bytes(modified)
+   c=context(browser);p=page_new(c);p.goto(origin+ENTRY,wait_until='domcontentloaded',timeout=60000);p.wait_for_function('()=>document.querySelector("#source-status").textContent.includes("digest mismatch")',timeout=45000)
+   d=diag(p);row={'key':key,'url':url,'exactOriginalSHA':sha(b),'sameLengthMutationSHA':sha(bytes(modified)),'status':p.locator('#source-status').text_content(),'actual':d,'writes':counts(p)['writes'],'raw':session_raw(p)};result.setdefault('sourceNegatives',[]).append(row);save()
+   ck('actual source digest negative fails closed '+key,not d['ready'] and d['authority'] is None and not d['poseVisible'] and d['actual'] is None and row['writes']==0 and row['raw'] is None and p.locator('#read').is_disabled() and p.locator('#model').is_hidden())
+   c.close();del overrides[url]
+  stage('actual positive immutable source entry and renderer')
+  c=context(browser);p=page_new(c);ready(p);initial_raw=session_raw(p);initial_writes=counts(p)['writes'];ck('actual initial known empty source no auto read/write',initial_raw is None and initial_writes==0 and snapshot(p)['outcome']=='unread' and snapshot(p)['receipt'] is None)
+  source_bytes(p,ENTRY,(args.public/CURRENT.lstrip('/')/'index.html').read_bytes())
+  for key,(url,n,digest) in SOURCES.items():source_bytes(p,url,(args.public/url.lstrip('/')).read_bytes())
+  for module in PROGRAM:
+   url=CURRENT+module;source_bytes(p,url,(args.public/urlsplit(url).path.lstrip('/')).read_bytes())
+  for url in ['/vendor/three/three.module.js','/vendor/three/three.core.js','/scripts/theme.js?viewer-theme=1','/scripts/viewer-theme.js','/styles/viewer-theme.css']:
+   source_bytes(p,url,(args.public/urlsplit(url).path.lstrip('/')).read_bytes())
+  orbit='/vendor/three/OrbitControls.js';resp=response_objects[(p,origin+orbit)][-1];body=resp.body();disk=(args.public/orbit.lstrip('/')).read_bytes()
+  with urlopen(origin+orbit) as rr:refetch=rr.read();status=rr.status
+  inpage=p.evaluate("""async u=>{const r=await fetch(u,{cache:'no-store'}),b=await r.arrayBuffer(),h=await crypto.subtle.digest('SHA-256',b);return {url:r.url,status:r.status,size:b.byteLength,sha:Array.from(new Uint8Array(h),v=>v.toString(16).padStart(2,'0')).join(''),bom:Array.from(new Uint8Array(b,0,3))}}""",origin+orbit)
+  result['orbitTransport']={'actualBrowserBodySHA':sha(body),'bodyBytes':len(body),'actualRefetchSHA':sha(refetch),'diskSHA':sha(disk),'actualInpage':inpage,'bodyStatus':resp.status,'refetchStatus':status};save()
+  ck('exact source OrbitControls BOM transport proof',resp.status==status==200 and disk==refetch and len(disk)==38797 and sha(disk)=='6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48' and disk[:3]==b'\xef\xbb\xbf' and body==disk[3:] and len(body)==38794 and sha(body)=='a5844d3cda630c78ea4f6c55ee11a0bd2172ba9a79cafec6e3fa35ccb3157991' and inpage=={'url':origin+orbit,'status':200,'size':len(disk),'sha':sha(disk),'bom':[239,187,191]})
+  p.wait_for_function('()=>window.__qaBlobModules.some(x=>x.sha256)',timeout=15000)
+  blob=p.evaluate('window.__qaBlobModules');result['actualSolverBlob']=blob;save();ck('actual original verified immutable Blob solver execution',len(blob)==1 and blob[0]['size']==SOURCES['solver'][1] and blob[0]['sha256']==SOURCES['solver'][2] and blob[0]['url'].startswith('blob:'))
+  renderer=p.evaluate("""()=>{const gl=document.querySelector('#model').getContext('webgl2'),ext=gl.getExtension('WEBGL_debug_renderer_info'),f=window.__qaActualFrame;return {version:gl.getParameter(gl.VERSION),vendor:ext?gl.getParameter(ext.UNMASKED_VENDOR_WEBGL):null,renderer:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null,contextLost:gl.isContextLost(),actualThemeAttach:document.querySelector('#model').hasAttribute('data-bts-3d'),actualFrame:!!f,scene:f?.scene?.uuid??null,source:f?.scene?.getObjectByName('Intan_RHS_M4200_source_10-09')?.uuid??null}}""")
+  result['renderer']=renderer;save();ck('actual headful SwiftShader WebGL2 and original rendered source',args.headful and 'WebGL 2.0' in renderer['version'] and 'SwiftShader' in renderer['renderer'] and not renderer['contextLost'] and renderer['actualThemeAttach'] and renderer['actualFrame'] and renderer['scene'] and renderer['source'])
+  prior=figure_state(p)
+  stage('actual matched metric common and component views')
+  click(p,'#focus');p.wait_for_function('()=>document.body.dataset.modelFocus==="true"')
+  for n in ['front','rear','left','right','overall']:set_view(p,n);shot(p,'metric-'+n+'.png')
+  for n in ['ports','head-A','head-B','head-C']:set_view(p,n);shot(p,'macro-'+n+'.png')
+  set_view(p,'overall');click(p,'#focus');ck('actual view operations do not create canonical writes',session_raw(p)==initial_raw and counts(p)['writes']==initial_writes)
+  stage('actual ten genuine source nearest rays and fixed source custody')
+  for k in LABEL_NAMES:
+   ray(p,k);retain(p,'ray-'+k);figure_state(p,prior)
+   if k=='port_D':no_data(p,'empty-port')
+  ck('all ten genuine source hits retained',len(result['rayHits'])==10 and set(x['kind'] for x in result['rayHits'])==set(LABEL_NAMES))
+  stage('actual four signed source reports, chart and alignment')
+  for id in FIXED:
+   select_channel(p,id);figure_state(p,prior);s=snapshot(p);ck('actual selected stored exact receipt '+id,s['outcome']=='stored' and s['receipt']['channelId']==id and s['receipt']['readRevision']==s['readCount'] and p.locator('#samples tr').count()==121 and not p.locator('#report-json').is_disabled())
+   if id=='A-02':
+    a,b=report(p,'A02-native');before=snapshot(p);action(p,'#align');after=snapshot(p);aa,bb=report(p,'A02-aligned')
+    ck('actual alignment display only and original report/CSV byte identical',before['receipt']==after['receipt'] and before['readCount']==after['readCount'] and before['relative']!=after['relative'] and a==aa and b==bb and p.locator('#samples tr').first.locator('td').nth(1).text_content()=='0.0' and p.locator('#samples tr').first.locator('td').nth(2).text_content()=='-20.0')
+   else:report(p,id)
+   name='chart-'+id+'.png';shot(p,name,'#plot',False);chart_proof(p,name)
+  select_channel(p,'D-01');no_data(p,'empty-port');retain(p,'D-empty');shot(p,'empty-D.png','#scientific',False)
+  select_channel(p,'A-32');no_data(p,'no-stored-stream');retain(p,'A32-missing');shot(p,'missing-A32.png','#scientific',False)
+  select_channel(p,'B-01');actual=figure_state(p,prior)
+  stage('actual passive playback stale callback and no raw mutation')
+  play_raw=session_raw(p);play_writes=counts(p)['writes'];p.evaluate('window.__qaHoldTrace=true');click(p,'#play');p.wait_for_function('()=>window.__qaHeldTrace.length===1',timeout=15000);click(p,'#play');p.wait_for_function('()=>window.__qaHeldTrace.length>=2',timeout=15000)
+  stale=p.evaluate("""()=>{const old=window.__qaHeldTrace[0],seq=window.__qaPlotSeq,before=window.__intanInspection().playback;old.fn(performance.now()+5000);return {seq,afterSeq:window.__qaPlotSeq,before,after:window.__intanInspection().playback}}""");result['stalePlayback']=stale;save();ck('actual stale prior playback callback inert',stale['seq']==stale['afterSeq'] and stale['before']==stale['after']=={'shown':1} and session_raw(p)==play_raw and counts(p)['writes']==play_writes)
+  p.evaluate('()=>{window.__qaHoldTrace=false;const current=window.__qaHeldTrace.at(-1);current.fn(performance.now())}');p.wait_for_function('()=>!window.__intanInspection().playback',timeout=15000);ck('actual playback completion no canonical write',session_raw(p)==play_raw and counts(p)['writes']==play_writes)
+  stage('actual synthetic loss/restore rejection and genuine trusted graphics loss')
+  old=session_raw(p);own=counts(p)['writes'];fake=p.evaluate("""()=>{const c=document.querySelector('#model'),gl=c.getContext('webgl2');c.dispatchEvent(new Event('webglcontextlost',{bubbles:false,cancelable:true}));c.dispatchEvent(new Event('webglcontextrestored',{bubbles:false}));return {actualLost:gl.isContextLost(),events:window.__qaGLEvents}}""");result['syntheticGL']=fake;save()
+  ck('actual synthetic graphics events ignored before Three',not fake['actualLost'] and diag(p)['authority']['writer'] and session_raw(p)==old and counts(p)['writes']==own and all(not e['trusted'] for e in fake['events']))
+  lose(p);held=session_raw(p);h=json.loads(held);ck('actual real GL hold one event, exact prior receipt, source hidden',h['events']==json.loads(old)['events']+[{'type':'lost'}] and h['snapshot']['receipt']==json.loads(old)['snapshot']['receipt'] and h['snapshot']['hold'] and counts(p)['writes']==own+1 and p.locator('#model').is_hidden() and p.locator('#plot').is_hidden())
+  retain(p,'real-GL-held');unlock(p);restore(p);ck('actual restore does not silently reacquire writer',not diag(p)['authority']['writer'] and session_raw(p)==held);click(p,'#lease');wait_writer(p);ck('actual held state blocks new read until explicit recover',p.locator('#read').is_disabled() and not p.locator('#recover').is_disabled());action(p,'#recover');retain(p,'real-GL-recovered');figure_state(p,prior)
+  stage('actual independent Chromium ten canonical histories and peer acceptance')
+  generated=p.evaluate("""async()=>{const {loadScience}=await import('/equipment-prototypes/10-09/current/identity.mjs'),{createModel}=await import('/equipment-prototypes/10-09/current/state.mjs'),s=await loadScience(),m=createModel(s.solver,s.reference,s.example,s.verification);window.__qaCanonicalModel=m;const select=channelId=>({type:'select',channelId}),align={type:'align'},lost={type:'lost'},recover={type:'recover'},read={type:'read'},cap=Array.from({length:158},()=>align),hist={empty:[],A1:[read],A2:[select('A-02'),align],B1:[select('B-01')],C1:[select('C-01'),align],emptyPort:[select('B-01'),select('D-01')],missing:[select('A-32')],held:[select('A-02'),lost],repeated:[select('B-01'),align,read,select('C-01')],cap:[...cap,lost,recover]};return {records:Object.entries(hist).map(([name,e])=>({name,raw:m.serialize(e)})),nearcap:m.serialize(cap)}}""")
+  fixture={x['name']:x['raw'] for x in generated['records']};nearcap_raw=generated['nearcap'];ck('actual independent Chromium ten exact canonical histories',len(fixture)==10)
+  for n,v in fixture.items():
+   file='chromium-generated-'+n+'.json';(args.out/file).write_bytes(v.encode());browser_index['portable'].append({'name':n,'file':file,'sha256':sha(v.encode())})
+  for runtime,folder in [('v22.15.0',args.runtime22),('v24.24.0',args.runtime24)]:
+   m=json.loads((folder/'runtime-manifest.json').read_text());ck('actual peer fixture identity '+runtime,m['runtime']==runtime and m['fixtureSHA256']==FIXTURE_SHA and len(m['records'])==10)
+   for row in m['records']:
+    raw=(folder/row['file']).read_bytes();ok=p.evaluate('v=>{const m=window.__qaCanonicalModel,q=m.parse(v);return m.serialize(q.events)===v&&JSON.stringify(q)===v}',raw.decode());ck('actual Chromium exact peer replay '+runtime+' '+row['name'],ok and raw.decode()==fixture[row['name']] and sha(raw)==row['sha256']);f='peer-'+runtime+'-'+row['name']+'.json';(args.out/f).write_bytes(raw);browser_index['peers'].append({'name':row['name'],'runtime':runtime,'file':f,'sha256':sha(raw)})
+  for n,v in fixture.items():
+   import_bytes(p,n,v.encode());out=download(p,'#export-raw','imported-'+n+'.json');ck('actual imported UI exact export '+n,out==v.encode());browser_index['imports'].append({'name':n,'file':'imported-'+n+'.json','sha256':sha(out)})
+   if snapshot(p)['hold']:action(p,'#recover')
+  stage('actual cap terminal reserve and genuine loss/recover at 158→160')
+  import_bytes(p,'nearcap',nearcap_raw.encode());ck('actual nearcap ordinary operations blocked',snapshot(p)['revision']==158 and p.locator('#read').is_disabled() and p.locator('#align').is_disabled());writes=counts(p)['writes'];lose(p);ck('actual cap hold revision159',snapshot(p)['revision']==159 and snapshot(p)['hold'] and counts(p)['writes']==writes+1);unlock(p);restore(p);click(p,'#lease');wait_writer(p);action(p,'#recover');current=session_raw(p);ck('actual cap terminal revision160, exact portable cap fixture',current==fixture['cap'] and snapshot(p)['revision']==160 and not snapshot(p)['hold'] and p.locator('#read').is_disabled());retain(p,'cap-terminal');p.locator('#replace-confirm').check();action(p,'#new-session');ck('actual explicit terminal fresh session',session_raw(p)==fixture['empty'] and snapshot(p)['revision']==0)
+  stage('actual trusted peer exact live inspection, same origin single writer and successor')
+  select_channel(p,'B-01');peer=page_new(c);ready(peer,False);wait_peer(peer);ck('actual second peer read-only and same exact raw',not diag(peer)['authority']['writer'] and session_raw(peer)==session_raw(p) and p.locator('#read').is_enabled() and peer.locator('#read').is_disabled())
+  action(p,'#read');expected=session_raw(p);peer.wait_for_function('()=>window.__qaEvents.some(e=>e.trusted&&e.local&&!e.clear)',timeout=20000);peer.wait_for_function('r=>window.__intanInspection().authority.session.raw===r',arg=expected,timeout=20000);ck('actual benign never-writer peer observes exact current raw',not diag(peer)['authority']['writer'] and diag(peer)['authority']['session']['raw']==expected and counts(peer)['writes']==0)
+  p.close();unlock(peer);click(peer,'#lease');wait_writer(peer);ck('actual successor acquired same exact raw',session_raw(peer)==expected);action(peer,'#read');retain(peer,'peer-successor')
+  stage('actual prior-owner lost, peer changes nonnull raw before notification and redraw')
+  w=page_new(c);ready(w,False);wait_peer(w);peer.evaluate('window.__qaSuppressStorage=true');lose(peer);unlock(peer);own=counts(peer)['writes'];w.evaluate('x=>window.__qaExternalSet(x[0],x[1])',[KEY,fixture['C1']]);peer.wait_for_function('()=>window.__qaEvents.some(e=>e.suppressed&&e.trusted)',timeout=15000)
+  restore(peer,False);ck('actual prior owner drift before restore sticky unknown exact peer raw and no writes',unknown(peer) and session_raw(peer)==fixture['C1'] and counts(peer)['writes']==own);fresh=page_new(c);ready(fresh);ck('actual independent fresh session sees source exact raw',diag(fresh)['authority']['session']['raw']==fixture['C1']);c.close()
+  stage('actual initial denied read and no source projection or authority')
+  dctx=context(browser,deny_start=True);dpage=page_new(dctx);ready(dpage,False);dpage.wait_for_function('()=>window.__intanInspection().authority.session.unknown');ck('actual denied initial read unknown no writes',unknown(dpage) and counts(dpage)['writes']==0 and session_raw(dpage) is None);dctx.close()
+  stage('actual no Web Locks inspection-only known source and zero writes')
+  lc0=context(browser,no_locks=True);lp0=page_new(lc0);ready(lp0,False);lp0.wait_for_function('()=>window.__intanInspection().authority.healthy');ck('actual missing Web Locks no writer, source inspection known, read blocked',diag(lp0)['poseVisible'] and not diag(lp0)['authority']['writer'] and not diag(lp0)['authority']['locksSupported'] and lp0.locator('#read').is_disabled() and session_raw(lp0) is None and counts(lp0)['writes']==0);lc0.close()
+  stage('actual live getter same-tab raw drift and report/raw export denial')
+  for mode in ['getter-drift','export-denial','raw-export-drift']:
+   dc=context(browser);dp=page_new(dc);ready(dp);select_channel(dp,'A-02');prior=session_raw(dp);n=counts(dp)['writes']
+   if mode=='getter-drift':dp.evaluate('x=>window.__qaExternalSet(x[0],x[1])',[KEY,fixture['B1']]);diag(dp);expected=fixture['B1']
+   else:
+    selector='#report-json' if mode=='export-denial' else '#export-raw';dp.locator(selector).scroll_into_view_if_needed();b=dp.locator(selector).bounding_box();assert b
+    if mode=='export-denial':dp.evaluate('window.__qaDenyRead=true');expected=prior
+    else:dp.evaluate('x=>window.__qaExternalSet(x[0],x[1])',[KEY,fixture['B1']]);expected=fixture['B1']
+    before_download=len(download_objects.get(dp,[]));dp.mouse.click(b['x']+b['width']/2,b['y']+b['height']/2);dp.wait_for_function('()=>window.__intanInspection().authority.session.unknown');ck('actual denied live export produces no download '+mode,len(download_objects.get(dp,[]))==before_download)
+   ck('actual '+mode+' exact raw and sticky unknown no write',unknown(dp) and session_raw(dp)==expected and counts(dp)['writes']==n);dc.close()
+  stage('actual pending lease raw change before acquisition refuses')
+  lc=context(browser,gate_lease=True);lp=page_new(lc);ready(lp,False);lp.wait_for_function('()=>window.__qaLeaseCallbacks.length===1',timeout=15000);lp.evaluate('x=>{window.__qaExternalSet(x[0],x[1]);window.__qaGateLease=false;window.__qaLeaseCallbacks.shift()()}',[KEY,fixture['A2']]);lp.wait_for_function('()=>window.__intanInspection().authority.session.unknown',timeout=15000);ck('actual pending first lease stale source never becomes writer',unknown(lp) and session_raw(lp)==fixture['A2'] and counts(lp)['writes']==0);lc.close()
+  stage('actual storage unrelated/session area and trusted local clear')
+  sc=context(browser);sp=page_new(sc);ready(sp);select_channel(sp,'C-01');originraw=session_raw(sp);ow=counts(sp)['writes'];other=page_new(sc);ready(other,False);wait_peer(other)
+  sp.evaluate("""k=>{window.dispatchEvent(new StorageEvent('storage',{key:k,newValue:null,storageArea:localStorage}));const f=document.createElement('iframe');f.id='qa-other-area';document.body.append(f);f.contentWindow.sessionStorage.setItem(k,'other-area')}""",KEY)
+  sp.wait_for_function('()=>window.__qaEvents.some(e=>e.trusted&&e.other)',timeout=15000);ck('actual synthetic and session-storage events do not withdraw local authority',diag(sp)['authority']['writer'] and session_raw(sp)==originraw and counts(sp)['writes']==ow)
+  other.evaluate('window.__qaExternalClear()');sp.wait_for_function('()=>window.__intanInspection().authority.session.unknown',timeout=15000);ck('actual trusted same-area clear withdraws all source and reports',unknown(sp) and session_raw(sp) is None and counts(sp)['writes']==ow);sc.close()
+  stage('actual relevant local clear with denied localStorage getter fails sticky unknown')
+  gc=context(browser);gp=page_new(gc);ready(gp);action(gp,'#read');gn=counts(gp)['writes'];gpeer=page_new(gc);ready(gpeer,False);wait_peer(gpeer)
+  gp.evaluate("""()=>Object.defineProperty(window,'localStorage',{configurable:true,get(){throw Error('test-only localStorage getter denied')}})""");gpeer.evaluate('window.__qaExternalClear()');gp.wait_for_function('()=>window.__qaEvents.some(e=>e.trusted&&e.local&&e.key===null)',timeout=15000);ck('actual trusted clear while getter denied no cached source or writes',unknown(gp) and session_raw(gp) is None and counts(gp)['writes']==gn);gc.close()
+  stage('actual quota preserves only confirmed prior raw then later trusted clear becomes unknown')
+  qc=context(browser);qp=page_new(qc);ready(qp);action(qp,'#read');before=session_raw(qp);n=counts(qp)['writes'];qp.evaluate('window.__qaQuota=true');action(qp,'#read',False);qstate=diag(qp);ck('actual quota no source mutation and exact known prior bytes',not qstate['authority']['writer'] and qstate['authority']['session']['raw']==before and counts(qp)['writes']==n and not qstate['poseVisible']);qb=page_new(qc);ready(qb,False);qb.evaluate('window.__qaExternalClear()');qp.wait_for_function('()=>window.__intanInspection().authority.session.unknown',timeout=15000);ck('actual postfault clear cached bytes withdrawn',unknown(qp) and session_raw(qp) is None and counts(qp)['writes']==n);qc.close()
+  stage('actual malformed UTF16LE forensic, explicit known invalid repair')
+  fc=context(browser);fp=page_new(fc);ready(fp);bad='x\x00\ud800\r\n';fp.evaluate('x=>window.__qaExternalSet(x[0],x[1])',[KEY,bad]);fp.close();fp=page_new(fc);ready(fp)
+  ck('actual invalid source projection withheld and separate repair blocked before forensic',diag(fp)['authority']['session']['invalid'] and fp.locator('#model').is_hidden() and fp.locator('#replace-confirm').is_disabled());data=download(fp,'#export-forensic','invalid-raw-utf16le.bin');ck('actual exact NUL/surrogate/CRLF forensic bytes',data==bad.encode('utf-16le','surrogatepass') and session_raw(fp)==bad);import_bytes(fp,'known-invalid-repair',fixture['A1'].encode());ck('actual explicitly repaired raw and source recovered',session_raw(fp)==fixture['A1'] and diag(fp)['poseVisible']);fc.close()
+  stage('actual oversize raw forensic-only source state')
+  oc=context(browser);op=page_new(oc);ready(op);huge='x'*256001;op.evaluate('x=>window.__qaExternalSet(x[0],x[1])',[KEY,huge]);op.close();op=page_new(oc);ready(op)
+  ck('actual oversize raw known invalid forensic-only without current projection',diag(op)['authority']['session']['oversize'] and op.locator('#model').is_hidden() and op.locator('#replace-confirm').is_disabled());hugefile=download(op,'#export-forensic','oversize-raw-utf16le.bin');ck('actual oversize forensic exact no repair',hugefile==huge.encode('utf-16le') and op.locator('#replace-confirm').is_disabled() and session_raw(op)==huge and counts(op)['writes']==0);oc.close()
+  stage('actual async trusted replacement consent stale raw refuses file')
+  ac=context(browser);ap=page_new(ac);ready(ap);action(ap,'#read');n=counts(ap)['writes'];ap.locator('#replace-confirm').check()
+  with ap.expect_file_chooser(timeout=15000) as chooser:click(ap,'#choose-import')
+  ap.evaluate('x=>window.__qaExternalSet(x[0],x[1])',[KEY,fixture['B1']]);chooser.value.set_files({'name':'stale.json','mimeType':'application/json','buffer':fixture['C1'].encode()});ap.wait_for_function('()=>window.__intanInspection().authority.session.unknown',timeout=15000)
+  ck('actual stale async replacement no overwrite or adoption',unknown(ap) and session_raw(ap)==fixture['B1'] and counts(ap)['writes']==n);ac.close()
+  stage('actual narrow both themes, original source component views and signed charts')
+  nc=context(browser,{'width':390,'height':844});np=page_new(nc);ready(np);nraw=session_raw(np);nw=counts(np)['writes']
+  for theme in ['light','dark']:
+   if theme=='dark':click(np,'#theme')
+   set_view(np,'overall');shot(np,'narrow-entry-'+theme+'.png');click(np,'#focus');np.wait_for_function('()=>document.body.dataset.modelFocus==="true"');shot(np,'narrow-focus-'+theme+'.png')
+   for k in ['ports','head-A','head-B','head-C']:set_view(np,k);shot(np,'narrow-'+k+'-'+theme+'.png')
+   set_view(np,'overall');click(np,'#focus')
+  ck('actual narrow source inspections and theme no canonical writes',session_raw(np)==nraw and counts(np)['writes']==nw)
+  click(np,'#theme');select_channel(np,'A-02')
+  for theme in ['light','dark']:
+   if theme=='dark':click(np,'#theme')
+   if snapshot(np)['relative']:action(np,'#align')
+   name='narrow-chart-'+theme+'-native.png';shot(np,name,'#plot',False);chart_proof(np,name)
+   action(np,'#align');name='narrow-chart-'+theme+'-aligned.png';shot(np,name,'#plot',False);chart_proof(np,name)
+  nc.close()
+  verify_screens()
+  stage('actual shared themed queued redraw and exact same-tab raw drift before notification')
+  tc=context(browser);tp=page_new(tc);ready(tp);action(tp,'#read');old_theme_raw=session_raw(tp);old_theme_writes=counts(tp)['writes'];tp.locator('#theme').scroll_into_view_if_needed()
+  theme_baseline=tp.evaluate("""async k=>{const authority=window.__intanInspection().authority,locks=await navigator.locks.query(),f=window.__qaActualFrame,source=f?.scene.getObjectByName('Intan_RHS_M4200_source_10-09'),canvas=document.querySelector('#model');return {writer:authority.writer,held:locks.held.filter(x=>x.name===k).map(x=>x.name),sequence:f?.sequence??null,actualThemeAttach:canvas.hasAttribute('data-bts-3d'),sceneUUID:f?.scene?.uuid??null,sourceUUID:source?.uuid??null,sourceVisible:!!source?.visible,canvasVisible:!canvas.hidden,selectedOutlines:source?.children.filter(x=>x.userData.presentation&&x.visible).map(x=>x.name)??[],raw:window.__qaPeek(k),theme:document.documentElement.dataset.theme}}""",KEY)
+  theme_row={'oldRawSHA256':sha(old_theme_raw.encode()),'externalRawSHA256':sha(fixture['B1'].encode()),'baseline':theme_baseline,'notes':'Passive evidence of actual existing shared themed renderer invocation, not a screenshot or composed pixel assertion.'};result['actualSharedThemeRedraw']=theme_row;save()
+  ck('actual attached genuine selected A source baseline before shared-theme drift',isinstance(theme_baseline['sequence'],int) and theme_baseline['sequence']>0 and theme_baseline['actualThemeAttach'] and theme_baseline['writer'] and theme_baseline['held']==[KEY] and theme_baseline['sceneUUID'] and theme_baseline['sourceUUID'] and theme_baseline['sourceVisible'] and theme_baseline['canvasVisible'] and set(theme_baseline['selectedOutlines'])=={'Authored_selection_outline_port_A','Authored_selection_outline_head_A','Authored_selection_outline_red_lead_A'} and theme_baseline['raw']==old_theme_raw and theme_baseline['theme']=='light')
+  tp.evaluate("""a=>{window.__qaTrackRenderWitness=true;window.__qaRenderWitnesses=[];window.__qaThemeRAF=[];window.__qaThemeDrift=null;window.addEventListener('bts:viewer-theme',()=>queueMicrotask(()=>{const f=window.__qaActualFrame,source=f?.scene.getObjectByName('Intan_RHS_M4200_source_10-09');window.__qaExternalSet(a[0],a[1]);window.__qaThemeDrift={sequence:window.__qaRenderSequence,sceneUUID:f?.scene?.uuid??null,sourceUUID:source?.uuid??null,sourceVisible:!!source?.visible,canvasVisible:!document.querySelector('#model').hidden,raw:window.__qaPeek(a[0]),theme:document.documentElement.dataset.theme}}),{once:true})}""",[KEY,fixture['B1']])
+  click(tp,'#theme');tp.wait_for_function('()=>!!window.__qaThemeDrift',timeout=15000)
+  # Observe the original scheduled callbacks before any diagnostic getter,
+  # which itself correctly withdraws changed raw. Do not call render().
+  tp.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+  theme_evidence=tp.evaluate("""async k=>({drift:window.__qaThemeDrift,witnesses:window.__qaRenderWitnesses,callbacks:window.__qaThemeRAF,afterSequence:window.__qaRenderSequence,writes:window.__qaWrites,held:(await navigator.locks.query()).held.filter(x=>x.name===k).map(x=>x.name)})""",KEY)
+  observed_stale=[x for x in theme_evidence['witnesses'] if x['sequence']>theme_evidence['drift']['sequence'] and x['raw']==fixture['B1'] and x['sourceVisible'] and x['canvasVisible']]
+  callbacks=[x for x in theme_evidence['callbacks'] if x['ran'] and x['scheduledSequence']<=theme_evidence['drift']['sequence'] and x['sequenceBefore']>=theme_evidence['drift']['sequence'] and x['sequenceAfter']>x['sequenceBefore'] and x['rawBefore']==fixture['B1'] and x['rawAfter']==fixture['B1']]
+  witnessed=[v for v in theme_evidence['witnesses'] if v['raw']==fixture['B1'] and any(x['sequenceBefore']<v['sequence']<=x['sequenceAfter'] for x in callbacks)]
+  theme_row.update(beforeGetter=theme_evidence,observedStaleVisibleDraws=observed_stale,actualDeferredThemeCallbacks=callbacks,actualPostDriftRenderWitnesses=witnessed);save()
+  ck('actual same-tab theme drift exact external raw and no own write',theme_evidence['drift']['raw']==fixture['B1'] and theme_evidence['drift']['sceneUUID']==theme_baseline['sceneUUID'] and theme_evidence['drift']['sourceUUID']==theme_baseline['sourceUUID'] and theme_evidence['drift']['theme']=='dark' and session_raw(tp)==fixture['B1'] and theme_evidence['writes']==old_theme_writes)
+  ck('actual getter after real theme callback sticky unknown no adoption',unknown(tp) and session_raw(tp)==fixture['B1'] and counts(tp)['writes']==old_theme_writes)
+  ck('actual original shared deferred callback executed a genuine post-drift render (otherwise inconclusive)',theme_evidence['afterSequence']>theme_evidence['drift']['sequence'] and bool(callbacks) and bool(witnessed))
+  ck('actual deferred shared theme redraw never paints stale visible original selection',not observed_stale);tc.close()
+  ck('all actual canonical browser evidence counts',len(browser_index['portable'])==10 and len(browser_index['peers'])==20 and len(browser_index['imports'])==10 and len(browser_index['operator'])>=10 and len(browser_index['reports'])>=5)
+  ck('actual no uncaught application errors',not result['errors']);ck('actual loopback only HTTP(S)',not result['externalRequests']);ck('actual no request failures or application warning observations',not result['requestFailures'] and not result['warnings'])
+  failures=[x for x in result['requests'] if x['status']>=400 and urlsplit(x['url']).path!='/favicon.ico'];result['httpFailures']=[x for x in result['requests'] if x['status']>=400];save();ck('actual no failed required HTTP resource',not failures);ck('evidence serialization preserves finite typed observations without anomalies',not result['serializationAnomalies'])
+  browser.close();stage('complete');save()
+except Exception as e:
+ result['failure']={'type':type(e).__name__,'error':str(e),'traceback':traceback.format_exc()};save();raise
+finally:
+ overrides.clear();server.shutdown()
