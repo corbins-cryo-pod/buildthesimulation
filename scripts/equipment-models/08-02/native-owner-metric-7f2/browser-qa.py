@@ -34,6 +34,32 @@ def metric(r,name):
  req(o['source']==SOURCE and o['placement']=={'mode':'installed-owner','row':ROW,'tableId':'custom:25'} and o['revision']==1 and o['accepted']==1 and o['bankRevision']==1,'genuine installed owner')
  u=r['layout'];req(u['rect']==RECT and u['view']==VIEW and u['css']==u['bitmap']==u['buffer']==[1600,1200] and u['dpr']==1 and all(u['hits']),'strict measured canvas')
  req(r['draws'] and all(d['uuid'] and d['geometry'] for d in r['draws']),'real source submissions')
+# Read-only DOM diagnostics taken in the same browser task as the actual observer read.
+ALIGN_READ="""e=>{
+ const observer=e.nativeMetricQA.read();
+ let dom;
+ try{
+  const c=document.querySelector('.palace-stage > canvas'),r=c.getBoundingClientRect(),s=getComputedStyle(c);
+  const describe=n=>n?{tag:n.tagName,id:n.id||null,className:typeof n.className==='string'?n.className:n.className?.baseVal??null,
+    rect:n.getBoundingClientRect().toJSON(),css:{position:getComputedStyle(n).position,zIndex:getComputedStyle(n).zIndex,pointerEvents:getComputedStyle(n).pointerEvents,display:getComputedStyle(n).display,visibility:getComputedStyle(n).visibility}}:null;
+  const hits=[.05,.5,.95].flatMap(x=>[.05,.5,.95].map(y=>{
+   const a=r.x+x*r.width,b=r.y+y*r.height,n=document.elementFromPoint(a,b);
+   return {x:a,y:b,isCanvas:n===c,target:describe(n)};
+  }));
+  dom={rect:r.toJSON(),client:[c.clientWidth,c.clientHeight],bitmap:[c.width,c.height],view:[innerWidth,innerHeight],
+       dpr:devicePixelRatio,css:{width:s.width,height:s.height,position:s.position,zIndex:s.zIndex,display:s.display,visibility:s.visibility,pointerEvents:s.pointerEvents,transform:s.transform},
+       scroll:[scrollX,scrollY],hidden:document.hidden,visibilityState:document.visibilityState,hits,time:performance.now()};
+ }catch(x){dom={error:String(x)};}
+ return {observer,dom};
+}"""
+def alignment_conjuncts(q):
+ o=q.get('ordinary');l=(o or {}).get('layout') or {}
+ # None means no corresponding actual sample, not a favorable result.
+ return {'idle':q.get('status')=='idle','ordinary':bool(o),
+         'rect':l.get('rect')==RECT if l else None,
+         'cssBitmapBuffer':l.get('css')==l.get('bitmap')==l.get('buffer')==[1600,1200] if l else None,
+         'view':l.get('view')==VIEW if l else None,
+         'hits':all(l['hits']) if 'hits' in l else None}
 def main():
  ap=argparse.ArgumentParser();ap.add_argument('--base',required=True);ap.add_argument('--artifacts',required=True);ap.add_argument('--original-harness',required=True);ap.add_argument('--stock-donor',required=True);args=ap.parse_args()
  origin=args.base.rstrip('/');u=urlsplit(origin);req(u.scheme=='http' and u.hostname=='127.0.0.1' and u.port and not any((u.path,u.query,u.fragment,u.username,u.password)),'loopback only')
@@ -133,16 +159,46 @@ def main():
    physical('keySave');wait('SAVE',lambda s:program(s).get('screen',{}).get('dialog')=='save');physical('enter')
    seed=wait('actual parked r1 bank r1',lambda s:ready(s) and runstate(s).get('revision')==1 and program(s).get('memory',{}).get('revision')==1 and pose(s,'reset'));z=json.loads(seed['raw'])
    req(z['schema']=='bts.ks4523d.station.v1' and z['activeRun']==runstate(seed) and z['programBank']['revision']==1 and len(z['activeRun']['operations'])==1,'exact current owner raw')
-   lease=locks();req(len(lease)==1 and lease[0]['mode']=='exclusive','exclusive actual native lease')
+   lease=locks();req(len(lease)==1 and lease[0]['mode']=='exclusive','exclusive actual native lease');note('initialExclusiveLease',lease)
    (out/'parked-raw.json').write_bytes(seed['raw'].encode());note('seed',seed)
    def unchanged(s):req(healthy(s) and s['raw']==seed['raw'] and s['bench']==seed['bench'] and not [w for w in s['writes'][len(seed['writes']):] if w['key'] in (KEY,BENCH,None)] and locks()==lease,'raw/bench/writes/lease changed')
    info=p.evaluate("""()=>{const c=document.querySelector('.palace-stage > canvas'),g=c.getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info');return {renderer:e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):null,version:g.getParameter(g.VERSION),lost:g.isContextLost()}}""");note('gl',info);req(info['renderer'] and 'SwiftShader' in info['renderer'] and 'WebGL 2' in info['version'] and not info['lost'],'actual software renderer identity')
+   # Store first, last, and at most 12 changed actual outcomes. Exclude time/frame
+   # counters from the change signature but retain every saved row's full values.
+   # No additional draw, tick, pointer/key event or eligibility modification.
+   alignment={'scope':'passive diagnostics only; original predicate and 45s/250ms wait unchanged','polls':0,'changes':[],'droppedChanges':0,'initialLease':lease}
+   signature=None
+   def retain_alignment(s,sample,kind):
+    nonlocal signature
+    q=sample['observer'];o=q.get('ordinary');dom=sample['dom'];parts=alignment_conjuncts(q)
+    row={'kind':kind,'observer':q,'conjuncts':parts,'dom':dom,
+         'legacy':{k:s.get(k) for k in ('qa','rect','buffer','view','dpr','hidden','visible','lost','loss','same','raw','bench','writes','render')},
+         'source':{'ready':audit(s).get('ready'),'pose':audit(s).get('pose'),'custody':custody(s)},
+         'errors':result['errors'][:],'warnings':result['warnings'][:]}
+    if kind=='poll':
+     alignment['polls']+=1
+     if 'first' not in alignment:alignment['first']=row
+     alignment['last']=row
+     sig=json.dumps([parts,q.get('status'),q.get('error'),q.get('blocked'),(o or {}).get('owner'),(o or {}).get('layout'),{k:v for k,v in dom.items() if k!='time'},s.get('lost'),s.get('loss'),s.get('same'),s.get('raw'),s.get('bench'),s.get('writes'),audit(s).get('pose'),result['errors'],result['warnings']],sort_keys=True)
+     if sig!=signature:
+      if len(alignment['changes'])<12:alignment['changes'].append(row)
+      else:alignment['droppedChanges']+=1
+      signature=sig
+    else:alignment[kind]=row
+    (out/'alignment-diagnostics.json').write_text(json.dumps(alignment,indent=2))
+   def aligned(s):
+    sample=root.evaluate(ALIGN_READ);q=sample['observer']
+    try:retain_alignment(s,sample,'poll')
+    except Exception as e:note('alignmentDiagnosticWriteError',str(e))
+    return q['status']=='idle' and q['ordinary'] and q['ordinary']['layout']['rect']==RECT and q['ordinary']['layout']['css']==q['ordinary']['layout']['bitmap']==q['ordinary']['layout']['buffer']==[1600,1200] and q['ordinary']['layout']['view']==VIEW and all(q['ordinary']['layout']['hits'])
+   try:retain_alignment(seed,root.evaluate(ALIGN_READ,timeout=5000),'preResize')
+   except Exception as e:
+    alignment['preResizeDiagnosticError']=str(e)
+    (out/'alignment-diagnostics.json').write_text(json.dumps(alignment,indent=2))
    # QA-only DOM arrangement. Never alter scene geometry, hide scene objects,
    # remove source controls, rescale pixels, or change renderer by hand.
    layout=p.evaluate("""()=>{const s=document.querySelector('.palace-stage');const list=[s,...s.children].filter(x=>x.tagName!=='CANVAS');window.__qaNativeLayout=list.map(x=>[x,x.getAttribute('style')]);window.__qaNativeScroll=[scrollX,scrollY];const describe=()=>list.map(x=>({tag:x.tagName,cls:x.className,rect:x.getBoundingClientRect().toJSON(),display:getComputedStyle(x).display}));const before=describe();Object.assign(s.style,{position:'fixed',left:'100px',top:'100px',right:'auto',bottom:'auto',width:'1600px',height:'1200px',minWidth:'1600px',maxWidth:'1600px',minHeight:'1200px',maxHeight:'1200px',boxSizing:'border-box',margin:'0',padding:'0',border:'0',overflow:'visible',zIndex:'100000'});let y=100;for(const e of s.children){if(e.tagName==='CANVAS'||e.hidden||getComputedStyle(e).display==='none'||getComputedStyle(e).visibility==='hidden')continue;const r=e.getBoundingClientRect();if(!r.width||!r.height)continue;if(e.matches('.culture-strip,.palace-hologram-open,.palace-touch')){Object.assign(e.style,{position:'fixed',left:'1750px',right:'auto',top:y+'px',bottom:'auto',width:'350px',maxWidth:'350px',margin:'0',transform:'none'});y+=e.getBoundingClientRect().height+15;}}return {before,after:describe()}}""")
    note('layoutBeforeResize',layout);p.set_viewport_size({'width':2200,'height':1600})
-   def aligned(s):
-    q=obs();return q['status']=='idle' and q['ordinary'] and q['ordinary']['layout']['rect']==RECT and q['ordinary']['layout']['css']==q['ordinary']['layout']['bitmap']==q['ordinary']['layout']['buffer']==[1600,1200] and q['ordinary']['layout']['view']==VIEW and all(q['ordinary']['layout']['hits'])
    wait('actual source-owned integer aligned resize',aligned,45);unchanged(read());baseline=obs()['ordinary'];note('ordinaryMetricBaseline',baseline)
    pq=None
    for name in POSES:
@@ -175,6 +231,17 @@ def main():
    if p and not p.is_closed():
     try:note('last',p.evaluate('activeReferenceEvidenceRead()'))
     except Exception as e:note('lastError',str(e))
+    if 'alignment' in locals():
+     try:
+      terminal=root.evaluate(ALIGN_READ,timeout=5000)
+      retain_alignment(result.get('last') or {},terminal,'terminal')
+     except Exception as e:
+      alignment['terminalDiagnosticError']=str(e)
+      (out/'alignment-diagnostics.json').write_text(json.dumps(alignment,indent=2))
+      note('alignmentTerminalDiagnosticError',str(e))
+     try:alignment['terminalLease']=locks()
+     except Exception as e:alignment['terminalLeaseError']=str(e)
+     (out/'alignment-diagnostics.json').write_text(json.dumps(alignment,indent=2))
     try:p.screenshot(path=str(out/'failure.png'),timeout=15000)
     except Exception as e:note('screenshotError',str(e))
    raise

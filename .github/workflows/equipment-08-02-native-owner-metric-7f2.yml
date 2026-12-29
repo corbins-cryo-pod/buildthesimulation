@@ -1,7 +1,7 @@
-name: Isolated current7f2 native installed-owner metric exact Chrome159.0.8154.58 evidence
+name: Isolated current7f2 native installed-owner metric exact Chrome159 alignment diagnostics
 on:
   push:
-    branches: [equipment/qa-08-02-native-owner-metric-chrome159-7f2]
+    branches: [equipment/qa-08-02-native-owner-metric-alignment-7f2]
     paths:
       - 'scripts/equipment-models/08-02/native-owner-metric-7f2/**'
       - '.github/workflows/equipment-08-02-native-owner-metric-7f2.yml'
@@ -23,7 +23,7 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/native-owner-metric-evidence/head-sha.txt"
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -36,9 +36,10 @@ jobs:
         run: |
           set -euo pipefail
           parent=7f2b0e034d6d07bc640d8a1397847e7ef7a4bb18
-          priorqa=5bdba5d0aa4d4da47c25b160eb58366f7ac2eac4
+          priorqa=7bd53f2ec8097c6fa832ed02f6da01649708866e
+          firstqa=5bdba5d0aa4d4da47c25b160eb58366f7ac2eac4
           qa=scripts/equipment-models/08-02/native-owner-metric-7f2
-          test "$GITHUB_REF" = refs/heads/equipment/qa-08-02-native-owner-metric-chrome159-7f2
+          test "$GITHUB_REF" = refs/heads/equipment/qa-08-02-native-owner-metric-alignment-7f2
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
           python - <<'PY'
@@ -52,15 +53,19 @@ jobs:
           PY
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $priorqa"
-          test "$(git rev-list --parents -n 1 "$priorqa")" = "$priorqa $parent"
-          test "$(git rev-parse "$priorqa^{tree}")" = 5072cbeaa9c05e49d1babd854303accffc8df180
+          test "$(git rev-list --parents -n 1 "$priorqa")" = "$priorqa $firstqa"
+          test "$(git rev-list --parents -n 1 "$firstqa")" = "$firstqa $parent"
+          test "$(git rev-parse "$priorqa^{tree}")" = 7e9c8c64eda9649212a75876d13ff0067773d21d
+          test "$(git rev-parse "$firstqa^{tree}")" = 5072cbeaa9c05e49d1babd854303accffc8df180
           test "$(git rev-parse "$parent^{tree}")" = 156e27f384a2de900cb7fe9037165d055ab94f33
-          test "$(git rev-parse "$priorqa:$qa/browser-qa.py")" = bcf92fe84afe766f0048f589bc2d12cbdec3471d
-          test "$(git rev-parse "$priorqa:.github/workflows/equipment-08-02-native-owner-metric-7f2.yml")" = 8403c4d1c882be4f5772c95c847e420c7ce5f177
+          test "$(git rev-parse "$priorqa:$qa/browser-qa.py")" = 60bce6d984c916976397ea5fd6dc571540d62484
+          test "$(git rev-parse "$priorqa:.github/workflows/equipment-08-02-native-owner-metric-7f2.yml")" = 535d8ea317a588ced5b336d70d11b3a93c0b1169
+          test "$(git rev-parse "$firstqa:$qa/browser-qa.py")" = bcf92fe84afe766f0048f589bc2d12cbdec3471d
+          test "$(git rev-parse "$firstqa:.github/workflows/equipment-08-02-native-owner-metric-7f2.yml")" = 8403c4d1c882be4f5772c95c847e420c7ce5f177
           git diff --name-status --no-renames "$priorqa" HEAD | tee "$BTS_QA_OUT/prior-qa-diff.txt"
           printf 'M\t%s\nM\t%s\n' .github/workflows/equipment-08-02-native-owner-metric-7f2.yml "$qa/browser-qa.py" > "$BTS_QA_OUT/prior-qa-expected-diff.txt"
           cmp "$BTS_QA_OUT/prior-qa-expected-diff.txt" "$BTS_QA_OUT/prior-qa-diff.txt"
-          printf 'prior-red-run=52598069384\nprior-red-job=162756490301\nprior-red-artifact=18178501190\nprior-red-head=%s\nbase-product=%s\n' "$priorqa" "$parent" > "$BTS_QA_OUT/prior-red-lineage.txt"
+          printf 'prior-alignment-red-run=52601357923\nprior-alignment-red-job=162767799704\nprior-alignment-red-artifact=18179705975\nprior-alignment-red-head=%s\nprior-version-red-run=52598069384\nprior-version-red-job=162756490301\nprior-version-red-artifact=18178501190\nprior-version-red-head=%s\nbase-product=%s\n' "$priorqa" "$firstqa" "$parent" > "$BTS_QA_OUT/prior-red-lineage.txt"
           git diff --name-status --no-renames "$parent" HEAD | tee "$BTS_QA_OUT/parent-diff.txt"
           cat > "$BTS_QA_OUT/expected-diff.txt" <<'EOF'
           A	.github/workflows/equipment-08-02-native-owner-metric-7f2.yml
@@ -73,7 +78,7 @@ jobs:
           cmp "$BTS_QA_OUT/expected-diff.txt" "$BTS_QA_OUT/parent-diff.txt"
           test "$(git hash-object "$qa/review.mjs")" = bc6d0f84e41c8530896e441ebf9351f1b9fa1363
           test "$(git hash-object "$qa/project.py")" = 4124a99bcf9d33d04b673d73ffa232ca1f50ee60
-          test "$(git hash-object "$qa/browser-qa.py")" = 60bce6d984c916976397ea5fd6dc571540d62484
+          test "$(git hash-object "$qa/browser-qa.py")" = 3588ca46a37520a487bfdcbd2bb01b8c18462814
           test "$(git hash-object "$qa/review.test.mjs")" = 87ea68dd0a266091ab0e9c9214a5ddae6a7d9e05
           test "$(git hash-object "$qa/source-git-pins.json")" = 4a37d3030b34cdd27b453081d947d39d332556b0
           # Recompute the full tree structurally from the exact base leaves and
@@ -87,7 +92,7 @@ jobs:
           qa=b'scripts/equipment-models/08-02/native-owner-metric-7f2/'
           workflow=b'.github/workflows/equipment-08-02-native-owner-metric-7f2.yml'
           expected={
-            qa+b'browser-qa.py':'60bce6d984c916976397ea5fd6dc571540d62484',
+            qa+b'browser-qa.py':'3588ca46a37520a487bfdcbd2bb01b8c18462814',
             qa+b'project.py':'4124a99bcf9d33d04b673d73ffa232ca1f50ee60',
             qa+b'review.mjs':'bc6d0f84e41c8530896e441ebf9351f1b9fa1363',
             qa+b'review.test.mjs':'87ea68dd0a266091ab0e9c9214a5ddae6a7d9e05',
@@ -265,7 +270,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: current7f2-native-installed-owner-metric-chrome159
+          name: current7f2-native-installed-owner-metric-alignment
           path: ${{ runner.temp }}/native-owner-metric-evidence
           if-no-files-found: warn
           retention-days: 14
