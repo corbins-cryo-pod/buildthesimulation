@@ -5,13 +5,15 @@ import argparse,base64,hashlib,json,pathlib,threading,traceback,zlib
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from functools import partial
 from playwright.sync_api import sync_playwright
-P=argparse.ArgumentParser();P.add_argument('--public',type=pathlib.Path,required=True);P.add_argument('--out',type=pathlib.Path,required=True);P.add_argument('--chrome',required=True);P.add_argument('--dpr',type=float,default=.75);args=P.parse_args();args.out.mkdir(parents=True,exist_ok=True)
+P=argparse.ArgumentParser();P.add_argument('--public',type=pathlib.Path,required=True);P.add_argument('--out',type=pathlib.Path,required=True);P.add_argument('--chrome',required=True);P.add_argument('--dpr',type=float,default=.75);P.add_argument('--headful',action='store_true');P.add_argument('--production',action='store_true');args=P.parse_args();args.out.mkdir(parents=True,exist_ok=True)
+CHROME_ARGS=['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']
+DONOR='/equipment/02-12/lv100nd.glb';DONOR_SHA='aab4bc73bfc4593e07682e82035f492a901ee6a9b85804c543c3b733920b41d1'
 KEY='bts.instrument.02-12.inspection.v1';urlpath='/equipment-prototypes/02-12/current/index.html?evidence=1'
 class Handler(SimpleHTTPRequestHandler):
  def log_message(self,fmt,*a):
   with (args.out/'http.log').open('a') as f:f.write(fmt%a+'\n')
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(Handler,directory=str(args.public.resolve())));threading.Thread(target=server.serve_forever,daemon=True).start();origin='http://127.0.0.1:'+str(server.server_port)
-result={'scope':'actual standalone software Chromium, static raw public source; not production build or deployment','checks':[],'requests':[],'errors':[],'warnings':[],'screens':[],'captureFailures':[],'waitingStage':'launch','physicalHeadset':False,'nativePalace':False,'measuredHardware':False,'dprRequested':args.dpr}
+result={'scope':('actual standalone software Chromium on local standard production dist; not deployed' if args.production else 'actual standalone software Chromium, static raw public source; not production build or deployment'),'checks':[],'requests':[],'errors':[],'warnings':[],'screens':[],'captureFailures':[],'waitingStage':'launch','physicalHeadset':False,'nativePalace':False,'measuredHardware':False,'dprRequested':args.dpr,'headfulRequested':args.headful,'startupDiagnostics':'passive network/DOM/console only; existing actual WebGL context queried after ready','requestedBrowserArguments':CHROME_ARGS,'externalRequests':[],'requestFailures':[]}
 def save(): (args.out/'result.json').write_text(json.dumps(result,indent=2)+'\n')
 def ck(name,v):
  result['checks'].append({'name':name,'pass':bool(v)});save();print(('PASS ' if v else 'FAIL ')+name,flush=True);assert v,name
@@ -19,8 +21,14 @@ def stage(name):result['waitingStage']=name;save();print('START '+name,flush=Tru
 def raw(p):return p.evaluate('(k)=>localStorage.getItem(k)',KEY)
 def snapshot(p):return json.loads(raw(p))['snapshot']
 def diag(p):return p.evaluate('window.__nikonInspection?.()')
+response_objects={}
 def monitor(p):
- p.on('response',lambda r:result['requests'].append({'status':r.status,'url':r.url}))
+ def track(r):
+  result['requests'].append({'status':r.status,'url':r.url})
+  if r.url.startswith(origin+'/'):response_objects.setdefault((p,r.url),[]).append(r)
+ p.on('response',track)
+ p.on('request',lambda r:result['externalRequests'].append(r.url) if r.url.startswith(('http://','https://')) and not r.url.startswith(origin+'/') else None)
+ p.on('requestfailed',lambda r:result['requestFailures'].append({'url':r.url,'failure':r.failure}))
  p.on('pageerror',lambda e:result['errors'].append(str(e)))
  p.on('console',lambda e:result['warnings'].append({'type':e.type,'text':e.text}) if e.type in ('error','warning') else None)
 def click(p,q):p.locator(q).click(timeout=15000)
@@ -58,10 +66,58 @@ def lose(p):
 try:
  with sync_playwright() as pw:
   stage('actual browser launch')
-  b=pw.chromium.launch(executable_path=args.chrome,args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+  b=pw.chromium.launch(executable_path=args.chrome,headless=not args.headful,args=CHROME_ARGS)
   result['browser']=b.version
+  cdp=b.new_browser_cdp_session()
+  try:
+   result['observedBrowserArguments']=cdp.send('Browser.getBrowserCommandLine')['arguments']
+   ck('actual required Chrome arguments observed',all(flag in result['observedBrowserArguments'] for flag in CHROME_ARGS))
+  finally:cdp.detach()
+  stage('actual exact source integrity negative before positive operator flow')
+  original=(args.public/DONOR.lstrip('/')).read_bytes()
+  ck('served original binary pre-gate',len(original)==263704 and hashlib.sha256(original).hexdigest()==DONOR_SHA)
+  altered=bytearray(original);altered[-5]^=1;altered=bytes(altered)
+  badc=b.new_context(viewport={'width':1440,'height':1000},device_scale_factor=args.dpr);bad=badc.new_page();monitor(bad)
+  bad.route(origin+DONOR,lambda r:r.fulfill(status=200,content_type='model/gltf-binary',body=altered))
+  bad.goto(origin+urlpath,wait_until='domcontentloaded',timeout=60000)
+  bad.wait_for_function('()=>window.__nikonInspection?.().authority.fault?.includes("integrity mismatch")',timeout=45000)
+  badresp=response_objects.get((bad,origin+DONOR),[])
+  ck('actual intercepted same-length altered donor response',len(badresp)==1 and badresp[0].status==200 and badresp[0].body()==altered)
+  (args.out/'negative-altered-donor.browser.bin').write_bytes(badresp[0].body())
+  result['negativeSource']={'sameLength':len(altered)==len(original),'originalSHA256':DONOR_SHA,'actualAlteredSHA256':hashlib.sha256(badresp[0].body()).hexdigest(),'authority':diag(bad)['authority'],'actualRig':diag(bad)['rig']};save()
+  ck('actual altered source refuses authority, no rig or raw write or lease',not diag(bad)['authority']['writer'] and not diag(bad)['authority']['lease'] and diag(bad)['rig'] is None and raw(bad) is None and not bad.evaluate('async k=>(await navigator.locks.query()).held.some(x=>x.name===k)',KEY))
+  badc.close()
   c=b.new_context(viewport={'width':1440,'height':1000},device_scale_factor=args.dpr,accept_downloads=True,reduced_motion='reduce')
   p=c.new_page();monitor(p);stage('actual source and owner');ready(p)
+  # After actual application readiness only. No injected canvas observer or alternate GL context.
+  cdp=b.new_browser_cdp_session()
+  try:result['observedBrowserGPU']=cdp.send('SystemInfo.getInfo').get('gpu',{})
+  finally:cdp.detach()
+  result['actualWebglDriver']=p.evaluate('''()=>{const g=document.querySelector('#model').getContext('webgl2');if(!g)throw Error('Existing actual WebGL2 renderer unavailable');const e=g.getExtension('WEBGL_debug_renderer_info');return {version:g.getParameter(g.VERSION),renderer:g.getParameter(g.RENDERER),vendor:g.getParameter(g.VENDOR),unmaskedRenderer:e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):null,unmaskedVendor:e?g.getParameter(e.UNMASKED_VENDOR_WEBGL):null,isContextLost:g.isContextLost()}}''')
+  ck('actual original station WebGL2 renderer observed',result['actualWebglDriver']['version'].startswith('WebGL 2.0') and not result['actualWebglDriver']['isContextLost'])
+  observed=(result['actualWebglDriver'].get('unmaskedRenderer') or '')+' '+str((result['observedBrowserGPU'].get('auxAttributes') or {}).get('glRenderer',''))
+  ck('actual SwiftShader renderer witnessed, not inferred from flags','swiftshader' in observed.lower())
+  from urllib.request import urlopen
+  def exact_response(path,name,expected=None):
+   actual=response_objects.get((p,origin+path),[])
+   ck('one actual browser response '+name,len(actual)==1 and actual[0].status==200)
+   body=actual[0].body();(args.out/(name+'.browser.bin')).write_bytes(body)
+   with urlopen(origin+path,timeout=20) as refetch:status_code=refetch.status;independent=refetch.read()
+   (args.out/(name+'.independent.bin')).write_bytes(independent)
+   dist=(args.public/path.lstrip('/')).read_bytes()
+   data={'url':origin+path,'browserStatus':actual[0].status,'browserBytes':len(body),'browserSHA256':hashlib.sha256(body).hexdigest(),'independentStatus':status_code,'independentBytes':len(independent),'independentSHA256':hashlib.sha256(independent).hexdigest(),'servedFileSHA256':hashlib.sha256(dist).hexdigest()}
+   result.setdefault('responseIdentity',{})[name]=data;save()
+   ck('actual browser response and distinct HTTP refetch equal served bytes '+name,status_code==200 and body==independent==dist and (expected is None or data['browserSHA256']==expected))
+  exact_response(DONOR,'donor',DONOR_SHA)
+  ck('actual donor size',result['responseIdentity']['donor']['browserBytes']==263704)
+  exact_response('/equipment/02-12/solver.mjs','original-solver','b37d51f5a4cf7454e51513e40bcbe8b460054794e334f8b33b532ed9eac47c49')
+  for filename,expected in [('app.mjs','238bd46a767831dbc09ad0ac99eb07859df30055b8399b78ad5486691cab4e5b'),('controller.mjs','0514219da4654277cc428fc1948224f042d20657e9455d6a93f470ef5fc5aecb'),('rig.mjs','95e09686133d5d44984fef06fb53663d963a6ba3142bcbd8a4df0b180183f849'),('state.mjs','0a3c3bc9a8ff92e832c04db9258ccd6e1df6162456e5823e3defca2d7d798c29')]:
+   exact_response('/equipment-prototypes/02-12/current/'+filename,'actual-'+filename,expected)
+  # Actual entry request includes query; retain its published wrapper body separately from immutable source.
+  entry=response_objects.get((p,origin+urlpath),[])
+  ck('actual production or raw standalone entry HTTP response',len(entry)==1 and entry[0].status==200)
+  entry_body=entry[0].body();(args.out/'entry.browser.html').write_bytes(entry_body)
+  ck('actual entry response matches served static entry',entry_body==(args.public/urlpath.split('?')[0].lstrip('/')).read_bytes())
   d=diag(p);result['initial']=d['rig'];ck('actual exact original GLB, 1:1 source, blank exclusive owner',d['sourceSHA']=='aab4bc73bfc4593e07682e82035f492a901ee6a9b85804c543c3b733920b41d1' and d['rig']['rootScale']==[1,1,1] and raw(p) is None)
   ck('actual loaded model and light viewer theme',d['actualBackdrop']=='e8dfce')
   ray(p,'coupon',['tray','overall'],'pick');ck('one actual specimen held',snapshot(p)['custody']=='held')
@@ -111,7 +167,10 @@ try:
   ck('actual failed loss write preserves previous raw and disables writer',raw(peer)==recovered and not diag(peer)['authority']['writer'])
   (args.out/'failed-hold-retained.json').write_text(raw(peer));peer.close();p.close();c.close()
   stage('fresh narrow actual browser');n=b.new_context(viewport={'width':390,'height':844},device_scale_factor=args.dpr,is_mobile=True,has_touch=True,reduced_motion='reduce');q=n.new_page();monitor(q);ready(q)
-  ck('actual narrow page does not overflow horizontally',q.evaluate('document.documentElement.scrollWidth===innerWidth'));shot(q,'narrow.png');n.close()
+  result['narrowDOM']=q.evaluate('''()=>({innerWidth,visualViewportWidth:visualViewport?.width??null,root:{scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth},body:{scrollWidth:document.body.scrollWidth,clientWidth:document.body.clientWidth},devicePixelRatio})''');save()
+  shot(q,'narrow.png')  # preserve evidence before strict criterion
+  widths=result['narrowDOM']
+  ck('actual narrow page does not overflow horizontally',widths['root']['scrollWidth']==widths['root']['clientWidth'] and widths['body']['scrollWidth']<=widths['root']['clientWidth']);n.close()
   # Adversarial saved-state fixtures are seeded on a non-application same-origin document,
   # not represented as user-generated histories. All subsequent controls are trusted clicks.
   stage('actual bounded near-capacity terminal recovery')
@@ -187,7 +246,7 @@ try:
   ck('actual last-observed raw only download retains code units',export(dq,'#export-raw','last-observed-raw.utf16le.bin')==terminal_saved.encode('utf-16le'))
   dq.wait_for_function('async k=>!(await navigator.locks.query()).held.some(x=>x.name===k)',arg=KEY,timeout=15000)
   dr=dc.new_page();monitor(dr);ready(dr);ck('actual successor reads and acquires exact prior raw',raw(dr)==terminal_saved);dc.close()
-  ck('no application page errors',not result['errors'])
+  ck('no application page errors',not result['errors']);ck('no external HTTP requests',not result['externalRequests'])
   result['waitingStage']='complete';b.close()
 except Exception as e:
  result['failure']=str(e);traceback.print_exc()
