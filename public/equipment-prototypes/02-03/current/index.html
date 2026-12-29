@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MLA 150 · Maskless aligner | Build the Simulation</title>
+<link rel="stylesheet" href="station.css">
+</head>
+<body>
+<header class="mast">
+ <div class="wrap mast-inner"><a href="/simulations/equipment/">BUILD THE SIMULATION</a><span>Equipment register / Lithography / 02–03</span><button id="theme" type="button" aria-label="Toggle light or dark theme">Light theme</button></div>
+</header>
+<main class="wrap">
+<section class="intro"><div><p class="kicker">02–03  /  Maskless laser lithography</p><h1>Heidelberg MLA 150</h1><p class="lede">Manual-load standard exposure area · 405 nm, Mode II · commanded-dose laboratory</p></div><aside><strong>Source-informed model</strong><p>Nominal cabinet 1,950 × 1,300 × 1,300 mm (H × W × D). Internal geometry and motion are inferred, not manufacturer CAD.</p></aside></section>
+<p class="notice">Virtual teaching apparatus only. This station predicts an ideal vector dose raster; it does not operate a laser, expose a physical wafer, calibrate an aligner, or predict developed resist.</p>
+<div id="authority" role="status">Verifying source assets…</div>
+<section class="workbench" aria-label="Interactive instrument">
+ <article class="viewer">
+ <div class="rail"><h2>Instrument</h2><span>Metric geometry · orbit / zoom / pan</span></div>
+ <div class="views" aria-label="Camera positions"><button data-pose="broad">Overview</button><button data-pose="front">Front</button><button data-pose="side">Side</button><button data-pose="rear">Rear</button><button data-pose="panel">Front controls</button><button data-pose="stage">Working area</button><button data-pose="coupon">Coupon</button><button data-pose="tray">Transfer tray</button><button data-pose="console">Workstation</button></div>
+ <canvas id="instrument" tabindex="0" aria-label="Three-dimensional Heidelberg MLA 150; drag to orbit and click source-model controls"></canvas>
+ <p class="caption">Click a visible control on the cabinet, vacuum button, coupon, tray or virtual workstation. The instrument buttons below provide the same virtual actions without a pointer. Unmodeled physical laser and service controls remain inert.</p>
+ <div class="readouts"><div><label>Window</label><strong id="window">—</strong></div><div><label>Sample custody</label><strong id="custody">—</strong></div><div><label>Vacuum</label><strong id="vacuum">—</strong></div><div><label>Registration</label><strong id="registration">—</strong></div></div>
+ </article>
+ <article class="operator">
+ <div class="rail"><h2>Operator's bench</h2><span id="sample">—</span></div>
+ <h3>01 / Sample handling</h3>
+ <p class="micro">Original 10 mm square coupon, 0.5 mm thick. One body and one identity across tray and chuck. Cabinet and stage motion are illustrative.</p>
+ <div class="buttons"><button data-act="window">Open window</button><button data-act="mount">Mount coupon</button><button data-act="vacuum">Apply vacuum</button><button data-act="aid">Remove adjustment aid</button><button data-act="retrieve">Return coupon</button><button data-act="light">Inspection light</button></div>
+ <h3>02 / Authored design parameters</h3>
+ <form id="job"><label for="dose">Commanded dose <span>mJ/cm²</span></label><input id="dose" data-param="dose_mJ_cm2" type="number" min="0" max="500" step="1"><label for="offset">Second-stripe shift <span>µm</span></label><input id="offset" data-param="offset_um" type="number" min="-20" max="20" step="0.5"><label for="overlay">Global overlay <span>µm</span></label><input id="overlay" data-param="overlay_um" type="number" min="-20" max="20" step=".5"></form>
+ <p class="micro">200 × 100 µm nominal design window; 1 µm sample pitch. Parameter values are commanded offsets, not measured alignments.</p>
+ <div class="buttons"><button data-act="register">Register virtual frame</button><button data-act="calculate" class="primary">Calculate dose</button><button data-act="stop">Hold station</button><button data-act="reset">Release virtual hold</button></div>
+ <p id="event" role="status" aria-live="polite">Awaiting source verification.</p>
+ </article>
+</section>
+<section class="outputs">
+ <article><div class="rail"><h2>Calculated pattern</h2><span>Ideal sampling / not metrology</span></div><div class="maps"><figure><figcaption>Nominal design</figcaption><canvas id="nominal" width="200" height="100" aria-label="Nominal raster"></canvas></figure><figure><figcaption>Commanded-dose prediction</figcaption><canvas id="prediction" width="200" height="100" aria-label="Predicted raster"></canvas></figure></div><div class="legend"><span>0</span><i></i><span id="legend-max">— mJ/cm²</span></div><p class="micro">Vertical registration boundary at u = 100 µm; direction u →, v ↓. Both maps share the same scale. Intensities represent commanded dose, not optical PSF.</p></article>
+ <article><div class="rail"><h2>Predicted quantities</h2><span>Solver v1 / 02–03</span></div><dl id="quantities"><dt>Peak dose</dt><dd>—</dd><dt>Positive-dose area</dt><dd>—</dd><dt>Integrated commanded energy</dt><dd>—</dd><dt>Left seam centroid</dt><dd>—</dd><dt>Right seam centroid</dt><dd>—</dd><dt>Seam discrepancy</dt><dd>—</dd></dl><p class="micro">The source solver's result contains an authored predicted child revision, not an actually changed coupon revision. Material revision remains R0.</p></article>
+</section>
+<section class="history">
+ <article><div class="rail"><h2>Session record</h2><span id="journal-count">0 events</span></div><p class="micro">Local single-writer journal. Import requires recovered terminal custody and explicit replacement, then replays the whole record against pinned sources. No physical sample state is implied.</p><div class="buttons"><button id="export">Export session</button><button id="import-btn">Replace from session file</button><input hidden type="file" id="import-file" accept="application/json,.json"><button id="repair-btn" hidden>Repair damaged record from validated session</button><input hidden type="file" id="repair-file" accept="application/json,.json"><button id="export-dose">Export exact solver result</button></div><p class="micro" id="record-status"></p><ol id="journal"></ol></article>
+ <article><div class="rail"><h2>Source and scope</h2><span>Register 02–03</span></div><dl><dt>Original register</dt><dd><a href="/simulations/equipment/02-03/">MLA 150 equipment sheet</a></dd><dt>Original simulator</dt><dd><a href="/simulations/equipment/02-03/simulator/">Maintained dose solver</a></dd><dt>Manufacturer</dt><dd><a href="https://heidelberg-instruments.com/product/mla150/">MLA 150 product page</a></dd><dt>Guide (external)</dt><dd><a href="https://www.bu.edu/photonics/files/2024/02/User_manual-MLA-150-01613.pdf#page=25">HI-01613-UG03 rev. 4, front controls</a> · <a href="https://www.bu.edu/photonics/files/2024/02/User_manual-MLA-150-01613.pdf#page=90">Manual loading</a></dd><dt>Facility reference</dt><dd><a href="https://www.nist.gov/laboratories/tools-instruments/nanofab-tool-heidelberg-mla150-maskless-aligner">NIST manual-load MLA 150</a></dd><dt>Unmodeled</dt><dd>True optics, stage calibration, focus control, interlocks, resist chemistry, overlay metrology, hardware interface and physical performance.</dd></dl></article>
+</section>
+</main><footer class="wrap">BUILD THE SIMULATION  /  EQUIPMENT DEVELOPMENT  /  LOCAL PROTOTYPE</footer>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

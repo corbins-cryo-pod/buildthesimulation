@@ -1,0 +1,118 @@
+import {SOURCE,makeStation,JOURNAL_MAX,recoveryCost} from "./state.mjs";
+import {digest,verified,storeSession,acquireLease,KEY,forensicBytes} from "./session.mjs";
+import {makeGeometry,createRig} from "./rig.mjs";
+const $=id=>document.getElementById(id);
+const decoder=new TextDecoder();
+let session,rig,release=()=>{}, departed=false,lastInput="none";
+function show(msg){$("event").textContent=msg}
+function authority(msg){$("authority").textContent=msg;refresh(false)}
+function refresh(updateModel=true){
+ if(!session)return;
+ const env=session.envelope,s=env.state;
+ $("sample").textContent=s.job.sampleId+" / R"+s.job.parentRevision;
+ $("window").textContent=s.window?"Open":"Closed";
+ $("custody").textContent=s.custody==="rack"?"Transfer tray":"Chuck";
+ $("vacuum").textContent=s.vacuum?"Held":"Released";
+ $("registration").textContent=s.registered?"Authored frame":"Not registered";
+ const limits={window:!s.stopped,mount:s.window&&s.custody==="rack",vacuum:s.window&&s.custody==="chuck",aid:s.window&&s.aid&&s.vacuum,retrieve:s.window&&s.custody==="chuck"&&!s.vacuum&&!s.aid,light:true,register:!s.window&&s.custody==="chuck"&&s.vacuum&&!s.aid,calculate:!!s.registered,stop:!s.stopped,reset:s.stopped};
+ document.querySelector('[data-act="window"]').textContent=s.window?"Close window":"Open window";
+ document.querySelector('[data-act="vacuum"]').textContent=s.vacuum?"Release vacuum":"Apply vacuum";
+ document.querySelector('[data-act="light"]').textContent=s.light?"Inspection light off":"Inspection light on";
+ for(const b of document.querySelectorAll("[data-act]"))b.disabled=!session.writable||!limits[b.dataset.act]||(s.stopped&&b.dataset.act!=="reset");
+ for(const x of document.querySelectorAll("[data-param]")){x.value=s.job[x.dataset.param];x.disabled=!session.writable||s.stopped}
+ $("export").disabled=!session.canExport;$("export").textContent=session.corrupt?"Export damaged record (exact UTF-16LE)":"Export session";
+ $("import-btn").disabled=!session.canImport;$("repair-btn").hidden=!session.corrupt;$("repair-btn").disabled=!session.canRepair;$("export-dose").disabled=!s.result||session.corrupt;
+ $("journal-count").textContent=session.corrupt?"Unreadable record":env.journal.length+" / "+JOURNAL_MAX+" events";
+ $("record-status").textContent=session.corrupt?"Saved record unreadable. Inspection model only: saved custody is unknown. Export exact damaged text before deliberate repair.":session.canImport?"Replacement allowed only after explicit confirmation.":"Recover coupon to tray, close window and release virtual hold before replacing. Recovery reserve: "+recoveryCost(s)+" events.";
+ if(session.corrupt){$("sample").textContent="Unknown saved sample";for(const id of ["window","custody","vacuum","registration"])$(id).textContent="Unknown saved state";}
+ const items=env.journal.map(e=>{const li=document.createElement("li");li.textContent=String(e.seq).padStart(3,"0")+" / "+e.type+(e.payload?" / "+e.payload.name+" = "+e.payload.value:"");return li});
+ $("journal").replaceChildren(...items);$("journal").scrollTop=$("journal").scrollHeight;
+ if(updateModel)rig?.setState(s,!s.stopped);
+ draw(s.result?.prediction);
+}
+function draw(p){
+ const max=p?.job.dose_mJ_cm2??0;
+ for(const [name,key] of [["nominal","nominal"],["prediction","dose"]]){
+  const c=$(name),ctx=c.getContext("2d");
+  c.width=p?.grid.nx??200;c.height=p?.grid.ny??100;
+  const image=ctx.createImageData(c.width,c.height),data=image.data;
+  for(let i=0;i<c.width*c.height;i++){const k=4*i,t=max>0?p.grid[key][i]/max:0;data[k]=37+182*t;data[k+1]=35+158*t;data[k+2]=31+121*t;data[k+3]=255}
+  ctx.putImageData(image,0,0);
+  // This is a displayed grid boundary, not a modification of the exported dose array.
+  ctx.strokeStyle="#aea292";ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(c.width/2+.5,0);ctx.lineTo(c.width/2+.5,c.height);ctx.stroke();
+ }
+ $("legend-max").textContent=p?max+" mJ/cm²":"— mJ/cm²";
+ const m=p?.metrics;
+ const values=m?[m.peakDose_mJ_cm2.toFixed(3)+" mJ/cm²",m.exposedArea_um2+" µm²",m.integratedEnergy_mJ.toExponential(5)+" mJ",m.seamLeftCentroid_um?.toFixed(3)+" µm",m.seamRightCentroid_um?.toFixed(3)+" µm",m.seamDelta_um?.toFixed(3)+" µm"]:Array(6).fill("—");
+ [...$("quantities").querySelectorAll("dd")].forEach((el,i)=>el.textContent=values[i]?.startsWith("undefined")?"—":values[i]);
+}
+function act(type,payload=null,source="operator"){
+ if(session&&rig&&!rig.contextReady){session.lose();authority("WebGL context lost; input held.");return}
+ if(!session||!session.writable){show("Read-only: no active writer.");return}
+ if(rig.busy&&type!=="stop"){show("Wait for the virtual movement to settle.");refresh(false);return}
+ try{session.act(type,payload);lastInput=source;refresh();show(type==="calculate"?"Prediction calculated. Coupon material remains R0.":type==="stop"?"Virtual station held; registration invalidated.":"Recorded "+type+" · "+source);}
+ catch(e){show(e.message);refresh(false);if(!session.writable)$("authority").textContent=session.error||"Read-only";}
+}
+function download(name,value,type="application/json"){const b=new Blob([value],{type}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function theme(value){document.documentElement.dataset.theme=value;$("theme").textContent=value==="dark"?"Light theme":"Dark theme";rig?.theme(value)}
+async function init(){
+ const initial=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";theme(initial);
+ for(const b of document.querySelectorAll("[data-act], [data-param], #import-btn, #repair-btn, #export, #export-dose"))b.disabled=true;
+ const [sourceBytes,modelBytes,installedGz]=await Promise.all([
+  verified("/equipment/02-03/solver.mjs",SOURCE.solver),verified("/equipment/02-03/mla150.gltf",SOURCE.model),verified("/simulations/crystal-palace/working-models/02-03.glb.gz",SOURCE.installed)]);
+ const installed=await new Response(new Blob([installedGz]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+ if(await digest(installed)!==SOURCE.decoded)throw Error("Decoded GLB digest mismatch");
+ // Import the exact bytes that were verified, not a second unchecked HTTP fetch.
+ const url=URL.createObjectURL(new Blob([sourceBytes],{type:"text/javascript"}));let solver;
+ try{solver=await import(url)}finally{URL.revokeObjectURL(url)}
+ if(!solver.verify().every(row=>row.pass))throw Error("Maintained solver verification refused");
+ const machine=makeStation(solver.expose,solver.EXAMPLE);
+ rig=createRig($("instrument"),makeGeometry(modelBytes,installed),act);
+ theme(initial);await document.fonts.ready;
+ session=storeSession(machine,localStorage);
+ rig.setState(session.envelope.state,false);
+ // Install the synchronous loss barrier before acquiring the writer.
+ $("instrument").addEventListener("webglcontextlost",e=>{e.preventDefault();session.lose();rig.lose();authority("WebGL context lost; input held.")});
+ $("instrument").addEventListener("webglcontextrestored",()=>{try{rig.restore();session.restore();authority(session.error||"Context restored; "+(session.writable?"writer ready":"read-only"))}catch(e){session.lose();authority("Context recovery refused: "+e.message)}});
+ addEventListener("storage",e=>{if(e.key===KEY){session.external();authority(session.error)}});
+ addEventListener("pagehide",()=>{departed=true;session.lose();release()});
+ release=await acquireLease(session,authority);if(departed)release();
+ rig.setState(session.envelope.state,false);refresh(false);
+ show(session.writable?"Verified source model and solver. Ready.":session.error||"Inspection only.");
+ // Read-only test/inspection surface; no direct state mutator or hidden camera action.
+ Object.defineProperty(window,"mla150Inspection",{value:Object.freeze({snapshot:()=>JSON.parse(JSON.stringify(session.envelope)),metrics:()=>rig.metrics(),project:(name,local)=>rig.project(name,local),lastInput:()=>lastInput,writable:()=>session.writable,busy:()=>rig.busy,corrupt:()=>session.corrupt,canImport:()=>session.canImport,canRepair:()=>session.canRepair}),writable:false,configurable:false});
+}
+for(const b of document.querySelectorAll("[data-act]"))b.addEventListener("click",e=>{if(e.isTrusted)act(b.dataset.act)});
+for(const x of document.querySelectorAll("[data-param]"))x.addEventListener("change",e=>{if(e.isTrusted){if(x.value.trim()===""){refresh(false);show("Enter a finite value.");return}act("set",{name:x.dataset.param,value:x.valueAsNumber})}});
+$("job").addEventListener("submit",e=>e.preventDefault());
+for(const b of document.querySelectorAll("[data-pose]"))b.addEventListener("click",()=>rig?.setPose(b.dataset.pose));
+$("theme").addEventListener("click",()=>theme(document.documentElement.dataset.theme==="light"?"dark":"light"));
+$("export").addEventListener("click",()=>{if(!session?.canExport)return;const raw=session.export();if(session.corrupt)download("MLA150-damaged-storage.utf16le.bin",forensicBytes(raw),"application/octet-stream");else download("MLA150-session.json",raw)});
+$("export-dose").addEventListener("click",()=>session?.envelope.state.result&&download("MLA150-commanded-dose.json",JSON.stringify(session.envelope.state.result.prediction)));
+$("import-btn").addEventListener("click",()=>{if(session?.canImport)$("import-file").click()});
+$("repair-btn").addEventListener("click",()=>{if(session?.canRepair)$("repair-file").click()});
+async function upload(e,repair){
+ const input=e.target;
+ try{
+  const f=input.files[0];if(!f)return;if(f.size>12000000)throw Error("File too large");
+  if(rig.busy)throw Error("Wait for motion to settle");
+  if(!rig.contextReady){session.lose();throw Error("WebGL context lost")}
+  const token=session.beginImport(repair);
+  show("Reading selected file and checking the saved record…");
+  const raw=await f.text();
+  if(rig.busy)throw Error("Wait for motion to settle");
+  if(!rig.contextReady){session.lose();throw Error("WebGL context lost")}
+  const contextReady=()=>rig.contextReady&&!rig.busy;
+  const prepared=session.prepareImport(token,raw,{contextReady});
+  const confirmed=window.confirm(repair?"Replace the damaged saved record with this validated session? The original record will no longer be stored here. Export it first if needed.":"Replace this recovered terminal session with the selected validated journal? The current journal will be replaced.");
+  if(!confirmed){show("Replacement canceled; existing record unchanged.");return}
+  session.commitImport(prepared,{confirmed,contextReady});
+  rig.setState(session.envelope.state,false);refresh(false);
+  $("authority").textContent="Exclusive writer lease; validated session restored.";
+  show(repair?"Damaged record repaired after explicit confirmation and complete journal replay.":"Session restored after explicit confirmation and complete journal replay.");
+ }catch(err){show((repair?"Repair refused: ":"Import refused: ")+err.message);refresh(false)}
+ finally{input.value=""}
+}
+$("import-file").addEventListener("change",e=>upload(e,false));
+$("repair-file").addEventListener("change",e=>upload(e,true));
+init().catch(e=>{$("authority").textContent="Station held: "+e.message;show("Source or rendering verification failed. No writer acquired.");console.error(e)});
