@@ -1,0 +1,144 @@
+name: Optical native exact production artifact QA
+on:
+  push:
+    branches: [equipment/qa-optical-native-production-955fc]
+    paths:
+      - '.github/workflows/equipment-optical-native-production-qa.yml'
+      - 'scripts/equipment-models/optical-pair/palace-production-ci-qa.py'
+permissions:
+  contents: read
+concurrency:
+  group: optical-native-production-955fc-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  production-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      PRODUCT_TREE: 955fc75c3b12ded017232b1ff45f3fa1cc4e322e
+      IMMUTABLE_BASE: 5c71df3872d1d2c7a6e4b26d1f86c7b07ca5f60e
+    steps:
+      - name: Initialize evidence location on the actual runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-optical-native-production-955fc"
+          mkdir -p "$out"
+          printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Prove isolated QA-only successor and detach exact product source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$BTS_QA_OUT"
+          exec > >(tee "$BTS_QA_OUT/identity.log") 2>&1
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/equipment/qa-optical-native-production-955fc
+          QA_COMMIT="$(git rev-parse HEAD)"
+          PRODUCT_COMMIT="$(git rev-parse HEAD^)"
+          test "$(git rev-list --parents -n 1 "$QA_COMMIT")" = "$QA_COMMIT $PRODUCT_COMMIT"
+          test "$(git rev-list --parents -n 1 "$PRODUCT_COMMIT")" = "$PRODUCT_COMMIT $IMMUTABLE_BASE"
+          test "$(git rev-parse "$PRODUCT_COMMIT^{tree}")" = "$PRODUCT_TREE"
+          git rev-list --parents -n 1 "$QA_COMMIT" | tee "$BTS_QA_OUT/qa-revision.txt"
+          git rev-list --parents -n 1 "$PRODUCT_COMMIT" | tee "$BTS_QA_OUT/product-revision.txt"
+          git diff --name-status "$PRODUCT_COMMIT" "$QA_COMMIT" | LC_ALL=C sort | tee "$BTS_QA_OUT/qa-paths.txt"
+          printf 'A\t%s\n' '.github/workflows/equipment-optical-native-production-qa.yml' \
+            'scripts/equipment-models/optical-pair/palace-production-ci-qa.py' \
+            | LC_ALL=C sort | diff -u - "$BTS_QA_OUT/qa-paths.txt"
+          git diff --name-status "$IMMUTABLE_BASE" "$PRODUCT_COMMIT" | tee "$BTS_QA_OUT/product-paths.txt"
+          test "$(wc -l < "$BTS_QA_OUT/product-paths.txt")" -eq 35
+          cp scripts/equipment-models/optical-pair/palace-production-ci-qa.py "$BTS_QA_OUT/harness.py"
+          cp .github/workflows/equipment-optical-native-production-qa.yml "$BTS_QA_OUT/workflow.yml"
+          sha256sum "$BTS_QA_OUT/harness.py" "$BTS_QA_OUT/workflow.yml" | tee "$BTS_QA_OUT/qa-source-sha256.txt"
+          git checkout --detach "$PRODUCT_COMMIT"
+          test "$(git rev-parse HEAD^{tree})" = "$PRODUCT_TREE"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git ls-files -v | awk '$1=="S" {n++} END {print n+0}')" -eq 0
+          git ls-tree HEAD package.json package-lock.json astro.config.mjs \
+            scripts/viewer-publication.mjs scripts/technical-publication.mjs \
+            public/equipment-prototypes/11-07/index.html public/equipment-prototypes/11-05/current/instrument.glb \
+            | tee "$BTS_QA_OUT/build-source-objects.txt"
+          printf '%s\n' "$PRODUCT_COMMIT" > "$BTS_QA_OUT/product-commit.txt"
+          printf '%s\n' "$PRODUCT_TREE" > "$BTS_QA_OUT/product-tree-before.txt"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12.10'
+      - name: Prepare pinned QA deps and actual system Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_QA_OUT/runner-versions.log") 2>&1
+          uname -a
+          node --version
+          npm --version
+          python --version
+          python -m pip install --disable-pip-version-check playwright==1.57.0 Pillow==12.1.0
+          python -m playwright --version
+          python -c 'import PIL; print("Pillow", PIL.__version__)'
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser)"
+          test -x "$chrome"
+          "$chrome" --version
+          printf 'BTS_CHROME=%s\n' "$chrome" >> "$GITHUB_ENV"
+      - name: Verify exact immutable raw source and geometry before publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = "$PRODUCT_TREE"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          python "$BTS_QA_OUT/harness.py" --repo "$GITHUB_WORKSPACE" --out "$BTS_QA_OUT" --prebuild \
+            2>&1 | tee "$BTS_QA_OUT/prebuild.log"
+      - name: Standard exact locked npm install
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci 2>&1 | tee "$BTS_QA_OUT/npm-ci.log"
+          test "$(git rev-parse HEAD^{tree})" = "$PRODUCT_TREE"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Standard actual production build and exact product source recheck
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build 2>&1 | tee "$BTS_QA_OUT/standard-build.log"
+          git rev-parse HEAD^{tree} | tee "$BTS_QA_OUT/product-tree-after.txt"
+          test "$(git rev-parse HEAD^{tree})" = "$PRODUCT_TREE"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test -s dist/viewer-theme-coverage.json
+          test -s dist/technical-publication.json
+          test -s dist/simulations/crystal-palace/index.html
+          printf '{"productTree":"%s","standardBuildExit":0}\n' "$PRODUCT_TREE" > "$BTS_QA_OUT/standard-build-complete.json"
+      - name: Audit final served build bytes, conditionally observe actual static Palace gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python "$BTS_QA_OUT/harness.py" --repo "$GITHUB_WORKSPACE" --out "$BTS_QA_OUT" --chrome "$BTS_CHROME" \
+            2>&1 | tee "$BTS_QA_OUT/production-qa.log"
+      - name: Preserve exact selected artifacts and partial failures even when blocked
+        if: always()
+        shell: bash
+        run: |
+          BTS_QA_OUT="${BTS_QA_OUT:-$RUNNER_TEMP/bts-optical-native-production-955fc}"
+          mkdir -p "$BTS_QA_OUT"
+          set +e
+          {
+            printf 'job-status=%s\n' '${{ job.status }}'
+            git rev-parse HEAD HEAD^{tree}
+            git status --porcelain --untracked-files=no
+          } > "$BTS_QA_OUT/final-state.txt" 2>&1
+          if test -f "$BTS_QA_OUT/harness.py"; then
+            python "$BTS_QA_OUT/harness.py" --repo "$GITHUB_WORKSPACE" --out "$BTS_QA_OUT" --collect-only \
+              > "$BTS_QA_OUT/partial-collection.log" 2>&1
+          fi
+      - name: Retain scoped production evidence without publishing anything
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: optical-native-production-955fc-qa-evidence
+          path: ${{ runner.temp }}/bts-optical-native-production-955fc
+          if-no-files-found: warn
+          retention-days: 14
