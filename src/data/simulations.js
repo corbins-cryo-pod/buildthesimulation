@@ -32,10 +32,10 @@ export const simulationIndexGroups = [
       {
         title: "Cortical Stimulation and Recording Laboratory",
         href: "/simulations/cortical-stimulation/",
-        desc: "Shape a pulse, follow cortical recruitment and inspect evoked voltages. Compare ongoing recordings with the same contact layout.",
+        desc: "Inspect six layers of rat whisker cortex, follow 32 soma traces and record a finite-disk pulse. Test the target and two neighbors with an active human cell model.",
         sections: [
-          { title: "Stimulation", href: "/simulations/cortical-stimulation/?mode=stim" },
-          { title: "Evoked recording", href: "/simulations/cortical-stimulation/?mode=evoked" },
+          { title: "Disk field", href: "/simulations/cortical-stimulation/?mode=stim" },
+          { title: "Short sweep", href: "/simulations/cortical-stimulation/?mode=evoked" },
           { title: "Ongoing recording", href: "/simulations/cortical-stimulation/?mode=record" }
         ]
       },

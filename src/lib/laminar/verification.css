@@ -1,0 +1,26 @@
+.lv {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.lv p { margin: .6em 0; text-align: left; max-width: 92ch; }
+.lv [hidden], .lv [data-status]:empty { display: none !important; }
+.lv progress { width: 100%; height: .65rem; accent-color: var(--accent-ink, currentColor); }
+.lv [data-status] { font-weight: 600; }
+.lv .lv-tools { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1rem; margin: .7rem 0; }
+.lv .lv-tools label { display: grid; gap: .2rem; min-width: 0; max-width: 100%; }
+.lv select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+.lv .lv-flex { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 450px),1fr)); gap: 1.25rem; }
+.lv .lv-scroll { width: 100%; min-width: 0; overflow-x: auto; }
+.lv table { width: 100%; border-collapse: collapse; }
+.lv :is(th, td) { padding: .5rem .6rem .5rem 0; border-bottom: 1px solid var(--border, #8888); text-align: left; vertical-align: top; }
+.lv th { font-style: italic; font-weight: 400; }
+.lv .lv-checks table { min-width: 54rem; }
+.lv details { margin-top: .65rem; border-top: 1px solid var(--border, #8888); }
+.lv details summary { cursor: pointer; padding: .55rem 0; }
+.lv svg { display: block; width: 100%; height: auto; min-width: 515px; }
+.lv svg text { fill: currentColor; font-size: 16px; }
+.lv svg path { fill: none; stroke: currentColor; vector-effect: non-scaling-stroke; }
+.lv .lv-line { stroke-width: 1.45; }
+.lv :is(.lv-0,.lv-4) { stroke: var(--accent-ink, currentColor); }
+.lv .lv-1 { stroke-width: 1.9; }
