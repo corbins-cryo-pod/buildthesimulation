@@ -167,10 +167,22 @@ def main():
         tc=b.new_context(viewport={'width':1200,'height':900},accept_downloads=True);tc.add_init_script(f'localStorage.setItem({json.dumps(STORE)},{json.dumps(saved)});window.__qaBad=false');tc.route('**/equipment/05-01/solver.mjs',lambda route:route.fulfill(status=200,content_type='text/javascript',body='window.__qaBad=true;export const x=0;'))
         tam=open_page(tc,'tampered-solver');tam.wait_for_function('document.querySelector("#authority").dataset.fault==="true"');assert not tam.evaluate('window.__qaBad') and not audit(tam)['writer'] and audit(tam)['state'] is None and audit(tam)['source'] is None;assert export(tam,'#export','tampered-solver-retained-raw.utf16le.bin').read_bytes()==saved.encode('utf-16le','surrogatepass');log('tampered solver never executes',audit(tam));tc.close()
         nc=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1,color_scheme='dark')
-        mob=open_page(nc,'narrow');a=settled(mob);assert mob.evaluate('document.documentElement.scrollWidth<=innerWidth+1');cap(mob,'09-narrow-dark',True)
+        def narrow_widths(page):
+            # A classic vertical scrollbar can make innerWidth wider than the
+            # usable CSS layout area. Inspect the actual root/body boundary.
+            return page.evaluate("""()=>{const root=document.documentElement,body=document.body,v=window.visualViewport;return {
+               innerWidth,innerHeight,devicePixelRatio,scrollX,scrollY,
+               visualViewport:v?{width:v.width,height:v.height,scale:v.scale}:null,
+               rootClientWidth:root.clientWidth,rootScrollWidth:root.scrollWidth,bodyClientWidth:body.clientWidth,bodyScrollWidth:body.scrollWidth,
+               classicScrollbarWidth:innerWidth-root.clientWidth,
+               exactNoOverflow:root.scrollWidth===root.clientWidth&&body.scrollWidth<=root.clientWidth&&scrollX===0
+             }}""")
+        mob=open_page(nc,'narrow');a=settled(mob);widths=narrow_widths(mob)
+        log('narrow initial layout dimensions',a,widths);cap(mob,'09-narrow-dark',True)
+        assert widths['exactNoOverflow'],widths
         for selector in ['#power','#hood','#load','#hood','#tower','#scan']:mob.locator(selector).tap();a=settled(mob)
-        assert abs(a['state']['receipt']['original']['meanStepUm']-9.993)<1e-10 and mob.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
-        log('narrow touch-equivalent trace acquisition',a);cap(mob,'10-narrow-trace',True)
+        widths=narrow_widths(mob);log('narrow touch-equivalent trace acquisition',a,widths);cap(mob,'10-narrow-trace',True)
+        assert abs(a['state']['receipt']['original']['meanStepUm']-9.993)<1e-10 and widths['exactNoOverflow'],widths
         assert not result['pageErrors'],result['pageErrors']
         result['pass']=True;b.close()
     finally:
