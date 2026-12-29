@@ -1,4 +1,5 @@
 // 09-06 — named virtual source identity and exact original Thevenin diagnostic.
+import {selectRuntimeProfile} from "./runtime-profile.mjs";
 export const STATION="09-06",SCHEMA="bts.33622a.dry-current.v1",JOURNAL_MAX=128;
 export const SOURCE=Object.freeze({
  model:"d3f395ccfcb66a651dccfc33354c2e30f1ecb904198b1c3584b483b8166136ac",
@@ -34,10 +35,10 @@ function typedOutput(M,s,result){
  req(result.channels.length===expected.length&&result.channels.every((c,i)=>c.id===expected[i]&&c.unit==="V"&&c.samples.length===points(s)&&c.samples.every(Number.isFinite)&&c.parameterSnapshot.index===channelIndex(c.id)),"Original output channel or sample identity changed");
  return expected
 }
-export function makeStation(M,original){
+export function makeStation(M,references){
  const referenceState=M.dispatch(M.initial(),"load-example").state,ref=M.capture(referenceState);
- req(ref.ok&&JSON.stringify(ref.result)===JSON.stringify(original),"Exact original fixed waveform mismatch");
- const reference=freeze(clone(ref.result));
+ const profile=selectRuntimeProfile(references,referenceState,ref);
+ const reference=references.archiveCH1.packet;
  function make(){
   const d=M.initial(),s={sourceId:ID,powered:false,focus:"CH1",clockHz:d.clockHz,durationS:d.durationS,revision:0,channels:Object.fromEntries(CHANNELS.map((k,i)=>[k,clone(d.channels[i])])),receipt:null,flags:clone(FLAGS)};
   return freeze({schema:SCHEMA,station:STATION,source:{...SOURCE},journal:[],state:s})
@@ -94,7 +95,7 @@ export function makeStation(M,original){
   let e=make();for(const v of o.journal){req(exact(v,["seq","type","payload"])&&v.seq===e.journal.length+1,"Invalid journal sequence");e=append(e,v.type,v.payload)}
   req(JSON.stringify(e)===JSON.stringify(o)&&JSON.stringify(o)===raw,"Noncanonical or altered record");return e
  }
- return Object.freeze({make,append,parse,preview:run,report,views,reference})
+ return Object.freeze({make,append,parse,preview:run,report,views,reference,profile})
 }
 // One honest bounded excerpt for both screen and chart: first up to two periods
 // of the slowest enabled AC channel; full saved record is exported separately.

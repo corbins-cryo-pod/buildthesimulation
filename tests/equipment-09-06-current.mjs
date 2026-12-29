@@ -5,8 +5,9 @@ import {SOURCE,FLAGS,ID,CHANNELS,PORTS,makeStation,settingsFor,toSolver,terminal
 import {T,ROOT,LCD,makeGeometry,revealSourceRegions,triangleCount,STATIC_REGIONS,SOURCE_CONTROLS,PORT_ANCHORS,sourceHit,controlPose,POSES,createFrameMotion,motionProgress} from "../public/equipment-prototypes/09-06/current/rig.mjs";
 import {storeSession,KEY,forensicBytes,acquireLease,createLeaseSlot,createContextLifecycle,installContextGate,verifiedModule,isLocalStorageMutation,canRevealHeldCanvas} from "../public/equipment-prototypes/09-06/current/session.mjs";
 import {createReplacementConsent} from "../public/equipment-prototypes/09-06/current/consent.mjs";
+import {REFERENCE_FILES,OUTPUT_PROFILES,verifyReferenceSet,selectRuntimeProfile,runtimeDiagnostic} from "../public/equipment-prototypes/09-06/current/runtime-profile.mjs";
 const read=p=>fs.readFileSync(new URL(p,import.meta.url)),j=p=>JSON.parse(read(p)),sha=b=>crypto.createHash("sha256").update(b).digest("hex"),ab=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),near=(a,b,e=1e-8)=>assert.ok(Math.abs(a-b)<=e,String([a,b,e]));
-const dir="../public/equipment/09-06/",cur="../public/equipment-prototypes/09-06/current/",original=j(dir+"example-waveform.json"),machine=makeStation(M,original),model=read(dir+"33622a.glb"),make=()=>machine.make();
+const dir="../public/equipment/09-06/",cur="../public/equipment-prototypes/09-06/current/",original=j(dir+"example-waveform.json"),refBytes={archiveCH1:read(dir+"example-waveform.json"),archiveCH2:read(cur+"reference-ch2.json"),observedChrome:read(cur+"observed-runtime-chrome158.json")},refs=await verifyReferenceSet(refBytes),machine=makeStation(M,refs),model=read(dir+"33622a.glb"),make=()=>machine.make();
 const go=(e,...a)=>a.reduce((x,y)=>Array.isArray(y)?machine.append(x,...y):machine.append(x,y),e),set=(channelId,field,value)=>["set",{channelId,field,value}],known=()=>go(make(),"power","reference",["toggle","CH1"],"capture"),ch2=()=>go(make(),"power",["focus","CH2"],set("CH2","amplitudeVpp",1),["toggle","CH2"],"capture"),dual=()=>go(known(),["focus","CH2"],set("CH2","function","triangle"),set("CH2","frequencyHz",500),set("CH2","amplitudeVpp",.6),["toggle","CH2"],"capture");
 const recover=e=>recoveryPlan(e.state).reduce((q,a)=>go(q,a),e),done=()=>recover(ch2()),geometry=()=>makeGeometry(ab(model));
 function mem(initial=null){let raw=initial,denied=false,quota=false,writes=0;return {getItem(){if(denied)throw Error("read denied");return raw},setItem(k,v){writes++;if(quota)throw Error("quota");raw=v},raw:()=>raw,external:v=>{raw=v},deny:()=>denied=true,allow:()=>denied=false,quota:()=>quota=true,writes:()=>writes}}
@@ -126,14 +127,66 @@ test("actual extracted live public getters refuse changed raw before native rest
  const app=read(cur+"app.mjs").toString(),functions=["checkVisibleRecord","observeLive","observedKnown"].map(n=>app.split("\n").find(l=>l.startsWith("function "+n+"("))).join("\n"),line=app.split("\n").find(l=>l.includes('Object.defineProperty(window,"generatorInspection"'));
  const extract=new Function("session","machine","rig","counts","currentUnknownStatus",`let unknownPresentation=!session.recoveredEnvelope,lastHit={node:"port_ch2"},lastInput="source port_ch2";function holdCanvas(v){if(v)counts.holds++}function relinquish(){counts.releases++;session.release()}function authority(){counts.refreshes++;unknownPresentation=true;lastHit=null;lastInput=null;rig.neutral()} ${functions} const window={};${line}return window.generatorInspection;`);
  const a=JSON.stringify(ch2()),b=JSON.stringify(done());
- for(const first of ["snapshot","metrics","project","lastHit","lastInput","writable","busy","corrupt","canExport","canImport","canRepair","preview","receipt","report"]){
+ for(const first of ["snapshot","metrics","project","lastHit","lastInput","writable","busy","corrupt","canExport","canImport","canRepair","preview","receipt","report","profile"]){
   const m=mem(a),session=storeSession(machine,m);assert(session.acquire());session.lose();let current=session.recoveredEnvelope.state,counts={holds:0,releases:0,refreshes:0};
   const rig={metrics:()=>({sourceBodyUUID:current?"same-body":null,enabled:current?["CH2"]:null}),project:()=>[12,20],get busy(){return !!current},neutral(){current=null}},q=extract(session,machine,rig,counts,()=>"unknown");
   assert.equal(q.snapshot().state.focus,"CH2");assert(q.canExport());m.external(b);q[first]();
-  for(const k of ["snapshot","project","preview","receipt","report","lastHit","lastInput"])assert.equal(q[k](),null,first+"/"+k);
+  for(const k of ["snapshot","project","preview","receipt","report","lastHit","lastInput","profile"])assert.equal(q[k](),null,first+"/"+k);
   for(const k of ["writable","busy","corrupt","canExport","canImport","canRepair"])assert.equal(q[k](),false,first+"/"+k);
   assert.equal(q.metrics().sourceBodyUUID,null);assert.deepEqual(counts,{holds:1,releases:1,refreshes:1});assert.equal(m.raw(),b);assert.equal(m.writes(),0)
  }
  assert.match(app,/if\(!s\)\{markUnknownPresentation\(\);holdCanvas\(true\);disable\(\)/);
- assert.match(app,/function beforeDraw\(shown\)/);assert.match(read(cur+"rig.mjs").toString(),/beforeDraw\(current\)!==true/);assert.match(app,/download\(JSON.stringify\(result\)\+"\\n","generator-modeled-waveform.json"\)/)
+ assert.match(app,/function beforeDraw\(shown\)/);assert.match(read(cur+"rig.mjs").toString(),/beforeDraw\(current\)!==true/);assert.match(app,/download\(JSON.stringify\(wrapper\)\+"\\n","generator-runtime-diagnostic.json"\)/)
+});
+
+test("exact full startup profile whitelist accepts observed archive and actual Chrome artifact only, malformed reference or unknown one-bit output refuses",async()=>{
+ for(const [k,f] of Object.entries(REFERENCE_FILES)){assert.equal(sha(refBytes[k]),f.sha256);assert.equal(refBytes[k].length,f.bytes)}
+ assert.equal(refs.archiveCH1.text,refBytes.archiveCH1.toString());assert.equal(refs.archiveCH2.text,refBytes.archiveCH2.toString());assert.equal(refs.observedChrome.text,refBytes.observedChrome.toString());assert(Object.isFrozen(refs.observedChrome.packet.channels[0].samples));
+ const s=M.dispatch(M.initial(),"load-example").state,r=M.capture(s);assert.equal(machine.profile,OUTPUT_PROFILES.archiveExact);assert.equal(selectRuntimeProfile(refs,s,r),OUTPUT_PROFILES.archiveExact);
+ // Exact actual diagnostic-produced Chrome bytes, not a synthetic claim
+ // of another engine's numerical result. The policy admits only those
+ // complete previously observed bytes, never epsilon or partial comparison.
+ const measured={ok:true,result:refs.observedChrome.packet};assert.equal(selectRuntimeProfile(refs,s,measured),OUTPUT_PROFILES.chromeObserved);
+ let count=0;const simulatedPolicyOnly=makeStation({...M,capture:x=>count++===0?measured:M.capture(x)},refs);assert.equal(simulatedPolicyOnly.profile,OUTPUT_PROFILES.chromeObserved);assert.deepEqual(simulatedPolicyOnly.make(),machine.make());
+ const bad=JSON.parse(refs.observedChrome.text);bad.channels[0].samples[35]=.3786044232532422;assert.throws(()=>selectRuntimeProfile(refs,s,{ok:true,result:bad}),/Unrecognized exact/);
+ assert.throws(()=>selectRuntimeProfile(refs,{...s,focus:1},r),/input identity/);assert.throws(()=>selectRuntimeProfile({...refs},s,r),/Unverified/);
+ for(const k of Object.keys(refBytes)){const altered=Buffer.from(refBytes[k]);altered[947]^=1;await assert.rejects(verifyReferenceSet({...refBytes,[k]:altered}),/digest mismatch/)}
+ await assert.rejects(verifyReferenceSet({...refBytes,archiveCH2:refBytes.archiveCH1}),/digest mismatch/);
+ await assert.rejects(verifyReferenceSet({archiveCH1:refBytes.archiveCH1,archiveCH2:refBytes.archiveCH2}),/three fixed/);
+ const archive=refs.archiveCH1.packet.channels[0].samples,chrome=refs.observedChrome.packet.channels[0].samples;assert.equal(archive.filter((v,i)=>!Object.is(v,chrome[i])).length,228)
+});
+test("exact immutable CH1 and historical CH2 reference remain distinct typed ordinary packets with original revisions, no positional alias",()=>{
+ const a=refs.archiveCH1.packet,b=refs.archiveCH2.packet;assert.equal(JSON.stringify(a)+"\n",refBytes.archiveCH1.toString());assert.equal(JSON.stringify(b)+"\n",refBytes.archiveCH2.toString());
+ assert.equal(a.revision,1);assert.equal(b.revision,1);assert.deepEqual(b.channels.map(c=>[c.id,c.parameterSnapshot.index]),[["CH2",1]]);
+ assert.equal(sha(Buffer.from(JSON.stringify(b)+"\n")),REFERENCE_FILES.archiveCH2.sha256);assert.equal(sha(Buffer.from(JSON.stringify(machine.report(ch2().state))+"\n")),REFERENCE_FILES.archiveCH2.sha256); // actual Node result only
+ assert(Scope.inspectInput(b));assert.equal(Scope.sweep({...Scope.initial(),input:"file",source:b,channel:"CH2",mode:"AUTO"}).code,"channel");
+ assert(!Object.hasOwn(machine.make().state,"profile"))
+});
+test("runtime recomputation wrapper preserves exact source JSON CSV digests, names current profile and cannot masquerade as ordinary downstream waveform",async()=>{
+ for(const e of [known(),ch2(),dual()]){
+  const s=recover(e).state,result=machine.report(s),wrapper=await runtimeDiagnostic({M,result,receipt:s.receipt,profile:machine.profile,sourceFingerprints:SOURCE,flags:s.flags,runtimeIdentity:{userAgent:"Actual local Node test "+process.version,platform:process.platform}});
+  assert.equal(wrapper.schema,"bts.generator.runtime-diagnostic.v1");assert(!Scope.inspectInput(wrapper));assert.equal(wrapper.pastCaptureRuntimeKnown,false);assert.equal(wrapper.downstreamCompatible,false);assert.equal(wrapper.handoffValidated,false);assert.equal(wrapper.physicalOutput,false);assert.equal(wrapper.recomputedFromCanonicalInputs,true);
+  assert.equal(wrapper.producer.profile,OUTPUT_PROFILES.archiveExact);assert.equal(wrapper.producer.sourceSolverSha256,SOURCE.solver);assert.match(wrapper.producer.profileScope,/startup witness only/);assert.deepEqual(wrapper.inputReceipt,s.receipt);
+  const q=wrapper.output;assert.equal(q.rawJson,JSON.stringify(result)+"\n");assert.equal(q.rawCsv,M.toCsv(result));assert.equal(q.jsonSha256,sha(Buffer.from(q.rawJson)));assert.equal(q.csvSha256,sha(Buffer.from(q.rawCsv)));assert.equal(q.jsonBytes,Buffer.byteLength(q.rawJson));assert.equal(q.csvBytes,Buffer.byteLength(q.rawCsv));assert(Object.isFrozen(wrapper.output));
+  assert.deepEqual(JSON.parse(q.rawJson).channels.map(c=>c.id),s.receipt.channelIds);assert(!Object.hasOwn(wrapper,"channels"));
+  assert.deepEqual(machine.parse(JSON.stringify(recover(e))),recover(e)); // exact input-only canonical unchanged
+ }
+ const s=ch2().state,result=machine.report(s),args={M,result,receipt:s.receipt,profile:machine.profile,sourceFingerprints:SOURCE,flags:s.flags,runtimeIdentity:{userAgent:"Node test",platform:process.platform}};
+ await assert.rejects(runtimeDiagnostic({...args,profile:{...machine.profile}}),/Unverified/);
+ await assert.rejects(runtimeDiagnostic({...args,receipt:{...s.receipt,ports:[{id:"CH2",port:"out-1"}]}}),/named channel/);
+ await assert.rejects(runtimeDiagnostic({...args,receipt:{...s.receipt,physicalOutput:true}}),/identity/);
+});
+test("actual app runtime diagnostic asynchronous export refuses stale exact raw and has no ordinary runtime packet or CSV download",async()=>{
+ const app=read(cur+"app.mjs").toString(),start=app.indexOf('$("export-waveform").addEventListener'),end=app.indexOf("async function replaceRecord",start);
+ assert(start>=0&&end>start);const handler=app.slice(start,end);
+ const rec=recover(ch2()),raw=JSON.stringify(rec),old=JSON.stringify(recover(known()));let now=raw,envelope=rec,release,watched,downloads=[],status=[],refreshes=0;
+ const session={get recoveredEnvelope(){return envelope},export(){return now}};
+ function makeHandler(){let click;const $=()=>({disabled:false,addEventListener(type,fn){assert.equal(type,"click");click=fn}}),runtimeDiagnostic=()=>new Promise(r=>{release=r});
+  const setup=new Function("$","session","machine","M","SOURCE","runtimeDiagnostic","download","show","storageHold","authority","refresh","navigator","terminal",`let diagnosticExportPending=false,departed=false;${handler}`);
+  setup($,session,machine,M,SOURCE,runtimeDiagnostic,(...v)=>downloads.push(v),x=>status.push(x),()=>{},()=>{},()=>refreshes++,{userAgent:"Node policy test",platform:"test"},terminal);return click
+ }
+ const click=makeHandler();await click({isTrusted:false});assert.equal(downloads.length,0);let pending=click({isTrusted:true});assert.equal(typeof release,"function");
+ now=old;envelope=recover(known());release({schema:"bts.generator.runtime-diagnostic.v1"});await pending;assert.equal(downloads.length,0);assert(status.at(-1).includes("saved record changed"));
+ now=raw;envelope=rec;pending=click({isTrusted:true});release({schema:"bts.generator.runtime-diagnostic.v1"});await pending;assert.equal(downloads.length,1);assert.equal(downloads[0][1],"generator-runtime-diagnostic.json");assert.equal(refreshes,2);
+ assert.match(app,/references\[k\]\.text/);assert.doesNotMatch(app,/generator-modeled-waveform\.json|generator-modeled-waveform\.csv|generator-dry-receipt\.json/);
 });

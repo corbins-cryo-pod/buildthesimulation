@@ -2,14 +2,15 @@ import {SOURCE,CHANNELS,PORTS,ID,FIELDS,makeStation,terminal,recoveryCost,JOURNA
 import {verified,verifiedModule,storeSession,createLeaseSlot,createContextLifecycle,installContextGate,KEY,forensicBytes,isLocalStorageMutation,canRevealHeldCanvas} from "./session.mjs";
 import {createRig} from "./rig.mjs";
 import {createReplacementConsent} from "./consent.mjs";
+import {REFERENCE_FILES,verifyReferenceSet,runtimeDiagnostic} from "./runtime-profile.mjs";
 const $=id=>document.getElementById(id),decoder=new TextDecoder(),NS="http://www.w3.org/2000/svg";
-let M,machine,session,rig,lease,departed=false,lastInput=null,lastHit=null,pending=false,sourceExampleBytes=null,diagnosticReport=null,unknownPresentation=false,unknownStatusKind=null;
+let M,machine,session,rig,lease,departed=false,lastInput=null,lastHit=null,pending=false,references=null,diagnosticExportPending=false,diagnosticReport=null,unknownPresentation=false,unknownStatusKind=null;
 const consent=createReplacementConsent({dialog:$("replacement-consent"),title:$("replacement-consent-title"),message:$("replacement-consent-message"),cancel:$("replacement-cancel"),accept:$("replacement-confirm")});
 const show=msg=>$("event").textContent=msg;
 function relinquish(){lease?.release()}
 function storageHold(){if(session?.storageFault)relinquish()}
 function authority(msg){$("authority").textContent=session?.error||msg;refresh(false)}
-const controlsSelector="[data-act],[data-field],#clock,#duration,#apply-clock,#export,#import-btn,#repair-btn,#new-btn,#export-waveform,#export-csv,#export-receipt,#export-reference";
+const controlsSelector="[data-act],[data-field],#clock,#duration,#apply-clock,#export,#import-btn,#repair-btn,#new-btn,#export-waveform,#export-reference,#export-reference-ch2";
 function disable(){for(const e of document.querySelectorAll(controlsSelector))e.disabled=true}
 function holdCanvas(held){const c=$("instrument");c.dataset.unrecoveredGraphics=held?"held":"clear";c.inert=held;if(held)c.setAttribute("aria-hidden","true");else c.removeAttribute("aria-hidden");$("graphics-held").hidden=!held}
 function fillDL(el,rows){el.replaceChildren(...rows.flatMap(([a,b])=>{const d=document.createElement("dt"),v=document.createElement("dd");d.textContent=a;v.textContent=String(b);return[d,v]}))}
@@ -17,7 +18,7 @@ function fmt(x,d=5){return Number.isFinite(x)?String(Number(x.toFixed(d))):"Unkn
 function ohm(v){return v===null?"High Z":fmt(v)+" Ω"}
 function put(g,t,a={},text){const e=document.createElementNS(NS,t);for(const [k,v] of Object.entries(a))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=text;g.append(e);return e}
 function graph(r){
- const g=$("trace");g.replaceChildren();$("trace-legend").replaceChildren();put(g,"rect",{width:800,height:430,class:"section-bg"});put(g,"text",{x:23,y:32,class:"label"},"Captured source excerpt");put(g,"text",{x:763,y:32,"text-anchor":"end"},"Modeled load (V)");
+ const g=$("trace");g.replaceChildren();$("trace-legend").replaceChildren();put(g,"rect",{width:800,height:430,class:"section-bg"});put(g,"text",{x:23,y:32,class:"label"},"Recomputed source excerpt");put(g,"text",{x:763,y:32,"text-anchor":"end"},"Modeled load (V)");
  const data=r?.channels?.length?excerpt(r):null;if(!data){put(g,"text",{x:23,y:80},"No captured waveform");return}
  const x=i=>100+642*i/data.end,y=v=>78+270*(data.bound-v)/(2*data.bound),defs=put(g,"defs"),cp=put(defs,"clipPath",{id:"captured-clip"});put(cp,"rect",{x:100,y:78,width:642,height:270});
  for(let i=0;i<=8;i++)put(g,"line",{x1:100+642*i/8,x2:100+642*i/8,y1:78,y2:348,class:"axis"});
@@ -28,9 +29,11 @@ function graph(r){
  for(const c of r.channels){put(g,"polyline",{points:data.indices.map(i=>x(i)+","+y(c.samples[i])).join(" "),class:"trace "+c.id.toLowerCase(),"clip-path":"url(#captured-clip)"});const row=document.createElement("span"),sw=document.createElement("i");sw.className=c.id.toLowerCase();row.append(sw,document.createTextNode(c.id+" · "+PORTS[c.id]));$("trace-legend").append(row)}
 }
 function report(s){
- diagnosticReport=null;if(!s?.receipt){$("outcome").textContent=s?"No captured source record":"No durable state recovered; no waveform";fillDL($("report"),[]);graph(null);return true}
+ diagnosticReport=null;
+ $("runtime-profile").textContent=machine?"Verified current startup witness: "+machine.profile.label+(s?.receipt?". Recomputed captured inputs in this profile; original capture engine is not stored.":". No runtime capture recomputed."):"No verified runtime witness profile.";
+ if(!s?.receipt){$("outcome").textContent=s?"No captured source record":"No durable state recovered; no waveform";fillDL($("report"),[]);graph(null);return true}
  try{
-  const r=machine.report(s);diagnosticReport=r;const data=excerpt(r);$("outcome").textContent="Captured "+r.channels.map(c=>c.id).join(" + ")+" · ideal mathematical source, not measurement";
+  const r=machine.report(s);diagnosticReport=r;const data=excerpt(r);$("outcome").textContent="Recomputed "+r.channels.map(c=>c.id).join(" + ")+" · non-authoritative mathematical output";
   const rows=[["Source ID / revision",r.sampleId+" / "+r.revision],["Sample count per channel",r.channels[0].samples.length],["Sample interval",fmt(r.dtS*1e6,6)+" µs"],["Full record",fmt(r.channels[0].samples.length*r.dtS*1000)+" ms"],["Visible excerpt",fmt(data.windowS*1000)+" ms"],["Modeled source series impedance",r.sourceOhms+" Ω"]];
   for(const c of r.channels){const p=c.parameterSnapshot,v=c.metrics,k=c.id;rows.push([k+" / typed source port",PORTS[k]],[k+" function / nominal frequency",p.function+" / "+(v.nominalFrequencyHz===null?"DC":fmt(v.nominalFrequencyHz)+" Hz")],[k+" reference / modeled load",ohm(p.referenceOhms)+" / "+ohm(p.loadOhms)],[k+" display convention",fmt(p.amplitudeVpp)+" Vpp"],[k+" predicted load span",fmt(v.theoreticalVpp)+" Vpp"],[k+" sampled span",fmt(v.sampledVpp)+" Vpp"],[k+" mean / RMS",fmt(v.meanV)+" / "+fmt(v.rmsV)+" V"],[k+" ideal average load power",fmt(v.powerW*1000,6)+" mW"],[k+" ideal rising midpoint events",c.events.length])}
   fillDL($("report"),rows);graph(r);return true
@@ -61,7 +64,7 @@ function refresh(updateModel=true,animateModel=true,pressedName=null){
  $("journal").replaceChildren(...e.journal.map(v=>{const li=document.createElement("li");li.textContent=String(v.seq).padStart(3,"0")+" / "+v.type;return li}));$("journal").scrollTop=$("journal").scrollHeight;
  const held=$("instrument").dataset.unrecoveredGraphics==="held",ok=updateModel||held?rig?.setState(s,r,views,updateModel&&animateModel&&!held,pressedName):true;
  if(held&&canRevealHeldCanvas(ok,rig?.contextReady))holdCanvas(false);const reportOk=report(s);
- $("export-reference").disabled=!sourceExampleBytes;for(const id of ["export-waveform","export-csv","export-receipt"])$(id).disabled=!reportOk||!session.canExport||!terminal(s)||!diagnosticReport;
+ $("export-reference").disabled=$("export-reference-ch2").disabled=!references;$("export-waveform").disabled=!reportOk||!session.canExport||!terminal(s)||!diagnosticReport||diagnosticExportPending;
  return ok!==false&&reportOk
 }
 function safeReady(){if(session&&!checkVisibleRecord()){authority(session.error);return false}if(session&&rig&&!rig.contextReady){session.lose();relinquish();authority("Renderer unavailable; writer released.");return false}if(!session?.writable){show("Read-only: no current writer.");return false}return true}
@@ -88,9 +91,10 @@ function setupControls(){
  }
 }
 async function startup(){
- const d="/equipment/09-06/",files={model:[d+"33622a.glb",SOURCE.model],solver:["./solver.mjs",SOURCE.solver],example:[d+"example-waveform.json",SOURCE.example],verify:[d+"verification.json",SOURCE.verification],bindings:[d+"interaction.json",SOURCE.bindings],contract:[d+"waveform-schema.json",SOURCE.contract],sourceFront:[d+"front-view.webp",SOURCE.sourceFront],sourceDetail:[d+"front-detail.webp",SOURCE.sourceDetail],sourceRear:[d+"rear-view.webp",SOURCE.sourceRear]};
+ const d="/equipment/09-06/",files={model:[d+"33622a.glb",SOURCE.model],solver:["./solver.mjs",SOURCE.solver],example:[REFERENCE_FILES.archiveCH1.file,REFERENCE_FILES.archiveCH1.sha256],archiveCH2:[REFERENCE_FILES.archiveCH2.file,REFERENCE_FILES.archiveCH2.sha256],observedChrome:[REFERENCE_FILES.observedChrome.file,REFERENCE_FILES.observedChrome.sha256],verify:[d+"verification.json",SOURCE.verification],bindings:[d+"interaction.json",SOURCE.bindings],contract:[d+"waveform-schema.json",SOURCE.contract],sourceFront:[d+"front-view.webp",SOURCE.sourceFront],sourceDetail:[d+"front-detail.webp",SOURCE.sourceDetail],sourceRear:[d+"rear-view.webp",SOURCE.sourceRear]};
  const assets=Object.fromEntries(await Promise.all(Object.entries(files).map(async([n,[url,sha]])=>[n,await verified(url,sha)])));
- M=await verifiedModule(assets.solver,SOURCE.solver);const j=n=>JSON.parse(decoder.decode(assets[n]));sourceExampleBytes=assets.example;machine=makeStation(M,j("example"));
+ M=await verifiedModule(assets.solver,SOURCE.solver);const j=n=>JSON.parse(decoder.decode(assets[n]));
+ const fixed=await verifyReferenceSet({archiveCH1:assets.example,archiveCH2:assets.archiveCH2,observedChrome:assets.observedChrome});machine=makeStation(M,fixed);references=fixed;
  const v=j("verify"),b=j("bindings"),c=j("contract");if(v.rows.length!==10||!v.rows.every(r=>r.pass===true)||b.controls.length!==5||b.deviceId!=="09-06"||c.properties.schema.const!=="bts.analog-waveform.v1")throw Error("Original source verification/contract changed");
  for(const row of v.rows){const tr=document.createElement("tr");for(const a of [row.id,row.expected,row.actual,row.unit]){const td=document.createElement("td");td.textContent=typeof a==="number"?fmt(a,12):String(a);tr.append(td)}$("verification").append(tr)}
  setupControls();await document.fonts.ready;const contextGate=installContextGate($("instrument"),()=>rig?$("instrument").getContext("webgl2"):null);rig=createRig($("instrument"),assets.model,sourceInput,motionFault,beforeDraw);theme(document.documentElement.dataset.theme);if(!rig.contextReady)throw Error("WebGL unavailable before authority");
@@ -101,7 +105,7 @@ async function startup(){
  addEventListener("storage",e=>{if(e.isTrusted!==true)return;let relevant=false;try{relevant=isLocalStorageMutation(e,localStorage)}catch{relevant=e.isTrusted===true&&(e.key===KEY||e.key===null)}if(relevant){session.external();relinquish();authority(session.error)}});
  addEventListener("pagehide",e=>{if(e.isTrusted!==true)return;departed=true;session.lose();relinquish();consent.abort()});await lease.acquire();refresh(false);
  show(session.writable?"Exact source, fixed waveform and ten original cases verified.":session.recoveredEnvelope?"Inspection only.":currentUnknownStatus(session.corrupt));
- Object.defineProperty(window,"generatorInspection",{value:Object.freeze({snapshot:()=>observedKnown()?JSON.parse(JSON.stringify(session.recoveredEnvelope)):null,metrics:()=>{observeLive();return rig.metrics()},project:(n,l)=>observedKnown()?rig.project(n,l):null,lastHit:()=>observedKnown()?lastHit:null,lastInput:()=>observedKnown()?lastInput:null,writable:()=>observedKnown()&&session.writable,busy:()=>observedKnown()&&rig.busy,corrupt:()=>observeLive()&&session.corrupt,canExport:()=>observeLive(),canImport:()=>observedKnown()&&session.canImport,canRepair:()=>observeLive()&&session.canRepair,preview:()=>observedKnown()?machine.preview(session.recoveredEnvelope.state):null,receipt:()=>observedKnown()?session.recoveredEnvelope.state.receipt:null,report:()=>observedKnown()?machine.report(session.recoveredEnvelope.state):null}),writable:false,configurable:false});
+ Object.defineProperty(window,"generatorInspection",{value:Object.freeze({snapshot:()=>observedKnown()?JSON.parse(JSON.stringify(session.recoveredEnvelope)):null,metrics:()=>{observeLive();return rig.metrics()},project:(n,l)=>observedKnown()?rig.project(n,l):null,lastHit:()=>observedKnown()?lastHit:null,lastInput:()=>observedKnown()?lastInput:null,writable:()=>observedKnown()&&session.writable,busy:()=>observedKnown()&&rig.busy,corrupt:()=>observeLive()&&session.corrupt,canExport:()=>observeLive(),canImport:()=>observedKnown()&&session.canImport,canRepair:()=>observeLive()&&session.canRepair,preview:()=>observedKnown()?machine.preview(session.recoveredEnvelope.state):null,receipt:()=>observedKnown()?session.recoveredEnvelope.state.receipt:null,report:()=>observedKnown()?machine.report(session.recoveredEnvelope.state):null,profile:()=>observedKnown()?machine.profile:null}),writable:false,configurable:false});
 }
 for(const b of document.querySelectorAll("[data-act]"))b.addEventListener("click",e=>{if(!e.isTrusted)return;const a=b.dataset.act;if(a.startsWith("focus-"))act("focus",a.slice(6));else if(a.startsWith("toggle-"))act("toggle",a.slice(7));else if(a==="step-plus"||a==="step-minus"){if(!session?.recoveredEnvelope)return;act("step",{channelId:session.recoveredEnvelope.state.focus,direction:a==="step-plus"?1:-1})}else act(a)});
 for(const el of document.querySelectorAll("[data-field]"))el.addEventListener("change",e=>{if(!e.isTrusted)return;const f=el.dataset.field;if(el.value===""){show("Enter a modeled control value.");refresh(false);return}
@@ -112,8 +116,20 @@ function theme(v){document.documentElement.dataset.theme=v;$("theme").textConten
 theme(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");$("theme").addEventListener("click",e=>{if(e.isTrusted)theme(document.documentElement.dataset.theme==="dark"?"light":"dark")});
 function download(data,name,type="application/json"){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 $("export").addEventListener("click",e=>{if(!e.isTrusted||!session)return;try{const raw=session.export();download(session.corrupt?forensicBytes(raw):raw,session.corrupt?"generator-damaged.utf16le.bin":"generator-session.json",session.corrupt?"application/octet-stream":"application/json")}catch(err){storageHold();authority(err.message);show(err.message)}});
-$("export-reference").addEventListener("click",e=>{if(e.isTrusted&&sourceExampleBytes)download(sourceExampleBytes,"generator-original-waveform.json")});
-for(const id of ["export-waveform","export-csv","export-receipt"])$(id).addEventListener("click",e=>{if(!e.isTrusted||!session?.recoveredEnvelope)return;try{session.export();const s=session.recoveredEnvelope.state;if(!terminal(s)||!s.receipt)throw Error("Park the virtual generator before exporting a captured record");const result=machine.report(s);if(id==="export-waveform")download(JSON.stringify(result)+"\n","generator-modeled-waveform.json");else if(id==="export-csv")download(M.toCsv(result),"generator-modeled-waveform.csv","text/csv");else download(JSON.stringify({schema:"bts.generator.dry-receipt.v1",...s.receipt,sourceFingerprints:SOURCE,flags:s.flags}),"generator-dry-receipt.json")}catch(err){storageHold();authority(err.message);show(err.message)}});
+for(const [id,k] of [["export-reference","archiveCH1"],["export-reference-ch2","archiveCH2"]])$(id).addEventListener("click",e=>{if(!e.isTrusted||!references||!observedKnown())return;download(references[k].text,k==="archiveCH1"?"generator-archived-CH1-reference.json":"generator-archived-CH2-reference.json")});
+$("export-waveform").addEventListener("click",async e=>{
+ if(!e.isTrusted||diagnosticExportPending||!session?.recoveredEnvelope)return;
+ diagnosticExportPending=true;$("export-waveform").disabled=true;
+ try{
+  const raw=session.export(),envelope=session.recoveredEnvelope,s=envelope.state;
+  if(!terminal(s)||!s.receipt)throw Error("Park the virtual generator before exporting a runtime diagnostic");
+  const result=machine.report(s),wrapper=await runtimeDiagnostic({M,result,receipt:s.receipt,profile:machine.profile,sourceFingerprints:SOURCE,flags:s.flags,runtimeIdentity:{userAgent:navigator.userAgent,platform:navigator.platform||"Unreported platform"}});
+  // Digests are asynchronous. Never download a previous record after live
+  // authority/custody changed; exact known raw and envelope identity are required.
+  if(departed||session.export()!==raw||session.recoveredEnvelope!==envelope)throw Error("Runtime diagnostic export canceled: saved record changed");
+  download(JSON.stringify(wrapper)+"\n","generator-runtime-diagnostic.json");show("Runtime diagnostic downloaded; not an authoritative downstream waveform.");
+ }catch(err){storageHold();authority(err.message);show(err.message)}finally{diagnosticExportPending=false;refresh(false)}
+});
 async function replaceRecord(file,repair=false,newWitness=false){
  if(!session||pending){show("Another import is pending; original record retained.");return}if(!rig.contextReady||rig.busy){show("Replacement refused while graphics unavailable or moving.");return}
  refresh(false);pending=true;const focus=document.activeElement;
