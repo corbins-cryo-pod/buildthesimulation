@@ -15,17 +15,21 @@ export function loadPinnedSources(fetcher=fetch){
  const solver=Promise.resolve().then(()=>fetcher('../solver.mjs',{cache:'no-store'})).then(loadSolver);
  return Promise.all([model,solver])
 }
+export class StorageReadDenied extends Error{
+ constructor(cause){super('Persistent storage unreadable: '+(cause?.message??String(cause)),{cause});this.name='StorageReadDenied'}
+}
 export function store(engine,storage){
- let raw=storage.getItem(STORE),journal=raw===null?empty():engine.parse(raw);
- let lost=false;
- function current(){if(lost)throw Error('Storage authority lost.');let live;try{live=storage.getItem(STORE)}catch(error){lost=true;throw error}if(live!==raw){lost=true;throw Error('Stored journal changed; reload for inspection.')}return journal}
+ let raw;try{raw=storage.getItem(STORE)}catch(error){throw new StorageReadDenied(error)}
+ let journal=raw===null?empty():engine.parse(raw);
+ let lost=false,denied=false;
+ function current(){if(lost)throw Error('Storage authority lost.');let live;try{live=storage.getItem(STORE)}catch(error){lost=true;denied=true;throw new StorageReadDenied(error)}if(live!==raw){lost=true;throw Error('Stored journal changed; reload for inspection.')}return journal}
  function commit(newJournal){current();const next=engine.serialize(newJournal);if(next===raw)return journal;
    // A failed setItem leaves the previous canonical raw untouched. A readback mismatch revokes authority.
-   try{storage.setItem(STORE,next)}catch(e){try{if(storage.getItem(STORE)!==raw)lost=true}catch{lost=true}throw e}
-   let actual;try{actual=storage.getItem(STORE)}catch(error){lost=true;throw error}if(actual!==next){lost=true;throw Error('Storage readback mismatch; reload for inspection.')}
+   try{storage.setItem(STORE,next)}catch(e){try{if(storage.getItem(STORE)!==raw)lost=true}catch{lost=true;denied=true}throw e}
+   let actual;try{actual=storage.getItem(STORE)}catch(error){lost=true;denied=true;throw new StorageReadDenied(error)}if(actual!==next){lost=true;throw Error('Storage readback mismatch; reload for inspection.')}
    raw=next;journal=newJournal;return journal;
  }
- return Object.freeze({current,append:c=>commit(engine.append(current(),c)),replace:r=>commit(engine.parse(r)),raw:()=>raw,lost:()=>lost});
+ return Object.freeze({current,append:c=>commit(engine.append(current(),c)),replace:r=>commit(engine.parse(r)),raw:()=>raw,lost:()=>lost,readDenied:()=>denied});
 }
 // The caller's authority snapshot has object-identity lease/session tokens and a
 // monotonically increasing epoch. Capture before asynchronous file access.
@@ -43,16 +47,16 @@ export function validateReplacement(read,token){
 export function corruptStore(engine,storage,raw){
  if(typeof raw!=='string')throw Error('No corrupt raw journal is available.');
  let invalid=false;try{engine.parse(raw)}catch{invalid=true}if(!invalid)throw Error('Journal is valid; repair not permitted.');
- let lost=false;
- function current(){if(lost)throw Error('Repair authority lost.');let live;try{live=storage.getItem(STORE)}catch(error){lost=true;throw error}if(live!==raw){lost=true;throw Error('Corrupt raw changed; reload to inspect.')}return raw}
+ let lost=false,denied=false;
+ function current(){if(lost)throw Error('Repair authority lost.');let live;try{live=storage.getItem(STORE)}catch(error){lost=true;denied=true;throw new StorageReadDenied(error)}if(live!==raw){lost=true;throw Error('Corrupt raw changed; reload to inspect.')}return raw}
  current();
  function repair(){current();const replacement=engine.serialize(empty());
   try{storage.setItem(STORE,replacement)}catch(error){try{current()}catch{lost=true}throw error}
-  let actual;try{actual=storage.getItem(STORE)}catch(error){lost=true;throw error}
+  let actual;try{actual=storage.getItem(STORE)}catch(error){lost=true;denied=true;throw new StorageReadDenied(error)}
   if(actual!==replacement){lost=true;throw Error('Repair readback mismatch; reload for inspection.')}
-  lost=true;return store(engine,storage)
+  lost=true;try{return store(engine,storage)}catch(error){if(error instanceof StorageReadDenied)denied=true;throw error}
  }
- return Object.freeze({current,raw:()=>raw,repair,lost:()=>lost})
+ return Object.freeze({current,raw:()=>raw,repair,lost:()=>lost,readDenied:()=>denied})
 }
 export async function acquire(locker=navigator.locks){
  if(!locker?.request)return null;let release,wake;const done=new Promise(r=>release=r),signal=new Promise(r=>wake=r);
@@ -61,6 +65,15 @@ export async function acquire(locker=navigator.locks){
   pending.catch(()=>wake(null));return await signal;
  }catch{return null}
 }
-export function download(raw,name='03-01-cold-witness.json'){
- const u=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)
+// Unverified/corrupt raw is an exact JavaScript UTF-16 code-unit sequence.
+// Blob([rawString]) replaces isolated surrogates; retain the original bytes.
+export function forensicBytes(raw){
+ if(typeof raw!=='string')throw Error('No retained raw code units are available.');
+ const b=new Uint8Array(raw.length*2),v=new DataView(b.buffer);
+ for(let i=0;i<raw.length;i++)v.setUint16(i*2,raw.charCodeAt(i),true);
+ return b
+}
+export function downloadForensic(raw){download(forensicBytes(raw),'03-01-retained-raw.utf16le.bin','application/octet-stream')}
+export function download(raw,name='03-01-cold-witness.json',type='application/json'){
+ const u=URL.createObjectURL(new Blob([raw],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)
 }

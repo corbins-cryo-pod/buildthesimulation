@@ -36,6 +36,27 @@ def fill_quota(page):
       while(lo+1<hi){const n=Math.floor((lo+hi)/2);try{localStorage.setItem('__qaFill','x'.repeat(n));lo=n}
       catch(e){if(e.name!=='QuotaExceededError')throw e;seen=true;hi=n}}
       localStorage.setItem('__qaFill','x'.repeat(lo));return {seen,chars:lo}})()""")
+def unknown_proof(page,a,*,denied=False,repair=False,exportable=False):
+    # Capture actual UI/diagnostic state separately from saved raw bytes.
+    d={'authority':page.locator('#authority').inner_text(),'action':page.locator('#action-status').inner_text(),
+       'sequence':page.locator('#sequence').inner_text(),'cover':page.locator('#cover-status').inner_text(),'custody':page.locator('#custody-status').inner_text(),
+       'pocket':page.locator('#pocket-status').inner_text(),'sample':page.locator('#sample').input_value(),'diameter':page.locator('#diameter').input_value(),
+       'geometryHidden':page.locator('#geometry').is_hidden(),'chartHidden':page.locator('#chart').is_hidden(),
+       'geometryChildren':page.locator('#geometry').evaluate('(e)=>e.childElementCount'),'chartChildren':page.locator('#chart').evaluate('(e)=>e.childElementCount'),
+       'labels':page.locator('#labels .tag').count(),'journalRows':page.locator('#journal tr').count(),
+       'canvasVisibility':page.locator('#canvas').evaluate('(e)=>getComputedStyle(e).visibility'),
+       'faultVisible':page.locator('#viewport-fault').is_visible(),'faultText':page.locator('#viewport-fault').inner_text(),
+       'exportDisabled':page.locator('#export').is_disabled(),'repairVisible':page.locator('#repair-journal').is_visible(),
+       'writeDisabled':all(page.locator(q).is_disabled() for q in ['#cover','#transfer','#observe','#sample','#diameter','#import','#reset-journal','[data-exterior="source"]','[data-exterior="refined"]','[data-view="carrier"]','#labels-toggle'])}
+    return d
+def require_unknown(a,d,*,denied=False,repair=False,exportable=False):
+    assert a['unknownSaved'] and a['storageDenied']==denied and not a['writer'] and a['repairOnly']==repair,a
+    assert a['state'] is None and a['source'] is None and a['exterior'] is None and a['inspection'] is None and a['targets']=={} and a['detailTargets']=={},a
+    assert d['sequence']=='REV —' and d['cover']=='Unknown' and d['custody']=='Unknown' and d['pocket']=='—' and d['sample']=='' and d['diameter']=='',d
+    assert d['geometryHidden'] and d['chartHidden'] and d['geometryChildren']==0 and d['chartChildren']==0 and d['labels']==0 and d['journalRows']==0,d
+    assert d['canvasVisibility']=='hidden' and d['faultVisible'] and 'Saved custody unknown' in d['faultText'],d
+    assert d['writeDisabled'] and d['exportDisabled']==(not exportable) and d['repairVisible']==repair,d
+    if denied:assert a['raw'] is None
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--public',type=pathlib.Path,required=True);ap.add_argument('--out',type=pathlib.Path,required=True);ap.add_argument('--chrome',required=True);ap.add_argument('--revision',required=True);ap.add_argument('--headful',action='store_true');args=ap.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
@@ -102,7 +123,7 @@ def main():
             assert o['lightShadow']['shadowCells']==expected and o['sampleId']=='qa-inert-disc' and o['pocketId']=='P4'
             assert all(r[k] is False for k in ['materialChanged','measurementPerformed','calibrated','toolOperated'])
             result['observations'].append(r);log('trusted optical card '+str(angle),a);cap(pg,f'07-optics-{angle}',True)
-        before=a['raw'];bg=a['source']['background'];pg.locator('#theme').click();pg.locator('#theme').click();pg.wait_for_timeout(250)
+        mounted_raw=a['raw'];mounted_state=a['state'];assert mounted_raw and mounted_state['custody']=='seated' and mounted_state['receipt'];before=a['raw'];bg=a['source']['background'];pg.locator('#theme').click();pg.locator('#theme').click();pg.wait_for_timeout(250)
         a=settled(pg);assert a['source']['background']!=bg and a['raw']==before;cap(pg,'08-dark-optical',True)
         view(pg,'carrier');a=ray(pg,'witness','transfer');assert a['state']['custody']=='parked';a=click(pg,'#cover');assert a['state']['cover']=='closed'
         log('same-body return and cover replacement',a);saved=a['raw'];assert saved
@@ -180,21 +201,109 @@ def main():
         click(loss,'#transfer');la=click(loss,'#cover');assert la['state']['custody']=='parked' and la['state']['cover']=='closed'
         assert la['state']['sequence']==loss_sequence+2
         log('safe cleanup after failed hold requires new authority',la);lc.close()
-        # Corrupt raw opens a distinct repair-only authority, with exact export.
-        corrupt='not canonical: ⚠ broken 03-01 raw'
+        # Denied mounted raw at startup: no fictitious parked source, refined
+        # scene, data, writer or export. Real underlying storage must survive.
+        dc=b.new_context(viewport={'width':1200,'height':900},accept_downloads=True)
+        dc.add_init_script(f"""(()=>{{if(!sessionStorage.getItem('__qaDenySeed')){{
+          const key={json.dumps(STORE)},raw={json.dumps(mounted_raw)};
+          localStorage.setItem(key,raw);sessionStorage.setItem('__qaDenySeed','1');
+          const get=Storage.prototype.getItem,set=Storage.prototype.setItem;window.__qaUnderlyingRaw=()=>get.call(localStorage,key);window.__qaDeniedWrites=0;
+          Storage.prototype.getItem=function(k){{if(k===key)throw new DOMException('QA denied mounted raw','SecurityError');return get.call(this,k)}};
+          Storage.prototype.setItem=function(k,v){{if(k===key)window.__qaDeniedWrites++;return set.call(this,k,v)}};
+        }}}})()""")
+        denied=open_page(dc,'denied-mounted-startup');da=settled(denied,False);proof=unknown_proof(denied,da)
+        proof.update({'underlyingRaw':denied.evaluate('window.__qaUnderlyingRaw()'),'deniedWrites':denied.evaluate('window.__qaDeniedWrites')})
+        log('denied mounted startup no substituted source or refined scene',da,proof);cap(denied,'14-denied-mounted-unknown',True)
+        require_unknown(da,proof,denied=True);assert proof['underlyingRaw']==mounted_raw and proof['deniedWrites']==0
+        denied.reload(wait_until='networkidle');da=settled(denied)
+        assert da['raw']==mounted_raw and da['state']==mounted_state and not da['unknownSaved'] and not da['storageDenied'] and da['source'] is not None and da['exterior'] is not None
+        assert denied.locator('#chart').is_visible() and denied.locator('#geometry').is_visible()
+        log('reload after denied startup restores exact mounted custody and optical receipt',da);dc.close()
+        # Active native command CAS read denial in Exact source mode: no stale
+        # source display, no old raw export, no write, released authority.
+        ac=b.new_context(viewport={'width':1200,'height':900},accept_downloads=True)
+        ac.add_init_script(f'if(!sessionStorage.getItem("__qaActiveSeed")){{localStorage.setItem({json.dumps(STORE)},{json.dumps(mounted_raw)});sessionStorage.setItem("__qaActiveSeed","1")}}')
+        active=open_page(ac,'active-denied-CAS');aa=settled(active);assert aa['raw']==mounted_raw and aa['state']==mounted_state
+        active.locator('[data-exterior="source"]').click();active.wait_for_function('window.bts0301Audit?.().exterior?.mode==="source"')
+        active.evaluate("""key=>{const get=Storage.prototype.getItem,set=Storage.prototype.setItem;window.__qaUnderlyingRaw=()=>get.call(localStorage,key);window.__qaDeniedWrites=0;
+          Storage.prototype.getItem=function(k){if(k===key)throw new DOMException('QA active CAS denied','SecurityError');return get.call(this,k)};
+          Storage.prototype.setItem=function(k,v){if(k===key)window.__qaDeniedWrites++;return set.call(this,k,v)};
+        }""",STORE)
+        active.locator('#transfer').click();active.wait_for_function('window.bts0301Audit?.().unknownSaved===true')
+        aa=audit(active);proof=unknown_proof(active,aa);proof.update({'underlyingRaw':active.evaluate('window.__qaUnderlyingRaw()'),'deniedWrites':active.evaluate('window.__qaDeniedWrites')})
+        log('active native CAS denial hides exact source, prior custody and old raw',aa,proof);cap(active,'15-active-denied-unknown',True)
+        require_unknown(aa,proof,denied=True);assert proof['underlyingRaw']==mounted_raw and proof['deniedWrites']==0
+        active.reload(wait_until='networkidle');aa=settled(active);assert aa['raw']==mounted_raw and aa['state']==mounted_state and not aa['unknownSaved']
+        log('new exclusive writer resumes exact mounted raw after active denial',aa)
+        # A newly denied read before a real export click cannot use cached raw.
+        active.evaluate("""key=>{const get=Storage.prototype.getItem,set=Storage.prototype.setItem;window.__qaUnderlyingRaw=()=>get.call(localStorage,key);window.__qaDeniedWrites=0;
+          Storage.prototype.getItem=function(k){if(k===key)throw new DOMException('QA export CAS denied','SecurityError');return get.call(this,k)};
+          Storage.prototype.setItem=function(k,v){if(k===key)window.__qaDeniedWrites++;return set.call(this,k,v)};
+        }""",STORE)
+        denied_downloads=[];active.on('download',lambda dl:denied_downloads.append(dl.suggested_filename));active.locator('#export').click()
+        active.wait_for_function('window.bts0301Audit?.().unknownSaved===true');active.wait_for_timeout(180)
+        aa=audit(active);proof=unknown_proof(active,aa);proof.update({'underlyingRaw':active.evaluate('window.__qaUnderlyingRaw()'),'deniedWrites':active.evaluate('window.__qaDeniedWrites'),'downloads':denied_downloads})
+        log('real export click rechecks access and never downloads cached denied raw',aa,proof)
+        require_unknown(aa,proof,denied=True);assert proof['underlyingRaw']==mounted_raw and proof['deniedWrites']==0 and proof['downloads']==[];ac.close()
+        # Actual external localStorage.clear() produces a key-null event in
+        # other tabs. Writer and inspection peer must invalidate stale custody.
+        kc=b.new_context(viewport={'width':1200,'height':900})
+        cw=open_page(kc,'clear-key-null-writer');settled(cw);click(cw,'#cover');click(cw,'#transfer');ca=click(cw,'#observe')
+        before_clear=ca['raw'];assert before_clear and ca['state']['custody']=='seated'
+        cr=open_page(kc,'clear-key-null-peer');ra=settled(cr,False);assert ra['raw']==before_clear and ra['state']==ca['state']
+        actor=open_page(kc,'clear-key-null-actor');settled(actor,False)
+        for page_to_observe in [cw,cr]:
+            page_to_observe.evaluate("key=>{window.__qaClearEvents=[];window.addEventListener('storage',ev=>window.__qaClearEvents.push({key:ev.key,trusted:ev.isTrusted,oldValue:ev.oldValue,newValue:ev.newValue}))}",STORE)
+        actor.evaluate('localStorage.clear()')
+        for page_to_observe,name in [(cw,'writer'),(cr,'peer')]:
+            page_to_observe.wait_for_function('window.bts0301Audit?.().unknownSaved===true&&window.__qaClearEvents?.some(e=>e.key===null&&e.trusted===true)')
+            ca=audit(page_to_observe);proof=unknown_proof(page_to_observe,ca);proof.update({'events':page_to_observe.evaluate('window.__qaClearEvents'),'storageRaw':page_to_observe.evaluate('(k)=>localStorage.getItem(k)',STORE)})
+            log('real key-null clear invalidates '+name+' and prior report',ca,proof)
+            require_unknown(ca,proof);assert ca['raw'] is None and proof['storageRaw'] is None and any(x['key'] is None and x['trusted'] for x in proof['events'])
+        cap(cw,'16-key-null-clear-unknown',True);actor.close();cr.close();cw.reload(wait_until='networkidle');ca=settled(cw)
+        assert ca['state']['sequence']==0 and ca['state']['custody']=='parked' and ca['raw'] is None and not ca['unknownSaved']
+        log('new exclusive writer after actual clear knows empty state',ca);kc.close()
+        # Readable corrupt raw: exact numeric UTF-16 units, unknown scene,
+        # repair-only lease, actual binary forensic download and quota refusal.
+        units=[*map(ord,'not canonical: ⚠ broken 03-01 raw'),0,0xd800,13,10,0xdc00]
+        corrupt=''.join(chr(x) for x in units);expected_bytes=b''.join(x.to_bytes(2,'little') for x in units)
+        assert expected_bytes==corrupt.encode('utf-16le','surrogatepass')
         rc=b.new_context(viewport={'width':1200,'height':900},accept_downloads=True)
-        rc.add_init_script(f'if(!sessionStorage.getItem("__qaSeed")){{localStorage.setItem({json.dumps(STORE)},{json.dumps(corrupt)});sessionStorage.setItem("__qaSeed","1")}}')
-        rep=open_page(rc,'repair');ra=settled(rep,False);assert ra['repairOnly'] and ra['raw']==corrupt and rep.locator('#cover').is_disabled() and rep.locator('#import').is_disabled()
+        rc.add_init_script(f"""(()=>{{if(!sessionStorage.getItem('__qaSeed')){{
+          const key={json.dumps(STORE)},expected={json.dumps(units)},raw=String.fromCharCode(...expected);
+          localStorage.setItem(key,raw);sessionStorage.setItem('__qaSeed','1');
+          const live=localStorage.getItem(key);window.__qaCorruptSeedUnits=Array.from({{length:live.length}},(_,i)=>live.charCodeAt(i));
+        }}}})()""")
+        def corrupt_proof(page):
+            d=page.evaluate("""key=>{const a=window.bts0301Audit(),safe={...a};delete safe.raw;
+              const raw=a.raw,stored=localStorage.getItem(key),code=s=>typeof s==='string'?Array.from({length:s.length},(_,i)=>s.charCodeAt(i)):null;
+              return {audit:safe,rawUnits:code(raw),storageUnits:code(stored),seedUnits:window.__qaCorruptSeedUnits??null,
+               rawLength:typeof raw==='string'?raw.length:null,storageLength:typeof stored==='string'?stored.length:null,seedLength:window.__qaCorruptSeedUnits?.length??null,
+               equalInBrowser:typeof raw==='string'&&raw===stored};
+            }""",STORE)
+            d.update(unknown_proof(page,d['audit']));d['expectedUnits']=units;return d
+        def require_corrupt(d):
+            require_unknown(d['audit'],d,repair=True,exportable=True)
+            assert d['rawUnits']==units and d['storageUnits']==units and d['seedUnits']==units and d['equalInBrowser'],d
+            assert d['rawLength']==d['storageLength']==d['seedLength']==len(units),d
+        rep=open_page(rc,'repair');proof=corrupt_proof(rep);log('initial corrupt saved-state candidate',proof['audit'],{k:v for k,v in proof.items() if k!='audit'})
+        try:
+            rep.wait_for_function("""()=>{const a=window.bts0301Audit?.(),msg=document.querySelector('#authority')?.textContent??'';
+              return !!(a&&a.sourceOK&&a.healthy&&a.frameCount>0&&!a.transition&&!a.writer&&a.repairOnly)||/no exclusive repair lease|Persistent storage unreadable|^Startup refused:/.test(msg)}""",timeout=20000)
+        except Exception:
+            proof=corrupt_proof(rep);log('corrupt repair readiness timeout',proof['audit'],{k:v for k,v in proof.items() if k!='audit'});raise
+        proof=corrupt_proof(rep);log('terminal corrupt repair authority and exact UTF16 code units',proof['audit'],{k:v for k,v in proof.items() if k!='audit'});cap(rep,'17-corrupt-unknown',True);require_corrupt(proof)
         with rep.expect_download() as dl:rep.locator('#export').click()
-        badfile=args.out/'corrupt-raw.json';dl.value.save_as(str(badfile));assert badfile.read_text()==corrupt
+        badfile=args.out/'corrupt-raw.utf16le.bin';dl.value.save_as(str(badfile));actual=badfile.read_bytes()
+        log('actual forensic corrupt binary exact bytes',proof['audit'],{'expectedHex':expected_bytes.hex(),'actualHex':actual.hex()});assert actual==expected_bytes
         rquota=fill_quota(rep);assert rquota['seen']
         rep.once('dialog',lambda dialog:dialog.accept());rep.locator('#repair-journal').click()
         rep.wait_for_function('document.querySelector("#action-status").textContent.includes("Repair refused")')
-        assert audit(rep)['raw']==corrupt and audit(rep)['repairOnly'] and rep.evaluate('(k)=>localStorage.getItem(k)',STORE)==corrupt
-        log('native quota repair failed safely; exact corrupt raw exported',audit(rep),rquota)
+        proof=corrupt_proof(rep);proof['quota']=rquota;log('native quota repair failed safely; exact corrupt raw retained',proof['audit'],{k:v for k,v in proof.items() if k!='audit'});require_corrupt(proof)
         rep.evaluate('localStorage.removeItem("__qaFill")');rep.once('dialog',lambda dialog:dialog.accept());rep.locator('#repair-journal').click()
-        ra=settled(rep);assert ra['state']['sequence']==0 and ra['state']['custody']=='parked' and ra['state']['cover']=='closed'
-        assert json.loads(ra['raw'])['events']==[];log('explicit corrupt raw repair commits new empty journal',ra);rc.close()
+        ra=settled(rep);assert ra['state']['sequence']==0 and ra['state']['custody']=='parked' and ra['state']['cover']=='closed' and not ra['unknownSaved']
+        assert json.loads(ra['raw'])['events']==[] and ra['source'] is not None and ra['exterior'] is not None and rep.locator('#chart').is_visible() and rep.locator('#geometry').is_visible()
+        log('explicit corrupt raw repair commits new empty journal',ra);rc.close()
         # Near-hard-limit and held recovery canonical files, imported only from terminal.
         capctx=b.new_context(viewport={'width':1440,'height':1100})
         cp=open_page(capctx,'capacity');settled(cp)
@@ -231,8 +340,8 @@ def main():
         assert 'Original solver integrity mismatch.' in tam.locator('#authority').inner_text()
         assert tam.locator('#import').is_disabled() and tam.locator('#reset-journal').is_disabled()
         with tam.expect_download() as dl:tam.locator('#export').click()
-        tampered_solver_raw=args.out/'tampered-solver-retained-raw.json';dl.value.save_as(str(tampered_solver_raw));assert tampered_solver_raw.read_text()==saved
-        log('tampered solver rejected before execution; raw export retained',ta);tc.close()
+        tampered_solver_raw=args.out/'tampered-solver-retained-raw.utf16le.bin';dl.value.save_as(str(tampered_solver_raw));assert tampered_solver_raw.read_bytes()==saved.encode('utf-16le','surrogatepass')
+        proof=unknown_proof(tam,ta);log('tampered solver rejected before execution; exact forensic raw export retained',ta,proof);require_unknown(ta,proof,exportable=True);tc.close()
         # Force the exact V4 race: fail the model fast, but hold the real solver
         # response until the model has been fulfilled and a recorded delay elapsed.
         mc=b.new_context(viewport={'width':1200,'height':900},accept_downloads=True)
@@ -259,9 +368,9 @@ def main():
         assert not tam.locator('#export').is_disabled() and tam.locator('#viewport-fault').is_visible()
         assert tam.evaluate('(k)=>localStorage.getItem(k)',STORE)==saved
         with tam.expect_download() as dl:tam.locator('#export').click()
-        tampered_model_raw=args.out/'tampered-model-retained-raw.json';dl.value.save_as(str(tampered_model_raw));assert tampered_model_raw.read_text()==saved
+        tampered_model_raw=args.out/'tampered-model-retained-raw.utf16le.bin';dl.value.save_as(str(tampered_model_raw));assert tampered_model_raw.read_bytes()==saved.encode('utf-16le','surrogatepass')
         assert not [x for x in result['pageErrors'] if x['page']=='tampered-model'],result['pageErrors']
-        log('tampered model rejected during delayed real solver fetch; no page error, exact raw retained',ta,{'delayMs':timing['solverDelayMs']});mc.close()
+        proof=unknown_proof(tam,ta);proof['delayMs']=timing['solverDelayMs'];log('tampered model rejected during delayed real solver fetch; no page error, exact forensic raw retained',ta,proof);require_unknown(ta,proof,exportable=True);mc.close()
         nc=b.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1,color_scheme='dark')
         mob=open_page(nc,'narrow');ma=settled(mob);assert mob.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
         assert ma['source']['screen']['width']<=390 and ma['source']['screen']['height']>350
