@@ -1,0 +1,560 @@
+name: 05-07 Summit 11000B-AP isolated source and dry point evidence
+on:
+  push:
+    branches: [equipment/qa-05-07-current-5375a]
+    paths:
+      - '.github/workflows/equipment-05-07-current-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: equipment-05-07-current-qa-5375a
+  cancel-in-progress: false
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Initialize evidence before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-05-07-current-qa"
+          mkdir -p "$out"
+          printf 'BTS_QA_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+          printf 'run=%s\nattempt=%s\nsha=%s\nref=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" > "$out/run.txt"
+      - uses: actions/checkout@v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+          lfs: false
+          submodules: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/equipment-05-07-current-qa.yml
+            /package.json
+            /public/equipment-prototypes/05-07/current/README.md
+            /public/equipment-prototypes/05-07/current/app.mjs
+            /public/equipment-prototypes/05-07/current/consent.mjs
+            /public/equipment-prototypes/05-07/current/index.html
+            /public/equipment-prototypes/05-07/current/rig.mjs
+            /public/equipment-prototypes/05-07/current/session.mjs
+            /public/equipment-prototypes/05-07/current/solver.mjs
+            /public/equipment-prototypes/05-07/current/state.mjs
+            /public/equipment-prototypes/05-07/current/station.css
+            /public/equipment/05-07/acceptance.json
+            /public/equipment/05-07/build-model.py
+            /public/equipment/05-07/contact-example.csv
+            /public/equipment/05-07/contact-example.json
+            /public/equipment/05-07/contract.schema.json
+            /public/equipment/05-07/coupon-example.json
+            /public/equipment/05-07/front.webp
+            /public/equipment/05-07/keithley-setup.json
+            /public/equipment/05-07/loading.webp
+            /public/equipment/05-07/open-example.json
+            /public/equipment/05-07/rear.webp
+            /public/equipment/05-07/settled-volts.json
+            /public/equipment/05-07/station.mjs
+            /public/equipment/05-07/summit-11000b.glb
+            /public/equipment/05-07/tips.webp
+            /public/equipment/05-07/verification.json
+            /public/equipment/05-07/xr-manifest.json
+            /public/fonts/bodoni/BodoniMT-Compressed.ttf
+            /public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+            /public/fonts/urw-base35/URWGothic-Demi.otf
+            /public/simulations/crystal-palace/working-models/05-07.glb.gz
+            /public/vendor/three/OrbitControls.js
+            /public/vendor/three/three.core.js
+            /public/vendor/three/three.module.js
+            /scripts/equipment-models/05-07/browser-qa.py
+            /scripts/equipment-models/05-07/canonical-replay.mjs
+            /scripts/equipment/05-07/browser.py
+            /scripts/equipment/05-07/verify.mjs
+            /src/data/equipment-model-history.json
+            /src/data/equipment/zones/05.json
+            /src/lib/equipment/05-07/browser.mjs
+            /src/pages/simulations/equipment/05-07/simulator.astro
+            /tests/equipment-05-07-current.mjs
+            /tests/equipment-05-07.mjs
+      - name: Prove reviewed source tree, exact separate QA addition and natural event
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_QA_OUT/revision-check.log") 2>&1
+          base='5375aef97e4f41c3241986907a0c5644ebc294db'
+          workflow='.github/workflows/equipment-05-07-current-qa.yml'
+          test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = 'refs/heads/equipment/qa-05-07-current-5375a'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$base^{tree}")" = 'f2e40add31e32f28d405f9359a98b7f86a2e9cee'
+          read -r head parent extra <<< "$(git rev-list --parents -n 1 HEAD)"
+          test "$head" = "$GITHUB_SHA" && test -n "$parent" && test -z "${extra:-}"
+          test "$(git rev-list --parents -n 1 "$parent")" = "$parent $base"
+          test "$(git rev-parse "$parent^{tree}")" = '990ac1a00481cfd91986c674a929c39bb45103d8'
+          printf '%s\n%s\n' "$head $parent" "$parent $base" | tee "$BTS_QA_OUT/ancestry.txt"
+          git rev-parse 'HEAD^{tree}' | tee "$BTS_QA_OUT/qa-tree.txt"
+          python3 - <<'PY_EVENT'
+          import json,os
+          event=json.load(open(os.environ["GITHUB_EVENT_PATH"]))
+          assert event["after"]==os.environ["GITHUB_SHA"] and event["ref"]==os.environ["GITHUB_REF"]
+          assert event["before"]=="0"*40 and event["created"] is True and event["deleted"] is False and event["forced"] is False
+          PY_EVENT
+          cat > "$BTS_QA_OUT/product-expected.txt" <<'PATHS'
+          A	public/equipment-prototypes/05-07/current/README.md
+          A	public/equipment-prototypes/05-07/current/app.mjs
+          A	public/equipment-prototypes/05-07/current/consent.mjs
+          A	public/equipment-prototypes/05-07/current/index.html
+          A	public/equipment-prototypes/05-07/current/rig.mjs
+          A	public/equipment-prototypes/05-07/current/session.mjs
+          A	public/equipment-prototypes/05-07/current/solver.mjs
+          A	public/equipment-prototypes/05-07/current/state.mjs
+          A	public/equipment-prototypes/05-07/current/station.css
+          A	scripts/equipment-models/05-07/browser-qa.py
+          A	scripts/equipment-models/05-07/canonical-replay.mjs
+          A	tests/equipment-05-07-current.mjs
+          PATHS
+          LC_ALL=C sort -o "$BTS_QA_OUT/product-expected.txt" "$BTS_QA_OUT/product-expected.txt"
+          git diff --name-status --no-renames "$base" "$parent" | LC_ALL=C sort | tee "$BTS_QA_OUT/product-diff.txt"
+          diff "$BTS_QA_OUT/product-expected.txt" "$BTS_QA_OUT/product-diff.txt"
+          git diff --name-status --no-renames "$parent" HEAD | tee "$BTS_QA_OUT/qa-diff.txt"
+          printf 'A\t%s\n' "$workflow" | diff - "$BTS_QA_OUT/qa-diff.txt"
+          { cat "$BTS_QA_OUT/product-expected.txt"; printf 'A\t%s\n' "$workflow"; } | LC_ALL=C sort > "$BTS_QA_OUT/cumulative-expected.txt"
+          git diff --name-status --no-renames "$base" HEAD | LC_ALL=C sort | tee "$BTS_QA_OUT/cumulative-diff.txt"
+          diff "$BTS_QA_OUT/cumulative-expected.txt" "$BTS_QA_OUT/cumulative-diff.txt"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Pin all 44 reviewed source and original blobs and actual files
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_QA_OUT/source-check.log") 2>&1
+          base='5375aef97e4f41c3241986907a0c5644ebc294db'
+          parent="$(git rev-parse HEAD^)"
+          cat > "$BTS_QA_OUT/pinned-sources.tsv" <<'PINNED'
+          candidate	974e9dbea2df420fe9fc2a180dc894a91480b855	dfe9aea6b963ab2adeaf8489cceb28a715d3e79523b1593dc487a8ab1303559f	7375	public/equipment-prototypes/05-07/current/README.md
+          candidate	643fbcd474576c9bc0b3516b9721ba353aaa0c6b	c01572a98f1cc940dfc368851101bf275832849ef4a4f7daabf48e6fe40c95aa	24616	public/equipment-prototypes/05-07/current/app.mjs
+          candidate	2155b53ef33c4e37fd822316024a9fec0e9f34fb	34e20a181d045a0954b82a56d716bb67956e12ce1a30e9f84c806dada14778ce	2294	public/equipment-prototypes/05-07/current/consent.mjs
+          candidate	9d31b1f2677b1fbad212ca54441c595583c7b9f3	066687fb0446740807eb7659d16be407a342754d0521a2062135b1720f45bf26	12004	public/equipment-prototypes/05-07/current/index.html
+          candidate	5c12cc211b7db20dbfa4c77ec10ede868f4500db	5760cc48106cc51fb7c7bb340c88953473367a10cea5243948e635ee6846ae2d	24877	public/equipment-prototypes/05-07/current/rig.mjs
+          candidate	cd54e5a1b3fc5be8d6f48f716173a5a88f02cecb	07908cf63833a4339f3113d5c9e1149c5e0dc119cd0362a2ea152adbbb4f1db4	7110	public/equipment-prototypes/05-07/current/session.mjs
+          candidate	95177ed4256103c3f1d0c0356acd03d637f3e9cc	c893891a43ee63e02112381e311edd0f7132ccf37ce898d98bba8a8436352fdd	10251	public/equipment-prototypes/05-07/current/solver.mjs
+          candidate	d3b599aa9b17dce1257e58f1ab1623e699092895	8142944519561eaee9f2e2594e76ce66764cb682ae2a3a400ea9aaed65b4a6d8	8776	public/equipment-prototypes/05-07/current/state.mjs
+          candidate	e69262527f93c1971bc913265432605910695863	0764f5a6c57c342dda23129e14b4492547378c8cdb5c433e1e3cfca1bfe007f6	7762	public/equipment-prototypes/05-07/current/station.css
+          candidate	882c1ec3483a0ed1bf3309eb42dfce54ecfb6ff2	0fdef828f1e66e771541097c52ab72c6ef2325707369821fdc5c70740d5f24cd	61693	scripts/equipment-models/05-07/browser-qa.py
+          candidate	a481598a7148bbc360bbe6b4e1eba237df2a311e	9ef208e54e37b6d8b35d4780507a30fe37a829a3719357d0a50c3a46d6144b85	5382	scripts/equipment-models/05-07/canonical-replay.mjs
+          candidate	2ae7f73297f3da23f03135e17dfd857c3c2b0777	380f386ff546d73570de8bb49dcfaee67359bd111f0837732cf818d05c6e2320	24549	tests/equipment-05-07-current.mjs
+          original	afb6053b49e73f0967d71c992ec1227e1cabc73d	541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1	860	package.json
+          original	ec9ee78d1b9e3de35d6830ea27820d4d526716a6	4486ef5f31d1eaf1cf922a782f8c4819443be0e9facdd51d05edf42b822bbb00	2002	public/equipment/05-07/acceptance.json
+          original	2c68c4a0dc3a274f344fab0c2b1094fb09b5f228	956ab2aa283557a5b1d4a198717a9c377ebd5d06fe82c98038f98fce62c3e01b	12368	public/equipment/05-07/build-model.py
+          original	0e81e77d6a865ac00bd74a0c627d8eb4711746d3	d79d295f2510910cc87c900acf633480c2d33839f2836f2881b3edf93d2b4391	466	public/equipment/05-07/contact-example.csv
+          original	027a68d3f5fedc727d562b34e16a6a4a06534538	500c812798e20d1f6a2a905f25cd34871e8f3a611c0d85982838cd7a178cc7d0	3011	public/equipment/05-07/contact-example.json
+          original	5ef6d6449341a15c65b5082c87c9a505ff502675	109d9df909a4b38d6bacac521ce6a87eb251ec2283bb5cf56987ac28beca07d3	3022	public/equipment/05-07/contract.schema.json
+          original	f5420840e409e23a6215349f3c9832e0c6f10429	2cdf21d777b8fb9f4453fe76ba11ad693f87451a459ba9bbf63d4480209a4b00	607	public/equipment/05-07/coupon-example.json
+          original	484565d796b5abbf34ceb166b813110eb52ffa5a	4da395873bed3c382299994578c8e4c646cfbd5c1b60ac530c1695ad75a25684	32456	public/equipment/05-07/front.webp
+          original	daa62fde2d24e7828f2c5e8854d9bda25582c094	abe719093f67c8766900b8c7e9bbf820a23fedaf50f513a464ce84297ba4e921	3924	public/equipment/05-07/keithley-setup.json
+          original	b856fb659b2c2f50ebc786e6f3b00693c0c89174	0bd3c8d787d0595ec0fc14e097c1071362d36d7c7a6a3264a79d915d988b887b	32662	public/equipment/05-07/loading.webp
+          original	018c28c86e99fcb0531aae3032ae696db2421c93	8093bb2a2836859c922c5a8f1e3b8cd170765361ccb314b6a0ad81fcbed5a158	2979	public/equipment/05-07/open-example.json
+          original	9abcc0e45383dc460a0d57f671eb44315c4201bf	9d3979189162a3e4a05a846ff0d36582c4fef467f82f3a4414891b82eeba74ab	29034	public/equipment/05-07/rear.webp
+          original	ff92fcaa2fafd9712da291e74a8ecdeba4d06683	afb7e28525591811152b7bb55bd22b3a516ec7d495a7079d37beab6a81fb417d	1123	public/equipment/05-07/settled-volts.json
+          original	95177ed4256103c3f1d0c0356acd03d637f3e9cc	c893891a43ee63e02112381e311edd0f7132ccf37ce898d98bba8a8436352fdd	10251	public/equipment/05-07/station.mjs
+          original	e288b27f4b1df563df4f2fd8347f1d54a62fddae	eced04ac3088e5e1a313fbab95ec1fcdc3488e687b91e2e4ba32f754480c8809	491112	public/equipment/05-07/summit-11000b.glb
+          original	5d7556d4371787d659dc60968f324bf22427d87a	45d69ed098326138185606ee62a8d428988036f00864cef91adf99fd59faf657	31378	public/equipment/05-07/tips.webp
+          original	bd524694e116071809b59c11e6041b7f6f8b973f	11fad729c18e88d611dc43784778bb3d25b3ae1a02677f7b14113fa6d3e285d6	3598	public/equipment/05-07/verification.json
+          original	e854572b9c2224c28c693faaa9a284fb63564e1c	c4debd2d136336fbda72b6a382401522bef33a6206a5aa1e1754571cf2b0cd08	2330	public/equipment/05-07/xr-manifest.json
+          original	2dd7db5253491207e8e65014f3c9f9186b0fc47e	0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843	80580	public/fonts/bodoni/BodoniMT-Compressed.ttf
+          original	62761b3de40f7fd71c8322a7d7a59577d6556d6f	c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c	206044	public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          original	14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e	5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae	83580	public/fonts/urw-base35/URWGothic-Demi.otf
+          original	21f4d5d841952c0043e87ea62b87e986a9e97933	5f677aa1a239eaeb8f6dd3fba51209b0aa6243c018d466efe91fa930de98d35b	109610	public/simulations/crystal-palace/working-models/05-07.glb.gz
+          original	26fa6c874463439ff90d211fd91d1882af7286fe	6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48	38797	public/vendor/three/OrbitControls.js
+          original	7116812350e046ca1bdbcd4cfc1db831446980ca	283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90	1408569	public/vendor/three/three.core.js
+          original	08dd84044224ad57e10b3edbe7dcaf3a99c89341	d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f	631039	public/vendor/three/three.module.js
+          original	cd70d46871f47b6523dd6dc727500eda1a2891cf	ac03d0ccd3a971ceddc021afd36e441d02d4568d920c36ae5846c468ef998b62	5481	scripts/equipment/05-07/browser.py
+          original	2b52238df1b1c5b4f9e06dd398b723192651705e	7dea3ab3a5a8d06f9160b7917781f1fbf656f77b7cf632fb6c8a68e5b547fcbd	4541	scripts/equipment/05-07/verify.mjs
+          original	89419d90f8382edd9bba5331cb8aa48b71289a71	7496b2e4b0053749719ba4f80aceb721f8d3b465fd31f7cfd0b24c8fca6ff74d	127255	src/data/equipment-model-history.json
+          original	0b4e81d0484164af601c61314c6d8894f67bfb9d	ff53dc09cfcb537ed6d880c96db7bf754d0195198850d9a42b1f4ee9ebf170b3	15226	src/data/equipment/zones/05.json
+          original	1b83ae3de8735edd6b7b939c16de9be318a555f4	18b7c50f94f1a100348fe7df460e50e0f2aa39fb61d2bb9c443707bdb86db8b2	13496	src/lib/equipment/05-07/browser.mjs
+          original	727c11ef2087698dbf76616abf14a0f252044ba8	baa2a32dbab6629dc3644c63e8a3a31ef1355990980e683faab921a439b0a944	12143	src/pages/simulations/equipment/05-07/simulator.astro
+          original	05ad47792cb09b81154e858c4c863173021de2b0	5be216cec64c0c8b974da145b504b60dc68788776b9602c6e5a8abd215555eda	1709	tests/equipment-05-07.mjs
+          PINNED
+          test "$(wc -l < "$BTS_QA_OUT/pinned-sources.tsv")" -eq 44
+          while IFS=$'\t' read -r kind blob sha size path; do
+            case "$kind" in
+              original) ref="$base" ;;
+              candidate) ref="$parent" ;;
+              *) exit 1 ;;
+            esac
+            test "$(git rev-parse "$ref:$path")" = "$blob"
+            test "$(git rev-parse "HEAD:$path")" = "$blob"
+            test "$(git cat-file -s "$blob")" -eq "$size"
+            test "$(git show "$ref:$path" | sha256sum | cut -d ' ' -f 1)" = "$sha"
+            test -f "$path"
+            test "$(git hash-object "$path")" = "$blob"
+            test "$(sha256sum "$path" | cut -d ' ' -f 1)" = "$sha"
+            test "$(wc -c < "$path")" -eq "$size"
+            printf '%s\t%s\t%s\t%s\t%s\n' "$kind" "$blob" "$sha" "$size" "$path"
+          done < "$BTS_QA_OUT/pinned-sources.tsv"
+          cmp public/equipment/05-07/station.mjs public/equipment-prototypes/05-07/current/solver.mjs
+          decoded="$(gzip -dc public/simulations/crystal-palace/working-models/05-07.glb.gz | sha256sum | cut -d ' ' -f 1)"
+          printf 'Historical decoded model SHA256: %s\n' "$decoded"
+          test "$decoded" = '934800a0ee03710576d158d5a974e3b838e7e0b107c772d25d856cd24c659cef'
+          python3 - <<'PY_AST'
+          import ast,collections
+          from pathlib import Path
+          source=Path("scripts/equipment-models/05-07/browser-qa.py").read_text()
+          tree=ast.parse(source);compile(tree,"browser-qa.py","exec")
+          bindings=collections.Counter(n.id for n in ast.walk(tree) if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Store))
+          accumulators="events screens errors requests console dialogs decisions peer_evidence restorations layout startup metric_evidence".split()
+          assert all(bindings[k]==1 for k in accumulators),bindings
+          functions=[n.name for n in ast.walk(tree) if isinstance(n,ast.FunctionDef)]
+          assert sum(isinstance(n,ast.FunctionDef) for n in tree.body)==31
+          assert len(functions)==len(set(functions))==36 and all(not bindings[k] for k in functions),(functions,bindings)
+          assert len([n for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=="append" and isinstance(n.func.value,ast.Name) and n.func.value.id=="events"])==1
+          print("All 12 accumulators single-bound; all 31 top-level and 5 nested helper names unique and not rebound; event recorder single append site.")
+          PY_AST
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: '3.12.10'
+      - name: Prepare pinned Python packages and actual system Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_QA_OUT/dependencies.log") 2>&1
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          command -v xvfb-run
+          command -v Xvfb
+          command -v xauth
+          "$chrome" --version | tee "$BTS_QA_OUT/chrome-version.txt"
+          printf 'BTS_CHROME=%s\n' "$chrome" >> "$GITHUB_ENV"
+          uname -a
+          cat /etc/os-release
+          python --version
+          node --version
+          python -m pip install --disable-pip-version-check --no-input --retries 0 --timeout 60 playwright==1.57.0 Pillow==12.1.0 pyee==13.0.0 greenlet==3.2.4 typing-extensions==4.15.0
+          python -m pip check
+          python - <<'PY_DEPS'
+          import importlib.metadata as md
+          from PIL import Image, ImageStat
+          from playwright.sync_api import sync_playwright
+          pinned={"playwright":"1.57.0","Pillow":"12.1.0","pyee":"13.0.0","greenlet":"3.2.4","typing-extensions":"4.15.0"}
+          for key,expected in pinned.items():
+              actual=md.version(key); assert actual == expected,(key,actual,expected)
+              print(key,actual)
+          PY_DEPS
+      - name: Actual pinned Node22 tests and canonical fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.15.0
+          mkdir -p "$BTS_QA_OUT/browser"
+          node --test --test-reporter=tap tests/equipment-05-07.mjs tests/equipment-05-07-current.mjs | tee "$BTS_QA_OUT/node22-tests.log"
+          grep -Fqx '# tests 31' "$BTS_QA_OUT/node22-tests.log"
+          grep -Fqx '# pass 31' "$BTS_QA_OUT/node22-tests.log"
+          grep -Fqx '# fail 0' "$BTS_QA_OUT/node22-tests.log"
+          node scripts/equipment-models/05-07/canonical-replay.mjs generate node22 "$BTS_QA_OUT/browser" | tee "$BTS_QA_OUT/node22-fixtures.log"
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '24.24.0'
+      - name: Actual pinned Node24 tests and independently generated exact canonical fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.24.0
+          node --test --test-reporter=tap tests/equipment-05-07.mjs tests/equipment-05-07-current.mjs | tee "$BTS_QA_OUT/node24-tests.log"
+          grep -Fqx '# tests 31' "$BTS_QA_OUT/node24-tests.log"
+          grep -Fqx '# pass 31' "$BTS_QA_OUT/node24-tests.log"
+          grep -Fqx '# fail 0' "$BTS_QA_OUT/node24-tests.log"
+          node scripts/equipment-models/05-07/canonical-replay.mjs generate node24 "$BTS_QA_OUT/browser" | tee "$BTS_QA_OUT/node24-fixtures.log"
+          cd "$BTS_QA_OUT/browser"
+          cat > ../fixture-expected.sha256 <<'FIXTURES'
+          25ddedb68d25079bc7af0d9a711421a7137ee85325c6c71e2ea39a3f79b9abbe  node22-fixture-mounted.json
+          69cfd15751cc504cf191286c7db371b4bd228e9b9a9eb031a1c020bacd41d78a  node22-fixture-terminal.json
+          7719396650215dab4914d67da8ca2677eddb4fbbaaeb5bf872ef596604237bd4  node22-fixture-open.json
+          e6eefe67f5d63bca19a6ea091f403d54f9715b1940c33b3f18a80cec7614b84c  node22-fixture-miss.json
+          3abb700089c6945933f72a97a4a3aa517e92ffe6e4efffce687f75685c667b23  node22-fixture-compliance.json
+          78517a0a7b42696385b64948dc8a3e7ef18ce9088bfac8bff9d9626331fe9ede  node22-fixture-typed.json
+          57f679b510f41eac4ae0c2c815ecabdffa68a2247d6de4d0bb66da143752d743  node22-fixture-cap.json
+          bb43fe7b2b0d2cb2c8fdc0bd90b988520a28e308c00b1453121804130ac7abb8  node22-fixture-capTerminal.json
+          FIXTURES
+          sha256sum --check ../fixture-expected.sha256
+          for key in mounted terminal open miss compliance typed cap capTerminal; do
+            cmp "node22-fixture-$key.json" "node24-fixture-$key.json"
+          done
+      - name: Actual headful browser on byte-pinned raw standalone entry and passive response provenance
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Observer only. No alteration to product/harness files, network route,
+          # request handling, browser options, source geometry, input or timing.
+          # Register additional passive handlers on the exact harness's Page
+          # request-listener setup; server statuses also capture favicon requests.
+          cat > "$BTS_QA_OUT/response-observer.py" <<'PY_OBSERVER'
+          import json,os,runpy,sys,threading
+          from pathlib import Path
+          from http.server import SimpleHTTPRequestHandler
+          from playwright.sync_api import Page
+          output=Path(os.environ["BTS_QA_OUT"])/"browser"/"response-provenance.jsonl"
+          lock=threading.Lock()
+          def record(row):
+              with lock,output.open("a",encoding="utf-8") as f:
+                  f.write(json.dumps(row,ensure_ascii=False)+"\n")
+          original_on=Page.on
+          def observing_on(page,event,handler):
+              if event=="request":
+                  original_on(page,"response",lambda r:record(dict(kind="browser-response",url=r.url,status=r.status,method=r.request.method,resourceType=r.request.resource_type,page=page.url)))
+                  original_on(page,"requestfailed",lambda r:record(dict(kind="browser-requestfailed",url=r.url,failure=r.failure,method=r.method,resourceType=r.resource_type,page=page.url)))
+                  original_on(page,"console",lambda m:record(dict(kind="browser-console",type=m.type,text=m.text,location=m.location,page=page.url)))
+              return original_on(page,event,handler)
+          Page.on=observing_on
+          original_log=SimpleHTTPRequestHandler.log_request
+          def observing_log(handler,code="-",size="-"):
+              record(dict(kind="http-server-response",method=handler.command,path=handler.path,status=int(code) if str(code).isdigit() else str(code),url="http://"+str(handler.headers.get("Host"))+handler.path))
+              return original_log(handler,code,size)
+          SimpleHTTPRequestHandler.log_request=observing_log
+          target=sys.argv[1]
+          sys.argv=sys.argv[1:]
+          runpy.run_path(target,run_name="__main__")
+          PY_OBSERVER
+          printf 'Raw pinned public/ standalone route /equipment-prototypes/05-07/current/; not Astro production build, native Palace or hardware.\n' | tee "$BTS_QA_OUT/browser-entry-scope.txt"
+          xvfb-run -a -s "-screen 0 2560x1800x24" python "$BTS_QA_OUT/response-observer.py" scripts/equipment-models/05-07/browser-qa.py --chrome "$BTS_CHROME" --public public --out "$BTS_QA_OUT/browser" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+      - name: Independently verify complete actual frame, scientific and authority evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "$BTS_QA_OUT/browser" <<'PY_EVIDENCE' | tee "$BTS_QA_OUT/actual-evidence-check.log"
+          import collections,hashlib,json,math,sys
+          from pathlib import Path
+          from PIL import Image
+          from urllib.parse import urlsplit
+          root=Path(sys.argv[1]);ev=json.loads((root/"evidence.json").read_text())
+          def raw(name):return (root/name).read_bytes()
+          def j(name):return json.loads(raw(name))
+          def sha(data):return hashlib.sha256(data).hexdigest()
+          assert not ev["errors"] and not ev["dialogs"] and not (root/"failure.txt").exists()
+          assert len(ev["events"])==53
+          names=collections.Counter(x["step"] for x in ev["events"])
+          for name,count in {
+            "actual browser and flags":1,"verified source startup actual WebGL2":1,
+            "trusted named source pointer door":2,"trusted named source pointer drawer":2,"trusted named source pointer Authored_coupon_body":2,
+            "trusted named source pointer smu":1,"trusted named source pointer tip_HI":1,"trusted named source pointer tip_LO":1,"trusted named source pointer console":1,
+            "trusted source positioner selects LO without journal mutation":1,
+            "actual load-motion same-body ordered path and stale RAF":1,"actual return-motion same-body ordered path and stale RAF":1,
+            "exact maintained conducting report and unchanged physical coupon":1,"exact mounted raw reload and competing tab":1,
+            "actual same-canvas context loss/reacquire exact raw":1,"terminal exact original report, CSV, settled voltage and typed receipt":1,
+            "actual modal negative focus, synthetic affirmative and overlapping file refused, Escape canceled and focus restored":1,
+            "duplicate, tamper, consent cancel, stale upload and context races leave exact newer journal":1,
+            "actual trusted keyboard affirmative restores exact journal and focus":1,
+            "exact damaged forensic bytes and explicit replay repair":1,"initial denied read no identity/export and exact raw after reload":1,
+            "active CAS denied read releases lease; injected quota refusal retains exact prior raw":1,"same-tab external raw drift blocks stale export":1,
+            "actual other-tab localStorage.clear null key immediately holds mounted record and releases writer":1,
+            "actual untrusted local and trusted sessionStorage noise ignored":1,
+            "actual peer clear during GL loss conceals image until neutral draw; explicit fresh reload and exact consent recovery":1,
+            "actual peer write and observed read-only drift before trusted affirmative; no replacement or writer storage write":1,
+            "actual mid-transfer GL loss and exact saved body recovery":1,"actual ordered recovery reserve at cap":1,
+            "actual terminal new witness explicit cancel and confirm":1,"actual exact original raised-tip open":1,
+            "actual 55 micrometer offset distinct modeled open":1,"actual source current-limit compliance":1,
+            "actual exact typed 09-03 requests and original settled volts handoff":1,
+            "actual trusted reticle alignment":1,"actual rotated stage point alignment and seated stage lock":1,
+            "actual node22 fixture consent, browser export and terminal exact replay":1,"actual node24 fixture consent, browser export and terminal exact replay":1,
+            "no page errors or external asset requests":1,
+            **{"exact clientWidth and SI units "+n:1 for n in ("desktop-dark","desktop-light","mobile-light","mobile-dark")},
+            **{"integral fixed-scale actual canvas "+n:1 for n in ("broad","front","rear","side","photo")},
+            "integral fixed-scale actual canvas contacts":2,
+          }.items():
+              assert names.pop(name)==count,(name,names)
+          assert not names,names
+          assert set(ev["decisions"])>={"True","False","keyboard","escape"}
+          flags=ev["events"][0];observed=ev["events"][1]
+          assert flags["headless"] is False and flags["flags"]==["--no-sandbox","--disable-dev-shm-usage","--enable-webgl","--use-angle=swiftshader","--enable-unsafe-swiftshader"]
+          assert "WebGL 2" in observed["webgl"] and "SwiftShader" in observed["renderer"] and observed["gpu"]["devices"]
+          assert observed["couponParent"]=="Authored_coupon_tray_mount" and observed["couponVisible"] and all(r["ready"] for r in ev["startup"])
+          # Real HTTP statuses and location-bearing browser console are retained
+          # separately from the exact harness's request/error receipts.
+          responses=[json.loads(line) for line in raw("response-provenance.jsonl").splitlines()]
+          http=[r for r in responses if r["kind"]=="http-server-response"];br=[r for r in responses if r["kind"]=="browser-response"]
+          assert http and br
+          def local(url):
+              u=urlsplit(url);return u.scheme=="http" and u.hostname=="127.0.0.1" and bool(u.port)
+          assert all(local(r["url"]) and (200<=r["status"]<400) for r in http),[r for r in http if not (200<=r["status"]<400)]
+          assert all((local(r["url"]) or r["url"].startswith(("blob:","data:"))) and 200<=r["status"]<400 for r in br),br
+          assert any(r["path"]=="/equipment-prototypes/05-07/current/" and r["status"]==200 for r in http)
+          assert any(r["path"]=="/equipment/05-07/summit-11000b.glb" and r["status"]==200 for r in http)
+          assert any(r["url"].endswith("/equipment-prototypes/05-07/current/app.mjs") and r["status"]==200 for r in br)
+          assert all(local(u) or u.startswith("blob:") for u in ev["requests"])
+          print("Actual HTTP/browser response provenance",len(http),len(br),"console",sum(r["kind"]=="browser-console" for r in responses),"failed request receipts",[r for r in responses if r["kind"]=="browser-requestfailed"])
+          screens={"01-overview-dark","03-open-shield","04-extended-rollout","05-staged-coupon","06-loaded-coupon-under-platen","07-ideal-source","08-contact-macro-dark","09-report-dark","10-loaded-return-sightline","11-overview-light","12-mobile-light","13-mobile-dark","14-damaged-record","15-initial-read-denied","16-injected-quota-held","16b-cross-tab-clear-held","16c-combined-clear-GL-lost-canvas-hidden","16d-combined-clear-neutral-restored","16e-motion-loss-canonical","17-terminal-cap","18-consent-dialog","19-peer-drift-before-consent","20-peer-drift-after-refusal","21-open-report","22-missed-pad-report","23-contact-macro-light","24-compliance-report","25-typed-request-report","26-rotated-report","24-node22-actual-consent-roundtrip","24-node24-actual-consent-roundtrip"}|{"02-metric-"+n for n in ("broad","front","rear","side","photo")}
+          assert len(ev["screens"])==len(screens)==36 and {s["name"] for s in ev["screens"]}==screens
+          screen_by_name={s["name"]:s for s in ev["screens"]}
+          for name,s in screen_by_name.items():
+              assert sha(raw(name+".png"))==s["sha256"]
+              with Image.open(root/(name+".png")) as im:assert im.size==(s["width"],s["height"])
+          metrics=ev["metricEvidence"];assert [m["name"] for m in metrics]==["broad","front","rear","side","photo","contacts","contacts"]
+          assert [m["screen"] for m in metrics]==["02-metric-broad","02-metric-front","02-metric-rear","02-metric-side","02-metric-photo","08-contact-macro-dark","23-contact-macro-light"]
+          crops=set()
+          def bright(v):return v[0]>=175 and v[1]>=150 and v[2]>=115
+          def dark(v):return max(v)<=80
+          for m in metrics:
+              r=m["rect"];assert r["x"]==120 and r["y"]==80 and r["width"]==r["bufferWidth"]==r["canvasWidth"]==1600 and r["height"]==r["bufferHeight"]==r["canvasHeight"]==1340
+              assert r["dpr"]==1 and r["scrollX"]==r["scrollY"]==0 and len(r["ownership"])==9 and all(r["ownership"])
+              assert r["border"]==r["padding"]==["0px"]*4 and m["png"]["width"]==1600 and m["png"]["height"]==1340
+              assert m["png"]["sha256"]==screen_by_name[m["screen"]]["sha256"]
+              width=.0048 if m["name"]=="contacts" else 1.75;scale=1600/width
+              assert m["widthM"]==width and abs(m["expectedPixelsPerUnit"]-scale)<1e-8 and all(abs(v-scale)<.002 for v in m["projectedPixelsPerUnitXY"])
+              origin=m["projectedBasis"][0];vec=[[v[j]-origin[j] for j in range(2)] for v in m["projectedBasis"][1:]]
+              assert abs(sum(v[0]*v[1] for v in vec))<.01
+              if m["name"]!="contacts":
+                  x0,y0,x1,y1=m["sourceBounds"];assert m["sourceCorners"]==512 and 121<x0<x1<1719 and 81<y0<y1<1419
+                  assert all(abs(vec[i][j]-m["expectedProjectedBasisDelta"][i][j])<.002 for i in range(3) for j in range(2))
+                  assert math.dist(m["targetProjected"],[920,750])<.003
+                  continue
+              assert abs(math.dist(*m["tipPoints"])-scale*.001)<.002 and abs(m["tipDistancePixels"]-scale*.001)<.002
+              assert abs(math.dist(*m["pitchTicks"])-scale*.0001)<.002 and all(abs(v-scale*.0001)<.002 for v in m["padWidthPixels"]+[m["tickPixels"]])
+              assert all(abs(math.dist(*v)-scale*.0001)<.002 for v in m["padEdges"])
+              im=Image.open(root/(m["screen"]+".png")).convert("RGB")
+              labels=m["datumLabels"];assert [l["name"] for l in labels]==["Authored_100um_label","Authored_HI_datum_label","Authored_LO_datum_label"]
+              for i,l in enumerate(labels):
+                  a=l["bounds"];assert 1<a[0]<a[2]<1599 and 1<a[1]<a[3]<1339
+                  for other in labels[i+1:]:
+                      b=other["bounds"];assert a[2]<b[0] or b[2]<a[0] or a[3]<b[1] or b[3]<a[1]
+                  tl,tr,bl,brq=l["quad"];pw=max(1,round(math.dist(tl,tr)));ph=max(1,round(math.dist(tl,bl)))
+                  affine=((tr[0]-tl[0])/pw,(bl[0]-tl[0])/ph,tl[0],(tr[1]-tl[1])/pw,(bl[1]-tl[1])/ph,tl[1])
+                  derived=im.transform((pw,ph),Image.Transform.AFFINE,affine,resample=Image.Resampling.BILINEAR)
+                  crops.add(l["crop"]);assert sha(raw(l["crop"]))==l["cropSHA256"]
+                  with Image.open(root/l["crop"]) as actual:assert actual.size==(pw,ph) and actual.convert("RGB").tobytes()==derived.tobytes()
+                  xy=[(x,y) for y in range(2,ph-2) for x in range(2,pw-2) if bright(derived.getpixel((x,y)))]
+                  assert xy;gh=max(y for x,y in xy)-min(y for x,y in xy)+1
+                  dk=sum(dark(derived.getpixel((x,y))) for y in range(2,ph-2) for x in range(2,pw-2))/max(1,(pw-4)*(ph-4))
+                  assert gh==l["glyphHeight"]>=14 and dk==l["darkFraction"]>=.40
+              samples=m["barBrightSamples"];assert len(samples)==17 and [q["name"] for q in samples]==["Authored_100um_bar"]*11+["Authored_100um_tick_0"]*3+["Authored_100um_tick_1"]*3
+              for q in samples:
+                  x,y=map(round,q["xy"]);rgb=[im.getpixel((a,b)) for a in range(x-1,x+2) for b in range(y-1,y+2)]
+                  assert [list(v) for v in rgb]==q["pixels"] and sum(bright(v) for v in rgb)==q["bright"]>=3
+          assert len(crops)==6 and len(list(root.glob("*.png")))==42
+          layout=ev["layout"];assert len(layout)==4 and {d["name"] for d in layout}=={"desktop-dark","desktop-light","mobile-light","mobile-dark"}
+          for d in layout:assert d["scrollWidth"]==d["clientWidth"] and d["bodyScroll"]<=d["clientWidth"] and d["scrollX"]==0
+          for s in ev["events"]:
+              if s["step"].startswith("exact clientWidth"):
+                  assert [h["text"] for h in s["headers"]]==["Probe","Station x / y (µm)","Gap (µm)","Modeled status","t (s)","Requested (V)","Terminal (V)","I (mA)","Limit"] and all(h["transform"]=="none" for h in s["headers"])
+          points=[[-.62,.1416,.29],[-.62,.2516,.29],[-.30,.34,.55],[.054,.293,.52],[.054,.293,.2565],[.054,.2874,.2565]]
+          for name,path in [("load-motion",points),("return-motion",list(reversed(points)))]:
+              frames=j(name+".json");ends=j(name+"-endpoints.json")
+              step=next(e for e in ev["events"] if e["step"]=="actual "+name+" same-body ordered path and stale RAF")
+              assert len(frames)>=11 and frames[0]["time"]==-1 and all(f["uid"]==step["uid"] for f in frames)
+              assert len(ends)==5 and [e["index"] for e in ends]==sorted({e["index"] for e in ends})
+              for k,e in enumerate(ends):
+                  assert e["actual"]==frames[e["index"]] and e["actual"]["after"] and e["expected"]==path[k+1] and math.dist(e["actual"]["world"],path[k+1])<1e-9
+              assert step["frames"]==len(frames) and step["endpoints"]==ends
+          mounted=raw("mounted-session.json");terminal=raw("terminal-session.json");prior=json.loads(mounted);done=json.loads(terminal);s=done["state"];q=s["mechanical"]
+          assert prior["state"]["custody"]=="chuck" and s["custody"]=="tray" and not s["held"] and not q["drawerOpen"] and not q["shieldOpen"] and not q["connected"]
+          assert all(v==0 for v in q["stage"].values()) and all(t["gapM"]>5e-8 for t in q["tips"])
+          report=j("contact-report.json");receipt=j("report-receipt.json")
+          donor=Path("public/equipment/05-07")
+          assert report==json.loads((donor/"contact-example.json").read_text()) and raw("contact.csv")== (donor/"contact-example.csv").read_bytes()
+          assert report["sampleId"]==receipt["sampleId"]=="coupon-1k-01" and report["revision"]==receipt["reportRevision"]==1
+          assert report["parentRevision"]==receipt["physicalMaterialRevision"]==prior["state"]["physicalMaterialRevision"]==s["physicalMaterialRevision"]==0
+          assert report["terminalOhm"]==report["dutOhm"]==1000 and report["rows"][0]["currentA"]==-.001 and report["rows"][-1]["currentA"]==.001
+          assert [c["padId"] for c in report["contacts"]]==["DUT-HI","DUT-LO"] and len(report["contacts"])==2
+          assert prior["state"]["report"]==s["report"]==receipt["originalResult"]==report
+          assert receipt["exactReportSHA256"]==sha(raw("contact-report.json")) and receipt["exactCSVSHA256"]==sha(raw("contact.csv")) and receipt["exactWaveformSHA256"]==sha(raw("maintained-settled-volts.json"))
+          assert receipt["sourceFingerprints"]==done["source"] and receipt["flags"]==s["flags"]
+          flags=s["flags"];assert flags["authoredAnalyticalModel"] and flags["syntheticReportRevisionChanged"]
+          assert not any(v for k,v in flags.items() if k not in ("authoredAnalyticalModel","syntheticReportRevisionChanged"))
+          for name in ("open","miss","compliance","typed","rotated"):
+              a=j(name+"-session.json")["state"];assert a["physicalMaterialRevision"]==0 and a["flags"]==flags
+          assert j("open-session.json")["state"]["report"]==json.loads((donor/"open-example.json").read_text())
+          assert j("typed-settled-volts.json")==json.loads((donor/"settled-volts.json").read_text())
+          fixture_names={"mounted":"mounted-session.json","terminal":"terminal-session.json","open":"open-session.json","miss":"miss-session.json","compliance":"compliance-session.json","typed":"typed-session.json","capTerminal":"cap-terminal-session.json"}
+          for ver in ("node22","node24"):
+              for key,file in fixture_names.items():assert raw(ver+"-fixture-"+key+".json")==raw(file)
+              for key in ("mounted","terminal"):assert raw(ver+"-browser-roundtrip-"+key+".json")==raw(fixture_names[key])
+          assert len(j("cap-terminal-session.json")["journal"])==128
+          assert raw("damaged.utf16le.bin")=="not JSON ".encode("utf-16le")+b"".join(c.to_bytes(2,"little") for c in (0xd800,0,0xdc00,13,10))
+          repair=next(e for e in ev["events"] if e["step"].startswith("exact damaged forensic"));assert repair["writesBeforeConsent"]==0 and repair["writesAfterConsent"]==1
+          restore=ev["restorations"];assert [r["case"] for r in restore]==["active-read-denial","injected-quota"] and restore[0]["writeAttempts"]==0 and restore[1]["injectedAttempts"]==1
+          for r in restore:
+              assert r["before"]["rawSHA256"]==r["after"]["rawSHA256"]==r["reload"]["rawSHA256"] and not r["before"]["writable"] and not r["after"]["writable"] and r["reload"]["writable"]
+              assert not r["before"]["nativeRestored"] and r["after"]["nativeRestored"]
+          clear=next(e for e in ev["events"] if e["step"].startswith("actual other-tab localStorage.clear"))
+          assert clear["priorSHA256"]==sha(mounted) and clear["writes"]==0 and any(e["key"] is None and e["trusted"] and e["local"] for e in clear["events"])
+          noise=next(e for e in ev["events"] if e["step"].startswith("actual untrusted local"));assert noise["writes"]==0 and any(not e["trusted"] and e["local"] for e in noise["events"]) and any(e["trusted"] and e["session"] and not e["local"] for e in noise["events"])
+          combo=next(e for e in ev["events"] if e["step"].startswith("actual peer clear during GL loss"))
+          assert combo["priorSHA256"]==combo["restoredSHA256"]==sha(mounted) and raw("combined-prior-mounted.json")==raw("combined-explicit-restored.json")==mounted
+          assert combo["beforeRestore"]=={"lost":True,"canvasVisible":False,"raw":None,"writes":0,"writable":False} and combo["afterRestore"]=={"lost":False,"canvasVisible":True,"raw":None,"writes":0,"writable":False}
+          assert any(e["trusted"] and e["local"] and e["key"] is None for e in combo["events"])
+          phases=ev["peerConsent"];assert [p["phase"] for p in phases]==["before","peer-write-readback","writer-observed-before-affirmative","after-refusal","terminal-or-failure"]
+          for phase in phases:
+              for who in ("writer","peer"):
+                  d=phase[who];assert "observationError" not in d;data=raw(d["rawFile"]);assert len(data)==d["rawBytes"] and sha(data)==d["rawSHA256"]
+          before,peer_write,observed_peer,after,last=phases;assert before["writer"]["writable"] and not before["peer"]["writable"]
+          assert before["writer"]["rawSHA256"]==before["peer"]["rawSHA256"]==sha(terminal)
+          external=raw("consent-immediate-peer-echo.json");assert peer_write["peer"]["rawSHA256"]==sha(external)
+          for phase in (observed_peer,after,last):
+              assert phase["writer"]["rawSHA256"]==phase["peer"]["rawSHA256"]==sha(external)
+              assert not phase["writer"]["writable"] and not phase["writer"]["canExport"] and phase["writer"]["custody"] is None
+          assert observed_peer["writer"]["dialogOpen"] and not after["writer"]["dialogOpen"]
+          drift=next(e for e in ev["events"] if e["step"].startswith("actual peer write and observed"));assert drift["writerWrites"]==0 and drift["externalSHA256"]==sha(external)
+          motion=next(e for e in ev["events"] if e["step"].startswith("actual mid-transfer GL loss"));assert raw("motion-loss-prior.json")==raw("motion-loss-restored.json") and motion["sha256"]==sha(raw("motion-loss-prior.json"))
+          assert j("motion-loss-prior.json")["state"]["custody"]=="chuck" and j("motion-loss-prior.json")["state"]["physicalMaterialRevision"]==0
+          print("Actual bounded source, 36 full original PNG plus six exact-derived crops, 53 step receipts, 7 metric views, source/solver, exact raw/authority verified. Glyph contrast is NOT OCR; independent human visual review and physical/native qualification separate.")
+          PY_EVIDENCE
+      - name: Actual independent Node24 replay of all 36 canonical raw records
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.24.0
+          node scripts/equipment-models/05-07/canonical-replay.mjs verify node24 "$BTS_QA_OUT/browser" | tee "$BTS_QA_OUT/node24-replay.log"
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: '22.15.0'
+      - name: Actual independent Node22 replay of all 36 canonical raw records
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.15.0
+          node scripts/equipment-models/05-07/canonical-replay.mjs verify node22 "$BTS_QA_OUT/browser" | tee "$BTS_QA_OUT/node22-replay.log"
+          python - "$BTS_QA_OUT/browser" <<'PY_RUNTIME'
+          import json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);get=lambda n:json.loads((root/n).read_text())
+          a=get("node22-verify-canonical-audit.json");b=get("node24-verify-canonical-audit.json")
+          assert a["runtime"]=="v22.15.0" and b["runtime"]=="v24.24.0" and a["mode"]==b["mode"]=="verify"
+          assert len(a["rows"])==len(b["rows"])==36
+          def normal(rows):return [{**r,"file":r["file"].replace("node22-fixture-","fixture-").replace("node24-fixture-","fixture-")} for r in rows]
+          assert normal(a["rows"])==normal(b["rows"])
+          print("Both pinned runtime exact canonical replay audits, 36 rows each, byte/SHA/identity/custody match.")
+          PY_RUNTIME
+      - name: Always inventory full or partial evidence and record status
+        if: always()
+        shell: bash
+        env:
+          BTS_JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          out="${BTS_QA_OUT:-$RUNNER_TEMP/bts-05-07-current-qa}"
+          mkdir -p "$out"
+          printf 'job_status=%s\nrun=%s\nattempt=%s\nsha=%s\n' "$BTS_JOB_STATUS" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$out/final-status.txt"
+          python3 - "$out" <<'PY_INVENTORY'
+          import hashlib,json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          entries=[]
+          for file in sorted(root.rglob("*")):
+              if file.is_file() and file.name!="artifact-inventory.json":
+                  data=file.read_bytes()
+                  entries.append({"path":str(file.relative_to(root)),"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()})
+          (root/"artifact-inventory.json").write_text(json.dumps(entries,indent=2)+"\n")
+          PY_INVENTORY
+      - name: Always upload retained evidence even on initialization or test failure
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: equipment-05-07-current-qa-5375a
+          path: ${{ runner.temp }}/bts-05-07-current-qa
+          if-no-files-found: error
+          retention-days: 14
+
