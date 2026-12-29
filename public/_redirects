@@ -21,8 +21,9 @@
 /simulations/equipment/:id/revised /simulations/equipment/:id/ 301
 /simulations/equipment/:id/revised/ /simulations/equipment/:id/ 301
 
-/simulations/verified-workflows /simulations/equipment/#connected-workflows 301
-/simulations/verified-workflows/ /simulations/equipment/#connected-workflows 301
+/simulations/verified-workflows /simulations/equipment/ 302
+/simulations/verified-workflows/ /simulations/equipment/ 302
+/equipment-reference/neural-lab-equipment-v1.pdf /simulations/equipment/ 302
 
 /simulations/shared-virtual-lab /simulations/crystal-palace/ 301
 /simulations/shared-virtual-lab/ /simulations/crystal-palace/ 301

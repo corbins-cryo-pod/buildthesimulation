@@ -2,7 +2,7 @@
 import Layout from '../../../layouts/Layout.astro';
 import {updateById, workflows, scopes} from '../../../data/crystal-update.js';
 import {previewHref, revisionById, revisionKinds} from '../../../data/equipment-revisions.js';
-import {equipment, zones, sources, evidence, base, report, zoneId} from '../../../data/equipment';
+import {equipment, zones, sources, evidence, base, report, showConnectedWorkflows, zoneId} from '../../../data/equipment';
 import '../../../styles/equipment.css';
 import {equipmentRoutes} from '../../../lib/equipment-routes.mjs';
 
@@ -18,7 +18,7 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
       <a href="/simulations/foundry/">Device Foundry</a>
       <a href="/simulations/crystal-palace/">Simulation Laboratory</a>
       <a href={base+'development/'}>Equipment development</a>
-      <a href="#connected-workflows">Connected workflows</a>
+      {showConnectedWorkflows && <a href="#connected-workflows">Connected workflows</a>}
     </nav>
     <p class="eq-lede">Browse {equipment.length} instruments and tools across {zones.length} zones. Choose a device configuration to see every station on its route.</p>
     <form id="equipment-filter" class="register-filters" aria-label="Filter the equipment register" hidden>
@@ -81,14 +81,14 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
       })}</ul>
     </section>)}
     <p id="no-equipment" hidden>No records match these filters. Clear a filter or try an equipment ID.</p>
-    <section id="connected-workflows" aria-labelledby="workflow-heading">
+    {showConnectedWorkflows && <section id="connected-workflows" aria-labelledby="workflow-heading">
       <h2 id="workflow-heading">Connected workflows</h2>
       <p>Follow a sample or measurement between instruments. Each exercise includes its own example data.</p>
       <ul>{workflows.map(({href,label}) => <li><a href={href}>{label}</a></li>)}</ul>
-    </section>
+    </section>}
     <footer class="register-footer">
       <div><h2>Reference files · {Object.keys(sources).length} sources</h2>
-        <a href={report}>Equipment reference (PDF)</a>
+        {report && <a href={report}>Equipment reference (PDF)</a>}
         <a href={base+'catalogue.json'} download>Download register (JSON)</a>
       </div>
       <div><h2><a href={base+'development/'}>Equipment development →</a></h2>

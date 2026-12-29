@@ -13,7 +13,7 @@ const byId=new Map(equipment.map(r=>[r.id,r]));
 ---
 <Layout pageTitle="Equipment ecosystem build plan" subtitle="" description="Development sequence, sample handoffs, modeling standards and release tests for the virtual neural interface laboratory.">
  <article class="equipment eq-sheet">
-  <nav class="eq-nav"><a href={base}>← Equipment</a><a href={base+'development/'}>Equipment development</a><a href={report}>Reference volume (PDF)</a></nav>
+  <nav class="eq-nav"><a href={base}>← Equipment</a><a href={base+'development/'}>Equipment development</a>{report && <a href={report}>Reference volume (PDF)</a>}</nav>
   <p class="eq-lede">Build one flexible electrode from a saved layout, carry it to the saline bench, and trace its recording back to the exact contact, material stack and instrument configuration. This is the first integration milestone.</p>
   <section><h2>First experiment · a two-contact test coupon</h2>
     <p>The existing Designer-to-Cleanroom handoff already transfers routed geometry. The stages below propose how to extend it across named instruments. Each row links to the modeling and acceptance plans for that station.</p>
@@ -45,6 +45,6 @@ const byId=new Map(equipment.map(r=>[r.id,r]));
     <dt>4 · Specimens and imaging</dt><dd>Add scaffold and fluidic devices (06), culture records (07), and optical and electron microscopy (12–13). Connect the scaffold, specimen, image stack and segmentation by parent ID and spatial transform. Use a known-length phantom and test registration after a scale or orientation change.</dd>
     <dt>5 · Reliability and function</dt><dd>Attach mechanical and aging histories (14) and sensory or preclinical datasets (15) to device revisions. Check synchronized comparisons and units across the <a href="/simulations/tissue-mechanics/">mechanics</a>, <a href="/simulations/retinal-implant/">retinal</a> and <a href="/simulations/cochlear-implant/">cochlear</a> workspaces. Treat outcome predictions as model-specific until independently validated.</dd>
   </dl><p>Within each expansion, implement P1 instruments first. Reuse a tested engine for P2 and P3 variants only after confirming their sample limits, accessories, controls and measured observables against the correct references.</p></section>
-  <section><h2>Nine first-build dossiers</h2><p>The reference volume gives the evidence package, asset hierarchy, interactions, physics checks and scale decisions for each build.</p><ol class="eq-dossiers">{dossiers.map(d=><li><a href={report+'#page='+d[1]}>{d[0]}</a> <span class="eq-meta">p. {d[1]}</span></li>)}</ol></section>
+  {report && <section><h2>Nine first-build dossiers</h2><p>The reference volume gives the evidence package, asset hierarchy, interactions, physics checks and scale decisions for each build.</p><ol class="eq-dossiers">{dossiers.map(d=><li><a href={report+'#page='+d[1]}>{d[0]}</a> <span class="eq-meta">p. {d[1]}</span></li>)}</ol></section>}
  </article>
 </Layout>

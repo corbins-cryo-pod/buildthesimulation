@@ -1,8 +1,11 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import snapshot from '../lib/site-atlas/snapshot.txt?raw';
+import originalSnapshot from '../lib/site-atlas/snapshot.txt?raw';
+import { publishedSnapshot } from '../lib/site-atlas/publication.mjs';
 import atlas from '../lib/site-atlas/atlas.js?raw';
 import styles from '../lib/site-atlas/atlas.css?raw';
+
+const snapshot = publishedSnapshot(originalSnapshot);
 ---
 <Layout pageTitle="Site Atlas" subtitle="" wide
   description="Explore Build the Simulation with an interactive site map, page directory and searchable manual.">

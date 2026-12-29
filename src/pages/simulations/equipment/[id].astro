@@ -42,7 +42,7 @@ const {media, photos, handbooks, project} = records.get(r.id);
 const notes = project.filter(item => item.kind === 'first-party-project-notes');
 const update=updateById[r.id];
 const zone = zones.find(z => z.id === zoneId(r));
-const associated = dossiers.filter(d=>d[2].includes(r.id));
+const associated = report ? dossiers.filter(d=>d[2].includes(r.id)) : [];
 ---
 <Layout pageTitle={r.name} subtitle="" description={r.purpose}>
   <article class="equipment eq-sheet">
@@ -124,7 +124,7 @@ const associated = dossiers.filter(d=>d[2].includes(r.id));
           <small>{[item.scope, item.credit, item.imageOrigin, item.rights, item.provenanceNote].filter(Boolean).join(' ')}</small>
         </li>)}</ul>
       </>)}
-      <p><a href={report+'#page='+r.page}>Equipment reference, p. {r.page}</a></p>
+      {report && <p><a href={report+'#page='+r.page}>Equipment reference, p. {r.page}</a></p>}
       {r.sources.length ? <ul>{r.sources.map(k=><li>{k} · <a href={sources[k].url}>{sources[k].title}</a></li>)}</ul> : <p>No external source listed.</p>}
     </section>
     {(r.related?.length > 0 || associated.length > 0) && <section><h2>Related work</h2><ul>{r.related?.map(([title,url])=><li><a href={url}>{title}</a></li>)}{associated.map(d=><li><a href={report+'#page='+d[1]}>{d[0]} · production dossier, p. {d[1]}</a></li>)}</ul></section>}

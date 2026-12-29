@@ -1,6 +1,6 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import {base} from '../../../data/equipment';
+import {base, showConnectedWorkflows} from '../../../data/equipment';
 import {updates, workflows} from '../../../data/crystal-update.js';
 import prototypes from '../../../data/equipment-prototypes-2026-11-27.json';
 import '../../../styles/equipment.css';
@@ -20,7 +20,7 @@ import '../../../styles/equipment.css';
     <section>
       <h2><a href={base+'?preview=all'}>Lab previews →</a></h2>
       <p>Review {updates.length} instrument previews and see which controls, measurements or recorded examples each one includes.</p>
-      <a href={base+'#connected-workflows'}>View {workflows.length} linked exercises →</a>
+      {showConnectedWorkflows && <a href={base+'#connected-workflows'}>View {workflows.length} linked exercises →</a>}
     </section>
     <section>
       <h2><a href={base+'prototypes/'}>Interactive prototypes →</a></h2>

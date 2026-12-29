@@ -151,10 +151,10 @@
       "Device design, process routes, foundry benches and handoff tools.",
     ],
     [
-      "Workflows",
+      "Lab previews",
       "#695bcc",
       "/simulations/equipment/",
-      "Connected workflows and equipment previews.",
+      "Instrument previews and supporting notes.",
     ],
     ["Home", "var(--ink)", "/", "The site’s starting point."],
   ].map(([name, color, path, desc], id) => ({
@@ -950,7 +950,7 @@
                   "Simulators",
                   "Revisions",
                   "Fabrication",
-                  "Workflows",
+                  "Previews",
                   "Home",
                 ][j]
               : g.name,
@@ -1811,8 +1811,8 @@
       ],
       [
         "/simulations/equipment/",
-        "Follow a file between instruments",
-        "Explore the connected workflows and updated viewers.",
+        "Find an instrument",
+        "Search by station number, research zone or device.",
       ],
       [
         "/simulations/crystal-palace/",

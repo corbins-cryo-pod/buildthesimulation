@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {publishedSnapshot} from '../src/lib/site-atlas/publication.mjs';
+import {reportPath,showEquipmentReport,showConnectedWorkflows} from '../src/data/equipment/publication.mjs';
 import {validateManifest} from '../scripts/unpack-phase4-static.mjs';
 const root=new URL('../',import.meta.url);
 const read=(path)=>readFileSync(new URL(path,root),'utf8');
@@ -47,7 +50,7 @@ test('retired shared virtual lab redirects to Crystal Palace',()=>{
   }
 });
 
-test('retired workflow locator redirects to the five preserved workflow entries',()=>{
+test('workflow listings are paused while the five original exercises stay intact',()=>{
   const data=json('src/data/crystal-update.json');
   const paths=new Set(json('payloads/phase4-static/manifest.json').files.map(row=>row.path));
   const root='/simulations/verified-workflows/';
@@ -61,14 +64,38 @@ test('retired workflow locator redirects to the five preserved workflow entries'
   assert(!paths.has(root.slice(1)+'index.html'));
   assert(!read('src/data/simulations.js').includes(`href: "${root}"`));
   const index=read('src/pages/simulations/equipment/index.astro');
-  assert.match(index,/id="connected-workflows"/);
+  assert.equal(showConnectedWorkflows,false);
+  assert.match(index,/showConnectedWorkflows && <a href="#connected-workflows"/);
+  assert.match(index,/showConnectedWorkflows && <section id="connected-workflows"/);
+  assert.match(read('src/pages/simulations/equipment/development.astro'),/showConnectedWorkflows && <a href=\{base\+'#connected-workflows'/);
   assert.match(index,/workflows\.map\(/);
   const redirects=read('public/_redirects').split('\n');
-  const destination='/simulations/equipment/#connected-workflows 301';
+  const destination='/simulations/equipment/ 302';
   for(const suffix of ['','/']){
     assert(redirects.includes('/simulations/equipment/updates'+suffix+' /simulations/equipment/ 301'));
   }
   assert(redirects.includes(root+' '+destination));
   assert(redirects.includes(root.slice(0,-1)+' '+destination));
   assert(!redirects.some(line=>line.startsWith(root+'*')));
+});
+
+test('the equipment PDF is archived and old bookmarks return to the register',()=>{
+  assert.equal(showEquipmentReport,false);
+  assert(existsSync(new URL('docs'+reportPath,root)));
+  assert(!existsSync(new URL('public'+reportPath,root)));
+  assert(read('public/_redirects').split('\n').includes(reportPath+' /simulations/equipment/ 302'));
+});
+
+test('the published Site Atlas omits paused equipment links and preserves valid map edges',()=>{
+  const snapshot=publishedSnapshot(read('src/lib/site-atlas/snapshot.txt'));
+  const json=gunzipSync(Buffer.from(snapshot,'base64')).toString();
+  assert(!json.includes(reportPath));
+  assert.doesNotMatch(json,/connected[- ]workflows|verified-workflows/i);
+  const {pages,related}=JSON.parse(json);
+  assert.equal(pages.filter(p=>p.type==='Instrument record').length,199);
+  for(const [index,page] of pages.entries()){
+    assert.equal(page.id,index);
+    for(const [target] of page.links) assert(pages[target]);
+  }
+  for(const [a,b] of related) assert(pages[a] && pages[b]);
 });

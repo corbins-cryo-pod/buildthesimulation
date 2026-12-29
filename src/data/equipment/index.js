@@ -1,3 +1,5 @@
+import { showEquipmentReport, reportPath } from './publication.mjs';
+export { showConnectedWorkflows } from './publication.mjs';
 import zones from './zones.json';
 import sources from './sources.json';
 
@@ -5,7 +7,7 @@ const zoneFiles = import.meta.glob('./zones/*.json', { eager: true, import: 'def
 export const equipment = Object.values(zoneFiles).flat().sort((a, b) => a.id.localeCompare(b.id));
 export { zones, sources };
 export const base = '/simulations/equipment/';
-export const report = '/equipment-reference/neural-lab-equipment-v1.pdf';
+export const report = showEquipmentReport ? reportPath : null;
 export const zoneId = (record) => record.id.slice(0, 2);
 export const evidence = {
   A: 'Specific technical documentation identified',
