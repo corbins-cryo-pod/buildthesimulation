@@ -162,7 +162,11 @@ class NativeLedger:
   self.pw_navigations.append(row)
   if commit:
    assert row['sameActualDocumentFrame'] and row['sameActualDocumentParent'] and row['sameActualPage'] and row['attached'] and not doc['commits']
-   doc['commits'].append(row);self.committed[key]=doc
+   # The original navigation-start Frame snapshot is immutable. Only
+   # the genuine native commit on the same stored Frame may establish
+   # its committed name (Chromium initially reports blank for an iframe).
+   verified_commit_frame(doc,row)
+   doc['frameName']=f['frameName'];doc['commits'].append(row);self.committed[key]=doc
   else:assert f['frameURL'] in ('','about:blank') and previous is None,('unbound or unexpected actual native frame navigation',row)
  def start(self,p,r):
   if not r.url.startswith(('http://','https://','blob:')):return
@@ -211,11 +215,13 @@ class NativeLedger:
  def cdp_named(self,row):
   u=row['start']['request']['url'];return u in {self.origin+x[0] for x in SOURCES.values()} or u.startswith('blob:'+self.origin+'/') and row['start'].get('type')=='Script'
  def actual_native_frame(self,p,frame,tree):
-  actual=self.frame_info(p,frame)
-  matches=[q for q in frame_tree_rows(tree)if q['url']==actual['frameURL'] and q.get('name','')==actual['frameName'] and (not bool(q.get('parentId'))) is actual['isMainFrame']]
-  assert len(matches)==1,(actual,matches)
-  q=matches[0];assert q.get('loaderId') and q.get('id')
-  return actual,q
+  actual,parent,own=self.frame_owner(p,frame);pid=self.page_id(p);d=self.committed.get((pid,actual['frameId']))
+  assert d is not None and self.current.get((pid,actual['frameId'])) is d and actual==owned_frame(d)
+  k=tuple(self.doc_key(d));assert self.doc_frames[k] is frame and self.doc_parents[k] is parent and own['sameActualPage'] is True and own['attached'] is True and own['parentFrameId']==d['parentFrameId']
+  native=observed_cdp_commit(d,self.docs,self.cdp[pid],self.cdp_frames)
+  matches=[q for q in frame_tree_rows(tree)if q['id']==native['id'] and q['loaderId']==native['loaderId']]
+  assert len(matches)==1 and native_frame_signature(matches[0])==native_frame_signature(native),(actual,native,matches)
+  return actual,matches[0]
  def preflight_held(self,p,req,resp,frame,path):
   # Only this genuine existing current-document native request may complete.
   # Browser native application Response/Promise/body remains held unchanged.
@@ -261,9 +267,12 @@ class NativeLedger:
   def owners(tree):
    rows=frame_tree_rows(tree);out={}
    for k,d in candidates:
-    hits=[q for q in rows if q['url']==d['url'] and q.get('name','')==d['frameName'] and (not bool(q.get('parentId'))) is d['mainFrame']]
-    assert len(hits)==1,(k,d,hits)
-    q=hits[0];assert q['id'] and q['loaderId'];out[k]=(q['id'],q['loaderId'])
+    try:
+     actual,q=self.actual_native_frame(p,self.doc_frames[k],tree);assert actual==owned_frame(d)
+    except Exception:
+     write_json(self.root/('failed-native-frame-tree-page-'+str(pid)+'.json'),{'document':d,'frameTree':tree,'pwNavigations':self.pw_navigations,'cdpFrames':self.cdp_frames})
+     self.save();raise
+    out[k]=(q['id'],q['loaderId'])
    assert len(set(out.values()))==len(out);return out
   first_tree=self.sessions[pid].send('Page.getFrameTree');owner=owners(first_tree)
   def snapshot():
@@ -303,11 +312,54 @@ def frame_tree_rows(t):
 def doc_key(d):return [d['page'],d['frameId'],d['ordinal']]
 def owned_frame(d,url=None):
  return {'frameId':d['frameId'],'frameName':d['frameName'],'frameURL':d['url'] if url is None else url,'isMainFrame':d['mainFrame']}
-def verify_commit(d):
- k=doc_key(d);assert len(d['commits'])==1;v=d['commits'][0]
- assert v['frame']==owned_frame(d) and v['page']==d['page'] and v['currentDocument']==v['committedDocument']==k and v['previousCommittedDocument']==d['previousCommittedDocument'] and v['parentFrameId']==d['parentFrameId'] and all(v[x]is True for x in ['sameActualDocumentFrame','sameActualDocumentParent','sameActualPage','attached'])
+def verified_commit_frame(d,v):
+ # Start/precommit evidence is never rewritten. Permit only the first
+ # native commit of the two exact named iframe fixtures, verified in the
+ # original harness; never allow a rename of an existing document.
+ k=doc_key(d);old=d['navigationStartFrame'];f=v['frame']
+ assert old=={'frameId':d['frameId'],'frameName':old['frameName'],'frameURL':old['frameURL'],'isMainFrame':d['mainFrame']}
+ assert f=={'frameId':d['frameId'],'frameName':f['frameName'],'frameURL':d['url'],'isMainFrame':d['mainFrame']}
+ assert v['page']==d['page'] and v['currentDocument']==v['committedDocument']==k and v['previousCommittedDocument']==d['previousCommittedDocument'] and v['parentFrameId']==d['parentFrameId'] and all(v[x]is True for x in ['sameActualDocumentFrame','sameActualDocumentParent','sameActualPage','attached'])
  assert (d['parentFrameId']is None) is d['mainFrame'] and type(v['observerNs']) is int
+ if old['frameName']!=f['frameName']:
+  target=urlsplit(d['url']);path=target.path+('?' +target.query if target.query else '')
+  assert not d['mainFrame'] and d['parentFrameId']!=d['frameId'] and d['ordinal']==1 and d['previousCommittedDocument'] is None and old['frameURL'] in ('','about:blank') and old['frameName']=='' and target.scheme=='http' and not target.fragment and (path,f['frameName']) in [(HOST,'same-session'),(ENTRY,'station')],('unexpected native Frame rename',old,f)
+ return f
+
+def verify_commit(d):
+ assert len(d['commits'])==1;v=d['commits'][0]
+ assert verified_commit_frame(d,v)==owned_frame(d)
  return v
+
+def native_frame_signature(f):
+ return (f['id'],f['loaderId'],f['url'],f.get('name',''),f.get('parentId'))
+
+def parent_document_at_commit(d,pwdocs):
+ if d['parentFrameId'] is None:return None
+ t=verify_commit(d)['observerNs']
+ matches=[p for p in pwdocs.values()if p['page']==d['page'] and p['frameId']==d['parentFrameId'] and p['commits'] and verify_commit(p)['observerNs']<=t]
+ assert matches and d['parentFrameId']!=d['frameId']
+ times=[verify_commit(p)['observerNs'] for p in matches];assert len(set(times))==len(times)
+ return max(matches,key=lambda p:verify_commit(p)['observerNs'])
+
+def observed_cdp_commit(d,pwdocs,rows,events):
+ # Native event, Document request and live frame tree must agree on the
+ # same committed loader/Frame/parent, not merely URL/name resemblance.
+ verify_commit(d);parent=parent_document_at_commit(d,pwdocs)
+ parent_id=None if parent is None else observed_cdp_commit(parent,pwdocs,rows,events)['id']
+ matches=[]
+ for e in events:
+  if e['page']!=d['page']:continue
+  f=e['event']['frame']
+  if f['url']!=d['url'] or f.get('name','')!=d['frameName'] or f.get('parentId')!=parent_id:continue
+  for i,r in rows.items():
+   start=r['start']
+   if start.get('type')=='Document' and start['request']['url']==d['url'] and start.get('frameId')==f['id'] and start.get('loaderId')==f['loaderId']:
+    assert r['id']==i==start['requestId'] and r['page']==d['page'] and not r.get('redirects') and 'failed'not in r
+    assert f['id'] and f['loaderId'] and r['startObservedNs']<=e['observerNs']
+    matches.append(f)
+ assert len(matches)==1,(doc_key(d),matches)
+ return matches[0]
 def verify_pw_ownership(q,d,pwdocs=None):
  # Observed navigation commit is the boundary. Only its own Document
  # network response/finish may legitimately see the exact old URL before
@@ -331,7 +383,7 @@ def verify_pw_ownership(q,d,pwdocs=None):
   if nav and t<commit['observerNs']:
    assert label in ('request','response','requestfinished') and a['committedDocument']==previous and a['frame']==old
   else:assert t>=commit['observerNs'] and a['committedDocument']==k and a['frame']==owned_frame(d)
- return {'document':k,'requestId':q['id'],'nativeCommitNs':commit['observerNs'],'navigation':nav,'phases':[{'phase':name,'observedNs':v,'frameURL':a['frame']['frameURL'],'currentDocument':a['currentDocument'],'committedDocument':a['committedDocument']}for name,a,v in phases]}
+ return {'document':k,'requestId':q['id'],'nativeCommitNs':commit['observerNs'],'navigation':nav,'phases':[{'phase':name,'observedNs':v,'frameURL':a['frame']['frameURL'],'frameName':a['frame']['frameName'],'currentDocument':a['currentDocument'],'committedDocument':a['committedDocument']}for name,a,v in phases]}
 def verify_pw_commit_map(pwdocs,pw,ledger):
  commits={k:verify_commit(d)for k,d in pwdocs.items()}
  for k,d in pwdocs.items():
@@ -417,10 +469,12 @@ def current_doc_groups(ledger):
    frames=[q['event']['frame'] for q in ledger['cdpFrames'] if q['page']==pid and q['event']['frame']['id']==fr and q['event']['frame']['loaderId']==loader and q['event']['frame']['url']==url]
    assert len(frames)==1,(pid,fr,loader,url,frames)
    f=frames[0];dk=(pid,url,f.get('name',''),not bool(f.get('parentId')));assert dk not in cd_docs,dk
-   cd_docs[dk]={'page':pid,'url':url,'frameName':f.get('name',''),'mainFrame':not bool(f.get('parentId')),'frameId':fr,'loaderId':loader,'navigationRequestId':i}
+   cd_docs[dk]={'page':pid,'url':url,'frameName':f.get('name',''),'mainFrame':not bool(f.get('parentId')),'frameId':fr,'loaderId':loader,'parentNativeFrameId':f.get('parentId'),'navigationRequestId':i}
  assert set(cd_docs)=={fixed(d)for d in docs},(set(cd_docs),{fixed(d)for d in docs})
  for dk,d in pwdocs.items():
-  assert len(d['commits'])==1 and d['commits'][0]['frame']['frameURL']==d['url']
+  verify_commit(d);cd=cd_docs[fixed(d)]
+  exact_observed=observed_cdp_commit(d,pwdocs,ledger['cdp'][str(d['page'])],ledger['cdpFrames'])
+  assert native_frame_signature(exact_observed)==(cd['frameId'],cd['loaderId'],cd['url'],cd['frameName'],cd['parentNativeFrameId'])
   n=pw[d['navigationRequestId']];assert n['document']==list(dk) and n['type']=='document' and n['url']==d['url']
   ids=[q['id'] for q in pw.values() if q['document']==list(dk)];assert ids==final[dk]['pwIds']
   f=ledger['flushes'][final[dk]['flush']-1];rr=[q for q in f['documents'] if tuple(q['key'])==dk];assert len(rr)==1 and rr[0]['pwIds']==ids and f['page']==d['page'] and set(ids)<=set(f['bodyIds'])
@@ -435,7 +489,8 @@ def current_doc_groups(ledger):
   def walk(t):
    yield t['frame']
    for z in t.get('childFrames',[]):yield from walk(z)
-  assert any(q.get('id')==cd['frameId'] and q.get('loaderId')==cd['loaderId'] and q.get('url')==d['url'] for q in walk(f['frameTree']['frameTree'])),(d,cd,f['frameTree'])
+  hits=[q for q in walk(f['frameTree']['frameTree']) if q.get('id')==cd['frameId'] and q.get('loaderId')==cd['loaderId']]
+  assert len(hits)==1 and native_frame_signature(hits[0])==native_frame_signature(exact_observed),(d,cd,f['frameTree'])
  # No native HTTP/Blob request may be orphaned, multiply attributed,
  # or appended outside its exact current-document body closure.
  actual_native={(int(page),i)for page,rows in ledger['cdp'].items()for i in rows}
