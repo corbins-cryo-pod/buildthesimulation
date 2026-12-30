@@ -68,13 +68,34 @@ function guardAttachedRenderer(instance){
 function setupScene(original,installed){
  contextGate=installContextGate(canvas,()=>renderer?.getContext());
  renderer=new T.WebGLRenderer({canvas,antialias:true});guardAttachedRenderer(renderer);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.xr.enabled=true;
- scene=new T.Scene();scene.background=new T.Color(0xe8dfce);camera=new T.OrthographicCamera(-.45,.45,.3375,-.3375,.00004,25);controls=new OrbitControls(camera,canvas);controls.enableDamping=false;controls.minZoom=.35;controls.maxZoom=6;controls.addEventListener("change",requestDraw);
+ scene=new T.Scene();scene.background=new T.Color(0xe8dfce);camera=new T.OrthographicCamera(-.45,.45,.3375,-.3375,.00004,25);installTrustedOrbitPointerGate(canvas);controls=new OrbitControls(camera,canvas);installOrbitNativeCallbackGate(controls,canvas);controls.enableDamping=false;controls.minZoom=.35;controls.maxZoom=6;controls.addEventListener("change",requestDraw);
  scene.add(new T.HemisphereLight(0xfff5e6,0x7f8078,2.0));const key=new T.DirectionalLight(0xfff1df,2.8);key.position.set(-2,3,3);scene.add(key);const fill=new T.DirectionalLight(0xe7eef4,1.2);fill.position.set(2,2,-2);scene.add(fill);
  ground=new T.Mesh(new T.PlaneGeometry(12,12),new T.MeshBasicMaterial({color:0xe8dfce}));ground.rotation.x=-Math.PI/2;ground.position.y=-.0042;scene.add(ground);grid=new T.GridHelper(1.20,48,0xb9ad99,0xb9ad99);grid.position.y=-.00415;scene.add(grid);
  rig=buildRig(T,original,installed);scene.add(rig.root);contextReady=true;sourceReady=true;
  canvas.addEventListener("webglcontextlost",onLoss);canvas.addEventListener("webglcontextrestored",onRestore);
  new ResizeObserver(resize).observe(canvas);const cr=new ResizeObserver(()=>{if(liveContext()&&observedKnown())drawCharts(state())});for(const id of ["panel-plot","network-plot"])cr.observe($(id));
  installPointerControls();
+}
+// OrbitControls registers its canvas pointer listeners during construction.
+// Reject synthetic canvas pointer events before any vendor listener reaches
+// native pointer capture or modifies an active genuine gesture. Trusted
+// mouse/touch/pen events and normal capture/loss handling are untouched.
+function installTrustedOrbitPointerGate(target){
+ const reject=e=>{if(e.isTrusted!==true)e.stopImmediatePropagation()};
+ for(const name of ["pointerdown","pointermove","pointerup","pointercancel"])target.addEventListener(name,reject,{capture:true});
+}
+// The pinned OrbitControls attaches instance-bound move/up listeners to
+// ownerDocument during a genuine pointerdown. A synthetic event dispatched
+// directly there does not traverse the canvas capture gate. Guard this
+// station instance only; leave all genuine vendor callbacks unchanged.
+function installOrbitNativeCallbackGate(instance,target){
+ const move=instance._onPointerMove,up=instance._onPointerUp;
+ if(typeof move!=="function"||typeof up!=="function"||instance.domElement!==target)throw Error("Pinned pointer callback binding unavailable");
+ const trusted=fn=>function(...args){if(args[0]?.isTrusted!==true)return;return Reflect.apply(fn,this,args)};
+ instance._onPointerMove=trusted(move);instance._onPointerUp=trusted(up);
+ // The constructor already attached the old pointercancel handler. Keep
+ // the same native listener ownership and the instance's disconnect symmetry.
+ target.removeEventListener("pointercancel",up);target.addEventListener("pointercancel",instance._onPointerUp);
 }
 // An inspection is a genuine primary pointer pair on the currently owned
 // canvas pixels, never a device action. Orbit drags cannot become a click.
@@ -127,7 +148,7 @@ function exportFile(kind){try{if(!observeRaw())throw Error("Current saved record
  throw Error("Unsupported abstract export");
  }catch(e){report("Export refused: "+e.message);refresh()}}
 function askConsent(title,message){if(consentPending)throw Error("Confirmation already pending");const d=$("consent-dialog");$("consent-title").textContent=title;$("consent-text").textContent=message;return new Promise(resolve=>{const t={done(ok){if(consentPending!==t)return;consentPending=null;if(d.open)d.close();updateDisabled();resolve(ok)}};consentPending=t;d.showModal();updateDisabled()})}
-function chooseFile(repair=false){try{if(!observeRaw()||!liveContext()||consentPending||mode!=="refined")throw Error("Current station unavailable");const token=session.beginImport(repair);pendingPick={token,repair,epoch:operatorEpoch};const el=$("file-session");el.value="";el.click()}catch(e){report("Import refused: "+e.message);refresh()}}
+function chooseFile(repair=false){try{if(!observeRaw()||!liveContext()||consentPending||mode!=="refined")throw Error("Current station unavailable");const token=session.beginImport(repair);pendingPick={token,repair,epoch:operatorEpoch};const el=$("file-session");el.value="";el.click()}catch(e){refresh();report("Import refused: "+e.message)}}
 async function chosen(e){
  const p=pendingPick;pendingPick=null;
  try{if(!e.isTrusted||!p||p.epoch!==operatorEpoch||!observeRaw()||!liveContext())throw Error("Untrusted or stale file selection");const file=e.target.files?.[0];if(!file)return;if(file.size>320000)throw Error("File exceeds canonical journal limit");
@@ -138,7 +159,7 @@ async function chosen(e){
   if(!ok){report("Replacement canceled; record unchanged");return}
   if(!observeRaw()||p.epoch!==operatorEpoch||!liveContext()||mode!=="refined")throw Error("Stale after consent");
   session.commitImport(prepared,{confirmed:true,contextReady:()=>liveContext()&&p.epoch===operatorEpoch&&mode==="refined"});operatorEpoch++;lastInput=null;pointerDown=null;refresh();report("Exact canonical replacement committed; no device command.");
- }catch(err){report("Import refused: "+err.message);refresh()}finally{e.target.value=""}
+ }catch(err){refresh();report("Import refused: "+err.message)}finally{e.target.value=""}
 }
 function project(p){if(!p||!liveContext()||!observedKnown()||xrSession)return null;camera.updateMatrixWorld();const r=canvas.getBoundingClientRect(),q=p.clone().project(camera);return {ndc:q.toArray(),x:r.left+(q.x+1)*r.width/2,y:r.top+(1-q.y)*r.height/2}}
 function sceneAudit(){if(!liveContext()||!observedKnown())return null;camera.updateMatrixWorld();const gl=renderer.getContext(),ext=gl.getExtension("WEBGL_debug_renderer_info"),cw=canvas.clientWidth,ch=canvas.clientHeight;

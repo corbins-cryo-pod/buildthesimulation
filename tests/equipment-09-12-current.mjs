@@ -356,3 +356,90 @@ test("startup capture failure status not overwritten by loading or late native a
  const healthy={status:[],init:0,disabled:0};new Function("bootInvalidated","departed","updateDisabled","withdraw","init",bottom)(false,false,()=>healthy.disabled++,x=>healthy.status.push(x),()=>healthy.init++);eq(healthy,{status:["Loading verified source…"],init:1,disabled:1});
  assert.ok(extract("async function bindLease(","async function init(").includes("if(departed||bootInvalidated)return;if(msg)"));
 });
+
+import {OrbitControls} from "../public/vendor/three/OrbitControls.js";
+// Model native event routing and active pointer identity while invoking the
+// exact pinned, real OrbitControls implementation and extracted source gate.
+// This is a Node listener/camera reproduction, not a native browser claim.
+function orbitPointerGateFixture(gate,instanceGate=gate){
+ const listeners=()=>{const m=new Map();return {addEventListener(n,f,o){const a=m.get(n)||[];a.push({f,c:o===true||o?.capture===true});m.set(n,a)},removeEventListener(n,f){m.set(n,(m.get(n)||[]).filter(x=>x.f!==f))},list(n){return [...(m.get(n)||[])]}}};
+ const doc=listeners(),events=[],active=new Set(),held=new Set(),captureCalls=[],releases=[];
+ const canvas={...listeners(),ownerDocument:doc,getRootNode:()=>doc,style:{},clientWidth:600,clientHeight:450,setPointerCapture(id){captureCalls.push(id);if(!active.has(id))throw new DOMException("No active pointer with the given id is found.","NotFoundError");held.add(id)},releasePointerCapture(id){releases.push(id);if(!active.has(id))throw new DOMException("No active pointer with the given id is found.","NotFoundError");held.delete(id)}};
+ for(const n of ["pointerdown","pointermove","pointerup","pointercancel"])canvas.addEventListener(n,e=>events.push({type:n,id:e.pointerId,trusted:e.isTrusted}),{capture:true});
+ if(gate)new Function("canvas",extract("function installTrustedOrbitPointerGate(","// The pinned OrbitControls attaches")+ ";installTrustedOrbitPointerGate(canvas);")(canvas);
+ const camera=new T.OrthographicCamera(-.45,.45,.3375,-.3375,.00004,25);camera.position.set(.24,.19,.32);const controls=new OrbitControls(camera,canvas);if(instanceGate)new Function("instance","target",extract("function installOrbitNativeCallbackGate(","// An inspection is a genuine primary pointer pair")+";installOrbitNativeCallbackGate(instance,target);")(controls,canvas);controls.enableDamping=false;controls.target.set(0,.052,0);controls.update();
+ const snapshot=()=>({position:camera.position.toArray(),quaternion:camera.quaternion.toArray(),target:controls.target.toArray(),zoom:camera.zoom,state:controls.state,pointers:[...controls._pointers]});
+ function emit(type,over={}){
+  const e={type,isTrusted:true,isPrimary:true,pointerId:1,pointerType:"mouse",button:0,buttons:type==="pointerup"||type==="pointercancel"?0:1,clientX:50,clientY:60,pageX:50,pageY:60,ctrlKey:false,metaKey:false,shiftKey:false,target:canvas,currentTarget:canvas,stopped:false,stopImmediatePropagation(){this.stopped=true},preventDefault(){},...over};
+  if(e.isTrusted&&type==="pointerdown")active.add(e.pointerId);
+  for(const f of canvas.list(type).filter(x=>x.c)){f.f(e);if(e.stopped)return e}
+  for(const f of canvas.list(type).filter(x=>!x.c)){f.f(e);if(e.stopped)return e}
+  e.currentTarget=doc;for(const f of doc.list(type)){f.f(e);if(e.stopped)return e}
+  if(e.isTrusted&&(type==="pointerup"||type==="pointercancel"))active.delete(e.pointerId);
+  return e;
+ }
+ function emitDocument(type,over={}){
+  const e={type,isTrusted:false,isPrimary:true,pointerId:1,pointerType:"mouse",button:0,buttons:type==="pointerup"?0:1,clientX:200,clientY:220,pageX:200,pageY:220,ctrlKey:false,metaKey:false,shiftKey:false,target:doc,currentTarget:doc,stopped:false,stopImmediatePropagation(){this.stopped=true},preventDefault(){},...over};
+  for(const f of doc.list(type)){f.f(e);if(e.stopped)break}
+  return e;
+ }
+ return {emit,emitDocument,snapshot,events,active,held,captureCalls,releases,controls,camera,canvas,doc};
+}
+test("actual pinned OrbitControls synthetic id123 reaches native capture without station guard; source guard precedes constructor and prevents vendor exception/camera mutation",()=>{
+ const old=orbitPointerGateFixture(false),oldStart=old.snapshot();assert.throws(()=>old.emit("pointerdown",{isTrusted:false,pointerId:123}),{name:"NotFoundError"});eq(old.captureCalls,[123]);eq(old.snapshot(),oldStart);
+ assert.ok(app.indexOf("installTrustedOrbitPointerGate(canvas);controls=new OrbitControls(camera,canvas)")>0);
+ const x=orbitPointerGateFixture(true),start=x.snapshot();for(const type of ["pointerdown","pointermove","pointerup","pointercancel"]){const e=x.emit(type,{isTrusted:false,pointerId:123,clientX:200,clientY:220,pageX:200,pageY:220});assert.equal(e.stopped,true)}
+ eq(x.events.map(e=>[e.type,e.id,e.trusted]),[["pointerdown",123,false],["pointermove",123,false],["pointerup",123,false],["pointercancel",123,false]]);eq(x.captureCalls,[]);eq(x.releases,[]);eq(x.snapshot(),start);
+});
+for(const pointerType of ["mouse","touch","pen"])test("actual pinned OrbitControls preserves trusted "+pointerType+" capture, camera motion and release; synthetic canvas events cannot disrupt it",()=>{
+ const x=orbitPointerGateFixture(true),start=x.snapshot();assert.equal(x.emit("pointerdown",{pointerType}).stopped,false);assert.ok(x.held.has(1));eq(x.captureCalls,[1]);assert.equal(x.snapshot().pointers.length,1);
+ const held=x.snapshot();for(const type of ["pointerdown","pointermove","pointerup","pointercancel"]){assert.equal(x.emit(type,{isTrusted:false,pointerType,pointerId:1,clientX:200,clientY:220,pageX:200,pageY:220}).stopped,true)}
+ eq(x.snapshot(),held);assert.ok(x.held.has(1));eq(x.captureCalls,[1]);eq(x.releases,[]);
+ assert.equal(x.emit("pointermove",{pointerType,button:-1,clientX:62,clientY:65,pageX:62,pageY:65}).stopped,false);assert.notDeepEqual(x.snapshot().position,start.position);
+ assert.equal(x.emit("pointerup",{pointerType}).stopped,false);assert.equal(x.held.size,0);assert.equal(x.active.size,0);eq(x.releases,[1]);eq(x.snapshot().pointers,[]);
+});
+
+test("exact pinned ownerDocument synthetic active-id move/up bypassed canvas-only gate; station-instance gate blocks both while genuine native motion/release continues",()=>{
+ const prior=orbitPointerGateFixture(true,false);prior.emit("pointerdown");const before=prior.snapshot();prior.emitDocument("pointermove");assert.notDeepEqual(prior.snapshot().position,before.position);prior.emitDocument("pointerup");assert.equal(prior.held.size,0);eq(prior.releases,[1]);
+ assert.ok(app.includes("controls=new OrbitControls(camera,canvas);installOrbitNativeCallbackGate(controls,canvas);"));
+ const x=orbitPointerGateFixture(true,true);x.emit("pointerdown");const held=x.snapshot();for(const type of ["pointermove","pointerup"])x.emitDocument(type);eq(x.snapshot(),held);assert.ok(x.held.has(1));eq(x.captureCalls,[1]);eq(x.releases,[]);
+ x.emit("pointermove",{button:-1,clientX:62,clientY:65,pageX:62,pageY:65});assert.notDeepEqual(x.snapshot().position,held.position);x.emit("pointerup");assert.equal(x.held.size,0);eq(x.releases,[1]);eq(x.snapshot().pointers,[]);
+});
+test("station-instance vendor pointer callback wrapper preserves trusted receiver/arguments and rebinds only its existing canvas cancel listener",()=>{
+ const receiver={},calls=[],bindings=[],returns={},target={removeEventListener:(n,f)=>bindings.push(["remove",n,f]),addEventListener:(n,f)=>bindings.push(["add",n,f])};
+ const move=function(...args){calls.push(["move",this,args]);return returns},up=function(...args){calls.push(["up",this,args]);return returns},instance={domElement:target,_onPointerMove:move,_onPointerUp:up};
+ new Function("instance","target",extract("function installOrbitNativeCallbackGate(","// An inspection is a genuine primary pointer pair")+";installOrbitNativeCallbackGate(instance,target);")(instance,target);
+ eq(bindings,[["remove","pointercancel",up],["add","pointercancel",instance._onPointerUp]]);
+ for(const f of [instance._onPointerMove,instance._onPointerUp]){assert.equal(f.call(receiver,{isTrusted:false},"extra"),undefined);assert.equal(f.call(receiver,{}),undefined)}
+ eq(calls,[]);const e={isTrusted:true};assert.equal(instance._onPointerMove.call(receiver,e,123),returns);assert.equal(instance._onPointerUp.call(receiver,e,456),returns);eq(calls,[["move",receiver,[e,123]],["up",receiver,[e,456]]]);
+});
+// Exercise actual report/clearOutput/withdraw/observeRaw/refresh/chooseFile/
+// chosen together, not an isolated mocked refresh that hides message order.
+function actualImportMessageFixture(damaged){
+ const original=damaged?String.fromCharCode(65,0,55296,66,56320,13,10):raw(initial),s=storage(original),session=storeSession(m,s);assert.ok(session.acquire());
+ const statuses=[],nodes=new Map(),log={draws:0,clicks:0,consent:0,applied:[],releases:0};
+ const $=id=>{if(!nodes.has(id)){let t="";nodes.set(id,{dataset:{},hidden:false,value:"",children:[],replaceChildren(){this.children=[]},append(x){this.children.push(x)},click(){log.clicks++},get textContent(){return t},set textContent(v){t=v;if(id==="event")statuses.push(v)}})}return nodes.get(id)};
+ const canvas={style:{}},rig={apply:s=>log.applied.push(s)},document={createElement:()=>({textContent:""})},readonlyIds=["length-value","area-value","factor-value","ratio-value","graph-state","revision","journal-count","inspection-name"];
+ const all=extract("function report(","function observedKnown(")+extract("function ratioText(","function drawCharts(")+extract("function refresh(","function act(")+extract("function chooseFile(","function project(");
+ const f=new Function("session","$","canvas","rig","canonicalUTF8","log","document","machine","readonlyIds","JOURNAL_MAX",`let pendingPick={token:session.beginImport(${damaged}),repair:${damaged},epoch:1},operatorEpoch=1,lastInput=null,pointerDown=null,mode="refined",consentPending=null,diagnostic=null,releaseLease=()=>{log.releases++},withdrawing=false,bootComplete=true,departed=false,bootInvalidated=false;const liveContext=()=>true,known=()=>!session.unknown&&!session.storageBlocked,state=()=>known()?session.envelope.state:null,updateDisabled=()=>{},drawCharts=()=>{},requestDraw=()=>{log.draws++},askConsent=()=>{log.consent++;throw Error("unexpected consent")};${all};return {chosen,chooseFile,pending:()=>pendingPick};`)(session,$,canvas,rig,canonicalUTF8,log,document,m,readonlyIds,JOURNAL_MAX);
+ return {original,s,session,statuses,$,canvas,log,f};
+}
+for(const [damaged,kind] of [[true,"untrusted-buffer"],[true,"BOM"],[true,"malformed"],[true,"noncanonical"],[false,"untrusted-buffer"],[false,"malformed"]])test("actual import refusal remains explicit after exact refresh: "+(damaged?"damaged ":"valid ")+kind,async()=>{
+ const x=actualImportMessageFixture(damaged),whole=new TextEncoder().encode(raw(reverse));let data=whole;if(kind==="BOM")data=new Uint8Array([239,187,191,...whole]);if(kind==="malformed")data=new Uint8Array([...whole,255]);if(kind==="noncanonical")data=new Uint8Array([32,...whole]);
+ const target={files:[new File([data],"selected.json")],value:"selected"};await x.f.chosen({isTrusted:kind!=="untrusted-buffer",target});
+ assert.ok(x.$("event").textContent.startsWith("Import refused:"),x.statuses);assert.equal(x.statuses.at(-1),x.$("event").textContent);assert.equal(target.value,"");assert.equal(x.f.pending(),null);assert.equal(x.s.raw,x.original);eq(x.s.writes,[]);assert.equal(x.log.consent,0);assert.equal(x.log.releases,0);assert.deepEqual(Array.from({length:x.s.raw.length},(_,i)=>x.s.raw.charCodeAt(i)),Array.from({length:x.original.length},(_,i)=>x.original.charCodeAt(i)));assert.ok(x.session.leaseHeld);assert.equal(x.session.canRepair,damaged);assert.equal(x.session.writable,!damaged);assert.equal(x.canvas.style.visibility,damaged?"hidden":"visible");
+ if(damaged){assert.equal(x.statuses.at(-2),"Inspection unavailable.");assert.equal(x.$("result-scope").textContent,"No saved state available.");assert.ok(x.$("authority").textContent.includes("Stored record refused"));assert.equal(x.$("scene-unavailable").hidden,false);assert.equal(x.log.applied.at(-1),null)}
+});
+test("actual chooser refusal on damaged journal remains explicit after refresh, without opening file/consent or changing forensic authority",()=>{
+ const x=actualImportMessageFixture(true);x.f.chooseFile(false);assert.ok(x.$("event").textContent.startsWith("Import refused:"),x.statuses);assert.equal(x.statuses.at(-2),"Inspection unavailable.");assert.equal(x.log.clicks,0);assert.equal(x.log.consent,0);assert.equal(x.s.raw,x.original);eq(x.s.writes,[]);assert.ok(x.session.leaseHeld&&x.session.canRepair&&!x.session.writable);assert.equal(x.canvas.style.visibility,"hidden");assert.equal(x.log.applied.at(-1),null);
+});
+
+test("exact station-instance wrapped OrbitControls connect/disconnect and trusted native cancel preserve native ownership; unrelated document listeners remain untouched",()=>{
+ const x=orbitPointerGateFixture(true,true);let unrelated=0;x.doc.addEventListener("pointermove",()=>unrelated++);const wrapped=x.controls._onPointerUp;
+ const ownCancel=()=>x.canvas.list("pointercancel").filter(v=>!v.c).map(v=>v.f);
+ eq(ownCancel(),[wrapped]);x.emit("pointerdown");assert.ok(x.held.has(1));assert.ok(x.doc.list("pointermove").some(v=>v.f===x.controls._onPointerMove));assert.ok(x.doc.list("pointerup").some(v=>v.f===wrapped));
+ const before=x.snapshot();x.emitDocument("pointermove");assert.equal(unrelated,1);eq(x.snapshot(),before);assert.ok(x.held.has(1));
+ assert.equal(x.emit("pointercancel",{buttons:0}).stopped,false);assert.equal(x.held.size,0);eq(x.releases,[1]);assert.equal(x.doc.list("pointerup").length,0);assert.equal(x.doc.list("pointermove").length,1);
+ x.controls.disconnect();eq(ownCancel(),[]);assert.equal(x.canvas.list("pointerdown").filter(v=>!v.c).length,0);assert.equal(x.doc.list("pointermove").length,1);
+ x.controls.connect(x.canvas);eq(ownCancel(),[wrapped]);x.emit("pointerdown");assert.ok(x.held.has(1));x.emit("pointercancel",{buttons:0});assert.equal(x.held.size,0);eq(x.releases,[1,1]);x.controls.disconnect();eq(ownCancel(),[]);assert.equal(x.doc.list("pointermove").length,1);
+});
