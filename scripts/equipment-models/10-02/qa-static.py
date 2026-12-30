@@ -152,8 +152,170 @@ def auto_icon_real_server_static(root):
    if mode=='wrong-server-body':rows[0]['bodySHA256']='0'*64
    q.save('native-favicon-server.json',rows);q.save('native-favicon-server-terminal.json',{'active':0,'count':len(rows)});q.save('native-favicon-receipts.json',receipt);reject(verify);neg+=1
   return {'actualHTTP':True,'actualPinnedBytes':len(raw),'actualSHA256':sha(raw),'modeledCDPOnly':True,'negativeUniqueServerOwnerRefusals':neg,'noBrowserClaim':True}
+def pointer_visual_static():
+ # Synthetic native-shaped rows only, not browser evidence. Exercise the
+ # actual capture planner, independent replay and actual action method order.
+ import math,time
+ G=load('qa_geometry.py','geometry_capture');rect={'x':178.5,'y':245.640625,'w':572.90625,'h':510}
+ def hit(tag,x,y):
+  if tag is None:return None
+  n=int(tag[2:])if tag.startswith('AI')else None
+  return {'source':tag,'action':'map'if n is not None else None,'value':n,'object':'fixed_hardware_4','faceIndex':4737,'meshUUID':'source-mesh','semantic':tag if n is not None else None,'distance':1.,'x':x,'y':y}
+ def row(x,y,ndc,tag=None,fail=False,explicit=False):
+  ns=[hit(tag if not(fail and i==4)else 'fixed_hardware',x+dx,y+dy)for i,(dx,dy)in enumerate([(0,0),(-1,0),(1,0),(0,-1),(0,1)])]
+  q={'ndc':ndc,'hit':ns[0],'robust':tag is not None and tag.startswith('AI')and not fail,'neighbours':ns}
+  if explicit:q.update(x=x,y=y)
+  return q
+ def base(view):
+  q={'name':'view','location':{'scriptId':'8','lineNumber':0,'columnNumber':100},'url':'','hitBreakpoints':['br:1:0:100:http://127.0.0.1:1/_astro/passive.js'],'camera':view,'rect':dict(rect),'body':{'uuid':'same-source','scale':[1,1,1]},'parts':{},'membership':{'fixed':12528,'static':9752},'cross':[],'supplementCenter':None,'supplemental':[]}
+  for n in [[-.15+i*.035,-.28+j*.035]for j in range(9)for i in range(19)]:
+   x=math.floor(rect['x']+(n[0]+1)*rect['w']/2+.5);y=math.floor(rect['y']+(1-n[1])*rect['h']/2+.5);q['cross'].append(row(x,y,n))
+  return q
+ a,b=base('bench'),base('inputs');n=a['cross'][65]['ndc'];x=math.floor(rect['x']+(n[0]+1)*rect['w']/2+.5);y=math.floor(rect['y']+(1-n[1])*rect['h']/2+.5)
+ a['cross'][65]=row(x,y,n,'AI4');b['cross'][65]=row(x,y,n,'AI6',True);strict,near=G.coarse_pointer_pair(a,b);assert strict is None and len(near)==1
+ def expanded(old,tag):
+  q=copy.deepcopy(old);q['supplementCenter']=[x,y]
+  for v,w in [(x+i,y+j)for j in range(-4,5)for i in range(-4,5)]:
+   n=[2*(v-rect['x'])/rect['w']-1,1-2*(w-rect['y'])/rect['h']];q['supplemental'].append(row(v,w,n,tag if (v,w)in [(x+1,y),(x+2,y)]else None,explicit=True))
+  return q
+ s={'center':[x,y],'radius':4,'anchor':list(near[0]),'bench':expanded(a,'AI4'),'inputs':expanded(b,'AI6')}
+ # Capture internal tuples, JSON transport lists: check each respective form.
+ cap=copy.deepcopy(s);cap['anchor']=near[0];pair=G.qualify_supplement(a,b,cap);assert pair and pair[0]['x']==x+1
+ r={'originalBench':a,'other':b,'bench':copy.deepcopy(a),'supplement':s,'changedTarget':list(pair)};assert V.pointer_plan_receipt(r)==(x+1,y)
+ strictR=copy.deepcopy(r);strictR['other']['cross'][65]=row(x,y,n,'AI6');strictR['supplement']=None;strictR['changedTarget']=[strictR['originalBench']['cross'][65],strictR['other']['cross'][65]];assert V.pointer_plan_receipt(strictR)==(x,y)
+ pointerNeg=[]
+ for label,mutate in {
+  'omitted-original':lambda z:z['other']['cross'].pop(),
+  'coarse-empty-no-supplement':lambda z:z.update(supplement=None),
+  'wrong-radius':lambda z:z['supplement'].update(radius=5),
+  'wrong-anchor':lambda z:z['supplement']['anchor'][0]['hit'].update(x=x+1),
+  'wrong-center':lambda z:z['supplement'].update(center=[x+1,y]),
+  'missing-candidate':lambda z:z['supplement']['inputs']['supplemental'].pop(),
+  'wrong-camera':lambda z:z['supplement']['bench'].update(camera='moved'),
+  'wrong-original-cross':lambda z:z['supplement']['bench']['cross'][0].update(robust=True),
+  'forged-robust':lambda z:z['supplement']['inputs']['supplemental'][41]['neighbours'].__setitem__(4,None),
+  'wrong-neighbor-ray':lambda z:z['supplement']['inputs']['supplemental'][41]['neighbours'][1].update(x=x+20),
+  'wrong-source-membership':lambda z:z['supplement']['inputs']['supplemental'][41]['neighbours'][1].update(semantic='AI7'),
+  'not-first-robust':lambda z:z.update(changedTarget=[z['supplement']['bench']['supplemental'][42],z['supplement']['inputs']['supplemental'][42]]),
+  'supplement-with-coarse-pass':lambda z:z['other']['cross'].__setitem__(65,row(x,y,n,'AI6'))
+ }.items():
+  q=copy.deepcopy(r);mutate(q);reject(lambda:V.pointer_plan_receipt(q));pointerNeg.append(label)
+ # Independently retained mouse/touch ledger joins: use a synthetic
+ # source-shaped isolated fixture; explicitly reproduce the group-only
+ # forged body/mesh adversary accepted by the old group-only planner.
+ group=copy.deepcopy(r);touchView=base('inputs');touchView['body']['uuid']='distinct-touch-source';touchView['location']['scriptId']='9';planned=row(x,y,n,'AI4')['hit'];planned={**planned,'neighbours':row(x,y,n,'AI4')['neighbours']};touchView['plans']={'AI4':planned}
+ touchGroup={'sourceView':touchView,'planned':planned};locator={'path':'/_astro/passive.js','view':{'loc':{'line':0,'column':100,'text':'D()'}},'hitLoc':{'line':1,'column':200,'text':'R.firstHit(t)'}}
+ def pointer_ledger(label,rows,views,offset):
+  page='page-1'if label=='mouse'else'page-2';reason='pre-pointer-geometry'if label=='mouse'else'pre-touch-geometry';name='actual-native-only-flush-preliminary-'+reason+'-'+page+'-document-1';url='http://127.0.0.1:1/simulations/equipment/10-02/simulator/';script=rows[0]['location']['scriptId']
+  binding={'page':page,'document':1,'url':url,'plan':{'at':offset+1},'playwrightNavigation':{'at':offset+2,'parentNull':True},'cdpNavigation':{'at':offset+2},'loaderId':'loader-'+label,'frameId':'frame-'+label,'mainRequestId':'req-'+label}
+  pre={'page':page,'document':1,'reason':reason,'phase':'preliminary','group':name,'ordinal':1,'final':{'documentBinding':binding}};final={'page':page,'document':1,'reason':'ordinary-completion','phase':'final','final':{'documentBinding':binding}}
+  nativeURL='http://127.0.0.1:1'+locator['path'];ins=[]
+  for i,(tag,req)in enumerate([('view',locator['view']['loc']),('hit',locator['hitLoc'])]):
+   key='br:1:'+str(req['line'])+':'+str(req['column'])+':'+nativeURL;ins.append({'name':tag,'arguments':{'url':nativeURL,'lineNumber':req['line'],'columnNumber':req['column']},'requested':req,'response':{'breakpointId':key,'locations':[{'scriptId':script,'lineNumber':req['line'],'columnNumber':req['column']}]},'startedAt':offset+3+i*2,'completedAt':offset+4+i*2})
+  rs=[{'rowIndex':i,'name':'view','startedAt':offset+7+i*3,'completedAt':offset+8+i*3,'result':{}}for i in range(len(rows))]
+  vr=[{'view':v,'rowIndex':i,'rect':z['rect'],'raw':None,'observedAt':offset+9+i*3}for i,(v,z)in enumerate(zip(views,rows))]
+  ledger={'label':label,'page':page,'document':1,'preflushGroup':name,'preflushOrdinal':1,'binding':binding,'installations':ins,'rows':copy.deepcopy(rows),'resumes':rs,'viewReceipts':vr,'failure':None,'recordedAt':offset+25}
+  detach={'startedAt':offset+26,'completedAt':offset+27,'removed':[{'breakpointId':z['response']['breakpointId'],'result':{}}for z in ins],'disabled':{},'detached':True}
+  ev={'ledger':'pointer-geometry-'+label+'.json','detach':'pointer-geometry-'+label+'-detach.json','page':page,'document':1,'preflushGroup':name}
+  return ev,ledger,detach,pre,final
+ group['geometryEvidence'],ml,md,mp,mf=pointer_ledger('mouse',[group['originalBench'],group['other'],group['supplement']['bench'],group['supplement']['inputs'],group['bench']],['bench','inputs','bench','inputs','bench'],10)
+ touchGroup['geometryEvidence'],tl,td,tp,tf=pointer_ledger('touch',[touchView],['inputs'],100)
+ groups={'pointer-readonly-cdp-planning-detached':group,'unpaused-native-touch-cancel-and-successor':touchGroup}
+ fixtures={'actual-compiled-locator.json':locator,'native-only-flush.json':[mp,mf,tp,tf],'pointer-geometry-mouse.json':ml,'pointer-geometry-touch.json':tl,'pointer-geometry-mouse-detach.json':md,'pointer-geometry-touch-detach.json':td,'geometry-pauses.json':tl['rows'],'geometry-resumes.json':tl['resumes'],'pointer-supplement-planning.json':{'originalBench':group['originalBench'],'originalInputs':group['other'],'supplement':group['supplement']}}
+ def check_join(fixtures,groups):
+  with tempfile.TemporaryDirectory()as t:
+   p=pathlib.Path(t)
+   for name,data in fixtures.items():(p/name).write_text(json.dumps(data))
+   return V.pointer_geometry_join(p,p,groups)
+ assert check_join(fixtures,groups)
+ forged=copy.deepcopy(groups);z=forged['pointer-readonly-cdp-planning-detached']
+ for v in [z['originalBench'],z['other'],z['bench'],z['supplement']['bench'],z['supplement']['inputs']]:v['body']['uuid']='foreign-unobserved-body'
+ for v in [z['supplement']['bench']['supplemental'][41],z['changedTarget'][0]]:
+  v['hit']['meshUUID']='foreign-unobserved-mesh'
+  for h in v['neighbours']:h['meshUUID']='foreign-unobserved-mesh'
+ assert V.pointer_plan_receipt(z)==(x+1,y)
+ reject(lambda:check_join(fixtures,forged));ledgerNeg=['old-group-only-foreign-body-and-mesh']
+ for label,mutate in {
+  'missing-first-ledger':lambda f,q:f.pop('pointer-geometry-mouse.json'),
+  'wrong-current-document':lambda f,q:f['pointer-geometry-mouse.json'].update(document=2),
+  'wrong-current-loader':lambda f,q:f['pointer-geometry-mouse.json']['binding'].update(loaderId='other'),
+  'wrong-group-page':lambda f,q:q['pointer-readonly-cdp-planning-detached']['geometryEvidence'].update(page='page-2'),
+  'missing-source-row':lambda f,q:f['pointer-geometry-mouse.json']['rows'].pop(),
+  'duplicate-source-row':lambda f,q:f['pointer-geometry-mouse.json']['rows'].append(copy.deepcopy(f['pointer-geometry-mouse.json']['rows'][0])),
+  'wrong-row-order':lambda f,q:f['pointer-geometry-mouse.json']['rows'].reverse(),
+  'wrong-script-location':lambda f,q:f['pointer-geometry-mouse.json']['rows'][2]['location'].update(scriptId='foreign'),
+  'wrong-resume-row':lambda f,q:f['pointer-geometry-mouse.json']['resumes'][2].update(rowIndex=1),
+  'missing-resume':lambda f,q:f['pointer-geometry-mouse.json']['resumes'].pop(),
+  'resume-after-retained-read':lambda f,q:f['pointer-geometry-mouse.json']['resumes'][2].update(completedAt=999),
+  'nonblank-planning-raw':lambda f,q:f['pointer-geometry-mouse.json']['viewReceipts'][2].update(raw='foreign'),
+  'detach-before-ledger':lambda f,q:f['pointer-geometry-mouse-detach.json'].update(startedAt=0),
+  'touch-mouse-ledger-substitution':lambda f,q:f.update({'pointer-geometry-touch.json':copy.deepcopy(f['pointer-geometry-mouse.json'])}),
+  'touch-global-row-substitution':lambda f,q:f.update({'geometry-pauses.json':copy.deepcopy(f['pointer-geometry-mouse.json']['rows'])}),
+  'touch-group-plan-substitution':lambda f,q:q['unpaused-native-touch-cancel-and-successor']['planned'].update(meshUUID='foreign-touch'),
+  'touch-wrong-view-order':lambda f,q:f['pointer-geometry-touch.json']['viewReceipts'][0].update(view='bench')
+ }.items():
+  f,q=json.loads(json.dumps(fixtures)),json.loads(json.dumps(groups));mutate(f,q)
+  try:check_join(f,q)
+  except (AssertionError,KeyError,ValueError,FileNotFoundError):ledgerNeg.append(label)
+  else:raise AssertionError('pointer native ledger adversary accepted '+label)
+ # Actual capture ledger methods, modeled only: pre-detach retention
+ # occurs without any added CDP call, raw getter, render, view or input.
+ def retain_model(label,ledger,pre):
+  g=object.__new__(G.Geometry);pid=ledger['page'];binding=ledger['binding'];calls=[];saved={}
+  class CDP:
+   def send(self,name,params=None):calls.append(('cdp',name,params));assert name in ['Debugger.removeBreakpoint','Debugger.disable'];return {}
+   def detach(self):calls.append(('detach',))
+  class QA:
+   def __init__(self):self.documents={pid:1};self.navigationPlans={pid:[binding['plan']]};self.pwNavigations={pid:[binding['playwrightNavigation']]};self.cdpNavigations={pid:[binding['cdpNavigation']]}
+   def pid(self,p):assert p is g.p;return pid
+   def save(self,name,data):calls.append(('save',name));saved[name]=copy.deepcopy(data)
+  g.qa=QA();g.p=object();g.cdp=CDP();g.installations=ledger['installations'];g.rows=ledger['rows'];g.resumes=ledger['resumes'];g.viewReceipts=ledger['viewReceipts'];g.fail=None;g.breakpoints={x['response']['breakpointId']:x['name']for x in g.installations}
+  ev=g.close_pointer_ledger(label,pre);assert calls==[('save',ev['ledger']),*[('cdp','Debugger.removeBreakpoint',{'breakpointId':k})for k in g.breakpoints],('cdp','Debugger.disable',None),('detach',),('save',ev['detach'])]
+  assert saved[ev['ledger']]['rows']==ledger['rows']and saved[ev['ledger']]['resumes']==ledger['resumes']and saved[ev['ledger']]['viewReceipts']==ledger['viewReceipts']and saved[ev['ledger']]['recordedAt']<=saved[ev['detach']]['startedAt']<=saved[ev['detach']]['completedAt']
+  return ev
+ mouseEvidence=retain_model('mouse',ml,mp);touchEvidence=retain_model('touch',tl,tp);assert mouseEvidence!=touchEvidence and mouseEvidence['ledger']!=touchEvidence['ledger'] and mouseEvidence['detach']!=touchEvidence['detach']
+ # Exercise actual capture action method with a modeled explicit down/up
+ # ledger and debugger-resume receipt; absence cannot be synthesized.
+ def event(kind,buttons):return {'type':kind,'id':'pc-model','target':'pc-model','currentWindow':True,'trusted':True,'primary':True,'pointerType':'mouse','button':0,'buttons':buttons,'pointerId':7,'x':20,'y':30,'at':1 if buttons else 2}
+ def model(mode='ok',action=None):
+  g=object.__new__(G.Geometry);g.rows=[];g.resumes=[];g.fail=None;ledger=[];writes=[];calls=[];stored={};raw=None;target={'x':20,'y':30,'source':'AI4'if action else 'fixed_hardware','action':action,'value':4 if action else None};plan={'body':{'uuid':'same-source'},'plans':{'X':target}}
+  def audit(_):return copy.deepcopy({'raw':raw,'writes':writes,'events':ledger,'dom':{'motion':'false'}})
+  def sourcehit():
+   row={'name':'hit','bodyUUID':'same-source','hit':{'source':target['source'],'action':action,'value':target['value']}};i=len(g.rows);g.rows.append(row)
+   now=time.monotonic()
+   if mode!='no-resume':g.resumes.append({'rowIndex':i,'name':'hit','startedAt':now,'completedAt':time.monotonic(),'result':{}})
+  class Mouse:
+   def move(self,x,y):calls.append('move');assert (x,y)==(20,30)
+   def down(self):calls.append('down');sourcehit();e=event('pointerdown',1);e['trusted']=mode!='untrusted-down';ledger.append(e)
+   def up(self):
+    nonlocal raw
+    calls.append('up')
+    if mode=='no-up':return
+    e=event('pointerup',0);e['pointerId']=8 if mode=='wrong-id'else 7;ledger.append(e)
+    if action:sourcehit();raw=json.dumps({'events':[{'action':action,'value':4}]});writes.append('one')
+  class Page:
+   mouse=Mouse()
+   def wait_for_function(self,expr,arg=None,timeout=None):
+    if 'pointerdown' in expr:calls.append('await-down');assert timeout==30000 and ledger[-1]['trusted']
+    elif 'pointerup' in expr:calls.append('await-up');assert timeout==30000 and ledger[-1]['type']=='pointerup'and ledger[-1]['pointerId']==arg[-1]
+    else:calls.append('await-action');assert action and timeout==90000 and raw
+  g.p=Page();g.view=lambda name:plan;g.qa=type('QA',(),{'audit':staticmethod(audit),'save':staticmethod(lambda k,v:stored.update({k:copy.deepcopy(v)})),'record':staticmethod(lambda *a:None),'group':staticmethod(lambda *a,**k:None)})()
+  return g,calls
+ g,calls=model();receipt=G.Geometry.action(g,'front','X',None);assert calls==['move','down','await-down','up','await-up']and V.verify_visual_action_completion(receipt,g.rows,g.resumes)
+ g,calls=model(action='map');r2=G.Geometry.action(g,'inputs','X','map',4);assert calls==['move','down','await-down','up','await-up','await-action']and V.verify_visual_action_completion(r2,g.rows,g.resumes)
+ actionNeg=[]
+ for mode in ['untrusted-down','no-resume','no-up','wrong-id']:
+  g,calls=model(mode);reject(lambda:G.Geometry.action(g,'front','X',None));assert ('up'in calls)==(mode in ['no-up','wrong-id']);actionNeg.append(mode)
+ replayNeg=[]
+ for label,mutate in {'untrusted-up':lambda q:q['events'][1].update(trusted=False),'wrong-up-id':lambda q:q['events'][1].update(pointerId=8),'wrong-up-owner':lambda q:q['events'][1].update(target='Document'),'wrong-down-resume':lambda q:q['eventCompletion']['downResume'].update(result={'wrong':True}),'up-before-down-resume':lambda q:q['eventCompletion'].update(upSentAt=0),'missing-up-ledger':lambda q:q['after']['events'].pop(),'mid-write':lambda q:q['eventCompletion']['mid']['writes'].append('fake'),'after-motion':lambda q:q['after']['dom'].update(motion='true')}.items():
+  q=copy.deepcopy(receipt);mutate(q);reject(lambda:V.verify_visual_action_completion(q,[receipt['actual'][0]],[receipt['eventCompletion']['downResume']]));replayNeg.append(label)
+ text='M74 235 L123.83333333333333 235';assert V.exact_trace_points(text,2)==[('M','74','235'),('L','123.83333333333333','235')]
+ traceNeg=[]
+ for label,v,n in [('missing-space',text.replace(' L','L'),2),('double-space',text.replace(' L','  L'),2),('extra-tail',text+' ',2),('wrong-count',text,3),('junk',text+' Q1 1',2)]:
+  reject(lambda:V.exact_trace_points(v,n));traceNeg.append(label)
+ return {'scope':'modeled source-shaped rows and exact action ordering; not native browser','pointerAdversaries':pointerNeg,'actionAdversaries':actionNeg,'replayAdversaries':replayNeg,'SVGSeparatorAdversaries':traceNeg,'strictCoarsePositive':True,'boundedSupplementPositive':True,'staticAndActionOrderPositive':True,'nativeLedgerJoinPositive':True,'capturePreDetachLedgerPositive':True,'nativeLedgerAdversaries':ledgerNeg}
 def main():
- a=argparse.ArgumentParser();a.add_argument('--source',type=pathlib.Path,required=True);a.add_argument('--minifier-evidence',type=pathlib.Path,required=True);a.add_argument('--astro-tar',type=pathlib.Path,required=True);args=a.parse_args();root=args.source.resolve();proof={}
+ a=argparse.ArgumentParser();a.add_argument('--source',type=pathlib.Path,required=True);a.add_argument('--minifier-evidence',type=pathlib.Path,required=True);a.add_argument('--astro-tar',type=pathlib.Path,required=True);args=a.parse_args();root=args.source.resolve();proof={'pointerVisualCorrection':pointer_visual_static()}
  # Every named source path, exact bytes, typed MIME independently matched.
  for path,(n,h,mime) in C.SOURCES.items():
   raw=(root/'public'/path[1:]).read_bytes();assert len(raw)==n and sha(raw)==h and V.SOURCES[path]==(n,h,mime)

@@ -1,7 +1,7 @@
 name: 10-02 Digidata 1550B base without ANC inert standard-dist evidence
 on:
   push:
-    branches: [equipment/qa-10-02-digidata-repo-minifier-ede4736]
+    branches: [equipment/qa-10-02-digidata-pointer-visual-e92a26d]
 permissions:
   contents: read
 concurrency:
@@ -34,7 +34,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
       - name: Exact first-created sole parents, immutable source and complete scope
         shell: bash
@@ -42,30 +42,33 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-10-02-digidata-repo-minifier-ede4736
+          test "$GITHUB_REF" = refs/heads/equipment/qa-10-02-digidata-pointer-visual-e92a26d
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python - <<'PY'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
           assert e['created'] is True and e['forced'] is False and e['deleted'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY
-          for c in HEAD HEAD~1 HEAD~2; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
-          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD~2)" = 2733c85c4086b310b12bae8253f18909f91685ca
-          test "$(git rev-parse HEAD~2^{tree})" = 235baa49db7a7373f84f526f0b070aac022f1368
-          test "$(git rev-parse HEAD~1)" = ede4736968b4d36aef39295910f3f40edc6f5bbf
-          test "$(git rev-parse HEAD~1^{tree})" = 12f70b41a7d2bbf16a392888ee2678973e17d3c3
-          git log -4 --format="%H %T %P" > "$QA_OUT/lineage.txt"
-          git diff-tree -r --no-renames --name-status HEAD~3 HEAD~2 > "$QA_OUT/product-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~2 HEAD > "$QA_OUT/qa-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-minifier-delta.txt"
-          cat > "$QA_OUT/expected-minifier-delta.txt" <<'EOF_MINIFIER'
+          for c in HEAD HEAD~1 HEAD~2 HEAD~3; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~4)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~4^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~3)" = 2733c85c4086b310b12bae8253f18909f91685ca
+          test "$(git rev-parse HEAD~3^{tree})" = 235baa49db7a7373f84f526f0b070aac022f1368
+          test "$(git rev-parse HEAD~2)" = ede4736968b4d36aef39295910f3f40edc6f5bbf
+          test "$(git rev-parse HEAD~2^{tree})" = 12f70b41a7d2bbf16a392888ee2678973e17d3c3
+          test "$(git rev-parse HEAD~1)" = e92a26d70acdcde8f20ef666a4204d50a975062e
+          test "$(git rev-parse HEAD~1^{tree})" = 09ad1886c95d144c60b8c18b97bfbacf088cd340
+          git log -5 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          git diff-tree -r --no-renames --name-status HEAD~4 HEAD~3 > "$QA_OUT/product-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~3 HEAD > "$QA_OUT/qa-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-pointer-visual-delta.txt"
+          cat > "$QA_OUT/expected-pointer-visual-delta.txt" <<'EOF_POINTER'
           M	.github/workflows/equipment-10-02-digidata-standard-dist-qa.yml
           M	scripts/equipment-models/10-02/qa-static.py
+          M	scripts/equipment-models/10-02/qa_geometry.py
           M	scripts/equipment-models/10-02/validate-union.py
-          EOF_MINIFIER
-          diff -u "$QA_OUT/expected-minifier-delta.txt" "$QA_OUT/qa-minifier-delta.txt"
+          EOF_POINTER
+          diff -u "$QA_OUT/expected-pointer-visual-delta.txt" "$QA_OUT/qa-pointer-visual-delta.txt"
           cat > "$QA_OUT/expected-product.txt" <<'EOF_PRODUCT'
           A	docs/equipment-development/10-02-passive-custody.md
           A	public/equipment/10-02/passive-session.mjs
@@ -99,9 +102,10 @@ jobs:
             if row:
              info,path=row.split(bytes([9]),1);path=path.decode();assert path not in out;out[path]=info.decode()
            return out
-          base,product,oldqa,qa=map(leaf,['HEAD~3','HEAD~2','HEAD~1','HEAD'])
-          assert len(base)==9589 and len(product)==9600 and len(oldqa)==len(qa)==9607
-          assert set(oldqa)==set(qa) and {k for k in oldqa if oldqa[k]!=qa[k]}=={'.github/workflows/equipment-10-02-digidata-standard-dist-qa.yml','scripts/equipment-models/10-02/qa-static.py','scripts/equipment-models/10-02/validate-union.py'} and all(qa[k].startswith('100644 blob ')for k in qa if oldqa[k]!=qa[k])
+          base,product,firstqa,oldqa,qa=map(leaf,['HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD'])
+          assert len(base)==9589 and len(product)==9600 and len(firstqa)==len(oldqa)==len(qa)==9607
+          assert set(firstqa)==set(oldqa)==set(qa) and {k for k in firstqa if firstqa[k]!=oldqa[k]}=={'.github/workflows/equipment-10-02-digidata-standard-dist-qa.yml','scripts/equipment-models/10-02/qa-static.py','scripts/equipment-models/10-02/validate-union.py'}
+          assert {k for k in oldqa if oldqa[k]!=qa[k]}=={'.github/workflows/equipment-10-02-digidata-standard-dist-qa.yml','scripts/equipment-models/10-02/qa-static.py','scripts/equipment-models/10-02/qa_geometry.py','scripts/equipment-models/10-02/validate-union.py'} and all(qa[k].startswith('100644 blob ')for k in qa if oldqa[k]!=qa[k])
           assert set(base)<=set(product)<=set(qa) and {k for k in base if base[k]!=product[k]}=={'src/pages/simulations/equipment/10-02/simulator.astro'}
           assert len(set(product)-set(base))==11 and all(product[k]==qa[k]for k in product)
           assert len(set(qa)-set(product))==7 and all(qa[k].startswith('100644 blob ')for k in set(qa)-set(product))
@@ -165,9 +169,9 @@ jobs:
           eaf598aba25cf3999b477440eb91517ca09771099682b88e621471a76543bf19  scripts/equipment-models/10-02/browser-qa.py
           efb79cc329e57e1f3c22e2c1dc217d0d88bec5f5fdca7914f7fe6110d34f6a8f  scripts/equipment-models/10-02/locate-source.mjs
           7380802d149d9439a8610f3d3a9d57557bae96fa79ab354fa9b29c94359776aa  scripts/equipment-models/10-02/qa-runtime.js
-          c8ebd870dc346a27298b7079a3a335719bca38291e66c17435085660117b8339  scripts/equipment-models/10-02/qa-static.py
-          08a11d3b197346b3c1c7043fcce9867a02ffae9d6b81ec52d58cb9eb196b33a9  scripts/equipment-models/10-02/qa_geometry.py
-          38dbc399a56cf5357002ab9c7df0c46aff28e468114496fc57c1787e6f267f10  scripts/equipment-models/10-02/validate-union.py
+          21c4228320ab1f615a2e484391b9707cb1749eba4b8d54a6dbc00e207c7a5e49  scripts/equipment-models/10-02/qa-static.py
+          693efe2f6a4ff508b14674fd97c5e74aeb30214e50516e3fda6d24066d6e45f3  scripts/equipment-models/10-02/qa_geometry.py
+          f9b0ed4b8579e710969561fc38360cbc6b2e649b2d623a226c9bca3469d8d272  scripts/equipment-models/10-02/validate-union.py
           EOF_PINS
           sha256sum -c "$QA_OUT/pins.sha256" | tee "$QA_OUT/pins-verified.log"
       - uses: actions/setup-node@v4

@@ -3,7 +3,7 @@
 import argparse,base64,collections,csv,hashlib,io,json,math,os,pathlib,re,struct,urllib.parse
 from PIL import Image
 CASES=['normal','early','authority','shared','consent','gl','visual','pointer','narrow','integrity','lifecycle']
-BRANCH='refs/heads/equipment/qa-10-02-digidata-repo-minifier-ede4736';MODEL='/equipment/10-02/digidata-1550b.glb';SOLVER='/equipment/10-02/adc.mjs';ROUTE='/simulations/equipment/10-02/simulator/'
+BRANCH='refs/heads/equipment/qa-10-02-digidata-pointer-visual-e92a26d';MODEL='/equipment/10-02/digidata-1550b.glb';SOLVER='/equipment/10-02/adc.mjs';ROUTE='/simulations/equipment/10-02/simulator/'
 MODEL_SHA='2a81038a193f9124c35a0254f526cac42728baaf76d57bbd85a4b7b8c1015588';POISON_SHA='03925f459bf3266a173cfe7c91fbad68879726d504a12ba77401d3a05386c966';TECH_PATH='/styles/technical-publication.css';TECH_SHA='11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb';SOLVER_SHA='73ca0620eea55905ee539cdf764f7f88d1965ac140a725480c1704fad38e9114';KEY='bts.equipment.10-02.passive-custody.v1';UNITS=[65,0,13,10,55296,55357,56832,56320,90];MARKER={'encoding':'UTF16LE-code-units','units':UNITS}
 MANIFEST='/equipment/10-02/xr-manifest.json';ARCHIVE='/equipment/10-02/multiclamp-input.json'
 SOURCES={MODEL:(644092,MODEL_SHA,'model/gltf-binary'),SOLVER:(5133,SOLVER_SHA,'text/javascript; charset=utf-8'),MANIFEST:(3584,'375c58639acab5614ebba9b92b36bde8678528bca2ead9d077b3f823389e2f7a','application/json; charset=utf-8'),ARCHIVE:(4617,'29976a1ddf9ab740e8a5d95ed4f441ee0293601d9f455d3410cfc04a2a4ee4a5','application/json; charset=utf-8')}
@@ -573,6 +573,9 @@ def chart(p,receipt):
   for y in before['labels'][i+1:]:
    a,c=x['rect'],y['rect'];assert max(0,min(a['x']+a['w'],c['x']+c['w'])-max(a['x'],c['x']))*max(0,min(a['y']+a['h'],c['y']+c['h'])-max(a['y'],c['y']))==0
  return len(before['labels'])
+def exact_trace_points(d,n):
+ points=re.findall(r'([ML])([-+.0-9eE]+) ([-+.0-9eE]+)',d);assert len(points)==n and ' '.join(a+x+' '+y for a,x,y in points)==d
+ return points
 def replay_normal(p,b,G,seed):
  nominal=read(p/'node22-nominal-runtime.json')['reports'];assert read(p/'node24-nominal-runtime.json')['reports']==nominal;q=0
  for profile in ['ramp','dual','archive']:
@@ -597,7 +600,7 @@ def replay_normal(p,b,G,seed):
   traces=[p for p in cchart['paths']if p['cls'].startswith('pc-trace ')];assert len(traces)==len(cs)
   overloads=[];k=0
   for j,(tr,c) in enumerate(zip(traces,cs)):
-   assert tr['cls']==f'pc-trace pc-trace-{j}';points=re.findall(r'([ML])([-+.0-9eE]+) ([-+.0-9eE]+)',tr['d']);assert len(points)==n and ''.join(a+x+' '+y for a,x,y in points)==tr['d']
+   assert tr['cls']==f'pc-trace pc-trace-{j}';points=exact_trace_points(tr['d'],n)
    for i,(op,x,y) in enumerate(points):
     assert op==('M'if i==0 else'L')and (float(x),float(y))==xy(i,c['samples'][i])
     if c['overload'][i]:overloads.append({'x':float(x)-2,'y':float(y)-2,'width':4,'height':4})
@@ -643,6 +646,17 @@ def consent(b,G,seed):
  assert G['exact-UTF16-forensic-repair']['audit']['raw']==seed['records']['blank']['raw']and len(G['exact-UTF16-forensic-repair']['audit']['writes'])==1
  z=G['actual-cap127-128-park-reserve']['audit'];assert z['raw']==seed['records']['cap128']['raw']and len(z['writes'])==1 and json.loads(z['raw'])['checkpoint']['last']=='parked'
  z=G['actual-origin-quota-no-commit'];assert z['quota']['next']=='QuotaExceededError'and z['audit']['raw']==A and z['audit']['writes'][-1]['error']=='QuotaExceededError'
+def verify_visual_action_completion(r,pauses,resumeLedger):
+ h=r['target']
+ es=r['events'];assert [x['type']for x in es]==['pointerdown','pointerup']and type(es[0]['pointerId'])is int and es[0]['pointerId']==es[1]['pointerId']and all(x['trusted']and x['primary']and x['button']==0 and x['id']==x['target']=='pc-model'and x['currentWindow']and x['pointerType']=='mouse'and (x['x'],x['y'])==(h['x'],h['y'])for x in es)and [x['buttons']for x in es]==[1,0]and es[0]['at']<=es[1]['at']
+ c=r['eventCompletion'];mid=c['mid'];start=len(r['before']['events']);end=len(mid['events']);assert start<end<=len(r['after']['events'])and r['after']['events'][:end]==mid['events']and mid['events'][:start]==r['before']['events']
+ assert [e for e in mid['events'][start:]if e['id']=='pc-model'and e['type']in ['pointerdown','pointerup']]==[es[0]] and [e for e in r['after']['events'][end:]if e['id']=='pc-model'and e['type']in ['pointerdown','pointerup']]==[es[1]]
+ assert c['downEvent']==es[0]and c['upEvent']==es[1]and c['downHit']==r['actual'][0] and mid['raw']==r['before']['raw']and mid['writes']==r['before']['writes']and mid['dom']['motion']=='false'
+ rs=c['resumes'];assert len(rs)==len(r['actual'])and rs[0]==c['downResume']and all(type(x['rowIndex'])is int and 0<=x['rowIndex']<len(pauses)and x==resumeLedger[x['rowIndex']]and y==pauses[x['rowIndex']]and x['name']=='hit'for x,y in zip(rs,r['actual']))
+ assert c['downSentAt']<=rs[0]['startedAt']<=rs[0]['completedAt']<=c['downObservedAt']<=c['upSentAt']<=c['upObservedAt']<=c['afterObservedAt']
+ if h['action']:assert c['upSentAt']<=rs[1]['startedAt']<=rs[1]['completedAt']<=c['afterObservedAt']and len(r['after']['writes'])==len(r['before']['writes'])+1 and json.loads(r['after']['raw'])['events'][-1]=={'action':h['action'],'value':h['value']}
+ else:assert r['after']['raw']==r['before']['raw']and r['after']['writes']==r['before']['writes']and r['after']['dom']['motion']=='false'
+ return True
 def visual(b,groups,G):
  views={}
  for theme in ['light','dark']:
@@ -662,24 +676,106 @@ def visual(b,groups,G):
  for name in ['bench','front','inputs','rear','station']:
   a,c=(views[(theme,name)]for theme in ['light','dark']);assert a['cropSHA256']!=c['cropSHA256']and a['panelCSS']!=c['panelCSS']and max(sum(x)-sum(y)for x,y in zip(a['backdropPixels'],c['backdropPixels']))>=60 and all(a['view'][k]==c['view'][k]for k in ['camera','body','parts','wholeNDC'])
  rays=[x['receipt']for x in groups if x['group'].startswith('actual-source-ray-')];assert len(rays)==14
+ pauses=read(b/'geometry-pauses.json');resumeLedger=read(b/'geometry-resumes.json');assert [x['rowIndex']for x in resumeLedger]==list(range(len(pauses)))and all(x['name']==y['name']and x['result']=={}and x['startedAt']<=x['completedAt']for x,y in zip(resumeLedger,pauses))
  for r in rays:
   h=r['target'];assert len(r['actual'])==(2 if h['action']else 1)and all(x['bodyUUID']==r['sourceView']['body']['uuid']and (x['hit']['source'],x['hit']['action'],x['hit']['value'])==(h['source'],h['action'],h['value'])for x in r['actual'])
-  es=r['events'];assert [x['type']for x in es]==['pointerdown','pointerup']and es[0]['pointerId']==es[1]['pointerId']and all(x['trusted']and x['primary']and x['button']==0 for x in es)and [x['buttons']for x in es]==[1,0]
-  if h['action']:assert len(r['after']['writes'])==len(r['before']['writes'])+1 and json.loads(r['after']['raw'])['events'][-1]=={'action':h['action'],'value':h['value']}
-  else:assert r['after']['raw']==r['before']['raw']and r['after']['writes']==r['before']['writes']
+  assert verify_visual_action_completion(r,pauses,resumeLedger)
  z=G['actual-dry-source-motion-restoration'];assert z['initial']['flexExact']and not z['park']['flexExact']and z['restored']['flexExact'] and abs(z['park']['parts']['steel']['position'][2]-z['initial']['parts']['steel']['position'][2]-.018)<1e-12
  assert len(z['maps'])==8 and all(x['parts']['patch']['position']==[(i%4)*.0207,-.027 if i>=4 else 0,0]and x['parts']['steel']['position'][2]==.018 for i,x in enumerate(z['maps']))
  assert not z['hostDisplay']['parts']['usb']['visible']and z['hostDisplay']['parts']['host']['visible']and z['hostDisplay']['counts']=={'meshes':20,'triangles':13268}
  assert all(abs(x-y)<1e-12 for x,y in zip(z['rockerAfter']['parts']['rocker']['quaternion'],[math.sin(-.06),0,0,math.cos(-.06)]))and z['rockerBefore']['parts']['rocker']['position']!=z['rockerAfter']['parts']['rocker']['position']
  return {'metricViews':len(views),'sourceRays':len(rays)}
-def pointer(G):
- z=G['pointer-readonly-cdp-planning-detached'];a,c=z['changedTarget'];assert a['ndc']==c['ndc']and a['robust']and c['robust']and a['hit']['action']and c['hit']['action']and (a['hit']['source'],a['hit']['action'],a['hit']['value'])!=(c['hit']['source'],c['hit']['action'],c['hit']['value'])
+def pointer_row_semantic(row):
+ h=row['hit'];return (h['source'],h['action'],h['value'])if h and h['action']else None
+def pointer_plan_receipt(z):
+ a0,b0=z['originalBench'],z['other'];a1=z['bench'];s=z['supplement'];assert a0['rect']==b0['rect']==a1['rect']and a0['body']==b0['body']==a1['body']and all(a0[k]==a1[k]for k in ['camera','parts','membership','cross'])
+ def rowproof(row,x,y,ndc):
+  assert row['ndc']==ndc and len(row['neighbours'])==5 and row['neighbours'][0]==row['hit']
+  key=pointer_row_semantic(row);assert row['robust'] is (key is not None and all(v and (v['source'],v['action'],v['value'])==key for v in row['neighbours']))
+  for v,(u,w)in zip(row['neighbours'],[(0,0),(-1,0),(1,0),(0,-1),(0,1)]):
+   if v is None:continue
+   assert (v['x'],v['y'])==(x+u,y+w)and isinstance(v['object'],str)and isinstance(v['meshUUID'],str)and type(v['faceIndex'])is int and v['faceIndex']>=0 and math.isfinite(v['distance'])and v['distance']>=0
+   if v['action']=='map':assert type(v['value'])is int and 0<=v['value']<=7 and v['semantic']==v['source']=='AI'+str(v['value'])
+ def coarse(old):
+  assert old['supplementCenter'] is None and old['supplemental']==[]and len(old['cross'])==171
+  b=old['rect']
+  for row,ndc in zip(old['cross'],[[-.15+i*.035,-.28+j*.035]for j in range(9)for i in range(19)]):
+   x=math.floor(b['x']+(ndc[0]+1)*b['w']/2+.5);y=math.floor(b['y']+(1-ndc[1])*b['h']/2+.5);rowproof(row,x,y,ndc)
+ for v in [a0,b0,a1]:coarse(v)
+ near=[];strict=[]
+ for a,c in zip(a0['cross'],b0['cross']):
+  assert a['ndc']==c['ndc']
+  if pointer_row_semantic(a)and pointer_row_semantic(c)and pointer_row_semantic(a)!=pointer_row_semantic(c):
+   assert (a['hit']['x'],a['hit']['y'])==(c['hit']['x'],c['hit']['y']);near.append([a,c])
+   if a['robust']and c['robust']:strict.append([a,c])
+ if strict:assert s is None and z['changedTarget']==strict[0]
+ else:
+  assert near and s and s['anchor']==near[0]and s['radius']==4;cx,cy=s['center'];assert type(cx)is type(cy)is int and [cx,cy]==[near[0][0]['hit']['x'],near[0][0]['hit']['y']]
+  va,vb=s['bench'],s['inputs']
+  for old,v in [(a0,va),(b0,vb)]:
+   assert all(old[k]==v[k]for k in ['camera','rect','body','parts','membership','cross'])and v['supplementCenter']==[cx,cy]and len(v['supplemental'])==81;b=v['rect']
+   for row,(x,y)in zip(v['supplemental'],[(cx+i,cy+j)for j in range(-4,5)for i in range(-4,5)]):
+    assert (row['x'],row['y'])==(x,y);ndc=[2*(x-b['x'])/b['w']-1,1-2*(y-b['y'])/b['h']];rowproof(row,x,y,ndc)
+  candidates=[]
+  for a,c in zip(va['supplemental'],vb['supplemental']):
+   assert a['ndc']==c['ndc']and (a['x'],a['y'])==(c['x'],c['y'])
+   if a['robust']and c['robust']and pointer_row_semantic(a)!=pointer_row_semantic(c):candidates.append([a,c])
+  assert candidates and z['changedTarget']==candidates[0]
+ a,c=z['changedTarget'];assert a['ndc']==c['ndc']and a['robust']and c['robust']and pointer_row_semantic(a)and pointer_row_semantic(c)and pointer_row_semantic(a)!=pointer_row_semantic(c)
+ return a['hit']['x'],a['hit']['y']
+def verify_pointer_native_ledger(ledger,detach,evidence,label,expectedRows,expectedViews,preflush,finalBinding,locator):
+ page='page-1'if label=='mouse'else'page-2';assert label in ['mouse','touch'];reason='pre-pointer-geometry'if label=='mouse'else'pre-touch-geometry';group='actual-native-only-flush-preliminary-'+reason+'-'+page+'-document-1';expectedEvidence={'ledger':'pointer-geometry-'+label+'.json','detach':'pointer-geometry-'+label+'-detach.json','page':page,'document':1,'preflushGroup':group}
+ assert evidence==expectedEvidence and ledger['label']==label and (ledger['page'],ledger['document'],ledger['preflushGroup'])==(page,1,group)
+ assert (preflush['page'],preflush['document'],preflush['group'],preflush['reason'],preflush['phase'])==(page,1,group,reason,'preliminary')and ledger['preflushOrdinal']==preflush['ordinal']
+ binding=preflush['final']['documentBinding'];assert binding==finalBinding==ledger['binding']and (binding['page'],binding['document'])==(page,1)and binding['url'].endswith(ROUTE)and binding['playwrightNavigation']['parentNull']is True
+ # Actual existing current-document native receipt has already passed full
+ # HTTP/lifecycle/body verification; bind existing debugger response/rows
+ # to its actual retained compiled script path in this page only.
+ origin=binding['url'].split('/',3)[0]+'//'+binding['url'].split('/',3)[2];url=origin+locator['path'];ins=ledger['installations'];assert [x['name']for x in ins]==['view','hit']
+ for x,requested in zip(ins,[locator['view']['loc'],locator['hitLoc']]):
+  assert x['requested']==requested and x['arguments']=={'url':url,'lineNumber':requested['line'],'columnNumber':requested['column']}and len(x['response']['locations'])==1 and x['response']['breakpointId'].endswith(':'+url)
+  assert max(binding['playwrightNavigation']['at'],binding['cdpNavigation']['at'])<=x['startedAt']<=x['completedAt']
+ assert ins[0]['completedAt']<=ins[1]['startedAt']and ins[0]['response']['breakpointId']!=ins[1]['response']['breakpointId']and ins[0]['response']['locations'][0]['scriptId']==ins[1]['response']['locations'][0]['scriptId']
+ rows=ledger['rows'];resumes=ledger['resumes'];views=ledger['viewReceipts'];assert ledger['failure']is None and rows==expectedRows and len(rows)==len(resumes)==len(views)==len(expectedViews)and len(rows)in ([3,5]if label=='mouse'else[1])
+ assert [r['name']for r in rows]==['view']*len(rows)and [v['view']for v in views]==expectedViews
+ for i,(row,resume,v)in enumerate(zip(rows,resumes,views)):
+  assert row['location']==ins[0]['response']['locations'][0]and row['hitBreakpoints']==[ins[0]['response']['breakpointId']]and row['url']in ['',url]and v['rowIndex']==resume['rowIndex']==i and resume['name']=='view'and resume['result']=={}
+  assert v['rect']==row['rect']and v['raw']is None and (ins[1]['completedAt']if i==0 else views[i-1]['observedAt'])<=resume['startedAt']<=resume['completedAt']<=v['observedAt']
+  assert row['body']['uuid']==rows[0]['body']['uuid']and row['body']['scale']==[1,1,1]and row['membership']['fixed']==12528 and row['membership']['static']==9752
+ assert views[-1]['observedAt']<=ledger['recordedAt']<=detach['startedAt']<=detach['completedAt']and detach['detached']is True and detach['disabled']=={}and detach['removed']==[{'breakpointId':x['response']['breakpointId'],'result':{}}for x in ins]
+ return True
+def pointer_geometry_join(b,root,G):
+ l=read(root/'actual-compiled-locator.json');f=read(b/'native-only-flush.json');mouse=G['pointer-readonly-cdp-planning-detached'];touch=G['unpaused-native-touch-cancel-and-successor'];s=mouse['supplement']
+ def join(label,group,expectedRows,expectedViews):
+  ev=group['geometryEvidence'];page='page-1'if label=='mouse'else'page-2';reason='pre-pointer-geometry'if label=='mouse'else'pre-touch-geometry'
+  pre=[x for x in f if x['page']==page and x['document']==1 and x['reason']==reason and x['phase']=='preliminary'];final=[x for x in f if x['page']==page and x['document']==1 and x['phase']=='final'];assert len(pre)==len(final)==1
+  # File names are fixed by the label (not arbitrary evidence paths).
+  ledger=read(b/('pointer-geometry-'+label+'.json'));detach=read(b/('pointer-geometry-'+label+'-detach.json'));assert verify_pointer_native_ledger(ledger,detach,ev,label,expectedRows,expectedViews,pre[0],final[0]['final']['documentBinding'],l)
+  return ledger,detach
+ mr=[mouse['originalBench'],mouse['other']]+([s['bench'],s['inputs']]if s is not None else[])+[mouse['bench']];mv=['bench','inputs']+(['bench','inputs']if s is not None else[])+['bench']
+ m,md=join('mouse',mouse,mr,mv);t,td=join('touch',touch,[touch['sourceView']],['inputs']);assert m['binding']!=t['binding']and m['rows'][0]['body']['uuid']!=t['rows'][0]['body']['uuid']and md['completedAt']<=t['binding']['plan']['at']<=t['installations'][0]['startedAt']
+ assert t['rows']==read(b/'geometry-pauses.json')and t['resumes']==read(b/'geometry-resumes.json')
+ if s is not None:assert read(b/'pointer-supplement-planning.json')=={'originalBench':mouse['originalBench'],'originalInputs':mouse['other'],'supplement':s}
+ else:assert not (b/'pointer-supplement-planning.json').exists()
+ plan=touch['planned'];assert plan==t['rows'][0]['plans']['AI4']and (plan['source'],plan['action'],plan['value'])==('AI4','map',4)and plan['semantic']=='AI4'and len(plan['neighbours'])==5
+ for a,(dx,dy)in zip(plan['neighbours'],[(0,0),(-1,0),(1,0),(0,-1),(0,1)]):
+  assert a and (a['source'],a['action'],a['value'])==('AI4','map',4)and a['semantic']=='AI4'and (a['x'],a['y'])==(plan['x']+dx,plan['y']+dy)and a['meshUUID'] and type(a['faceIndex'])is int
+ return True
+def pointer(root,b,G):
+ assert pointer_geometry_join(b,root,G)
+ z=G['pointer-readonly-cdp-planning-detached'];x,y=pointer_plan_receipt(z)
  z=G['unpaused-unknown-synthetic-123-inert'];assert z['before']['raw']==z['after']['raw']and z['before']['writes']==z['after']['writes']and z['before']['draws']==z['after']['draws']and any(e['pointerId']==123 and not e['trusted']for e in z['after']['events'])
  z=G['unpaused-real-right-aux-no-commit'];assert z['after']['raw']is None and z['before']['writes']==z['after']['writes']and {e['button']for e in z['events']if e['trusted']and e['type']=='pointerdown'and e['id']=='pc-model'}=={1,2}
- z=G['unpaused-trusted-stale-view-no-commit'];assert z['after']['raw']is None and not z['after']['writes']and any(e['trusted']and e['view']=='inputs'and e['type']=='click'for e in z['events'])and any(e['trusted']and e['type']=='pointerup'and e['id']=='pc-model'for e in z['events'])
+ z=G['unpaused-trusted-stale-view-no-commit'];assert z['after']['raw']is None and not z['after']['writes'];es=z['events'];downs=[(i,e)for i,e in enumerate(es)if e['type']=='pointerdown'and e['id']=='pc-model'];ups=[(i,e)for i,e in enumerate(es)if e['type']=='pointerup'and e['id']=='pc-model'];assert len(downs)==len(ups)==1;di,d=downs[0];ui,u=ups[0];assert di<ui and d['pointerId']==u['pointerId']and type(d['pointerId'])is int and all(e['trusted']and e['primary']and e['button']==0 and e['target']=='pc-model'and e['currentWindow']and e['pointerType']=='mouse'and (e['x'],e['y'])==(x,y)for e in [d,u])and [d['buttons'],u['buttons']]==[1,0]and d['at']<=u['at']and any(e['trusted']and e['view']=='inputs'and e['type']=='click'for e in es[di+1:ui])
  z=G['unpaused-live-primary-synthetic-direct-doc-no-retirement'];assert all(z['held'][k]==z['fake'][k]for k in ['raw','writes','reads','draws'])and len(z['accepted']['writes'])==1 and json.loads(z['accepted']['raw'])['events']==[{'action':'map','value':4}];assert any(e['target']=='Document'and not e['trusted']for e in z['fake']['events'])
  z=G['unpaused-real-lost-capture-no-commit'];assert z['held']['raw']==z['after']['raw']and z['held']['writes']==z['after']['writes']and any(e['trusted']and e['type']=='lostpointercapture'for e in z['after']['events'][len(z['held']['events']):])
  z=G['unpaused-native-touch-cancel-and-successor'];assert z['before']['raw']is None and not z['before']['writes']and any(e['trusted']and e['type']=='pointercancel'and e['pointerType']=='touch'for e in z['before']['events'])and len(z['after']['writes'])==1 and json.loads(z['after']['raw'])['events']==[{'action':'map','value':4}]
+ # Bind the already retained touch-page native pointer ledger to its own
+ # exact source-planning point. No extra browser event or coordinate probe.
+ tx,ty=z['planned']['x'],z['planned']['y'];before=z['before']['events'];after=z['after']['events'];assert after[:len(before)]==before
+ def touch_rows(rows,kind):return [e for e in rows if e['trusted']and e['pointerType']=='touch'and e['id']==e['target']=='pc-model'and e['currentWindow']and e['type']==kind]
+ first=touch_rows(before,'pointerdown');cancel=touch_rows(before,'pointercancel');assert len(first)==len(cancel)==1 and first[0]['pointerId']==cancel[0]['pointerId']and (first[0]['x'],first[0]['y'])==(tx,ty)and first[0]['at']<=cancel[0]['at']
+ down=touch_rows(after[len(before):],'pointerdown');up=touch_rows(after[len(before):],'pointerup');assert len(down)==len(up)==1 and down[0]['pointerId']==up[0]['pointerId']and (down[0]['x'],down[0]['y'])==(up[0]['x'],up[0]['y'])==(tx,ty)and cancel[0]['at']<=down[0]['at']<=up[0]['at']
  return {'softwareNativePointerCases':7}
 def descendant(path,parent):return isinstance(path,str)and isinstance(parent,str)and(path==parent or path.startswith(parent+'/'))
 def token_identity(v,section):
@@ -841,7 +937,7 @@ def main():
   elif case in ['shared','gl']:shared(G,case,seed)
   elif case=='consent':consent(b,G,seed)
   elif case=='visual':extra=visual(b,groups,G)
-  elif case=='pointer':extra=pointer(G)
+  elif case=='pointer':extra=pointer(p,b,G)
   elif case=='narrow':extra=narrow(b,G,seed)
   elif case=='integrity':z=G['same-length-poison-fail-closed'];assert z['held']['mainReceipt']['completedAt']<=z['held']['completedAt']<=z['releasedStartedAt']<=z['releasedFinishedAt'];assert_neutral(z['audit']);assert z['audit']['raw']==G['one-exact-direct-source-and-solver-Blob']['audit']['raw']==seed['records']['A']['raw'] and not z['audit']['sources'][0].get('nativeError') and not z['audit']['writes']and not z['audit']['leases']and z['audit']['contexts']==z['audit']['draws']==0 and z['lease']['distinct']and z['lease']['acquired'] and not z['evidence']['leases']and not any(x['type']=='text/javascript'for x in z['evidence']['blobs'])and len([x for x in z['evidence']['sources']if x['path']==MODEL and x['nativeSHA256']==POISON_SHA])==1
   elif case=='lifecycle':
