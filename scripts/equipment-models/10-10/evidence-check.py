@@ -588,17 +588,37 @@ for q in chart_rows:
    bx,by,bw,bh=b["screen"];assert min(ax+aw,bx+bw)<=max(ax,bx) or min(ay+ah,by+bh)<=max(ay,by)
 layouts=load("layouts.json");assert [v["name"] for v in layouts]==["desktop-initial","narrow-dark","narrow-light","narrow320-dark","narrow320-light"] and all(v["client"]==v["scroll"] and v["body"]<=v["client"] and v["x"]==0 and v["fonts"]=="loaded" for v in layouts)
 FOOTER_TEXT=("Build the Simulation / Instrument 10-10","Documentary and synthetic mathematics only · No operational or physical validation")
+def independent_footer_source_font(q):
+ # Exact new approved source size; this must come from each actual current
+ # native computed span, not a reconstructed old actual footer receipt.
+ return type(q["items"]) is list and len(q["items"])==2 and tuple(v["text"] for v in q["items"])==FOOTER_TEXT and all(type(v.get("fontSize")) is str and v["fontSize"]=="14px" and type(v.get("font")) is str and v["font"]=='"BTS Gothic", sans-serif' for v in q["items"])
 def independent_footer_pixels(q,full):
  # Complete exact original text roster and every actual non-space Range;
  # no OCR or claim of all font glyphs. Compare only these bound native
  # text pixel regions against actual source-family computed ink.
  def finite_box(r):return type(r) is list and len(r)==4 and all(type(v) in (int,float) and math.isfinite(v) for v in r)
  assert q["theme"] in ("dark","light") and type(q["client"]) is int and q["scroll"]==q["client"] and q["body"]<=q["client"] and q["viewport"][0] in (320,390) and q["viewport"][1]==844 and 0<q["client"]<=q["viewport"][0] and q["dpr"]==q["visualScale"]==1 and q["scrollX"]==0 and full.size==tuple(q["viewport"])
- assert finite_box(q["rect"]);x,y,w,h=q["rect"];assert 0<=x<x+w<=q["client"] and 0<=y<y+h<=844
- cp=[math.floor(x),math.floor(y),math.ceil(x+w),math.ceil(y+h)];crop=full.crop(cp);assert len(q["items"])==2 and tuple(v["text"] for v in q["items"])==FOOTER_TEXT
+ assert finite_box(q["rect"]);x,y,w,h=q["rect"];bottom=y+h;assert 0<=x<x+w<=q["client"] and 0<=y<bottom and y<844
+ assert len(q["items"])==2 and tuple(v["text"] for v in q["items"])==FOOTER_TEXT
+ # Native integer scroll may leave strictly less than one CSS pixel of
+ # trailing nontext footer padding past the viewport. No text/span/Range
+ # may cross the native viewport, nor may an arbitrary viewport clip pass.
+ trailing=max(0,bottom-844)
+ if trailing:
+  sy=q["scrollY"];assert 0<trailing<1 and type(sy) is int and sy>=0 and q["visualOffset"]==[0,0]
+  body_rect=[0,-sy,q["client"],bottom+sy];body_client=[0,-sy,q["client"],844+sy];root_client=[0,0,q["client"],844]
+  for item in q["items"]:
+   span,footer,body,root=item["ancestors"]
+   assert [a["node"] for a in (span,footer,body,root)]==["SPAN","FOOTER","BODY","HTML"] and span["rect"]==item["rect"] and footer["rect"]==q["rect"] and body["rect"]==root["rect"]==body_rect and body["clientRect"]==body_client and root["clientRect"]==root_client and root["scroll"]==[0,sy]
+ # Keep the original exact rectangle for source and Range containment.
+ # Clip only the final nontext raster edge to the actual existing PNG.
+ for item in q["items"]:
+  boxes=[item["rect"],item["contentRect"],*item["lineRects"],*[r["rect"] for r in item["rows"]]]
+  assert all(finite_box(v) and 0<=v[0]<v[0]+v[2]<=q["client"] and 0<=v[1]<v[1]+v[3]<=844 for v in boxes)
+ viewport_intersection=[x,y,x+w,min(bottom,844)];cp=[math.floor(x),math.floor(y),math.ceil(x+w),math.ceil(min(bottom,844))];crop=full.crop(cp)
  rows=[];failed=[];used=set();raster_used=set();prior_span=None;line_receipts=[]
  for item in q["items"]:
-  assert item["display"]=="block" and type(item["font"]) is str and "BTS Gothic" in item["font"] and item["visibility"]=="visible" and item["opacity"]=="1" and item["transform"]=="uppercase" and item["direction"]=="ltr" and item["writingMode"]=="horizontal-tb" and finite_box(item["rect"]) and finite_box(item["contentRect"])
+  assert item["display"]=="block" and type(item["font"]) is str and item["font"]=='"BTS Gothic", sans-serif' and item["visibility"]=="visible" and item["opacity"]=="1" and item["transform"]=="uppercase" and item["direction"]=="ltr" and item["writingMode"]=="horizontal-tb" and finite_box(item["rect"]) and finite_box(item["contentRect"])
   assert item["paddingBorder"]==[0,0,0,0,0,0,0,0] and item["contentRect"]==item["rect"]
   sx,sy,sw,sh=item["contentRect"];assert x<=sx<sx+sw<=x+w and y<=sy<sy+sh<=y+h
   # Exact original normal-flow display:block siblings occupy separate
@@ -666,12 +686,12 @@ def independent_footer_pixels(q,full):
  from PIL import ImageStat
  dev=ImageStat.Stat(crop).stddev
  if max(dev)<=5:failed.append(["footer variation"])
- return dict(cropBox=cp,stddev=dev,textPixels=rows,lineReceipts=line_receipts,failed=failed,passed=not failed)
+ return dict(cropBox=cp,viewportIntersection=viewport_intersection,trailingNontextClipCssPx=trailing,stddev=dev,textPixels=rows,lineReceipts=line_receipts,failed=failed,passed=not failed)
 footers=load("footers.json");assert [v["name"] for v in footers]==["narrow-dark","narrow-light","narrow320-dark","narrow320-light"]
 for q in footers:
  a,b=q["before"],q["after"];n=q["name"];assert independent_writer_bracket(a,b) and q["rawBefore"]==q["rawAfter"]==a["raw"]==b["raw"] and q["writesBefore"]==q["writesAfter"]==a["writes"]==b["writes"] and a["attempts"]==b["attempts"] and a["identity"]==b["identity"]=="OEPS-9029 · synthetic review R"+str(json.loads(a["raw"])["state"]["revision"]) and q["theme"]==n.rsplit("-",1)[1] and q["viewport"][0]==(320 if "320" in n else 390) and q["visualOffset"]==[0,0]
  receipt=load(n+"-footer-native-before-validation.json");assert receipt["before"]==a and receipt["after"]==b and receipt["fullFile"]==q["fullFile"] and receipt["fullSHA"]==q["fullSHA"] and receipt["layoutBefore"]==receipt["layoutAfter"]==q["layoutAfter"]
- after=q["layoutAfter"];assert set(after)=={"client","scroll","body","bodyBackground","rect","theme","viewport","dpr","visualScale","scrollX","scrollY","visualOffset","items"} and all(q[k]==v for k,v in after.items())
+ after=q["layoutAfter"];assert independent_footer_source_font(q) and independent_footer_source_font(after) and set(after)=={"client","scroll","body","bodyBackground","rect","theme","viewport","dpr","visualScale","scrollX","scrollY","visualOffset","items"} and all(q[k]==v for k,v in after.items())
  assert q["fullFile"]==n+"-footer-viewport.png" and q["file"]==n+"-footer.png" and sha(content(q["fullFile"]))==q["fullSHA"] and sha(content(q["file"]))==q["sha256"]
  full_encoded=Image.open(file(q["fullFile"]));assert full_encoded.format=="PNG" and full_encoded.size==tuple(q["viewport"]);full=full_encoded.convert("RGB");proof=independent_footer_pixels(q,full);crop=full.crop(proof["cropBox"]);encoded=Image.open(file(q["file"]))
  assert proof["passed"] is True and proof==q["textProof"] and list(crop.size)==q["image"] and encoded.format=="PNG" and encoded.size==crop.size and q["stddev"]==proof["stddev"] and exact_encoded_crop(content(q["file"]),crop)

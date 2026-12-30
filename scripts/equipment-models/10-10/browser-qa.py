@@ -1449,17 +1449,37 @@ def diagram_proof(p,n):
  if failures:visual_failures.append(dict(metric=n,node="native counter diagram",failed=failures,fullPNG=png["name"]+".png",fullSHA=png["sha256"]))
  step("actual original counter diagram "+n)
 FOOTER_TEXT=("Build the Simulation / Instrument 10-10","Documentary and synthetic mathematics only · No operational or physical validation")
+def footer_source_font(q):
+ # Exact new approved source size; this must come from each actual current
+ # native computed span, not a reconstructed old actual footer receipt.
+ return type(q["items"]) is list and len(q["items"])==2 and tuple(v["text"] for v in q["items"])==FOOTER_TEXT and all(type(v.get("fontSize")) is str and v["fontSize"]=="14px" and type(v.get("font")) is str and v["font"]=='"BTS Gothic", sans-serif' for v in q["items"])
 def footer_pixels(q,full):
  # Complete exact original text roster and every actual non-space Range;
  # no OCR or claim of all font glyphs. Compare only these bound native
  # text pixel regions against actual source-family computed ink.
  def finite_box(r):return type(r) is list and len(r)==4 and all(type(v) in (int,float) and math.isfinite(v) for v in r)
  assert q["theme"] in ("dark","light") and type(q["client"]) is int and q["scroll"]==q["client"] and q["body"]<=q["client"] and q["viewport"][0] in (320,390) and q["viewport"][1]==844 and 0<q["client"]<=q["viewport"][0] and q["dpr"]==q["visualScale"]==1 and q["scrollX"]==0 and full.size==tuple(q["viewport"])
- assert finite_box(q["rect"]);x,y,w,h=q["rect"];assert 0<=x<x+w<=q["client"] and 0<=y<y+h<=844
- cp=[math.floor(x),math.floor(y),math.ceil(x+w),math.ceil(y+h)];crop=full.crop(cp);assert len(q["items"])==2 and tuple(v["text"] for v in q["items"])==FOOTER_TEXT
+ assert finite_box(q["rect"]);x,y,w,h=q["rect"];bottom=y+h;assert 0<=x<x+w<=q["client"] and 0<=y<bottom and y<844
+ assert len(q["items"])==2 and tuple(v["text"] for v in q["items"])==FOOTER_TEXT
+ # Native integer scroll may leave strictly less than one CSS pixel of
+ # trailing nontext footer padding past the viewport. No text/span/Range
+ # may cross the native viewport, nor may an arbitrary viewport clip pass.
+ trailing=max(0,bottom-844)
+ if trailing:
+  sy=q["scrollY"];assert 0<trailing<1 and type(sy) is int and sy>=0 and q["visualOffset"]==[0,0]
+  body_rect=[0,-sy,q["client"],bottom+sy];body_client=[0,-sy,q["client"],844+sy];root_client=[0,0,q["client"],844]
+  for item in q["items"]:
+   span,footer,body,root=item["ancestors"]
+   assert [a["node"] for a in (span,footer,body,root)]==["SPAN","FOOTER","BODY","HTML"] and span["rect"]==item["rect"] and footer["rect"]==q["rect"] and body["rect"]==root["rect"]==body_rect and body["clientRect"]==body_client and root["clientRect"]==root_client and root["scroll"]==[0,sy]
+ # Keep the original exact rectangle for source and Range containment.
+ # Clip only the final nontext raster edge to the actual existing PNG.
+ for item in q["items"]:
+  boxes=[item["rect"],item["contentRect"],*item["lineRects"],*[r["rect"] for r in item["rows"]]]
+  assert all(finite_box(v) and 0<=v[0]<v[0]+v[2]<=q["client"] and 0<=v[1]<v[1]+v[3]<=844 for v in boxes)
+ viewport_intersection=[x,y,x+w,min(bottom,844)];cp=[math.floor(x),math.floor(y),math.ceil(x+w),math.ceil(min(bottom,844))];crop=full.crop(cp)
  rows=[];failed=[];used=set();raster_used=set();prior_span=None;line_receipts=[]
  for item in q["items"]:
-  assert item["display"]=="block" and type(item["font"]) is str and "BTS Gothic" in item["font"] and item["visibility"]=="visible" and item["opacity"]=="1" and item["transform"]=="uppercase" and item["direction"]=="ltr" and item["writingMode"]=="horizontal-tb" and finite_box(item["rect"]) and finite_box(item["contentRect"])
+  assert item["display"]=="block" and type(item["font"]) is str and item["font"]=='"BTS Gothic", sans-serif' and item["visibility"]=="visible" and item["opacity"]=="1" and item["transform"]=="uppercase" and item["direction"]=="ltr" and item["writingMode"]=="horizontal-tb" and finite_box(item["rect"]) and finite_box(item["contentRect"])
   assert item["paddingBorder"]==[0,0,0,0,0,0,0,0] and item["contentRect"]==item["rect"]
   sx,sy,sw,sh=item["contentRect"];assert x<=sx<sx+sw<=x+w and y<=sy<sy+sh<=y+h
   # Exact original normal-flow display:block siblings occupy separate
@@ -1527,15 +1547,15 @@ def footer_pixels(q,full):
  from PIL import ImageStat
  dev=ImageStat.Stat(crop).stddev
  if max(dev)<=5:failed.append(["footer variation"])
- return dict(cropBox=cp,stddev=dev,textPixels=rows,lineReceipts=line_receipts,failed=failed,passed=not failed)
+ return dict(cropBox=cp,viewportIntersection=viewport_intersection,trailingNontextClipCssPx=trailing,stddev=dev,textPixels=rows,lineReceipts=line_receipts,failed=failed,passed=not failed)
 def footer_proof(p,n):
  p.locator("footer").scroll_into_view_if_needed();settle(p)
- get="""()=>{const f=document.querySelector('footer'),r=f.getBoundingClientRect(),root=document.documentElement,rect=b=>[b.x,b.y,b.width,b.height];return {client:root.clientWidth,scroll:root.scrollWidth,body:document.body.scrollWidth,bodyBackground:getComputedStyle(document.body).backgroundColor,rect:rect(r),theme:root.dataset.theme,viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,visualScale:visualViewport.scale,scrollX,scrollY,visualOffset:[visualViewport.offsetLeft,visualViewport.offsetTop],items:[...f.querySelectorAll('span')].map(e=>{const t=e.firstChild,rows=[];for(let i=0;i<t.length;i++){const r=document.createRange();r.setStart(t,i);r.setEnd(t,i+1);for(const b of r.getClientRects())if(b.width>0&&b.height>0)rows.push({i,char:t.textContent[i],rect:rect(b)})}const s=getComputedStyle(e),ancestors=[];for(let a=e;a;a=a.parentElement){const b=a.getBoundingClientRect(),z=getComputedStyle(a);ancestors.push({node:a.nodeName,rect:rect(b),clientRect:a===root?[0,0,root.clientWidth,root.clientHeight]:[b.x+a.clientLeft,b.y+a.clientTop,a.clientWidth,a.clientHeight],viewportClip:a===root,scroll:[a.scrollLeft,a.scrollTop],overflowX:z.overflowX,overflowY:z.overflowY,visibility:z.visibility,display:z.display,opacity:z.opacity,clipPath:z.clipPath})}const whole=document.createRange();whole.setStart(t,0);whole.setEnd(t,t.length);const lineRects=[...whole.getClientRects()].filter(b=>b.width>0&&b.height>0).map(rect);const er=e.getBoundingClientRect(),pt=parseFloat(s.paddingTop),pr=parseFloat(s.paddingRight),pb=parseFloat(s.paddingBottom),pl=parseFloat(s.paddingLeft),bt=parseFloat(s.borderTopWidth),br=parseFloat(s.borderRightWidth),bb=parseFloat(s.borderBottomWidth),bl=parseFloat(s.borderLeftWidth);return {text:t.textContent,rows,lineRects,rect:rect(er),contentRect:[er.x+pl+bl,er.y+pt+bt,er.width-pl-pr-bl-br,er.height-pt-pb-bt-bb],paddingBorder:[pt,pr,pb,pl,bt,br,bb,bl],font:s.fontFamily,display:s.display,visibility:s.visibility,opacity:s.opacity,color:s.color,transform:s.textTransform,direction:s.direction,writingMode:s.writingMode,ancestors}})}}"""
+ get="""()=>{const f=document.querySelector('footer'),r=f.getBoundingClientRect(),root=document.documentElement,rect=b=>[b.x,b.y,b.width,b.height];return {client:root.clientWidth,scroll:root.scrollWidth,body:document.body.scrollWidth,bodyBackground:getComputedStyle(document.body).backgroundColor,rect:rect(r),theme:root.dataset.theme,viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,visualScale:visualViewport.scale,scrollX,scrollY,visualOffset:[visualViewport.offsetLeft,visualViewport.offsetTop],items:[...f.querySelectorAll('span')].map(e=>{const t=e.firstChild,rows=[];for(let i=0;i<t.length;i++){const r=document.createRange();r.setStart(t,i);r.setEnd(t,i+1);for(const b of r.getClientRects())if(b.width>0&&b.height>0)rows.push({i,char:t.textContent[i],rect:rect(b)})}const s=getComputedStyle(e),ancestors=[];for(let a=e;a;a=a.parentElement){const b=a.getBoundingClientRect(),z=getComputedStyle(a);ancestors.push({node:a.nodeName,rect:rect(b),clientRect:a===root?[0,0,root.clientWidth,root.clientHeight]:[b.x+a.clientLeft,b.y+a.clientTop,a.clientWidth,a.clientHeight],viewportClip:a===root,scroll:[a.scrollLeft,a.scrollTop],overflowX:z.overflowX,overflowY:z.overflowY,visibility:z.visibility,display:z.display,opacity:z.opacity,clipPath:z.clipPath})}const whole=document.createRange();whole.setStart(t,0);whole.setEnd(t,t.length);const lineRects=[...whole.getClientRects()].filter(b=>b.width>0&&b.height>0).map(rect);const er=e.getBoundingClientRect(),pt=parseFloat(s.paddingTop),pr=parseFloat(s.paddingRight),pb=parseFloat(s.paddingBottom),pl=parseFloat(s.paddingLeft),bt=parseFloat(s.borderTopWidth),br=parseFloat(s.borderRightWidth),bb=parseFloat(s.borderBottomWidth),bl=parseFloat(s.borderLeftWidth);return {text:t.textContent,rows,lineRects,rect:rect(er),contentRect:[er.x+pl+bl,er.y+pt+bt,er.width-pl-pr-bl-br,er.height-pt-pb-bt-bb],paddingBorder:[pt,pr,pb,pl,bt,br,bb,bl],font:s.fontFamily,fontSize:s.fontSize,display:s.display,visibility:s.visibility,opacity:s.opacity,color:s.color,transform:s.textTransform,direction:s.direction,writingMode:s.writingMode,ancestors}})}}"""
  before=early_state(p);q=p.evaluate(get);full=out/(n+"-footer-viewport.png");p.screenshot(path=full,scale="css");after_layout=p.evaluate(get);after=early_state(p);im=check_image(full)
  save(n+"-footer-native-before-validation.json",dict(name=n,layoutBefore=q,layoutAfter=after_layout,before=before,after=after,fullFile=full.name,fullSHA=sha(full.read_bytes())))
- assert q==after_layout and q["visualOffset"]==[0,0] and exact_writer_bracket(before,after) and before["raw"]==after["raw"] and before["writes"]==after["writes"] and before["attempts"]==after["attempts"] and before["identity"]==after["identity"]=="OEPS-9029 · synthetic review R"+str(json.loads(before["raw"])["state"]["revision"]) and q["theme"]==n.rsplit("-",1)[1] and q["viewport"][0]==(320 if "320" in n else 390)
+ assert q==after_layout and footer_source_font(q) and footer_source_font(after_layout) and q["visualOffset"]==[0,0] and exact_writer_bracket(before,after) and before["raw"]==after["raw"] and before["writes"]==after["writes"] and before["attempts"]==after["attempts"] and before["identity"]==after["identity"]=="OEPS-9029 · synthetic review R"+str(json.loads(before["raw"])["state"]["revision"]) and q["theme"]==n.rsplit("-",1)[1] and q["viewport"][0]==(320 if "320" in n else 390)
  proof=footer_pixels(q,im);f=out/(n+"-footer.png");native_crop=im.crop(proof["cropBox"]);native_crop.save(f);encoded=Image.open(f);assert Image.open(full).format=="PNG" and Image.open(full).size==tuple(q["viewport"]) and encoded.format=="PNG" and encoded.size==native_crop.size and encoded.convert("RGB").tobytes()==native_crop.tobytes()
- q.update(name=n,file=f.name,sha256=sha(f.read_bytes()),image=[math.ceil(q["rect"][0]+q["rect"][2])-math.floor(q["rect"][0]),math.ceil(q["rect"][1]+q["rect"][3])-math.floor(q["rect"][1])],stddev=proof["stddev"],rawBefore=before["raw"],rawAfter=after["raw"],writesBefore=before["writes"],writesAfter=after["writes"],before=before,after=after,layoutAfter=after_layout,fullFile=full.name,fullSHA=sha(full.read_bytes()),textProof=proof);save(n+"-footer.json",q);screen_headings.append(q);save("footers.json",screen_headings)
+ q.update(name=n,file=f.name,sha256=sha(f.read_bytes()),image=list(native_crop.size),stddev=proof["stddev"],rawBefore=before["raw"],rawAfter=after["raw"],writesBefore=before["writes"],writesAfter=after["writes"],before=before,after=after,layoutAfter=after_layout,fullFile=full.name,fullSHA=sha(full.read_bytes()),textProof=proof);save(n+"-footer.json",q);screen_headings.append(q);save("footers.json",screen_headings)
  if not proof["passed"]:visual_failures.append(dict(metric=n,node="native footer",failed=proof["failed"],fullPNG=full.name,fullSHA=q["fullSHA"]))
 def run(browser):
  c=ctx(browser,touch=True,stored=fixtures["initial"]["raw"]);p=page_new(c,"desktop")
