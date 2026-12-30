@@ -1,0 +1,379 @@
+name: 11-01 Doric LEDD_1 dormant documentary and detached count-card standard-dist evidence
+on:
+  push:
+    branches: [equipment/qa-11-01-doric-ledd1-72095c5-standard-dist]
+permissions:
+  contents: read
+concurrency:
+  group: equipment-11-01-doric-ledd1-standard-dist-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [normal, early, authority, shared, consent, gl, visual, pointer, narrow, integrity, lifecycle]
+    steps:
+      - name: Retain actual runner and first event identity
+        shell: bash
+        env:
+          QA_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/doric-ledd1-1101-$QA_CASE"
+          mkdir -p "$out"
+          echo "QA_OUT=$out" >> "$GITHUB_ENV"
+          python - "$out/runner.json" <<'PY'
+          import json,os,platform,sys
+          q={k:os.environ.get(k)for k in ['QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','RUNNER_NAME','RUNNER_OS','RUNNER_ARCH','ImageOS','ImageVersion']}
+          q['uname']=list(platform.uname())
+          open(sys.argv[1],'w').write(json.dumps(q,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Exact first-created sole source and QA ancestry, immutable base and source pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/equipment/qa-11-01-doric-ledd1-72095c5-standard-dist
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python - <<'PY2'
+          import json,os
+          e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
+          assert e['created'] is True and e['forced'] is False and e['deleted'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
+          PY2
+          for c in HEAD HEAD~1 HEAD~2; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~2^{tree})" = 71e7a062673198f6288fc08c1c74cb854b0d1a3e
+          test "$(git rev-parse HEAD~1^{tree})" = 72095c5dc48655691b28ccae3ae54a427faaeadf
+          git log -4 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          git diff-tree -r --no-renames --name-status HEAD~3 HEAD~1 > "$QA_OUT/product-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/correction-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-diff.txt"
+          cat > "$QA_OUT/expected-product.txt" <<'EOF_PRODUCT'
+          A	docs/equipment-development/11-01-doric-ledd1-detached-cards.md
+          A	public/equipment/11-01/passive-session.mjs
+          A	scripts/equipment-models/11-01/portable-fixtures.mjs
+          A	src/lib/equipment/11-01/passive-boundary.mjs
+          A	src/lib/equipment/11-01/passive-client.mjs
+          A	src/lib/equipment/11-01/passive-rig.mjs
+          A	src/lib/equipment/11-01/passive.css
+          M	src/pages/simulations/equipment/11-01/simulator.astro
+          A	tests/equipment-11-01-current.mjs
+          A	tests/equipment-11-01-passive-authority.mjs
+          EOF_PRODUCT
+          cat > "$QA_OUT/expected-qa.txt" <<'EOF_QA'
+          A	.github/workflows/equipment-11-01-doric-ledd1-standard-dist-qa.yml
+          A	scripts/equipment-models/11-01/browser-qa.py
+          A	scripts/equipment-models/11-01/locate-source.mjs
+          A	scripts/equipment-models/11-01/qa-geometry-check.mjs
+          A	scripts/equipment-models/11-01/qa-replay.mjs
+          A	scripts/equipment-models/11-01/qa-runtime.js
+          A	scripts/equipment-models/11-01/qa-static.mjs
+          A	scripts/equipment-models/11-01/qa-static.py
+          A	scripts/equipment-models/11-01/qa_geometry.py
+          A	scripts/equipment-models/11-01/qa_narrow.py
+          A	scripts/equipment-models/11-01/validate-union.py
+          EOF_QA
+          diff -u "$QA_OUT/expected-product.txt" "$QA_OUT/product-diff.txt"
+          cat > "$QA_OUT/expected-correction.txt" <<'EOF_CORRECTION'
+          M	src/lib/equipment/11-01/passive-boundary.mjs
+          M	src/lib/equipment/11-01/passive-client.mjs
+          M	tests/equipment-11-01-passive-authority.mjs
+          EOF_CORRECTION
+          diff -u "$QA_OUT/expected-correction.txt" "$QA_OUT/correction-diff.txt"
+          diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
+          python - "$QA_OUT/recursive-tree.json" <<'PY2'
+          import json,subprocess,sys
+          def leaves(ref):
+           out={}
+           for r in subprocess.check_output(['git','ls-tree','-rz',ref]).split(bytes([0])):
+            if r:
+             i,p=r.split(bytes([9]),1);p=p.decode();assert p not in out;out[p]=i.decode()
+           return out
+          b,h,p,q=map(leaves,['HEAD~3','HEAD~2','HEAD~1','HEAD']);assert [len(x)for x in (b,h,p,q)]==[9589,9598,9598,9609] and set(b)<set(h)==set(p)<set(q)
+          assert {k for k in b if b[k]!=p[k]}=={'src/pages/simulations/equipment/11-01/simulator.astro'}
+          assert set(p)-set(b)=={'scripts/equipment-models/11-01/portable-fixtures.mjs', 'src/lib/equipment/11-01/passive-boundary.mjs', 'tests/equipment-11-01-passive-authority.mjs', 'docs/equipment-development/11-01-doric-ledd1-detached-cards.md', 'public/equipment/11-01/passive-session.mjs', 'src/lib/equipment/11-01/passive.css', 'src/lib/equipment/11-01/passive-client.mjs', 'tests/equipment-11-01-current.mjs', 'src/lib/equipment/11-01/passive-rig.mjs'} and all(p[k].startswith('100644 blob ')for k in set(p)-set(b))
+          assert {k for k in h if h[k]!=p[k]}=={'src/lib/equipment/11-01/passive-client.mjs', 'tests/equipment-11-01-passive-authority.mjs', 'src/lib/equipment/11-01/passive-boundary.mjs'} and set(q)-set(p)=={'scripts/equipment-models/11-01/qa_narrow.py', 'scripts/equipment-models/11-01/locate-source.mjs', 'scripts/equipment-models/11-01/qa-static.mjs', 'scripts/equipment-models/11-01/qa-geometry-check.mjs', '.github/workflows/equipment-11-01-doric-ledd1-standard-dist-qa.yml', 'scripts/equipment-models/11-01/validate-union.py', 'scripts/equipment-models/11-01/browser-qa.py', 'scripts/equipment-models/11-01/qa-runtime.js', 'scripts/equipment-models/11-01/qa_geometry.py', 'scripts/equipment-models/11-01/qa-replay.mjs', 'scripts/equipment-models/11-01/qa-static.py'} and all(p[k]==q[k]for k in p) and all(q[k].startswith('100644 blob ')for k in set(q)-set(p))
+          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(b),'heldLeaves':len(h),'productLeaves':len(p),'qaLeaves':len(q),'productInheritedExact':len(b)-1,'qaInheritedExact':len(p),'qaAdds':sorted(set(q)-set(p))},indent=2)+chr(10))
+          PY2
+          cat > "$QA_OUT/pins.sha256" <<'EOF_PINS'
+          cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a  .gitattributes
+          d2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a  astro.config.mjs
+          df1d96047969df8fa1f29aa2e220c6151c383973ed2b00dfd76b8ec2eb7d6b3a  docs/equipment-development/11-01-doric-ledd1-detached-cards.md
+          2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d  package-lock.json
+          541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1  package.json
+          c2d8c59c52b79acc7376cb80843e6b05dc33e8511dfc55f79e2ee5d8c0c99ce5  public/equipment/11-01/asset-metrics.json
+          624bcb68be3dd63e7e57015489b646f8a0cef7716c29a9a3456eddb36d204aa3  public/equipment/11-01/build-model.py
+          96d6174bca69b657a288124562aebf387eaa903bc62db2d1de0217c6e3314d46  public/equipment/11-01/contract.json
+          c618f2da4b972a4ce99e209848fbfa6250f392d29a3c0512d57ab0c6ebe885cb  public/equipment/11-01/count-cards.json
+          dab507c448e417c0cfb591fb0970a6fce10320866aad832dfa8baa852ab6a27a  public/equipment/11-01/doric-ledd1.glb
+          4c3c4f4b793114f6612cd8986ce8fe480c222de08e232bc7dfc5c2d6744b0728  public/equipment/11-01/example-reviews.json
+          74158b5d03870d463711c53c08d0c9b1d98f21cbfbd645b7d97d07298a88891c  public/equipment/11-01/front-quarter.webp
+          2537c40c42ef1ea3ce22476aadd11ca2268ec2e1d4001c58cfbc3e76dbdb39a5  public/equipment/11-01/interaction.json
+          776767baa7d1be5b88a741d5fd8a9da32776664d70c39e6e05951f4e3d55badd  public/equipment/11-01/passive-session.mjs
+          b96b64b1f28a20e7663f31f5495e5bdb387cb8e870f27fdb4a2be9bb89b4ad79  public/equipment/11-01/solver.mjs
+          10f26581f70f027e6f1d7096c464b2a0e245bfdf34899e447309cba9f16874b6  public/equipment/11-01/top-front.webp
+          7b8f7df0616badc119c4f44f9609214e24c078fbdfaf12f9678447c93fb42200  public/equipment/11-01/verification.json
+          cbff309e6b2dfd6f36253d92c9f6725f94062ffadbe14dbfa51e032835ff0b58  public/favicon-16.png
+          c9c57e4132d54359b0b75fb550778c7d5218f1169bddf8ef9cb930d27b5b0b3e  public/favicon-32.png
+          6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5  public/favicon.ico
+          0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843  public/fonts/bodoni/BodoniMT-Compressed.ttf
+          d15c819163f73e502c3b57e077e23a39d41215e80d8432daada6e1cf009713bb  public/fonts/tex-gyre-schola/texgyreschola-bold.otf
+          c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c  public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          67114ab11789f15f2ea6c7437ba2085bc311b04d16f01f0f071afc7ea8e147a7  public/fonts/twentieth-century/Twentieth-Century-Bold.ttf
+          fb8bd7a0862e98ba4463983569a948ea9961025adca6ca35637f52ad1495c0e9  public/scripts/theme.js
+          abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6  public/scripts/viewer-theme.js
+          4d53cf741780ddafb6738fe23c0ac36772fc747a09c4cda20cdfbd552cf27b85  public/simulations/crystal-palace/working-models/11-01.glb.gz
+          c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79  public/styles/technical-publication.css
+          8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b  public/styles/theme.css
+          a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61  public/styles/viewer-theme.css
+          6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48  public/vendor/three/OrbitControls.js
+          283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
+          d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
+          703306e56ebdde3bfa6c2e8037db0e1d81a33105e179d28b57a70c89929d9562  scripts/equipment-models/11-01/browser-qa.py
+          359f0406e449d19b91c5e015608d4fbc15fcb5799e9a75f004ce179b2b92bff6  scripts/equipment-models/11-01/locate-source.mjs
+          f9a9ca617268a8749f7a7d400a737a111d53c7560447b5cbd3bc7ba89a2184ed  scripts/equipment-models/11-01/portable-fixtures.mjs
+          e76475b67d26f5ef92a4c7e82967a7f6657a969a706c704f0b43ec88c9afff30  scripts/equipment-models/11-01/qa-geometry-check.mjs
+          ad2883b86f9e2b8f65bee19ee004fc8a5f23fb80a7fdc1d98ac2bfd1f1f9bd37  scripts/equipment-models/11-01/qa-replay.mjs
+          1e7365beebd6dcc33d01adf42242b726674eee27b4bc22e98336b9caa3f92a0f  scripts/equipment-models/11-01/qa-runtime.js
+          a3f41430a593636ea4e62511c2562c07bebe483abd8ec8c1f378a406ab417ace  scripts/equipment-models/11-01/qa-static.mjs
+          e2684ed2699429e948df5dddc2e0de033594b27eeea7f77088affa9bc340361b  scripts/equipment-models/11-01/qa-static.py
+          fbe48239e2e1dd31557dd790ffe265af227f54b17d85d3fd500b9547aa1e8e77  scripts/equipment-models/11-01/qa_geometry.py
+          a4edc3ee9ed1d4207103126d9a52cad1b033d653dc1aa6e26998d1bb1d605400  scripts/equipment-models/11-01/qa_narrow.py
+          cf44562ecd127d9d93b8cb371dd278c91e41224b6c106b64be30a74ad59971cc  scripts/equipment-models/11-01/validate-union.py
+          98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b  scripts/technical-publication.mjs
+          390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29  scripts/viewer-publication.mjs
+          7496b2e4b0053749719ba4f80aceb721f8d3b465fd31f7cfd0b24c8fca6ff74d  src/data/equipment-model-history.json
+          1955a012a0be863de4ced78a7ea35aac140b230066376e98dd73f94047f616ab  src/data/equipment-program/ledger.json
+          cb0a28e39af11155f0465824944f4384dcbc2b61ff1b8e34894516df3080e8b0  src/data/equipment/sources.json
+          97cfb73ced18cd0b4db6725e90296808541402d608e11d8c967ff641ef0e217c  src/data/equipment/zones/11.json
+          ef3304cf7db973fd7e6a1dca0b59257ca9f9e963053dd3ba72f16ea0e75e7a69  src/layouts/Layout.astro
+          4f4928323910ca3843dade6373e4bc2724f428541e70db7d59465fe138befc91  src/lib/equipment/11-01/client.mjs
+          bd61178f9e1b2868cb9fc6627db7b793a0d6da9db3fc0c9b2debcbf6dce2b838  src/lib/equipment/11-01/passive-boundary.mjs
+          abd79f827538b3f82ec2f50082f1436bf9fe44a8b0e14552c0bb12f189801924  src/lib/equipment/11-01/passive-client.mjs
+          cb9be3712380d227bc4996bf29ee885ea83ac9e13327f05bd79997cc1dd60095  src/lib/equipment/11-01/passive-rig.mjs
+          6981ed62efac43852b9630c20c810037d02fdf06f5271ec61d08a7b2b66f5bfb  src/lib/equipment/11-01/passive.css
+          e0728d3241d4807c59b974b9e21124f69200bce70a563f9059932c76e5a6f01e  src/pages/simulations/equipment/11-01/simulator.astro
+          0f302068f352a4d58afe39302250a1e2682ba0cca768fbdf2acae7f43949a106  src/styles/equipment.css
+          06c47ec9a278b7de6c27247a5e1ef8069e8fb8ef8ddf749ce862780796655746  src/styles/site.css
+          5d273fcd01d613dca3eadedf532ab032bcdc8a52ef15fea02a8a9888603f6ee0  src/styles/title-typography.css
+          8ae5fecc5d1753fd0dc5cebf50c1c988e952a2c36cda189facbe4368b82aae1b  tests/equipment-11-01-current.mjs
+          44eb54126ae0b2ce874a3563f79a590c08474727180732b00d0aee4474f723a2  tests/equipment-11-01-doric.mjs
+          1e3fb3be83a64b8708cf44a7086f071450a7785700f157f0ec05ee8cece0fb28  tests/equipment-11-01-passive-authority.mjs
+          b5b0a5b04a14cddd7713c5e1c82e86c79c17c2f86b170e26e9b170b3d5e01cd9  tsconfig.json
+          EOF_PINS
+          sha256sum -c "$QA_OUT/pins.sha256" | tee "$QA_OUT/pins-verified.log"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Exact Node22 original and corrected source tests and canonical reciprocal
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          npm ci 2>&1 | tee "$QA_OUT/npm-ci.log"
+          node --test --test-concurrency=1 --test-reporter=tap tests/equipment-11-01-doric.mjs tests/equipment-11-01-current.mjs tests/equipment-11-01-passive-authority.mjs 2>&1 | tee "$QA_OUT/node22-tests.log"
+          node scripts/equipment-models/11-01/portable-fixtures.mjs > "$QA_OUT/node22-seeds.json"
+          python - "$QA_OUT" <<'PY2'
+          import json,pathlib,sys
+          p=pathlib.Path(sys.argv[1]);a=json.loads((p/'node22-seeds.json').read_bytes());rows=[{'name':k,'kind':'canonical','raw':v['raw']}for k,v in a.items()]+[{'name':'corrupt','kind':'corrupt','raw':None,'rawMalformed':{'encoding':'UTF16LE-code-units','units':[65,0,13,10,55296,55357,56832,56320,90]}}]
+          (p/'reciprocal-input.json').write_text(json.dumps(rows))
+          PY2
+          node scripts/equipment-models/11-01/qa-replay.mjs "$QA_OUT/reciprocal-input.json" > "$QA_OUT/node22-reciprocal.json"
+      - name: Local CPU original geometry and independent forged-evidence rejection
+        if: matrix.case == 'normal'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/equipment-models/11-01/qa-static.mjs "$QA_OUT/geometry-model22" | tee "$QA_OUT/qa-static22.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Exact Node24 source tests and reciprocal canonical source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v24.24.0
+          node --test --test-concurrency=1 --test-reporter=tap tests/equipment-11-01-doric.mjs tests/equipment-11-01-current.mjs tests/equipment-11-01-passive-authority.mjs 2>&1 | tee "$QA_OUT/node24-tests.log"
+          node scripts/equipment-models/11-01/portable-fixtures.mjs > "$QA_OUT/node24-seeds.json"
+          node scripts/equipment-models/11-01/qa-replay.mjs "$QA_OUT/reciprocal-input.json" > "$QA_OUT/node24-reciprocal.json"
+          for f in seeds reciprocal; do cmp "$QA_OUT/node22-$f.json" "$QA_OUT/node24-$f.json"; done
+          printf '%s  %s\n' 10fa313715e667216d2406dd020e5ae5c4187e3494fdf8384835039b2a8411ce "$QA_OUT/node22-reciprocal.json" | sha256sum -c -
+          printf '%s  %s\n' c8d75f92c37a8bf1678c61130a5c6c12e3099aa6d776e7af02a069f7dd81a81d "$QA_OUT/node22-seeds.json" | sha256sum -c -
+          for n in 22 24; do grep -Fx '# tests 35' "$QA_OUT/node$n-tests.log"; grep -Fx '# pass 35' "$QA_OUT/node$n-tests.log"; grep -Fx '# fail 0' "$QA_OUT/node$n-tests.log"; done
+      - name: Same local CPU original geometry modeled controls Node24
+        if: matrix.case == 'normal'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/equipment-models/11-01/qa-static.mjs "$QA_OUT/geometry-model24" | tee "$QA_OUT/qa-static24.json"
+          cmp "$QA_OUT/qa-static22.json" "$QA_OUT/qa-static24.json"
+          printf '%s  %s\n' 09d55bc27028277bf8b78a21a80e02f6acc198be26fd896a6b60851b4d299147 "$QA_OUT/qa-static22.json" | sha256sum -c -
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - name: Actual headful runner browser and pinned Python dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0 2>&1 | tee "$QA_OUT/python-install.log"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome-version.txt"
+          echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+      - name: Exact typed native QA controls and local loopback (no browser)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/equipment-models/11-01/qa-static.py | tee "$QA_OUT/qa-static-python.json"
+          printf '%s  %s\n' c14d8ea4a5571f0f44a6c99273cc18e0e5056942d02385d8b7865537bf22edfe "$QA_OUT/qa-static-python.json" | sha256sum -c -
+      - name: Full ordinary standard website publisher and exact source bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          npm run build 2>&1 | tee "$QA_OUT/standard-build.log"
+          test -f dist/simulations/equipment/11-01/simulator/index.html
+          test -f dist/technical-publication.json
+          test -f dist/viewer-theme-coverage.json
+          cmp public/equipment/11-01/doric-ledd1.glb dist/equipment/11-01/doric-ledd1.glb
+          cmp public/simulations/crystal-palace/working-models/11-01.glb.gz dist/simulations/crystal-palace/working-models/11-01.glb.gz
+          cmp public/equipment/11-01/solver.mjs dist/equipment/11-01/solver.mjs
+          cmp public/equipment/11-01/count-cards.json dist/equipment/11-01/count-cards.json
+          cmp public/equipment/11-01/example-reviews.json dist/equipment/11-01/example-reviews.json
+          cmp public/equipment/11-01/interaction.json dist/equipment/11-01/interaction.json
+          cmp public/equipment/11-01/contract.json dist/equipment/11-01/contract.json
+          cmp public/equipment/11-01/verification.json dist/equipment/11-01/verification.json
+          cmp public/equipment/11-01/asset-metrics.json dist/equipment/11-01/asset-metrics.json
+          cmp public/equipment/11-01/passive-session.mjs dist/equipment/11-01/passive-session.mjs
+          cmp public/equipment/11-01/top-front.webp dist/equipment/11-01/top-front.webp
+          cmp public/equipment/11-01/front-quarter.webp dist/equipment/11-01/front-quarter.webp
+          cmp public/scripts/viewer-theme.js dist/scripts/viewer-theme.js
+          node scripts/equipment-models/11-01/locate-source.mjs dist > "$QA_OUT/actual-compiled-locator.json"
+          cp dist/technical-publication.json dist/viewer-theme-coverage.json "$QA_OUT/"
+          python - "$QA_OUT" <<'PY'
+          import hashlib,json,pathlib,sys
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          out=pathlib.Path(sys.argv[1]);proof=out/'technical-css-proof';proof.mkdir()
+          icons={'/favicon.ico':(2630,'6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5'),'/favicon-32.png':(821,'c9c57e4132d54359b0b75fb550778c7d5218f1169bddf8ef9cb930d27b5b0b3e'),'/favicon-16.png':(438,'cbff309e6b2dfd6f36253d92c9f6725f94062ffadbe14dbfa51e032835ff0b58')}
+          iconproof=out/'favicon-proof';iconproof.mkdir();manifest={}
+          for path,(size,digest) in icons.items():
+           f=path[1:];raw=(pathlib.Path('public')/f).read_bytes();published=(pathlib.Path('dist')/f).read_bytes();assert raw==published and len(raw)==size and sha(raw)==digest
+           rawfile=iconproof/('raw-'+f);pubfile=iconproof/('published-'+f);rawfile.write_bytes(raw);pubfile.write_bytes(published)
+           manifest[path]={'raw':str(rawfile.relative_to(out)),'published':str(pubfile.relative_to(out)),'bytes':size,'sha256':digest}
+          (out/'favicon-source-published.json').write_text(json.dumps(manifest,indent=2)+'\n')
+          raw=pathlib.Path('public/styles/technical-publication.css').read_bytes();theme=pathlib.Path('public/styles/theme.css').read_bytes();served=pathlib.Path('dist/styles/technical-publication.css').read_bytes();ledger=(out/'technical-publication.json').read_bytes()
+          assert (len(raw),sha(raw))==(5799,'c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79') and (len(theme),sha(theme))==(1496,'8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b')
+          text=theme.decode('utf-8','strict');rules=[]
+          for selector,count in [(':root',24),('html[data-theme="dark"]',7)]:
+           anchor=selector+' {';assert text.count(anchor)==1;body=text.split(anchor,1)[1].split(chr(10)+'}',1)[0];rows=[v for v in body.splitlines()if v.startswith('  --')];assert len(rows)==count and all(v.endswith(';')and ': 'in v for v in rows);vals=[v.replace('  --','  --bts-site-',1).replace('var(--','var(--bts-site-')for v in rows];rules.append(anchor+chr(10)+chr(10).join(vals)+chr(10)+'}')
+          prefix=(chr(10).join(rules)+chr(10)).encode();expected=prefix+raw
+          assert (len(prefix),sha(prefix))==(1234,'9e3eb7b94e51fa5e241e5936f4048dc56ae938ac0ae31efbed3601076c4d1811')and expected==served and (len(served),sha(served))==(7033,'11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb') and json.loads(ledger)['/styles/technical-publication.css']==sha(served)
+          for name,data in [('raw.css',raw),('theme.css',theme),('alias-prefix.css',prefix),('expected.css',expected),('served.css',served)]: (proof/name).write_bytes(data)
+          (proof/'receipt.json').write_text(json.dumps({'scope':'actual standard build served alias CSS, independent raw source prefix, not native browser request','publisherSHA':sha(pathlib.Path('scripts/technical-publication.mjs').read_bytes()),'viewerPublisherSHA':sha(pathlib.Path('scripts/viewer-publication.mjs').read_bytes()),'rawSHA':sha(raw),'themeSHA':sha(theme),'prefixSHA':sha(prefix),'servedSHA':sha(served),'ledgerSHA':sha(ledger)},indent=2)+'\n')
+          PY
+          sha256sum dist/simulations/equipment/11-01/simulator/index.html dist/equipment/11-01/doric-ledd1.glb dist/simulations/crystal-palace/working-models/11-01.glb.gz dist/equipment/11-01/solver.mjs dist/equipment/11-01/count-cards.json dist/equipment/11-01/example-reviews.json dist/equipment/11-01/interaction.json dist/equipment/11-01/contract.json dist/equipment/11-01/verification.json dist/equipment/11-01/asset-metrics.json dist/equipment/11-01/passive-session.mjs dist/equipment/11-01/top-front.webp dist/equipment/11-01/front-quarter.webp dist/scripts/viewer-theme.js > "$QA_OUT/standard-digests.txt"
+      - name: One actual standard-dist native software browser case
+        shell: bash
+        timeout-minutes: 35
+        env:
+          QA_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 2560x1800x24' python scripts/equipment-models/11-01/browser-qa.py --case "$QA_CASE" --dist dist --out "$QA_OUT/browser" --chrome "$QA_CHROME" --seeds "$QA_OUT/node22-seeds.json" --locator "$QA_OUT/actual-compiled-locator.json" --revision "$GITHUB_SHA" 2>&1 | tee "$QA_OUT/browser.log"
+      - name: Replay exact actual raw records on Node22
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          node scripts/equipment-models/11-01/qa-replay.mjs "$QA_OUT/browser/raws.json" > "$QA_OUT/actual-node22.json"
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: '24.24.0'
+      - name: Reciprocal actual raw records on Node24 exact byte identity
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v24.24.0
+          node scripts/equipment-models/11-01/qa-replay.mjs "$QA_OUT/browser/raws.json" > "$QA_OUT/actual-node24.json"
+          cmp "$QA_OUT/actual-node22.json" "$QA_OUT/actual-node24.json"
+      - name: Bind actual external run and retained evidence inventory
+        if: always()
+        shell: bash
+        env:
+          QA_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          out="${QA_OUT:-$RUNNER_TEMP/doric-ledd1-1101-$QA_CASE}"
+          mkdir -p "$out"
+          python - "$out" <<'PY'
+          import hashlib,json,os,pathlib,sys
+          p=pathlib.Path(sys.argv[1]);external={k:os.environ[k]for k in ['GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF']}
+          files={}
+          for f in sorted(p.rglob('*')):
+           if f.is_file()and f!=p/'inventory.json':
+            assert not f.is_symlink()
+            files[str(f.relative_to(p))]={'bytes':f.stat().st_size,'sha256':hashlib.sha256(f.read_bytes()).hexdigest()}
+          (p/'inventory.json').write_text(json.dumps({'case':os.environ['QA_CASE'],'external':external,'files':files},indent=2)+'\n')
+          PY
+      - name: Retain exact full or partial case evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: doric-ledd1-1101-${{ matrix.case }}
+          path: ${{ runner.temp }}/doric-ledd1-1101-${{ matrix.case }}
+          if-no-files-found: warn
+          retention-days: 14
+  union:
+    if: always()
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: doric-ledd1-1101-*
+          path: evidence
+      - name: All eleven actual cases and independent exact artifact replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          npm ci
+          python -m pip install Pillow==12.1.0
+          python scripts/equipment-models/11-01/validate-union.py evidence --run "$GITHUB_RUN_ID" --head "$GITHUB_SHA" --ref "$GITHUB_REF" | tee doric-ledd1-union.json
+          test "${{ needs.capture.result }}" = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: doric-ledd1-1101-union
+          path: doric-ledd1-union.json
+          if-no-files-found: warn
+          retention-days: 14

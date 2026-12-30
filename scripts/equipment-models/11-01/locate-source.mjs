@@ -1,0 +1,34 @@
+// QA-only strict current compiled source identity and timer source callsite.
+import {readFileSync,readdirSync,statSync} from 'node:fs';import {join,relative,resolve} from 'node:path';import {parse} from 'acorn';import {createHash} from 'node:crypto';
+const root=resolve(process.argv[2]||'dist'),results=[];
+const files=p=>readdirSync(p).flatMap(n=>{const f=join(p,n);return statSync(f).isDirectory()?files(f):f.endsWith('.js')?[f]:[]});
+for(const f of files(join(root,'_astro'))){
+ const code=readFileSync(f,'utf8');if(!code.includes('doric-custody')||!code.includes('Exact source hash mismatch')||!code.includes('Original Doric LEDD_1 dormant source'))continue;
+ const ast=parse(code,{ecmaVersion:'latest',sourceType:'module',locations:true}),nodes=[],parents=new WeakMap();
+ function walk(n,parent=null){if(!n||typeof n!=='object'||!n.type)return;nodes.push(n);if(parent)parents.set(n,parent);for(const v of Object.values(n)){if(Array.isArray(v))v.forEach(x=>walk(x,n));else if(v&&typeof v==='object'&&v.type)walk(v,n)}}walk(ast);
+ const text=n=>code.slice(n.start,n.end),loc=n=>({line:n.loc.start.line,columnStart:n.loc.start.column+1,columnEnd:n.loc.end.column+1,endLine:n.loc.end.line,text:text(n)});
+ const timers=nodes.filter(n=>n.type==='ObjectExpression').flatMap(n=>{const p=Object.fromEntries(n.properties.filter(x=>x.type==='Property'&&!x.computed).map(x=>[x.key.name??x.key.value,x.value]));const a=p.schedule?.body,b=p.cancel?.body;return p.apply&&a?.type==='CallExpression'&&a.callee.name==='setTimeout'&&a.arguments.length===2&&a.arguments[1].value===0&&b?.type==='CallExpression'&&b.callee.name==='clearTimeout'?[{object:text(n),schedule:loc(a),cancel:loc(b)}]:[]});
+ if(timers.length!==1)throw Error('Exact deferred timer source count '+timers.length);
+ const member=(n,k)=>n?.type==='MemberExpression'&&!n.computed&&n.property.name===k;
+ const flag=n=>n?.type==='Literal'&&typeof n.value==='boolean'?n.value:n?.type==='UnaryExpression'&&n.operator==='!'&&n.argument.type==='Literal'&&typeof n.argument.value==='number'?!n.argument.value:null;
+ const constructors=nodes.filter(n=>n.type==='CallExpression'&&member(n.callee,'construct')&&n.callee.object.type==='Identifier'&&n.callee.object.name==='Reflect'&&n.arguments.length===2&&n.arguments[1].type==='ArrayExpression'&&n.arguments[1].elements.length===1&&n.arguments[1].elements[0].type==='ObjectExpression').filter(n=>{const props=Object.fromEntries(n.arguments[1].elements[0].properties.filter(p=>p.type==='Property'&&!p.computed).map(p=>[p.key.name??p.key.value,p.value]));return Object.keys(props).sort().join(',')==='alpha,antialias,canvas,context'&&props.canvas?.type==='Identifier'&&props.context?.type==='Identifier'&&flag(props.alpha)===false&&flag(props.antialias)===true});
+ if(constructors.length!==1)throw Error('Exact raw native renderer constructor count '+constructors.length);
+ const ctor=constructors[0],assignment=parents.get(ctor);const receiver=assignment?.type==='AssignmentExpression'&&assignment.operator==='='&&assignment.left.type==='Identifier'?assignment.left.name:assignment?.type==='VariableDeclarator'&&assignment.id.type==='Identifier'?assignment.id.name:null;if(!receiver)throw Error('Original raw renderer receiver unavailable');
+ const attach=nodes.filter(n=>n.type==='CallExpression'&&member(n.callee,'attach')&&member(n.callee.object,'BTSViewer')&&n.callee.object.object.type==='Identifier'&&n.callee.object.object.name==='window');if(attach.length!==1||attach[0].arguments.length!==1||attach[0].arguments[0].type!=='Identifier'||attach[0].arguments[0].name!==receiver||attach[0].start<=ctor.start)throw Error('Unique later explicit shared attach to same raw renderer unavailable');
+ if(nodes.some(n=>n.type==='MemberExpression'&&member(n,'constructorFor')))throw Error('Unexpected publication auto-attach in source bundle');
+ const urlCall=(n,name)=>n?.type==='CallExpression'&&member(n.callee,name)&&n.callee.object.type==='Identifier'&&n.callee.object.name==='URL';
+ const creates=nodes.filter(n=>urlCall(n,'createObjectURL')&&n.arguments.length===1&&n.arguments[0].type==='NewExpression'&&n.arguments[0].callee.name==='Blob'&&n.arguments[0].arguments.length===2&&n.arguments[0].arguments[1].type==='ObjectExpression'&&n.arguments[0].arguments[1].properties.some(p=>p.type==='Property'&&!p.computed&&(p.key.name??p.key.value)==='type'&&p.value.value==='text/javascript'));
+ if(creates.length!==1)throw Error('Unique verified solver Blob creation absent');const create=creates[0],decl=parents.get(create);if(decl?.type!=='VariableDeclarator'||decl.id.type!=='Identifier')throw Error('Solver Blob original URL binding absent');
+ const revokes=nodes.filter(n=>urlCall(n,'revokeObjectURL')&&n.arguments.length===1&&n.arguments[0].type==='Identifier'&&n.arguments[0].name===decl.id.name&&n.start>create.start).filter(n=>{for(let p=parents.get(n);p;p=parents.get(p)){if(p.type==='TryStatement')return !!p.finalizer&&n.start>=p.finalizer.start&&n.end<=p.finalizer.end}return false});
+ if(revokes.length!==1)throw Error('Unique verified solver finally revoke absent');
+ const revoke=revokes[0];let scope=parents.get(revoke);while(scope&&scope.type!=='TryStatement')scope=parents.get(scope);
+ const declaration=parents.get(decl);if(!scope||!scope.finalizer||parents.get(scope)!==parents.get(declaration)||declaration.end>scope.start)throw Error('Verified solver URL must bind original surrounding try');
+ const imports=nodes.filter(n=>n.type==='ImportExpression'&&n.source.type==='Identifier'&&n.source.name===decl.id.name&&n.start>=scope.block.start&&n.end<=scope.block.end);
+ if(imports.length!==1)throw Error('Unique original verified solver URL import absent');const originalImport=imports[0];if(originalImport.loc.start.line!==originalImport.loc.end.line)throw Error('Unanticipated split original import callsite');
+ // Unique original URL binding in this lexical scope, not an unrelated shadow.
+ for(let p=parents.get(originalImport);p!==scope;p=parents.get(p)){if(!p||['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression','ClassDeclaration','ClassExpression'].includes(p.type))throw Error('Foreign solver import binding');if(p.type==='BlockStatement'&&p.body.some(n=>n.type==='VariableDeclaration'&&n.declarations.some(d=>d.id.type==='Identifier'&&d.id.name===decl.id.name)))throw Error('Shadowed solver import binding')}
+
+ const path='/'+relative(root,f).replaceAll('\\','/');results.push({path,sha256:createHash('sha256').update(code).digest('hex'),bytes:Buffer.byteLength(code),timerSite:{path,...timers[0]},rawRenderer:loc(ctor),explicitAttach:loc(attach[0]),solverBlob:{create:loc(create),import:loc(originalImport),revoke:loc(revoke),binding:decl.id.name},receiver});
+}
+if(results.length!==1)throw Error('Expected single exact candidate source '+JSON.stringify(results));
+console.log(JSON.stringify(results[0],null,2));
