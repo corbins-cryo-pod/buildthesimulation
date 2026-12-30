@@ -9,6 +9,38 @@ const a='/equipment/06-01/';
 <article class="equipment gt20601">
 <nav class="eq-nav"><a href="/simulations/equipment/06-01/">← Equipment 06-01</a><a href="/simulations/equipment/">Equipment register</a><a href="#evidence">Sources &amp; checks</a></nav>
 <header class="eq-mast"><span class="eq-meta">06-01 / Documentary reconstruction and passive ruler</span><h2>Nanoscribe Photonic Professional GT2 · Exterior &amp; ruler</h2><p>Orbit the closed floor-standing GT2 cabinet. On the separate coordinate drawing, measure between labeled marks and reverse their order to compare the signed components.</p></header>
+<section id="gt2-voxel" aria-labelledby="gt2-voxel-title" class="gt2-voxel">
+<h3 id="gt2-voxel-title">Two-photon geometry teaching bench</h3>
+<p>Inspect the original GT2 cabinet beside a separate inferred optical-stage diagram. The inert carrier moves between loading and conceptual focal positions. The enlarged volume uses computed cells. No laser exposure, resin, machine calibration, bioink or printing procedure is modeled.</p>
+<div class="voxel-workbench"><div class="voxel-visual">
+<div class="voxel-toolbar"><button disabled data-gt2-view="whole">Whole bench</button><button disabled data-gt2-view="cabinet">Original cabinet</button><button disabled data-gt2-view="fixture">Conceptual stage</button><button disabled data-gt2-view="geometry">Enlarged geometry</button></div>
+<div class="voxel-camera"><canvas id="gt2-voxel-canvas" hidden aria-hidden="true" aria-label="Original closed GT2, conceptual optical stage and inert carrier, enlarged voxel geometry"></canvas></div>
+<p id="gt2-voxel-render-status" role="status">Loading original source and separate concept bench…</p>
+<p class="voxel-caption">Stage, objective arrangement, buttons and carrier are <strong>*schematic inferred geometry*</strong>, not hidden GT2 internals, actual OEM controls or verified dimensions. Enlarged data view: 1 µm = 10 mm displayed. Cabinet retains old proxy scale.</p>
+</div><div class="voxel-control">
+<h4>Geometry and traveler</h4>
+<p id="gt2-voxel-status" role="status" aria-live="polite">Read only until writer and graphics are confirmed.</p>
+<p><b id="gt2-voxel-phase">Unavailable</b> · <span id="gt2-voxel-design-id">—</span> · layer <span id="gt2-voxel-layer">—</span></p>
+<label>Teaching volume <select id="gt2-voxel-preset" data-gt2-edit disabled><option value="" selected disabled>—</option><option value="3">Twin rods · 3 µm</option><option value="1">Twin rods · 1 µm</option><option value="2">Twin rods · 2 µm</option><option value="4">Twin rods · 4 µm</option><option value="5">Twin rods · 5 µm</option><option value="scaffold">Open scaffold frame</option><option value="custom" disabled>Imported custom volume</option></select></label>
+<div class="voxel-params">
+<label>Lateral kernel radius <select id="gt2-voxel-kxy" data-gt2-edit disabled><option value="" selected disabled>—</option><option value="1">1 grid cell</option><option value="2">2 cells</option><option value="3">3 cells</option></select></label>
+<label>Axial kernel radius <select id="gt2-voxel-kz" data-gt2-edit disabled><option value="" selected disabled>—</option><option value="1">1 grid cell</option><option value="2">2 cells</option><option value="3">3 cells</option><option value="4">4 cells</option></select></label>
+<label>Hatch sample stride <select id="gt2-voxel-hatch" data-gt2-edit disabled><option value="" selected disabled>—</option><option value="1">1 grid cell</option><option value="2">2 cells</option></select></label>
+<label>Layer sample stride <select id="gt2-voxel-slice" data-gt2-edit disabled><option value="" selected disabled>—</option><option value="1">1 grid cell</option><option value="2">2 cells</option></select></label>
+</div>
+<p class="voxel-caption">Synthetic 0.5 µm lattice, finite anisotropic envelope and geometric sample stride. These are teaching dimensions, not machine settings.</p>
+<div class="voxel-toolbar"><button data-gt2-act="mount" disabled>Place inert carrier</button><button class="primary" data-gt2-act="begin" disabled>Begin geometry</button><button data-gt2-act="step" disabled>Next layer</button><button id="gt2-voxel-play" disabled>Play layers</button><button data-gt2-act="hold" disabled>Hold</button><button data-gt2-act="eject" disabled>Eject</button><button data-gt2-act="recover" disabled>Recover carrier</button></div>
+<p id="gt2-voxel-metrics" aria-live="polite">Computed occupancy unavailable.</p>
+<details><summary>Import or export a bounded volume</summary><p>JSON union of up to eight axis-aligned boxes on half-micrometre edges, exact quarter-turn and bounded cell offset. Not arbitrary CAD or calibrated transform. Export the selected design for the schema.</p><textarea id="gt2-voxel-design-text" rows="5" aria-label="Box volume JSON" data-gt2-edit disabled></textarea><div class="voxel-toolbar"><button id="gt2-voxel-design-import" data-gt2-edit disabled>Load volume JSON</button><button id="gt2-voxel-design-export" disabled>Export design</button></div></details>
+<div class="voxel-toolbar"><button id="gt2-voxel-export" disabled>Export exact UTF-16LE traveler</button><label>Import parked traveler <input type="file" id="gt2-voxel-import" accept=".utf16le,.bin,application/octet-stream" disabled/></label><button id="gt2-voxel-repair" disabled>Repair after exact export</button></div>
+<p class="voxel-caption">Exclusive browser writer. Interrupted runs require explicit recovery after reload. Import only empty parked journals. Export preserves exact UTF-16LE code units, including corrupt data; no cloud synchronization or physical equipment authority.</p>
+<dialog id="gt2-voxel-consent"><p id="gt2-voxel-consent-text"></p><div class="voxel-toolbar"><button id="gt2-voxel-cancel">Cancel</button><button id="gt2-voxel-affirm">Confirm replacement</button></div></dialog>
+</div></div>
+<h4>What the comparison establishes</h4>
+<table class="voxel-benchmark"><thead><tr><th scope="col">Input spacing</th><th scope="col">Predicted components</th><th scope="col">Recovered spacing</th></tr></thead><tbody><tr><td>1 µm</td><td>1 · merged</td><td>Unresolved</td></tr><tr><td>2 µm</td><td>1 · merged</td><td>Unresolved</td></tr><tr><td>3 µm</td><td>2</td><td>3 µm</td></tr><tr><td>4 µm</td><td>2</td><td>4 µm</td></tr><tr><td>5 µm</td><td>2</td><td>5 µm</td></tr></tbody></table>
+<p>Defaults only (0.5 µm grid, 1 µm mathematical lateral radius / 1.5 µm axial). Each sample contributes an integer ellipsoid mask; union cells are counted with six-neighbor connectivity. This is a discrete representation, not a measured voxel, exposure threshold, polymer chemistry, achievable resolution or actual print.</p>
+<ul><li><a href="https://www.nanoscribe.com/fileadmin/Nanoscribe/PDF/Product_Folder/Folder_PPGT2_A4.pdf#page=2">OEM GT2 product folder, pages 2–3</a> — 2PP and CAD slicing/hatching.</li><li><a href="https://www.nanoscribe.com/en/microfabrication-technologies/2pp-two-photon-polymerization/">OEM 2PP principle</a> — localized focal volume and layer sampling.</li><li><a href="https://www.cnfusers.cornell.edu/node/459">Cornell GT2</a> and <a href="https://www.imseam.uni-heidelberg.de/en/core-facilities/nanofab?overlay=menu">Heidelberg installed GT2</a> — actual configuration-dependent feature limits; no settings transferred to this exercise.</li></ul>
+</section><h3>Original documentary exhibit and passive ruler</h3>
 <div class="dn-grid"><section class="dn-card"><h3>3D exhibit</h3>
 <div class="dn-bar"><button data-view="whole">Whole exhibit</button><button data-view="front">Cabinet front</button><button data-view="side">Cabinet side</button><button data-view="chart">Ruler plaque</button><button id="camera-reset">Reset view</button></div>
 <div class="dn-camera"><canvas id="gt2-model" aria-label="Closed floor-standing GT2 with a separate digital drawing plaque"></canvas></div>
@@ -21,11 +53,30 @@ const a='/equipment/06-01/';
 <section id="evidence"><h3>Sources and geometric verification</h3>
 <figure class="dn-fig"><img src={a+'reference-elevation.svg'} alt="Original GT2 cabinet outline beside an enlarged right triangle on a separate plaque" loading="lazy"/><figcaption>Original diagram drawn from documented GT2 photos. The detached right triangle is invented and enlarged for display.</figcaption></figure>
 <ul>{refs.references.map(r=><li><a href={r.url}>{r.title}</a>. {r.caption}</li>)}</ul>
-<p>The GT2 outline follows the OEM photograph. Its metre-scale GLB uses an approximate <b>900 × 900 × 1420 mm</b> (W × D × H) proxy from the predecessor GT to establish overall scale. That is not an OEM dimension for this GT2. Unverified enclosure proportions, housing seams, rear details and separate plaque are not installation data. No optics, printing, sample handling, or material behavior are simulated.</p>
+<p>The GT2 outline follows the OEM photograph. Its metre-scale GLB uses an approximate <b>900 × 900 × 1420 mm</b> (W × D × H) proxy from the predecessor GT to establish overall scale. That is not an OEM dimension for this GT2. Unverified enclosure proportions, housing seams, rear details and separate plaque are not installation data. The original donor alone has no operational optics, printing, sample handling, or material behavior. The separate teaching bench is a geometric schematic, not a modification of this model.</p>
 <div class="dn-table"><table><thead><tr><th>Check</th><th>Expected</th><th>Actual</th><th>Tolerance</th><th>Result</th></tr></thead><tbody>{v.checks.map(c=><tr><th scope="row">{c.id}</th><td>{String(c.expected)} {c.unit}</td><td>{typeof c.actual==='number'?Number(c.actual.toFixed(8)):String(c.actual)} {c.unit}</td><td>{c.tolerance===0?'Exact':c.tolerance}</td><td>{c.pass?'Pass':'Fail'}</td></tr>)}</tbody></table></div>
 <p><a href={a+'build-model.py'} download>Editable model</a> · <a href={a+'gt2-documentary.glb'} download>Metric GLB</a> · <a href={a+'references.json'}>Reference notes</a> · <a href={a+'vr-station.json'}>VR action manifest</a> · <a href={a+'ruler.mjs'}>Geometry module</a> · <a href={a+'verification.json'}>Verification JSON</a>. No headset session tested.</p>
-</section></article></Layout><script>import '../../../../lib/equipment/06-01/client.mjs';</script>
+</section></article></Layout><script>import '../../../../lib/equipment/06-01/client.mjs';import '../../../../lib/equipment/06-01/voxel-client.mjs';</script>
 <style>
 .gt20601{--dn-rule:color-mix(in srgb,currentColor 26%,transparent);max-width:1280px;margin:auto}.dn-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:1rem}.dn-card{min-width:0;border:1px solid var(--dn-rule);padding:.85rem;margin:.8rem 0}.dn-card h3{margin:.21rem 0 .6rem}.dn-bar{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;margin:.53rem 0}.dn-bar,.dn-note,.dn-fig figcaption{font:.89rem/1.4 system-ui,sans-serif}
 .gt20601 :is(button,select){font:inherit;padding:.4rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--dn-rule);border-radius:3px;min-height:38px;cursor:pointer}.gt20601 .primary{background:#34594f;color:#fff}.dn-camera{aspect-ratio:1.34;background:#263b40}.dn-camera canvas{width:100%;height:100%;display:block;touch-action:none}.gt20601 #ruler{display:block;width:100%;height:auto;max-width:492px;margin:.6rem 0}.dn-table{overflow:auto}.dn-table table{width:100%;border-collapse:collapse}.dn-table :is(td,th){border-bottom:1px solid var(--dn-rule);padding:.42rem;text-align:left}.dn-fig{margin:1rem 0;max-width:680px}.dn-fig img{width:100%;height:auto;display:block}.dn-fig figcaption{margin:.38rem 0}@media(max-width:850px){.dn-grid{grid-template-columns:1fr}}
+
+.gt2-voxel{margin:1.3rem 0 2rem;border-block:1px solid var(--border);padding:1rem 0;min-width:0}
+.voxel-workbench{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:1.2rem;align-items:start}
+.voxel-visual,.voxel-control{min-width:0}.voxel-control{padding:.75rem;border:1px solid var(--border)}
+.voxel-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.42rem;margin:.5rem 0}
+.voxel-params{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.gt2-voxel label{display:grid;min-width:0;gap:.25rem}
+.gt2-voxel :is(select,input,textarea,button){box-sizing:border-box;max-width:100%;font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);padding:.38rem;border-radius:2px}
+.gt2-voxel button:disabled{opacity:.5;cursor:not-allowed}.gt2-voxel .primary{background:var(--accent);color:var(--on-accent)}
+.voxel-camera{aspect-ratio:1.33;background:var(--panel);border:1px solid var(--border);min-width:0}
+.voxel-camera canvas{width:100%;height:100%;display:block;touch-action:none}
+.voxel-camera canvas[hidden]{display:none}
+.voxel-caption{font-family:var(--font-label,Arial,sans-serif);font-size:.87rem;line-height:1.45}
+.gt2-voxel textarea{width:100%;resize:vertical}.gt2-voxel dialog{max-width:min(30rem,calc(100vw - 2rem));padding:1.1rem;background:var(--panel);color:var(--text);border:1px solid var(--border)}
+.voxel-benchmark{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.voxel-benchmark :is(th,td){text-align:left;padding:.35rem;border-bottom:1px solid var(--border)}
+#gt2-voxel-status,#gt2-voxel-metrics{overflow-wrap:anywhere}
+@media(max-width:850px){.voxel-workbench{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:350px){.voxel-params{grid-template-columns:minmax(0,1fr)}}
 </style>
