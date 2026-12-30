@@ -5,6 +5,7 @@ from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from threading import Thread,Lock
 from urllib.parse import urlsplit
 from urllib.request import Request,build_opener,ProxyHandler,HTTPRedirectHandler
+import base64
 import argparse,json,math,hashlib,traceback,struct,time
 from PIL import Image,ImageStat,ImageDraw
 from playwright.sync_api import sync_playwright
@@ -98,7 +99,31 @@ function passive(scene,camera){const root=scene.getObjectByName(SOURCE),board=sc
  return {sceneUUID:scene.uuid,cameraUUID:camera.uuid,sourceUUID:root?.uuid??null,sourceRest:model(root),cabinet:model(root?.getObjectByName('Original_sealed_cabinet')),board:model(board),tiles:Object.fromEntries(names.map((n,i)=>['ABCD'[i],model(board?.getObjectByName(n))])),sourceVisible:visible(root),boardVisible:visible(board),outlineRoot:model(outlines),outlinesVisible:visible(outlines),outlines:Object.fromEntries(['A','B','C','D'].map(n=>[n,model(outlines?.getObjectByName('Authored_badge_outline_'+n))])),referenceLabelVisible:visible(scene.getObjectByName('Authored_unknown_title')),canvasVisible:getComputedStyle(c).visibility==='visible'&&c.dataset.unrecoveredGraphics!=='held',canvasHeld:c.dataset.unrecoveredGraphics==='held',identity:id('#fixture').textContent,custody:id('#position').textContent,mark:id('#mark').textContent,chart:id('#geometry-status').textContent,patternHidden:id('#pattern').hidden,groupRows:id('#group-table').children.length,rawExportDisabled:id('#export').disabled,resultExportDisabled:id('#export-diagnostic').disabled,journalRows:id('#journal').children.length}
 }
 window.qaPassive=()=>qaFrame?passive(qaFrame.scene,qaFrame.camera):null;
-Object.defineProperty(window,'BTSViewer',{configurable:true,get:()=>viewer,set(value){if(!value?.attach){viewer=value;return}viewer=Object.freeze({...value,attach(renderer){const r=value.attach(renderer);if(r.domElement?.id==='instrument'&&!observed.has(r)){observed.add(r);qaRenderer=r;const attached=r.render.bind(r);r.render=(scene,camera)=>{const pre=qaTrack?{callbackId:qaActiveCB,raw:get.call(area,K),...passive(scene,camera)}:null;const result=attached(scene,camera);qaFrame={scene,camera,sequence:++qaRenderSeq};if(qaMotionTrack){const names=['Offline_badge_tile_square.001','Offline_badge_tile_square.003','Offline_badge_tile_square','Offline_badge_tile_square.002'],part=n=>{const o=scene.getObjectByName(n);return o?{uuid:o.uuid,quaternion:o.quaternion.toArray(),position:o.position.toArray(),world:o.matrixWorld.elements.slice(12,15),visible:visible(o)}:null};qaMotionFrames.push({seq:qaRenderSeq,time:performance.now(),tiles:Object.fromEntries(names.map((n,i)=>['ABCD'[i],part(n)])),outlines:Object.fromEntries(['A','B','C','D'].map(n=>[n,part('Authored_badge_outline_'+n)]))})}if(pre)qaUnderlying.push({...pre,sequence:qaRenderSeq});return result}}return r}})}});
+// Only the existing accepted narrow boardTop render is observed. Do not call
+// render, bind framebuffers, change pack state, preserve buffers, or consume GL errors.
+window.qaNarrowProbe=null;
+const nativePack=gl=>({drawDefault:gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)===null,readDefault:gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)===null,framebufferDefault:gl.getParameter(gl.FRAMEBUFFER_BINDING)===null,readBuffer:gl.getParameter(gl.READ_BUFFER),back:gl.BACK,pixelPackBufferNull:gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING)===null,alignment:gl.getParameter(gl.PACK_ALIGNMENT),rowLength:gl.getParameter(gl.PACK_ROW_LENGTH),skipRows:gl.getParameter(gl.PACK_SKIP_ROWS),skipPixels:gl.getParameter(gl.PACK_SKIP_PIXELS),viewport:Array.from(gl.getParameter(gl.VIEWPORT)),samples:gl.getParameter(gl.SAMPLES),rgbaBits:[gl.RED_BITS,gl.GREEN_BITS,gl.BLUE_BITS,gl.ALPHA_BITS].map(k=>gl.getParameter(k)),lost:gl.isContextLost(),attributes:gl.getContextAttributes(),dimensions:[gl.drawingBufferWidth,gl.drawingBufferHeight]});
+const frameAudit=(r,scene,camera)=>({sequence:qaRenderSeq,nativeFrame:r.info.render.frame,raw:get.call(area,K),reads:qaReads,writes:qaWrites,attempts:qaAttempts,authority:document.querySelector("#authority").textContent,scene:passive(scene,camera),projection:camera.projectionMatrix.toArray(),world:camera.matrixWorld.toArray(),worldInverse:camera.matrixWorldInverse.toArray(),rect:[r.domElement.getBoundingClientRect().x,r.domElement.getBoundingClientRect().y,r.domElement.getBoundingClientRect().width,r.domElement.getBoundingClientRect().height],canvas:[r.domElement.width,r.domElement.height],sameAttached:qaRenderer===r,sameFrameScene:qaFrame?.scene===scene,sameFrameCamera:qaFrame?.camera===camera,dpr:devicePixelRatio,theme:document.documentElement.dataset.theme});
+window.qaArmNarrowProbe=name=>{if(qaNarrowProbe!==null||!qaRenderer||!qaFrame)throw Error("narrow diagnostic already active or no accepted renderer");qaNarrowProbe={name,baseline:qaRenderSeq,nativeBaseline:qaRenderer.info.render.frame,frames:[],overflow:false};return {name,baseline:qaRenderSeq,nativeBaseline:qaRenderer.info.render.frame}};
+function nativeFramebufferAfterAccepted(r,scene,camera,nativeBefore){
+ const probe=qaNarrowProbe;if(!probe)return;if(probe.frames.length>=8){probe.overflow=true;return}
+ const rec={nativeBefore,acceptedSequence:qaRenderSeq,readCalls:0,error:null};
+ try{
+  const gl=r.getContext();rec.webgl2=gl instanceof WebGL2RenderingContext;rec.before=frameAudit(r,scene,camera);rec.stateBefore=nativePack(gl);const b=rec.stateBefore,[w,h]=b.dimensions;
+  if(!rec.webgl2||rec.before.nativeFrame!==nativeBefore+1||!b.drawDefault||!b.readDefault||!b.framebufferDefault||b.readBuffer!==b.back||!b.pixelPackBufferNull||b.alignment!==4||b.rowLength!==0||b.skipRows!==0||b.skipPixels!==0||b.lost||b.attributes?.preserveDrawingBuffer!==false||!b.attributes?.antialias||b.viewport.join(",")!==[0,0,Math.round(rec.before.rect[2]*rec.before.dpr),Math.round(rec.before.rect[3]*rec.before.dpr)].join(",")||w!==Math.floor(rec.before.rect[2]*rec.before.dpr)||h!==Math.floor(rec.before.rect[3]*rec.before.dpr)||w<=0||h<=0||w>390||h>844||rec.before.authority!=="Exclusive writer lease"||!rec.before.scene.canvasVisible||rec.before.scene.canvasHeld||!rec.before.scene.boardVisible||!rec.before.scene.outlinesVisible)throw Error("native default framebuffer diagnostic precondition");
+  const rgba=new Uint8Array(w*h*4);rec.readCalls++;gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+  rec.stateAfter=nativePack(gl);rec.after=frameAudit(r,scene,camera);rec.sameContext=r.getContext()===gl;rec.format={format:gl.RGBA,type:gl.UNSIGNED_BYTE,origin:"lower-left",channels:4};rec.bytes=rgba.length;rec.rgba=rgba;
+ }catch(e){rec.error=String(e)}
+ probe.frames.push(rec)
+}
+window.qaStopNarrowProbe=()=>{const q=qaNarrowProbe;qaNarrowProbe=null;if(!q)throw Error("narrow diagnostic not armed");const last=q.frames.at(-1),encode=a=>{let s="";for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};return {name:q.name,baseline:q.baseline,nativeBaseline:q.nativeBaseline,overflow:q.overflow,frames:q.frames.map(({rgba,...m})=>m),selectedSequence:last?.acceptedSequence??null,rgbaBase64:last?.rgba?encode(last.rgba):null,currentSequence:qaRenderSeq,currentNativeFrame:qaRenderer.info.render.frame}};
+window.qaNarrowCurrent=()=>frameAudit(qaRenderer,qaFrame.scene,qaFrame.camera);
+// Native LockManager query only: no request, release, peer acquisition, or
+// product authority getter. Query itself is bracketed by passive frame reads.
+window.qaNarrowLeaseAudit=async()=>{const before=qaNarrowCurrent(),locks=navigator.locks,native=LockManager.prototype.query;const snapshot=await native.call(locks),after=qaNarrowCurrent(),row=v=>({name:v.name,mode:v.mode,clientId:v.clientId});return {native:true,nativeQueryUnchanged:locks.query===native,origin:location.origin,url:location.href,before,after,held:snapshot.held.map(row),pending:snapshot.pending.map(row)}};
+
+
+Object.defineProperty(window,'BTSViewer',{configurable:true,get:()=>viewer,set(value){if(!value?.attach){viewer=value;return}viewer=Object.freeze({...value,attach(renderer){const r=value.attach(renderer);if(r.domElement?.id==='instrument'&&!observed.has(r)){observed.add(r);qaRenderer=r;const attached=r.render.bind(r);r.render=(scene,camera)=>{const pre=qaTrack?{callbackId:qaActiveCB,raw:get.call(area,K),...passive(scene,camera)}:null;const nativeBefore=qaNarrowProbe? r.info.render.frame:null;const result=attached(scene,camera);qaFrame={scene,camera,sequence:++qaRenderSeq};if(qaNarrowProbe)nativeFramebufferAfterAccepted(r,scene,camera,nativeBefore);if(qaMotionTrack){const names=['Offline_badge_tile_square.001','Offline_badge_tile_square.003','Offline_badge_tile_square','Offline_badge_tile_square.002'],part=n=>{const o=scene.getObjectByName(n);return o?{uuid:o.uuid,quaternion:o.quaternion.toArray(),position:o.position.toArray(),world:o.matrixWorld.elements.slice(12,15),visible:visible(o)}:null};qaMotionFrames.push({seq:qaRenderSeq,time:performance.now(),tiles:Object.fromEntries(names.map((n,i)=>['ABCD'[i],part(n)])),outlines:Object.fromEntries(['A','B','C','D'].map(n=>[n,part('Authored_badge_outline_'+n)]))})}if(pre)qaUnderlying.push({...pre,sequence:qaRenderSeq});return result}}return r}})}});
 window.qaInstallBoundary=()=>{const r=qaRenderer,f=qaFrame,station=r?.render;if(!r||!f||r.domElement!==document.querySelector('#instrument')||typeof station!=='function')throw Error('Actual attached renderer absent');const guard=Function.prototype.toString.call(station);if(!guard.includes('if(active)return false')||!guard.includes('permit()!==true')||!guard.includes('attached(...args)'))throw Error('Actual final station guard missing');
  const capture=(scene,camera)=>({sequence:qaRenderSeq,raw:get.call(area,K),reads:qaReads,writes:qaWrites,sameScene:scene===qaFrame?.scene,sameCamera:camera===qaFrame?.camera,...passive(scene,camera)});
  r.render=function(scene,camera){if(!qaTrack)return station.call(this,scene,camera);const w={callbackId:qaActiveCB,receiver:this===r,before:capture(scene,camera),returned:null,thrown:null};try{const x=station.call(this,scene,camera);w.returned=x??null;return x}catch(e){w.thrown=String(e);throw e}finally{w.after=capture(scene,camera);qaBoundary.push(w)}};
@@ -183,7 +208,7 @@ SOLVER_PATH="/equipment/07-07/count-board.mjs"
 SOLVER_SHA="c5591be58e36e1a237c82d7e2e5245c2bf5ad517a857972a45633c7c97609a97"
 SOLVER_BYTES=1903
 network_receipts=[]
-contrast_rows=[]
+contrast_rows=[];framebuffer_diagnostics=[]
 PEER_BODY=b"<!doctype html><title>QA independent origin peer</title>"
 def native_request_path(u):
  if u.startswith(base+"/"):return u[len(base):]
@@ -562,12 +587,71 @@ def actual_contrast(p,name,n,card,t,png,im,audit,origin,narrow=False):
  contrast_rows.append(q);save("contrast.json",contrast_rows)
  if q["failedPredicates"]:visual_failures.append(dict(metric=name,node="authored badge contrast",failed=q["failedPredicates"],fullPNG=q["fullPNG"],fullSHA=q["fullSHA"],crop=q["crop"]));save("visual-failures.json",visual_failures)
  step("native authored badge contrast "+name,group1=[v["fill"]["ratioToPlate"] for v in q["groups"].values() if v["fill"]["group"]==1],failed=q["failedPredicates"]);return q
+def native_lease_owner(q):
+ assert q["native"] is True and q["nativeQueryUnchanged"] is True and q["before"]==q["after"] and q["before"]["authority"]=="Exclusive writer lease" and q["before"]["scene"]["canvasVisible"] and not q["before"]["scene"]["canvasHeld"]
+ target=[v for v in q["held"] if v["name"]==key];assert len(target)==1 and target[0]["mode"]=="exclusive" and isinstance(target[0]["clientId"],str) and target[0]["clientId"] and not any(v["name"]==key for v in q["pending"])
+ assert q["origin"]==base and q["url"]==url
+ return target[0]
+def require_native_lease_bracket(before,after,armed,post,selected):
+ assert native_lease_owner(before)==native_lease_owner(after)
+ a=before["after"];z=after["before"];assert a["sequence"]==armed["baseline"] and a["nativeFrame"]==armed["nativeBaseline"] and z==post and z["raw"]==selected["raw"]==a["raw"] and z["authority"]==selected["authority"]==a["authority"] and z["writes"]==selected["writes"]==a["writes"] and z["attempts"]==selected["attempts"]==a["attempts"]
+ # The legitimate original pose can render and perform its preexisting reads.
+ # Neither query nor the native readback may change those counters.
+ assert a["sequence"]<z["sequence"] and a["nativeFrame"]<z["nativeFrame"] and a["reads"]<=selected["reads"]<=z["reads"]
+ for k in ("sceneUUID","cameraUUID","sourceUUID"):assert a["scene"][k]==selected["scene"][k]==z["scene"][k]
+ for k in "ABCD":
+  assert a["scene"]["tiles"][k]["uuid"]==selected["scene"]["tiles"][k]["uuid"]==z["scene"]["tiles"][k]["uuid"]
+def capture_framebuffer_diagnostic(p,name,armed,native,binary,b,before_page,after_page,page,im,lease_before):
+ # The composed page and its old strict predicates remain unaltered.
+ frames=native["frames"];assert native["name"]==armed["name"]==name and native["baseline"]==armed["baseline"] and native["nativeBaseline"]==armed["nativeBaseline"]
+ assert frames and not native["overflow"] and [f["acceptedSequence"] for f in frames]==list(range(armed["baseline"]+1,native["currentSequence"]+1)) and [f["nativeBefore"] for f in frames]==list(range(armed["nativeBaseline"],native["currentNativeFrame"]))
+ for f in frames:
+  assert f["error"] is None and f["readCalls"]==1 and f["webgl2"] and f["sameContext"] and f["before"]==f["after"] and f["stateBefore"]==f["stateAfter"],f
+  z=f["stateBefore"];w,h=z["dimensions"];assert z["drawDefault"] and z["readDefault"] and z["framebufferDefault"] and z["readBuffer"]==z["back"] and z["pixelPackBufferNull"] and z["alignment"]==4 and z["rowLength"]==z["skipRows"]==z["skipPixels"]==0 and not z["lost"] and z["attributes"]["preserveDrawingBuffer"] is False and z["attributes"]["antialias"] and z["viewport"]==[0,0,math.floor(f["before"]["rect"][2]*f["before"]["dpr"]+.5),math.floor(f["before"]["rect"][3]*f["before"]["dpr"]+.5)] and [w,h]==[math.floor(f["before"]["rect"][2]*f["before"]["dpr"]),math.floor(f["before"]["rect"][3]*f["before"]["dpr"])]
+  assert f["before"]["sequence"]==f["acceptedSequence"] and f["before"]["nativeFrame"]==f["nativeBefore"]+1 and f["before"]["sameAttached"] and f["before"]["sameFrameScene"] and f["before"]["sameFrameCamera"] and f["before"]["dpr"]==1 and f["before"]["canvas"]==[w,h] and f["before"]["authority"]=="Exclusive writer lease" and f["before"]["scene"]["canvasVisible"] and not f["before"]["scene"]["canvasHeld"] and f["before"]["scene"]["boardVisible"] and f["before"]["scene"]["outlinesVisible"]
+  assert f["format"]=={"format":6408,"type":5121,"origin":"lower-left","channels":4} and f["bytes"]==w*h*4
+ last=frames[-1];actual=last["after"];W,H=last["stateAfter"]["dimensions"];audit=page["sourceAudit"];rect=audit["rect"];x,y,cw,ch=rect;vx,vy,VW,VH=last["stateAfter"]["viewport"];top=H-vy-VH
+ assert native["selectedSequence"]==native["currentSequence"]==last["acceptedSequence"]==before_page["sequence"]==after_page["sequence"]==page["nativeSequenceBefore"]==page["nativeSequenceAfter"] and native["currentNativeFrame"]==actual["nativeFrame"]==before_page["nativeFrame"]==after_page["nativeFrame"]
+ # Existing pose and scroll can move CSS origin; capture and page must retain
+ # dimensions, camera matrices, scene identity and exact current raw.
+ for k in ["scene","projection","world","worldInverse","canvas","sameAttached","sameFrameScene","sameFrameCamera","dpr","theme","raw","writes","attempts","authority"]:
+  assert actual[k]==before_page[k]==after_page[k],k
+ assert before_page["rect"]==after_page["rect"]==rect and actual["rect"][2:]==rect[2:] and actual["canvas"]==page["cameraBefore"]["backing"]==[W,H] and page["cameraBefore"]["rectangle"]==rect
+ assert actual["theme"]==page["theme"] and actual["scene"]["sceneUUID"]==audit["scene"] and actual["scene"]["sourceUUID"]==audit["source"]==page["bodyBefore"]["root"]
+ assert actual["raw"]==page["rawBefore"]==page["rawAfter"] and actual["writes"]==page["writesBefore"]==page["writesAfter"] and len(b)==last["bytes"]==W*H*4
+ fb=Image.frombytes("RGBA",(W,H),b).transpose(Image.Transpose.FLIP_TOP_BOTTOM);assert max(ImageStat.Stat(fb.convert("RGB")).stddev)>5
+ native_png=out/(name+"-framebuffer-top-down.png");fb.save(native_png)
+ q=dict(name=name,card=page["card"],theme=page["theme"],scope="Diagnostic only: original accepted default WebGL2 framebuffer read synchronously before returning from attached renderer. Separate actual GL viewport geometry and physical canvas backing-to-page mapping. No change to composed-page strict visual criterion.",armed=armed,native=native,leaseBefore=lease_before,beforePage=before_page,afterPage=after_page,sourceRect=rect,backing=[W,H],viewport=last["stateAfter"]["viewport"],rawFile=binary.name,rawBytes=len(b),rawSHA=sha(b),nativePNG=native_png.name,nativePNGSHA=sha(native_png.read_bytes()),pagePNG=page["fullPNG"],pageSHA=page["fullSHA"],groups={},complete=False)
+ save(name+"-framebuffer-diagnostic-preassert.json",q)
+ direct=lambda v:[vx+(v[0]-x)*VW/cw,top+(v[1]-y)*VH/ch];entries=[]
+ for k,g in audit["groups"].items():
+  tile=audit["tiles"][k];q["groups"][k]=dict(tileUUID=tile["uuid"],outlineUUID=g["uuid"],strips=[])
+  assert actual["scene"]["tiles"][k]["uuid"]==tile["uuid"] and actual["scene"]["outlines"][k]["uuid"]==g["uuid"]
+  for s0,p0 in zip(g["strips"],page["groups"][k]["strips"]):
+   assert s0["name"]==p0["name"];poly=[direct(v) for v in s0["quad"]];ranked=[a for a in geometric_candidates(poly) if 0<=a["point"][0]<W and 0<=a["point"][1]<H];assert ranked
+   entries.append(dict(k=k,source=tile["name"],annotation=s0["name"],poly=poly,candidates=ranked,pagePoint=p0["selectedPixel"],pageRGB=p0["rgb"],pagePredicates=p0["predicates"]))
+ pre=p.evaluate("qaNarrowCurrent()")
+ tested=p.evaluate("""([entries,rect,backing,viewport])=>import('/equipment-prototypes/07-07/current/rig.mjs').then(({T,firstHit})=>{const s=qaFrame.scene,c=qaFrame.camera,canvas=document.querySelector('#instrument'),g=s.getObjectByName('Original_Countess3FL_metric_source'),[x,y,cw,ch]=rect,[W,H]=backing,[vx,vy,VW,VH]=viewport,top=H-vy-VH;return entries.map(e=>{const a=s.getObjectByName(e.annotation),prefix=[];for(const v of e.candidates){const sourceCSS=[x+(v.point[0]+.5-vx)*cw/VW,y+(v.point[1]+.5-top)*ch/VH],displayCSS=[x+(v.point[0]+.5)*cw/W,y+(v.point[1]+.5)*ch/H],px=Math.fround(sourceCSS[0]),py=Math.fround(sourceCSS[1]),r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*(px-x)/cw-1,1-2*(py-y)/ch),c);const hit=firstHit(r,{root:g},s.children.filter(o=>o!==g),true),owned=document.elementFromPoint(px,py)===canvas,annotationRayCount=r.intersectObject(a,false).length,eligible=owned&&annotationRayCount===0&&hit?.sourceNode===e.source&&hit.action===null;prefix.push({...v,sourceCSS,displayCSS,actualPoint:[px,py],hit,owned,annotationRayCount,eligible});if(eligible)break}return prefix})})""",[entries,rect,[W,H],last["stateAfter"]["viewport"]])
+ post=p.evaluate("qaNarrowCurrent()");assert pre==post==after_page and len(tested)==len(entries)==16
+ for e,rays in zip(entries,tested):
+  assert rays and len(rays)<=len(e["candidates"]) and all(r["annotationRayCount"]==0 for r in rays) and all(not r["eligible"] for r in rays[:-1]) and rays[-1]["eligible"],rays
+  selected=rays[-1];u,v=selected["point"];assert 1<=u<W-1 and 1<=v<H-1
+  native_rgba=list(fb.getpixel((u,v)));raw_index=((H-1-v)*W+u)*4;assert native_rgba==list(b[raw_index:raw_index+4])
+  patch=[list(fb.getpixel((i,j))) for j in range(v-1,v+2) for i in range(u-1,u+2)]
+  page_at=[math.floor(a) for a in selected["displayCSS"]];assert 0<=page_at[0]<im.width and 0<=page_at[1]<im.height
+  px=list(im.getpixel(tuple(page_at)));oldpx=list(im.getpixel(tuple(e["pagePoint"])));assert oldpx==e["pageRGB"]
+  q["groups"][e["k"]]["strips"].append(dict(name=e["annotation"],sourceNode=e["source"],quad=e["poly"],candidates=e["candidates"],candidateRays=rays,selectedPixel=[u,v],coverage=selected["coverage"],rawOffset=raw_index,nativeRGBA=native_rgba,nativePatch3x3=patch,nativeNearInk=max(abs(a-b) for a,b in zip(native_rgba[:3],[57,43,28]))<=24,sourceCSS=selected["sourceCSS"],displayCSS=selected["displayCSS"],mappedPagePixel=page_at,mappedPageRGB=px,oldPageSelected=e["pagePoint"],oldPageRGB=oldpx,oldPagePredicates=e["pagePredicates"]))
+ lease_after=p.evaluate("qaNarrowLeaseAudit()");q.update(beforeRay=pre,afterRay=post,leaseAfter=lease_after);save(name+"-framebuffer-lease-preassert.json",q)
+ require_native_lease_bracket(lease_before,lease_after,armed,post,actual)
+ q.update(complete=True);framebuffer_diagnostics.append(q);save("framebuffer-diagnostics.json",framebuffer_diagnostics);save(name+"-framebuffer-diagnostic.json",q)
 def narrow_contrast(p,t,card):
- pose(p,"boardTop");p.locator("#instrument").scroll_into_view_if_needed();settle(p)
+ name="narrow-"+t+"-"+card+"-boardTop-contrast";lease_before=p.evaluate("qaNarrowLeaseAudit()");save(name+"-framebuffer-lease-before-arm.json",lease_before);native_lease_owner(lease_before);armed=p.evaluate("n=>qaArmNarrowProbe(n)",name);assert armed["baseline"]==lease_before["after"]["sequence"] and armed["nativeBaseline"]==lease_before["after"]["nativeFrame"];pose(p,"boardTop");p.locator("#instrument").scroll_into_view_if_needed();settle(p)
+ native=p.evaluate("qaStopNarrowProbe()");before_page=p.evaluate("qaNarrowCurrent()");data=native.pop("rgbaBase64");save(name+"-framebuffer-capture-preassert.json",dict(armed=armed,native=native,beforePage=before_page));assert data is not None
+ binary=out/(name+"-framebuffer-bottom-up.rgba");b=base64.b64decode(data,validate=True);binary.write_bytes(b)
  rect=p.locator("#instrument").evaluate("c=>{const r=c.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,dpr:devicePixelRatio,inner:[innerWidth,innerHeight],scrollX,owns:[r.x+.5,r.x+r.width-.5].every(x=>[r.y+.5,r.y+r.height-.5].every(y=>document.elementFromPoint(x,y)===c))}}")
  assert rect["inner"]==[390,844] and rect["dpr"]==1 and rect["scrollX"]==0 and rect["x"]>=0 and rect["y"]>=0 and rect["x"]+rect["w"]<=390 and rect["y"]+rect["h"]<=844 and rect["owns"],rect
- name="narrow-"+t+"-"+card+"-boardTop-contrast";f=out/(name+".png");assert not f.exists();p.screenshot(path=f,full_page=False,scale="css");im=Image.open(f).convert("RGB");assert im.size==(390,844);png=dict(name=name,width=im.width,height=im.height,stddev=ImageStat.Stat(im).stddev,sha256=sha(f.read_bytes()));screens.append(png);save("screens.json",screens)
- audit=audit_outlines(p,"boardTop",card);actual_contrast(p,name,"boardTop",card,t,png,im,audit,[0,0],True);pose(p,"overview")
+ f=out/(name+".png");assert not f.exists();p.screenshot(path=f,full_page=False,scale="css");im=Image.open(f).convert("RGB");assert im.size==(390,844);png=dict(name=name,width=im.width,height=im.height,stddev=ImageStat.Stat(im).stddev,sha256=sha(f.read_bytes()));screens.append(png);save("screens.json",screens)
+ audit=audit_outlines(p,"boardTop",card);page_row=actual_contrast(p,name,"boardTop",card,t,png,im,audit,[0,0],True);after_page=p.evaluate("qaNarrowCurrent()");save(name+"-framebuffer-paired-preassert.json",dict(beforePage=before_page,afterPage=after_page,pageName=page_row["name"],pageSHA=page_row["fullSHA"],rawSHA=sha(b),rawBytes=len(b)));capture_framebuffer_diagnostic(p,name,armed,native,binary,b,before_page,after_page,page_row,im,lease_before);pose(p,"overview")
 def metric(p,n,t,card):
  pose(p,n);canvas=p.locator("#instrument");prior=p.viewport_size;style=canvas.get_attribute("style");name=t+"-metric-"+card+"-"+n;eye,target,width,amount=POSES[n]
  try:
@@ -857,6 +941,7 @@ try:
  assert not errors and not dialogs,(errors,dialogs)
  assert all(x["url"].startswith((base+"/","blob:"+base+"/")) for x in requests),requests
  assert len(metrics_rows)==28 and len({(x["name"],x["theme"],x["card"]) for x in metrics_rows})==28 and len(pointers)==10 and len(motions)==7 and sum(x["controlled"] for x in motions)==1
+ assert len(framebuffer_diagnostics)==4 and all(x["complete"] for x in framebuffer_diagnostics) and {(x["card"],x["theme"]) for x in framebuffer_diagnostics}=={(c,t) for c in ("isolated","touching") for t in ("dark","light")}
  assert len(contrast_rows)==16 and len({(x["pose"],x["card"],x["theme"],x["narrow"]) for x in contrast_rows})==16 and len(layouts)==8 and len(charts)==8 and len(theme_proofs)==3 and len(contexts)==2 and len(peers)==13
  assert {x["name"] for x in peers}=={"stale-consent","getter-before-notification","captured-area-denied-accessor",*["early-"+g+"-"+k for g in ("source","font") for k in ("B-A","clear-A","remove-A")],*["genuine-native-pagehide-"+g for g in ("source","font","lock","file")]}
  assert len(raw_rows)==15 and len({x["name"] for x in raw_rows})==15 and len(replacements)==4 and len(files)==10 and len(authority_cases)==4 and len(exports)==1
@@ -891,5 +976,5 @@ try:
   theme_proofs.append(dict(name="ambient-"+n+"-"+card,distances=dist_px))
  material_complete=True;save("visual-failures.json",visual_failures);assert not visual_failures,("Strict final visual-only gate",visual_failures);passed=True
 finally:
- for n,v in (("events",events),("screens",screens),("errors",errors),("requests",requests),("console",console),("dialogs",dialogs),("metrics",metrics_rows),("pointers",pointers),("motions",motions),("browser-raw-rows",raw_rows),("native-files",files),("replacements",replacements),("contexts",contexts),("startup",startup),("peers",peers),("layouts",layouts),("charts",charts),("theme-proof",theme_proofs),("blob-pages",blob_pages),("unknown-cases",authority_cases),("visual-failures",visual_failures),("request-lifecycle",network_events),("departures",departures),("network-receipts",network_receipts),("exports",exports),("contrast",contrast_rows)):save(n+".json",v)
+ for n,v in (("events",events),("screens",screens),("errors",errors),("requests",requests),("console",console),("dialogs",dialogs),("metrics",metrics_rows),("pointers",pointers),("motions",motions),("browser-raw-rows",raw_rows),("native-files",files),("replacements",replacements),("contexts",contexts),("startup",startup),("peers",peers),("layouts",layouts),("charts",charts),("theme-proof",theme_proofs),("blob-pages",blob_pages),("unknown-cases",authority_cases),("visual-failures",visual_failures),("request-lifecycle",network_events),("departures",departures),("network-receipts",network_receipts),("exports",exports),("contrast",contrast_rows),("framebuffer-diagnostics",framebuffer_diagnostics)):save(n+".json",v)
  save("summary.json",dict(passQA=passed,materialComplete=material_complete,visualFailures=len(visual_failures),contrastCases=len(contrast_rows),departureCases=sum(x["complete"] for x in departures),requestLifecycleEvents=len(network_events),pendingRequestIds=[r["requestId"] for r in requests if not any(x["kind"] in ("browser-requestfinished","browser-requestfailed") for x in request_group(r["requestId"]))],scope="Actual standard dist original closed documentary Countess source and disconnected fixed geometric badge cards only. No actual equipment operation, biological specimen/image measurement, clinical/calibrated volume or result, physical/Quest/native Palace or production release.",events=len(events),screens=len(screens),metrics=len(metrics_rows),pointers=len(pointers),motions=len(motions),nativeFiles=len(files),replacements=len(replacements),contexts=len(contexts),peers=len(peers),layouts=len(layouts),charts=len(charts),rawRows=len(raw_rows),themeProofs=len(theme_proofs),blobPages=len(blob_pages),unknownCases=len(authority_cases),networkReceipts=len(network_receipts),errors=errors,dialogs=dialogs,consoleTypes=sorted({x["type"] for x in console}),consoleCount=len(console),browser=browser_version,flags=FLAGS));srv.shutdown()

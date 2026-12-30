@@ -72,6 +72,98 @@ def native_document(b,q):
  if q["label"]=="area-identities":return not b["mainFrame"] and b["documentOrdinal"]==1
  if q["label"].startswith("pagehide-"):return b["mainFrame"] and b["documentOrdinal"]==2
  return b["mainFrame"] and b["documentOrdinal"]==1
+def rel_luma(rgb):
+ vals=[x/255 for x in rgb];vals=[x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in vals];return sum(w*x for w,x in zip((.2126,.7152,.0722),vals))
+def contrast(a,b):
+ x,y=rel_luma(a),rel_luma(b);return (max(x,y)+.05)/(min(x,y)+.05)
+def clip(poly,index,edge,positive):
+ if not poly:return []
+ ans=[]
+ for i,p in enumerate(poly):
+  q=poly[(i+1)%len(poly)];p_in=p[index]>=edge if positive else p[index]<=edge;q_in=q[index]>=edge if positive else q[index]<=edge
+  if p_in:ans.append(p)
+  if p_in!=q_in:
+   k=(edge-p[index])/(q[index]-p[index]);ans.append([p[j]+(q[j]-p[j])*k for j in (0,1)])
+ return ans
+def coverage(poly,x,y):
+ for index,edge,sign in [(0,x,True),(0,x+1,False),(1,y,True),(1,y+1,False)]:poly=clip(poly,index,edge,sign)
+ return abs(sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(poly,poly[1:]+poly[:1])))/2 if len(poly)>2 else 0
+def ranked_candidates(poly):
+ pairs=[(coverage(poly,x,y),y,x) for y in range(math.floor(min(z[1] for z in poly)),math.ceil(max(z[1] for z in poly))) for x in range(math.floor(min(z[0] for z in poly)),math.ceil(max(z[0] for z in poly)))]
+ return [{"point":[x,y],"coverage":v} for v,y,x in sorted(pairs,key=lambda k:(-round(k[0],12),k[1],k[2])) if v>=.20]
+
+# Independently verify the separate actual native readback even if the unchanged
+# composed-page criterion remains RED. No native ink result is a waiver.
+def matrix_apply(m,v):
+ return [sum(m[j*4+i]*v[j] for j in range(4)) for i in range(4)]
+def float32(x):
+ import struct
+ return struct.unpack("f",struct.pack("f",x))[0]
+def verify_native_lease_bracket(q,selected,armed):
+ left,right=q["leaseBefore"],q["leaseAfter"];held=[]
+ for receipt in (left,right):
+  prior,following=receipt["before"],receipt["after"]
+  assert receipt["native"] is True and receipt["nativeQueryUnchanged"] is True and prior==following and prior["authority"]=="Exclusive writer lease" and prior["scene"]["canvasVisible"] and not prior["scene"]["canvasHeld"]
+  matches=[v for v in receipt["held"] if v["name"]=="bts.instrument.07-07.current.v1"];assert len(matches)==1 and matches[0]["mode"]=="exclusive" and type(matches[0]["clientId"]) is str and len(matches[0]["clientId"])>0 and not any(v["name"]=="bts.instrument.07-07.current.v1" for v in receipt["pending"]);held.append(matches[0])
+ assert held[0]==held[1] and left["origin"]==right["origin"] and left["url"]==right["url"]==left["origin"]+"/equipment-prototypes/07-07/current/index.html"
+ prior,following=left["after"],right["before"];assert prior["sequence"]==armed["baseline"] and prior["nativeFrame"]==armed["nativeBaseline"] and following==q["afterRay"] and prior["sequence"]<following["sequence"] and prior["nativeFrame"]<following["nativeFrame"]
+ for k in ("raw","authority","writes","attempts"):assert prior[k]==selected[k]==following[k]
+ assert prior["reads"]<=selected["reads"]<=following["reads"]
+ for k in ("sceneUUID","cameraUUID","sourceUUID"):assert prior["scene"][k]==selected["scene"][k]==following["scene"][k]
+ for k in "ABCD":assert prior["scene"]["tiles"][k]["uuid"]==selected["scene"]["tiles"][k]["uuid"]==following["scene"]["tiles"][k]["uuid"]
+def verify_framebuffer_diagnostics():
+ rows=load("framebuffer-diagnostics.json");pages={x["name"]:x for x in load("contrast.json") if x["narrow"]}
+ assert len(rows)==len(pages)==4 and {r["name"] for r in rows}==set(pages) and {(r["card"],r["theme"]) for r in rows}=={(c,t) for c in ("isolated","touching") for t in ("dark","light")}
+ ink=[];page_red=[];comparison=[]
+ for q in rows:
+  page=pages[q["name"]];a=page["sourceAudit"];n=q["native"];armed=q["armed"];frames=n["frames"];rect=q["sourceRect"];X,Y,CW,CH=rect;W,H=q["backing"]
+  assert q["complete"] and q["theme"]==page["theme"] and q["card"]==page["card"] and n["name"]==armed["name"]==q["name"] and n["baseline"]==armed["baseline"] and n["nativeBaseline"]==armed["nativeBaseline"] and not n["overflow"] and frames
+  assert [f["acceptedSequence"] for f in frames]==list(range(armed["baseline"]+1,n["currentSequence"]+1)) and [f["nativeBefore"] for f in frames]==list(range(armed["nativeBaseline"],n["currentNativeFrame"]))
+  for f in frames:
+   t=f["before"];g=f["stateBefore"];ww,hh=g["dimensions"]
+   assert f["readCalls"]==1 and f["error"] is None and f["webgl2"] is True and f["sameContext"] is True and f["after"]==t and f["stateAfter"]==g
+   assert g["drawDefault"] and g["readDefault"] and g["framebufferDefault"] and g["readBuffer"]==g["back"]==1029 and g["pixelPackBufferNull"] and g["alignment"]==4 and g["rowLength"]==g["skipRows"]==g["skipPixels"]==0 and not g["lost"] and g["attributes"]["preserveDrawingBuffer"] is False and g["attributes"]["antialias"] is True and g["viewport"]==[0,0,math.floor(t["rect"][2]*t["dpr"]+.5),math.floor(t["rect"][3]*t["dpr"]+.5)] and [ww,hh]==[math.floor(t["rect"][2]*t["dpr"]),math.floor(t["rect"][3]*t["dpr"])]
+   assert t["sequence"]==f["acceptedSequence"] and t["nativeFrame"]==f["nativeBefore"]+1 and t["sameAttached"] and t["sameFrameScene"] and t["sameFrameCamera"] and t["dpr"]==1 and t["canvas"]==[ww,hh] and t["authority"]=="Exclusive writer lease" and t["scene"]["canvasVisible"] and not t["scene"]["canvasHeld"] and t["scene"]["boardVisible"] and t["scene"]["outlinesVisible"] and f["format"]=={"format":6408,"type":5121,"origin":"lower-left","channels":4} and f["bytes"]==ww*hh*4
+  f=frames[-1];actual=f["after"];VX,VY,VW,VH=q["viewport"];top=H-VY-VH;assert q["viewport"]==f["stateAfter"]["viewport"];before=q["beforePage"];after=q["afterPage"];assert n["selectedSequence"]==n["currentSequence"]==f["acceptedSequence"]==before["sequence"]==after["sequence"]==page["nativeSequenceBefore"]==page["nativeSequenceAfter"] and n["currentNativeFrame"]==actual["nativeFrame"]==before["nativeFrame"]==after["nativeFrame"]
+  for k in ("scene","projection","world","worldInverse","canvas","sameAttached","sameFrameScene","sameFrameCamera","dpr","theme","raw","writes","attempts","authority"):assert actual[k]==before[k]==after[k],k
+  assert q["beforeRay"]==q["afterRay"]==after and before["rect"]==after["rect"]==rect==a["rect"]==page["cameraBefore"]["rectangle"] and actual["rect"][2:]==rect[2:] and actual["canvas"]==[W,H]==page["cameraBefore"]["backing"]==f["stateAfter"]["dimensions"]
+  assert X>=0 and Y>=0 and X+CW<=390 and Y+CH<=844 and CW>0 and CH>0 and W>0 and H>0 and actual["theme"]==q["theme"] and actual["scene"]["sceneUUID"]==a["scene"] and actual["scene"]["sourceUUID"]==a["source"]==page["bodyBefore"]["root"] and actual["raw"]==page["rawBefore"]==page["rawAfter"] and actual["writes"]==page["writesBefore"]==page["writesAfter"]
+  verify_native_lease_bracket(q,actual,armed)
+  # Native exact raw RGBA and independent row-order reconstruction.
+  raw=content(q["rawFile"]);assert sha(raw)==q["rawSHA"] and len(raw)==q["rawBytes"]==f["bytes"]==W*H*4
+  rgba=Image.open(file(q["nativePNG"])).convert("RGBA");assert sha(content(q["nativePNG"]))==q["nativePNGSHA"] and rgba.size==(W,H) and rgba.tobytes()==b"".join(raw[j*W*4:(j+1)*W*4] for j in reversed(range(H)))
+  composed=Image.open(file(q["pagePNG"])).convert("RGB");assert composed.size==(390,844) and q["pagePNG"]==page["fullPNG"] and sha(content(q["pagePNG"]))==q["pageSHA"]==page["fullSHA"]
+  assert set(q["groups"])==set(a["groups"])==set(page["groups"])==set("ABCD")
+  for k,group in q["groups"].items():
+   tile=a["tiles"][k];outline=a["groups"][k];world=actual["scene"]["outlines"][k]["world"];assert group["tileUUID"]==tile["uuid"]==actual["scene"]["tiles"][k]["uuid"]==page["bodyBefore"][k] and group["outlineUUID"]==outline["uuid"]==actual["scene"]["outlines"][k]["uuid"] and len(group["strips"])==len(outline["strips"])==len(page["groups"][k]["strips"])==4
+   for d,s0,p0 in zip(group["strips"],outline["strips"],page["groups"][k]["strips"]):
+    assert d["name"]==s0["name"]==p0["name"] and d["sourceNode"]==tile["name"] and s0["nonphysical"] and s0["sourceNode"] is None and s0["visible"] and s0["depthTest"] and not s0["depthWrite"] and not s0["toneMapped"] and s0["color"]=="392b1c"
+    poly=[[VX+(v[0]-X)*VW/CW,top+(v[1]-Y)*VH/CH] for v in s0["quad"]];assert d["quad"]==poly
+    # Reproject actual original scene sibling transforms and the authored
+    # strip local geometry independently, in column-major Three matrices.
+    ww,hh=s0["width"],s0["height"];hx=ww/4 if ww>hh else ww/2;hy=hh/4 if hh>ww else hh/2;pos=s0["localPosition"]
+    projected=[]
+    for u,v in [(-hx,-hy),(hx,-hy),(hx,hy),(-hx,hy)]:
+     local=[pos[0]+u,pos[1]+v*math.cos(-math.pi/2),pos[2]+v*math.sin(-math.pi/2),1];world_v=matrix_apply(world,local);cam=matrix_apply(actual["worldInverse"],world_v);pro=matrix_apply(actual["projection"],cam);projected.append([VX+(pro[0]/pro[3]+1)*VW/2,top+(1-pro[1]/pro[3])*VH/2])
+    assert all(near(x,y,1e-7) for x,y in zip(poly,projected))
+    rank=[r for r in ranked_candidates(poly) if 0<=r["point"][0]<W and 0<=r["point"][1]<H];rays=d["candidateRays"];assert rank and rays and len(d["candidates"])==len(rank) and all(z["point"]==v["point"] and abs(z["coverage"]-v["coverage"])<1e-10 for z,v in zip(d["candidates"],rank)) and len(rays)<=len(rank)
+    for expected,ray in zip(rank,rays):
+     assert expected["point"]==ray["point"] and abs(expected["coverage"]-ray["coverage"])<1e-10 and ray["annotationRayCount"]==0
+     u,v=ray["point"];source=[X+(u+.5-VX)*CW/VW,Y+(v+.5-top)*CH/VH];display=[X+(u+.5)*CW/W,Y+(v+.5)*CH/H];assert near(source,ray["sourceCSS"],1e-10) and near(display,ray["displayCSS"],1e-10) and ray["actualPoint"]==[float32(a) for a in source]
+     eligible=ray["owned"] and ray["hit"] is not None and ray["hit"]["sourceNode"]==tile["name"] and ray["hit"]["action"] is None;assert bool(eligible)==ray["eligible"]
+    assert all(not r["eligible"] for r in rays[:-1]) and rays[-1]["eligible"];last=rays[-1];u,v=last["point"];offset=((H-1-v)*W+u)*4
+    assert d["selectedPixel"]==[u,v] and abs(d["coverage"]-last["coverage"])<1e-10 and d["rawOffset"]==offset and 1<=u<W-1 and 1<=v<H-1
+    direct=list(raw[offset:offset+4]);patch=[list(raw[((H-1-j)*W+i)*4:((H-1-j)*W+i)*4+4]) for j in range(v-1,v+2) for i in range(u-1,u+2)]
+    assert direct==d["nativeRGBA"]==list(rgba.getpixel((u,v))) and patch==d["nativePatch3x3"] and d["nativeNearInk"]==(max(abs(a-b) for a,b in zip(direct[:3],[57,43,28]))<=24)
+    display=last["displayCSS"];at=[math.floor(z) for z in display];assert d["sourceCSS"]==last["sourceCSS"] and d["displayCSS"]==display and d["mappedPagePixel"]==at and d["mappedPageRGB"]==list(composed.getpixel(tuple(at))) and d["oldPageSelected"]==p0["selectedPixel"] and d["oldPageRGB"]==p0["rgb"]==list(composed.getpixel(tuple(p0["selectedPixel"]))) and d["oldPagePredicates"]==p0["predicates"]
+    # Retain prior page near-ink predicate (not waived), with original page contrast thresholds.
+    rgb=d["oldPageRGB"];fill=page["groups"][k]["fill"]["median"];plate=page["plate"]["median"];gid=page["groups"][k]["fill"]["group"];opaque=max(abs(a-b) for a,b in zip(rgb,[57,43,28]))<=24
+    predicates=dict(coverage=p0["coverage"]>=.20,darkerThanFill=rel_luma(rgb)<rel_luma(fill),edgeFill=contrast(rgb,fill)>=1.10,edgePlate=contrast(rgb,plate)>=(3.0 if gid==1 else 1.5),opaqueInk=opaque if p0["coverage"]>=.80 else True)
+    assert predicates==p0["predicates"] and p0["failed"]==[k for k,v in predicates.items() if not v]
+    ink.append(d["nativeNearInk"]);page_red.append(not predicates["opaqueInk"]);comparison.append({"strips":d["name"],"case":q["name"],"nativeRGBA":direct,"mappedPageRGB":d["mappedPageRGB"],"priorPageRGB":rgb,"nativeCoverage":d["coverage"],"pageCoverage":p0["coverage"],"nativeNearInk":d["nativeNearInk"],"unchangedPageOpaqueInk":predicates["opaqueInk"]})
+ assert len(ink)==len(page_red)==len(comparison)==64
+ print(json.dumps({"diagnosticOnly":True,"cases":4,"verifiedNativeBackingStrips":64,"nativeNearInk":sum(ink),"nativeNearInkFailures":64-sum(ink),"unchangedNarrowPageOpaqueInkFailures":sum(page_red),"comparison":comparison},separators=(",",":")),flush=True)
+verify_framebuffer_diagnostics()
 summary=load("summary.json");assert summary["passQA"] is summary["materialComplete"] is True and summary["visualFailures"]==0 and summary["errors"]==summary["dialogs"]==summary["pendingRequestIds"]==[] and summary["browser"]
 assert summary["metrics"]==28 and summary["contrastCases"]==16 and summary["pointers"]==10 and summary["motions"]==7 and summary["nativeFiles"]==10 and summary["replacements"]==4 and summary["contexts"]==2 and summary["peers"]==13 and summary["layouts"]==summary["charts"]==8 and summary["rawRows"]==15 and summary["themeProofs"]==17 and summary["unknownCases"]==4 and summary["departureCases"]==4
 assert load("visual-failures.json")==load("errors.json")==load("dialogs.json")==[]
@@ -117,25 +209,6 @@ for (n,card,t),r in by.items():
   l=by[n,card,"light"];assert r["rect"]==l["rect"] and cam==l["metric"]["camera"] and r["sourceMeshes"]==l["sourceMeshes"] and r["outlineAudit"]["root"]==l["outlineAudit"]["root"] and r["outlineAudit"]["tiles"]==l["outlineAudit"]["tiles"] and r["outlineAudit"]["groups"]==l["outlineAudit"]["groups"] and all(math.dist(a,b)>40 for a,b in zip(bg["pixels"],l["background"]["pixels"]));pair_count+=1
 assert len(ink)==60 and pair_count==14
 # Independent exact native screenshot geometric coverage and contrast reanalysis.
-def rel_luma(rgb):
- vals=[x/255 for x in rgb];vals=[x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in vals];return sum(w*x for w,x in zip((.2126,.7152,.0722),vals))
-def contrast(a,b):
- x,y=rel_luma(a),rel_luma(b);return (max(x,y)+.05)/(min(x,y)+.05)
-def clip(poly,index,edge,positive):
- if not poly:return []
- ans=[]
- for i,p in enumerate(poly):
-  q=poly[(i+1)%len(poly)];p_in=p[index]>=edge if positive else p[index]<=edge;q_in=q[index]>=edge if positive else q[index]<=edge
-  if p_in:ans.append(p)
-  if p_in!=q_in:
-   k=(edge-p[index])/(q[index]-p[index]);ans.append([p[j]+(q[j]-p[j])*k for j in (0,1)])
- return ans
-def coverage(poly,x,y):
- for index,edge,sign in [(0,x,True),(0,x+1,False),(1,y,True),(1,y+1,False)]:poly=clip(poly,index,edge,sign)
- return abs(sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(poly,poly[1:]+poly[:1])))/2 if len(poly)>2 else 0
-def ranked_candidates(poly):
- pairs=[(coverage(poly,x,y),y,x) for y in range(math.floor(min(z[1] for z in poly)),math.ceil(max(z[1] for z in poly))) for x in range(math.floor(min(z[0] for z in poly)),math.ceil(max(z[0] for z in poly)))]
- return [{"point":[x,y],"coverage":v} for v,y,x in sorted(pairs,key=lambda k:(-round(k[0],12),k[1],k[2])) if v>=.20]
 def verify_patch(im,q,point,r):
  assert q["point"]==point and q["radius"]==r;x,y=point;assert r<=x<im.width-r and r<=y<im.height-r
  px=[list(im.getpixel((i,j))) for j in range(y-r,y+r+1) for i in range(x-r,x+r+1)];v=[sorted(z[k] for z in px)[len(px)//2] for k in range(3)];assert px==q["pixels"] and v==q["median"];return v
