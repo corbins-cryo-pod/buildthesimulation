@@ -14,6 +14,10 @@ for r in metric:
  m=r["metric"];a=r["rect"];q=m["scaleVisible"];assert m["contextReady"] and m["webgl"].startswith("WebGL 2") and m["renderer"] and a["dpr"]==1 and a["width"]==a["bufferWidth"]==1600 and a["height"]==a["bufferHeight"]==1340 and all(a["ownership"])
  assert abs(math.dist(r["projectedTicks"][0][:2],r["projectedTicks"][1][:2])-1600/m["camera"]["width"]*q["sceneLengthM"])<.002 and r["hiddenOtherRulers"] and len(r["barPixels"])==9 and all(b["matches"]>=3 for b in r["barPixels"])
  label=r["scaleCropped"];assert label["inkHeight"]>=14 and sha((root/label["file"]).read_bytes())==label["sha256"] and all(abs(r["actualDelta"][i][j]-r["predictedDelta"][i][j])<.002 for i in range(3) for j in range(2))
+ z=r["cameraFacingScale"];assert len(z)==5 and abs(z[0]["depthM"]-.05)<1e-9 and abs(z[1]["depthM"]-.048)<1e-9 and all(abs(a["depthM"]-.0474)<1e-9 for a in z[2:])
+ if r["name"] in ("overall","witness"):
+  plaque=r["secondaryPlaque"];assert plaque["local"]==[0,.156,-.026] and plaque["titleLocal"]==[0,.119,-.013] and plaque["visible"] and all(x["separate"] for x in plaque["hulls"]) and len(plaque["ownRays"])==9 and all(x["hit"]["node"]=="Authored_section_display_label" and x["hit"]["action"] is None for x in plaque["ownRays"])
+  assert plaque["rawBefore"]==plaque["rawAfter"] and plaque["writesBefore"]==plaque["writesAfter"] and plaque["nativeSequenceBefore"]==plaque["nativeSequenceAfter"] and plaque["texture"]["font"]=="bold 68px Arial" and plaque["texture"]["text"]=="4× DISPLAY · NO FLUID" and plaque["texture"]["dimensions"]==[768,184] and plaque["crop"]["perpendicularNativeInkHeightPx"]>=10 and sha((root/plaque["crop"]["file"]).read_bytes())==plaque["crop"]["sha256"]
  if r["name"]!="witness":assert len(r["sourceCornerReceipts"])==r["sourceCorners"]>0
 for t in ("dark","light"):
  rows={r["name"]:r["metric"]["camera"] for r in metric if r["theme"]==t}

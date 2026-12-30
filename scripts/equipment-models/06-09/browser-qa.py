@@ -5,7 +5,7 @@ from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from threading import Thread,Lock
 from urllib.parse import urlsplit
 import argparse,json,math,hashlib,traceback,struct,time
-from PIL import Image,ImageStat
+from PIL import Image,ImageStat,ImageDraw
 from playwright.sync_api import sync_playwright
 P=argparse.ArgumentParser();P.add_argument("--chrome",required=True);P.add_argument("--public",required=True);P.add_argument("--out",required=True);args=P.parse_args()
 out=Path(args.out);out.mkdir(parents=True,exist_ok=True);dist=Path(args.public).resolve();key="bts.instrument.06-09.current.v1";entry="/equipment-prototypes/06-09/current/index.html";lock=Lock()
@@ -223,6 +223,34 @@ def act(p,sel,op=None):
  if op:motion(p,op,b,a)
  p.evaluate("qaMotionTrack=false");step("trusted "+sel)
 POSES={"overall":.94,"front":.34,"rear":.34,"side":.34,"plan":.34,"three":.34,"historical":.34,"historicalFront":.34,"card":.28,"witness":.36}
+def secondary_plaque(p,name,im):
+ # Actual existing rendered scene and camera. The already-loaded rig module
+ # provides its original exact nearest-hit helper; this is a passive query,
+ # not an imported replacement, fake click, hidden source or additional render.
+ settle(p);old=raw(p);wr=writes(p);seq=p.evaluate("qaRenderSeq")
+ q=p.evaluate("""async()=>{const {T,firstHit}=await import('/equipment-prototypes/06-09/current/rig.mjs'),scene=qaFrame.scene,c=qaFrame.camera,rect=document.querySelector('#instrument').getBoundingClientRect(),o=scene.getObjectByName('Authored_section_display_label'),title=scene.getObjectByName('Authored_volume_witness_label'),root=scene.getObjectByName('Authored_detached_dry_volume_geometry'),g=scene.getObjectByName('Original_NE1000_metric_source'),width=.16,height=.024;
+ const visible=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+ const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+ function hull(pts){let a=pts.sort((a,b)=>a[0]-b[0]||a[1]-b[1]),lo=[],hi=[];for(const v of a){while(lo.length>=2&&cross(lo.at(-2),lo.at(-1),v)<=1e-12)lo.pop();lo.push(v)}for(const v of a.slice().reverse()){while(hi.length>=2&&cross(hi.at(-2),hi.at(-1),v)<=1e-12)hi.pop();hi.push(v)}return lo.slice(0,-1).concat(hi.slice(0,-1))}
+ function sep(a,b){for(const poly of [a,b])for(let i=0;i<poly.length;i++){const x=poly[i],y=poly[(i+1)%poly.length],axis=[-(y[1]-x[1]),y[0]-x[0]],d=x=>x[0]*axis[0]+x[1]*axis[1],u=a.map(d),v=b.map(d);if(Math.max(...u)<Math.min(...v)-1e-12||Math.max(...v)<Math.min(...u)-1e-12)return true}return false}
+ function hullMesh(o){const a=o.geometry.attributes.position,pts=[];for(let i=0;i<a.count;i++){const p=new T.Vector3().fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).project(c);pts.push([p.x,p.y])}return hull(pts)}
+ const xy=(x,y)=>{const v=o.localToWorld(new T.Vector3(x,y,0)).project(c);return [rect.x+(v.x+1)*rect.width/2,rect.y+(1-v.y)*rect.height/2,v.z]};
+ scene.updateMatrixWorld(true);const quad=hullMesh(o),hulls=[];for(const r of [root,g])r.traverse(m=>{if(m===o||!m.isMesh||!visible(m))return;const h=hullMesh(m);if(h.length>=3)hulls.push({name:m.name,hull:h,separate:sep(quad,h)})});
+ const all=[];for(const x of [-.4,0,.4])for(const y of [-.4,0,.4]){const v=xy(x*width,y*height),px=Math.fround(v[0]),py=Math.fround(v[1]),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((px-rect.x)*2/rect.width-1,1-(py-rect.y)*2/rect.height),c);const hit=firstHit(ray,{root:g},root,scene.children.filter(x=>x.name.startsWith('Authored_scale_')||['Authored_dormant_case_label','Authored_reader_label','Authored_historical_label'].includes(x.name)));all.push({projected:[px,py],hit})}
+ const tex=o.material.map.image,x=tex.getContext('2d'),m=x.measureText('4× DISPLAY · NO FLUID');return {local:o.position.toArray(),titleLocal:title.position.toArray(),uuid:o.uuid,visible:visible(o),geometry:[o.geometry.parameters.width,o.geometry.parameters.height],quad,hulls,ownRays:all,outer:[xy(-.08,-.012),xy(.08,-.012),xy(.08,.012),xy(-.08,.012)],inner:[xy(-.076,-.0108),xy(.076,-.0108),xy(.076,.0108),xy(-.076,.0108)],texture:{dimensions:[tex.width,tex.height],font:x.font,text:'4× DISPLAY · NO FLUID',ascent:m.actualBoundingBoxAscent,descent:m.actualBoundingBoxDescent,width:m.width},sceneBodyUUID:root.getObjectByName('Authored_same_solid_datum_disk').uuid}}""")
+ points=[(a[0]-120,a[1]-80) for a in q["outer"]];x0=math.floor(min(x for x,y in points));x1=math.ceil(max(x for x,y in points));y0=math.floor(min(y for x,y in points));y1=math.ceil(max(y for x,y in points))
+ assert 0<x0<x1<1600 and 0<y0<y1<1340
+ crop=im.crop((x0,y0,x1,y1));cp=out/(name+"-no-fluid-plaque.png");crop.save(cp);mask=Image.new("1",crop.size);ImageDraw.Draw(mask).polygon([(x-120-x0,y-80-y0) for x,y,z in q["inner"]],fill=1)
+ slope=[points[1][i]-points[0][i] for i in (0,1)];m=math.hypot(*slope);normal=[-slope[1]/m,slope[0]/m];ink=[]
+ for y in range(crop.height):
+  for x in range(crop.width):
+   if mask.getpixel((x,y)) and max(abs(a-b) for a,b in zip(crop.getpixel((x,y)),[240,219,176]))<=18:ink.append((x,y))
+ span=max((x*normal[0]+y*normal[1] for x,y in ink),default=0)-min((x*normal[0]+y*normal[1] for x,y in ink),default=0)+ (1 if ink else 0)
+ q.update(crop={"file":cp.name,"sha256":sha(cp.read_bytes()),"bounds":[x0,y0,x1,y1],"inkCount":len(ink),"perpendicularNativeInkHeightPx":span},rawBefore=old,rawAfter=raw(p),writesBefore=wr,writesAfter=writes(p),nativeSequenceBefore=seq,nativeSequenceAfter=p.evaluate("qaRenderSeq"))
+ save(name+"-no-fluid-plaque.json",q)
+ assert q["visible"] and q["local"]==[0,.156,-.026] and q["titleLocal"]==[0,.119,-.013] and q["geometry"]==[.16,.024] and q["hulls"] and all(x["separate"] for x in q["hulls"]) and len(q["ownRays"])==9 and all(x["hit"] and x["hit"]["node"]=="Authored_section_display_label" and x["hit"]["action"] is None for x in q["ownRays"]),q
+ assert q["rawBefore"]==q["rawAfter"] and q["writesBefore"]==q["writesAfter"] and q["nativeSequenceBefore"]==q["nativeSequenceAfter"] and q["texture"]["dimensions"]==[768,184] and q["texture"]["text"]=="4× DISPLAY · NO FLUID" and q["texture"]["font"]=="bold 68px Arial" and q["texture"]["ascent"]>0 and len(ink)>0 and span>=10,q
+ return q
 def metric(p,n,t):
  pose(p,n);canvas=p.locator("#instrument");old=p.viewport_size;style=canvas.get_attribute("style");name=t+"-metric-"+n
  try:
@@ -243,11 +271,17 @@ def metric(p,n,t):
    for x in range(5,crop.width-5):
     rgb=crop.getpixel((x,y))
     if max(abs(a-b) for a,b in zip(rgb,[240,219,176]))<=18:ink.append((x,y))
-  assert ink;ink_height=max(y for x,y in ink)-min(y for x,y in ink)+1
+  ink_height=max(y for x,y in ink)-min(y for x,y in ink)+1 if ink else 0
   row=dict(name=n,theme=t,rect=rect,metric=g,projectedTicks=ticks,hiddenOtherRulers=hidden,png=f,scaleCropped=dict(file=cp.name,sha256=sha(cp.read_bytes()),bounds=[x0,y0,x1,y1],inkHeight=ink_height,inkCount=len(ink)),barPixels=[])
   metrics_rows.append(row);save("metrics.json",metrics_rows)
+  # Native camera-depth receipt, unchanged projected XY against original
+  # fixed metric layout. No hidden geometry or forced render.
+  depth=p.evaluate("""n=>{const c=qaFrame.camera,r=document.querySelector('#instrument').getBoundingClientRect(),dir=c.getWorldDirection(c.position.clone()),names=[n,n+'_label',n+'_bar',n+'_tickL',n+'_tickR'];return names.map(name=>{const o=qaFrame.scene.getObjectByName(name),p=o.getWorldPosition(c.position.clone()),d=p.clone().sub(c.position).dot(dir),v=p.clone().project(c);return {name,depthM:d,world:p.toArray(),ndc:v.toArray(),pixel:[r.x+(v.x+1)*r.width/2,r.y+(1-v.y)*r.height/2,v.z]}})}""",prefix)
+  row["cameraFacingScale"]=depth;save("metrics.json",metrics_rows)
+  xf=.395 if n=="card" else -.31;hf=.08 if n=="card" else .105;expectedXY=[2*xf,-.78];labelY=-.78+2*hf*.28*1600/1340;barY=-.78-2*hf*.16*1600/1340
+  assert len(depth)==5 and abs(depth[0]["depthM"]-.05)<1e-9 and abs(depth[1]["depthM"]-.048)<1e-9 and all(abs(x["depthM"]-.0474)<1e-9 for x in depth[2:]) and math.dist(depth[0]["ndc"][:2],expectedXY)<1e-9 and math.dist(depth[1]["ndc"][:2],[2*xf,labelY])<1e-9 and math.dist(depth[2]["ndc"][:2],[2*xf,barY])<1e-9 and all(abs(x["ndc"][2])<1 for x in depth),row
   assert cam["pose"]==n and cam["width"]==POSES[n] and cam["zoom"]==1 and cam["backing"]==[1600,1340] and rect["x"]==120 and rect["y"]==80 and rect["width"]==rect["bufferWidth"]==f["width"]==1600 and rect["height"]==rect["bufferHeight"]==f["height"]==1340 and rect["dpr"]==1 and rect["scrollX"]==rect["scrollY"]==0 and all(rect["ownership"]) and rect["border"]==rect["padding"]==["0px"]*4
-  assert hidden and abs(math.dist(ticks[0][:2],ticks[1][:2])-s["sceneLengthM"]*scale)<.002 and ink_height>=14,row
+  assert hidden and abs(math.dist(ticks[0][:2],ticks[1][:2])-s["sceneLengthM"]*scale)<.002 and ink and ink_height>=14,row
   for i in range(9):
    v=p.evaluate("([n,a])=>neInspection.project(n,a)",[prefix+"_bar",[-s["sceneLengthM"]*.4+i*s["sceneLengthM"]*.1,0,.00031]])
    x,y=map(round,[v[0]-120,v[1]-80]);assert 2<x<1598 and 2<y<1338
@@ -265,6 +299,7 @@ def metric(p,n,t):
   fwd=norm([b-a for a,b in zip(*expected)]);right=norm(cross(fwd,[0,1,0]));up=cross(right,fwd);basis=p.evaluate("""t=>{const c=qaFrame.camera,r=document.querySelector('#instrument').getBoundingClientRect();return [[0,0,0],[.001,0,0],[0,.001,0],[0,0,.001]].map(v=>{const q=c.position.clone().set(...v.map((x,i)=>x+t[i])).project(c);return [r.x+(q.x+1)*r.width/2,r.y+(1-q.y)*r.height/2,q.z]})}""",expected[1])
   delta=[[basis[i+1][j]-basis[0][j] for j in (0,1)] for i in range(3)];predicted=[[scale*right[i]*.001,-scale*up[i]*.001] for i in range(3)];row.update(actualBasis=basis,actualDelta=delta,predictedDelta=predicted)
   assert all(abs(delta[i][j]-predicted[i][j])<.002 for i in range(3) for j in (0,1))
+  if n in ("overall","witness"):row["secondaryPlaque"]=secondary_plaque(p,name,im)
   save("metrics.json",metrics_rows);step("integral actual "+name,inkHeight=ink_height)
  finally:
   canvas.evaluate("(c,s)=>s===null?c.removeAttribute('style'):c.setAttribute('style',s)",style);p.set_viewport_size(old);wait(p)
@@ -427,6 +462,7 @@ try:
  assert not errors and not dialogs,(errors,dialogs)
  assert all(x["url"].startswith((base+"/","blob:"+base+"/","data:")) for x in requests),requests
  assert len(metrics_rows)==20 and {(x["name"],x["theme"]) for x in metrics_rows}=={(n,t) for n in POSES for t in ("dark","light")}
+ assert {(x["name"],x["theme"]) for x in metrics_rows if "secondaryPlaque" in x}=={(n,t) for n in ("overall","witness") for t in ("dark","light")}
  assert len(pointers)==6 and {x["expected"] for x in pointers}=={"CHASSIS_SKIN_DATUM","UNPOWERED_LCD_BLANK","READ_A","READ_B","READ_C","Authored_advance_key_label"}
  assert len(motions)==8 and sum(m["controlledLowFps"] for m in motions)==1 and len(raw_rows)==15 and len({x["name"] for x in raw_rows})==15
  assert len(layouts)==4 and len(charts)==10 and len(theme_proofs)==3 and len(contexts)==1 and len(peers)==11
