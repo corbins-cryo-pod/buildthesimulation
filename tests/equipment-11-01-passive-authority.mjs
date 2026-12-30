@@ -174,7 +174,7 @@ test('actual original geometry and extracted source gesture require same native 
  a=await mount();a.fire('pointerdown');a.h.peer(B);a.fire('pointerup');assert.equal(a.h.raw,B);assert.equal(a.h.writes,0);a=await mount();a.f.setCamera(a.h.candidate.auth.current(),'history','front');const ctr=[300,225];assert.equal(a.source(ctr).kind,'historical-static');a.fire('pointerdown',ctr);a.fire('pointerup',ctr);assert.equal(a.h.writes,0);assert.match(a.$('feature').textContent,/historical cabinet surface/);
 });
 
-test('actual integrated original detached panel plus pinned guarded r182: genuine unchanged touch succeeds, pinch projection and exact ABA retire source without extra draws or up reads',async()=>{
+test('actual integrated original detached panel plus pinned guarded r182: unchanged touch succeeds, pinch and mixed-button ABA retire source without extra draws or up reads',async()=>{
  function Target(o){const listeners=new Map();return Object.assign(o,{listeners,addEventListener(type,fn,options){const cap=options===true||options?.capture===true,a=listeners.get(type)||[];if(!a.some(v=>v.fn===fn&&v.cap===cap))a.push({fn,cap});listeners.set(type,a)},removeEventListener(type,fn,options){const cap=options===true||options?.capture===true;listeners.set(type,(listeners.get(type)||[]).filter(x=>x.fn!==fn||x.cap!==cap))},dispatch(type,e){e.type=type;e.currentTarget=this;for(const v of [...(listeners.get(type)||[])].sort((a,b)=>Number(b.cap)-Number(a.cap))){if(e.stopped)break;v.fn(e)}return e}})}
  async function mount(){
   const h=setup({raw:null}),canvas=Target(h.canvas),doc=Target(h.document),rect={left:0,top:0,right:600,bottom:450,width:600,height:450},host={getBoundingClientRect:()=>({width:rect.width,height:rect.height})},captured=new Set();doc.elementFromPoint=()=>canvas;Object.assign(canvas,{ownerDocument:doc,isConnected:true,style:{},clientWidth:600,clientHeight:450,width:600,height:450,getRootNode:()=>doc,getBoundingClientRect:()=>rect,setPointerCapture(id){captured.add(id)},hasPointerCapture:id=>captured.has(id),releasePointerCapture(id){captured.delete(id)}});
@@ -190,13 +190,43 @@ test('actual integrated original detached panel plus pinned guarded r182: genuin
   const snapshot=()=>({zoom:camera.zoom,m:camera.projectionMatrix.elements.slice()}),sameProjection=(a,b)=>Object.is(a.zoom,b.zoom)&&a.m.every((v,i)=>Object.is(v,b.m[i]));
   function fire(type,id,at,extra={}){const target=canvas,e=event(target,true,{target,type,pointerId:id,pointerType:'touch',isPrimary:id===3,clientX:at[0],clientY:at[1],pageX:at[0],pageY:at[1],button:type==='pointerdown'||type==='pointerup'?0:-1,buttons:type==='pointerup'||type==='pointercancel'?0:1,ctrlKey:false,metaKey:false,shiftKey:false,...extra});canvas.dispatch(type,e);if(['pointermove','pointerup'].includes(type)&&!e.stopped)doc.dispatch(type,e);return e}
   const hit=()=>f.hit(event(canvas,true,{pointerId:3,pointerType:'touch',clientX:xy[0],clientY:xy[1]}),rect);const primary=()=>fire('pointerdown',3,xy),second=[xy[0]+35,xy[1]+25],moved=[xy[0]+37,xy[1]+26];
-  return {h,canvas,doc,camera,orbit,f,calls,xy,second,moved,primary,fire,hit,snapshot,sameProjection,get cameraDraws(){return cameraDraws},close(){retire();guard()}};
+  return {h,canvas,doc,camera,orbit,f,calls,xy,second,moved,primary,fire,hit,snapshot,sameProjection,loseCapture(id){captured.delete(id)},get cameraDraws(){return cameraDraws},close(){retire();guard()}};
  }
  let a=await mount(),before=a.snapshot(),sourceHit=a.hit();assert.equal(sourceHit.index,1);a.primary();a.fire('pointerup',3,a.xy);assert.deepEqual(a.calls,[['next',null]]);assert.equal(a.h.writes,1);assert.equal(a.cameraDraws,0);assert.ok(a.sameProjection(before,a.snapshot()));a.close();
  a=await mount();before=a.snapshot();a.primary();let reads=a.h.reads;const press=a.f.pending;a.fire('pointerdown',4,a.second);assert.deepEqual(a.orbit._pointers,[3,4]);assert.equal(a.h.reads,reads);assert.equal(a.f.pending,press);a.fire('pointerup',4,a.second);assert.equal(a.f.pending,press);assert.ok(a.sameProjection(before,a.snapshot()));a.fire('pointerup',3,a.xy);assert.deepEqual(a.calls,[['next',null]]);assert.equal(a.h.writes,1);assert.equal(a.cameraDraws,0);a.close();
  for(const aba of [false,true]){a=await mount();before=a.snapshot();sourceHit=a.hit();a.primary();reads=a.h.reads;a.fire('pointerdown',4,a.second);assert.equal(a.h.reads,reads);assert.ok(a.f.pending);a.fire('pointermove',4,a.moved);assert.notEqual(a.camera.zoom,1);assert.equal(a.cameraDraws,1);assert.equal(a.f.pending,null);assert.equal(a.h.writes,0);let now=a.hit();assert.equal(now.index,1);assert.equal(now.sourceUUID,sourceHit.sourceUUID);assert.equal(a.sameProjection(before,a.snapshot()),false);
   if(aba){a.fire('pointermove',4,a.second);assert.equal(a.camera.zoom,1);assert.ok(a.sameProjection(before,a.snapshot()));assert.equal(a.cameraDraws,2);now=a.hit();assert.equal(now.index,1);assert.equal(now.sourceUUID,sourceHit.sourceUUID);assert.equal(a.f.pending,null)}
   reads=a.h.reads;a.fire('pointerup',4,aba?a.second:a.moved);a.fire('pointerup',3,a.xy);assert.equal(a.h.reads,reads);assert.deepEqual(a.calls,[]);assert.equal(a.h.writes,0);assert.equal(a.h.raw,null);assert.equal(a.cameraDraws,aba?2:1);assert.deepEqual(a.orbit._pointers,[]);a.close();
+ }
+ // Genuine-shaped non-touch mixed-mask movement retires source immediately,
+ // including a documented callback path when capture is absent in the model.
+ // The latter intentionally does not deliver lostpointercapture: no native
+ // event ordering is established by this controlled extracted-path test.
+ for(const kind of ['mouse','pen'])for(const route of ['canvas','document']){
+  a=await mount();before=a.snapshot();sourceHit=a.hit();assert.equal(sourceHit.index,1);a.fire('pointerdown',3,a.xy,{pointerType:kind});const held=a.f.pending;assert.equal(held.hit.index,1);reads=a.h.reads;const unchangedRaw=a.h.raw;
+  const other=kind==='mouse'?'pen':'mouse',foreign={ownerDocument:{}},local={ownerDocument:a.doc};
+  function docMove(target,extra={}){const e=event(target,true,{target,pointerId:3,pointerType:kind,isPrimary:true,clientX:a.xy[0],clientY:a.xy[1],pageX:a.xy[0],pageY:a.xy[1],button:2,buttons:3,ctrlKey:false,metaKey:false,shiftKey:false,...extra});a.doc.dispatch('pointermove',e);return e}
+  docMove(local,{pointerId:8});docMove(local,{pointerType:other});docMove(local,{isTrusted:false});docMove(foreign);assert.equal(a.f.pending,held);assert.equal(a.h.reads,reads);assert.equal(a.cameraDraws,0);
+  if(route==='document')a.loseCapture(3);
+  const move=buttons=>route==='canvas'?a.fire('pointermove',3,a.xy,{pointerType:kind,button:2,buttons}):docMove(local,{buttons});
+  move(3);assert.equal(a.f.pending,null);assert.deepEqual(a.orbit._pointers,[3]);assert.equal(a.h.reads,reads);assert.equal(a.cameraDraws,0);
+  move(1);assert.equal(a.f.pending,null);assert.equal(a.h.reads,reads);assert.equal(a.cameraDraws,0);assert.ok(a.sameProjection(before,a.snapshot()));
+  a.fire('pointerup',3,a.xy,{pointerType:kind});assert.equal(a.h.reads,reads);assert.equal(a.h.writes,0);assert.equal(a.h.raw,unchangedRaw);assert.deepEqual(a.calls,[]);assert.equal(a.cameraDraws,0);assert.deepEqual(a.orbit._pointers,[]);a.close();
+ }
+ // Retiring source custody must not swallow the already-tracked native
+ // vendor camera movement when a non-exclusive held mask moves.
+ for(const kind of ['mouse','pen']){
+  a=await mount();a.fire('pointerdown',3,a.xy,{pointerType:kind});const position=a.camera.position.toArray();
+  a.fire('pointermove',3,[a.xy[0]+.25,a.xy[1]],{pointerType:kind,button:2,buttons:3});assert.equal(a.f.pending,null);assert.deepEqual(a.orbit._pointers,[3]);assert.notDeepEqual(a.camera.position.toArray(),position);assert.equal(a.cameraDraws,1);assert.equal(a.h.writes,0);
+  reads=a.h.reads;a.fire('pointerup',3,[a.xy[0]+.25,a.xy[1]],{pointerType:kind});assert.equal(a.h.reads,reads);assert.equal(a.h.writes,0);assert.equal(a.cameraDraws,1);assert.deepEqual(a.orbit._pointers,[]);a.close();
+ }
+ // The native vendor still tracks and delivers an actual-shaped held primary
+ // movement; same original source remains eligible when the tiny move does not
+ // change projection or nearest original source ownership.
+ for(const kind of ['mouse','pen']){
+  a=await mount();before=a.snapshot();a.fire('pointerdown',3,a.xy,{pointerType:kind});const original=a.f.pending.hit;
+  a.fire('pointermove',3,[a.xy[0]+.1,a.xy[1]],{pointerType:kind,buttons:1,button:-1});assert.ok(a.f.pending);assert.ok(a.sameProjection(before,a.snapshot()));assert.equal(a.hit().sourceUUID,original.sourceUUID);assert.equal(a.cameraDraws,1);
+  a.fire('pointerup',3,[a.xy[0]+.1,a.xy[1]],{pointerType:kind});assert.deepEqual(a.calls,[['next',null]]);assert.equal(a.h.writes,1);a.close();
  }
  // Up-time witness rejects direct genuine-layout-like backing or projection
  // differences even if no Orbit change notification was observed in this model.

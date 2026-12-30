@@ -30,6 +30,9 @@ export function bindNativeOrbitPointers(orbit,canvas,retireUnheld=()=>{}){
     try{orbit.dispatchEvent({type:'end'})}finally{orbit.state=-1}}
    return;
   }
+  // Held non-exclusive masks invalidate only the matching pending source
+  // gesture. Preserve the original tracked vendor camera movement.
+  if(e.pointerType!=='touch'&&e.buttons!==1)retireUnheld(e);
   return Reflect.apply(move,this,args)
  };
  orbit._onPointerUp=function(...args){const e=args[0];if(!owned(e)||!['pointerup','pointercancel'].includes(e.type))return;try{return Reflect.apply(up,this,args)}finally{if(!trackedId(e))types.delete(e.pointerId)}};
