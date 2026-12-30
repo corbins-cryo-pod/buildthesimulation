@@ -1,5 +1,5 @@
 """Independent exact retained raw/derived, native browser and screenshot consistency gates."""
-import json,hashlib,sys,math
+import json,hashlib,sys,math,copy,uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 from PIL import Image
@@ -95,8 +95,118 @@ path="/equipment-prototypes/05-03/current/solver.mjs";reqs=j("requests.json")
 for name in ("operator","verified-blob","poison-first"):
  q=[x for x in reqs if x["page"]==name and urlsplit(x["url"]).path==path];assert len(q)==1 and q[0]["resourceType"]=="fetch",(name,q)
  z=[x for x in response if x.get("kind")=="browser-response" and x.get("page")==name and urlsplit(x["url"]).path==path];assert len(z)==1 and z[0]["status"]==200 and z[0]["resourceType"]=="fetch",(name,z)
-for r in j("startup.json"):
- u=r["blobs"][0]["url"];assert u.startswith("blob:http://127.0.0.1:") and any(x["page"]==r["label"] and x["url"]==u and x["resourceType"]=="script" for x in reqs),(r["label"],u)
+# Original normal page script network request remains mandatory, and its actual
+# native 200 response is now independently matched. Only the explicitly routed
+# positive verified-blob page may lack both Playwright network observations,
+# provided independent native Debugger module parse/source and all existing
+# exact original bytes, actual original fetch/route, revocation and scan pass.
+def verify_module_provenance(startups,reqs,response,native,native_events,native_enable,native_bytes,original_bytes,events,rows,expected_entry):
+ origin_parts=urlsplit(expected_entry);origin=origin_parts.scheme+"://"+origin_parts.netloc
+ source_url=origin+"/equipment-prototypes/05-03/current/solver.mjs"
+ expected_pages={"operator","theme-peer","gl","gl-peer","gl-fresh","clear-peer","consent-stale","consent-peer","startup-denied","active-denied","quota","seed-malformed","damaged","verified-blob"}
+ assert len(startups)==14 and {r["label"] for r in startups}==expected_pages
+ assert len(original_bytes)==6611 and sha(original_bytes)=="76dede75967dc808bfb4fe68ce44b16bc028725208f5c43bfa9ee54474ca682a"
+ blobs={}
+ for r in startups:
+  b=r["blobs"][0];u=b["url"];assert len(r["blobs"])==1 and b["type"]=="text/javascript" and b["bytes"]==6611 and b["sha256"]==sha(original_bytes)
+  prefix="blob:"+origin+"/";assert u.startswith(prefix) and str(uuid.UUID(u[len(prefix):]))==u[len(prefix):] and r["revocations"].count(u)==1
+  blobs[r["label"]]=u
+ assert len(set(blobs.values()))==14
+ # No foreign/additional observed Blob requests/responses, regardless of page.
+ for x in reqs:
+  if x["url"].startswith("blob:"):assert blobs.get(x["page"])==x["url"] and x["resourceType"]=="script",x
+ for x in response:
+  if x.get("kind")=="browser-response" and x["url"].startswith("blob:"):assert blobs.get(x["page"])==x["url"] and x["resourceType"]=="script" and x["method"]=="GET" and x["status"]==200,x
+  if x.get("kind")=="browser-requestfailed" and x["url"].startswith("blob:"):assert False,x
+ for name in expected_pages|{"poison-first"}:
+  q=[x for x in reqs if x["page"]==name and urlsplit(x["url"]).path==urlsplit(source_url).path]
+  z=[x for x in response if x.get("kind")=="browser-response" and x.get("page")==name and urlsplit(x["url"]).path==urlsplit(source_url).path]
+  assert len(q)==len(z)==1 and q[0]["url"]==z[0]["url"]==source_url and q[0]["resourceType"]==z[0]["resourceType"]=="fetch" and z[0]["method"]=="GET" and z[0]["status"]==200,(name,q,z)
+ for name,u in blobs.items():
+  q=[x for x in reqs if x["page"]==name and x["url"]==u]
+  z=[x for x in response if x.get("kind")=="browser-response" and x.get("page")==name and x["url"]==u]
+  assert (len(q),len(z)) in ({(1,1),(0,0)} if name=="verified-blob" else {(1,1)}),(name,u,q,z)
+ # The browser route evidence is specific to this positive page. CDP is
+ # mandatory independently even if the Playwright network pair is observed.
+ yes=[x for x in events if x["step"]=="actual original Blob executed, second response unused"]
+ no=[x for x in events if x["step"]=="actual poisoned original source refused"]
+ assert len(yes)==len(no)==1 and yes[0]["hits"]==no[0]["hits"]==[source_url]
+ st=next(r for r in startups if r["label"]=="verified-blob");u=blobs["verified-blob"]
+ assert yes[0]["blobs"]==st["blobs"] and yes[0]["revocations"]==st["revocations"]
+ assert native["page"]=="verified-blob" and native["entry"]==expected_entry and native["blob"]==st["blobs"][0] and native["revocations"]==st["revocations"]
+ assert native["enable"]==native_enable and native_enable["Runtime.enable"]=={} and isinstance(native_enable["Debugger.enable"].get("debuggerId"),str) and native_enable["Debugger.enable"]["debuggerId"]
+ assert native["events"]==native_events and native["captureWindow"]=="Before navigation through completed trusted scan and native source query; passive observer ends before page close."
+ parses=[x for x in native_events if x["method"].startswith("Debugger.")]
+ assert len(parses)==1 and parses[0]["method"]=="Debugger.scriptParsed" and parses[0]["params"]["url"]==u
+ parse=parses[0]["params"];assert parse.get("isModule") is True and isinstance(parse.get("scriptId"),str) and parse["scriptId"] and isinstance(parse.get("executionContextId"),int)
+ assert native["sourceCommand"]=={"method":"Debugger.getScriptSource","params":{"scriptId":parse["scriptId"]}}
+ assert native["sourceFile"]=="verified-blob-native-source.mjs" and native["sourceResult"]["scriptSource"].encode("utf-8")==native_bytes==original_bytes and native["sourceBytes"]==len(native_bytes)==6611 and native["sourceSHA"]==sha(native_bytes)
+ main=native["frameTree"]["frameTree"]["frame"];assert native["mainFrame"]==main and main["url"]==expected_entry and main.get("parentId") is None and main["id"]
+ active={};at_parse=None
+ for row in native_events:
+  method,params=row["method"],row["params"]
+  if method=="Runtime.executionContextCreated":active[params["context"]["id"]]=params["context"]
+  elif method=="Runtime.executionContextDestroyed":active.pop(params["executionContextId"],None)
+  elif method=="Runtime.executionContextsCleared":active.clear()
+  elif row is parses[0]:at_parse=active.get(parse["executionContextId"])
+  else:assert False,row
+ assert at_parse is not None and native["contextAtParse"]==at_parse and active.get(parse["executionContextId"])==at_parse and at_parse["id"]==parse["executionContextId"]
+ aux=at_parse["auxData"];assert at_parse["origin"]==origin and at_parse.get("uniqueId") and aux.get("isDefault") is True and aux.get("type")=="default" and aux.get("frameId")==main["id"]
+ # Module parse alone does not prove scientific operation. Original genuine
+ # trusted scan, exact canonical input and exact derived result remain required.
+ scan=[x for x in events if x["step"]=="actual rendered ordered dry verified-blob-scan"]
+ click=[x for x in events if x["step"]=="trusted accessible verified-blob-scan"]
+ assert len(scan)==len(click)==1 and scan[0]["operation"]=="scan" and scan[0]["frames"]>0 and click[0]["change"] is True
+ assert rows["verified-blob"]["raw"]==rows["ridge8"]["raw"] and rows["verified-blob"]["derived"]==rows["ridge8"]["derived"] and click[0]["rawSHA"]==sha(rows["verified-blob"]["raw"].encode())
+ return {"normalNetworkPairs":13,"routedNetworkPairObserved":any(x["page"]=="verified-blob" and x["url"]==u for x in reqs),"actualNativeModuleURL":u,"actualNativeScriptId":parse["scriptId"],"actualNativeContextId":parse["executionContextId"],"actualNativeFrameId":main["id"],"actualNativeSourceSHA":sha(native_bytes),"actualNativeSourceBytes":len(native_bytes)}
+def verify_provenance_negatives(args):
+ def mutate(case,a):
+  starts,req,res,native,events,enable,raw,original,steps,rows,entry=a
+  parsed=next(x for x in events if x["method"]=="Debugger.scriptParsed")
+  if case=="missing-parse":events.remove(parsed);native["events"]=copy.deepcopy(events)
+  elif case=="wrong-url":parsed["params"]["url"]="blob:http://127.0.0.1:1/00000000-0000-0000-0000-000000000000";native["events"]=copy.deepcopy(events)
+  elif case=="not-module":parsed["params"]["isModule"]=False;native["events"]=copy.deepcopy(events)
+  elif case in ("nondefault-context","wrong-frame"):
+   for x in events:
+    if x["method"]=="Runtime.executionContextCreated" and x["params"]["context"]["id"]==parsed["params"]["executionContextId"]:
+     c=x["params"]["context"];c["auxData"]["isDefault" if case=="nondefault-context" else "frameId"]=False if case=="nondefault-context" else "wrong-frame"
+   native["events"]=copy.deepcopy(events);native["contextAtParse"]["auxData"]["isDefault" if case=="nondefault-context" else "frameId"]=False if case=="nondefault-context" else "wrong-frame"
+  elif case=="missing-context":
+   events[:]=[x for x in events if not(x["method"]=="Runtime.executionContextCreated" and x["params"]["context"]["id"]==parsed["params"]["executionContextId"])];native["events"]=copy.deepcopy(events)
+  elif case=="wrong-source-command":native["sourceCommand"]["params"]["scriptId"]="wrong-script"
+  elif case=="wrong-source-bytes":a[6]=raw+b"x"
+  elif case=="extra-native-blob":events.append(copy.deepcopy(parsed));native["events"]=copy.deepcopy(events)
+  elif case=="extra-network-blob":req.append(dict(page="verified-blob",url="blob:http://127.0.0.1:1/00000000-0000-0000-0000-000000000000",resourceType="script"))
+  elif case=="missing-normal-request":
+   u=next(r for r in starts if r["label"]=="operator")["blobs"][0]["url"];req[:]=[x for x in req if not(x["page"]=="operator" and x["url"]==u)]
+  elif case=="partial-routed-pair":
+   u=parsed["params"]["url"]
+   if any(x["page"]=="verified-blob" and x["url"]==u for x in req):res[:]=[x for x in res if not(x.get("kind")=="browser-response" and x.get("page")=="verified-blob" and x.get("url")==u)]
+   else:req.append(dict(page="verified-blob",url=u,resourceType="script"))
+  elif case=="second-source-request":req.append(copy.deepcopy(next(x for x in req if x["page"]=="verified-blob" and x["url"].endswith("/solver.mjs"))))
+  elif case=="poison-resolved-blob":req.append(dict(page="poison-first",url=parsed["params"]["url"],resourceType="script"))
+  else:assert False,case
+ cases=("missing-parse","wrong-url","not-module","nondefault-context","wrong-frame","missing-context","wrong-source-command","wrong-source-bytes","extra-native-blob","extra-network-blob","missing-normal-request","partial-routed-pair","second-source-request","poison-resolved-blob")
+ result={}
+ for case in cases:
+  a=list(copy.deepcopy(args));mutate(case,a)
+  try:verify_module_provenance(*a)
+  except (AssertionError,KeyError,ValueError,TypeError,StopIteration):result[case]="rejected"
+  else:raise AssertionError("Invalid provenance unexpectedly accepted: "+case)
+ return result
+native=j("verified-blob-cdp-source.json")
+native_events=j("verified-blob-cdp-events.json")
+native_enable=j("verified-blob-cdp-enable.json")
+native_bytes=(out/"verified-blob-native-source.mjs").read_bytes()
+original_bytes=(dist/"equipment-prototypes/05-03/current/solver.mjs").read_bytes()
+assert original_bytes==(dist/"equipment/05-03/solver.mjs").read_bytes()
+session_source=(dist/"equipment-prototypes/05-03/current/session.mjs").read_text()
+app_source=(dist/"equipment-prototypes/05-03/current/app.mjs").read_text()
+assert session_source.count("export async function verifiedModule(bytes,expected,{importModule=url=>import(url),urls=URL}={})")==1 and session_source.count('const url=urls.createObjectURL(new Blob([exact],{type:"text/javascript"}));')==1 and session_source.count("try{return await importModule(url)}finally{urls.revokeObjectURL(url)}")==1
+assert app_source.count("M=await verifiedModule(assets.solver,SOURCE.solver)")==1
+args=(j("startup.json"),reqs,response,native,native_events,native_enable,native_bytes,original_bytes,j("events.json"),rawrows,pr["entry"])
+provenance=verify_module_provenance(*args);negative=verify_provenance_negatives(args)
+(out/"module-provenance-validation.json").write_text(json.dumps(dict(actual=provenance,syntheticValidatorNegatives=negative),indent=2)+"\n")
 assert (out/"original-mesa.json").read_bytes()==(dist/"equipment/05-03/reference-grid.json").read_bytes()
 assert (out/"damaged.utf16le.bin").read_bytes()==b"".join(x.to_bytes(2,"little") for x in (120,0,55296,13,10))
 print("Retained exact actual screenshots/crops, original native source/Blob, canonical and native exports, ordered frames, source authority and analytical AFM evidence consistency verified.")

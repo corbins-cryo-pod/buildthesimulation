@@ -74,7 +74,51 @@ def ctx(browser,viewport=None,deny=False,stored=None):
  c=browser.new_context(viewport=viewport or {"width":1440,"height":1080},device_scale_factor=1,color_scheme="dark",accept_downloads=True,**opts)
  c.add_init_script(INIT.replace("DENY","true" if deny else "false"))
  return c
-def page_new(c,label,ready=True,route=None):
+def attach_native_blob_monitor(c,p,receipt):
+ # This is a passive Chromium DevTools observer on the one intercepted page.
+ # No evaluate/import/execute, breakpoint, pause, exception policy or route through CDP.
+ monitor=c.new_cdp_session(p);rows=[];receipt.update(monitor=monitor,rows=rows,collecting=True)
+ def retain(method,raw):
+  if not receipt["collecting"]:return # Passive window ended after genuine scan and source query.
+  if method.startswith("Debugger.") and not raw.get("url","").startswith("blob:"):return
+  rows.append(dict(method=method,params=raw));save("verified-blob-cdp-events.json",rows)
+ for method in ("Runtime.executionContextCreated","Runtime.executionContextDestroyed","Runtime.executionContextsCleared","Debugger.scriptParsed","Debugger.scriptFailedToParse"):
+  monitor.on(method,lambda raw,method=method:retain(method,raw))
+ save("verified-blob-cdp-events.json",rows)
+ receipt["enable"]={"Runtime.enable":monitor.send("Runtime.enable"),"Debugger.enable":monitor.send("Debugger.enable")}
+ save("verified-blob-cdp-enable.json",receipt["enable"])
+def finish_native_blob_monitor(receipt,st):
+ monitor=receipt["monitor"];rows=receipt["rows"];b=st["blobs"][0];u=b["url"]
+ frame=monitor.send("Page.getFrameTree")
+ # Strict actual native script parse: exactly one actual Blob module; no failed/foreign/extra.
+ parses=[x for x in rows if x["method"].startswith("Debugger.")]
+ partial=dict(page=st["label"],entry=url,blob=b,revocations=st["revocations"],enable=receipt["enable"],frameTree=frame,events=list(rows))
+ save("verified-blob-cdp-source.json",partial)
+ assert len(parses)==1 and parses[0]["method"]=="Debugger.scriptParsed" and parses[0]["params"]["url"]==u,parses
+ parse=parses[0]["params"];assert parse.get("isModule") is True and parse.get("scriptId") and isinstance(parse.get("executionContextId"),int),parse
+ # Native debugger retains the compiled script text, retrieved once by the actual scriptId.
+ source_command={"method":"Debugger.getScriptSource","params":{"scriptId":parse["scriptId"]}}
+ source=monitor.send(source_command["method"],source_command["params"])
+ raw=source["scriptSource"].encode("utf-8");(out/"verified-blob-native-source.mjs").write_bytes(raw)
+ partial.update(sourceCommand=source_command,sourceResult=source,sourceFile="verified-blob-native-source.mjs",sourceBytes=len(raw),sourceSHA=sha(raw),events=list(rows))
+ save("verified-blob-cdp-source.json",partial)
+ assert len(raw)==6611 and sha(raw)=="76dede75967dc808bfb4fe68ce44b16bc028725208f5c43bfa9ee54474ca682a" and raw==(dist/"equipment-prototypes/05-03/current/solver.mjs").read_bytes()
+ # Reconstruct the native execution-context lifecycle at parse time, not a guessed frame.
+ active={};at_parse=None
+ for row in rows:
+  method,params=row["method"],row["params"]
+  if method=="Runtime.executionContextCreated":active[params["context"]["id"]]=params["context"]
+  elif method=="Runtime.executionContextDestroyed":active.pop(params["executionContextId"],None)
+  elif method=="Runtime.executionContextsCleared":active.clear()
+  elif row is parses[0]:at_parse=active.get(parse["executionContextId"])
+ main=frame["frameTree"]["frame"];assert main["url"]==url and main.get("parentId") is None and main["id"] and at_parse is not None and active.get(parse["executionContextId"])==at_parse
+ aux=at_parse.get("auxData",{});assert at_parse["origin"]==base and aux.get("isDefault") is True and aux.get("type")=="default" and aux.get("frameId")==main["id"]
+ assert len([x for x in rows if x["method"].startswith("Debugger.")])==1
+ receipt["collecting"]=False
+ partial.update(contextAtParse=at_parse,mainFrame=main,events=list(rows),captureWindow="Before navigation through completed trusted scan and native source query; passive observer ends before page close.");save("verified-blob-cdp-source.json",partial)
+ monitor.detach()
+ # No claim of network request/response here. The original Playwright receipts remain separate.
+def page_new(c,label,ready=True,route=None,native_blob=None):
  p=c.new_page()
  def page_error(e):
   # Passive Playwright error receipt: no browser evaluation, no product getter,
@@ -89,6 +133,8 @@ def page_new(c,label,ready=True,route=None):
  p.on("console",log)
  def native(d):dialogs.append(d.message);d.dismiss()
  p.on("dialog",native)
+ if native_blob is not None:
+  assert label=="verified-blob" and ready and route is not None;attach_native_blob_monitor(c,p,native_blob)
  if route:route(p)
  p.goto(url,wait_until="domcontentloaded",timeout=60000)
  if ready:
@@ -503,7 +549,7 @@ def run(browser):
    if len(hits)==1:route.continue_()
    else:route.fulfill(status=200,content_type="text/javascript",body="throw Error('poison second')")
   p.route("**/equipment-prototypes/05-03/current/solver.mjs*",handler)
- p=page_new(c,"verified-blob",route=second);assert len(hits)==1 and p.evaluate("qaBlobs")[0]["sha256"]=="76dede75967dc808bfb4fe68ce44b16bc028725208f5c43bfa9ee54474ca682a";act(p,"#scan",motion="scan",label="verified-blob-scan");record(p,"verified-blob","ridge8");step("actual original Blob executed, second response unused",hits=hits,blobs=p.evaluate("qaBlobs"),revocations=p.evaluate("qaRevokes"));p.close();c.close()
+ native_blob={};p=page_new(c,"verified-blob",route=second,native_blob=native_blob);assert len(hits)==1 and p.evaluate("qaBlobs")[0]["sha256"]=="76dede75967dc808bfb4fe68ce44b16bc028725208f5c43bfa9ee54474ca682a";act(p,"#scan",motion="scan",label="verified-blob-scan");record(p,"verified-blob","ridge8");step("actual original Blob executed, second response unused",hits=hits,blobs=p.evaluate("qaBlobs"),revocations=p.evaluate("qaRevokes"));finish_native_blob_monitor(native_blob,startup[-1]);p.close();c.close()
  c=ctx(browser);hits=[]
  def poison(p):
   def handler(route):hits.append(route.request.url);route.fulfill(status=200,content_type="text/javascript",body="throw Error('poison first')")
