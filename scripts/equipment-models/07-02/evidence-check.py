@@ -1,0 +1,139 @@
+"""Independent retained actual evidence invariants: original dry VIOS geometry and independent archival data only."""
+from pathlib import Path
+import json,hashlib,sys,math
+from PIL import Image,ImageDraw
+root=Path(sys.argv[1]);dist=Path(sys.argv[2]);sha=lambda b:hashlib.sha256(b).hexdigest();load=lambda n:json.loads((root/(n+".json")).read_text())
+s=load("summary");assert s["materialComplete"] is True and not s["errors"] and not s["dialogs"] and s["browser"],("Actual material evidence incomplete",s)
+assert {k:s[k] for k in ("metrics","pointers","motions","nativeFiles","replacements","contexts","peers","layouts","charts","rawRows","themeProofs","blobPages","unknownCases")}==dict(metrics=34,pointers=5,motions=8,nativeFiles=10,replacements=3,contexts=2,peers=11,layouts=8,charts=8,rawRows=22,themeProofs=3,blobPages=25,unknownCases=4)
+screens=load("screens");assert len(screens)==s["screens"] and len({x["name"] for x in screens})==len(screens)
+for r in screens:
+ p=root/(r["name"]+".png");assert sha(p.read_bytes())==r["sha256"] and Image.open(p).size==(r["width"],r["height"])
+expected_closed={"overview","front","rear","side","three","grip","archivedFront","archivedThree"};expected_open={"overview","front","rear","side","three","chamber","openGrip","openLatch"};expected={(n,t,k) for t in ("dark","light") for k,ns in (("closed",expected_closed),("openA",expected_open),("openB",{"chamber"})) for n in ns};metric=load("metrics");assert {(r["name"],r["theme"],r["tag"]) for r in metric}==expected
+plaque_count=0;derived_failures=[]
+def check_plaque(x):
+ global plaque_count
+ assert x["complete"] and x["texture"]==[768,184] and x["font"]=="bold 68px Arial" and x["rawBefore"]==x["rawAfter"] and x["writesBefore"]==x["writesAfter"] and x["nativeSequenceBefore"]==x["nativeSequenceAfter"] and x["sourceUUIDBefore"]==x["sourceUUIDAfter"] and x["cameraBefore"]==x["cameraAfter"]
+ full=root/x["fullPNG"];assert sha(full.read_bytes())==x["fullSHA"];im=Image.open(full).convert("RGB");assert im.size==(1600,1340)
+ pts=[(v[0]-120,v[1]-80) for v in x["outer"]];x0=math.floor(min(a for a,b in pts));x1=math.ceil(max(a for a,b in pts));y0=math.floor(min(b for a,b in pts));y1=math.ceil(max(b for a,b in pts));assert x["bounds"]==[x0,y0,x1,y1]
+ in_frame=0<x0<x1<1600 and 0<y0<y1<1340;ink=[];height=0
+ if in_frame:
+  p=root/x["crop"];assert sha(p.read_bytes())==x["sha256"];crop=im.crop((x0,y0,x1,y1));assert Image.open(p).convert("RGB").tobytes()==crop.tobytes()
+  mask=Image.new("1",crop.size);ImageDraw.Draw(mask).polygon([(v[0]-120-x0,v[1]-80-y0) for v in x["inner"]],fill=1)
+  a=[pts[1][i]-pts[0][i] for i in (0,1)];l=math.hypot(*a);assert l>0;normal=[-a[1]/l,a[0]/l]
+  for yy in range(crop.height):
+   for xx in range(crop.width):
+    if mask.getpixel((xx,yy)) and max(abs(a-b) for a,b in zip(crop.getpixel((xx,yy)),[240,219,176]))<=18:ink.append((xx,yy))
+  height=max((a*normal[0]+b*normal[1] for a,b in ink),default=0)-min((a*normal[0]+b*normal[1] for a,b in ink),default=0)+(1 if ink else 0)
+ else:assert x["crop"] is None and x["sha256"] is None
+ assert len(ink)==x["inkCount"] and abs(height-x["perpendicularNativeInkHeightPx"])<1e-9
+ pred=dict(visible=x["visible"],inFrame=in_frame,ink=bool(ink),height=height>=x["minHeightPx"],nineOwnRays=len(x["visibleRays"])==9 and all(y["owned"] and y["node"]==x["name"] for y in x["visibleRays"]))
+ failed=[k for k,v in pred.items() if not v];assert pred==x["predicates"] and failed==x["failedPredicates"]
+ if failed:
+  name=x["fullPNG"][:-4];derived_failures.append(dict(metric=name,node=x["name"],failed=failed,receipt=name+"-"+x["name"]+"-plaque.json",fullPNG=x["fullPNG"],fullSHA=x["fullSHA"],crop=x["crop"]))
+ plaque_count+=1
+for r in metric:
+ m=r["metric"];a=r["rect"];q=m["scaleVisible"];assert m["contextReady"] and m["webgl"].startswith("WebGL 2") and m["renderer"] and a["dpr"]==1 and a["width"]==a["bufferWidth"]==1600 and a["height"]==a["bufferHeight"]==1340 and a["x"]==120 and a["y"]==80 and a["scrollX"]==a["scrollY"]==0 and all(a["ownership"])
+ assert m["sourceTriangles"]==43768 and m["historicalTriangles"]==11918 and m["camera"]["zoom"]==1 and m["camera"]["pose"]==r["name"] and r["hiddenOtherRulers"]
+ assert r["scalePlaque"]["minHeightPx"]==14;check_plaque(r["scalePlaque"])
+ assert abs(math.dist(r["projectedTicks"][0][:2],r["projectedTicks"][1][:2])-1600/m["camera"]["width"]*q["sceneLengthM"])<.002
+ assert len(r["barPixels"])==9 and all(b["matches"]>=3 for b in r["barPixels"])
+ source=r["sourceMeshes"];assert sum(x["count"] for x in source)==r["sourceVertices"]==(22872 if r["name"].startswith("archived") else 55729)
+ assert len(source)==(110 if r["name"].startswith("archived") else 102)
+ assert all(abs(r["actualDelta"][i][j]-r["predictedDelta"][i][j])<.002 for i in range(3) for j in range(2))
+ if r["name"] not in ("chamber","grip","openGrip","openLatch"):
+  lo,hi=r["sourceBounds"];assert 200<lo[0]<hi[0]<1640 and 160<lo[1]<hi[1]<1340
+ assert r["background"]["theme"]==r["theme"]
+ if r["name"]=="overview":assert [x["name"] for x in r["plaques"]]==["Authored_source_title","Authored_staging_label"] and [x["minHeightPx"] for x in r["plaques"]]==[12,10]
+ if r["name"]=="chamber":assert [x["name"] for x in r["plaques"]]==["VIOS-A_identity" if r["tag"]=="openA" else "VIOS-B_identity"] and r["plaques"][0]["minHeightPx"]==10
+ for x in r["plaques"]:check_plaque(x)
+assert plaque_count==46 # 34 rulers + eight overview title/stage + four chamber specimen tags
+by={(r["name"],r["theme"],r["tag"]):r for r in metric}
+for n,_,tag in expected:
+ a=by[n,"dark",tag];b=by[n,"light",tag];assert a["metric"]["camera"]==b["metric"]["camera"] and a["background"]["sceneColor"]!=b["background"]["sceneColor"] and math.dist(a["background"]["nativePixel"],b["background"]["nativePixel"])>40
+pointers=load("pointers");assert [x["expected"] for x in pointers]==["OuterDoorPanel","OuterDoorGrip","GlassLatchHandle","GlassLatchHandle","OuterDoorGrip"]
+for i,x in enumerate(pointers):
+ assert len(x["actual"])==2 and all(v["trusted"] and v["target"]=="instrument" and math.dist([v["x"],v["y"]],x["projected"]["point"])<=2 for v in x["actual"]) and len(x["passiveNine"])==9 and all(y["owned"] and y["hit"]["sourceNode"]==x["expected"] for y in x["passiveNine"])
+ assert x["bodyBefore"]==x["bodyAfter"] and x["writesAfter"]-x["writesBefore"]==(0 if i==0 else 1) and (x["rawAfter"]!=x["rawBefore"])==(i!=0)
+ if i==0:assert x["hit"]["action"] is None and x["node"]=="GlassLatchHandle"
+ else:
+  before=json.loads(x["rawBefore"]);after=json.loads(x["rawAfter"]);op=x["hit"]["action"];assert after["journal"]==before["journal"]+[{"seq":len(before["journal"])+1,"type":op,"p":None}] and before["state"][op]!=after["state"][op]
+motions=load("motions");assert len(motions)==8 and sum(x["controlledLowFps"] for x in motions)==1
+for x in motions:
+ r=x["receipt"];assert r["authoredDry"] and r["notPhysicalTiming"] and x["bodyBefore"]==x["bodyAfter"] and [y["phase"] for y in r["frames"]]==[0,1] and len(x["matchedOrderedDraws"])==2 and x["matchedOrderedDraws"][0]["seq"]<x["matchedOrderedDraws"][1]["seq"]
+ assert all(y["afterSequence"]==y["beforeSequence"]+1 and y["gapMs"]>=0 and math.isfinite(y["gapMs"]) for y in x["gaps"])
+ if x["controlledLowFps"]:assert x["maxNativeDrawGap"]["gapMs"]>=100
+layout=load("layouts");assert len(layout)==8 and all(r["scroll"]==r["client"] and r["body"]<=r["client"] and r["x"]==0 and r["fonts"]=="loaded" for r in layout)
+rows=load("browser-raw-rows");byraw={x["name"]:x for x in rows};assert len(byraw)==22 and set(byraw)=={"original","dry-outer","dry-both","open-A-cursor","open-B-cursor","dry-recovered","pre-edge","edge-start","edge-end","A-departs","B-enters","B-departs","same-shelf-edge","temperature-trough","reload","import-open","import-recovered","new-review","cap-terminal","gl-restored","repaired","verified-single-fetch"}
+orig=byraw["original"]["derived"];assert orig["traceAnalysis"]==json.loads((dist/"equipment/07-02/example-result.json").read_text()) and orig["traceAnalysis"]==byraw["dry-both"]["derived"]["traceAnalysis"]
+assert byraw["pre-edge"]["derived"]["inferredGlassInterval"] is False and byraw["edge-start"]["derived"]["inferredGlassInterval"] is True and byraw["edge-end"]["derived"]["inferredGlassInterval"] is False
+for name,presence in (("A-departs",[False,False]),("B-enters",[False,True]),("B-departs",[False,False]),("same-shelf-edge",[False,True])):assert [x["present"] for x in byraw[name]["derived"]["occupancy"]]==presence
+assert byraw["temperature-trough"]["derived"]["reading"]=={"time_s":369,"temp_C":28.21,"co2_pct":None}
+for x in rows:
+ s0=json.loads(x["raw"])["state"];d=x["derived"];k="co2_pct" if s0["kind"]=="tc" else "temp_C";unused="temp_C" if k=="co2_pct" else "co2_pct"
+ assert d["reading"][unused] is None and all(r[unused] is None for r in d["traceAnalysis"]["chamber"]) and d["reviewRevision"]==s0["revision"] and d["cursorS"]==s0["cursorS"]
+ assert all(d["flags"][k] is False for k in ("actualEquipmentOperation","liveGasControl","culture","growth","sterility","specimenTemperature","measuredCurrentExperiment","calibration","physicalFit","crossStationTransfer"))
+ for q in d["traceAnalysis"]["samples"]:assert q["statistics"][unused] is None
+assert len(json.loads(byraw["cap-terminal"]["raw"])["journal"])==128 and not json.loads(byraw["cap-terminal"]["raw"])["state"]["outer"] and not json.loads(byraw["cap-terminal"]["raw"])["state"]["glass"]
+charts=load("charts");assert len(charts)==8
+for r in charts:
+ q=r["chart"];d=byraw["original" if r["kind"]=="tc" else "temperature-trough"]["derived"];k="co2_pct" if r["kind"]=="tc" else "temp_C";assert q["viewBox"]==[640,420] and len(q["paths"])==len(q["markers"])==1 and len(q["bands"])==2
+ boxes=[x["bounds"] for x in q["texts"]];assert all(0<=x[0]<x[0]+x[2]<=640 and 0<=x[1]<x[1]+x[3]<=420 for x in boxes) and all(x["client"][3]>=10 for x in q["texts"])
+ def overlap(a,b):return min(a[0]+a[2],b[0]+b[2])-max(a[0],b[0])>1 and min(a[1]+a[3],b[1]+b[3])-max(a[1],b[1])>1
+ assert all(not overlap(a,b) for i,a in enumerate(boxes) for b in boxes[:i]);assert q["paths"][0]["source"]==d["traceAnalysis"]["provenance"]["sourceFile"]
+ trace=d["traceAnalysis"]["chamber"];pts=[list(map(float,v.split(","))) for v in q["paths"][0]["points"].split()];vals=[x[k] for x in trace];lo=min(vals);hi=max(vals);span=hi-lo or 1;ymin=math.floor((lo-span*.08)*10)/10;ymax=math.ceil((hi+span*.08)*10)/10
+ assert len(pts)==len(trace) and all(abs(p[0]-(94+516*x["time_s"]/1800))<1e-8 and abs(p[1]-(263-211*(x[k]-ymin)/(ymax-ymin)))<1e-8 for p,x in zip(pts,trace))
+for x in load("native-files"):
+ p=root/x["uniquePath"];assert p.stat().st_size==x["bytes"] and sha(p.read_bytes())==x["fileSHA"] and [y["type"] for y in x["events"]]==["input","change"] and all(y["trusted"]!=x["synthetic"] and y["codes"]==x["events"][0]["codes"] and len(y["files"])==1 and y["files"][0]["sha256"]==x["fileSHA"] and y["files"][0]["name"]==p.name for y in x["events"])
+assert len({x["uniquePath"] for x in load("native-files")})==10 and sum(x["synthetic"] for x in load("native-files"))==1
+assert (root/"forensic.bin").read_bytes()==b"".join(x.to_bytes(2,"little") for x in [120,0,55296,13,10,56320])
+unknowns={x["name"]:x for x in load("unknown-cases")};assert set(unknowns)=={"active-denied","quota-denied","startup-denied","malformed-forensic"}
+for n,x in unknowns.items():
+ assert x["counts"]["writes"]==0 and x["counts"]["attempts"]==(1 if n=="quota-denied" else 0) and x["unknown"]["snapshot"] is None and x["unknown"]["archive"] is None and x["unknown"]["metrics"] is None and not x["unknown"]["writable"]
+ if n=="malformed-forensic":assert x["codes"]==[120,0,55296,13,10,56320] and x["sha256"]==sha((root/"forensic.bin").read_bytes()) and x["unknown"]["canRepair"] and x["unknown"]["canExport"]
+ else:assert x["raw"]==next(q["raw"] for q in load("node22-canonical") if q["name"]=="A-departs") and not x["unknown"]["canExport"] and not x["unknown"]["canRepair"]
+ if n in ("active-denied","quota-denied"):assert x["unknown"]["passive"]["canvasHeld"] and not x["unknown"]["passive"]["canvasVisible"]
+for x in load("replacements"):
+ a=x["immediate"];b=x["nextRAF"];assert a["codes"]==b["codes"]==list(map(ord,x["current"])) and a["writes"]==b["writes"]==x["writesBefore"]+1 and a["ordered"]==b["ordered"]==x["orderedBefore"] and a["passive"]["sourceUUID"]==b["passive"]["sourceUUID"]==x["before"]["sourceUUID"] and all(a["passive"]["samples"][k]["uuid"]==b["passive"]["samples"][k]["uuid"]==x["before"]["samples"][k]["uuid"] for k in ("A","B"))
+theme=load("theme-proof");assert {x["name"] for x in theme}=={"healthy-writer","healthy-read-only","stale-controlled-actual-peer"}
+for x in theme:
+ o=x["evidence"]
+ if x["name"].startswith("healthy"):
+  for cb in o["callbacks"]:assert cb["sequenceAfter"]==cb["sequenceBefore"]+1 and len([b for b in o["boundary"] if b["callbackId"]==cb["id"] and b["returned"] is True])==1 and len([v for v in o["underlying"] if v["callbackId"]==cb["id"]])==1
+ else:assert o["sequence"]==x["drift"]["sequence"] and o["held"]==[] and not o["passive"]["canvasVisible"] and not o["passive"]["indicatorsVisible"] and x["firstPublicGetters"]["snapshot"] is None
+peers={x["name"]:x for x in load("peers")}
+for n in ("stale-consent","captured-area-denied-accessor"):
+ z=load(n+"-neutral-receipt");a=z["after"];b=z["before"];f=z["afterAllScreensBeforeGetter"];i=z["initialAfterTrigger"];assert z["name"]==n and a["raw"]==i["raw"]==f["raw"]==peers[n]["peerExactRaw"]!=b["raw"] and a["held"]==f["held"]==[] and all(y["writes"]==y["attempts"]==0 for y in (a,b,f,i)) and z["firstPublicGetter"]["snapshot"] is None
+ if n=="stale-consent":assert a["confirm"]["trusted"] and a["confirm"]["target"]=="replacement-confirm" and z["drift"]["raw"]==a["raw"];anchor=z["drift"]
+ else:
+  assert z["drift"] is None and all(y["denialReads"]==0 for y in (a,b,f,i)) and any(y["trusted"] and not y["relevant"] and y["area"]=="session" for y in b["storage"]) and any(not y["trusted"] and y["area"]=="local" and not y["relevant"] for y in b["storage"]) and any(y["trusted"] and y["relevant"] and not y["suppressed"] and y["oldValue"]==b["raw"] and y["newValue"]==a["raw"] for y in i["storage"]);anchor=b
+ assert all(y["passive"]["sourceRest"]==b["passive"]["sourceRest"] and y["passive"]["referenceLabelVisible"] and not y["passive"]["indicatorsVisible"] and all(x["disabled"] for x in y["controls"]) and y["geometryRows"]==0 for y in (a,i,f))
+ if z["outcome"]=="actual successful visible neutral reference draw":assert a["canvasHeld"]=="clear" and a["passive"]["canvasVisible"] and a["sequence"]>anchor["sequence"] and any(x["returned"] is True and x["before"]["canvasHeld"] and not x["before"]["canvasVisible"] and x["after"]["sequence"]>anchor["sequence"] for x in a["boundary"]) and sha((root/(z["canvasScreenshot"]["name"]+".png")).read_bytes())==z["canvasScreenshot"]["sha256"]
+ else:assert z["outcome"]=="honest held graphics; no current visible scene" and a["canvasHeld"]=="held" and not a["passive"]["canvasVisible"]
+for gate in ("source","font"):
+ for mode in ("B-A","clear-A"):
+  q=peers["early-"+gate+"-"+mode]["receipt"];assert q["controller"]=="undefined" and q["draws"]==q["writes"]==0 and q["reads"]==(1 if gate=="font" else 0) and q["canvas"]=="held" and not q["held"] and sum(x["trusted"] and x["relevant"] for x in q["events"])>=2
+for gate in ("source","font","lock","file"):
+ q=peers["genuine-native-pagehide-"+gate];assert q["receipt"]["trusted"] and q["receipt"]["correct"] and q["receipt"]["canvas"]=="held" and not q["lateContinuationClaim"]
+contexts=load("contexts");assert len(contexts)==2 and all(all(e["trusted"] for e in x["events"]) and x["unknown"]["snapshot"] is None for x in contexts) and all(not e["trusted"] for e in contexts[0]["synthetic"])
+# Actual HTTP request/response/flags from ordinary no-store local server.
+req=load("requests");http=[json.loads(x) for x in (root/"responses.jsonl").read_text().splitlines()];resps=[x for x in http if x["kind"]=="browser-response"];server=[x for x in http if x["kind"]=="http"]
+assert not [x for x in http if x["kind"]=="browser-requestfailed"] and server and all(x["status"]==200 for x in server)
+assert all(x["status"]==200 for x in resps) and all(x["cacheControl"]=="no-store, max-age=0" and not x["fromServiceWorker"] for x in resps if x["url"].startswith("http://127.0.0.1:"))
+assert all(x["url"].startswith(("http://127.0.0.1:","blob:http://127.0.0.1:","data:")) for x in req)
+modules=[];blobs=load("blob-pages");all_urls={b["url"] for p in blobs for b in p["all"]}
+original=dist/"equipment/07-02/solver.mjs";h=sha(original.read_bytes());assert original.stat().st_size==10576 and h=="9873bffd05cf66f05e9edcabe97532ad042b465d97f5f7583fbc4e5c81070c85"
+for p in blobs:
+ assert p["fetches"]==len(p["source"])==1 and p["source"][0]["status"]==200 and p["source"][0]["cache"]=="no-store, max-age=0"
+ for b in p["module"]:
+  modules.append(b["url"]);assert b["type"]=="text/javascript" and b["bytes"]==10576 and b["sha256"]==h and b["url"] in p["revokes"]
+  a=[x for x in req if x["url"]==b["url"]];r=[x for x in resps if x["url"]==b["url"]];assert len(a)==len(r)==1 and a[0]["resourceType"]==r[0]["resourceType"]=="script" and r[0]["status"]==200 and a[0]["page"]==r[0]["page"]==p["page"]
+assert len(set(modules))==len(modules)==21 and all(x["url"] in all_urls for x in req if x["url"].startswith("blob:"))
+src=[x for x in req if x["url"].endswith("/equipment/07-02/solver.mjs")];sr=[x for x in resps if x["url"].endswith("/equipment/07-02/solver.mjs")]
+assert len(src)==len(sr)==len(blobs) and all(x["resourceType"]=="fetch" for x in src+sr) and sum(x["page"]=="operator" for x in src)==2
+poison=next(x for x in blobs if x["page"]=="returned-source-poison");q=poison["source"][0];assert not poison["module"] and q["poisoned"] and q["originalLength"]==q["returnedLength"]==10576 and q["originalSHA"]==h and q["returnedSHA"]!=h
+positive=next(x for x in blobs if x["page"]=="verified-first-no-second");assert len(positive["module"])==1 and not positive["source"][0]["poisoned"]
+assert not load("errors") and not load("dialogs")
+assert derived_failures==load("visual-failures") and len(derived_failures)==s["visualFailures"] and s["passQA"]==(not derived_failures)
+print("Independent actual material evidence and native visual predicates rederived; visual failures:",len(derived_failures))
+assert not derived_failures,("Strict actual visual-only final hold",derived_failures)
+print("Independent actual standard dist source/geometry/authority/native chart/artifact evidence and 22 exact browser rows verified; human native pixel inspection still required.")

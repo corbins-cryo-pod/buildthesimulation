@@ -1,0 +1,443 @@
+name: 07-02 isolated standard dist documentary dry source and independent archive evidence
+on:
+  push:
+    branches: [equipment/qa-07-02-production-297db9]
+permissions:
+  contents: read
+concurrency:
+  group: 07-02-production-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Initialize evidence before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-07-02-production-297db9"
+          mkdir -p "$out/browser"
+          echo "BTS_QA_OUT=$out" >> "$GITHUB_ENV"
+          cp "$GITHUB_EVENT_PATH" "$out/event.json"
+          printf 'run=%s\nref=%s\nsha=%s\nattempt=%s\nrunner=%s\n' "$GITHUB_RUN_ID" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ATTEMPT" "$RUNNER_NAME" > "$out/run-context.txt"
+          cat /etc/os-release > "$out/os-release.txt"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact frozen product, QA-only successor and strict first natural event
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = corbins-cryo-pod/buildthesimulation
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/equipment/qa-07-02-production-297db9
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 - <<'PY'
+          import json,os
+          e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
+          assert e['created'] is True and e['deleted'] is False and e['forced'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
+          PY
+          test "$(git rev-list --parents -n1 HEAD | wc -w)" = 2
+          test "$(git rev-list --parents -n1 HEAD^ | wc -w)" = 2
+          test "$(git rev-parse HEAD^^)" = '297db965b87f77216791451dea6f39d837d3f4d6'
+          test "$(git show -s --format=%T HEAD^^)" = 'a5c44951e5dce7673ced7994381c229e7c9ee720'
+          test "$(git show -s --format=%T HEAD^)" = 'b787bd62b70f4c86ee04bff05f05996e68e190d7'
+          git log -3 --format='%H %T %P' | tee "$BTS_QA_OUT/revision-chain.txt"
+          test "$(git ls-tree -r HEAD^^ | wc -l)" = 9589
+          test "$(git ls-tree -r HEAD^ | wc -l)" = 9600
+          test "$(git ls-tree -r HEAD | wc -l)" = 9603
+          git diff --name-status HEAD^^ HEAD^ | tee "$BTS_QA_OUT/product-paths.txt"
+          cat > "$BTS_QA_OUT/product-expected-paths.txt" <<'EOF'
+          A	public/equipment-prototypes/07-02/current/README.md
+          A	public/equipment-prototypes/07-02/current/app.mjs
+          A	public/equipment-prototypes/07-02/current/charts.mjs
+          A	public/equipment-prototypes/07-02/current/consent.mjs
+          A	public/equipment-prototypes/07-02/current/index.html
+          A	public/equipment-prototypes/07-02/current/rig.mjs
+          A	public/equipment-prototypes/07-02/current/session.mjs
+          A	public/equipment-prototypes/07-02/current/state.mjs
+          A	public/equipment-prototypes/07-02/current/station.css
+          A	scripts/equipment-models/07-02/canonical-current.mjs
+          A	tests/equipment-07-02-current.mjs
+          EOF
+          diff -u "$BTS_QA_OUT/product-expected-paths.txt" "$BTS_QA_OUT/product-paths.txt"
+          git diff --name-status HEAD^ HEAD | tee "$BTS_QA_OUT/qa-paths.txt"
+          cat > "$BTS_QA_OUT/qa-expected-paths.txt" <<'EOF'
+          A	.github/workflows/equipment-07-02-production-qa.yml
+          A	scripts/equipment-models/07-02/browser-qa.py
+          A	scripts/equipment-models/07-02/evidence-check.py
+          EOF
+          diff -u "$BTS_QA_OUT/qa-expected-paths.txt" "$BTS_QA_OUT/qa-paths.txt"
+          cat > "$BTS_QA_OUT/original-git-pins.txt" <<'EOF'
+          8cc659952d6fcb86efb788749df697c3abd08407	100644	astro.config.mjs
+          9176eed8fefe13dd59f4a1b1bfe38203c57b7641	100644	package-lock.json
+          afb6053b49e73f0967d71c992ec1227e1cabc73d	100644	package.json
+          46a1a96611c51673fd551aae1c37128581aa1cf7	100644	public/equipment/07-01/session.mjs
+          5c386852709b53bc05909fbc6ef3b53b0d9e4924	100644	public/equipment/07-02/example-cabinet-replay.json
+          7c06960ef594a7caa742a9005abe4d57773e9335	100644	public/equipment/07-02/example-logger.csv
+          163e84cdfeb9e2880143db8151fb42ef81fe98c2	100644	public/equipment/07-02/example-result.json
+          3a2dc2b10c85ad35cc6e98ebe856477839eceb65	100644	public/equipment/07-02/example-samples.json
+          16b83ec2a1a800765cfe5fb4fc66b09b483dea26	100644	public/equipment/07-02/geometry/build_model.py
+          85acaf1518c62e280b1e2deec16f5af7586955bc	100644	public/equipment/07-02/geometry/chamber.webp
+          6a0c0aaae4a87f1caef780eed3d98bc0789dc686	100644	public/equipment/07-02/geometry/front.webp
+          6487a2863c5ef0fb771982c2eceedffa2e4b633c	100644	public/equipment/07-02/geometry/heracell-vios-160i.glb
+          736d0218a1dfdd3e0aa7cee92f03ac4e877c1771	100644	public/equipment/07-02/geometry/model-notes.md
+          54679e7e28c7cc43f5dca7977274e4e1293529bf	100644	public/equipment/07-02/geometry/rear.webp
+          50de499a982303b8b199378b97f932ceda1de642	100644	public/equipment/07-02/geometry/verify_geometry.py
+          9aa8292662c20f500827328cc36527e8e9da3d56	100644	public/equipment/07-02/handoff.mjs
+          8f457339714b9681608ae2cb2e1cf7a3daae218a	100644	public/equipment/07-02/output-schema.json
+          1f419510d1ef3d723a714cea3d46e6f36e4c2837	100644	public/equipment/07-02/records/center-temperature.csv
+          010bf6d82c0bb10db5a08fbc0ddf0b8b78df6737	100644	public/equipment/07-02/records/evidence.md
+          d292adcce67d9f027274c8aa975aedff13859e68	100644	public/equipment/07-02/records/tc180-co2.csv
+          b80fe9e96e6e043646982d4c3ca69680413b29a6	100644	public/equipment/07-02/solver.mjs
+          2316263f68dc9bba2546685d53ca4cc7102e608a	100644	public/equipment/07-02/verification.json
+          2dd7db5253491207e8e65014f3c9f9186b0fc47e	100644	public/fonts/bodoni/BodoniMT-Compressed.ttf
+          62761b3de40f7fd71c8322a7d7a59577d6556d6f	100644	public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e	100644	public/fonts/urw-base35/URWGothic-Demi.otf
+          826c0b6fac0d8a86ca46b5ca3541f8dd3d5f00ee	100644	public/scripts/theme.js
+          672f4c6c1284474c5ccd99e40e187baecc88e3af	100644	public/scripts/viewer-theme.js
+          75d668e19b33bf307308f625db8244574738b98f	100644	public/simulations/crystal-palace/working-models/07-02.glb.gz
+          559cd14f138131a66a6ca776ec2c7f21fa0a8123	100644	public/styles/technical-publication.css
+          5b6c8c409e978855ef0c50f532dfeebc162d6d00	100644	public/styles/theme.css
+          7499b77c6046f66c9f8eb7da74b131be8eb7b02b	100644	public/styles/viewer-theme.css
+          26fa6c874463439ff90d211fd91d1882af7286fe	100644	public/vendor/three/OrbitControls.js
+          7116812350e046ca1bdbcd4cfc1db831446980ca	100644	public/vendor/three/three.core.js
+          08dd84044224ad57e10b3edbe7dcaf3a99c89341	100644	public/vendor/three/three.module.js
+          43a4252b05b9d79d4d13c014beae3ad00a779ef9	100644	scripts/equipment/07-02/browser.mjs
+          4dfbd1b45a7078b79ba3c8554fce868455bc2e27	100644	scripts/equipment/07-02/verify.mjs
+          92c5d50cf7681f42f104b8e3082eb6132abdffaf	100644	scripts/viewer-publication.mjs
+          27db2fcd83e93d0fe37d27b322540afe13940dc2	100644	src/data/equipment-program/ledger.json
+          86b69dc7c8ce7dab13cfc649d52bc16493ccd796	100644	src/data/equipment/sources.json
+          b2af8b48b9cbd7a9a7794398a4d8fe2e2f4700e6	100644	src/data/equipment/zones/07.json
+          1ee34bcfa6c1d76564973922383a5da88848af3a	100644	src/lib/equipment/07-02/chart.js
+          5e0a4e377393dc0e246d66ec1d58b7f469cef756	100644	src/lib/equipment/07-02/client.js
+          af020a1fcecfd6319e2198e68fa946243a064655	100644	src/lib/equipment/07-02/software.js
+          119008afd19c6b5c462793fb462f12c25083f377	100644	src/lib/equipment/07-02/style.css
+          f8e6733b895a93b1df0160008e75226502b205d2	100644	src/lib/equipment/07-02/viewer.js
+          6d14bff2a04afc54a13c228d6f513a7da71f799c	100644	src/pages/simulations/equipment/07-02/simulator.astro
+          bf98d53d39d8b378db142ff9709e7bca9de71e43	100644	tests/equipment-07-02-vios.mjs
+          ccc6ff5307fa236a1790dff7ea118593e0b636d1	100644	scripts/export-device-models.mjs
+          0d019bca15a389a74b9302f34ef9a9b3c9d854c8	100644	scripts/render-device-previews.mjs
+          a6f1f9ac6514352108ad535f9c4e8b0f5beb1f3f	100644	scripts/technical-publication.mjs
+          0a5a2f1b47f5f78fc95bce6fa7ec6368d33f3743	100644	scripts/unpack-equipment-revisions.mjs
+          27bfe8073939d9f8badcb491e25bff8d9b880675	100644	scripts/unpack-palace-forest.mjs
+          d7cffb8abfd7cb8fdb8e2f00028133c4b4b502f5	100644	scripts/unpack-phase4-static.mjs
+          EOF
+          cat > "$BTS_QA_OUT/original-sha-pins.txt" <<'EOF'
+          d2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a  astro.config.mjs
+          2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d  package-lock.json
+          541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1  package.json
+          0c6c8f2b14048d9f93ea33b13b513472f290236d5318989ae79d41640173aec4  public/equipment/07-01/session.mjs
+          928a2f8958c1c4a863563a41b58ca5f0889101e8d6961b20823ddee2ad9e4765  public/equipment/07-02/example-cabinet-replay.json
+          215a20e1c6eb29ba54d7c22e2c21407062a62c234f28346d2ed95e3b68602a4d  public/equipment/07-02/example-logger.csv
+          d6a1731054fd2d857033bcd5c57fe7940f1c78c0908c0c9e584d363b38130c3e  public/equipment/07-02/example-result.json
+          6d0dcb27236f9ba7190126d658d13ec70d0f9b545e3c1035df29ab6ee4ccde72  public/equipment/07-02/example-samples.json
+          6f29954966cd8080744e694e6abfdbe462cc6f6b8c7efc911aad4eab080ee4ee  public/equipment/07-02/geometry/build_model.py
+          5a4f93f31420b3a4c52a5e41c9f22037442af27d0b2831201c95cc5f6eb58166  public/equipment/07-02/geometry/chamber.webp
+          d35f035caa0433e434d06782a9c7a24c1f177a64b000a338831e180161204535  public/equipment/07-02/geometry/front.webp
+          166c63c76cb30ad50b0b8ecc972a98ca0fb65bb70786d1afeb2e9f506d3ec52e  public/equipment/07-02/geometry/heracell-vios-160i.glb
+          84c1f4fd4300c6ced2bff87cd9914e43011fe85ae0bcbbe6d69a2cfc1f4c3323  public/equipment/07-02/geometry/model-notes.md
+          52f9b7643069364d1a5ccb779662fe508b7824ef8721e8c9b36b829fdc7415ad  public/equipment/07-02/geometry/rear.webp
+          10c3821cbc2729d55aa6da2d209f712287fcbab48b184177e86e0381b822b979  public/equipment/07-02/geometry/verify_geometry.py
+          fe70029cc10f855a1828c869a9e967dde273125337fefb169947e6f8d4ae82ec  public/equipment/07-02/handoff.mjs
+          8a4d28b56e750a431b7b065e7ef46b1c36fb878d64b7a1704ec8596aca346f6a  public/equipment/07-02/output-schema.json
+          8710e50b9c2a5ebfc025a520392151e1a09b1c3a8ab0583a23d9456a56bbf55b  public/equipment/07-02/records/center-temperature.csv
+          d79531ec53e08ceb095663b6864ed571d162e1ffcacf33564eca4f9e48ab16fc  public/equipment/07-02/records/evidence.md
+          cba70ce52eeb6e423d77f894dc9888321f97faf276870d6b3fcafa48f1ab1014  public/equipment/07-02/records/tc180-co2.csv
+          9873bffd05cf66f05e9edcabe97532ad042b465d97f5f7583fbc4e5c81070c85  public/equipment/07-02/solver.mjs
+          4f8be06925827e2e8d48e674ea673ebd1843b5e2f6f170065177527dc65a1d16  public/equipment/07-02/verification.json
+          0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843  public/fonts/bodoni/BodoniMT-Compressed.ttf
+          c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c  public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae  public/fonts/urw-base35/URWGothic-Demi.otf
+          fb8bd7a0862e98ba4463983569a948ea9961025adca6ca35637f52ad1495c0e9  public/scripts/theme.js
+          abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6  public/scripts/viewer-theme.js
+          91dc83ea7e85e0fc2445840c829a9b782f5ac855b5926e0a0d61dd283794ed31  public/simulations/crystal-palace/working-models/07-02.glb.gz
+          c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79  public/styles/technical-publication.css
+          8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b  public/styles/theme.css
+          a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61  public/styles/viewer-theme.css
+          6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48  public/vendor/three/OrbitControls.js
+          283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
+          d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
+          6a65d2922c756370517aff4c2e632d063f4ddfa2d759d78932684ac019fa5c25  scripts/equipment/07-02/browser.mjs
+          e9c088380b71063103880d48d03e9832117d2a53b66f8b530d51d2898c778a88  scripts/equipment/07-02/verify.mjs
+          390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29  scripts/viewer-publication.mjs
+          1955a012a0be863de4ced78a7ea35aac140b230066376e98dd73f94047f616ab  src/data/equipment-program/ledger.json
+          cb0a28e39af11155f0465824944f4384dcbc2b61ff1b8e34894516df3080e8b0  src/data/equipment/sources.json
+          7291c72f4c808422a97a5c3217ed42f94d95b3693e27bdad3bbcdfa22db989a5  src/data/equipment/zones/07.json
+          2f9cd7097dc6350e33c8cfa9c3c17dd4bfbdf71868b0eacfad60fb24f5cc2d39  src/lib/equipment/07-02/chart.js
+          369cc1e68ca19bf64ac9d19ede112505407c4ba1a6728b3e7eb4174577e8f162  src/lib/equipment/07-02/client.js
+          2837d38208250ae0dc9bbabb049a6adffddb28ee6548987ea2c787471c77bad2  src/lib/equipment/07-02/software.js
+          70061270dc361f4b30240b4bf94433744a77a7d1a2709fb1ab92c2245e77ec94  src/lib/equipment/07-02/style.css
+          5d105370a883f501d8ccb9cf4d222ebc664978056e42b9aec155ff305d7b8ac2  src/lib/equipment/07-02/viewer.js
+          2b61585d946ad72212262293ebd553fd876464e73a093e27e04795e7acde3a61  src/pages/simulations/equipment/07-02/simulator.astro
+          9d6f3d7c9a8bb9c7cb57fb1cc8bfd660b41a0d6b048546c452652ec1a8c8df85  tests/equipment-07-02-vios.mjs
+          c767d2d93b9bab9a45d0c7521e40e11f28de78bdb62b0cd1574dad1dadcbcc50  scripts/export-device-models.mjs
+          260b9a328051de1449fc611b5e7c9e901a71383713ec32dc48a6efbbd985d9a2  scripts/render-device-previews.mjs
+          98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b  scripts/technical-publication.mjs
+          906811d2fa46a4d443d8f6970e333c3a5ebfc6a7f44adaaebbb27e5ae86a73ce  scripts/unpack-equipment-revisions.mjs
+          704fc3337b4509204dde18be58d4078c29b9e84d7acc56c944a6a4753e6cfe4b  scripts/unpack-palace-forest.mjs
+          9b87d18db46aaacdaeaa7cf33afeeed7c79ebe64bfb2e183575ac5ba22b01026  scripts/unpack-phase4-static.mjs
+          EOF
+          while IFS=$'\t' read -r blob mode path; do
+            test "$(git ls-tree 'HEAD^^' -- "$path" | awk '{print $3}')" = "$blob"
+            test "$(git ls-tree 'HEAD^^' -- "$path" | awk '{print $1}')" = "$mode"
+          done < "$BTS_QA_OUT/original-git-pins.txt"
+          while read -r digest path; do
+            test "$(git show "HEAD^^:$path" | sha256sum | cut -d' ' -f1)" = "$digest"
+          done < "$BTS_QA_OUT/original-sha-pins.txt"
+          sha256sum --check "$BTS_QA_OUT/original-sha-pins.txt"
+          cat > "$BTS_QA_OUT/product-git-pins.txt" <<'EOF'
+          25b4ec1dd550e10c5b162724bf2f6c1e2f8ecb6a	100644	public/equipment-prototypes/07-02/current/README.md
+          ad06d0f63e903de9f8efac8544c1e6ad88a4279f	100644	public/equipment-prototypes/07-02/current/app.mjs
+          53e8d70e9f432a3879e071d95f186157614739b7	100644	public/equipment-prototypes/07-02/current/charts.mjs
+          86011ea2b9c94f0e46ffd1594106899c4f4fece0	100644	public/equipment-prototypes/07-02/current/consent.mjs
+          863909c395cbbf60936a48bf814eecdeb987020d	100644	public/equipment-prototypes/07-02/current/index.html
+          db7b907dcdc3129a1bdd01cfe950169731123630	100644	public/equipment-prototypes/07-02/current/rig.mjs
+          42a1fdce0ed8e501a43012197e06c44abed91157	100644	public/equipment-prototypes/07-02/current/session.mjs
+          9e79d1547636b381722fb602c56c7466e3cdc8e1	100644	public/equipment-prototypes/07-02/current/state.mjs
+          e3a1370ec897019a53d8347d2ae68740b79fd836	100644	public/equipment-prototypes/07-02/current/station.css
+          85769bc1ce5d5e386d9cfab3c02e0d67ca938172	100644	scripts/equipment-models/07-02/canonical-current.mjs
+          2227315f7a463cd89794b08e156fcaeeb2ff2b86	100644	tests/equipment-07-02-current.mjs
+          EOF
+          cat > "$BTS_QA_OUT/product-sha-pins.txt" <<'EOF'
+          9f8ee5d8915a13ca525121818f0d5ce47c5b6ae43e1bea5cfd4b44e3b30a9746  public/equipment-prototypes/07-02/current/README.md
+          22ed5cc9fcfaf8e7c0c14b79a5892e70f953b646c82b0b9fa141993135d16dc9  public/equipment-prototypes/07-02/current/app.mjs
+          c7bdffd83ab1ea0b95bca2cd8f6a00e0242afd55231b50282e2531cf3728ee64  public/equipment-prototypes/07-02/current/charts.mjs
+          38dea237967f2a7a58ab09d154b722153a8fa0947dc75ba32dc7e0876264459d  public/equipment-prototypes/07-02/current/consent.mjs
+          bf2b9dcfba47a5252ab814b89b05770bc9db2b6482087bd7d2a68f102ef36cc9  public/equipment-prototypes/07-02/current/index.html
+          3d1c1a82ed4fa5c7516ad8bad4d190f3589dbdf1d14ca57a93dc26c199b3c52a  public/equipment-prototypes/07-02/current/rig.mjs
+          2e99920e15fae8412d5dc4ae3370ee8ec3b8b5a08d22cd2ec8982287507075fc  public/equipment-prototypes/07-02/current/session.mjs
+          ccb34172e03fd24d600ad3aa4ab9b0c78c2455fda787b03a413b1929ad607b2d  public/equipment-prototypes/07-02/current/state.mjs
+          3b8d4dad39e9b8823d27c67920adb257e82624ae62307357f0e1b46c223844e4  public/equipment-prototypes/07-02/current/station.css
+          7abc5f0404cae4b4e17566e95b763ffafd8aa05e2d642877b4711d15e25199e3  scripts/equipment-models/07-02/canonical-current.mjs
+          b7f9a0b773f2bd53744d01a01a8f2dc2e8c3e4239fa60bdfcfa785479879c74e  tests/equipment-07-02-current.mjs
+          EOF
+          while IFS=$'\t' read -r blob mode path; do
+            test "$(git ls-tree 'HEAD^' -- "$path" | awk '{print $3}')" = "$blob"
+            test "$(git ls-tree 'HEAD^' -- "$path" | awk '{print $1}')" = "$mode"
+          done < "$BTS_QA_OUT/product-git-pins.txt"
+          while read -r digest path; do
+            test "$(git show "HEAD^:$path" | sha256sum | cut -d' ' -f1)" = "$digest"
+          done < "$BTS_QA_OUT/product-sha-pins.txt"
+          sha256sum --check "$BTS_QA_OUT/product-sha-pins.txt"
+          cat > "$BTS_QA_OUT/qa-git-pins.txt" <<'EOF'
+          7e9dfd4b5e76a24805cb11605a847a07437b5d77	100644	scripts/equipment-models/07-02/browser-qa.py
+          c846ccb372c8c841b528e45263d030459d3becc1	100644	scripts/equipment-models/07-02/evidence-check.py
+          EOF
+          cat > "$BTS_QA_OUT/qa-sha-pins.txt" <<'EOF'
+          c343317308e187af9e5763a831958acebdf20175d9e2d3c93146394643f926ff  scripts/equipment-models/07-02/browser-qa.py
+          b1304baafef68dfca3b221514479cca3b9f5ecebddadc289d052984c20b0f7b7  scripts/equipment-models/07-02/evidence-check.py
+          EOF
+          while IFS=$'\t' read -r blob mode path; do
+            test "$(git ls-tree 'HEAD' -- "$path" | awk '{print $3}')" = "$blob"
+            test "$(git ls-tree 'HEAD' -- "$path" | awk '{print $1}')" = "$mode"
+          done < "$BTS_QA_OUT/qa-git-pins.txt"
+          while read -r digest path; do
+            test "$(git show "HEAD:$path" | sha256sum | cut -d' ' -f1)" = "$digest"
+          done < "$BTS_QA_OUT/qa-sha-pins.txt"
+          sha256sum --check "$BTS_QA_OUT/qa-sha-pins.txt"
+          cp scripts/equipment-models/07-02/browser-qa.py "$BTS_QA_OUT/browser-qa.py"
+          cp scripts/equipment-models/07-02/evidence-check.py "$BTS_QA_OUT/evidence-check.py"
+          printf '%s\n' 'Documentary source dry doors, inert archive occupancy, independent digitized chamber graph math only; no actual equipment, biological process, gas control, specimen temperature or calibration; no native XR or release.' > "$BTS_QA_OUT/scope.txt"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.10'
+      - name: Prepare exact Python packages and actual headful system Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0
+          python --version | tee "$BTS_QA_OUT/python-version.txt"
+          python -m pip freeze > "$BTS_QA_OUT/python-freeze.txt"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_QA_OUT/chrome-version.txt"
+          sha256sum "$(readlink -f "$chrome")" > "$BTS_QA_OUT/chrome-path-sha256.txt"
+          echo "WORKSHOP_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          command -v xvfb-run
+          command -v xauth
+          python -m py_compile "$BTS_QA_OUT/browser-qa.py" "$BTS_QA_OUT/evidence-check.py"
+      - name: Install locked dependencies and actual original plus candidate Node22
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.15.0
+          node --version | tee "$BTS_QA_OUT/node22-version.txt"
+          npm --version > "$BTS_QA_OUT/npm-version.txt"
+          npm ci 2>&1 | tee "$BTS_QA_OUT/npm-ci.log"
+          node --test tests/equipment-07-02-vios.mjs tests/equipment-07-02-current.mjs 2>&1 | tee "$BTS_QA_OUT/node22-tests.log"
+          grep -Fx '# tests 37' "$BTS_QA_OUT/node22-tests.log"
+          grep -Fx '# pass 37' "$BTS_QA_OUT/node22-tests.log"
+          node scripts/equipment-models/07-02/canonical-current.mjs > "$BTS_QA_OUT/browser/node22-canonical.json"
+          test "$(sha256sum "$BTS_QA_OUT/browser/node22-canonical.json" | cut -d' ' -f1)" = 'c6e95a366793e35e4e97b94b559f815df63feaef7ede3895327779300739d836'
+          cat > "$BTS_QA_OUT/cap-builder.mjs" <<'JS'
+          import fs from 'node:fs';import * as M from './public/equipment/07-02/solver.mjs';
+          import {makeStation} from './public/equipment-prototypes/07-02/current/state.mjs';
+          const p='./public/equipment/07-02/',read=n=>fs.readFileSync(p+n,'utf8'),json=n=>JSON.parse(read(n)),m=makeStation(M,{tc:read('records/tc180-co2.csv'),temperature:read('records/center-temperature.csv'),archive:json('example-result.json'),sampleArchive:json('example-samples.json'),verification:json('verification.json')});
+          let e=m.append(m.append(m.make(),'outer'),'glass');for(let i=0;i<124;i++)e=m.append(e,'cursor',i%2?0:1);
+          const open={raw:JSON.stringify(e),derived:m.derive(e)};e=m.append(m.append(e,'glass'),'outer');const closed={raw:JSON.stringify(e),derived:m.derive(e)};
+          if(JSON.parse(open.raw).journal.length!==126||JSON.parse(closed.raw).journal.length!==128)throw Error('Cap fixture reserve differs');
+          console.log(JSON.stringify({open,closed}));
+          JS
+          node --input-type=module < "$BTS_QA_OUT/cap-builder.mjs" > "$BTS_QA_OUT/browser/cap-fixtures.json"
+          test "$(sha256sum "$BTS_QA_OUT/browser/cap-fixtures.json" | cut -d' ' -f1)" = ceb4e8b4748eee17e3e872471d0fea457504a44a4576140fa8918f79459f3212
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.24.0'
+      - name: Actual Node24 tests, exact canonical generation and reciprocal replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.24.0
+          node --version | tee "$BTS_QA_OUT/node24-version.txt"
+          node --test tests/equipment-07-02-vios.mjs tests/equipment-07-02-current.mjs 2>&1 | tee "$BTS_QA_OUT/node24-tests.log"
+          grep -Fx 'ℹ tests 37' "$BTS_QA_OUT/node24-tests.log"
+          grep -Fx 'ℹ pass 37' "$BTS_QA_OUT/node24-tests.log"
+          node scripts/equipment-models/07-02/canonical-current.mjs > "$BTS_QA_OUT/browser/node24-canonical.json"
+          node scripts/equipment-models/07-02/canonical-current.mjs "$BTS_QA_OUT/browser/node22-canonical.json" > "$BTS_QA_OUT/node24-fixture-replay.json"
+          cmp "$BTS_QA_OUT/browser/node22-canonical.json" "$BTS_QA_OUT/browser/node24-canonical.json"
+          cmp "$BTS_QA_OUT/browser/node22-canonical.json" "$BTS_QA_OUT/node24-fixture-replay.json"
+          node --input-type=module < "$BTS_QA_OUT/cap-builder.mjs" > "$BTS_QA_OUT/cap24-fixtures.json"
+          cmp "$BTS_QA_OUT/browser/cap-fixtures.json" "$BTS_QA_OUT/cap24-fixtures.json"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.15.0'
+      - name: Actual full standard site build without bypass
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.15.0
+          sha256sum --check "$BTS_QA_OUT/original-sha-pins.txt"
+          sha256sum --check "$BTS_QA_OUT/product-sha-pins.txt"
+          node scripts/equipment-models/07-02/canonical-current.mjs "$BTS_QA_OUT/browser/node24-canonical.json" > "$BTS_QA_OUT/node22-fixture-replay.json"
+          cmp "$BTS_QA_OUT/browser/node24-canonical.json" "$BTS_QA_OUT/node22-fixture-replay.json"
+          npm run build 2>&1 | tee "$BTS_QA_OUT/standard-build.log"
+          test "$(git show -s --format=%T HEAD^)" = 'b787bd62b70f4c86ee04bff05f05996e68e190d7'
+          git diff --exit-code
+          git diff --cached --exit-code
+          printf 'standard-build-exit=0\nproduct-tree=%s\nqa-tree=%s\n' "$(git show -s --format=%T HEAD^)" "$(git show -s --format=%T HEAD)" > "$BTS_QA_OUT/standard-build-complete.txt"
+      - name: Exact actual publisher transformation and full dist byte/source gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import {adaptStaticDocument,adaptStaticScript} from './scripts/viewer-publication.mjs';
+          import {createHash} from 'node:crypto';
+          const entry='equipment-prototypes/07-02/current/index.html',vendor='vendor/three/three.module.js',out=process.env.BTS_QA_OUT;
+          const a=readFileSync('public/'+entry,'utf8'),b=readFileSync('public/'+vendor,'utf8');
+          const x=adaptStaticDocument(a,entry),y=adaptStaticScript(b,vendor),hash=s=>createHash('sha256').update(s).digest('hex');
+          if(x.bundled!==0||x.adapted!==0||y.bundled!==1)throw Error('Unexpected publisher transformation');
+          writeFileSync(out+'/expected-entry.html',x.code);writeFileSync(out+'/expected-vendor.mjs',y.code);
+          writeFileSync(out+'/publisher-derived.json',JSON.stringify({entry:{raw:hash(a),derived:hash(x.code),bytes:Buffer.byteLength(x.code)},vendor:{raw:hash(b),derived:hash(y.code),bytes:Buffer.byteLength(y.code)}},null,2)+'\n');
+          JS
+          python - <<'PY'
+          import pathlib,hashlib,json,os
+          root=pathlib.Path('.');out=pathlib.Path(os.environ['BTS_QA_OUT'])
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          entry='equipment-prototypes/07-02/current/index.html';vendor='vendor/three/three.module.js'
+          paths=["equipment-prototypes/07-02/current/README.md", "equipment-prototypes/07-02/current/app.mjs", "equipment-prototypes/07-02/current/charts.mjs", "equipment-prototypes/07-02/current/consent.mjs", "equipment-prototypes/07-02/current/index.html", "equipment-prototypes/07-02/current/rig.mjs", "equipment-prototypes/07-02/current/session.mjs", "equipment-prototypes/07-02/current/state.mjs", "equipment-prototypes/07-02/current/station.css", "equipment/07-01/session.mjs", "equipment/07-02/example-cabinet-replay.json", "equipment/07-02/example-logger.csv", "equipment/07-02/example-result.json", "equipment/07-02/example-samples.json", "equipment/07-02/geometry/build_model.py", "equipment/07-02/geometry/chamber.webp", "equipment/07-02/geometry/front.webp", "equipment/07-02/geometry/heracell-vios-160i.glb", "equipment/07-02/geometry/model-notes.md", "equipment/07-02/geometry/rear.webp", "equipment/07-02/geometry/verify_geometry.py", "equipment/07-02/handoff.mjs", "equipment/07-02/output-schema.json", "equipment/07-02/records/center-temperature.csv", "equipment/07-02/records/evidence.md", "equipment/07-02/records/tc180-co2.csv", "equipment/07-02/solver.mjs", "equipment/07-02/verification.json", "fonts/bodoni/BodoniMT-Compressed.ttf", "fonts/tex-gyre-schola/texgyreschola-regular.otf", "fonts/urw-base35/URWGothic-Demi.otf", "scripts/theme.js", "scripts/viewer-theme.js", "simulations/crystal-palace/working-models/07-02.glb.gz", "styles/technical-publication.css", "styles/theme.css", "styles/viewer-theme.css", "vendor/three/OrbitControls.js", "vendor/three/three.core.js", "vendor/three/three.module.js"]
+          result={'paths':{},'missing':[],'exact':[]}
+          for rel in paths:
+              a=root/'public'/rel;b=root/'dist'/rel
+              if not a.is_file() or not b.is_file():result['missing'].append(rel);continue
+              raw=a.read_bytes();published=b.read_bytes();result['paths'][rel]={'raw':{'bytes':len(raw),'sha256':sha(raw)},'published':{'bytes':len(published),'sha256':sha(published)},'equal':raw==published}
+              for kind,data in [('raw',raw),('published',published)]:
+                  f=out/'byte-artifacts'/kind/rel;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(data)
+              if rel not in [entry,vendor,'styles/technical-publication.css']:result['exact'].append(rel)
+          ledger=json.loads((root/'dist/technical-publication.json').read_text());coverage=json.loads((root/'dist/viewer-theme-coverage.json').read_text())
+          (out/'technical-publication.json').write_bytes((root/'dist/technical-publication.json').read_bytes());(out/'viewer-theme-coverage.json').write_bytes((root/'dist/viewer-theme-coverage.json').read_bytes())
+          raw=(root/'public'/entry).read_bytes();published=(root/'dist'/entry).read_bytes();head=b'<head>';boot=b'<script src="/scripts/theme.js?v=3"></script><link rel="stylesheet" href="/styles/viewer-theme.css"><script src="/scripts/viewer-theme.js"></script>';app=b'src="./app.mjs"';query=b'src="./app.mjs?viewer-theme=1"';expected=raw.replace(head,head+boot,1).replace(app,query,1)
+          vra=(root/'public'/vendor).read_bytes();vpu=(root/'dist'/vendor).read_bytes();insert=b';globalThis.BTSViewer?.attach(this);';offset=626785;vex=vra[:offset]+insert+vra[offset:]
+          result['entryTransform']={'rawSHA':sha(raw),'rawBytes':len(raw),'publishedSHA':sha(published),'publishedBytes':len(published),'predictedSHA':sha(expected),'exactDerived':published==(out/'expected-entry.html').read_bytes(),'exactReverse':published.replace(head+boot,head,1).replace(query,app,1)==raw,'exactExpected':published==expected,'coverage':[x for x in coverage['changed'] if x['file']==entry],'ledger':ledger.get('/'+entry)}
+          result['vendorTransform']={'rawSHA':sha(vra),'rawBytes':len(vra),'publishedSHA':sha(vpu),'publishedBytes':len(vpu),'predictedSHA':sha(vex),'exactDerived':vpu==(out/'expected-vendor.mjs').read_bytes(),'exactReverse':vpu[:offset]+vpu[offset+len(insert):]==vra,'exactExpected':vpu==vex,'coverage':[x for x in coverage['changed'] if x['file']==vendor],'ledger':ledger.get('/'+vendor)}
+          (out/'production-byte-gate.json').write_text(json.dumps(result,indent=2)+'\n')
+          assert not result['missing'] and all(result['paths'][r]['equal'] for r in result['exact']),result
+          e=result['entryTransform'];v=result['vendorTransform']
+          assert raw.count(head)==raw.count(app)==1 and e['rawSHA']=='bf2b9dcfba47a5252ab814b89b05770bc9db2b6482087bd7d2a68f102ef36cc9' and e['rawBytes']==11473 and e['publishedSHA']==e['predictedSHA']=='dc3d9df921beeb96f6a93efb9b7ad56b2e1634488ecdcf6ecebec6aa4a1c9ef0' and e['publishedBytes']==11636 and e['exactDerived'] and e['exactReverse'] and e['exactExpected'] and e['coverage']==[{'file':entry,'bundled':0}] and e['ledger'] is None,e
+          assert v['rawSHA']=='d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f' and v['rawBytes']==631039 and v['publishedSHA']==v['predictedSHA']=='5808864a9b3b341b971e12018c2df30ffeb3ade38e78c3f34e9e6ee31a8eaa79' and v['publishedBytes']==631075 and v['exactDerived'] and v['exactReverse'] and v['exactExpected'] and v['coverage']==[{'file':vendor,'bundled':1}] and v['ledger'] is None,v
+          tech=result['paths']['styles/technical-publication.css'];assert tech['raw']=={'bytes':5799,'sha256':'c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79'} and tech['published']=={'bytes':7033,'sha256':'11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb'} and not tech['equal'],tech
+          print('Exact actual full standard publication and source byte gate passed.')
+          PY
+      - name: One actual headful standard dist operator, visual and authority evidence run
+        id: native_browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 900 xvfb-run -a -s "-screen 0 2560x1800x24" python "$BTS_QA_OUT/browser-qa.py" --public "$GITHUB_WORKSPACE/dist" --out "$BTS_QA_OUT/browser" --chrome "$WORKSHOP_CHROME" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+      - name: Identify whether all actual nonvisual gates reached completion
+        id: material_completion
+        if: ${{ always() && (steps.native_browser.outcome == 'success' || steps.native_browser.outcome == 'failure') }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json,os,pathlib
+          f=pathlib.Path(os.environ['BTS_QA_OUT'])/'browser/summary.json'
+          full=False
+          if f.is_file():
+              q=json.loads(f.read_text());full=q.get('materialComplete') is True
+          with open(os.environ['GITHUB_OUTPUT'],'a') as h:h.write('full='+str(full).lower()+'\n')
+          print('All actual nonvisual gates completed:',full)
+          PY
+      - name: Independent exact retained actual evidence audit
+        if: ${{ always() && (steps.native_browser.outcome == 'success' || steps.native_browser.outcome == 'failure') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python "$BTS_QA_OUT/evidence-check.py" "$BTS_QA_OUT/browser" "$GITHUB_WORKSPACE/dist" | tee "$BTS_QA_OUT/evidence-consistency.log"
+      - name: Actual Node22 independent exact canonical and derived browser replay
+        if: ${{ always() && steps.material_completion.outputs.full == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/equipment-models/07-02/canonical-current.mjs "$BTS_QA_OUT/browser/browser-raw-rows.json" > "$BTS_QA_OUT/node22-browser-replay.json"
+          node --input-type=module -e "import fs from 'node:fs';const a=JSON.parse(fs.readFileSync(process.argv[1])),b=JSON.parse(fs.readFileSync(process.argv[2]));if(a.length!==22||b.length!==22||JSON.stringify(a)!==JSON.stringify(b))throw Error('Exact browser raw/derived mismatch');console.log('22 exact canonical and derived browser rows')" "$BTS_QA_OUT/browser/browser-raw-rows.json" "$BTS_QA_OUT/node22-browser-replay.json" | tee "$BTS_QA_OUT/node22-post.log"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: ${{ always() && steps.material_completion.outputs.full == 'true' }}
+        with:
+          node-version: '24.24.0'
+      - name: Actual Node24 independent exact canonical and derived browser replay
+        if: ${{ always() && steps.material_completion.outputs.full == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.24.0
+          node scripts/equipment-models/07-02/canonical-current.mjs "$BTS_QA_OUT/browser/browser-raw-rows.json" > "$BTS_QA_OUT/node24-browser-replay.json"
+          node --input-type=module -e "import fs from 'node:fs';const a=JSON.parse(fs.readFileSync(process.argv[1])),b=JSON.parse(fs.readFileSync(process.argv[2]));if(a.length!==22||b.length!==22||JSON.stringify(a)!==JSON.stringify(b))throw Error('Exact browser raw/derived mismatch');console.log('22 exact canonical and derived browser rows')" "$BTS_QA_OUT/browser/browser-raw-rows.json" "$BTS_QA_OUT/node24-browser-replay.json" | tee "$BTS_QA_OUT/node24-post.log"
+          cmp "$BTS_QA_OUT/node22-browser-replay.json" "$BTS_QA_OUT/node24-browser-replay.json"
+      - name: Always retain full or partial evidence and exact inventory
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-07-02-production-297db9"
+          mkdir -p "$out"
+          printf 'job-status=%s\nrun=%s\nref=%s\nsha=%s\n' '${{ job.status }}' "$GITHUB_RUN_ID" "$GITHUB_REF" "$GITHUB_SHA" > "$out/final-status.txt"
+          if [ ! -f "$out/production-byte-gate.json" ] && [ -d dist ]; then
+            for rel in equipment-prototypes/07-02/current/index.html equipment-prototypes/07-02/current/app.mjs equipment-prototypes/07-02/current/rig.mjs equipment/07-02/solver.mjs equipment/07-02/geometry/heracell-vios-160i.glb scripts/viewer-theme.js vendor/three/three.module.js viewer-theme-coverage.json technical-publication.json; do
+              if [ -f "dist/$rel" ]; then mkdir -p "$out/partial-published/$(dirname "$rel")"; cp "dist/$rel" "$out/partial-published/$rel"; fi
+            done
+          fi
+          python3 - "$out" <<'PY'
+          import pathlib,hashlib,json,sys
+          root=pathlib.Path(sys.argv[1]);rows=[]
+          for f in sorted(root.rglob('*')):
+              if f.is_file() and f.name!='artifact-inventory.json':rows.append({'path':str(f.relative_to(root)),'bytes':f.stat().st_size,'sha256':hashlib.sha256(f.read_bytes()).hexdigest()})
+          (root/'artifact-inventory.json').write_text(json.dumps(rows,indent=2)+'\n')
+          PY
+      - name: Always upload full or partial evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: equipment-07-02-production-297db9
+          path: ${{ runner.temp }}/bts-07-02-production-297db9
+          if-no-files-found: error
+          retention-days: 14
+
