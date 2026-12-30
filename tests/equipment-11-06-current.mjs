@@ -457,3 +457,52 @@ for(const repair of [false,true])test("actual integrated same-input trusted canc
   if(kind==="consent refusal")assert.match(f.$("event").textContent,/Replacement canceled/);else if(kind!=="cancel")assert.match(f.$("event").textContent,/Import refused:/);
  }
 });
+
+// Exact source GL handlers and refresh/requestDraw with real session and
+// original edge canonical input retained by the hosted native V7 restoration.
+// Native capture/DOM/renderer scaffolding is a controlled model, not a browser.
+function restoredAuthorityFixture(kind="writer"){
+ const seed=raw(idleDone),s=storage(seed),q=storeSession(m,s);assert.equal(sha(Buffer.from(seed)),"7bcf7f6b7f15d364a8e7f53c97ef99c2c8cda3392c536cc0f36b093fef9a6a2c");
+ if(kind!=="reader")assert.ok(q.acquire());if(kind==="quota"){s.denyWrite=true;assert.throws(()=>q.act("preset","clear"));assert.ok(q.leaseHeld&&!q.writable&&!q.unknown&&q.error)}
+ const log={nativeQueries:0,queuedDraws:0,actualDraws:0,projection:0,resize:0,paint:0,apply:0,labels:0,disabled:0,releases:0},control={nativeLost:false,resizeHook:null,chartHook:null},nodes=new Map(),capture=new Map();
+ const make=()=>({style:{visibility:"visible"},hidden:true,value:"",dataset:{},children:[],textContent:"",replaceChildren(){this.children=[]},append(...c){this.children.push(...c)}});
+ const $=id=>{if(!nodes.has(id))nodes.set(id,make());return nodes.get(id)},canvas=$("instrument");
+ Object.assign(canvas,{width:800,height:600,clientWidth:800,clientHeight:600,addEventListener:(n,f)=>capture.set(n,f)});
+ $("authority").textContent=kind==="reader"?"Web Locks unavailable; inspection only":q.error||"Exclusive writer lease";
+ const document={createElement:make},renderer={getContext:()=>({isContextLost(){log.nativeQueries++;return control.nativeLost}}),getPixelRatio:()=>1,setSize(){log.resize++}},camera={userData:{width:1.95},updateProjectionMatrix(){log.projection++;control.resizeHook?.()}};
+ const lifecycle=extract("function report(","function theme(")+extract("const rounded=","function chart(")+extract("function refresh(","function act(")+extract("function resize(","function setView(")+extract("function onLoss(","function download(");
+ const exact=new Function("session","machine","$","document","canvas","renderer","camera","control","log","cellToken","JOURNAL_MAX","installContextGate","VIEWS",`let bootComplete=true,sourceReady=true,contextReady=true,departed=false,bootInvalidated=false,withdrawing=false,consentPending=null,pendingPick=null,operatorEpoch=3,pointerDown={},lastInput=null,diagnostic=null,xrSession=null,raf=0;
+ const readonlyIds=["active-value","cell-value","distance-value","gap-value","overlap-value","revision","journal-count","inspection-name"],known=()=>bootComplete&&!!session&&!session.unknown&&!session.storageBlocked,liveContext=()=>bootComplete&&sourceReady&&contextReady&&!departed&&!bootInvalidated&&!!renderer&&!renderer.getContext().isContextLost(),state=()=>known()?session.envelope.state:null;
+ let releaseLease=()=>{log.releases++;session.release()};const frame=()=>log.actualDraws++,requestAnimationFrame=()=>++log.queuedDraws;
+ const rig={apply(){log.apply++}},drawCharts=()=>{log.paint++;control.chartHook?.()},updateDisabled=()=>log.disabled++,syncSourceLabels=()=>log.labels++,tag=()=>{},retireChangedPointerViewport=()=>{},contextGate=installContextGate(canvas,()=>renderer.getContext());
+ ${lifecycle}
+ return {onLoss,onRestore,context:()=>contextReady,retire:()=>{departed=true;session.depart();withdraw("Page departed; reload required",true)},external:()=>{session.external();withdraw(session.error,true)},snapshot:()=>({raf,operatorEpoch,departed,bootInvalidated,contextReady}),authority:()=>$("authority").textContent};`)(q,m,$,document,canvas,renderer,camera,control,log,cellToken,JOURNAL_MAX,installContextGate,VIEWS);
+ const emit=(n,trusted)=>{const e={isTrusted:trusted,stopped:false,prevented:false,stopImmediatePropagation(){this.stopped=true},preventDefault(){this.prevented=true}};capture.get(n)(e);exact[n==="webglcontextlost"?"onLoss":"onRestore"](e);return e};
+ return {seed,s,q,log,control,$,exact,emit,lose(){control.nativeLost=true;const e=emit("webglcontextlost",true);assert.ok(e.prevented);assert.equal(exact.context(),false);assert.equal($("instrument").style.visibility,"hidden")},restore(){control.nativeLost=false;return emit("webglcontextrestored",true)}};
+}
+for(const kind of ["writer","reader","quota","released"])test("actual extracted genuine restored caption reflects retained current dry authority without more reads or draws "+kind,()=>{
+ const x=restoredAuthorityFixture(kind),q=x.q;const priorError=q.error;x.lose();assert.equal(x.$("authority").textContent,priorError||"Actual WebGL context lost; no operation");
+ if(kind==="released"){q.release();x.$("authority").textContent="Writer released"}
+ const before={reads:x.s.reads,...x.log};x.restore();assert.equal(x.s.raw,x.seed);assert.equal(x.s.writes.length,0);
+ eq([x.s.reads-before.reads,x.log.nativeQueries-before.nativeQueries,x.log.queuedDraws-before.queuedDraws,x.log.actualDraws-before.actualDraws,x.log.projection-before.projection,x.log.paint-before.paint],[3,6,1,0,1,1]);
+ assert.equal(x.log.releases,before.releases);assert.equal(x.$("instrument").style.visibility,"visible");assert.equal(x.$("event").textContent,"Actual rendering context restored; saved virtual state inspected");assert.equal(q.unknown,false);
+ const want={writer:"Exclusive writer lease",reader:"Inspection only; no writer lease",quota:priorError,released:"Writer released"}[kind];
+ assert.equal(x.$("authority").textContent,want);assert.equal(q.writable,kind==="writer");assert.equal(q.leaseHeld,kind==="writer"||kind==="quota");
+});
+for(const kind of ["peer","denied","late-peer","late-denied","late-departure","late-external","late-native-loss"])test("actual source restored caption never overwrites exact failure or late authority retirement "+kind,()=>{
+ const x=restoredAuthorityFixture(),q=x.q;x.lose();
+ if(kind==="peer")x.s.setRaw(raw(reverse));
+ if(kind==="denied")x.s.denyRead=true;
+ if(kind==="late-peer")x.control.resizeHook=()=>x.s.setRaw(raw(reverse));
+ if(kind==="late-denied")x.control.resizeHook=()=>x.s.denyRead=true;
+ if(kind==="late-departure")x.control.resizeHook=()=>x.exact.retire();
+ if(kind==="late-external")x.control.chartHook=()=>x.exact.external();
+ if(kind==="late-native-loss")x.control.chartHook=()=>{x.control.nativeLost=true};
+ x.restore();assert.equal(x.s.writes.length,0);assert.equal(x.log.actualDraws,0);assert.notEqual(x.$("authority").textContent,"Exclusive writer lease");assert.notEqual(x.$("event").textContent,"Actual rendering context restored; saved virtual state inspected");
+ if(kind==="late-native-loss"){assert.equal(x.$("authority").textContent,"Actual WebGL context lost; no operation");assert.equal(x.s.raw,x.seed);return}
+ assert.equal(x.$("instrument").style.visibility,"hidden");assert.ok(!q.writable&&!q.leaseHeld);assert.equal(x.$("authority").textContent,kind==="late-departure"?"Page departed; reload required":q.error);assert.equal(x.$("event").textContent,"Inspection unavailable.");assert.equal(x.s.raw,kind.includes("peer")?raw(reverse):x.seed)
+});
+test("actual native-shaped synthetic and duplicate restoration leaves current status, raw, ownership and render schedule inert",()=>{
+ const x=restoredAuthorityFixture();const before={reads:x.s.reads,log:{...x.log},status:x.$("authority").textContent,raw:x.s.raw};const synthetic=x.emit("webglcontextrestored",false);assert.ok(synthetic.stopped);assert.equal(x.s.reads,before.reads);eq(x.log,{...before.log,nativeQueries:before.log.nativeQueries+1});assert.equal(x.$("authority").textContent,before.status);assert.equal(x.s.raw,before.raw);assert.ok(x.q.writable&&x.q.leaseHeld);
+ x.lose();x.restore();const after={reads:x.s.reads,log:{...x.log},status:x.$("authority").textContent,raw:x.s.raw};const duplicate=x.emit("webglcontextrestored",true);assert.ok(duplicate.stopped);assert.equal(x.s.reads,after.reads);assert.equal(x.log.queuedDraws,after.log.queuedDraws);assert.equal(x.log.actualDraws,after.log.actualDraws);assert.equal(x.$("authority").textContent,after.status);assert.equal(x.s.raw,after.raw);assert.equal(x.s.writes.length,0);
+});

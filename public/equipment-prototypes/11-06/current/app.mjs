@@ -19,7 +19,7 @@ function observeRaw(){
  return true;
 }
 function observedKnown(){if(!observeRaw())return false;if(!known()){withdraw(session.error||"Saved record unavailable",false,!!session.readableCorrupt&&liveContext());return false}return true}
-function requestDraw(){if(!liveContext()||xrSession||raf||!known())return;raf=requestAnimationFrame(frame)}
+function requestDraw(){if(!liveContext())return false;if(xrSession||raf)return true;if(!known())return false;raf=requestAnimationFrame(frame);return true}
 function theme(next){
  if(!["light","dark"].includes(next))return;pointerDown=null;operatorEpoch++;document.documentElement.dataset.theme=next;$("theme").textContent=next==="light"?"Dark appearance":"Light appearance";
  if(scene){const light=next==="light";scene.background.set(light?0xe8dfce:0x302f2d);ground.material.color.set(light?0xe8dfce:0x302f2d);for(const m of Array.isArray(grid.material)?grid.material:[grid.material])m.color.set(light?0xb9ad99:0x756959)}
@@ -66,7 +66,7 @@ function updateDisabled(){const s=state(),w=known()&&!!session?.writable&&liveCo
 function tag(){const p=$("part-tag");p.hidden=!known()||!liveContext()||!lastInput?.name;if(!p.hidden)p.textContent=lastInput.name}
 function refresh(apply=true,verify=true){if(verify&&!observeRaw())return;const s=state();if(!s||!liveContext()){withdraw(session?.error||"Saved record or rendering unavailable",!!session?.storageBlocked,!!session?.readableCorrupt&&liveContext());return}canvas.style.visibility="visible";$("scene-unavailable").hidden=true;diagnostic=machine.diagnostic(s);const r=diagnostic.report;
  $("active-value").textContent=s.active;$("cell-value").textContent=cellToken(s.pos[s.active]);$("distance-value").textContent=distanceText(r.centerDistanceMm);$("gap-value").textContent=distanceText(r.edgeGapMm);$("overlap-value").textContent=rounded(r.overlapMm3)+" mm³";$("revision").textContent=String(s.revision);$("field-col").value=String(s.pos[s.active].col);$("field-row").value=String(s.pos[s.active].row);$("inspection-name").textContent=lastInput?.name??"Select a visible surface";$("result-scope").textContent=({clear:"Separate ideal rectangles; no mathematical intersection.",touching:"Ideal rectangles touch without positive volume intersection.",overhang:"Authored ideal footprint exceeds the nominal board outline.",collision:"Hypothetical ideal rectangular envelopes intersect; not a physical placement."})[r.status]+" Report reflects the saved virtual input, even while viewing a stationary comparator.";$("journal-count").textContent=session.envelope.journal.length+" / "+JOURNAL_MAX+" events";
- const j=$("journal");j.replaceChildren();for(const row of session.envelope.journal){const li=document.createElement("li");li.textContent=row.seq+" · "+row.type+" · "+(row.payload??"—");j.append(li)}drawCharts(s,diagnostic);if(apply)rig.apply(s);tag();syncSourceLabels();updateDisabled();requestDraw()}
+ const j=$("journal");j.replaceChildren();for(const row of session.envelope.journal){const li=document.createElement("li");li.textContent=row.seq+" · "+row.type+" · "+(row.payload??"—");j.append(li)}drawCharts(s,diagnostic);if(apply)rig.apply(s);tag();syncSourceLabels();updateDisabled();return requestDraw()}
 function act(type,p=null,origin="Trusted operator button",hit=null){if(!observedKnown()||!liveContext()||!session.writable||mode!=="refined"||consentPending){report("Refused: current dry placement authority unavailable");return false}try{const next=session.act(type,p);operatorEpoch++;pointerDown=null;lastInput={type,p,origin,seq:next.journal.length,bodyId:KEY_BODY,...(hit?{name:hit.name,sourceNode:hit.sourceNode,nodeIndex:hit.nodeIndex,primitive:hit.primitive,source:hit.source,action:hit.action,point:hit.point}:{})};refresh();report(origin+" · virtual dry input "+type+" · no physical action");return true}catch(e){refresh();report("Refused: "+e.message);return false}}
 
 // Passive, genuine projected source annotations only. The nearest visible
@@ -148,7 +148,12 @@ function doHit(h,origin){if(!observedKnown()||!liveContext())return false;if(!h)
 function onLoss(e){if(!contextGate.accepted(e)||!renderer.getContext().isContextLost())return;e.preventDefault();observeRaw();session.lose();contextReady=false;operatorEpoch++;lastInput=null;pointerDown=null;diagnostic=null;closeConsent();withdraw(session.error||"Actual WebGL context lost; no operation")}
 function onRestore(e){
  if(!contextGate.accepted(e)||renderer.getContext().isContextLost())return;contextReady=true;if(!observeRaw()||!session.restore()){withdraw(session.error||"Saved record unavailable",true);return}
- resize();refresh();report("Actual rendering context restored; saved virtual state inspected");
+ resize();
+ // Reuse the existing refresh/raw/live-render admission. A failed or late
+ // retired refresh must not overwrite its exact withdrawal/fault status.
+ if(!refresh()||!bootComplete||!sourceReady||!contextReady||departed||bootInvalidated||!known()||!session.leaseEligible)return;
+ const authority=$("authority");authority.textContent=session.error||(session.writable&&session.leaseHeld?"Exclusive writer lease":session.leaseHeld?"Inspection only; writer authority unavailable":authority.textContent==="Writer released"?"Writer released":"Inspection only; no writer lease");
+ report("Actual rendering context restored; saved virtual state inspected");
 }
 // No new XR execution admitted in this standalone documentary candidate;
  // the existing original route keeps its separately labeled optional XR.
