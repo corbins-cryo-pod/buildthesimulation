@@ -1,11 +1,11 @@
-name: 10-05 exact documentary source and inert chart standard-dist native evidence V5
+name: 10-05 exact documentary source and inert chart standard-dist native evidence V7
 on:
   push:
-    branches: [equipment/qa-10-05-current-v5-inline-raster-crossjoin]
+    branches: [equipment/qa-10-05-current-v7-typed-view-owner-host]
 permissions:
   contents: read
 concurrency:
-  group: equipment-10-05-v5-inline-raster-crossjoin-${{ github.ref }}
+  group: equipment-10-05-v7-typed-view-owner-host-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   capture:
@@ -23,7 +23,7 @@ jobs:
           QA_CASE: ${{ matrix.case }}
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/slicescope-v5-$QA_CASE"
+          out="$RUNNER_TEMP/slicescope-v7-$QA_CASE"
           mkdir -p "$out"
           echo "QA_OUT=$out" >> "$GITHUB_ENV"
           python - "$out/runner.json" <<'PY'
@@ -33,7 +33,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
       - name: Exact first-natural immutable source and separate QA lineage
         shell: bash
@@ -41,33 +41,38 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-10-05-current-v5-inline-raster-crossjoin
+          test "$GITHUB_REF" = refs/heads/equipment/qa-10-05-current-v7-typed-view-owner-host
           python - <<'PY'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
           assert e['created'] is True and e['forced'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          for rev in HEAD HEAD~1 HEAD~2; do
+          for rev in HEAD HEAD~1 HEAD~2 HEAD~3; do
             test "$(git rev-list --parents -n 1 "$rev" | awk '{print NF}')" = 2
           done
-          test "$(git rev-parse HEAD~1)" = 3125a13f7ae9d8d300176361bbfc2c7f393c21cc
-          test "$(git rev-parse HEAD~1^{tree})" = f507fe045daa3aeff73c756980fc2dca22e66a47
+          test "$(git rev-parse HEAD~1)" = bebfb2c36da1843163549f4882b3ba75858d527f
+          test "$(git rev-parse HEAD~1^{tree})" = 2d1307d5df75797d8c1d29f8030e3d386304c42f
           test "$(git ls-tree -r HEAD~1 | wc -l)" = 9601
-          test "$(git rev-parse HEAD~2)" = 2612463b3a61dd29bbc6d186a8d17fce5c26ccf5
-          test "$(git rev-parse HEAD~2^{tree})" = b242d81ebf7226a48a0cd5aea0e0e5e128bbcabf
-          test "$(git ls-tree -r HEAD~2 | wc -l)" = 9597
-          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git ls-tree -r HEAD~3 | wc -l)" = 9589
+          test "$(git rev-parse HEAD~2)" = 3125a13f7ae9d8d300176361bbfc2c7f393c21cc
+          test "$(git rev-parse HEAD~2^{tree})" = f507fe045daa3aeff73c756980fc2dca22e66a47
+          test "$(git ls-tree -r HEAD~2 | wc -l)" = 9601
+          test "$(git rev-parse HEAD~3)" = 2612463b3a61dd29bbc6d186a8d17fce5c26ccf5
+          test "$(git rev-parse HEAD~3^{tree})" = b242d81ebf7226a48a0cd5aea0e0e5e128bbcabf
+          test "$(git ls-tree -r HEAD~3 | wc -l)" = 9597
+          test "$(git rev-parse HEAD~4)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~4^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git ls-tree -r HEAD~4 | wc -l)" = 9589
           test "$(git ls-tree -r HEAD | wc -l)" = 9601
           git rev-list --parents -n 1 HEAD | tee "$QA_OUT/revision.txt"
-          git rev-list --parents -n 1 HEAD~1 | tee "$QA_OUT/prior-actual-red-revision.txt"
-          git rev-list --parents -n 1 HEAD~2 | tee "$QA_OUT/source-revision.txt"
-          git diff --name-status HEAD~3 HEAD~2 | tee "$QA_OUT/source-diff.txt"
-          git diff --name-status HEAD~2 HEAD~1 | tee "$QA_OUT/prior-qa-diff.txt"
-          git diff --name-status HEAD~1 HEAD | tee "$QA_OUT/qa-correction-diff.txt"
-          git diff --name-status HEAD~3 HEAD | tee "$QA_OUT/cumulative-diff.txt"
+          git rev-list --parents -n 1 HEAD~1 | tee "$QA_OUT/prior-v5-actual-red-revision.txt"
+          git rev-list --parents -n 1 HEAD~2 | tee "$QA_OUT/prior-actual-red-revision.txt"
+          git rev-list --parents -n 1 HEAD~3 | tee "$QA_OUT/source-revision.txt"
+          git diff --name-status HEAD~4 HEAD~3 | tee "$QA_OUT/source-diff.txt"
+          git diff --name-status HEAD~3 HEAD~2 | tee "$QA_OUT/prior-qa-diff.txt"
+          git diff --name-status HEAD~2 HEAD~1 | tee "$QA_OUT/qa-correction-diff.txt"
+          git diff --name-status HEAD~1 HEAD | tee "$QA_OUT/qa-v6-correction-diff.txt"
+          git diff --name-status HEAD~4 HEAD | tee "$QA_OUT/cumulative-diff.txt"
           cat > "$QA_OUT/expected-source.txt" <<'EOF'
           A	docs/equipment-development/10-05-current-source.md
           A	public/equipment-prototypes/10-05/current/app.mjs
@@ -92,6 +97,7 @@ jobs:
           M	scripts/equipment-models/10-05/validate-union.py
           EOF
           diff -u "$QA_OUT/expected-qa-correction.txt" "$QA_OUT/qa-correction-diff.txt"
+          diff -u "$QA_OUT/expected-qa-correction.txt" "$QA_OUT/qa-v6-correction-diff.txt"
           cat > "$QA_OUT/expected-cumulative.txt" <<'EOF'
           A	.github/workflows/equipment-10-05-standard-dist-qa.yml
           A	docs/equipment-development/10-05-current-source.md
@@ -142,9 +148,9 @@ jobs:
           6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48  public/vendor/three/OrbitControls.js
           283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
           d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
-          9aadcdd56ccf7af8552c9272a144671b5a1057e3523a5209669695d75a399b50  scripts/equipment-models/10-05/browser-qa.py
+          65663dc40d8908b385168c391bef48ae90d22545fb92503f8969462f8d155012  scripts/equipment-models/10-05/browser-qa.py
           88dfec80db358ffdf05a1910cd2af64f974d785bc199fb64d88fb5ac91d0dec8  scripts/equipment-models/10-05/qa-seeds.mjs
-          e2bf375da90fc88326143c0815e84471cce51ca3110ac94706f0881e6dd3ee48  scripts/equipment-models/10-05/validate-union.py
+          ca96488ff58564419c3fedc59b66e502f5ebce49a3432ae553729643d9b7f750  scripts/equipment-models/10-05/validate-union.py
           f59f7fbd221725541492cf5d8992e91b2f5b6940fa5dcaf02886fb2f519c6f26  scripts/equipment/10-05/browser-qa.py
           c767d2d93b9bab9a45d0c7521e40e11f28de78bdb62b0cd1574dad1dadcbcc50  scripts/export-device-models.mjs
           260b9a328051de1449fc611b5e7c9e901a71383713ec32dc48a6efbbd985d9a2  scripts/render-device-previews.mjs
@@ -195,9 +201,9 @@ jobs:
           26fa6c874463439ff90d211fd91d1882af7286fe public/vendor/three/OrbitControls.js
           7116812350e046ca1bdbcd4cfc1db831446980ca public/vendor/three/three.core.js
           08dd84044224ad57e10b3edbe7dcaf3a99c89341 public/vendor/three/three.module.js
-          01e7dd9049db72e4cf653f21f66c2b1b08bd311e scripts/equipment-models/10-05/browser-qa.py
+          d307947a2faa105306bd6007a1037d8ab36cdbdf scripts/equipment-models/10-05/browser-qa.py
           e32af712e8cc9dc21059176eb9b83a6dbae73d66 scripts/equipment-models/10-05/qa-seeds.mjs
-          179908d7e2f18d0b79d9a1d7f6af84a4de8a8146 scripts/equipment-models/10-05/validate-union.py
+          9d6c8a3b784eb8636bb83a68a7e781f772481b24 scripts/equipment-models/10-05/validate-union.py
           560278c079d9703919feca4b86b1f8530d3f8f6f scripts/equipment/10-05/browser-qa.py
           ccc6ff5307fa236a1790dff7ea118593e0b636d1 scripts/export-device-models.mjs
           0d019bca15a389a74b9302f34ef9a9b3c9d854c8 scripts/render-device-previews.mjs
@@ -213,21 +219,36 @@ jobs:
           64f7447975789e6f73530ef4e3ee5628f4704164 tests/equipment-10-05-slicescope.mjs
           EOF
           while read -r hash path; do test "$(git rev-parse "HEAD:$path")" = "$hash"; done < "$QA_OUT/pins.git"
-          while read -r hash path; do if [[ "$path" != scripts/equipment-models/10-05/* ]]; then test "$(git rev-parse "HEAD~2:$path")" = "$hash"; fi; done < "$QA_OUT/pins.git"
+          while read -r hash path; do if [[ "$path" != scripts/equipment-models/10-05/* ]]; then test "$(git rev-parse "HEAD~3:$path")" = "$hash"; fi; done < "$QA_OUT/pins.git"
           cat > "$QA_OUT/prior-actual-red-pins.sha256" <<'EOF'
           a5a37b2e888287be1dde6a7ccc818e75f14bffebe312f25d7deeac5fb9870288  .github/workflows/equipment-10-05-standard-dist-qa.yml
           4c1ae6ac82fb1f6989574e4db48eaea66dc4ba4885fb38eed9820a0ed03e36b1  scripts/equipment-models/10-05/browser-qa.py
           88dfec80db358ffdf05a1910cd2af64f974d785bc199fb64d88fb5ac91d0dec8  scripts/equipment-models/10-05/qa-seeds.mjs
           ba733f66529363385e44cf5d029346d7ce6862a8b149da64bae1660608a905bd  scripts/equipment-models/10-05/validate-union.py
           EOF
-          while read -r hash path; do test "$(git show "HEAD~1:$path" | sha256sum | cut -d' ' -f1)" = "$hash"; done < "$QA_OUT/prior-actual-red-pins.sha256"
+          while read -r hash path; do test "$(git show "HEAD~2:$path" | sha256sum | cut -d' ' -f1)" = "$hash"; done < "$QA_OUT/prior-actual-red-pins.sha256"
           cat > "$QA_OUT/prior-actual-red-pins.git" <<'EOF'
           b487eb4647a8eddf902ade44b5c2abb089138b12 .github/workflows/equipment-10-05-standard-dist-qa.yml
           56f67b7df70d691ac4a854912c42cd31f9e0c960 scripts/equipment-models/10-05/browser-qa.py
           e32af712e8cc9dc21059176eb9b83a6dbae73d66 scripts/equipment-models/10-05/qa-seeds.mjs
           a78945ab2a8da81b6f4f11ce3f878f0baa402b8c scripts/equipment-models/10-05/validate-union.py
           EOF
-          while read -r hash path; do test "$(git rev-parse "HEAD~1:$path")" = "$hash"; done < "$QA_OUT/prior-actual-red-pins.git"
+          while read -r hash path; do test "$(git rev-parse "HEAD~2:$path")" = "$hash"; done < "$QA_OUT/prior-actual-red-pins.git"
+          cat > "$QA_OUT/prior-v5-actual-red-pins.sha256" <<'EOF'
+          6dfa89e6bc32d2389b08be7d8661881a497862101ffe82f03a14015db63c788e  .github/workflows/equipment-10-05-standard-dist-qa.yml
+          9aadcdd56ccf7af8552c9272a144671b5a1057e3523a5209669695d75a399b50  scripts/equipment-models/10-05/browser-qa.py
+          88dfec80db358ffdf05a1910cd2af64f974d785bc199fb64d88fb5ac91d0dec8  scripts/equipment-models/10-05/qa-seeds.mjs
+          e2bf375da90fc88326143c0815e84471cce51ca3110ac94706f0881e6dd3ee48  scripts/equipment-models/10-05/validate-union.py
+          EOF
+          while read -r hash path; do test "$(git show "HEAD~1:$path" | sha256sum | cut -d' ' -f1)" = "$hash"; done < "$QA_OUT/prior-v5-actual-red-pins.sha256"
+          cat > "$QA_OUT/prior-v5-actual-red-pins.git" <<'EOF'
+          4bbd8392cb2821938e7f8099bb5ead7bbd3dd966 .github/workflows/equipment-10-05-standard-dist-qa.yml
+          01e7dd9049db72e4cf653f21f66c2b1b08bd311e scripts/equipment-models/10-05/browser-qa.py
+          e32af712e8cc9dc21059176eb9b83a6dbae73d66 scripts/equipment-models/10-05/qa-seeds.mjs
+          179908d7e2f18d0b79d9a1d7f6af84a4de8a8146 scripts/equipment-models/10-05/validate-union.py
+          EOF
+          while read -r hash path; do test "$(git rev-parse "HEAD~1:$path")" = "$hash"; done < "$QA_OUT/prior-v5-actual-red-pins.git"
+          test "$(git rev-parse HEAD:scripts/equipment-models/10-05/qa-seeds.mjs)" = "$(git rev-parse HEAD~2:scripts/equipment-models/10-05/qa-seeds.mjs)"
           test "$(git rev-parse HEAD:scripts/equipment-models/10-05/qa-seeds.mjs)" = "$(git rev-parse HEAD~1:scripts/equipment-models/10-05/qa-seeds.mjs)"
       - uses: actions/setup-node@v4
         with:
@@ -292,8 +313,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: slicescope-v5-${{ matrix.case }}
-          path: ${{ runner.temp }}/slicescope-v5-${{ matrix.case }}
+          name: slicescope-v7-${{ matrix.case }}
+          path: ${{ runner.temp }}/slicescope-v7-${{ matrix.case }}
           if-no-files-found: warn
           retention-days: 14
   union:
@@ -306,8 +327,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/slicescope-v5-union/cases"
-          echo "QA_UNION=$RUNNER_TEMP/slicescope-v5-union" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/slicescope-v7-union/cases"
+          echo "QA_UNION=$RUNNER_TEMP/slicescope-v7-union" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -316,9 +337,9 @@ jobs:
           python-version: '3.12.12'
       - uses: actions/download-artifact@v4
         with:
-          pattern: slicescope-v5-*
+          pattern: slicescope-v7-*
           merge-multiple: false
-          path: ${{ runner.temp }}/slicescope-v5-union/cases
+          path: ${{ runner.temp }}/slicescope-v7-union/cases
       - name: Exact current-run exhaustive native evidence union
         shell: bash
         run: |
@@ -330,7 +351,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: slicescope-v5-union
-          path: ${{ runner.temp }}/slicescope-v5-union
+          name: slicescope-v7-union
+          path: ${{ runner.temp }}/slicescope-v7-union
           if-no-files-found: warn
           retention-days: 14

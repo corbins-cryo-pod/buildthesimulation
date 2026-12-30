@@ -331,13 +331,19 @@ def cdp_complete_native(row,anchor):
   h2={k.lower():str(v) for k,v in x['headers'].items()};assert x['requestId']==row['id'] and x['statusCode']==200 and not any(k in h2 for k in ['content-encoding','content-range','location']) and all(h2.get(k)==z.get(k) for k in ['content-type','content-length','cache-control']),row
  return h,z
 def is_local_raster(row):return row['start']['request']['url'].startswith('data:image/png;base64,')
+def observed_local_initiator(i,base):
+ if i=={'type':'other'}:return True
+ if type(i) is not dict or set(i)!={'type','stack'} or i['type']!='script' or type(i['stack']) is not dict or set(i['stack'])!={'callFrames'}:return False
+ frames=i['stack']['callFrames'];roles=[('add',27,411),('drawCharts',32,2),('theme',24,44),('init',278,18)]
+ if type(frames) is not list or len(frames)!=len(roles):return False
+ return all(type(f) is dict and set(f)=={'functionName','scriptId','url','lineNumber','columnNumber'} and type(f['scriptId']) is str and f['scriptId'] and f['scriptId']==frames[0]['scriptId'] and f['url']==base+ROUTE+'app.mjs?viewer-theme=1' and type(f['lineNumber']) is type(f['columnNumber']) is int and (f['functionName'],f['lineNumber'],f['columnNumber'])==role for f,role in zip(frames,roles))
 def complete_local_raster_native(row,anchor,base):
  st=row['start'];rr=row['response'];fin=row['finished'];cached=row['cached'];req=st['request'];resp=rr['response'];assert is_local_raster(row) and anchor['url']==base+ROUTE and not any(k in row for k in ['failed','requestExtraInfo','responseExtraInfo']) and 'redirectResponse' not in st and st['redirectHasExtraInfo'] is False
  assert st['requestId']==rr['requestId']==fin['requestId']==cached['requestId']==row['id'] and cached=={'requestId':row['id']} and st['frameId']==rr['frameId']==anchor['frameId'] and st['loaderId']==rr['loaderId']==anchor['loaderId'] and st['documentURL']==anchor['url']
  seq=[row[k] for k in ['startSequence','cachedSequence','responseSequence','finishedSequence']];assert all(type(x) is int for x in seq) and seq==sorted(set(seq)) and type(row['eventSequences']) is list and len(row['eventSequences'])==4 and all(type(x) is int for x in row['eventSequences']) and row['eventSequences']==seq and type(row['id']) is str and row['id']
  times=[st['timestamp'],rr['timestamp'],fin['timestamp']];assert all(absolute_clock(x) for x in times+[st['wallTime']]) and times==sorted(times) and type(st['hasUserGesture']) is bool
  h=raw_text_headers(req['headers'].items());z=raw_text_headers(resp['headers'].items());assert set(h)=={'user-agent','referer'} and h['user-agent'] and h['referer']==base+'/' and z=={'content-type':'image/png'}
- assert st['initiator']=={'type':'other'} and st['type']==rr['type']=='Image' and req['method']=='GET' and req['mixedContentType']=='none' and req['initialPriority']=='Low' and req['referrerPolicy']=='strict-origin-when-cross-origin' and req['isSameSite'] is False
+ assert observed_local_initiator(st['initiator'],base) and st['type']==rr['type']=='Image' and req['method']=='GET' and req['mixedContentType']=='none' and req['initialPriority']=='Low' and req['referrerPolicy']=='strict-origin-when-cross-origin' and req['isSameSite'] is False
  assert resp['url']==req['url'] and resp['status']==200 and resp['statusText']=='OK' and resp['mimeType']=='image/png' and resp['protocol']=='data' and resp['charset']=='' and resp['connectionReused'] is False and type(resp['connectionId']) is int and resp['connectionId']==0 and resp['securityState']=='unknown' and 'timing' not in resp and all(resp[k] is False for k in ['fromDiskCache','fromServiceWorker','fromPrefetchCache']) and rr['hasExtraInfo'] is False
  assert all(type(x) is int and x==0 for x in [resp['encodedDataLength'],fin['encodedDataLength'],fin['encodedBodyLength']])
  return seq
@@ -585,9 +591,12 @@ class QA:
   full=full[0];named=named[0];f=self.cdp[p].send('Page.getFrameTree')['frameTree']['frame'];anchor={'frameId':f['id'],'loaderId':f['loaderId'],'url':f['url']};nativeId=transport_eval(p,'window.__qa.documentId');assert anchor==full['anchor'] and nativeId==named['documentId'] and p.main_frame.url==anchor['url']
   # Reject any newly observed current-document network identity not covered by
   # the earlier actual full-body proof; never fabricate missing icon observation.
-  current=cdp_replay(self.cdpEvents,self.base,pid,anchor['frameId']);assert set(x['id'] for x in current['allRows'].values() if x['document']==doc)=={x['requestId'] for x in full['pairs']+full['optionalCDPIcon']}
+  current=cdp_replay(self.cdpEvents,self.base,pid,anchor['frameId']);bodyIDs=sorted(x['requestId'] for x in full['pairs']+full['optionalCDPIcon']);localDataIDs=sorted(x['requestId'] for x in full['localDataPNG']);rows={x['id']:x for x in current['allRows'].values() if x['document']==doc}
+  assert current['document']==doc and len(bodyIDs)==len(set(bodyIDs)) and len(localDataIDs)==len(set(localDataIDs)) and not set(bodyIDs)&set(localDataIDs) and set(rows)==set(bodyIDs)|set(localDataIDs) and set(localDataIDs)=={k for k,x in rows.items() if is_local_raster(x)}
+  for k in localDataIDs:
+   actual=complete_local_raster_native(rows[k],anchor,self.base);v=next(x for x in full['localDataPNG'] if x['requestId']==k);assert v['eventSequences']==actual and v['nativeBodyFetch'] is False and v['url']==rows[k]['start']['request']['url'] and (pid,k) not in self.cdpBodies
   assert not any(x['identity']['document']==doc and (not x['complete'] or x['ended']!='finished') for x in self.earlyPages[p]['requests'].values())
-  row={'action':action,'page':pid,'document':doc,'documentId':nativeId,'anchor':anchor,'preStage':stage,'cdpPrefix':full['cdpPrefix'],'pwPrefix':full['pwPrefix'],'fullCapturedAt':full['capturedAt'],'namedCapturedAt':named['capturedAt'],'issueCDPPrefix':len(self.cdpEvents),'issuePWPrefix':len(self.netEvents),'issueFrame':f,'bodyIDs':sorted(x['requestId'] for x in full['pairs']+full['optionalCDPIcon']),'issuedAt':time.monotonic(),'returnedAt':None,'observedAt':None};assert absolute_clock(row['issuedAt']) and full['capturedAt']<=row['namedCapturedAt']<=row['issuedAt'] and not any(x['action']==action for x in self.hostActions);self.hostActions.append(row);self.save('host-actions.json',self.hostActions);return row
+  row={'action':action,'page':pid,'document':doc,'documentId':nativeId,'anchor':anchor,'preStage':stage,'cdpPrefix':full['cdpPrefix'],'pwPrefix':full['pwPrefix'],'fullCapturedAt':full['capturedAt'],'namedCapturedAt':named['capturedAt'],'issueCDPPrefix':len(self.cdpEvents),'issuePWPrefix':len(self.netEvents),'issueFrame':f,'bodyIDs':bodyIDs,'localDataIDs':localDataIDs,'issuedAt':time.monotonic(),'returnedAt':None,'observedAt':None};assert absolute_clock(row['issuedAt']) and full['capturedAt']<=row['namedCapturedAt']<=row['issuedAt'] and not any(x['action']==action for x in self.hostActions);self.hostActions.append(row);self.save('host-actions.json',self.hostActions);return row
  @staticmethod
  def host_navigation_return(nav):
   assert nav is not None and nav.status==200 and nav.request.resource_type=='document' and nav.request.is_navigation_request() and not nav.from_service_worker;return {'url':nav.url,'status':nav.status,'resourceType':nav.request.resource_type,'isNavigationRequest':nav.request.is_navigation_request(),'fromServiceWorker':nav.from_service_worker}
@@ -718,6 +727,8 @@ class QA:
    if seed=='capacity':
     assert p.locator('#import-session').is_enabled() and all(x.is_disabled() for x in p.locator('button[data-act]').all());self.group('canonical-capacity-refusal',audit=a,before=self.raw(p))
    self.close(p)
+ def view_pointer_authority(self,p):
+  return transport_eval(p,'''async()=>{const q=window.__qa,a=window.inertOpticalInspection,c=document.getElementById('instrument');const r={documentId:q.documentId,url:location.href,top:window===window.top,canvasOwner:c.ownerDocument===document&&c.isConnected,writable:a.writable,lease:a.leaseHeld,unknown:a.unknownSaved,raw:q.raw(),writes:q.writes.slice(),last:a.lastInput(),dom:q.dom(),at:performance.now()};r.locks=await navigator.locks.query();return r}''')
  def pointer_context_aba(self):
   p=self.open('initial',size=(1440,1000));self.ready(p)
   for kind in ['view-ABA','same-view-reset','resize-ABA','semantic-crossing','semantic-reverse','actual-touch-cancel']:
@@ -725,6 +736,7 @@ class QA:
     self.close(p)
     p=self.open('initial',size=(1440,1000),touch=True);self.ready(p)
    hit=self.passive_target(p,'Focus_dial','console','epoch-'+kind,'cycle');x,y=hit['x'],hit['y'];prior=self.passive_before(p);detail={};transport_eval(p,'()=>window.__qa.rayArmed=true')
+   if kind in ['view-ABA','same-view-reset']:detail['authorityBefore']=self.view_pointer_authority(p)
    if kind in ['semantic-crossing','semantic-reverse']:
     q=transport_eval(p,'''()=>{const a=window.inertOpticalInspection,c=document.getElementById('instrument'),r=c.getBoundingClientRect(),t=a.target('Focus_dial'),f=Math.fround,sem=h=>h?{sourceNode:h.sourceNode,nodeIndex:h.nodeIndex,primitive:h.primitive,action:h.action,origin:h.origin,source:h.source,passive:h.passive,instance:h.instance}:null;for(let dy=-40;dy<=40;dy++)for(let dx=-40;dx<=40;dx++){const x=f(t.x+dx),y=f(t.y+dy),a0=a.hit(x,y);if(a0?.sourceNode!=='Focus_dial'||a0.action!=='cycle'||document.elementFromPoint(x,y)!==c)continue;const robust=(X,Y,name,act)=>[-.35,0,.35].every(dy=>[-.35,0,.35].every(dx=>{const a1=f(X+dx),b1=f(Y+dy),hit=a.hit(a1,b1);return document.elementFromPoint(a1,b1)===c&&hit?.sourceNode===name&&hit.action===act}));if(!robust(x,y,'Focus_dial','cycle'))continue;for(const [u,v] of [[3,0],[-3,0],[0,3],[0,-3],[2,0],[-2,0],[0,2],[0,-2]]){const X=f(x+u),Y=f(y+v),b=a.hit(X,Y);if(b?.sourceNode==='Focus_dial_token'&&b.passive&&b.action===null&&document.elementFromPoint(X,Y)===c&&robust(X,Y,'Focus_dial_token',null))return{down:[x,y],up:[X,Y],a:sem(a0),b:sem(b),rect:[r.left,r.top,r.width,r.height]}}}return null}''');self.save('pointer-semantic-candidates.json',q);assert q;q0=q['down'];q1=q['up'];detail['candidate']=q;if_reverse=kind=='semantic-reverse';x,y=q1 if if_reverse else q0;release=q0 if if_reverse else q1
    if kind=='actual-touch-cancel':
@@ -747,7 +759,9 @@ class QA:
      self.cdp[p].send('Input.dispatchMouseEvent',{'type':'mouseReleased','x':release[0],'y':release[1],'button':'left','buttons':0,'clickCount':1,'pointerType':'mouse'})
     else:pass
     if kind not in ['semantic-crossing','semantic-reverse']:p.mouse.up()
-   transport_eval(p,'()=>window.__qa.rayArmed=false');after=self.passive_after(p,prior);r={'kind':kind,'target':hit,'before':prior,'after':after,'detail':detail};self.save('pointer-epoch-'+kind+'.json',r);independent.context_pointer(r);self.group('native-context-'+kind,receipt=r,image=self.shot(p,'pointer-epoch-'+kind))
+   transport_eval(p,'()=>window.__qa.rayArmed=false');after=self.passive_after(p,prior)
+   if kind in ['view-ABA','same-view-reset']:detail['authorityAfter']=self.view_pointer_authority(p)
+   r={'kind':kind,'target':hit,'before':prior,'after':after,'detail':detail};self.save('pointer-epoch-'+kind+'.json',r);independent.context_pointer(r);self.group('native-context-'+kind,receipt=r,image=self.shot(p,'pointer-epoch-'+kind))
   self.close(p)
   p=self.open('initial');self.ready(p);hit=self.passive_target(p,'Focus_dial','console','tiny-same-source','cycle');x,y=hit['x'],hit['y'];before=self.passive_before(p);delta=transport_eval(p,'''({x,y})=>{const a=window.inertOpticalInspection,c=document.getElementById('instrument');for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){let X=Math.fround(x+dx),Y=Math.fround(y+dy),h=a.hit(X,Y);if(document.elementFromPoint(X,Y)===c&&h?.sourceNode==='Focus_dial'&&h.action==='cycle')return [X,Y]}return null}''',{'x':x,'y':y});assert delta;transport_eval(p,'()=>window.__qa.rayArmed=true');p.mouse.move(x,y);self.cdp[p].send('Input.dispatchMouseEvent',{'type':'mousePressed','x':x,'y':y,'button':'left','buttons':1,'clickCount':1,'pointerType':'mouse'});self.cdp[p].send('Input.dispatchMouseEvent',{'type':'mouseReleased','x':delta[0],'y':delta[1],'button':'left','buttons':0,'clickCount':1,'pointerType':'mouse'});transport_eval(p,'()=>window.__qa.rayArmed=false');after=self.passive_after(p,before);audit=self.audit(p);r={'target':hit,'before':before,'after':after,'audit':audit,'scope':'genuine browser native same-source tiny offset pointer release only; no hardware'};self.save('pointer-tiny-same-source.json',r);independent.source_action(r,'Focus_dial','cycle');assert 0<math.dist([x,y],delta)<=1;self.group('native-context-tiny-same-source',receipt=r,image=self.shot(p,'pointer-tiny-same-source'));self.close(p)
  def native_capture_authority(self,p,phase,x,y,baseline,prior=None,pointer_id=None):

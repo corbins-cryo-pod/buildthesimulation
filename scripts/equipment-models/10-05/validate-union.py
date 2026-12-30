@@ -385,9 +385,17 @@ def local_png_bytes(url):
  with Image.open(io.BytesIO(b)) as im:
   demand(im.format=='PNG' and im.mode=='RGBA' and im.size==(81,61),'exact original nominal RGBA chart');im.load();pixels=im.tobytes()
  demand(len(pixels)==81*61*4,'complete decoded RGBA');return b,pixels
+def independent_local_initiator(i,base):
+ if i=={'type':'other'}:return True
+ demand(type(i) is dict and set(i)=={'type','stack'} and i['type']=='script' and type(i['stack']) is dict and set(i['stack'])=={'callFrames'},'only exact observed native local script stack or Other')
+ a=i['stack']['callFrames'];roles=[('add',27,411),('drawCharts',32,2),('theme',24,44),('init',278,18)]
+ demand(type(a) is list and len(a)==4,'exact native SVG insertion stack depth, no caller or async parent')
+ for f,(name,line,col) in zip(a,roles):
+  demand(type(f) is dict and set(f)=={'functionName','scriptId','url','lineNumber','columnNumber'} and type(f['scriptId']) is str and bool(f['scriptId']) and f['scriptId']==a[0]['scriptId'] and f['url']==base+ENTRY+'app.mjs?viewer-theme=1' and f['functionName']==name and type(f['lineNumber']) is type(f['columnNumber']) is int and f['lineNumber']==line and f['columnNumber']==col,'exact observed pinned current app stack role/column and same opaque native script identity')
+ return True
 def independent_local_data_lifecycle(n,anchor,base):
  a=n['start'];b=n['response'];c=n['finished'];k=n['cached'];r=a['request'];v=b['response'];url=r['url']
- demand(anchor['url']==base+ENTRY and type(url) is str and url.startswith('data:image/png;base64,') and a['type']==b['type']=='Image' and r['method']=='GET' and a['initiator']=={'type':'other'} and type(a['hasUserGesture']) is bool,'only observed original local SVG image class, no HTTP/PW or inferred gesture cause')
+ demand(anchor['url']==base+ENTRY and type(url) is str and url.startswith('data:image/png;base64,') and a['type']==b['type']=='Image' and r['method']=='GET' and independent_local_initiator(a['initiator'],base) and type(a['hasUserGesture']) is bool,'only observed original local SVG image class, no HTTP/PW or inferred gesture cause')
  demand(a['frameId']==b['frameId']==anchor['frameId'] and a['loaderId']==b['loaderId']==anchor['loaderId'] and a['documentURL']==anchor['url'] and a['requestId']==b['requestId']==c['requestId']==k['requestId']==n['id'] and k=={'requestId':n['id']},'exact own committed main document/loader native data request identity')
  seq=[n['startSequence'],n['cachedSequence'],n['responseSequence'],n['finishedSequence']];times=[a['timestamp'],b['timestamp'],c['timestamp']]
  demand(all(type(x) is int for x in seq) and seq==sorted(set(seq)) and type(n['eventSequences']) is list and len(n['eventSequences'])==4 and all(type(x) is int for x in n['eventSequences']) and seq==n['eventSequences'] and type(n['id']) is str and n['id'] and all(absolute_clock(x) for x in times+[a['wallTime']]) and times==sorted(times),'exact native data request/cache-marker/response/finish order')
@@ -464,7 +472,12 @@ def local_raster_stage(d,base,rec,local,pw):
  demand(usedReads==set(byRead),'all and only exact observed successful original raw witnesses referenced by source raster or original write readback')
  observed=rec['localDataPNG'];demand(len(observed)==len(local) and {v['requestId'] for v in observed}==set(local) and not any(v['url'].startswith('data:') for v in pw),'exact genuine CDP-only local image roster, never fabricated PW')
  for v in observed:
-  n=local[v['requestId']];seq=independent_local_data_lifecycle(n,anchor,base);url=n['start']['request']['url'];b,_=local_png_bytes(url);matches=[k for k,z in rendered.items() if z[0]==url and z[1]==b]
+  demand(set(v)=={'requestId','eventSequences','url','candidateCallIDs','embeddedPNG','nativeBodyFetch','scope'},'exact local data evidence fields only, never fabricated native body/PW fields');n=local[v['requestId']];seq=independent_local_data_lifecycle(n,anchor,base);url=n['start']['request']['url'];b,_=local_png_bytes(url);matches=[k for k,z in rendered.items() if z[0]==url and z[1]==b]
+  if n['start']['initiator']['type']=='script':
+   path=ENTRY+'app.mjs?viewer-theme=1';pin=tuple(ROUTE_PINS[path]);pairs=[z for z in rec['pairs'] if z['http']['url']==app];wp=[z for z in pw if z['url']==app]
+   demand(pin==(39033,'4edff4f2d6342949d715298c04b09873ea94156b08a197f75f08b248a4920818') and len(pairs)==len(wp)==1 and n['page']==rec['page'] and n['document']==rec['document'],'exact current owner and one genuine pinned app script native body/PW evidence')
+   z=pairs[0];h=z['http'];a=z['actualBody'];w=wp[0]
+   demand(z['requestId']!=n['id'] and z['finishedSequence']<n['startSequence'] and h['resourceType']==w['resourceType']=='script' and h['status']==w['status']==200 and (h['bytes'],h['sha256'])==(a['bytes'],a['sha256'])==(w['bytes'],w['sha256'])==pin and w['page']==rec['page'] and w['document']==rec['document'] and w['mainFrame'] is True and w['documentURL']==anchor['url'] and w['frameId']==rec['actualPWFrame'] and a['bodyFile']=='native-bodies/'+pin[1]+'.bin' and exact_retained(d,a['bodyFile'],*pin)==exact_retained(d,w['bodyFile'],*pin),'exact prior finished current original app native body and genuine PW byte counterpart, not data URL body or inferred script source')
   demand(matches and all(type(k) is int for k in v['candidateCallIDs']) and v['candidateCallIDs']==matches and type(v['eventSequences']) is list and len(v['eventSequences'])==4 and all(type(k) is int for k in v['eventSequences']) and v['eventSequences']==seq and v['url']==url and v['nativeBodyFetch'] is False and v['scope']=='observed local data Image; embedded URL bytes, no HTTP/PW/native getResponseBody attribution','all same-document actual source return candidates, repeated identical URL remains ambiguous, no native getResponseBody claim')
   p=v['embeddedPNG'];demand(p['file']=='native-inline-data/'+SHA(b)+'.bin' and p['bytes']==len(b) and p['sha256']==SHA(b) and exact_retained(d,p['file'],p['bytes'],p['sha256'])==b,'independently retained exact embedded URL PNG bytes')
  return len(observed)
@@ -647,9 +660,12 @@ def independent_host_actions(d,case,groups,nativeDocs,named,raw,events):
  H=lambda x:SHA(json.dumps(x,ensure_ascii=True,sort_keys=True,separators=(',',':')).encode())
  for r in rows:
   stage,result,obs,docid,moved,sink=expect[r['action']];key=(r['page'],r['document'],stage);f=[x for x in nativeDocs if (x['page'],x['document'],x['label'])==key];n=[x for x in named if (x['page'],x['document'],x['label'])==key]
-  demand(len(f)==len(n)==1 and r['preStage']==stage and n[0]['documentId']==r['documentId']==docid and f[0]['anchor']==r['anchor'] and r['cdpPrefix']==f[0]['cdpPrefix'] and r['pwPrefix']==f[0]['pwPrefix'] and r['fullCapturedAt']==f[0]['capturedAt'] and r['namedCapturedAt']==n[0]['capturedAt'] and r['bodyIDs']==sorted(x['requestId'] for x in f[0]['pairs']+f[0]['optionalCDPIcon']),'actual exact current doc/loader/body preaction certificate')
+  demand(len(f)==len(n)==1 and r['preStage']==stage and n[0]['documentId']==r['documentId']==docid and f[0]['anchor']==r['anchor'] and r['cdpPrefix']==f[0]['cdpPrefix'] and r['pwPrefix']==f[0]['pwPrefix'] and r['fullCapturedAt']==f[0]['capturedAt'] and r['namedCapturedAt']==n[0]['capturedAt'] and r['bodyIDs']==sorted(x['requestId'] for x in f[0]['pairs']+f[0]['optionalCDPIcon']) and r['localDataIDs']==sorted(x['requestId'] for x in f[0]['localDataPNG']),'actual exact current doc/loader/body and separate local data preaction certificate')
   cp,pp=r['issueCDPPrefix'],r['issuePWPrefix'];f0=r['issueFrame'];demand(type(cp) is int and type(pp) is int and f[0]['cdpPrefix']<=cp<=len(raw) and f[0]['pwPrefix']<=pp<=len(events) and not f0.get('parentId') and r['anchor']=={'frameId':f0['id'],'loaderId':f0['loaderId'],'url':f0['url']} and raw[cp-1]['observedAt']<=r['issuedAt'] and events[pp-1]['at']<=r['issuedAt'] and (cp==len(raw) or raw[cp]['observedAt']>=r['issuedAt']) and (pp==len(events) or events[pp]['at']>=r['issuedAt']),'actual host preissue raw native observation prefixes and current Page frame metadata')
-  current=reconstruct_native(raw[:cp],r['anchor']['url'].split('/equipment-prototypes/')[0],r['page'],r['anchor']['frameId']);currentIDs={x['id'] for x in current['allRows'].values() if x['document']==r['document']};demand(current['document']==r['document'] and current['main'][str(r['document'])]['start']['loaderId']==r['anchor']['loaderId'] and currentIDs==set(r['bodyIDs']),'no unproven current native request before genuine action')
+  current=reconstruct_native(raw[:cp],r['anchor']['url'].split('/equipment-prototypes/')[0],r['page'],r['anchor']['frameId']);currentRows={x['id']:x for x in current['allRows'].values() if x['document']==r['document']};bodyIDs=r['bodyIDs'];localIDs=r['localDataIDs']
+  demand(current['document']==r['document'] and current['main'][str(r['document'])]['start']['loaderId']==r['anchor']['loaderId'] and all(type(a) is list and all(type(k) is str and k for k in a) and len(a)==len(set(a)) for a in [bodyIDs,localIDs]) and not set(bodyIDs)&set(localIDs) and set(currentRows)==set(bodyIDs)|set(localIDs) and set(localIDs)=={k for k,x in currentRows.items() if x['start']['request']['url'].startswith('data:image/png;base64,')},'no unproven current native request before genuine action, independently disjoint true body versus local data')
+  for x in f[0]['localDataPNG']:
+   row=currentRows[x['requestId']];demand(x['nativeBodyFetch'] is False and x['url']==row['start']['request']['url'] and x['eventSequences']==independent_local_data_lifecycle(row,r['anchor'],r['anchor']['url'].split('/equipment-prototypes/')[0]),'actual separately verified native local data current complete lifecycle, never body/PW attribution');png,_=local_png_bytes(x['url']);e=x['embeddedPNG'];demand(e['file']=='native-inline-data/'+SHA(png)+'.bin' and e['bytes']==len(png) and e['sha256']==SHA(png) and exact_retained(d,e['file'],e['bytes'],e['sha256'])==png,'actual local embedded URL bytes still exact at preissue, separate from native HTTP/body roster')
   pwstart={x['id'] for x in events[:pp] if x['page']==r['page'] and x['document']==r['document'] and x['event']=='request'};pwend={x['id'] for x in events[:pp] if x['page']==r['page'] and x['document']==r['document'] and x['event']=='metadata-read'};demand(pwstart==pwend=={i for c in f[0]['typedClasses'] for i in c['playwrightIDs']},'all actual current PW native body receipts before genuine host action')
   times=[r['fullCapturedAt'],r['namedCapturedAt'],r['issuedAt'],r['returnedAt'],r['observedAt'],r['observedDocumentAt']];demand(all(absolute_clock(t) for t in times) and times==sorted(times) and times[1]<times[2] and times[2]<times[3]<=times[4] and r['resultSHA']==H(result) and r['observationSHA']==H(obs),'actual host issue before original call, host return and actual observed receipt, exact source receipts not fabricated')
   a=r['observedDocument'];demand(a['page']==r['page'],'actual same native page during action')
@@ -793,13 +809,56 @@ def source_action(r,name,action):
  h=r['target'];a=r['after'];b=r['before'];v=r['audit'];pair=[e for e in a['pair'] if e['type'] in ['pointerdown','pointerup']];demand(len(h['samples'])==9 and abs(h['dx'])<=4 and abs(h['dy'])<=4 and all(z['own'] and z['hit']['source'] and not z['hit']['authored'] and not z['hit']['passive'] and z['hit']['sourceNode']==name and z['hit']['action']==action and z['hit']['origin']=='original-documentary-source' for z in h['samples']),'nine actual nearest source action rays')
  demand([e['type'] for e in pair]==['pointerdown','pointerup'] and all(e['trusted'] and e['primary'] and e['button']==0 and e['targetCanvas'] and e['currentCanvas'] and e['own'] and e['pointerType']=='mouse' for e in pair) and [e['buttons'] for e in pair]==[1,0] and pair[0]['id']==pair[1]['id'] and math.dist([pair[0]['x'],pair[0]['y']],[pair[1]['x'],pair[1]['y']])<=4,'genuine native source action pair')
  demand(all(e.get('sourceHit',{}).get('sourceNode')==name and e['sourceHit']['action']==action and e['sourceHit']['source'] and e['sourceHit']['nodeIndex']==h['samples'][4]['hit']['nodeIndex'] and e['sourceHit']['primitive']==h['samples'][4]['hit']['primitive'] and e['raw']==b['raw'] for e in pair),'actual down/up source semantic same exact original primitive before mutation');n=len(raw(b['raw'])['journal']);demand(a['own'] and a['hit']['sourceNode']==name and a['hit']['action']==action and a['last']['sourceNode']==name and a['last']['action']==action and a['last']['type']==action and a['last']['bodyId']=='BTS-ETCH-2PLANE-01' and a['last']['seq']==n+1 and a['raw']==v['raw'] and raw(a['raw'])['journal']==raw(b['raw'])['journal']+[{'seq':n+1,'type':action,'payload':None}] and len(a['writes'])==len(b['writes'])+1 and a['writes'][:-1]==b['writes'] and a['writes'][-1]['raw']==a['raw'],'one exact source event, no hardware command');exact_graph(v);same_identity(v,b['metrics'])
+def exact_view_pointer_clicks(r,pair,views):
+ a=r['after'];b=r['before'];d=r['detail'];events=a['events'];down,up=pair
+ # This fixture commands only one explicit mouse move before a held primary
+ # down, real keyboard view activation, and ordinary matching up. Validate
+ # both independently retained recorder lists without inventing a global
+ # cancel (only the per-canvas recorder can record pointercancel).
+ nums=lambda *x:all(type(z) in (int,float) and math.isfinite(z) for z in x)
+ globalKeys={'type','isTrusted','id','tag','act','mode','view','x','y','at','nativeLost'}
+ demand(type(events) is list and all(type(e) is dict and set(e)==globalKeys and absolute_clock(e['at']) and nums(e['x'],e['y']) for e in events) and [e['at'] for e in events]==sorted(e['at'] for e in events),'complete typed ordered actual global event list')
+ canvasEvents=a['pair'];keys={'type','trusted','primary','button','buttons','pointerType','id','x','y','targetCanvas','currentCanvas','own','at'}
+ demand(type(canvasEvents) is list and type(down['id']) is int and down['id']>0 and all(type(e) is dict and set(e)==(keys|{'sourceHit','nativeScene','raw'} if e['type'] in ['pointerdown','pointerup'] else keys) and type(e['id']) is int and e['id']==down['id'] and e['trusted'] is True and e['primary'] is True and e['targetCanvas'] is True and e['currentCanvas'] is True and type(e['own']) is bool and e['pointerType']=='mouse' and type(e['button']) is type(e['buttons']) is int and e['button'] in [-1,0] and e['buttons'] in [0,1] and nums(e['x'],e['y']) and absolute_clock(e['at']) for e in canvasEvents) and [e['at'] for e in canvasEvents]==sorted(e['at'] for e in canvasEvents),'all actual separate per-canvas native primary pointer/capture events exact typed same ID, canvas target and chronology')
+ move=[e for e in canvasEvents if e['type']=='pointermove'];got=[e for e in canvasEvents if e['type']=='gotpointercapture'];lost=[e for e in canvasEvents if e['type']=='lostpointercapture']
+ demand(len(move)<=1 and all(e['own'] is True and e['button']==-1 and e['buttons']==0 and (e['x'],e['y'])==(down['x'],down['y']) and e['at']<=down['at'] for e in move) and len(got)==len(lost)<=1 and all(down['at']<=e['at']<=up['at'] for e in got) and all(up['at']<=e['at'] for e in lost) and canvasEvents==move+[down]+got+[up]+lost,'exact per-canvas gesture roster: optional preparatory native move, matching native down/up and actual ordinary got/lost paired if observed; no cancel or extra synthetic/native event')
+ # Capture-event own=false can be genuine during scroll (source canvas is
+ # still target/current); do not treat inherited capture metadata as input
+ # motion or require physical pointer position invariance during view changes.
+ native=[e for e in events if e['type'] in ['pointerdown','pointerup']]
+ demand(len(native)==2 and [e['type'] for e in native]==['pointerdown','pointerup'] and all(e['isTrusted'] is True and e['tag']=='CANVAS' and e['id']=='instrument' and e['view'] is None and e['act'] is None and e['mode'] is None and e['nativeLost'] is False and e['x']==p['x'] and e['y']==p['y'] and e['at']<=p['at'] for e,p in zip(native,pair)) and all(p['own'] is True and p['trusted'] is True and p['primary'] is True and p['targetCanvas'] is True and p['currentCanvas'] is True and p['pointerType']=='mouse' and type(p['button']) is type(p['buttons']) is int and p['button']==0 for p in pair) and [p['buttons'] for p in pair]==[1,0],'exact same genuine owned native canvas down/up and global event coordinates, no extra pointer')
+ clicks=[e for e in events if e['type']=='click'];buttons=[e for e in clicks if e['tag']=='BUTTON'];canvas=[e for e in clicks if e['tag']=='CANVAS']
+ demand(len(clicks)==len(buttons)+len(canvas) and [e['view'] for e in buttons]==views and all(e['isTrusted'] is True and e['id'] is None and e['act'] is None and e['mode'] is None and e['nativeLost'] is False and e['x']==e['y']==0 and down['at']<=e['at']<=native[1]['at'] for e in buttons),'exact genuine keyboard-activated view BUTTON roster between owned native down and up')
+ demand(len(canvas)<=1 and all(e['isTrusted'] is True and e['id']=='instrument' and e['view'] is None and e['act'] is None and e['mode'] is None and e['nativeLost'] is False and up['at']<=e['at'] and math.dist([e['x'],e['y']],[up['x'],up['y']])<=math.sqrt(2) for e in canvas) and clicks==buttons+canvas and events==[native[0]]+buttons+[native[1]]+canvas,'only optional one genuine same canvas click after actual pointerup, exact complete global recorder roster, integer click coordinate quantization, no extra action/context/input/pagehide')
+ sd=down['sourceHit'];su=up['sourceHit'];h=a['hit'];semantic={'name':'Original named dial · switch schematic plane','sourceNode':'Focus_dial','nodeIndex':80,'primitive':0,'origin':'original-documentary-source','source':True,'authored':False,'passive':False,'action':'cycle','value':None,'instance':None}
+ demand(all(type(z) is dict and exact_typed_witness({k:z[k] for k in semantic},semantic) for z in [sd,su,h]) and down['raw']==up['raw']==b['raw']==a['raw'] and a['own'] is True and b['last'] is a['last'] is None and b['writes']==a['writes']==[],'same exact typed original source primitive/instance/action/value, source ownership and actual zero action/write despite optional click')
+ # Join each genuine native event to the independently captured pose at
+ # that phase, not down to up (explicit view changes can move the camera).
+ # Only annotation CSS placement may change on scroll; source identity,
+ # projected annotation anchor and other camera/source geometry are exact.
+ def scene_at(actual,witness):
+  fields={'mode','view','background','zoom','left','right','top','bottom','position','target','projection','worldInverse','drawingBuffer','renderer','labels','annotationLabels','labelsEnabled','xr'}
+  demand(type(actual) is type(witness) is dict and set(actual)==set(witness)==fields and exact_typed_witness({k:actual[k] for k in fields-{'annotationLabels'}},{k:witness[k] for k in fields-{'annotationLabels'}}),'actual native phase scene matches exact corresponding camera/view/mode/world/projection/backing/source witness')
+  aa=actual['annotationLabels'];ww=witness['annotationLabels'];demand(type(aa) is type(ww) is list and len(aa)==len(ww),'actual source annotation roster at corresponding phase')
+  delta=[]
+  for x,y in zip(aa,ww):
+   demand(type(x) is type(y) is dict and set(x)==set(y)=={'sourceNode','legend','anchor','cssRect','pointerEvents'} and exact_typed_witness({k:x[k] for k in x if k!='cssRect'},{k:y[k] for k in y if k!='cssRect'}) and type(x['cssRect']) is type(y['cssRect']) is list and len(x['cssRect'])==len(y['cssRect'])==4 and nums(*x['cssRect'],*y['cssRect']) and exact_typed_witness(x['cssRect'][2:],y['cssRect'][2:]) and all(z>0 for z in x['cssRect'][2:]),'actual source annotation identity/projection and dimensions unchanged; only CSS placement may differ')
+   delta.append([x['cssRect'][0]-y['cssRect'][0],x['cssRect'][1]-y['cssRect'][1]])
+  demand(not delta or all(z==delta[0] for z in delta),'only common actual CSS translation of matching annotation layout, no per-source reframe')
+ demand(b['scene']['view']=='console' and b['scene']['mode']=='refined' and type(d['poses']) is list and [x['scene']['view'] for x in d['poses']]==views and all(x['raw']==b['raw'] and x['scene']['mode']=='refined' for x in d['poses']),'exact genuine ordered explicit refined view pose witness from actual original console')
+ scene_at(down['nativeScene'],b['scene']);scene_at(up['nativeScene'],d['poses'][-1]['scene'])
+ p=d['authorityBefore'];q=d['authorityAfter']
+ for z in [p,q]:
+  demand(type(z['documentId']) is str and z['documentId'] and z['url'].endswith(ENTRY) and z['top'] is True and z['canvasOwner'] is True and z['writable'] is True and z['lease'] is True and z['unknown'] is False and z['raw']==b['raw'] and z['writes']==[] and z['last'] is None and z['dom']['visibility']=='visible' and z['dom']['unknown'] is False and z['dom']['exportDisabled'] is False and z['dom']['modal'] is False and absolute_clock(z['at']),'current exact actual view authority/scene/zero action before and after')
+  locks=z['locks'];demand(locks['pending']==[] and len(locks['held'])==1 and locks['held'][0]['name']=='bts.instrument.10-05.current.v1' and locks['held'][0]['mode']=='exclusive' and type(locks['held'][0]['clientId']) is str and locks['held'][0]['clientId'],'actual held same exclusive native lease')
+ demand(p['documentId']==q['documentId'] and p['url']==q['url'] and p['locks']==q['locks'] and p['dom']['authority']==q['dom']['authority'] and p['at']<=down['at'] and q['at']>=max(events[-1]['at'],canvasEvents[-1]['at']),'actual current owner and authority stable across genuine pointer/view/canvas chronology')
 def context_pointer(r):
  k=r['kind'];a=r['after'];b=r['before'];d=r['detail'];demand(a['raw']==b['raw'] and a['writes']==b['writes'] and a['last']==b['last'] and a['status']==b['status'] and a['inspection']==b['inspection'] and a['metrics']==b['metrics'],'actual stale/semantic/cancel refusal, no cached selection or mutation')
  pair=[e for e in a['pair'] if e['type'] in ['pointerdown','pointerup','pointercancel']];demand(len(pair)==2 and all(e['trusted'] and e['primary'] and e['targetCanvas'] and e['currentCanvas'] and e['id']==pair[0]['id'] for e in pair) and pair[0]['type']=='pointerdown' and pair[1]['type']==('pointercancel' if k=='actual-touch-cancel' else 'pointerup'),'true native same-ID pointer events, no synthetic fixture substituted')
  demand(pair[0].get('sourceHit',{}).get('sourceNode')==('Focus_dial_token' if k=='semantic-reverse' else 'Focus_dial') and pair[0]['sourceHit']['action']==(None if k=='semantic-reverse' else 'cycle') and pair[0]['raw']==b['raw'],'actual original actionable nearest at native down');
  if k!='actual-touch-cancel':demand(pair[1]['raw']==b['raw'],'actual same canonical before native up')
  if k in ['view-ABA','same-view-reset']:
-  views=['whole','console'] if k=='view-ABA' else ['console'];demand([x['scene']['view'] for x in d['poses']]==views and all(x['raw']==b['raw'] for x in d['poses']) and [e['view'] for e in a['events'] if e['type']=='click' and e['isTrusted']]==views,'real accepted trusted keyboard view change/reset during held native pointer')
+  views=['whole','console'] if k=='view-ABA' else ['console'];demand([x['scene']['view'] for x in d['poses']]==views and all(x['raw']==b['raw'] for x in d['poses'])  ,'real accepted trusted keyboard view change/reset during held native pointer');exact_view_pointer_clicks(r,pair,views)
  if k=='resize-ABA':demand([x['viewport'][0] for x in d['poses']]==[1200,1440] and d['poses'][0]['scene']['drawingBuffer']!=d['poses'][1]['scene']['drawingBuffer']==b['scene']['drawingBuffer'] and all(x['raw']==b['raw'] for x in d['poses']),'actual observed effective viewport/backing ABA')
  if k in ['semantic-crossing','semantic-reverse']:
   finalName='Focus_dial' if k=='semantic-reverse' else 'Focus_dial_token';finalAction='cycle' if k=='semantic-reverse' else None;z=d['candidate'];demand(z['a']['sourceNode']=='Focus_dial' and z['a']['action']=='cycle' and z['b']['sourceNode']=='Focus_dial_token' and z['b']['action'] is None and pair[1].get('sourceHit',{}).get('sourceNode')==finalName and pair[1]['sourceHit']['action']==finalAction and a['hit']['sourceNode']==finalName and math.dist([pair[0]['x'],pair[0]['y']],[pair[1]['x'],pair[1]['y']])<=4 and pair[0]['own'] and pair[1]['own'],'actual nearest source action cannot downgrade to another passive token within click tolerance')
@@ -863,7 +922,7 @@ def native_ray(q,name,kind='mouse'):
 def validate(root,run,revision):
  metrics=pairs=charts=0;allimages=set();summary={};worker_receipts=[];publication=None
  for case in EXPECTED:
-  p=root/f'slicescope-v5-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
+  p=root/f'slicescope-v7-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
   demand((rec['run'],rec['attempt'],rec['sha'],rec['case'],rec['job'])==(run,'1',revision,case,'capture') and rec['runnerName'] and 'trackingID' in rec,'exact natural current-run hosted job receipt');worker_receipts.append(rec)
   demand(res['case']==case and res['revision']==revision and res['pass'] and not res['rawSourceOnly'] and not res['actualHardware'] and not res['actualProcess'] and not res['physicalQuest'],'actual standard-dist bounded case successful')
   if case!='integrity':demand(res['rendererReceipts'] and all('WebGL 2.0' in x['version'] and x['renderer'] for x in res['rendererReceipts']),'native actual WebGL2')
@@ -928,6 +987,8 @@ def validate(root,run,revision):
      if kind=='drag-out-back':demand(any(x['type']=='pointermove' and math.dist([x['x'],x['y']],[r['target']['x'],r['target']['y']])>4 for x in pair),'actual drag no passive selection')
    for kind in ['view-ABA','same-view-reset','resize-ABA','semantic-crossing','semantic-reverse','actual-touch-cancel']:
     z=g['native-context-'+kind]['receipt'];context_pointer(z);demand(read(d/f'pointer-epoch-{kind}.json')==z,'actual exact native pointer stale context receipt')
+    if kind in ['view-ABA','same-view-reset']:
+     q=z['detail']['authorityBefore'];owner=[x for x in docs if x['documentId']==q['documentId'] and x['origin']==base];actual=read(d/'native-document-receipts.json');demand(q['url']==base+ENTRY and len(owner)==1 and len([x for x in actual if x['label']=='final' and x['page']==owner[0]['page'] and x['document']==owner[0]['navigation'] and x['anchor']['url']==q['url'] and x['rasterStage']['documentId']==q['documentId']])==1,'actual view gesture authority belongs to the independently verified exact current native page/document/source owner')
    z=g['native-context-tiny-same-source']['receipt'];source_action(z,'Focus_dial','cycle');pair=[e for e in z['after']['pair'] if e['type'] in ['pointerdown','pointerup']];demand(0<math.dist([pair[0]['x'],pair[0]['y']],[pair[1]['x'],pair[1]['y']])<=1 and read(d/'pointer-tiny-same-source.json')==z,'actual genuine tiny same-semantic source positive, not stale refusal')
   if case=='shared':
    h=g[EXPECTED[case][0]]['row'];s=g[EXPECTED[case][1]]['row'];demand('renderer.render(...last)' in h['src'] and 'renderer.render(...last)' in s['src'],'exact actual publisher callback')
@@ -1058,7 +1119,7 @@ def validate(root,run,revision):
     demand(sorted(v['path'] for v in q['sources'])==sorted(NAMED_PATHS) and all(v['sha256']==(TAMPER_PINS[path] if v['path']==path else ROUTE_PINS[v['path']][1]) for v in q['sources']),'one designated actual poisoned body and five original source bytes in each document')
     demand(r['status']==200 and r['cacheControl']=='no-store' and r['bytes']==2630 and r['sha256']=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','independent icon server probe distinct from any actual automatic native browser icon');demand(r['probeHeader']=='independent-integrity-probe','actual explicitly tagged independent probe')
   demand({str(x.resolve()) for x in d.rglob('*.png')}<={str(x) for x in allimages},'unreferenced actual PNG evidence');summary[case]={'groups':len(groups),'browser':res['browser'],'seconds':res['seconds'],'runner':rec,'provenance':prov['published'],'localDataPNG':read(d/'verified-native-document-roster.json')['localDataPNG']}
- demand(set(x.name for x in root.glob('slicescope-v5-*'))=={'slicescope-v5-'+x for x in EXPECTED},'current-run-only exact case union')
+ demand(set(x.name for x in root.glob('slicescope-v7-*'))=={'slicescope-v7-'+x for x in EXPECTED},'current-run-only exact case union')
  demand((metrics,pairs,charts)==(29,18,80),'seven broad triple comparisons plus four exact source/refined macros, both native charts')
  return {'pass':True,'run':run,'revision':revision,'cases':summary,'workerReceipts':worker_receipts,'workerIdentity':'official allocated Worker UUID independently corroborated via job logs, no guest-hostname inference','metrics':metrics,'pairs':pairs,'charts':charts,'groups':sum(map(len,EXPECTED.values())),'uniquePngs':len(allimages),'observedLocalDataPNG':sum(x['localDataPNG'] for x in summary.values()),'scope':'actual standard built standalone documentary original and separate historical body, inert synthetic exact finite nominal chart and original authored dummy groups only; no biological specimen, optical procedure, device operation, physical measurement, calibration, native Palace, physical Quest or hardware'}
 def provenance_selftest():
@@ -1477,20 +1538,50 @@ def native_transport_correction_selftest():
  # Synthetic host-only verifier fixture. No action executed or browser claim.
  with tempfile.TemporaryDirectory() as tmp:
   path=pathlib.Path(tmp);g={};nd=[];named=[];actions=[];hostRaw=[];hostPW=[];H=lambda x:SHA(json.dumps(x,ensure_ascii=True,sort_keys=True,separators=(',',':')).encode())
+  import io,base64
+  fbuf=io.BytesIO();Image.new('RGBA',(81,61),(0,0,0,255)).save(fbuf,format='PNG');png=fbuf.getvalue();href='data:image/png;base64,'+base64.b64encode(png).decode('ascii');emb={'file':'native-inline-data/'+SHA(png)+'.bin','bytes':len(png),'sha256':SHA(png)};(path/emb['file']).parent.mkdir();(path/emb['file']).write_bytes(png)
   for i,(kind,label) in enumerate([('False','genuine-pagehide-established-writer'),('True','genuine-pagehide-delayed-native-offer')],1):
    page='page-'+str(i);docid='old-'+str(i);offset=(i-1)*10;f={'frameId':'frame-'+str(i),'loaderId':'loader-'+str(i),'url':base+ENTRY};to={**f,'loaderId':'next-'+str(i),'url':base+SINK};receipt={'documentId':docid};succ={'offer':{'name':'lock'}};nav={'url':to['url'],'status':200,'resourceType':'document','isNavigationRequest':True,'fromServiceWorker':False};g[label]={'receipt':receipt,'successor':succ,'hostNavigation':nav}
    rid=page+'-old';pid=page+'-pw';hostRaw.extend([{'page':page,'event':'Network.requestWillBeSent','sequence':len(hostRaw)+1,'observedAt':offset+.2,'record':{'requestId':rid,'type':'Document','request':{'url':f['url']},'loaderId':f['loaderId'],'frameId':f['frameId']}},{'page':page,'event':'Page.frameNavigated','sequence':len(hostRaw)+2,'observedAt':offset+.3,'record':{'frame':{'id':f['frameId'],'loaderId':f['loaderId'],'url':f['url']}}}]);hostPW.extend([{'page':page,'document':1,'event':'request','id':pid,'at':offset+.4},{'page':page,'document':1,'event':'metadata-read','id':pid,'at':offset+.5}]);cp=len(hostRaw);pp=len(hostPW)
-   nd.extend([{'page':page,'document':1,'label':'final','anchor':f,'capturedAt':offset+1.,'cdpPrefix':cp,'pwPrefix':pp,'pairs':[{'requestId':rid}],'optionalCDPIcon':[],'typedClasses':[{'playwrightIDs':[pid]}]},{'page':page,'document':2,'label':'final-sink','anchor':to,'capturedAt':offset+6.,'main':{'commit':{'observedAt':offset+3.}}}]);named.append({'page':page,'document':1,'label':'final','documentId':docid,'capturedAt':offset+1.5})
-   actions.append({'action':'lifecycle-pagehide-'+kind,'page':page,'document':1,'documentId':docid,'anchor':f,'preStage':'final','cdpPrefix':cp,'pwPrefix':pp,'fullCapturedAt':offset+1.,'namedCapturedAt':offset+1.5,'issueCDPPrefix':cp,'issuePWPrefix':pp,'issueFrame':{'id':f['frameId'],'loaderId':f['loaderId'],'url':f['url']},'bodyIDs':[rid],'issuedAt':offset+2.,'returnedAt':offset+4.,'observedAt':offset+5.,'observedDocumentAt':offset+5.5,'resultSHA':H(nav),'observationSHA':H({'receipt':receipt,'successor':succ}),'observedDocument':{'page':page,'document':2,'documentId':'new-'+str(i),'anchor':to}})
+   localID=page+'-local';st={'requestId':localID,'frameId':f['frameId'],'loaderId':f['loaderId'],'documentURL':f['url'],'timestamp':offset+.6,'wallTime':offset+.6,'request':{'url':href,'method':'GET','headers':{'User-Agent':'modeled','Referer':base+'/'},'mixedContentType':'none','initialPriority':'Low','referrerPolicy':'strict-origin-when-cross-origin','isSameSite':False},'type':'Image','initiator':{'type':'other'},'hasUserGesture':False,'redirectHasExtraInfo':False};rr={'requestId':localID,'frameId':f['frameId'],'loaderId':f['loaderId'],'timestamp':offset+.7,'type':'Image','hasExtraInfo':False,'response':{'url':href,'status':200,'statusText':'OK','headers':{'Content-Type':'image/png'},'mimeType':'image/png','charset':'','protocol':'data','connectionReused':False,'connectionId':0,'securityState':'unknown','fromDiskCache':False,'fromServiceWorker':False,'fromPrefetchCache':False,'encodedDataLength':0}};fin={'requestId':localID,'timestamp':offset+.8,'encodedDataLength':0,'encodedBodyLength':0}
+   se=[]
+   for name,record,clock in [('Network.requestWillBeSent',st,.6),('Network.requestServedFromCache',{'requestId':localID},.65),('Network.responseReceived',rr,.7),('Network.loadingFinished',fin,.8)]:
+    se.append(len(hostRaw)+1);hostRaw.append({'page':page,'event':name,'sequence':se[-1],'observedAt':offset+clock,'record':record})
+   cp=len(hostRaw);inline={'requestId':localID,'nativeBodyFetch':False,'url':href,'eventSequences':se,'embeddedPNG':emb}
+   nd.extend([{'page':page,'document':1,'label':'final' ,'anchor':f,'capturedAt':offset+1.,'cdpPrefix':cp,'pwPrefix':pp,'pairs':[{'requestId':rid}],'optionalCDPIcon':[],'localDataPNG':[inline],'typedClasses':[{'playwrightIDs':[pid]}]},{'page':page,'document':2,'label':'final-sink','anchor':to,'capturedAt':offset+6.,'main':{'commit':{'observedAt':offset+3.}}}]);named.append({'page':page,'document':1,'label':'final','documentId':docid,'capturedAt':offset+1.5})
+   actions.append({'action':'lifecycle-pagehide-'+kind,'page':page,'document':1,'documentId':docid,'anchor':f,'preStage':'final','cdpPrefix':cp,'pwPrefix':pp,'fullCapturedAt':offset+1.,'namedCapturedAt':offset+1.5,'issueCDPPrefix':cp,'issuePWPrefix':pp,'issueFrame':{'id':f['frameId'],'loaderId':f['loaderId'],'url':f['url']},'bodyIDs':[rid],'localDataIDs':[localID],'issuedAt':offset+2.,'returnedAt':offset+4.,'observedAt':offset+5.,'observedDocumentAt':offset+5.5,'resultSHA':H(nav),'observationSHA':H({'receipt':receipt,'successor':succ}),'observedDocument':{'page':page,'document':2,'documentId':'new-'+str(i),'anchor':to}})
   def check(rr):
    (path/'host-actions.json').write_text(json.dumps(rr));return independent_host_actions(path,'lifecycle',g,nd,named,hostRaw,hostPW)
   assert check(actions)==2
-  for k in ['missing','duplicate','wrong-stage','wrong-body','wrong-cdp','wrong-old-doc','wrong-issue','bool-issue','negative-issue','return-before-issue','observe-before-return','wrong-result','wrong-observation','wrong-successor','same-loader','wrong-frame','same-docid','wrong-url','wrong-issue-cdp','wrong-issue-pw','wrong-issue-frame','wrong-named-time','wrong-observed-doc-time']:
+  for k in ['omit-both','add-both','duplicate-both','overlap-both','body-both','foreign-both','fake-native-body','wrong-embedded-body','late-local-prefix']:
+   aa,nn=copy.deepcopy((actions,nd));x=aa[0];z=nn[0];local=z['localDataPNG'][0]
+   if k=='omit-both':x['localDataIDs']=[];z['localDataPNG']=[]
+   if k=='add-both':x['localDataIDs'].append('invented');z['localDataPNG'].append({**local,'requestId':'invented'})
+   if k=='duplicate-both':x['localDataIDs'].append(local['requestId']);z['localDataPNG'].append(copy.deepcopy(local))
+   if k=='overlap-both':x['bodyIDs'].append(local['requestId']);z['pairs'].append({'requestId':local['requestId']});x['bodyIDs'].sort()
+   if k=='body-both':x['bodyIDs'].append(local['requestId']);x['bodyIDs'].sort();z['pairs'].append({'requestId':local['requestId']});x['localDataIDs']=[];z['localDataPNG']=[]
+   if k=='foreign-both':x['localDataIDs']=[actions[1]['localDataIDs'][0]];local['requestId']=x['localDataIDs'][0]
+   if k=='fake-native-body':local['nativeBodyFetch']=True
+   if k=='wrong-embedded-body':local['embeddedPNG']['sha256']='f'*64
+   if k=='late-local-prefix':x['issueCDPPrefix']-=1;x['cdpPrefix']-=1;z['cdpPrefix']-=1
+   (path/'host-actions.json').write_text(json.dumps(aa))
+   try:independent_host_actions(path,'lifecycle',g,nn,named,hostRaw,hostPW)
+   except (AssertionError,KeyError):pass
+   else:raise AssertionError('unsafe coherent false local/host stage '+k)
+  print('9 coherent false local/native host partition and embedded-body adversaries refused.')
+  for k in ['missing-local','extra-local','duplicate-local','overlap-local','local-body-attribution','foreign-local','local-incomplete-issue','missing','duplicate','wrong-stage','wrong-body','wrong-cdp','wrong-old-doc','wrong-issue','bool-issue','negative-issue','return-before-issue','observe-before-return','wrong-result','wrong-observation','wrong-successor','same-loader','wrong-frame','same-docid','wrong-url','wrong-issue-cdp','wrong-issue-pw','wrong-issue-frame','wrong-named-time','wrong-observed-doc-time']:
    a=copy.deepcopy(actions);r=a[0]
    if k=='missing':a.pop()
    if k=='duplicate':a.append(copy.deepcopy(r))
    if k=='wrong-stage':r['preStage']='later'
    if k=='wrong-body':r['bodyIDs']=[]
+   if k=='missing-local':r['localDataIDs']=[]
+   if k=='extra-local':r['localDataIDs'].append('foreign')
+   if k=='duplicate-local':r['localDataIDs'].append(r['localDataIDs'][0])
+   if k=='overlap-local':r['bodyIDs'].append(r['localDataIDs'][0])
+   if k=='local-body-attribution':r['bodyIDs']+=r['localDataIDs'];r['localDataIDs']=[]
+   if k=='foreign-local':r['localDataIDs']=[actions[1]['localDataIDs'][0]]
+   if k=='local-incomplete-issue':r['issueCDPPrefix']-=1
    if k=='wrong-cdp':r['cdpPrefix']=11
    if k=='wrong-old-doc':r['documentId']='foreign'
    if k=='wrong-issue':r['issuedAt']=.9
@@ -1513,7 +1604,94 @@ def native_transport_correction_selftest():
    try:check(a)
    except (AssertionError,KeyError):pass
    else:raise AssertionError('unsafe host actual-order fixture '+k)
- print('13 native absolute/Blob, 14 raw optional icon class, 10 stream, 23 host chronology adversaries refused; synthetic only, no browser claim.')
+ print('13 native absolute/Blob, 14 raw optional icon class, 10 stream, 30 host chronology/local identity adversaries refused; synthetic only, no browser claim.')
+def view_click_selftest():
+ # Modeled event roster and current authority; no actual browser assertion.
+ import copy
+ base='http://127.0.0.1:12345';url=base+ENTRY;raw='modeled-current-canonical';hit={'name':'Original named dial · switch schematic plane','sourceNode':'Focus_dial','action':'cycle','nodeIndex':80,'primitive':0,'origin':'original-documentary-source','source':True,'authored':False,'passive':False,'instance':None,'value':None}
+ scene={'mode':'refined','view':'console','background':'e8dfce','zoom':1,'left':-.1175,'right':.1175,'top':.1,'bottom':-.1,'position':[.4,.24,.4],'target':[.246,.045,.165],'projection':[1,2,3,4]*4,'worldInverse':[4,3,2,1]*4,'drawingBuffer':[743,689],'renderer':{'version':'modeled'},'labels':[],'annotationLabels':[{'sourceNode':'Focus_dial','legend':'* Plane dial','anchor':[367.4,281.5],'cssRect':[407.625,253.375,90.09375,24],'pointerEvents':'none'},{'sourceNode':'Stage_home_key','legend':'* Reset offsets','anchor':[222.1,318.2],'cssRect':[263.484375,343.125,105.375,24],'pointerEvents':'none'}],'labelsEnabled':True,'xr':False}
+ phase=copy.deepcopy(scene)
+ for z in phase['annotationLabels']:z['cssRect'][1]+=481
+ def pointer(kind,at,button,buttons,own=True):
+  q={'type':kind,'at':at,'trusted':True,'primary':True,'pointerType':'mouse','button':button,'buttons':buttons,'own':own,'targetCanvas':True,'currentCanvas':True,'id':1,'x':400.43,'y':289.39}
+  if kind in ['pointerdown','pointerup']:q.update(sourceHit=copy.deepcopy(hit),raw=raw,nativeScene=copy.deepcopy(scene))
+  return q
+ pair=[pointer('pointerdown',2.,0,1),pointer('pointerup',5.1,0,0)]
+ canvas=[pointer('pointermove',1.8,-1,0),pair[0],pointer('gotpointercapture',3.5,-1,1,False),pair[1],pointer('lostpointercapture',5.8,0,0)]
+ def event(kind,at,tag='CANVAS',view=None):return {'type':kind,'at':at,'tag':tag,'id':'instrument' if tag=='CANVAS' else None,'isTrusted':True,'act':None,'mode':None,'view':view,'nativeLost':False,'x':0 if tag=='BUTTON' else 400.43,'y':0 if tag=='BUTTON' else 289.39}
+ aev=[event('pointerdown',1.9),event('click',3.,'BUTTON','whole'),event('click',4.,'BUTTON','console'),event('pointerup',5.),{**event('click',6.),'x':400,'y':289}]
+ def auth(at):return {'documentId':'actual-modeled-document','url':url,'top':True,'canvasOwner':True,'writable':True,'lease':True,'unknown':False,'raw':raw,'writes':[],'last':None,'dom':{'visibility':'visible','unknown':False,'exportDisabled':False,'modal':False,'authority':'owned'},'locks':{'held':[{'name':'bts.instrument.10-05.current.v1','mode':'exclusive','clientId':'modeled-client'}],'pending':[]},'at':at}
+ r={'before':{'raw':raw,'last':None,'writes':[],'scene':scene},'after':{'raw':raw,'events':aev,'pair':canvas,'last':None,'writes':[],'own':True,'hit':hit},'detail':{'authorityBefore':auth(1.),'authorityAfter':auth(7.),'poses':[{'scene':{**copy.deepcopy(scene),'view':'whole'},'raw':raw},{'scene':phase,'raw':raw}]}}
+ exact_view_pointer_clicks(r,pair,['whole','console']);z=copy.deepcopy(r);z['after']['events'].pop();exact_view_pointer_clicks(z,pair,['whole','console'])
+ z=copy.deepcopy(r);z['after']['events'].pop(1);z['detail']['poses'].pop(0);exact_view_pointer_clicks(z,[z['after']['pair'][1],z['after']['pair'][3]],['console'])
+ z=copy.deepcopy(r);pp=[z['after']['pair'][1],z['after']['pair'][3]];z['after']['pair']=pp;exact_view_pointer_clicks(z,pp,['whole','console']) # no unobserved capture asserted
+ for k in ['wrong-button','wrong-view','untrusted-button','wrong-button-target','wrong-canvas-view','untrusted-canvas','wrong-canvas-target','early-canvas','duplicate-canvas','far-canvas','extra-click','wrong-up-own','wrong-up-source','wrong-global-up','changed-raw','write','last','unknown','lost-lease','foreign-document','changed-lock','pending-lock','wrong-authority-time']:
+  q,pp=copy.deepcopy((r,pair));e=q['after']['events'];d=q['detail']
+  if k=='wrong-button':e[1]['tag']='SPAN'
+  if k=='wrong-view':e[1]['view']='console'
+  if k=='untrusted-button':e[1]['isTrusted']=False
+  if k=='wrong-button-target':e[1]['id']='instrument'
+  if k=='wrong-canvas-view':e[-1]['view']='whole'
+  if k=='untrusted-canvas':e[-1]['isTrusted']=False
+  if k=='wrong-canvas-target':e[-1]['id']='other'
+  if k=='early-canvas':e[-1]['at']=4.5;e.insert(3,e.pop())
+  if k=='duplicate-canvas':e.append(copy.deepcopy(e[-1]))
+  if k=='far-canvas':e[-1]['x']+=20
+  if k=='extra-click':e.append(event('click',6.,'SPAN'))
+  if k=='wrong-up-own':pp[1]['own']=False
+  if k=='wrong-up-source':pp[1]['sourceHit']={**hit,'sourceNode':'Focus_dial_token'}
+  if k=='wrong-global-up':e[3]['id']='other'
+  if k=='changed-raw':d['authorityAfter']['raw']='changed'
+  if k=='write':q['after']['writes']=['changed']
+  if k=='last':q['after']['last']={'action':'cycle'}
+  if k=='unknown':d['authorityAfter']['unknown']=True
+  if k=='lost-lease':d['authorityAfter']['lease']=False
+  if k=='foreign-document':d['authorityAfter']['documentId']='foreign'
+  if k=='changed-lock':d['authorityAfter']['locks']['held'][0]['clientId']='foreign'
+  if k=='pending-lock':d['authorityAfter']['locks']['pending']=[{'mode':'exclusive'}]
+  if k=='wrong-authority-time':d['authorityAfter']['at']=5.
+  try:exact_view_pointer_clicks(q,pp,['whole','console'])
+  except (AssertionError,KeyError):pass
+  else:raise AssertionError('unsafe view native click fixture '+k)
+ print('23 exact native view BUTTON/canvas click/current authority adversaries refused; modeled only.')
+ # Ten reviewer-identified previously accepted adversaries, plus strict
+ # source typing, allowed event roster and actual phase-pose variants.
+ checks=['bool-pair-ID','numeric-target-canvas','numeric-current-canvas','bool-primitive','wrong-cycle-value','global-cancel','global-native-lost','up-scene-null','up-scene-wrong-view','capture-untrusted','wrong-capture-ID','bool-capture-ID','wrong-capture-order','extra-got','missing-lost','canvas-cancel','active-move','extra-native-up','global-input','global-pagehide','numeric-source-flag','numeric-authored-flag','wrong-instance','wrong-node-index','wrong-down-projection','wrong-up-backing','wrong-up-mode','wrong-up-source-annotation','noncommon-annotation-shift']
+ for k in checks:
+  q,pp=copy.deepcopy((r,pair));e=q['after']['events'];c=q['after']['pair'];down,up=pp
+  if k=='bool-pair-ID':down['id']=up['id']=True
+  if k=='numeric-target-canvas':down['targetCanvas']=1
+  if k=='numeric-current-canvas':up['currentCanvas']=1
+  if k=='bool-primitive':up['sourceHit']['primitive']=False
+  if k=='wrong-cycle-value':up['sourceHit']['value']=123
+  if k=='global-cancel':e.insert(1,event('pointercancel',2.5))
+  if k=='global-native-lost':e.insert(1,{**event('webglcontextlost',2.5),'nativeLost':True})
+  if k=='up-scene-null':up['nativeScene']=None
+  if k=='up-scene-wrong-view':up['nativeScene']['view']='whole'
+  if k=='capture-untrusted':c[2]['trusted']=False
+  if k=='wrong-capture-ID':c[2]['id']=2
+  if k=='bool-capture-ID':c[2]['id']=True
+  if k=='wrong-capture-order':c[2]['at']=5.5
+  if k=='extra-got':c.insert(3,copy.deepcopy(c[2]))
+  if k=='missing-lost':c.pop()
+  if k=='canvas-cancel':c.insert(3,pointer('pointercancel',4.5,0,0))
+  if k=='active-move':c.insert(3,pointer('pointermove',4.5,-1,1))
+  if k=='extra-native-up':c.insert(4,copy.deepcopy(c[3]))
+  if k=='global-input':e.insert(1,event('input',2.5))
+  if k=='global-pagehide':e.insert(1,event('pagehide',2.5))
+  if k=='numeric-source-flag':up['sourceHit']['source']=1
+  if k=='numeric-authored-flag':up['sourceHit']['authored']=0
+  if k=='wrong-instance':up['sourceHit']['instance']=0
+  if k=='wrong-node-index':up['sourceHit']['nodeIndex']=True
+  if k=='wrong-down-projection':down['nativeScene']['projection'][0]+=1
+  if k=='wrong-up-backing':up['nativeScene']['drawingBuffer'][0]+=1
+  if k=='wrong-up-mode':up['nativeScene']['mode']='source'
+  if k=='wrong-up-source-annotation':up['nativeScene']['annotationLabels'][0]['sourceNode']='other'
+  if k=='noncommon-annotation-shift':up['nativeScene']['annotationLabels'][0]['cssRect'][1]+=1
+  try:exact_view_pointer_clicks(q,pp,['whole','console'])
+  except (AssertionError,KeyError):pass
+  else:raise AssertionError('unsafe typed native view/scene/roster fixture '+k)
+ print('29 typed native view/scene/roster adversaries refused, including all ten prior accepted; exact ordinary got/lost and optional absent-capture positives are distinct; modeled only.')
 def local_raster_selftest():
  # Controlled local validator fixtures only: no new Chrome, no simulated
  # event submitted as native evidence. Test exact same source formula.
@@ -1532,6 +1710,45 @@ def local_raster_selftest():
  with tempfile.TemporaryDirectory() as tmp:
   d=pathlib.Path(tmp);path=d/embedded['file'];path.parent.mkdir();path.write_bytes(body);demand(local_raster_stage(d,base,rec,{nativeID:n},[])==1,'controlled ambiguous exact identical URL with distinct native read ordinals and verified original write/readback');reuse=copy.deepcopy(rec);again=copy.deepcopy(reuse['rasterStage']['calls'][1]);again.update(id=3,canvasId=3,startedAt=1.5,returnedAt=1.6);reuse['rasterStage']['calls'].append(again);reuse['localDataPNG'][0]['candidateCallIDs']=[1,2,3];demand(local_raster_stage(d,base,reuse,{nativeID:n},[])==1,'same successful original read ordinal may repeat only exact witness');absent=copy.deepcopy(rec);ss=absent['rasterStage'];absentRead=copy.deepcopy(read);absentRead['raw']=None;ss.update(reads=1,writes=0,calls=[{**copy.deepcopy(call),'rawRead':absentRead}],readWitnesses=[absentRead],writeAttempts=[],originalWriteAttempts=[]);absent['localDataPNG'][0]['candidateCallIDs']=[1];demand(local_raster_stage(d,base,absent,{nativeID:n},[])==1,'separate truly explicit native-returned absent original known default fixture');zero=copy.deepcopy(rec);zero['localDataPNG']=[];demand(local_raster_stage(d,base,zero,{},[])==0,'source output may exist without actual local native event; no invention')
   # Positive actual-shaped native quota/explicit refused write with unchanged original readback, and native-returned but unverified readback with no later raster.
+  # Modeled exact observed script stack and source-byte proof: real original
+  # static file bytes, no new native request or browser observation.
+  script=copy.deepcopy(n);script['start']['initiator']={'type':'script','stack':{'callFrames':[{'functionName':name,'scriptId':'native-opaque','url':app,'lineNumber':line,'columnNumber':col} for name,line,col in [('add',27,411),('drawCharts',32,2),('theme',24,44),('init',278,18)]]}}
+  script['startSequence']=10;script['cachedSequence']=11;script['responseSequence']=12;script['finishedSequence']=13;script['eventSequences']=[10,11,12,13]
+  sr=copy.deepcopy(rec);sr.update(page='page-1',document=1,actualPWFrame='actual-pw-frame');sr['localDataPNG'][0]['eventSequences']=[10,11,12,13];ap=pathlib.Path(__file__).resolve().parents[3]/'public/equipment-prototypes/10-05/current/app.mjs';data=ap.read_bytes();size,sha=ROUTE_PINS[ENTRY+'app.mjs?viewer-theme=1'];demand((len(data),SHA(data))==(size,sha),'modeled source proof uses exact immutable app bytes')
+  bodyPath='native-bodies/'+sha+'.bin';(d/bodyPath).parent.mkdir();(d/bodyPath).write_bytes(data)
+  rq={'url':app,'status':200,'resourceType':'script','bytes':size,'sha256':sha,'bodyFile':bodyPath}
+  sr['pairs']=[{'requestId':'actual-app-modeled','finishedSequence':9,'http':rq.copy(),'actualBody':{'bytes':size,'sha256':sha,'bodyFile':bodyPath}}];wp=[{**rq,'requestId':'other-native-namespace','page':'page-1','document':1,'mainFrame':True,'documentURL':url,'frameId':'actual-pw-frame'}]
+  demand(local_raster_stage(d,base,sr,{nativeID:script},wp)==1,'modeled exact current app native body and original script initiator, candidate set unchanged')
+  checks=['wrong-role','wrong-offset','bool-offset','wrong-url','foreign-script','different-scriptId','extra-frame','async-parent','wrong-native-owner','wrong-native-frame','wrong-native-loader','wrong-app-hash','wrong-app-bytes','wrong-app-finish','body-is-local','wrong-pw-owner','wrong-pw-frame','wrong-pw-type','missing-body','false-local-body','fake-body-field','duplicate-app','wrong-receipt-URL']
+  for k in checks:
+   z,m,w=copy.deepcopy((sr,script,wp));frames=m['start']['initiator']['stack']['callFrames'];pair=z['pairs'][0]
+   if k=='wrong-role':frames[0]['functionName']='other'
+   if k=='wrong-offset':frames[1]['columnNumber']+=1
+   if k=='bool-offset':frames[0]['lineNumber']=True
+   if k=='wrong-url':frames[0]['url']=app.split('?')[0]
+   if k=='foreign-script':frames[0]['url']='http://foreign.invalid/app.mjs?viewer-theme=1'
+   if k=='different-scriptId':frames[1]['scriptId']='different'
+   if k=='extra-frame':frames.append(copy.deepcopy(frames[-1]))
+   if k=='async-parent':m['start']['initiator']['stack']['parent']={}
+   if k=='wrong-native-owner':m['document']=2
+   if k=='wrong-native-frame':m['start']['frameId']='foreign'
+   if k=='wrong-native-loader':m['start']['loaderId']='foreign'
+   if k=='wrong-app-hash':pair['actualBody']['sha256']='f'*64
+   if k=='wrong-app-bytes':pair['actualBody']['bytes']-=1
+   if k=='wrong-app-finish':pair['finishedSequence']=10
+   if k=='body-is-local':pair['requestId']=nativeID
+   if k=='wrong-pw-owner':w[0]['document']=2
+   if k=='wrong-pw-frame':w[0]['frameId']='foreign'
+   if k=='wrong-pw-type':w[0]['resourceType']='image'
+   if k=='missing-body':z['pairs']=[]
+   if k=='false-local-body':z['localDataPNG'][0]['nativeBodyFetch']=True
+   if k=='fake-body-field':z['localDataPNG'][0]['actualBody']=pair['actualBody']
+   if k=='duplicate-app':z['pairs'].append(copy.deepcopy(pair))
+   if k=='wrong-receipt-URL':z['localDataPNG'][0]['url']='data:image/png;base64,AAAA'
+   try:local_raster_stage(d,base,z,{nativeID:m},w)
+   except (AssertionError,KeyError):pass
+   else:raise AssertionError('unsafe exact source script local raster fixture '+k)
+  print('23 exact observed script/current app body/local data adversaries refused; modeled only.')
   for outcome in ['native-threw','deliberate-qa-refused']:
    f=copy.deepcopy(rec);ss=f['rasterStage'];w=ss['writeAttempts'][0];rb=w['firstReadAfter'];rr=ss['calls'][1]['rawRead'];fault=outcome=='deliberate-qa-refused';w.update(outcome=outcome,nativeCalls=0 if fault else 1,fault=fault,nativeReturnUndefined=None,error='QuotaExceededError');ss['originalWriteAttempts'][0]['fault']=fault;rb.update(raw=record,stack=read['stack']);rr['raw']=record;ss['readWitnesses']=[ss['calls'][0]['rawRead'],rb,rr];demand(local_raster_stage(d,base,f,{nativeID:n},[])==1,'actual-shaped failed native/explicit QA attempt unchanged exact original readback, no successful write inferred')
   f=copy.deepcopy(rec);ss=f['rasterStage'];w=ss['writeAttempts'][0];rb=w['firstReadAfter'];w['firstReadAfter']={k:v for k,v in rb.items() if k!='raw'};w['firstReadAfter'].update(known=False,nativeCalls=0,outcome='deliberate-qa-refused',error='SecurityError');ss['readWitnesses']=[ss['calls'][0]['rawRead']];ss['calls'].pop();ss['reads']=2;f['localDataPNG'][0]['candidateCallIDs']=[1];demand(local_raster_stage(d,base,f,{nativeID:n},[])==1,'native-returned but unverified original readback retained truthfully; no source raster after unknown')
@@ -1677,7 +1894,7 @@ def selftest():
   try:scalar_tree(bad)
   except AssertionError:pass
   else:raise AssertionError('malformed transport adversary accepted')
- local_raster_selftest();native_transport_correction_selftest();station_selftest();provenance_selftest();typed_receipt_selftest();complete_native_lifecycle_selftest();server_fixture_selftest();native_pointer_fixture_selftest();print('Exact case order, missing/duplicate case groups and malformed-only UTF16 negative checks passed.')
+ local_raster_selftest();view_click_selftest();native_transport_correction_selftest();station_selftest();provenance_selftest();typed_receipt_selftest();complete_native_lifecycle_selftest();server_fixture_selftest();native_pointer_fixture_selftest();print('Exact case order, missing/duplicate case groups and malformed-only UTF16 negative checks passed.')
 if __name__=='__main__':
  a=argparse.ArgumentParser();a.add_argument('--selftest',action='store_true');a.add_argument('--root',type=pathlib.Path);a.add_argument('--run');a.add_argument('--revision');a.add_argument('--out',type=pathlib.Path);args=a.parse_args()
  if args.selftest:selftest()
