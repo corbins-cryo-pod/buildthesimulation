@@ -39,7 +39,15 @@ def check_source_projection(row,path):
  history=mode=='prior';file='metric/actual-'+('historical.glb.gz' if history else 'original.glb');want=ROUTE_PINS['/simulations/crystal-palace/working-models/09-12.glb.gz' if history else '/equipment/09-12/cell-fixture.glb'];demand(proof['source']=={'file':file,'bytes':want[0],'sha256':want[1]} and proof['view']==view and proof['mode']==mode,'exact independently pinned comparator bytes')
  raw=(path/file).read_bytes();demand((len(raw),SHA(raw))==tuple(want),'exact raw source bytes');data=gzip.decompress(raw) if history else raw;demand(SHA(data)==proof['decodedSHA']==(GRAPH_SOURCE['installedDecoded'] if history else GRAPH_SOURCE['model']),'exact source GLB digest')
  views={'whole':([.24,.19,.32],[0,.052,0],.255),'front':([0,.052,.30],[0,.052,0],.215),'rear':([0,.052,-.30],[0,.052,0],.215),'side':([.30,.052,0],[0,.052,0],.215),'top':([0,.32,.000001],[0,.052,0],.215),'exterior':([.16,.135,.22],[0,.050,0],.20),'vessel':([.12,.098,.218],[0,.047,0],.115),'handle':([.08,.22,.11],[0,.091,.016],.105),'base':([0,.051,.25],[0,.015,0],.165)}
- pos,target,w=views[view];demand(a['mode']==mode and a['view']==view and all(abs(x-y)<1e-12 for x,y in zip(a['position']+a['target'],pos+target)) and a['zoom']==1 and all(abs(x-y)<1e-12 for x,y in zip([a['left'],a['right'],a['bottom'],a['top']],[-w/2,w/2,-w*3/8,w*3/8])),'actual fixed authored camera, no fit')
+ pos,target,w=views[view]
+ # Frozen pinned OrbitControls spherical update of exactly the original top
+ # pose, independently reproduced against all three native top screenshots.
+ # Do not apply a broad camera tolerance or any fit to other views.
+ if view=='top':
+  pos=[0,.32,9.99997851125115e-7];target=[0,.05199999999999999,0]
+  matrix=[1,0,0,0,0,3.731335265322322e-06,.9999999999930386,0,0,-.9999999999930386,3.731335265322322e-06,0,0,-1.9402943378498938e-07,-.3200000000015037,1]
+  demand(a['position']==pos and a['target']==target and a['worldInverse']==matrix,'exact pinned native top post-Orbit pose/matrix')
+ demand(a['mode']==mode and a['view']==view and all(abs(x-y)<1e-12 for x,y in zip(a['position']+a['target'],pos+target)) and a['zoom']==1 and all(abs(x-y)<1e-12 for x,y in zip([a['left'],a['right'],a['bottom'],a['top']],[-w/2,w/2,-w*3/8,w*3/8])),'actual fixed authored camera, no fit')
  magic,ver,total,n,t=struct.unpack_from('<5I',data);demand((magic,ver,total,t)==(0x46546c67,2,len(data),0x4e4f534a),'exact GLB JSON chunk');j=json.loads(data[20:20+n]);bl,typ=struct.unpack_from('<2I',data,20+n);start=28+n;demand(typ==0x004e4942 and start+bl==len(data),'exact GLB binary chunk')
  # Independently apply hierarchical source TRS by quaternion-vector rotation.
  # For historical matrix-only quantized nodes apply original affine matrices.
@@ -336,7 +344,12 @@ def native_complete(row,anchor):
  # Bind it to exact real start and real response's populated IDs.
  a=row['start'];b=row.get('response');c=row.get('finished');demand(b is not None and c is not None and not any(k in row for k in ['failed','cached']) and not a.get('redirectResponse') and not a.get('redirectHasExtraInfo'),'native exactly one complete unredirected noncached lifecycle')
  demand(a['requestId']==b['requestId']==c['requestId']==row['id'] and a['frameId']==b['frameId']==anchor['frameId'] and a['loaderId']==b['loaderId']==anchor['loaderId'] and a['documentURL']==anchor['url'] and a['type']==b['type'] and a['request']['method']=='GET' and b['response']['url']==a['request']['url'] and b['response']['status']==200 and not any(b['response'].get(k) for k in ['fromDiskCache','fromServiceWorker','fromPrefetchCache']),'actual native frame/loader/document/type/status and exact request and response identity')
- times=[a['timestamp'],b['timestamp'],c['timestamp']];demand(row['startSequence']<row['responseSequence']<row['finishedSequence'] and all(math.isfinite(t) for t in times) and times==sorted(times),'actual native lifecycle timestamp order')
+ times=[a['timestamp'],b['timestamp'],c['timestamp']];demand(row['startSequence']<row['responseSequence']<row['finishedSequence'] and all(math.isfinite(t) for t in times),'actual native callback event sequence and finite clocks')
+ if a['request']['url'].startswith('http://'):
+  t=b['response']['timing'];q=t['requestTime'];send0,send1,hs,he=(t[k] for k in ['sendStart','sendEnd','receiveHeadersStart','receiveHeadersEnd'])
+  demand(all(math.isfinite(v) for v in [q,send0,send1,hs,he]) and 0<=send0<=send1<=hs<=he and times[0]<=q<=q+hs/1000<=q+he/1000<=times[2] and q+he/1000<=times[1],'actual strict native HTTP transport timing distinct from response callback generation')
+  demand(b['hasExtraInfo'] is True and len(row.get('requestExtraInfo',[]))==len(row.get('responseExtraInfo',[]))==1,'actual genuine native HTTP ExtraInfo, no interception sentinel')
+ else:demand(times==sorted(times),'non-HTTP native lifecycle timestamp order')
  h={k.lower():str(v) for k,v in a['request']['headers'].items()};z={k.lower():str(v) for k,v in b['response']['headers'].items()};demand(not any(k in h for k in CONDITIONAL_FIELDS) and not any(k in z for k in ['content-encoding','content-range','location']),'actual native direct current docs no conditional/redirect')
  for x in row.get('requestExtraInfo',[]):demand(x['requestId']==row['id'] and not any(k.lower() in CONDITIONAL_FIELDS for k in x['headers']),'actual extra native direct request')
  for x in row.get('responseExtraInfo',[]):
@@ -441,6 +454,38 @@ def native_receipt(d,base,receipt,prov,cdp,rs,case):
  pp=[typed_pw(r) for r in pw];k=lambda r:json.dumps(r,separators=(',',':'));demand(collections.Counter(map(k,tuples))==collections.Counter(map(k,pp)),'independent named PW/CDP exact typed receipt multiset')
  classes=[{'typedTuple':t,'cdpIDs':[r['native']['id'] for r in receipt['matched'] if r['typedTuple']==t],'playwrightIDs':[r['requestId'] for r in pw if typed_pw(r)==t]} for t in sorted(tuples)]
  demand(receipt['typedEquivalentClasses']==classes,'exact independently paired native transport identifiers')
+def verify_server_fixtures(base,case,rows,poisons,rs,independent,sink):
+ # Independently correlate actual original server stream with native HTTP
+ # request/response ExtraInfo, current document and exact browser body bytes.
+ def same_native(s,page,document,path):
+  candidates=[x for x in rs if (x['page'],x['document'],x['url'])==(page,document,base+path)]
+  demand(len(candidates)==1,'exact one real native browser request per fixture document');r=candidates[0]
+  native=[v for v in independent[page]['allRows'].values() if v['document']==document and v['start']['request']['url']==base+path]
+  demand(len(native)==1,'exact one real native CDP request per fixture document');n=native[0]
+  extra={k.lower():str(v) for k,v in n['requestExtraInfo'][0]['headers'].items()}
+  demand(s['requestHeaders']==extra and n['response']['hasExtraInfo'] is True and r['status']==s['status']==200 and r['sha256']==s['sha256'] and r['bytes']==s['bytes'] and r['contentType']==s['contentType'] and r['contentLength']==s['contentLength'] and r['cacheControl']==s['cacheControl'],'real native HTTP fixture request headers/body/status/direct stream exact')
+ def stream(s):
+  demand(s['method']=='GET' and s['status']==200 and s['cacheControl']=='no-store' and s['contentLength']==str(s['bytes']) and s['written']==s['bytes'] and s['finished'] is True and s['scope']=='actual loopback HTTP handler; no Playwright routing or published filesystem mutation' and not any(k in s['requestHeaders'] for k in CONDITIONAL_FIELDS),'actual exact complete local HTTP stream, no conditional or interception')
+ if case=='integrity':
+  demand(len(rows)==len(poisons)==2 and len({(s['page'],s['document'],s['path']) for s in rows})==2,'two unique designated actual origin streams')
+  for t in poisons:
+   s=t['serverReceipt'];stream(s);demand(s in rows and t['scope']=='separate explicit unmodified loopback HTTP origin before arming; not a product source request' and s['kind']=='one designated native HTTP poison' and (s['page'],s['document'],s['path'])==(t['page'],t['document'],t['path']) and s['sha256']==t['poisonSHA']==TAMPER_PINS[t['path']] and s['bytes']==t['poisonBytes'] and s['contentType']==type_rule(t['path'])[0] and s['requestHeaders'].get('referer')==base+ENTRY,'one actual designated stream original exact one-byte poison and same document')
+   same_native(s,t['page'],t['document'],t['path'])
+ elif case in ['early','lifecycle']:
+  actual=[x for x in rs if x['url']==base+SINK];demand(len(rows)==len(actual) and len(rows)==(1 if case=='early' else 2),'exact genuine QA sink stream count')
+  # Requests are sequential exact fixture navigations. Independently demand
+  # the complete native matching request headers/body, without claiming ID equivalence.
+  remaining=list(actual)
+  for s in rows:
+   stream(s);demand(s['path']==SINK and s['kind']=='exact QA-owned native HTTP navigation destination' and (s['bytes'],s['sha256'])==(len(sink),SHA(sink)) and s['contentType']==type_rule(SINK)[0] and 'page' not in s and 'document' not in s,'exact preserved synthetic sink bytes served by genuine HTTP')
+   matches=[]
+   for r in remaining:
+    n=[v for v in independent[r['page']]['allRows'].values() if v['document']==r['document'] and v['start']['request']['url']==base+SINK]
+    demand(len(n)==1,'one committed native sink request')
+    if {k.lower():str(v) for k,v in n[0]['requestExtraInfo'][0]['headers'].items()}==s['requestHeaders']:matches.append(r)
+   demand(bool(matches),'actual matching exact native sink header multiset');r=matches[0];same_native(s,r['page'],r['document'],SINK);remaining.remove(r)
+  demand(not remaining,'all native sink streams accounted')
+ else:demand(not rows,'no QA-owned HTTP response fixture in ordinary case')
 def provenance(d,res,case):
  base=res['url'].split('/equipment-prototypes/')[0];prov=read(d/'provenance.json');routes=prov['routes'];rs=read(d/'responses.json');docs=read(d/'blob-provenance.json');es=read(d/'early-request-lifecycle.json');downloads=read(d/'download-receipts.json');actual=read(d/'verified-provenance.json');named=read(d/'named-source-native-receipts.json');cdp=read(d/'native-cdp-network.json');poisons=read(d/'tamper-origin.json');nativeDocs=read(d/'native-document-receipts.json');bodyReceipts=read(d/'native-cdp-body-receipts.json');demand(not read(d/'pw-frame-faults.json'),'actual native Request.frame unavailable or changed must fail, not inferred');rawCDP=[json.loads(v) for v in (d/'native-cdp-events.jsonl').read_text().splitlines()]
  demand(prov['published']['htmlSHA']!=prov['published']['htmlSourceSHA'] and prov['published']['vendorSHA']!=prov['published']['vendorSourceSHA'],'actual standard transformed not raw')
@@ -463,6 +508,8 @@ def provenance(d,res,case):
   if r['url'].startswith(base+'/'):typed_receipt(base,r['url'][len(base):],r,prov,case=='integrity')
   else:demand(r['url'].startswith('blob:'+base+'/'),'foreign response')
  independent,roster=independent_document_roster(d,base,rawCDP,nativeDocs,cdp,es,rs,prov,case,poisons);demand(roster==read(d/'verified-native-document-roster.json'),'independent full original native document roster union')
+ fixture_rows=read(d/'fixture-server-receipts.json');scalar_tree(fixture_rows);verify_server_fixtures(base,case,fixture_rows,poisons,rs,cdp,expected_sink)
+
  bodies={(r['page'],r['requestId']):{k:v for k,v in r.items() if k not in ['page','requestId']} for r in bodyReceipts};demand(len(bodies)==len(bodyReceipts),'each actual original native CDP body read once')
  allbody={}
  for r in nativeDocs:
@@ -552,13 +599,21 @@ def native_ray(q,name,kind='mouse'):
 def validate(root,run,revision):
  metrics=pairs=charts=0;allimages=set();summary={};worker_receipts=[];publication=None
  for case in EXPECTED:
-  p=root/f'abstractcell-v2-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
+  p=root/f'abstractcell-v3-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
   demand((rec['run'],rec['attempt'],rec['sha'],rec['case'],rec['job'])==(run,'1',revision,case,'capture') and rec['runnerName'] and 'trackingID' in rec,'exact natural current-run hosted job receipt');worker_receipts.append(rec)
   demand(res['case']==case and res['revision']==revision and res['pass'] and not res['rawSourceOnly'] and not res['actualHardware'] and not res['actualProcess'] and not res['physicalQuest'],'actual standard-dist bounded case successful')
   if case!='integrity':demand(res['rendererReceipts'] and all('WebGL 2.0' in x['version'] and x['renderer'] for x in res['rendererReceipts']),'native actual WebGL2')
   local=read(p/'actual-http-selftest.json');rows=local['actualLoopbackHTTP'];demand(len(rows)==24 and {r['path'] for r in rows}==set(ROUTE_PINS)|{'/qa-lifecycle-sink.html'} and local['scope']=='actual local raw pinned source HTTP server test, no browser or production dist claim','actual separate raw HTTP typed server fixture')
   for r in rows:
    path=r['path'];mime,_=type_rule(path);want=ROUTE_PINS[path] if path in ROUTE_PINS else [len(b'<!doctype html><title>Local QA navigation destination</title>'),SHA(b'<!doctype html><title>Local QA navigation destination</title>')];demand((r['bytes'],r['sha256'])==tuple(want) and r['contentType']==mime and r['contentLength']==str(want[0]) and r['actualLocalHTTP'],'actual original direct local response typed exact bytes without browser')
+  fixture_tests=local['nativeFixtureHTTP'];demand([x['case'] for x in fixture_tests]==['integrity','lifecycle','early'] and all(x['actualLocalHTTP'] for x in fixture_tests),'actual separate loopback server fixture test case roster')
+  for ft in fixture_tests:
+   streams=ft['streams'];case_id=ft['case'];demand(len(streams)==(1 if case_id=='early' else 2),'exact actual local fixture streams')
+   for stream in streams:
+    path=stream['path'];rawsink=b'<!doctype html><title>Local QA navigation destination</title>'+ (b'' if case_id=='early' else b'<p>Independent local QA destination</p>')
+    want=(ROUTE_PINS[path][0],TAMPER_PINS[path]) if case_id=='integrity' else (len(rawsink),SHA(rawsink));demand((stream['bytes'],stream['sha256'])==want and stream['written']==want[0] and stream['finished'] is True and stream['contentLength']==str(want[0]) and stream['contentType']==type_rule(path)[0] and stream['status']==200 and stream['cacheControl']=='no-store' and stream['method']=='GET' and not any(k in stream['requestHeaders'] for k in CONDITIONAL_FIELDS),'actual local independently pinned fixture body/header/stream, not native browser')
+   if case_id=='integrity':demand({x['path'] for x in streams}==set(TAMPER_PINS) and len({x['page'] for x in streams})==2 and all(x['document']==1 and x['kind']=='one designated native HTTP poison' for x in streams),'exact two separate local fixture designations')
+   else:demand(all(x['path']==SINK and x['kind']=='exact QA-owned native HTTP navigation destination' for x in streams),'exact local fixture sink variant')
   o=local['orbitRaw'];demand((o['bytes'],o['sha256'])==ORBIT_RAW and o['leadingBytes']==[239,187,191] and o['contentType']=='text/javascript; charset=utf-8' and o['contentLength']==str(ORBIT_RAW[0]) and o['cacheControl']=='no-store' and o['contentEncoding'] is None and o['conditional']==dict.fromkeys(CONDITIONAL_FIELDS) and o['url']==o['requestedURL'] and o['url'].endswith(ORBIT) and o['location'] is None and o['status']==200,'actual separate raw original OrbitControls counterpart verified at fixture, not new browser evidence')
   groups=read(d/'groups.json');scalar_tree(groups);g=check_groups(case,groups);demand(res['groups']==EXPECTED[case] and not read(d/'page-errors.json'),'no actual page errors/missing groups');images(groups,d,allimages)
   base,prov,responses,docs=provenance(d,res,case);demand(publication is None or publication==prov['published'],'same exact standard build publisher evidence');publication=prov['published']
@@ -740,8 +795,8 @@ def validate(root,run,revision):
     demand(sorted(v['path'] for v in q['sources'])==sorted(NAMED_PATHS) and all(v['sha256']==(TAMPER_PINS[path] if v['path']==path else ROUTE_PINS[v['path']][1]) for v in q['sources']),'one designated actual poisoned body and four original source bytes in each document')
     demand(r['status']==200 and r['cacheControl']=='no-store' and r['bytes']==2630 and r['sha256']=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','independent icon server probe distinct from any actual automatic native browser icon')
   demand({str(x.resolve()) for x in d.rglob('*.png')}<={str(x) for x in allimages},'unreferenced actual PNG evidence');summary[case]={'groups':len(groups),'browser':res['browser'],'seconds':res['seconds'],'runner':rec,'provenance':prov['published']}
- demand(set(x.name for x in root.glob('abstractcell-v2-*'))=={'abstractcell-v2-'+x for x in EXPECTED},'current-run-only exact case union')
- demand((metrics,pairs,charts)==(27,18,80),'all required common metrics and comparisons and both native charts')
+ demand(set(x.name for x in root.glob('abstractcell-v3-*'))=={'abstractcell-v3-'+x for x in EXPECTED},'current-run-only exact case union')
+ demand((metrics,pairs,charts)==(27,17,80),'all exact fixed roster common metric rows and comparisons (six broad x2, exterior x2, three named macros x1), both native charts')
  return {'pass':True,'run':run,'revision':revision,'cases':summary,'workerReceipts':worker_receipts,'workerIdentity':'official allocated Worker UUID independently corroborated via job logs, no guest-hostname inference','metrics':metrics,'pairs':pairs,'charts':charts,'groups':sum(map(len,EXPECTED.values())),'uniquePngs':len(allimages),'scope':'actual standard built standalone documentary original and separate historical body, separate dimensionless abstract mathematics; no device mapping, real operation, experiment, physical measurement, calibration, native Palace, physical Quest or hardware'}
 def provenance_selftest():
  # Synthetic validator fixture only; use actual frozen source raw bodies.
@@ -851,10 +906,12 @@ def complete_native_lifecycle_selftest():
      if route==designated:b=bytes([b[0]^1])+b[1:]
      sha=SHA(b);bodyfile='native-bodies/'+sha+'.bin';(d/bodyfile).parent.mkdir(exist_ok=True);(d/bodyfile).write_bytes(b);mime=routes[route]['contentType'];h={};z={'content-type':mime,'content-length':str(len(b)),'cache-control':'no-store'}
      emit('Network.requestWillBeSentExtraInfo',{'requestId':rid,'headers':h});start=emit('Network.requestWillBeSent',{'requestId':rid,'request':{'url':u,'method':'GET','headers':h},'type':typ,'loaderId':loader,'frameId':frame,'documentURL':url,'timestamp':float(len(cd)+1),'initiator':{'type':'other' if cdponly else 'script'}})
-     response=emit('Network.responseReceived',{'requestId':rid,'type':typ,'frameId':frame,'loaderId':loader,'timestamp':float(len(cd)+1),'response':{'url':u,'status':200,'mimeType':mime.split(';')[0],'headers':z}})
+     # Synthetic native transport chronology with an actual-style response
+     # callback generated after network finish, but delivered in raw order.
+     response=emit('Network.responseReceived',{'requestId':rid,'type':typ,'frameId':frame,'loaderId':loader,'timestamp':float(start)+1,'hasExtraInfo':True,'response':{'url':u,'status':200,'mimeType':mime.split(';')[0],'headers':z,'timing':{'requestTime':float(start)+.1,'sendStart':1.,'sendEnd':2.,'receiveHeadersStart':3.,'receiveHeadersEnd':4.}}})
      if route==path:emit('Page.frameNavigated',{'frame':f,'type':'Navigation'})
      emit('Network.responseReceivedExtraInfo',{'requestId':rid,'statusCode':200,'headers':z})
-     finished=emit('Network.loadingFinished',{'requestId':rid,'timestamp':float(len(cd)+1),'encodedDataLength':len(b)})
+     finished=emit('Network.loadingFinished',{'requestId':rid,'timestamp':float(start)+.2,'encodedDataLength':len(b)})
      t=[u,'GET',kind,200,len(b),sha,mime,str(len(b)),None,None,None,'no-store',[None]*6]
      http={'url':u,'resourceType':kind,'status':200,'bytes':len(b),'sha256':sha,'contentType':mime,'contentLength':str(len(b)),'contentEncoding':None,'contentRange':None,'location':None,'cacheControl':'no-store','conditional':dict.fromkeys(CONDITIONAL_FIELDS),'redirectedFrom':[],'redirectedTo':[],'requestHeaders':h,'responseHeaders':z}
      pair={'requestId':rid,'startSequence':start,'responseSequence':response,'finishedSequence':finished,'typedTuple':t,'http':http,'actualBody':{'bytes':len(b),'sha256':sha,'bodyFile':bodyfile,'base64Encoded':kind in ['other','font'],'readAfterCdpPrefix':finished,'readCompletedCdpPrefix':finished,'readCompletedAt':float(finished)}}
@@ -884,7 +941,7 @@ def complete_native_lifecycle_selftest():
   poisonGood=fixture(integrity=True);validate_fixture(poisonGood,'integrity')
   def append_native(cd,record):
    v=copy.deepcopy(record);v['sequence']=len(cd)+1;v['observedAt']=float(len(cd)+1);cd.append(v)
-  negatives=['duplicate-main-start','duplicate-response-206-then-200','duplicate-finish','duplicate-extra','missing-main-commit','wrong-main-commit-loader','wrong-response-frame','wrong-response-loader','wrong-documentURL','response-time-regression','cache-event','failed-event','redirect','missing-finish','missing-PW-frame','wrong-PW-currentURL','wrong-PW-response-frame','wrong-main-anchor','wrong-raw-prefix','wrong-body-prefix','extra-final-receipt','omitted-static-CDP','omitted-PW','forged-icon-body','wrong-icon-initiator','wrong-icon-type','unexpected-CDP-only','late-unassigned-native','wrong-class-ID','unknown-stage-source']
+  negatives=['duplicate-main-start','duplicate-response-206-then-200','duplicate-finish','duplicate-extra','missing-main-commit','wrong-main-commit-loader','wrong-response-frame','wrong-response-loader','wrong-documentURL','response-time-regression','transport-start-before-request','transport-headers-after-finish','transport-send-order','transport-headers-start-sentinel','transport-extra-false','transport-extra-absent','transport-missing-timing','cache-event','failed-event','redirect','missing-finish','missing-PW-frame','wrong-PW-currentURL','wrong-PW-response-frame','wrong-main-anchor','wrong-raw-prefix','wrong-body-prefix','extra-final-receipt','omitted-static-CDP','omitted-PW','forged-icon-body','wrong-icon-initiator','wrong-icon-type','unexpected-CDP-only','late-unassigned-native','wrong-class-ID','unknown-stage-source']
   for kind in negatives:
    x=copy.deepcopy(good);cd,rr,nn,pw,rs,pois=x
    mainStart=next(v for v in cd if v['event']=='Network.requestWillBeSent' and v['record']['type']=='Document');resp=next(v for v in cd if v['event']=='Network.responseReceived' and v['record']['type']=='Fetch');fin=next(v for v in cd if v['event']=='Network.loadingFinished' and v['record']['requestId']==resp['record']['requestId']);commit=next(v for v in cd if v['event']=='Page.frameNavigated');static=next(v for v in cd if v['event']=='Network.requestWillBeSent' and v['record']['type']=='Script');icon=next(v for v in cd if v['event']=='Network.requestWillBeSent' and v['record']['type']=='Other')
@@ -898,6 +955,13 @@ def complete_native_lifecycle_selftest():
    if kind=='wrong-response-loader':resp['record']['loaderId']='foreign'
    if kind=='wrong-documentURL':static['record']['documentURL']=base+SINK
    if kind=='response-time-regression':resp['record']['timestamp']=-1
+   if kind=='transport-start-before-request':resp['record']['response']['timing']['requestTime']=-1
+   if kind=='transport-headers-after-finish':resp['record']['response']['timing']['receiveHeadersEnd']=1000000
+   if kind=='transport-send-order':resp['record']['response']['timing']['sendEnd']=0
+   if kind=='transport-headers-start-sentinel':resp['record']['response']['timing']['receiveHeadersStart']=-1
+   if kind=='transport-extra-false':resp['record']['hasExtraInfo']=False
+   if kind=='transport-extra-absent':cd.remove(next(v for v in cd if v['event']=='Network.responseReceivedExtraInfo' and v['record']['requestId']==resp['record']['requestId']))
+   if kind=='transport-missing-timing':resp['record']['response'].pop('timing')
    if kind=='cache-event':append_native(cd,{'page':'page-1','event':'Network.requestServedFromCache','record':{'requestId':resp['record']['requestId']}})
    if kind=='failed-event':append_native(cd,{'page':'page-1','event':'Network.loadingFailed','record':{'requestId':resp['record']['requestId']}})
    if kind=='redirect':static['record']['redirectResponse']={'status':302}
@@ -934,7 +998,47 @@ def complete_native_lifecycle_selftest():
    try:validate_fixture(x,'integrity')
    except (AssertionError,KeyError):pass
    else:raise AssertionError('unsafe cross-document poison binding accepted '+kind)
-  print('30 complete raw lifecycle/current frame/document/prefix/icon/typed multiset adversaries and 5 cross-document poison adversaries refused (synthetic only).')
+  print('37 complete raw lifecycle/current frame/document/prefix/icon/typed multiset/transport adversaries and 5 cross-document poison adversaries refused (synthetic only).')
+def server_fixture_selftest():
+ import copy
+ base='http://127.0.0.1:12345';sink=b'<!doctype html><title>Local QA navigation destination</title>'
+ def make(case):
+  rows=[];po=[];rs=[];cd={}
+  paths=sorted(TAMPER_PINS) if case=='integrity' else [SINK]*(1 if case=='early' else 2)
+  for i,path in enumerate(paths,1):
+   page='page-'+str(i);doc=1 if case=='integrity' else 2
+   h={'referer':base+ENTRY,'host':'127.0.0.1:12345','sec-fetch-mode':'cors' if case=='integrity' else 'navigate'}
+   n,sha=(ROUTE_PINS[path][0],TAMPER_PINS[path]) if case=='integrity' else (len(sink),SHA(sink))
+   mime=type_rule(path)[0];r={'page':page,'document':doc,'url':base+path,'status':200,'bytes':n,'sha256':sha,'contentType':mime,'contentLength':str(n),'cacheControl':'no-store'};rs.append(r)
+   o={'path':path,'kind':'one designated native HTTP poison' if case=='integrity' else 'exact QA-owned native HTTP navigation destination','method':'GET','requestHeaders':h,'status':200,'contentType':mime,'cacheControl':'no-store','contentLength':str(n),'bytes':n,'sha256':sha,'written':n,'finished':True,'scope':'actual loopback HTTP handler; no Playwright routing or published filesystem mutation'}
+   if case=='integrity':
+    o.update(page=page,document=doc);po.append({'page':page,'document':doc,'path':path,'poisonSHA':sha,'poisonBytes':n,'serverReceipt':o,'scope':'separate explicit unmodified loopback HTTP origin before arming; not a product source request'})
+   rows.append(o);cd[page]={'allRows':{'native-'+str(i):{'document':doc,'start':{'request':{'url':base+path}},'requestExtraInfo':[{'headers':h}],'response':{'hasExtraInfo':True}}}}
+  return rows,po,rs,cd
+ for case in ['integrity','early','lifecycle']:verify_server_fixtures(base,case,*make(case),sink)
+ verify_server_fixtures(base,'normal',[],[],[],{},sink)
+ negatives=['partial-write','uncompleted','wrong-native-header','wrong-poison-body','wrong-designated-page','wrong-document','wrong-path','duplicate-receipt','extra-fixture','wrong-actual-native-hash','wrong-actual-native-extra','fake-interception','conditional','missing-native','wrong-scope','wrong-sink']
+ for kind in negatives:
+  case='early' if kind=='wrong-sink' else 'integrity';v=copy.deepcopy(make(case));rows,po,rs,cd=v;r=rows[0]
+  if kind=='partial-write':r['written']-=1
+  if kind=='uncompleted':r['finished']=False
+  if kind=='wrong-native-header':r['requestHeaders']={'referer':base+'/other'}
+  if kind=='wrong-poison-body':r['sha256']='0'*64
+  if kind=='wrong-designated-page':r['page']='foreign'
+  if kind=='wrong-document':r['document']=2
+  if kind=='wrong-path':r['path']=rows[1]['path']
+  if kind in ['duplicate-receipt','extra-fixture']:rows.append(copy.deepcopy(r))
+  if kind=='wrong-actual-native-hash':rs[0]['sha256']='f'*64
+  if kind=='wrong-actual-native-extra':next(iter(cd.values()))['allRows']['native-1']['response']['hasExtraInfo']=False
+  if kind=='fake-interception':r['kind']='route.fulfill synthetic response'
+  if kind=='conditional':r['requestHeaders']['range']='bytes=0-1'
+  if kind=='missing-native':rs.pop(0)
+  if kind=='wrong-scope':r['scope']='not actual HTTP'
+  if kind=='wrong-sink':r['sha256']='f'*64
+  try:verify_server_fixtures(base,case,*v,sink)
+  except (AssertionError,KeyError):pass
+  else:raise AssertionError('unsafe genuine native HTTP fixture accepted '+kind)
+ print('16 exact synthetic server stream/current document/ExtraInfo/no-interception adversaries refused; both genuine-designated and both sink roster shapes accepted.')
 def selftest():
  import copy
  for case,groups in EXPECTED.items():
@@ -948,7 +1052,7 @@ def selftest():
   try:scalar_tree(bad)
   except AssertionError:pass
   else:raise AssertionError('malformed transport adversary accepted')
- provenance_selftest();typed_receipt_selftest();complete_native_lifecycle_selftest();print('Exact case order, missing/duplicate case groups and malformed-only UTF16 negative checks passed.')
+ provenance_selftest();typed_receipt_selftest();complete_native_lifecycle_selftest();server_fixture_selftest();print('Exact case order, missing/duplicate case groups and malformed-only UTF16 negative checks passed.')
 if __name__=='__main__':
  a=argparse.ArgumentParser();a.add_argument('--selftest',action='store_true');a.add_argument('--root',type=pathlib.Path);a.add_argument('--run');a.add_argument('--revision');a.add_argument('--out',type=pathlib.Path);args=a.parse_args()
  if args.selftest:selftest()

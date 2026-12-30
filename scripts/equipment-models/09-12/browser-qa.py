@@ -156,7 +156,51 @@ for n in ['app.mjs','rig.mjs','session.mjs','state.mjs','station.css']:
  MIMES[ROUTE+n+('?viewer-theme=1' if n=='app.mjs' else '')]=('text/css; charset=utf-8',('stylesheet',)) if n=='station.css' else ('text/javascript; charset=utf-8',('script',))
 def file_key(path):
  return path.split('?',1)[0].lstrip('/')+('index.html' if path==ROUTE else '')
+class HTTPFixture:
+ # Only this QA evidence server, never the immutable published directory.
+ # Exactly one designated source path armed for one isolated integrity document.
+ def __init__(self,case,dist,prov,out,sink):
+  self.case,self.dist,self.prov,self.out,self.sink=case,dist,prov,out,sink
+  self.lock=threading.Lock();self.active=None;self.receipts=[]
+  self._save()
+ def _save(self):
+  path=self.out/'fixture-server-receipts.json';tmp=path.with_suffix('.tmp')
+  tmp.write_text(json.dumps(self.receipts,ensure_ascii=True,indent=2)+'\n');tmp.replace(path)
+ def arm(self,page,document,path,original):
+  with self.lock:
+   assert self.case=='integrity' and self.active is None and document==1 and path in self.prov['tamper']
+   pin=self.prov['routes'][path]
+   assert original==(self.dist/file_key(path)).read_bytes() and (len(original),SHA(original))==(pin['bytes'],pin['sha256'])
+   mutated=bytes([original[0]^1])+original[1:]
+   assert len(mutated)==len(original) and SHA(mutated)==self.prov['tamper'][path]
+   self.active={'page':page,'document':document,'path':path,'bytes':mutated,'served':False}
+ def response(self,handler):
+  # No unrelated request is rewritten. No Playwright routing/interception.
+  with self.lock:
+   active=self.active;path=handler.path;h={k.lower():v for k,v in handler.headers.items()}
+   if active is not None and path==active['path']:
+    assert not active['served'] and not any(k in h for k in CONDITIONAL) and handler.command=='GET'
+    assert h.get('referer')=='http://127.0.0.1:'+str(handler.server.server_port)+ROUTE
+    data=active['bytes'];kind='one designated native HTTP poison';active['served']=True
+    identity={k:active[k] for k in ['page','document','path']}
+   elif path=='/qa-lifecycle-sink.html' and self.case in ['lifecycle','early']:
+    assert handler.command=='GET' and not any(k in h for k in CONDITIONAL)
+    data=self.sink;kind='exact QA-owned native HTTP navigation destination';identity={'path':path}
+   else:return False
+   mime=MIMES[path][0];receipt={**identity,'kind':kind,'method':handler.command,'requestHeaders':h,'status':200,'contentType':mime,'cacheControl':'no-store','contentLength':str(len(data)),'bytes':len(data),'sha256':SHA(data),'written':None,'finished':False,'scope':'actual loopback HTTP handler; no Playwright routing or published filesystem mutation'}
+   self.receipts.append(receipt);self._save()
+   handler.send_response(200);handler.send_header('Content-Type',mime);handler.send_header('Content-Length',str(len(data)));handler.end_headers();receipt['written']=handler.wfile.write(data);handler.wfile.flush();receipt['finished']=True;self._save()
+   assert receipt['written']==len(data)
+   return True
+ def finish(self,page,path):
+  with self.lock:
+   assert self.active is not None and self.active['page']==page and self.active['path']==path and self.active['served']
+   rows=[r for r in self.receipts if r.get('page')==page and r.get('path')==path];assert len(rows)==1 and rows[0]['finished'] and rows[0]['written']==rows[0]['bytes']
+   self.active=None;return dict(rows[0])
 class Handler(http.server.SimpleHTTPRequestHandler):
+ def do_GET(self):
+  fixture=getattr(self.server,'qa_fixture',None)
+  if fixture is None or not fixture.response(self):super().do_GET()
  def guess_type(self,path):
   rel=pathlib.Path(path).relative_to(pathlib.Path(self.directory)).as_posix()
   exact=next((m[0] for p,m in MIMES.items() if file_key(p)==rel),None)
@@ -225,14 +269,22 @@ def cdp_complete_native(row,anchor):
  st=row['start'];rr=row.get('response');fin=row.get('finished');assert rr and fin and not any(k in row for k in ['failed','cached']) and not st.get('redirectResponse') and not st.get('redirectHasExtraInfo'),row
  assert st['requestId']==rr['requestId']==fin['requestId']==row['id'] and st['frameId']==rr['frameId']==anchor['frameId'] and st['loaderId']==rr['loaderId']==anchor['loaderId'] and st['documentURL']==anchor['url'],row
  assert st['type']==rr['type'] and st['request']['method']=='GET' and rr['response']['url']==st['request']['url'] and rr['response']['status']==200 and not any(rr['response'].get(k) for k in ['fromDiskCache','fromServiceWorker','fromPrefetchCache']),row
- assert row['startSequence']<row['responseSequence']<row['finishedSequence'] and all(math.isfinite(x) for x in [st['timestamp'],rr['timestamp'],fin['timestamp']]) and st['timestamp']<=rr['timestamp']<=fin['timestamp'],row
+ # Raw observed callback order and native transport timing are distinct.
+ # CDP responseReceived.timestamp is callback generation, not network completion.
+ assert row['startSequence']<row['responseSequence']<row['finishedSequence'] and all(math.isfinite(x) for x in [st['timestamp'],rr['timestamp'],fin['timestamp']]),row
+ if st['request']['url'].startswith('http://'):
+  t=rr['response']['timing'];q=t['requestTime'];a,b,hs,he=[t[k] for k in ['sendStart','sendEnd','receiveHeadersStart','receiveHeadersEnd']]
+  assert all(math.isfinite(x) for x in [q,a,b,hs,he]) and 0<=a<=b<=hs<=he and st['timestamp']<=q<=q+hs/1000<=q+he/1000<=fin['timestamp'] and q+he/1000<=rr['timestamp'],row
+  assert rr['hasExtraInfo'] is True and len(row.get('requestExtraInfo',[]))==len(row.get('responseExtraInfo',[]))==1,row
+ else:assert st['timestamp']<=rr['timestamp']<=fin['timestamp'],row
  h={k.lower():str(v) for k,v in st['request']['headers'].items()};z={k.lower():str(v) for k,v in rr['response']['headers'].items()};assert not any(k in h for k in CONDITIONAL) and not any(k in z for k in ['content-encoding','content-range','location']),row
  for x in row.get('requestExtraInfo',[]):assert x['requestId']==row['id'] and not any(k.lower() in CONDITIONAL for k in x['headers']),row
  for x in row.get('responseExtraInfo',[]):
   h2={k.lower():str(v) for k,v in x['headers'].items()};assert x['requestId']==row['id'] and x['statusCode']==200 and not any(k in h2 for k in ['content-encoding','content-range','location']) and all(h2.get(k)==z.get(k) for k in ['content-type','content-length','cache-control']),row
  return h,z
 class QA:
- def __init__(self,browser,base,out,seeds,dist,prov):
+ def __init__(self,browser,base,out,seeds,dist,prov,fixture):
+  self.fixture=fixture
   self.browser,self.base,self.out,self.seeds,self.dist=browser,base,out,seeds,dist;self.counters=[];self.contexts=[];self.results=[];self.responses=[];self.errors=[];self.console=[];self.downloads=[];self.downloadReceipts=[];self.rendererReceipts=[];self.blobReceipts=[];self.pageIDs={};self.fileInputs=0;self.prov=prov;self.earlyPages={};self.netEvents=[];self.cdp={};self.cdpNetwork={};self.cdpEvents=[];self.nativeDocuments=[];self.cdpBodies={};self.pwFrameFaults=[];self.nativeNamed=[];self.poison={};self.tamperOrigin=[];self.out.mkdir(parents=True,exist_ok=True)
  def save(self,name,obj):
   p=self.out/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(obj,ensure_ascii=True,indent=2)+'\n');return obj
@@ -247,13 +299,15 @@ class QA:
   self.earlyPages[p]={'document':0,'requests':{},'serial':0,'frames':{},'documents':{}};self.install_cdp(p);self.poison[page_id]=tamper
   p.on('request',lambda r:self.early_request(p,r));p.on('response',lambda r:self.early_response(p,r));p.on('requestfinished',lambda r:self.early_end(p,r,'finished'));p.on('requestfailed',lambda r:self.early_end(p,r,'failed'))
   if tamper:
-   def change(route):
-    res=route.fetch(max_redirects=0);data=res.body();pin=self.prov['routes'][tamper];headers={k.lower():v for k,v in res.headers.items()}
-    assert res.status==200 and res.url==self.base+tamper and (len(data),SHA(data))==(pin['bytes'],pin['sha256']) and headers.get('content-type')==MIMES[tamper][0] and headers.get('cache-control')=='no-store' and headers.get('content-length')==str(len(data)) and not any(k in headers for k in ['content-encoding','content-range','location'])
-    poisoned=bytes([data[0]^1])+data[1:];assert SHA(poisoned)==self.prov['tamper'][tamper]
-    origin={'page':page_id,'document':self.earlyPages[p]['document'],'path':tamper,'url':res.url,'status':res.status,'headers':headers,'originalBytes':len(data),'originalSHA':SHA(data),'originFile':self.retain_body(data),'poisonBytes':len(poisoned),'poisonSHA':SHA(poisoned),'poisonFile':self.retain_body(poisoned),'scope':'separate explicit route.fetch origin/tamper; not a product source request'};self.tamperOrigin.append(origin);self.save('tamper-origin.json',self.tamperOrigin)
-    forward={k:v for k,v in res.headers.items() if k.lower() not in ['content-length','content-encoding']};forward['content-length']=str(len(poisoned));route.fulfill(status=res.status,headers=forward,body=poisoned)
-   p.route('**'+tamper,change)
+   # Independently retrieve the unmodified exact HTTP origin before arming.
+   # The original browser Fetch then receives one genuine native HTTP poison.
+   opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect());url=self.base+tamper
+   with opener.open(urllib.request.Request(url,headers={'Accept-Encoding':'identity'},method='GET'),timeout=10) as res:
+    data=res.read();pin=self.prov['routes'][tamper];headers={k.lower():v for k,v in res.headers.items()}
+    assert res.status==200 and res.url==url and (len(data),SHA(data))==(pin['bytes'],pin['sha256']) and headers.get('content-type')==MIMES[tamper][0] and headers.get('cache-control')=='no-store' and headers.get('content-length')==str(len(data)) and not any(k in headers for k in ['content-encoding','content-range','location'])
+   poisoned=bytes([data[0]^1])+data[1:];assert SHA(poisoned)==self.prov['tamper'][tamper]
+   origin={'page':page_id,'document':1,'path':tamper,'url':url,'status':200,'headers':headers,'originalBytes':len(data),'originalSHA':SHA(data),'originFile':self.retain_body(data),'poisonBytes':len(poisoned),'poisonSHA':SHA(poisoned),'poisonFile':self.retain_body(poisoned),'scope':'separate explicit unmodified loopback HTTP origin before arming; not a product source request'};self.tamperOrigin.append(origin);self.save('tamper-origin.json',self.tamperOrigin)
+   self.fixture.arm(page_id,1,tamper,data)
   p.goto(self.base+ROUTE,wait_until='domcontentloaded');return p
  def ready(self,p,writable=True):
   p.wait_for_function('window.abstractCellInspection!==undefined');p.wait_for_function('window.__qa.gl!==null');p.wait_for_function('(v)=>window.abstractCellInspection.writable===v',arg=writable)
@@ -720,7 +774,7 @@ class QA:
    # may be released by browser document departure, or by the late app callback;
    # observe which events actually occur, not infer a callback ran.
    transport_eval(p,'''()=>window.addEventListener('pagehide',e=>{const q=window.__qa,a=window.abstractCellInspection;const receipt={trusted:e.isTrusted,target:e.target===window?'window':e.target===document?'document':'other',current:e.currentTarget===window,raw:q.raw(),writes:q.writes,lease:a.leaseHeld,writable:a.writable,unknown:a.unknownSaved,dom:q.dom(),lockEvents:q.leaseEvents};sessionStorage.setItem('qa-pagehide-receipt',JSON.stringify(receipt));q.pagehideObserved=e.isTrusted;if(q.leaseGate)q.leaseGate()},{once:true})''')
-   self.collect_blobs(p);sink=self.base+'/qa-lifecycle-sink.html';p.route(sink,lambda route:route.fulfill(status=200,content_type='text/html; charset=utf-8',headers={'Cache-Control':'no-store','Content-Length':str(len(b'<!doctype html><title>Local QA navigation destination</title><p>Independent local QA destination</p>'))},body='<!doctype html><title>Local QA navigation destination</title><p>Independent local QA destination</p>'));p.goto(sink,wait_until='domcontentloaded')
+   self.collect_blobs(p);sink=self.base+'/qa-lifecycle-sink.html';p.goto(sink,wait_until='domcontentloaded')
    receipt=transport_eval(p,"JSON.parse(sessionStorage.getItem('qa-pagehide-receipt'))");self.save('lifecycle-departure-'+str(delayed)+'.json',receipt);assert receipt and receipt['trusted'] and receipt['target'] in ['window','document'] and receipt['current'] and receipt['raw']==before and not receipt['writes'] and not receipt['lease'] and not receipt['writable'] and receipt['unknown'] and receipt['dom']['visibility']=='hidden' and receipt['dom']['panelChildren']==receipt['dom']['networkChildren']==0
    p.wait_for_function('async key=>!(await navigator.locks.query()).held.some(x=>x.name===key)',arg=KEY)
    successor=transport_eval(p,'''async key=>{const before=await navigator.locks.query(),raw=localStorage.getItem(key),offer=await navigator.locks.request(key,{ifAvailable:true,mode:'exclusive'},lock=>({name:lock?.name??null,mode:lock?.mode??null}));return {before,raw,offer,after:await navigator.locks.query(),lateAppEvents:JSON.parse(sessionStorage.getItem('qa-late-lease-events')||'null')}}''',KEY);assert successor['raw']==before and successor['offer']=={'name':KEY,'mode':'exclusive'} and not any(x['name']==KEY for x in successor['after']['held'])
@@ -799,7 +853,7 @@ class QA:
   # Native departure before session/renderer. Successor real lock; no claim
   # of old app return if unobserved.
   p=self.open('mixedRatio',bootStage='source');self.early_gate(p,'source','genuine-pagehide',False);before=self.raw(p)
-  transport_eval(p,'''()=>{const q=window.__qa;window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));window.addEventListener("pagehide",e=>{const out={documentId:q.documentId,trusted:e.isTrusted,target:e.target===window?"window":e.target===document?"document":"other",current:e.currentTarget===window,raw:q.raw(),reads:q.reads,writes:q.writes,draws:q.draws,gl:q.gl!==null,boot:q.boot,dom:q.dom(),synthetic:q.events.some(x=>x.type==="pagehide"&&!x.isTrusted)};sessionStorage.setItem("qa-early-pagehide",JSON.stringify(out));if(q.bootGate)q.bootGate()},{once:true})}''');self.collect_blobs(p);sink=self.base+'/qa-lifecycle-sink.html';p.route(sink,lambda route:route.fulfill(status=200,content_type='text/html; charset=utf-8',headers={'Cache-Control':'no-store','Content-Length':str(len(b'<!doctype html><title>Local QA navigation destination</title>'))},body='<!doctype html><title>Local QA navigation destination</title>'));p.goto(sink,wait_until='domcontentloaded')
+  transport_eval(p,'''()=>{const q=window.__qa;window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));window.addEventListener("pagehide",e=>{const out={documentId:q.documentId,trusted:e.isTrusted,target:e.target===window?"window":e.target===document?"document":"other",current:e.currentTarget===window,raw:q.raw(),reads:q.reads,writes:q.writes,draws:q.draws,gl:q.gl!==null,boot:q.boot,dom:q.dom(),synthetic:q.events.some(x=>x.type==="pagehide"&&!x.isTrusted)};sessionStorage.setItem("qa-early-pagehide",JSON.stringify(out));if(q.bootGate)q.bootGate()},{once:true})}''');self.collect_blobs(p);sink=self.base+'/qa-lifecycle-sink.html';p.goto(sink,wait_until='domcontentloaded')
   receipt=transport_eval(p,'JSON.parse(sessionStorage.getItem("qa-early-pagehide"))');successor=transport_eval(p,'''async key=>{const raw=localStorage.getItem(key),offer=await navigator.locks.request(key,{ifAvailable:true,mode:'exclusive'},lock=>({name:lock?.name??null,mode:lock?.mode??null}));return {raw,offer,after:await navigator.locks.query()}}''',KEY)
   source_body_hold(receipt['boot'],self.base,False)
   assert receipt['trusted'] and receipt['synthetic'] and receipt['target'] in ['window','document'] and receipt['current'] and receipt['raw']==successor['raw']==before and receipt['reads']>0 and receipt['draws']==receipt['boot']['leaseRequests']==0 and not receipt['writes'] and not receipt['gl'] and receipt['dom']['visibility']=='hidden' and 'Page departed' in receipt['dom']['authority'] and successor['offer']=={'name':KEY,'mode':'exclusive'} and not any(x['name']==KEY for x in successor['after']['held']);self.group('early-genuine-pagehide',receipt=receipt,successor=successor,classification='actual native early departure and successor; old app continuation not observed, no cancellation claim');self.early_finish(p);self.native_document_receipt(p,'final-sink');p.context.close()
@@ -852,7 +906,7 @@ class QA:
    self.group('native-gl-'+kind,initial=initial,identity=ident,receipt=receipt,lost=lost,end=end,peer=peer,reentry=reentry,afterRestore=afterRestore,image=image);self.close(p)
  def integrity(self):
   for path in ['/equipment/09-12/cell-fixture.glb','/equipment/09-12/station.mjs']:
-   p=self.open('mixedRatio',tamper=path);p.wait_for_function("document.getElementById('authority').textContent.includes('Source digest mismatch')");self.early_finish(p);p.wait_for_function('window.__qa.sources.length===5&&window.__qa.sources.every(x=>x.appDigests.length===1&&x.appDigests[0].hash)');proof=self.startup_passive(p);self.save('integrity-'+path.split('/')[-1]+'-passive.json',proof);a=self.audit(p);self.neutral(a);assert a['raw']==proof['raw']==self.seeds['records']['mixedRatio']['raw'] and not a['writes'] and not proof['writes'] and not proof['gl'] and proof['draws']==proof['boot']['leaseRequests']==0 and not any(x['name']==KEY for x in proof['locks']['held']) and not proof['dom']['modal'] and sorted(x['path'] for x in proof['sources'])==sorted(NAMED_PATHS);assert all(x['sha256']==(self.prov['tamper'][path] if x['path']==path else self.prov['routes'][x['path']]['sha256']) for x in proof['sources']);origin=[x for x in self.tamperOrigin if x['page']==self.pageIDs[p] and x['document']==self.earlyPages[p]['document']];assert len(origin)==1 and origin[0]['path']==path;self.group('same-length-digest-refusal-'+path.split('/')[-1],page=self.pageIDs[p],document=self.earlyPages[p]['document'],documentId=proof['documentId'],designatedPath=path,origin=origin[0],passive=proof,audit=a,image=self.shot(p,'integrity-'+path.split('/')[-1]))
+   p=self.open('mixedRatio',tamper=path);p.wait_for_function("document.getElementById('authority').textContent.includes('Source digest mismatch')");self.early_finish(p);self.tamperOrigin[-1]['serverReceipt']=self.fixture.finish(self.pageIDs[p],path);self.save('tamper-origin.json',self.tamperOrigin);p.wait_for_function('window.__qa.sources.length===5&&window.__qa.sources.every(x=>x.appDigests.length===1&&x.appDigests[0].hash)');proof=self.startup_passive(p);self.save('integrity-'+path.split('/')[-1]+'-passive.json',proof);a=self.audit(p);self.neutral(a);assert a['raw']==proof['raw']==self.seeds['records']['mixedRatio']['raw'] and not a['writes'] and not proof['writes'] and not proof['gl'] and proof['draws']==proof['boot']['leaseRequests']==0 and not any(x['name']==KEY for x in proof['locks']['held']) and not proof['dom']['modal'] and sorted(x['path'] for x in proof['sources'])==sorted(NAMED_PATHS);assert all(x['sha256']==(self.prov['tamper'][path] if x['path']==path else self.prov['routes'][x['path']]['sha256']) for x in proof['sources']);origin=[x for x in self.tamperOrigin if x['page']==self.pageIDs[p] and x['document']==self.earlyPages[p]['document']];assert len(origin)==1 and origin[0]['path']==path;self.group('same-length-digest-refusal-'+path.split('/')[-1],page=self.pageIDs[p],document=self.earlyPages[p]['document'],documentId=proof['documentId'],designatedPath=path,origin=origin[0],passive=proof,audit=a,image=self.shot(p,'integrity-'+path.split('/')[-1]))
    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}));with_url=self.base+'/favicon.ico'
    with opener.open(with_url,timeout=10) as res:data=res.read();receipt={'url':res.url,'status':res.status,'bytes':len(data),'sha256':SHA(data),'cacheControl':res.headers.get('Cache-Control'),'kind':'explicit separate localhost server probe, not browser-auto/page fetch'}
    assert receipt['status']==200 and receipt['cacheControl']=='no-store' and len(data)==2630 and SHA(data)=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5';self.group('independent-icon-'+path.split('/')[-1],receipt=receipt);self.close(p)
@@ -1074,6 +1128,42 @@ def exact_technical_publication(source,dist,out):
  j=json.loads(ledger);assert j.get(TECH_PATH)==TECH_SERVED[1]
  return rows
 
+def native_fixture_http_selftest():
+ # Actual isolated loopback TCP test only, not Chrome. Exact frozen raw source
+ # files are used as test server originals; no published directory mutation.
+ import tempfile,functools
+ source=pathlib.Path('public');paths=NAMED_PATHS+['/favicon.ico']
+ snapshots={x:(source/file_key(x)).read_bytes() for x in paths};prov={'routes':{x:{'bytes':len(b),'sha256':SHA(b)} for x,b in snapshots.items()},'tamper':{x:SHA(bytes([snapshots[x][0]^1])+snapshots[x][1:]) for x in ['/equipment/09-12/cell-fixture.glb','/equipment/09-12/station.mjs']}}
+ results=[]
+ for case in ['integrity','lifecycle','early']:
+  with tempfile.TemporaryDirectory() as t:
+   out=pathlib.Path(t);sink=b'<!doctype html><title>Local QA navigation destination</title>'+ (b'' if case=='early' else b'<p>Independent local QA destination</p>')
+   fixture=HTTPFixture(case,source,prov,out,sink);server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(source)));server.qa_fixture=fixture;thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start();base=f'http://127.0.0.1:{server.server_port}'
+   def req(path):
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+    with opener.open(urllib.request.Request(base+path,method='GET',headers={'Referer':base+ROUTE,'Accept-Encoding':'identity'}),timeout=10) as res:
+     b=res.read();assert res.status==200 and res.url==base+path and res.headers['Cache-Control']=='no-store' and res.headers['Content-Type']==MIMES[path][0] and res.headers['Content-Length']==str(len(b));return b
+   try:
+    if case=='integrity':
+     for i,path in enumerate(prov['tamper'],1):
+      assert req(path)==snapshots[path];fixture.arm('page-'+str(i),1,path,snapshots[path])
+      try:fixture.arm('wrong',1,path,snapshots[path])
+      except AssertionError:pass
+      else:raise AssertionError('double arm accepted')
+      for other in paths:
+       if other!=path:assert req(other)==snapshots[other]
+      b=req(path);assert b==bytes([snapshots[path][0]^1])+snapshots[path][1:]
+      r=fixture.finish('page-'+str(i),path);assert r['written']==len(b) and r['sha256']==SHA(b) and r['finished'] is True
+      for other in paths:assert req(other)==snapshots[other]
+     assert len(fixture.receipts)==2
+    else:
+     for _ in range(1 if case=='early' else 2):assert req('/qa-lifecycle-sink.html')==sink
+     for other in paths:assert req(other)==snapshots[other]
+    assert json.loads((out/'fixture-server-receipts.json').read_text())==fixture.receipts
+    results.append({'case':case,'actualLocalHTTP':True,'streams':fixture.receipts})
+   finally:server.shutdown();server.server_close();thread.join(timeout=2)
+ assert all((source/file_key(x)).read_bytes()==b for x,b in snapshots.items())
+ return results
 def http_selftest():
  # Actual loopback TCP response bytes/headers from the same Handler. This is
  # a raw source fixture test only, never native Chrome or standard-dist claim.
@@ -1092,7 +1182,7 @@ def http_selftest():
     assert b==want and r['url']==r['requestedURL']==base+path and r['status']==200 and r['cacheControl']=='no-store' and r['contentType']==mime and r['contentEncoding'] is None and r['contentLength']==str(len(want)) and r['location'] is None and r['conditional']==dict.fromkeys(CONDITIONAL)
     rows.append({'path':path,'bytes':len(b),'sha256':SHA(b),'contentType':mime,'contentLength':r['contentLength'],'actualLocalHTTP':True})
    raw=exact_orbit_counterpart(base);assert raw['leadingBytes']==[239,187,191] and raw['sha256']==ORBIT_RAW[1]
-   print(json.dumps({'actualLoopbackHTTP':rows,'orbitRaw':raw,'scope':'actual local raw pinned source HTTP server test, no browser or production dist claim'},indent=2))
+   print(json.dumps({'actualLoopbackHTTP':rows,'orbitRaw':raw,'nativeFixtureHTTP':native_fixture_http_selftest(),'scope':'actual local raw pinned source HTTP server test, no browser or production dist claim'},indent=2))
   finally:server.shutdown();server.server_close();thread.join(timeout=2)
 def main():
  parser=argparse.ArgumentParser();parser.add_argument('--case',choices=CASES,required=True);parser.add_argument('--dist',type=pathlib.Path,required=True);parser.add_argument('--seeds',type=pathlib.Path,required=True);parser.add_argument('--out',type=pathlib.Path,required=True);parser.add_argument('--chrome',required=True);parser.add_argument('--revision',required=True);args=parser.parse_args();args.dist=args.dist.resolve();args.out=args.out.resolve();args.out.mkdir(parents=True,exist_ok=True)
@@ -1127,9 +1217,9 @@ def main():
    raw=(args.dist/file_key(path)).read_bytes();assert raw.decode('utf-8','strict').encode('utf-8')==raw and SHA(raw)==r['sha256']
  (args.out/'provenance.json').write_text(json.dumps(prov,indent=2)+'\n')
  import functools
- server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(args.dist)));threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}';seeds=json.loads(args.seeds.read_text());assert seeds['canonicalSha256']=='82618442e95402a682d938b08a67623b0b04b7f6d560a5d686d0b930bda1d791';start=time.monotonic();q=None;err=None
+ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(args.dist)));fixture=HTTPFixture(args.case,args.dist,prov,args.out,sink);server.qa_fixture=fixture;threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}';seeds=json.loads(args.seeds.read_text());assert seeds['canonicalSha256']=='82618442e95402a682d938b08a67623b0b04b7f6d560a5d686d0b930bda1d791';start=time.monotonic();q=None;err=None
  with sync_playwright() as pw:
-  browser=pw.chromium.launch(executable_path=args.chrome,headless=False,args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);version=browser.version;q=QA(browser,base,args.out,seeds,args.dist,prov);q.case=args.case
+  browser=pw.chromium.launch(executable_path=args.chrome,headless=False,args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);version=browser.version;q=QA(browser,base,args.out,seeds,args.dist,prov,fixture);q.case=args.case
   try:
    getattr(q,args.case)();assert not q.errors and not q.pwFrameFaults,(q.errors,q.pwFrameFaults)
    unexpected=[x for x in q.console if x['type'] in ['error','warning'] and not (args.case=='integrity' and x['type']=='error' and 'digest mismatch' in x['text'].lower()) and not (args.case=='gl' and ('context lost' in x['text'].lower() or 'context restored' in x['text'].lower()) and 'delete' not in x['text'].lower())];assert not unexpected,unexpected

@@ -1,11 +1,11 @@
-name: 09-12 passive documentary source and separate dimensionless mathematics standard-dist native evidence V2
+name: 09-12 passive documentary source and separate dimensionless mathematics standard-dist native evidence V3
 on:
   push:
-    branches: [equipment/qa-09-12-current-v2-standard-dist-native-source]
+    branches: [equipment/qa-09-12-current-v3-transport-native-fixtures]
 permissions:
   contents: read
 concurrency:
-  group: equipment-09-12-v2-standard-dist-native-source-${{ github.ref }}
+  group: equipment-09-12-v3-transport-native-fixtures-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   capture:
@@ -23,7 +23,7 @@ jobs:
           QA_CASE: ${{ matrix.case }}
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/abstractcell-v2-$QA_CASE"
+          out="$RUNNER_TEMP/abstractcell-v3-$QA_CASE"
           mkdir -p "$out"
           echo "QA_OUT=$out" >> "$GITHUB_ENV"
           python - "$out/runner.json" <<'PY'
@@ -33,7 +33,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - name: Exact first-natural immutable source and QA lineage
         shell: bash
@@ -41,27 +41,33 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-09-12-current-v2-standard-dist-native-source
+          test "$GITHUB_REF" = refs/heads/equipment/qa-09-12-current-v3-transport-native-fixtures
           python - <<'PY'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
           assert e['created'] is True and e['forced'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          for rev in HEAD HEAD~1; do
+          for rev in HEAD HEAD~1 HEAD~2; do
             test "$(git rev-list --parents -n 1 "$rev" | awk '{print NF}')" = 2
           done
-          test "$(git rev-parse HEAD~1^{tree})" = 5475a99cf4529efb53a9c1911692258a7b36f41e
-          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git ls-tree -r HEAD~2 | wc -l)" = 9589
-          test "$(git ls-tree -r HEAD~1 | wc -l)" = 9597
+          test "$(git rev-parse HEAD~1)" = a9d2917f81c2785df74d6d4fc54c5f2983835e78
+          test "$(git rev-parse HEAD~1^{tree})" = 16d72626c2c594d61e5752357217431e615027d7
+          test "$(git ls-tree -r HEAD~1 | wc -l)" = 9601
+          test "$(git rev-parse HEAD~2)" = 79df44b400a2601db55a3e41b0015105bdddef6b
+          test "$(git rev-parse HEAD~2^{tree})" = 5475a99cf4529efb53a9c1911692258a7b36f41e
+          test "$(git ls-tree -r HEAD~2 | wc -l)" = 9597
+          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git ls-tree -r HEAD~3 | wc -l)" = 9589
           test "$(git ls-tree -r HEAD | wc -l)" = 9601
           git rev-list --parents -n 1 HEAD | tee "$QA_OUT/revision.txt"
-          git rev-list --parents -n 1 HEAD~1 | tee "$QA_OUT/source-revision.txt"
-          git diff --name-status HEAD~2 HEAD~1 | tee "$QA_OUT/source-diff.txt"
+          git rev-list --parents -n 1 HEAD~1 | tee "$QA_OUT/prior-red-revision.txt"
+          git rev-list --parents -n 1 HEAD~2 | tee "$QA_OUT/source-revision.txt"
+          git diff --name-status HEAD~3 HEAD~2 | tee "$QA_OUT/source-diff.txt"
+          git diff --name-status HEAD~2 HEAD~1 | tee "$QA_OUT/prior-red-qa-diff.txt"
           git diff --name-status HEAD~1 HEAD | tee "$QA_OUT/qa-diff.txt"
-          git diff --name-status HEAD~2 HEAD | tee "$QA_OUT/cumulative-diff.txt"
+          git diff --name-status HEAD~3 HEAD | tee "$QA_OUT/cumulative-diff.txt"
           cat > "$QA_OUT/expected-source.txt" <<'EOF'
           A	docs/equipment-development/09-12-current-source.md
           A	public/equipment-prototypes/09-12/current/app.mjs
@@ -73,13 +79,33 @@ jobs:
           A	tests/equipment-09-12-current.mjs
           EOF
           diff -u "$QA_OUT/expected-source.txt" "$QA_OUT/source-diff.txt"
-          cat > "$QA_OUT/expected-qa.txt" <<'EOF'
+          cat > "$QA_OUT/expected-prior-red-qa.txt" <<'EOF'
           A	.github/workflows/equipment-09-12-standard-dist-qa.yml
           A	scripts/equipment-models/09-12/browser-qa.py
           A	scripts/equipment-models/09-12/qa-seeds.mjs
           A	scripts/equipment-models/09-12/validate-union.py
           EOF
+          diff -u "$QA_OUT/expected-prior-red-qa.txt" "$QA_OUT/prior-red-qa-diff.txt"
+          cat > "$QA_OUT/expected-qa.txt" <<'EOF'
+          M	.github/workflows/equipment-09-12-standard-dist-qa.yml
+          M	scripts/equipment-models/09-12/browser-qa.py
+          M	scripts/equipment-models/09-12/validate-union.py
+          EOF
           diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
+          cat > "$QA_OUT/prior-red-pins.sha256" <<'EOF'
+          7d70c4483f1832a4d5d049968c8fe3fd76e66c75a6149629b9baaffc9c9f9772  .github/workflows/equipment-09-12-standard-dist-qa.yml
+          8fc38998a339e239b9d85bd4db4be53c6c929a31f2fb1308e45d49e7f681c90a  scripts/equipment-models/09-12/browser-qa.py
+          6937af718c4c6fd7e402e9bc2a59132d56e425ce6edf003fbccce78f622d4edf  scripts/equipment-models/09-12/qa-seeds.mjs
+          be91ce59a340da904c611928eac06ccf03c71208b57309dd8a49fa77581c64da  scripts/equipment-models/09-12/validate-union.py
+          EOF
+          while read -r hash path; do got="$(git show "HEAD~1:$path" | sha256sum | cut -d' ' -f1)"; test "$got" = "$hash"; done < "$QA_OUT/prior-red-pins.sha256"
+          cat > "$QA_OUT/prior-red-pins.git" <<'EOF'
+          9a0056f03a1d9a408f89e5efb6711c740656d5a5 .github/workflows/equipment-09-12-standard-dist-qa.yml
+          1c8fa0aebafc3b75f07516dce865dae07a9797be scripts/equipment-models/09-12/browser-qa.py
+          a0fd203832615e810a951cab8ded70f99e7d7ff1 scripts/equipment-models/09-12/qa-seeds.mjs
+          022007ffe2ef11f6f5c247d35b46a1767ac8edfe scripts/equipment-models/09-12/validate-union.py
+          EOF
+          while read -r hash path; do test "$(git rev-parse "HEAD~1:$path")" = "$hash"; done < "$QA_OUT/prior-red-pins.git"
           cat > "$QA_OUT/expected-cumulative.txt" <<'EOF'
           A	.github/workflows/equipment-09-12-standard-dist-qa.yml
           A	docs/equipment-development/09-12-current-source.md
@@ -137,9 +163,9 @@ jobs:
           6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48  public/vendor/three/OrbitControls.js
           283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
           d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
-          8fc38998a339e239b9d85bd4db4be53c6c929a31f2fb1308e45d49e7f681c90a  scripts/equipment-models/09-12/browser-qa.py
+          aa54fc1d6b1892c7222e5368da1e825682008c06a60fa3071238101e09ad0500  scripts/equipment-models/09-12/browser-qa.py
           6937af718c4c6fd7e402e9bc2a59132d56e425ce6edf003fbccce78f622d4edf  scripts/equipment-models/09-12/qa-seeds.mjs
-          be91ce59a340da904c611928eac06ccf03c71208b57309dd8a49fa77581c64da  scripts/equipment-models/09-12/validate-union.py
+          6a49140b3f01e836f60a08d111550f1db8d464c0a9b3c6d73c5a1a47e420b264  scripts/equipment-models/09-12/validate-union.py
           605ee826155c6685032143f0f14c263abd2e74484dbb75cd1b0d8212d3516dad  scripts/equipment/09-12/browser-qa.py
           387df9dfc16e0f6745b92df7a0566ce2c7ab376de6417f563ba6d25455dac938  scripts/equipment/09-12/verify-gamry.mjs
           c767d2d93b9bab9a45d0c7521e40e11f28de78bdb62b0cd1574dad1dadcbcc50  scripts/export-device-models.mjs
@@ -199,9 +225,9 @@ jobs:
           26fa6c874463439ff90d211fd91d1882af7286fe public/vendor/three/OrbitControls.js
           7116812350e046ca1bdbcd4cfc1db831446980ca public/vendor/three/three.core.js
           08dd84044224ad57e10b3edbe7dcaf3a99c89341 public/vendor/three/three.module.js
-          1c8fa0aebafc3b75f07516dce865dae07a9797be scripts/equipment-models/09-12/browser-qa.py
+          371297193ace3577ac350ffa647690b181ea40a5 scripts/equipment-models/09-12/browser-qa.py
           a0fd203832615e810a951cab8ded70f99e7d7ff1 scripts/equipment-models/09-12/qa-seeds.mjs
-          022007ffe2ef11f6f5c247d35b46a1767ac8edfe scripts/equipment-models/09-12/validate-union.py
+          73e9ebe5ec03315531de94ec04bf34c85140e5e1 scripts/equipment-models/09-12/validate-union.py
           53320b46d317d791053687bcac702fbbef483a59 scripts/equipment/09-12/browser-qa.py
           472544572b40441f5d8a5f0b4ef97c8942cb5955 scripts/equipment/09-12/verify-gamry.mjs
           ccc6ff5307fa236a1790dff7ea118593e0b636d1 scripts/export-device-models.mjs
@@ -282,8 +308,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: abstractcell-v2-${{ matrix.case }}
-          path: ${{ runner.temp }}/abstractcell-v2-${{ matrix.case }}
+          name: abstractcell-v3-${{ matrix.case }}
+          path: ${{ runner.temp }}/abstractcell-v3-${{ matrix.case }}
           if-no-files-found: warn
           retention-days: 14
   union:
@@ -296,8 +322,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/abstractcell-v2-union/cases"
-          echo "QA_UNION=$RUNNER_TEMP/abstractcell-v2-union" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/abstractcell-v3-union/cases"
+          echo "QA_UNION=$RUNNER_TEMP/abstractcell-v3-union" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -306,9 +332,9 @@ jobs:
           python-version: '3.12.12'
       - uses: actions/download-artifact@v4
         with:
-          pattern: abstractcell-v2-*
+          pattern: abstractcell-v3-*
           merge-multiple: false
-          path: ${{ runner.temp }}/abstractcell-v2-union/cases
+          path: ${{ runner.temp }}/abstractcell-v3-union/cases
       - name: Exact current-run exhaustive native evidence union
         shell: bash
         run: |
@@ -320,7 +346,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: abstractcell-v2-union
-          path: ${{ runner.temp }}/abstractcell-v2-union
+          name: abstractcell-v3-union
+          path: ${{ runner.temp }}/abstractcell-v3-union
           if-no-files-found: warn
           retention-days: 14
