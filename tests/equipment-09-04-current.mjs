@@ -75,3 +75,31 @@ test('actual extracted source pointer callbacks right/mismatch/nonprimary/foreig
  event.pointerdown(base);event.pointercancel(base);event.pointerup(up);assert.equal(calls,0);event.pointerdown(base);event.lostpointercapture(base);event.pointerup(up);assert.equal(calls,0);
  event.pointerdown(base);event.pointerup(up);event.pointerup(up);assert.equal(calls,1);assert.equal(raycalls,1);
 });
+
+
+test('controls macro fixed symmetric .36m view restores actual title frame and all five genuine source controls; exact 50mm scale',()=>{
+ const {g,parts}=rig(),p=POSES.controls;
+ assert.deepEqual(p,{eye:[.178,.185,.64],target:[.178,.185,.100],width:.36,mode:"review",ruler:50});
+ const src=own('rig.mjs'),line=src.slice(src.indexOf(' const control=make('),src.indexOf('\n const annotations='));
+ // Extract the exact original source construction, using a CPU plane instead of a fabricated native raster.
+ const planes=[],make=(name,text,w,h,pos,font)=>{const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({side:T.DoubleSide}));o.name=name;o.position.fromArray(pos);o.userData={text,font};planes.push(o);return o};
+ const title=Function('make',line+';return control')(make),ruler=Function('T',src.slice(src.indexOf('export const rulerLayout='),src.indexOf('function ruler(')).replaceAll('export ','')+';return {rulerLayout,placeRuler}')(T);
+ assert.deepEqual(title.position.toArray(),[.178,.301,.110]);assert.equal(title.geometry.parameters.width,.15);assert.equal(title.geometry.parameters.height,.024);assert.deepEqual(title.userData,{text:"VIRTUAL DIALS / KEYS",font:122});
+ const rect={x:120,y:80,width:1600,height:1200},project=(v,c)=>{const a=v.clone().project(c);return [rect.x+(a.x+1)*rect.width/2,rect.y+(1-a.y)*rect.height/2,a.z]};
+ const old=new T.OrthographicCamera(-.15,.15,.1125,-.1125,.0002,14);old.position.fromArray(p.eye);old.lookAt(...p.target);old.updateMatrixWorld(true);
+ const c=camera('controls');title.quaternion.copy(c.quaternion);title.updateMatrixWorld(true);
+ const a=title.geometry.attributes.position,points=cam=>Array.from({length:a.count},(_,i)=>project(new T.Vector3().fromBufferAttribute(a,i).applyMatrix4(title.matrixWorld),cam));
+ assert.ok(Math.min(...points(old).map(v=>v[1]))<0+rect.y);
+ const newPoints=points(c);assert.ok(newPoints.every(v=>v[0]>160&&v[0]<1680&&v[1]>110&&v[1]<1250));assert.ok(Math.min(...newPoints.map(v=>v[1]))>110);
+ const checks=['Vertical_scale','Timebase_scale','Trigger_level','Run_key','Single_key'],actions=['vertical','timebase','threshold','single','single'];
+ applyGeometry(parts,act(initial,'single','single').state);g.root.updateMatrixWorld(true);
+ for(const [j,name] of checks.entries()){const o=g.get(name),pos=o.geometry.attributes.position;
+  for(let i=0;i<pos.count;i++){const q=project(new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld),c);assert.ok(q[0]>160&&q[0]<1680&&q[1]>110&&q[1]<1250,name+" "+q)}
+  const b=bounds(o),center=new T.Vector3(...b[0].map((v,i)=>(v+b[1][i])/2)),q=project(center,c);
+  for(const dx of [-.25,0,.25])for(const dy of [-.25,0,.25]){const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(2*(Math.fround(q[0]+dx)-rect.x)/rect.width-1,1-2*(Math.fround(q[1]+dy)-rect.y)/rect.height),c);const hit=firstHit(ray,g,[title]);assert.equal(hit.action?.type,actions[j],name+" "+JSON.stringify(hit))}
+ }
+ for(const x of [-.28,0,.28])for(const y of [-.25,0,.25]){const q=project(title.localToWorld(new T.Vector3(x*.15,y*.024,0)),c);assert.ok(q[0]>rect.x&&q[0]<rect.x+rect.width&&q[1]>rect.y&&q[1]<rect.y+rect.height);const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(2*(Math.fround(q[0])-rect.x)/rect.width-1,1-2*(Math.fround(q[1])-rect.y)/rect.height),c);assert.equal(firstHit(ray,g,[title]).node,title.name)}
+ const rulerGroup=new T.Group();ruler.placeRuler(rulerGroup,c,new T.Vector3(...p.target),'controls',p.width,rect.width/rect.height);rulerGroup.updateMatrixWorld(true);
+ const bar=rulerGroup.localToWorld(new T.Vector3(-.025,0,.0026)),bar2=rulerGroup.localToWorld(new T.Vector3(.025,0,.0026));const a1=project(bar,c),b1=project(bar2,c);
+ assert.ok(Math.abs(Math.hypot(a1[0]-b1[0],a1[1]-b1[1])-1600*.05/.36)<1e-8);assert.equal(p.ruler,50);assert.equal(c.zoom,1);
+});

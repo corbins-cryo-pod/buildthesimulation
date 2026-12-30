@@ -40,7 +40,7 @@ export const POSES=Object.freeze({
  three:{eye:[-.60,.40,.76],target:[0,.185,.087],width:.84,mode:"review",ruler:100},
  rear:{eye:[.34,.42,-.80],target:[0,.185,0],width:.88,mode:"review",ruler:100},
  display:{eye:[-.036,.174,.70],target:[-.036,.174,.0935],width:.44,mode:"review",ruler:50},
- controls:{eye:[.178,.185,.64],target:[.178,.185,.100],width:.30,mode:"review",ruler:50},
+ controls:{eye:[.178,.185,.64],target:[.178,.185,.100],width:.36,mode:"review",ruler:50},
  port:{eye:[-.135,.10,.70],target:[-.135,.10,.115],width:.34,mode:"review",ruler:50},
  probe:{eye:[.42,.28,.79],target:[.065,.055,.185],width:.70,mode:"review",ruler:100},
  donor:{eye:[.67,.58,.84],target:[0,.185,.087],width:.90,mode:"donor",ruler:100},
