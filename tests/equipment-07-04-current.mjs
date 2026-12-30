@@ -293,3 +293,24 @@ test("real source handle centers have robust nearest same-name native-shaped pix
 test("authored inset exact original raster orientation and byte values, no changes to source pixels or model",()=>{
  const r=rig(),identity=r.texture.image.data;for(const frame of STATIC){const e=add(initial,["source-select",frame]);apply(r,e);const p=panel.read(frame).raster.grayscale;assert.equal(r.texture.image.data,identity);for(let y=0;y<96;y++)for(let x=0;x<128;x++){const i=((95-y)*128+x)*4;eq(Array.from(identity.subarray(i,i+4)),[p[y*128+x],p[y*128+x],p[y*128+x],255])}}
 });
+
+test("fixed common desk view contains every exact source/refined desk vertex and the passive plaque at native-shaped pixels",()=>{
+ // Actual V3 authored desk macro cropped at both vertical ends. Keep the
+ // same center, orientation and 4:3 frame; the sole fixed span is .62 m.
+ eq(VIEWS,{whole:{p:[1.35,.98,2.2],t:[.25,.17,0],w:1.86},front:{p:[.25,.17,2],t:[.25,.17,0],w:1.64},rear:{p:[.25,.17,-2],t:[.25,.17,0],w:1.64},side:{p:[2,.17,0],t:[.25,.17,0],w:1.64},top:{p:[.25,2,.000001],t:[.25,.17,0],w:1.64},exterior:{p:[.45,.70,1.18],t:[-.218,.16,-.013],w:.77},"front-exterior":{p:[-.218,.16,1],t:[-.218,.16,-.013],w:.65},"rear-exterior":{p:[-.218,.16,-1],t:[-.218,.16,-.013],w:.65},desk:{p:[.45,.55,.9],t:[.255,.17,.04],w:.62},"desk-top":{p:[.255,1,.145001],t:[.255,.091,.145],w:.34},display:{p:[.255,.261,1],t:[.255,.261,-.009],w:.35},track:{p:[1.06,.63,.92],t:[.735,.15,.015],w:.61},"track-top":{p:[.735,1.3,.015001],t:[.735,.089,.015],w:.50}});
+ const r=rig();apply(r,initial);const c=cam("desk"),old=new T.OrthographicCamera(-.52/2,.52/2,.52*3/8,-.52*3/8,.001,25);old.position.fromArray(VIEWS.desk.p);old.lookAt(new T.Vector3(...VIEWS.desk.t));old.updateMatrixWorld(true);
+ eq(c.matrixWorld.toArray(),old.matrixWorld.toArray());eq(c.matrixWorldInverse.toArray(),old.matrixWorldInverse.toArray());
+ for(const [mode,expectedCount] of [["source",408],["refined",416]]){r.setMode(mode);const before=new T.Box3(),after=new T.Box3();let count=0;
+  r.desk.traverse(o=>{if(!o.isMesh||!visible(o))return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){count++;const p=o.localToWorld(new T.Vector3().fromBufferAttribute(a,i));before.expandByPoint(p.clone().project(old));const n=p.clone().project(c);after.expandByPoint(n);assert.ok(n.toArray().every(x=>Math.abs(x)<1),mode+"/"+o.name+"/"+n.toArray())}});
+  assert.equal(count,expectedCount);near(before.min.y,-1.1282797952091768);near(before.max.y,1.0819605888476134);near(after.min.y,-.9462991830786646);near(after.max.y,.9074508164528372);near(after.min.x,-.5952244904673761);near(after.max.x,.6000897414395124)
+ }
+ const o=r.labels.find(x=>x.name==="source desk legend"),{width:w,height:h}=o.geometry.parameters;eq([w,h],[.296,.025]);eq(o.position.toArray(),[.255,.037,.1908]);
+ // Actual V3 reference viewport [193,100,1793,1300]. Apply the same
+ // Float32 client-coordinate quantization as the genuine native hit audit.
+ const projected=(x,y,camera)=>o.localToWorld(new T.Vector3(x,y,0)).project(camera);const bad=projected(w/2,-h/2,old);assert.ok(bad.y< -1);near(bad.y,-1.0501218,1e-6);
+ for(const x of [-w/2,w/2])for(const y of [-h/2,h/2]){const n=projected(x,y,c);assert.ok(n.toArray().every(v=>Math.abs(v)<1));const px=(n.x+1)*800,py=(1-n.y)*600;assert.ok(Math.floor(px)-2>=0&&Math.ceil(px)+2<=1600&&Math.floor(py)-2>=0&&Math.ceil(py)+2<=1200)}
+ for(const x of [-w*.3,0,w*.3])for(const y of [-h*.3,0,h*.3]){const n=projected(x,y,c),px=Math.fround(193+(n.x+1)*800),py=Math.fround(100+(1-n.y)*600),ray=new T.Raycaster();assert.ok(px>=193&&px<1793&&py>=100&&py<1300);ray.setFromCamera(new T.Vector2((px-193)/800-1,1-(py-100)/600),c);const hit=r.firstHit(ray);assert.ok(hit&&hit.name===o.name&&hit.origin==="authored-passive-label"&&hit.action===null&&!hit.source&&!hit.authored,JSON.stringify(hit))}
+ // Prior actual V3 ink measurement, scaled only by the fixed camera span.
+ // This is a projection prediction, not a fresh browser/raster measurement.
+ assert.ok(25.3874*.52/.62>12)
+});
