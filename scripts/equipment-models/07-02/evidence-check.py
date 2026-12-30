@@ -49,8 +49,27 @@ for r in metric:
  for x in r["plaques"]:check_plaque(x)
 assert plaque_count==46 # 34 rulers + eight overview title/stage + four chamber specimen tags
 by={(r["name"],r["theme"],r["tag"]):r for r in metric}
-for n,_,tag in expected:
- a=by[n,"dark",tag];b=by[n,"light",tag];assert a["metric"]["camera"]==b["metric"]["camera"] and a["background"]["sceneColor"]!=b["background"]["sceneColor"] and math.dist(a["background"]["nativePixel"],b["background"]["nativePixel"])>40
+pairs={(n,tag) for n,_,tag in expected};assert len(pairs)==17
+def ambient_patch(r):
+ a=r["background"]["openLatchAmbientPatch"];native=[1448,98,1453,103];assert a["nativeCenter"]==[1450,100] and a["nativeBounds"]==native and a["fullSHA"]==r["png"]["sha256"]
+ name=r["png"]["name"];full=root/(name+".png");im=Image.open(full).convert("RGB");assert sha(full.read_bytes())==a["fullSHA"] and im.size==(1600,1340) and a["originalSourcePixel"]==r["background"]["nativePixel"]==list(im.getpixel((100,100)))
+ crop=im.crop(tuple(native));f=root/(name+"-ambient-roi.png");assert a["png"]==f.name and sha(f.read_bytes())==a["sha256"] and Image.open(f).convert("RGB").tobytes()==crop.tobytes()
+ assert a["pixels"]==[list(crop.getpixel((x,y))) for y in range(5) for x in range(5)] and len(a["nativeOwnership"])==25 and all(a["nativeOwnership"])
+ source=r["sourceMeshes"];lo=[min(x["lo"][j] for x in source) for j in range(3)];hi=[max(x["hi"][j] for x in source) for j in range(3)];assert a["sourceBounds"]==r["sourceBounds"]==[lo,hi]
+ ruler=a["rulerMeshes"];assert {x["node"] for x in ruler}=={"Authored_scale_openLatch_board","Authored_scale_openLatch_label","Authored_scale_openLatch_bar","Authored_scale_openLatch_tickL","Authored_scale_openLatch_tickR"} and len(ruler)==5 and all(x["count"]>0 for x in ruler)
+ rlo=[min(x["lo"][i] for x in ruler) for i in (0,1)];rhi=[max(x["hi"][i] for x in ruler) for i in (0,1)];assert a["rulerBounds"]==[rlo,rhi]
+ assert a["otherAuthoredVisible"]==[[n,True,False] for n in ("Authored_virtual_occupancy_indicators","Authored_source_title","Authored_history_title","Authored_unknown_reference_title")]
+ left=r["rect"]["x"]+native[0];assert hi[0]<left and rhi[0]<left
+ return a
+for n,tag in pairs:
+ a=by[n,"dark",tag];b=by[n,"light",tag];assert a["metric"]["camera"]==b["metric"]["camera"] and a["background"]["sceneColor"]!=b["background"]["sceneColor"]
+ for r in (a,b):
+  im=Image.open(root/(r["png"]["name"]+".png")).convert("RGB");assert list(im.getpixel((100,100)))==r["background"]["nativePixel"]
+ if (n,tag)==("openLatch","openA"):
+  assert a["background"]["nativePixel"]==b["background"]["nativePixel"] # unchanged source cabinet, no ambient assertion here
+  x=ambient_patch(a);y=ambient_patch(b);assert a["rect"]==b["rect"] and x["sourceBounds"]==y["sourceBounds"] and x["rulerBounds"]==y["rulerBounds"] and all(math.dist(u,v)>40 for u,v in zip(x["pixels"],y["pixels"]))
+ else:
+  assert "openLatchAmbientPatch" not in a["background"] and "openLatchAmbientPatch" not in b["background"] and math.dist(a["background"]["nativePixel"],b["background"]["nativePixel"])>40
 pointers=load("pointers");assert [x["expected"] for x in pointers]==["OuterDoorPanel","OuterDoorGrip","GlassLatchHandle","GlassLatchHandle","OuterDoorGrip"]
 for i,x in enumerate(pointers):
  assert len(x["actual"])==2 and all(v["trusted"] and v["target"]=="instrument" and math.dist([v["x"],v["y"]],x["projected"]["point"])<=2 for v in x["actual"]) and len(x["passiveNine"])==9 and all(y["owned"] and y["hit"]["sourceNode"]==x["expected"] for y in x["passiveNine"])
@@ -173,6 +192,13 @@ def audit_departure_network(f,gate,label,origin,expected,blob=False,peerOnly=Fal
   actual=(root/b["bodyPath"]).read_bytes()
   assert b["url"]==r["url"] and b["resourceType"]==r["resourceType"] and b["bytes"]==len(actual)==len(original) and b["sha256"]==b["expectedSHA"]==sha(actual)==sha(original) and b["exact"] is True and actual==original
  return set(q["requestIds"])
+def verify_held_body(h,origin,stage):
+ assert h["url"]==origin+"/equipment/07-02/solver.mjs" and h["status"]==200 and h["cache"]=="no-store, max-age=0" and all(h[k] is True for k in ("nativeResponse","nativeMethod","prototypeUnchanged","returnedSameResponse","receiverSame","bodyUsedAfter","nativeCompleted","nativeArrayBuffer")) and h["invocations"]==1 and h["argsLength"]==0 and h["bodyUsedBefore"] is False
+ assert h["bytes"]==10576 and h["sha256"]==sha((dist/"equipment/07-02/solver.mjs").read_bytes())=="9873bffd05cf66f05e9edcabe97532ad042b465d97f5f7583fbc4e5c81070c85"
+ held=(all(h[k] is False for k in ("releaseRequested","returned","returnedSameBuffer","appDigestSameBuffer","appDigestAfterRelease")) and h["appDigestCalls"]==0 and h["appDigestAlgorithm"] is None)
+ released=(all(h[k] is True for k in ("releaseRequested","returned","returnedSameBuffer","appDigestSameBuffer","appDigestAfterRelease")) and h["appDigestCalls"]==1 and h["appDigestAlgorithm"]=="SHA-256")
+ optional=(h["releaseRequested"] is True and h["returnedSameBuffer"]==h["returned"] and (released or h["appDigestCalls"]==0 and h["appDigestSameBuffer"] is False and h["appDigestAfterRelease"] is False and h["appDigestAlgorithm"] is None))
+ assert {"held":held,"released":released,"optional":optional}[stage]
 departures=load("departures");assert [x["gate"] for x in departures]==["source","font","lock","file"] and s["departureCases"]==4
 original_raw=next(x["raw"] for x in load("node22-canonical") if x["name"]=="A-departs")
 departure_ids=set()
@@ -183,7 +209,10 @@ for d in departures:
  assert p["origin"]==z["origin"]==origin and b["held"]==p["held"] and len(b["held"])==int(gate in ("lock","file")) and p["available"]==(gate in ("source","font")) and z["available"] and z["navigationAvailable"]
  assert all(x["name"]=="bts.instrument.07-02.current.v1" and x["mode"]=="exclusive" for x in b["held"])
  assert b["canvas"]==n["canvas"]==("clear" if gate=="file" else "held")
- if gate=="source":assert b["sourceWait"] and b["sourceResume"]=="function" and b["controller"]=="undefined" and b["reads"]==b["draws"]==0 and b["scene"] is None and a["sourceWait"]
+ if gate=="source":
+  assert b["sourceWait"] and b["sourceResume"]=="function" and b["controller"]=="undefined" and b["reads"]==b["draws"]==b["moduleBlobs"]==0 and b["scene"] is None and a["sourceWait"]
+  for h in (b,n,a):verify_held_body(h["heldSourceBody"],origin,"held");assert h["moduleBlobs"]==0 and h["reads"]==0 and h["controller"]=="undefined"
+  if m is not None:verify_held_body(m["heldSourceBody"],origin,"optional");assert m["moduleBlobs"]==m["reads"]==0 and m["controller"]=="undefined"
  elif gate=="font":assert b["fontWait"] and not b["fontReleased"] and b["controller"]=="undefined" and b["reads"]==1 and b["draws"]==0 and b["scene"] is None and a["fontWait"]
  elif gate=="lock":assert b["lockEntered"]==a["lockEntered"]==1 and b["lockPassed"]==a["lockPassed"]==0 and b["lockResume"]=="function" and b["controller"]=="undefined"
  else:assert b["fileWaiting"]==a["fileWaiting"]==1 and b["fileResume"]=="function" and b["controller"]=="object" and b["scene"]["sourceVisible"] and b["scene"]["indicatorsVisible"]
@@ -197,8 +226,23 @@ for d in departures:
  departure_ids|=station|prepeer|postpeer
  assert peers["genuine-native-pagehide-"+gate]["receipt"]==a and peers["genuine-native-pagehide-"+gate]["microtask"]==m
 assert len(departure_ids)==4*29+3+8
-
+# Earlier actual B→A/clear→A source startup cases hold the same native
+# ArrayBuffer pre-product-digest and release it into the surviving page.
+early_body_ids=set()
+for mode in ("B-A","clear-A"):
+ label="early-source-"+mode;q=peers[label];before=q["heldBodyBefore"];after=q["heldBodyAfter"];h=before["body"];origin=h["url"].removesuffix("/equipment/07-02/solver.mjs")
+ verify_held_body(h,origin,"held");verify_held_body(q["heldBodyBeforeRelease"],origin,"held");verify_held_body(after["body"],origin,"released")
+ assert before["raw"]==q["receipt"]["raw"]==original_raw and before["writes"]==before["attempts"]==before["reads"]==before["draws"]==before["blobs"]==0 and before["controller"]=="undefined" and not before["held"] and after["blobs"]==0 and after["fetches"]==1
+ assert load(label+"-held-body-before")==before and load(label+"-held-body-before-release")==q["heldBodyBeforeRelease"] and load(label+"-held-body-after")==after
+ ids=audit_departure_network(q["heldBodyNetwork"],label,label,origin,required)
+ assert not ids&departure_ids and not ids&early_body_ids;early_body_ids|=ids
+assert len(early_body_ids)==58
 modules=[];blobs=load("blob-pages");all_urls={b["url"] for p in blobs for b in p["all"]}
+for label in ("early-source-B-A","early-source-clear-A","pagehide-source"):
+ p=next(x for x in blobs if x["page"]==label);assert len(p["source"])==1 and not p["module"] and p["fetches"]==1
+ h=p["source"][0]["heldBody"];origin=h["url"].removesuffix("/equipment/07-02/solver.mjs")
+ if label=="pagehide-source":verify_held_body(h,origin,"held");assert h==departures[0]["before"]["heldSourceBody"]
+ else:verify_held_body(h,origin,"released");assert h==peers[label]["heldBodyAfter"]["body"]
 original=dist/"equipment/07-02/solver.mjs";h=sha(original.read_bytes());assert original.stat().st_size==10576 and h=="9873bffd05cf66f05e9edcabe97532ad042b465d97f5f7583fbc4e5c81070c85"
 for p in blobs:
  assert p["fetches"]==len(p["source"])==1 and p["source"][0]["status"]==200 and p["source"][0]["cache"]=="no-store, max-age=0"
