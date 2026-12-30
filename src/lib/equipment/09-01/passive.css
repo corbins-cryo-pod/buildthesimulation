@@ -28,6 +28,7 @@ html[data-theme="dark"] #rx #pc-custody {--pc-accent:#dcc395;--pc-outline:#73634
 #pc-custody .pc-gridline{stroke:var(--pc-outline);opacity:.45;stroke-width:1;vector-effect:non-scaling-stroke}
 #pc-custody .pc-axis{stroke:currentColor;stroke-width:1.1;vector-effect:non-scaling-stroke}
 #pc-custody .pc-tick,#pc-custody .pc-chart-label{fill:currentColor;font:12px var(--font-label,Arial,sans-serif);font-variant-numeric:tabular-nums}
+#pc-custody .pc-tick{font-weight:bold}
 #pc-custody .pc-chart-label{font-size:14px;font-weight:bold}
 #pc-custody .pc-trace{stroke:var(--pc-accent);stroke-width:2.4;vector-effect:non-scaling-stroke}
 #pc-custody .pc-point{fill:var(--pc-accent)}
