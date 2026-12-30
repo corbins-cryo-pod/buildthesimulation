@@ -144,3 +144,16 @@ test("final render boundary allows one underlying draw, denies reentry and never
  assert.equal(renderer.render(),true);assert.equal(rawDraw,1);assert.equal(reentered,false);assert.equal(permitCalls,1);allow=false;assert.equal(renderer.render(),false);assert.equal(rawDraw,1);assert.equal(permitCalls,2);
  const rig=source("rig.mjs");assert.ok(rig.indexOf("new T.WebGLRenderer(")<rig.indexOf("installFinalRenderGuard(renderer,()=>beforeDraw(current)===true&&ready())"));assert.match(rig,/return renderer\.render\(scene,camera\)===true&&ready\(\)/)
 });
+test("actual extracted startup accepts exact original nine ordered strict verification checks and rejects structural or truthy substitutions",()=>{
+ const app=source("app.mjs"),decl=app.split("\n").find(x=>x.includes("const expectedVerificationIDs=")),check=app.split("\n").find(x=>x.includes("Original documentary references or bindings differ"));
+ assert.ok(decl&&check);const startup=new Function("plan","v","bind","refs","M",decl+"\n"+check+"\nreturn true");
+ const plan=JSON.parse(load("reference-plan.json")),v=JSON.parse(load("verification.json")),bind=JSON.parse(load("vr-station.json")),refs=JSON.parse(load("references.json"));
+ const ids=["16 × 10 mm clearance","Centered carrier fits","20 × 12 mm interference","Oversized carrier rejected","22 mm diagonal boundary","Envelope width","Envelope closed height","Envelope depth","Named ray targets"];
+ assert.deepEqual(v.checks.map(x=>x.id),ids);assert.equal(v.checks.length,9);assert.equal(startup(plan,v,bind,refs,M),true);
+ const variants=[null,{}, {checks:null},{checks:"truthy"},{checks:{}},{checks:v.checks.slice(0,8)},{checks:[...v.checks,{id:"Extra",pass:true}]},{checks:[v.checks[1],v.checks[0],...v.checks.slice(2)]},{checks:v.checks.map((x,i)=>i===1?{...x,id:"Wrong"}:x)},{checks:v.checks.map((x,i)=>i===2?{...x,pass:false}:x)},{checks:v.checks.map((x,i)=>i===3?{...x,pass:1}:x)},{checks:v.checks.map((x,i)=>i===4?null:x)},{checks:v.checks.map((x,i)=>i===5?{id:x.id}:x)}];
+ const sparse=v.checks.slice();delete sparse[6];variants.push({checks:sparse});
+ for(const bad of variants)assert.throws(()=>startup(plan,bad,bind,refs,M),/Original documentary references or bindings differ/);
+ assert.throws(()=>startup({...plan,geometryExpectedMm:[406,381,279.4]},v,bind,refs,M),/references or bindings differ/);
+ for(const [k,value] of [["nodes",56],["triangles",3523],["bytes",40739],["hitTargets",bind.hitTargets.slice(0,4)]])assert.throws(()=>startup(plan,v,{...bind,[k]:value},refs,M),/references or bindings differ/);
+ assert.throws(()=>startup(plan,v,bind,{...refs,instrument:"different"},M),/references or bindings differ/);
+});
