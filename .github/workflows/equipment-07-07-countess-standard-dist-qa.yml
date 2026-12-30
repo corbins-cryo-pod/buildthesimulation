@@ -1,0 +1,284 @@
+name: 07-07 Countess documentary geometry standard-dist evidence
+on:
+  push:
+    branches: [equipment/qa-07-07-production-297db9]
+permissions:
+  contents: read
+concurrency:
+  group: equipment-07-07-countess-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Retain actual runner identity before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/countess-0707-qa"
+          mkdir -p "$out/browser"
+          echo "QA_OUT=$out" >> "$GITHUB_ENV"
+          python - "$out/runner.json" <<'PY_RUNNER'
+          import json,os,platform,sys
+          q={k:os.environ.get(k) for k in ['GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','RUNNER_NAME','RUNNER_OS','RUNNER_ARCH','ImageOS','ImageVersion']}
+          q['uname']=list(platform.uname())
+          open(sys.argv[1],'w').write(json.dumps(q,indent=2)+'\n')
+          PY_RUNNER
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify first natural push and entire immutable source to QA lineage
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/equipment/qa-07-07-production-297db9
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python - <<'PY_EVENT'
+          import json,os
+          e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
+          assert e['created'] is True and e['forced'] is False and e['deleted'] is False
+          assert e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
+          PY_EVENT
+          for c in HEAD HEAD~1; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~1^{tree})" = ac728f97e7b033967cd4f54adf7b95a7f80d0d1e
+          git log -3 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/product-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-diff.txt"
+          cat > "$QA_OUT/expected-product.txt" <<'EOF_PRODUCT'
+          A	public/equipment-prototypes/07-07/current/README.md
+          A	public/equipment-prototypes/07-07/current/app.mjs
+          A	public/equipment-prototypes/07-07/current/consent.mjs
+          A	public/equipment-prototypes/07-07/current/index.html
+          A	public/equipment-prototypes/07-07/current/rig.mjs
+          A	public/equipment-prototypes/07-07/current/session.mjs
+          A	public/equipment-prototypes/07-07/current/state.mjs
+          A	public/equipment-prototypes/07-07/current/station.css
+          A	scripts/equipment-models/07-07/canonical-current.mjs
+          A	tests/equipment-07-07-current.mjs
+          EOF_PRODUCT
+          cat > "$QA_OUT/expected-qa.txt" <<'EOF_QA'
+          A	.github/workflows/equipment-07-07-countess-standard-dist-qa.yml
+          A	scripts/equipment-models/07-07/browser-qa.py
+          A	scripts/equipment-models/07-07/evidence-check.py
+          A	scripts/equipment-models/07-07/post-replay.mjs
+          EOF_QA
+          diff -u "$QA_OUT/expected-product.txt" "$QA_OUT/product-diff.txt"
+          diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
+          python - "$QA_OUT/whole-tree-proof.json" <<'PY_TREE'
+          import subprocess as s,json,sys
+          def leaves(c):return dict((x.split(b'\t',1)[1].decode(),x.split(b'\t',1)[0].decode()) for x in s.check_output(['git','ls-tree','-rz',c]).split(b'\0') if x)
+          base,product,qa=map(leaves,['HEAD~2','HEAD~1','HEAD'])
+          assert tuple(map(len,[base,product,qa]))==(9589,9599,9603)
+          assert set(base)<=set(product)<=set(qa) and all(product[k]==base[k] for k in base) and all(product[k]==qa[k] for k in product)
+          assert len(set(product)-set(base))==10 and len(set(qa)-set(product))==4
+          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(base),'productLeaves':len(product),'qaLeaves':len(qa),'inheritedBaseExact':len(base),'productAdded':sorted(set(product)-set(base)),'qaAdded':sorted(set(qa)-set(product))},indent=2)+'\n')
+          PY_TREE
+          cat > "$QA_OUT/pins.sha256" <<'EOF_PINS'
+          d2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a  astro.config.mjs
+          2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d  package-lock.json
+          541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1  package.json
+          59f4f718de34b1033077c6384327c448d117ef6f7f15f3f159d5ca1f8187cf4c  public/equipment-prototypes/07-07/current/README.md
+          1e74faa719205a33abdfcfbc3fb733d64b4daa3da1cb639c68616deb03285006  public/equipment-prototypes/07-07/current/app.mjs
+          c0ae582e8f3f4f5d67cbcffa7da10c1b819380ec4e524d6cb2289fe26b30032f  public/equipment-prototypes/07-07/current/consent.mjs
+          ca886fb03b6b7b752cec7194295b1901a391a2570a7ba7408fbbea85cc39dfd9  public/equipment-prototypes/07-07/current/index.html
+          37198e406c0c0bcfecc0f59bd2cad1221bc4f64a2f4a3c881b4c97540846a2a8  public/equipment-prototypes/07-07/current/rig.mjs
+          849427ee7abea18fa8036eec7450bf94aac6dcc5f2833db98edac84d34810e8d  public/equipment-prototypes/07-07/current/session.mjs
+          d5c2f5628751a1c8ec47a9587a152b995c19272047aa0e108bbea804fdfb3df7  public/equipment-prototypes/07-07/current/state.mjs
+          f4b363f662b780c6f9bed51d73aa7b9b349cd63848b96e7c34740d4a54107ee4  public/equipment-prototypes/07-07/current/station.css
+          6e81ad0ee02d8d6c96ae0dcfd48c1ed67f2c8db622e8d07e8b56ad2553fb482d  public/equipment/07-07/build-model.py
+          c5591be58e36e1a237c82d7e2e5245c2bf5ad517a857972a45633c7c97609a97  public/equipment/07-07/count-board.mjs
+          324c4b345ddef98680a934a7406be8793ab072926e717f954bba395fdef5b1cd  public/equipment/07-07/countess-3-fl.glb
+          938a200a30ec233a3aedb9c4e22daf0706a0818e62fd34798d2af316d6c4317e  public/equipment/07-07/example-count.json
+          e897032e9a5dfac9119ed74d43886e9c998ba786262372527c7d6000298205fc  public/equipment/07-07/rear.webp
+          76afd3bcdd8bf36636785eaa288431a23621a378360d9eb9bd573efe574add9f  public/equipment/07-07/station.webp
+          31eb8e336cb6df67bfa7cadfd736dbc6d17b1a5b10a06980c2142e85eab99bab  public/equipment/07-07/vr.json
+          0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843  public/fonts/bodoni/BodoniMT-Compressed.ttf
+          c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c  public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae  public/fonts/urw-base35/URWGothic-Demi.otf
+          fb8bd7a0862e98ba4463983569a948ea9961025adca6ca35637f52ad1495c0e9  public/scripts/theme.js
+          abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6  public/scripts/viewer-theme.js
+          524b1b2a0e834bf429c62fbe111285935b9ec736a1be4fc6d7ee7ede729b03f5  public/simulations/crystal-palace/working-models/07-07.glb.gz
+          c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79  public/styles/technical-publication.css
+          8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b  public/styles/theme.css
+          a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61  public/styles/viewer-theme.css
+          6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48  public/vendor/three/OrbitControls.js
+          283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
+          d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
+          b45c08824458e2a384aef3fb5213936319f092a339e73f8d58100212d2604371  scripts/equipment-models/07-07/browser-qa.py
+          c4fc91cb74d9a67020cf94f722a91b2861ef64491c064cf88db0976833933363  scripts/equipment-models/07-07/canonical-current.mjs
+          6bb116f57898d6b1ce2efd1f8399e8628c517027db38d15f1eb87d3fd6827a06  scripts/equipment-models/07-07/evidence-check.py
+          c88ce9ce5b1e4aa33ac345828b2dfe8cb358f7e74129f7868f7351d3c97011f3  scripts/equipment-models/07-07/post-replay.mjs
+          b78dbb38a7a54a01b3d28b4a83431fd038fcc66aa7af1108fcf6a2aab13c42ff  scripts/equipment/07-07/metric.py
+          dd4e7662e45924fdb26a4c9a206ab892596a6c1950cf7eb2106ddcd7e63bd9c0  scripts/equipment/07-07/smoke.py
+          c767d2d93b9bab9a45d0c7521e40e11f28de78bdb62b0cd1574dad1dadcbcc50  scripts/export-device-models.mjs
+          260b9a328051de1449fc611b5e7c9e901a71383713ec32dc48a6efbbd985d9a2  scripts/render-device-previews.mjs
+          98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b  scripts/technical-publication.mjs
+          906811d2fa46a4d443d8f6970e333c3a5ebfc6a7f44adaaebbb27e5ae86a73ce  scripts/unpack-equipment-revisions.mjs
+          704fc3337b4509204dde18be58d4078c29b9e84d7acc56c944a6a4753e6cfe4b  scripts/unpack-palace-forest.mjs
+          9b87d18db46aaacdaeaa7cf33afeeed7c79ebe64bfb2e183575ac5ba22b01026  scripts/unpack-phase4-static.mjs
+          390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29  scripts/viewer-publication.mjs
+          1955a012a0be863de4ced78a7ea35aac140b230066376e98dd73f94047f616ab  src/data/equipment-program/ledger.json
+          cb0a28e39af11155f0465824944f4384dcbc2b61ff1b8e34894516df3080e8b0  src/data/equipment/sources.json
+          7291c72f4c808422a97a5c3217ed42f94d95b3693e27bdad3bbcdfa22db989a5  src/data/equipment/zones/07.json
+          810506b9b801739003f3a0d0769836d1b6e7e1e5d7f10195dd484df865a985b7  src/lib/equipment/07-07/client.mjs
+          cec4409f0d86ddb81b670e08c56bf1618a31194059cbc3c77a08ecb498dca71d  src/pages/simulations/equipment/07-07/simulator.astro
+          94a938ce5f15707caf6deff0fe7653d0fad3fa3b5301cd21b81db0947369b7cc  tests/equipment-07-07-countess.mjs
+          6881cf7f7c8bb1a30ff3ac8749915364fbf2df33f506ec84ef91d2024f93dcb2  tests/equipment-07-07-current.mjs
+          EOF_PINS
+          test "$(wc -l < "$QA_OUT/pins.sha256")" = 50
+          sha256sum -c "$QA_OUT/pins.sha256" | tee "$QA_OUT/source-pins.log"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+      - name: Node22 exact source and canonical fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node22-version.txt"
+          node --test --test-reporter=tap tests/equipment-07-07-countess.mjs tests/equipment-07-07-current.mjs | tee "$QA_OUT/node22-tests.log"
+          grep -Fx '# tests 34' "$QA_OUT/node22-tests.log"
+          grep -Fx '# pass 34' "$QA_OUT/node22-tests.log"
+          grep -Fx '# fail 0' "$QA_OUT/node22-tests.log"
+          node scripts/equipment-models/07-07/canonical-current.mjs > "$QA_OUT/browser/node22-canonical.json"
+          echo 'a8754e6fa0338b3b59acfe3c05120dffa97830de93f8a3174a6db72abca362a5  '"$QA_OUT/browser/node22-canonical.json" | sha256sum -c -
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Node24 exact tests and independent generated plus Node22 replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node24-version.txt"
+          node --test --test-reporter=tap tests/equipment-07-07-countess.mjs tests/equipment-07-07-current.mjs | tee "$QA_OUT/node24-tests.log"
+          grep -Fx '# tests 34' "$QA_OUT/node24-tests.log"
+          grep -Fx '# pass 34' "$QA_OUT/node24-tests.log"
+          grep -Fx '# fail 0' "$QA_OUT/node24-tests.log"
+          node scripts/equipment-models/07-07/canonical-current.mjs > "$QA_OUT/browser/node24-canonical.json"
+          node scripts/equipment-models/07-07/canonical-current.mjs --replay "$QA_OUT/browser/node22-canonical.json" > "$QA_OUT/24-replay-22.json"
+          cmp "$QA_OUT/browser/node22-canonical.json" "$QA_OUT/browser/node24-canonical.json"
+          cmp "$QA_OUT/browser/node22-canonical.json" "$QA_OUT/24-replay-22.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Node22 reciprocal replay and standard project build
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/equipment-models/07-07/canonical-current.mjs --replay "$QA_OUT/browser/node24-canonical.json" > "$QA_OUT/22-replay-24.json"
+          cmp "$QA_OUT/browser/node22-canonical.json" "$QA_OUT/22-replay-24.json"
+          npm ci 2>&1 | tee "$QA_OUT/npm-ci.log"
+          npm run build 2>&1 | tee "$QA_OUT/standard-build.log"
+          sha256sum -c "$QA_OUT/pins.sha256" | tee "$QA_OUT/source-pins-after-build.log"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - name: Exact standard published bytes, explicit sole two presentation transformations
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "$QA_OUT" <<'PY_PUBLIC'
+          from pathlib import Path
+          import json,hashlib,sys
+          root=Path(sys.argv[1]);raw=Path('public');served=Path('dist');out=[]
+          paths=['equipment-prototypes/07-07/current/app.mjs', 'equipment-prototypes/07-07/current/consent.mjs', 'equipment-prototypes/07-07/current/index.html', 'equipment-prototypes/07-07/current/rig.mjs', 'equipment-prototypes/07-07/current/session.mjs', 'equipment-prototypes/07-07/current/state.mjs', 'equipment-prototypes/07-07/current/station.css', 'equipment/07-07/count-board.mjs', 'equipment/07-07/countess-3-fl.glb', 'equipment/07-07/example-count.json', 'equipment/07-07/rear.webp', 'equipment/07-07/station.webp', 'equipment/07-07/vr.json', 'fonts/bodoni/BodoniMT-Compressed.ttf', 'fonts/tex-gyre-schola/texgyreschola-regular.otf', 'fonts/urw-base35/URWGothic-Demi.otf', 'scripts/theme.js', 'scripts/viewer-theme.js', 'simulations/crystal-palace/working-models/07-07.glb.gz', 'styles/viewer-theme.css', 'vendor/three/OrbitControls.js', 'vendor/three/three.core.js', 'vendor/three/three.module.js']
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          for rel in paths:
+           a=(raw/rel).read_bytes();b=(served/rel).read_bytes()
+           if rel=='equipment-prototypes/07-07/current/index.html':
+            expected=a.replace(b'<head>',b'<head><script src="/scripts/theme.js?v=3"></script><link rel="stylesheet" href="/styles/viewer-theme.css"><script src="/scripts/viewer-theme.js"></script>',1).replace(b'src="./app.mjs"',b'src="./app.mjs?viewer-theme=1"',1)
+            assert len(a)==8958 and len(b)==9121 and sha(b)=='d794a2ef4311b53be3f6ef362d6b777f4eb9bb1d902d1395c65ff6a5ff99d8c0' and b==expected
+            transform='exact shared viewer head insertion and app query'
+           elif rel=='vendor/three/three.module.js':
+            hook=b';globalThis.BTSViewer?.attach(this);'
+            assert len(a)==631039 and len(b)==631075 and sha(a)=='d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f' and sha(b)=='5808864a9b3b341b971e12018c2df30ffeb3ade38e78c3f34e9e6ee31a8eaa79' and b.count(hook)==a.count(hook)+1 and b.replace(hook,b'',1)==a
+            transform='exact bundled Three renderer attach hook'
+           else:
+            assert a==b,rel
+            transform='byte identical'
+           for kind,data in [('raw',a),('published',b)]:
+            dest=root/'byte-artifacts'/kind/rel;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data)
+           out.append(dict(path=rel,rawBytes=len(a),publishedBytes=len(b),rawSHA=sha(a),publishedSHA=sha(b),transform=transform))
+          assert sum(x['transform']!='byte identical' for x in out)==2
+          (root/'published-byte-manifest.json').write_text(json.dumps(out,indent=2)+'\n')
+          PY_PUBLIC
+      - name: Install exact actual browser evidence packages and identify runner browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          python --version | tee "$QA_OUT/python-version.txt"
+          python -m pip install playwright==1.57.0 Pillow==12.1.0 2>&1 | tee "$QA_OUT/python-install.log"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome-version.txt"
+          echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          command -v xvfb-run
+          command -v xauth
+      - name: Actual first natural standard built dist headful browser
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 900s xvfb-run -a -s '-screen 0 2560x1800x24' python scripts/equipment-models/07-07/browser-qa.py --chrome "$QA_CHROME" --public dist --out "$QA_OUT/browser" 2>&1 | tee "$QA_OUT/browser.log"
+      - name: Independent read-only native evidence verifier
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/equipment-models/07-07/evidence-check.py --out "$QA_OUT/browser" --published dist 2>&1 | tee "$QA_OUT/evidence-check.log"
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: '22.15.0'
+      - name: Exact post browser replay independently in actual Node22
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/post-node22-version.txt"
+          node scripts/equipment-models/07-07/post-replay.mjs "$QA_OUT/browser/browser-raw-rows.json" > "$QA_OUT/post-node22.json"
+          sha256sum "$QA_OUT/post-node22.json" | tee "$QA_OUT/post-node22.sha256"
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: '24.24.0'
+      - name: Exact post browser replay independently in actual Node24
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/post-node24-version.txt"
+          node scripts/equipment-models/07-07/post-replay.mjs "$QA_OUT/browser/browser-raw-rows.json" > "$QA_OUT/post-node24.json"
+          sha256sum "$QA_OUT/post-node24.json" | tee "$QA_OUT/post-node24.sha256"
+          cmp "$QA_OUT/post-node22.json" "$QA_OUT/post-node24.json"
+      - name: Retain exact all available evidence inventory even on failure
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/countess-0707-qa"
+          mkdir -p "$out"
+          python - "$out" <<'PY_OUT'
+          from pathlib import Path
+          import hashlib,json,sys
+          root=Path(sys.argv[1])
+          rows=[]
+          for p in sorted(root.rglob('*')):
+           if p.is_file() and p.name!='inventory.json':
+            b=p.read_bytes();rows.append({'path':str(p.relative_to(root)),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()})
+          (root/'inventory.json').write_text(json.dumps(rows,indent=2)+'\n')
+          PY_OUT
+      - name: Upload exact complete or partial actual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: equipment-07-07-countess-standard-dist-evidence
+          path: ${{ runner.temp }}/countess-0707-qa
+          if-no-files-found: warn
+          retention-days: 14
