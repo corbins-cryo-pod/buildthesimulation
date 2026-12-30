@@ -152,3 +152,30 @@ test('same semantic and group UUID cannot admit passive-to-active, wrong origina
  if(bad==='raw')h.witness('r1');if(bad==='lease')h.witness('r0-other-lease');if(bad==='drag'){h.p.move(h.e('mouse',26));h.p.move(h.e())}if(bad==='lost')h.p.cancel(h.e());
  assert.equal(h.p.end(h.e('mouse',20,20,{buttons:0})),false,bad);assert.equal(h.acts.length,0,bad)}
 });
+test('one unresolved source press cannot be acquired or read by a second genuine-shaped primary pointer, even across pointer types',()=>{
+ for(const [ownerType,otherType,otherId]of [['mouse','touch',2],['touch','mouse',2],['mouse','mouse',2],['touch','pen',2],['mouse','pen',1]]){
+  const h=nativePointerHost();let reads=0;const actions=[];let hit={sourceName:'joy_x',sourceNodeUUID:'g',original:true},witness='r0/owner';
+  const p=createPointer({canvas:h.canvas,doc:h.doc,capture:()=>{reads++;return witness},ray:()=>hit,accept:x=>actions.push(x)});
+  const e=(type,id,buttons=1,x=100,extra={})=>({...h.event(x,100,{pointerType:type,pointerId:id,buttons,...extra}),currentTarget:h.canvas});
+  p.down(e(ownerType,1));assert.equal(reads,1);
+  p.down(e(otherType,otherId));p.move(e(otherType,otherId,1,140));assert.equal(p.end(e(otherType,otherId,0)),false);p.cancel(e(otherType,otherId));assert.equal(reads,1);assert.equal(actions.length,0);
+  assert.equal(p.end(e(ownerType,1,0)),true);assert.equal(reads,2);assert.equal(actions.length,1);assert.equal(actions[0].sourceNodeUUID,'g');
+  p.down(e(otherType,otherId));assert.equal(reads,3);assert.equal(p.end(e(otherType,otherId,0)),true);assert.equal(reads,4);assert.equal(actions.length,2)
+ }
+});
+test('second primary cannot replace owner while original same-ID invalid second down and true owner cancellation, geometry/raw changes still retire or refuse',()=>{
+ for(const failure of ['same-owner-invalid','owner-cancel','owner-drag','layout','source-change','raw-change']){
+  const h=nativePointerHost();let reads=0,witness='r0',hit={sourceName:'joy_x',sourceNodeUUID:'g',original:true};const actions=[];
+  const p=createPointer({canvas:h.canvas,doc:h.doc,capture:()=>{reads++;return witness},ray:()=>hit,accept:x=>actions.push(x)});
+  const e=(id,type='mouse',buttons=1,x=100,extra={})=>({...h.event(x,100,{pointerId:id,pointerType:type,buttons,...extra}),currentTarget:h.canvas});
+  p.down(e(1));p.down(e(2,'touch'));assert.equal(reads,1);
+  if(failure==='same-owner-invalid')p.down(e(1,'mouse',2,100,{button:2}));
+  if(failure==='owner-cancel')p.cancel(e(1));
+  if(failure==='owner-drag'){p.move(e(1,'mouse',1,106));p.move(e(1))}
+  if(failure==='layout')p.clear();
+  if(failure==='source-change')hit={sourceName:'controller',sourceNodeUUID:'other',original:true};
+  if(failure==='raw-change')witness='r1';
+  assert.equal(p.end(e(2,'touch',0)),false);assert.equal(reads,1);assert.equal(p.end(e(1,'mouse',0)),false);
+  assert.equal(reads,['source-change','raw-change'].includes(failure)?2:1,failure);assert.equal(actions.length,0)
+ }
+});

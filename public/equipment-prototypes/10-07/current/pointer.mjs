@@ -11,7 +11,7 @@ const semantic=h=>h?JSON.stringify([h.sourceName,h.sourceNodeUUID,h.original,h.h
 export function createPointer({canvas,doc,capture,ray,accept}){
  let press=null;
  const clear=()=>{press=null};
- function down(e){if(!canvasEvent(e,canvas)||press&&e.pointerId===press.id&&e.pointerType!==press.type)return;const primary=ownedPrimaryPointer(e,canvas,doc,1);clear();if(!primary)return;const witness=capture();if(!witness)return;const hit=ray(e.clientX,e.clientY);if(!hit)return;press={id:e.pointerId,type:e.pointerType,x:e.clientX,y:e.clientY,witness,semantic:semantic(hit)}}
+ function down(e){if(!canvasEvent(e,canvas)||press&&(e.pointerId!==press.id||e.pointerType!==press.type))return;const primary=ownedPrimaryPointer(e,canvas,doc,1);clear();if(!primary)return;const witness=capture();if(!witness)return;const hit=ray(e.clientX,e.clientY);if(!hit)return;press={id:e.pointerId,type:e.pointerType,x:e.clientX,y:e.clientY,witness,semantic:semantic(hit)}}
  function move(e){if(!press||!canvasEvent(e,canvas)||e.pointerId!==press.id||e.pointerType!==press.type)return;if(e.isPrimary!==true||e.buttons!==1||!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY)||Math.hypot(e.clientX-press.x,e.clientY-press.y)>5)clear()}
  function end(e){const old=press;if(!old||!canvasEvent(e,canvas)||e.pointerId!==old.id||e.pointerType!==old.type)return false;const primary=ownedPrimaryPointer(e,canvas,doc,0);clear();if(!primary||Math.hypot(e.clientX-old.x,e.clientY-old.y)>5)return false;const witness=capture();if(!witness||witness!==old.witness)return false;const hit=ray(e.clientX,e.clientY);if(!hit||semantic(hit)!==old.semantic)return false;accept(hit);return true}
  function cancel(e){if(press&&canvasEvent(e,canvas)&&e.pointerId===press.id&&e.pointerType===press.type)clear()}
