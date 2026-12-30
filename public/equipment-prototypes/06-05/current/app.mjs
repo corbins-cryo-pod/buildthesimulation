@@ -9,7 +9,7 @@ import {layoutLabels,projectFeatureGroup} from './labels.mjs';
 const $=id=>document.getElementById(id),q=sel=>[...document.querySelectorAll(sel)],text=(id,s)=>{$(id).textContent=s},theme=()=>document.documentElement.dataset.theme==='dark'?'dark':'light';
 const canvas=$('model'),panel=$('model-panel'),labels=$('labels'),rectCanvas=$('rectangle-map'),orientationCanvas=$('orientation-map');
 q('[data-authority]').forEach(b=>b.disabled=true);
-let ctrl,model,rig,renderer,scene,camera,orbit,grid,sourceReady=false,lastRay=null,lastAction=null,viewName='overall',importConsent=null,forensicSaved=null,consentedGeneration=null,capturedStorageArea=null,observedGraphicsLoss=false,press=null,labelLayout=null,displayProof=null;
+let ctrl,model,rig,renderer,scene,camera,orbit,grid,sourceReady=false,departed=false,lastRay=null,lastAction=null,viewName='overall',importConsent=null,forensicSaved=null,consentedGeneration=null,capturedStorageArea=null,observedGraphicsLoss=false,press=null,labelLayout=null,displayProof=null;
 const viewDefs={
  overall:{p:[2.0,1.35,2.4],t:[.20,.52,0],width:2.10,bar:.25,label:'Overall'},
  front:{p:[.20,.52,3],t:[.20,.52,0],width:2.10,bar:.25,label:'Front'},
@@ -24,7 +24,7 @@ const viewDefs={
 const anchorNames={'NE200_model_name':'NE200','NE200_opaque_front_window':'Opaque sealed glazing','NE200_static_horizontal_handle':'Static handle','NE200_unpowered_screen':'Unpowered OEM screen','NE200_inactive_amber_beacon':'Inactive beacon','NE200_opaque_right_glazing':'Right opaque glazing','NE200_opaque_left_glazing':'Left opaque glazing','NE200_rear_and_sides':'Sealed cabinet','Offline_rectangle_board':'Detached board','Offline_gold_rect':'Original rectangle','Authored orientation tray':'Synthetic orientation tray'};
 const svgNS='http://www.w3.org/2000/svg',leaders=document.createElementNS(svgNS,'svg');leaders.setAttribute('aria-hidden','true');labels.append(leaders);const labelSpans=[];for(const [k,name] of Object.entries(anchorNames)){const el=document.createElement('span');el.dataset.anchor=k;el.textContent=name;labels.append(el);labelSpans.push(el)}
 const dpr=()=>Math.min(devicePixelRatio||1,1.5),known=()=>ctrl?.view().session.snapshot??null;
-function graphicsOK(){return !!(sourceReady&&renderer&&rig&&!renderer.getContext().isContextLost())}
+function graphicsOK(){return !!(!departed&&sourceReady&&renderer&&rig&&!renderer.getContext().isContextLost())}
 function currentForDisplay(){return !!(ctrl&&ctrl.verifyCurrentForProjection()&&known())}
 function refreshCharts(s){
  if(!model||!s||!rig||rectCanvas.hidden||orientationCanvas.hidden||!graphicsOK()||!currentForDisplay()||s!==known())return false;
@@ -127,13 +127,20 @@ $('import-file').addEventListener('cancel',()=>{ctrl?.cancelConsent();importCons
 trusted('new-session',()=>replace(model.serialize([]),token()));
 
 function handleStorage(e){
- if(!ctrl||!e?.isTrusted||(e.key!==KEY&&e.key!==null))return;
+ if(departed||!ctrl||!e?.isTrusted||(e.key!==KEY&&e.key!==null))return;
  if(capturedStorageArea&&e.storageArea&&e.storageArea!==capturedStorageArea)return;
  let area;try{area=window.localStorage}catch{ctrl.storageUnavailable('Local storage getter denied during relevant event; current state unknown. Reload.');return}
  if(!area||capturedStorageArea&&area!==capturedStorageArea){ctrl.storageUnavailable('Local storage area changed; current state unknown. Reload.');return}
  capturedStorageArea=area;if(localStorageEvent(e,area))ctrl.observeStorage(e)
 }
-window.addEventListener('storage',handleStorage);window.addEventListener('pagehide',()=>{press=null;ctrl?.close()});
+window.addEventListener('storage',handleStorage);
+function handlePageHide(e){
+ if(departed||!e?.isTrusted||e.currentTarget!==window||(e.target!==window&&e.target!==document))return;
+ // Latch before asynchronous source initialization or a pending lock can
+ // publish a session. Never reopen a departed document without a fresh load.
+ departed=true;sourceReady=false;press=null;if(ctrl)ctrl.close();else clearProjection()
+}
+window.addEventListener('pagehide',handlePageHide);
 
 const acceptedLossEvents=new WeakSet();
 function guardGraphicsEvent(e){
@@ -146,16 +153,17 @@ function onGraphicsRestored(e){if(!acceptedLossEvents.has(e)||!observedGraphicsL
 
 
 async function start(){
- try{const teaching=await loadTeaching(),root=await loadOriginal(T);model=createModel(teaching);rig=createRig(T,root);root.visible=false;canvas.hidden=true;rectCanvas.hidden=true;orientationCanvas.hidden=true;labels.hidden=true;
+ if(departed)return;
+ try{const teaching=await loadTeaching();if(departed)return;const root=await loadOriginal(T);if(departed)return;model=createModel(teaching);rig=createRig(T,root);root.visible=false;canvas.hidden=true;rectCanvas.hidden=true;orientationCanvas.hidden=true;labels.hidden=true;if(departed)return;
  canvas.addEventListener('webglcontextlost',guardGraphicsEvent,true);canvas.addEventListener('webglcontextrestored',guardGraphicsEvent,true);
  renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(dpr());scene=new T.Scene();scene.add(root);scene.background=new T.Color(getComputedStyle(document.documentElement).getPropertyValue('--model').trim());scene.add(new T.HemisphereLight(0xffffff,0x888073,2.5));const light=new T.DirectionalLight(0xfff9eb,3);light.position.set(2,3,3);scene.add(light);const fill=new T.DirectionalLight(0xc2d5dc,1.15);fill.position.set(-2,1,-2);scene.add(fill);grid=new T.GridHelper(2.5,25,0x9f9176,0xb8ad96);grid.position.y=-.006;grid.material.transparent=true;grid.material.opacity=.24;scene.add(grid);
  camera=new T.OrthographicCamera(-1,1,1,-1,.001,15);orbit=new OrbitControls(camera,canvas);orbit.minZoom=.3;orbit.maxZoom=12;orbit.enableDamping=false;orbit.addEventListener('change',scaleView);installProjectionRenderBoundary(renderer);
- sourceReady=true;text('source-status','Original GLB + embedded binary + rectangle module + fixtures verified');
+ if(departed)return;sourceReady=true;text('source-status','Original GLB + embedded binary + rectangle module + fixtures verified');
  try{capturedStorageArea=window.localStorage}catch{}
- ctrl=createController({model,storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},locks:navigator.locks,probe:graphicsOK,notify:sync});
+ if(departed)return;ctrl=createController({model,storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},locks:navigator.locks,probe:graphicsOK,notify:sync});
  canvas.addEventListener('webglcontextlost',onGraphicsLost);canvas.addEventListener('webglcontextrestored',onGraphicsRestored);
  canvas.addEventListener('pointerdown',e=>{if(e.isTrusted&&e.isPrimary&&e.button===0)press={x:e.clientX,y:e.clientY,id:e.pointerId}});canvas.addEventListener('pointercancel',()=>press=null);canvas.addEventListener('pointerup',e=>{if(!e.isTrusted||!press||e.pointerId!==press.id||Math.hypot(e.clientX-press.x,e.clientY-press.y)>5||!known()||!graphicsOK()||!currentForDisplay()){press=null;return}press=null;const hit=rayAt(e.clientX,e.clientY),a=rig.command(hit);if(!a){lastRay={hit,accepted:false,action:null};text('ray-status','First surface: '+(hit?.sourceName??'none')+'; no device action.');return}const r=dispatch(a);if(!known()||!graphicsOK())return;lastRay={hit,action:a,accepted:!!r?.ok};text('ray-status',hit.sourceName+' → '+a.type+' · '+(r?.ok?'recorded':'refused'))});
- new ResizeObserver(scaleView).observe(panel);const obs=new ResizeObserver(()=>{const s=known();if(s&&refreshCharts(s))render()});obs.observe(rectCanvas);obs.observe(orientationCanvas);document.fonts?.ready.then(()=>{if(currentForDisplay())drawLabels()});snapView('overall');setTheme();sync(ctrl.view());await ctrl.rendered();if(!ctrl.view().session.unknown)text('action-status',ctrl.view().writer?'Ready. Two independent detached teaching fixtures.':'Inspection only until exclusive writer available.')
- }catch(e){sourceReady=false;clearProjection();q('[data-authority]').forEach(b=>b.disabled=true);text('source-status','Source or graphics unavailable: '+e.message);text('model-empty','Source verification or graphics failure; no writer or projected state.');text('action-status','No storage mutation or fallback.');if(ctrl)ctrl.fail(e.message)}
+ new ResizeObserver(scaleView).observe(panel);const obs=new ResizeObserver(()=>{const s=known();if(s&&refreshCharts(s))render()});obs.observe(rectCanvas);obs.observe(orientationCanvas);document.fonts?.ready.then(()=>{if(currentForDisplay())drawLabels()});snapView('overall');setTheme();sync(ctrl.view());if(departed)return;await ctrl.rendered();if(departed)return;if(!ctrl.view().session.unknown)text('action-status',ctrl.view().writer?'Ready. Two independent detached teaching fixtures.':'Inspection only until exclusive writer available.')
+ }catch(e){if(departed)return;sourceReady=false;clearProjection();q('[data-authority]').forEach(b=>b.disabled=true);text('source-status','Source or graphics unavailable: '+e.message);text('model-empty','Source verification or graphics failure; no writer or projected state.');text('action-status','No storage mutation or fallback.');if(ctrl)ctrl.fail(e.message)}
 }
 Object.defineProperty(globalThis,'__ne200Inspection',{value:()=>{if(ctrl?.view().session.rawKnown)ctrl.verifyCurrentForProjection();const s=known();return {ready:sourceReady&&!!ctrl,authority:ctrl?.view()??null,poseVisible:!!rig?.root.visible&&!canvas.hidden,theme:theme(),lastRay,lastAction,actual:s&&rig?.root.visible&&!canvas.hidden?rig.inspect():null,diagnostic:s&&rig?.root.visible?model.inspect(s):null,displayProof,targets:projectedAnchors(),labelLayout:labels.hidden?null:labelLayout,camera:camera?{view:viewName,orthographic:camera.isOrthographicCamera,horizontalWidthM:(camera.right-camera.left)/camera.zoom,position:camera.position.toArray(),target:orbit.target.toArray(),zoom:camera.zoom}:null,canvas:{width:canvas.width,height:canvas.height,clientWidth:canvas.clientWidth,clientHeight:canvas.clientHeight,visible:!canvas.hidden},maps:{visible:!rectCanvas.hidden&&!orientationCanvas.hidden,rectangle:[rectCanvas.width,rectCanvas.height],orientation:[orientationCanvas.width,orientationCanvas.height]}}},writable:false});start();

@@ -22,6 +22,9 @@ export function createController({model,storage,locks,probe=()=>false,notify=()=
  function observeStorage({key=KEY,newValue=undefined}={}){
   if(closed||key!==KEY&&key!==null)return view();
   if(key===null||newValue===null){unknown('External storage clear; current state unknown. Reload.');announce();return view()}
+  // A trusted captured own-area event is evidence of a transition even if a
+  // second peer change restores the previous bytes before this task rereads.
+  if(typeof newValue==='string'&&newValue!==current.export()&&(fault||everOwned||blockedAfterLoss)){unknown('Observed external storage transition; current state unknown. Reload.');announce();return view()}
   try{const v=read();if(v!==current.export()){if(fault||everOwned||blockedAfterLoss||v===null)unknown('External storage changed; current state unknown. Reload.');else{generation++;consent=null;current=make(v)}}}catch{/* read() revoked */}
   announce();return view();
  }
