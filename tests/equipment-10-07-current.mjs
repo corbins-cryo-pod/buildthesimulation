@@ -1,12 +1,13 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {gunzipSync}from 'node:zlib';import {createHash}from 'node:crypto';
 import * as T from '../public/vendor/three/three.module.js';
+import {OrbitControls}from '../public/vendor/three/OrbitControls.js';
 import * as solver from '../public/equipment/10-07/solver.mjs';
 import {ORIGINAL,HISTORICAL,KEY,LIMIT,FIXTURES,verifyBytes,fetchExact,loadTeaching}from '../public/equipment-prototypes/10-07/current/identity.mjs';
 import {createModel}from '../public/equipment-prototypes/10-07/current/state.mjs';
 import {createController,forensicUTF16LE,localStorageEvent}from '../public/equipment-prototypes/10-07/current/controller.mjs';
 import {decodeOriginal,createRig,poseOffsets,markerPosition,ALL_ACTIONS,ORIGIN}from '../public/equipment-prototypes/10-07/current/rig.mjs';
 import {decodeHistorical,alignHistorical}from '../public/equipment-prototypes/10-07/current/history.mjs';
-import {createPointer,ownedPrimaryPointer}from '../public/equipment-prototypes/10-07/current/pointer.mjs';
+import {createPointer,ownedPrimaryPointer,guardOrbitCanvas,bindOrbitPointerOwnership}from '../public/equipment-prototypes/10-07/current/pointer.mjs';
 import {layoutLabels,projectFeatureGroup,overlap}from '../public/equipment-prototypes/10-07/current/labels.mjs';
 import {drawTimeline,drawSummary,PALETTE}from '../public/equipment-prototypes/10-07/current/display.mjs';
 const base=new URL('../public/',import.meta.url),file=p=>readFileSync(new URL(p.replace(/^\//,''),base)),array=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),sha=b=>createHash('sha256').update(b).digest('hex');
@@ -71,3 +72,83 @@ test('actual app theme notification same effective mode inert and changed coales
 test('actual historical static surface source ray and no direct action, exact full camera views',async()=>{const rig=createRig(T,await original()),h=await historical();alignHistorical(T,h,rig.source);const views=[[[.58,.40,.78],[-.055,.075,.025]], [[-.055,.075,.83],[-.055,.075,.025]],[[-.055,.075,-.83],[-.055,.075,.025]]];let hit=null;for(const [p,t]of views){const c=camera(p,t,.90,717,678);const b=allVertexExtents(h.group,c,717,678);assert.ok(b.l>=0&&b.r<=717&&b.t>=0&&b.b<=678);for(const name of ['Controller_front_plaque','Joystick_twist_grip','X_lower_moving_carriage','Z_upper_actuator_separate','CUBE_DIE']){const g=h.group.getObjectByName(name);const mesh=g?.children[0];if(!mesh)continue;const a=mesh.geometry.attributes.position,ix=mesh.geometry.index,nt=(ix?.count??a.count)/3;for(let i=0;i<Math.min(nt,50);i++){const k=Math.floor(i*nt/Math.min(nt,50))*3,v=new T.Vector3(),x=new T.Vector3(),y=new T.Vector3();v.fromBufferAttribute(a,ix?ix.getX(k):k);x.fromBufferAttribute(a,ix?ix.getX(k+1):k+1);y.fromBufferAttribute(a,ix?ix.getX(k+2):k+2);const q=v.add(x).add(y).multiplyScalar(1/3).applyMatrix4(mesh.matrixWorld).project(c);if(Math.abs(q.x)>1||Math.abs(q.y)>1)continue;const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(q.x,q.y),c);const z=ray.intersectObject(h.group,true)[0];if(z?.object===mesh){hit=z;break}}}}assert.ok(hit);assert.equal(hit.object.userData.historical,true);assert.equal(rig.command(hit.object.userData),null)});
 test('all four source poses stay within same common metric frame; no source geometry rescale',async()=>{const rig=createRig(T,await original()),h=await historical();alignHistorical(T,h,rig.source);for(const id of FIXTURES){rig.pose(m.inspect(m.replay([fixture(id)]).snapshot));for(const [w,z]of [[717,678],[350,570]]){for(const [p,t]of [[[.58,.40,.78],[-.055,.075,.025]],[[-.055,.075,.83],[-.055,.075,.025]],[[-.055,.075,-.83],[-.055,.075,.025]]]){const c=camera(p,t,.90,w,z);const a=allVertexExtents(rig.source,c,w,z);assert.ok(a.l>=0&&a.r<=w&&a.t>=0&&a.b<=z,JSON.stringify({id,a}));assert.equal(rig.source.scale.x,1);assert.equal(rig.source.scale.y,1);assert.equal(rig.source.scale.z,1)}}}});
 test('original source four controls actual CPU robust nine neighboring rays in desktop and narrow macro',async()=>{const rig=createRig(T,await original());for(const [width,height]of [[717,678],[350,570]]){const c=camera([.06,.24,.38],[.02,.04,.16],.19,width,height),targets=rig.anchorCandidates();for(const name of Object.keys(ALL_ACTIONS)){let good=false;for(const p of targets[name]){const v=p.clone().project(c),x=(v.x+1)*width/2,y=(1-v.y)*height/2;if(x<1||y<1||x>width-1||y>height-1)continue;let near=[];for(const dx of [-.25,0,.25])for(const dy of [-.25,0,.25]){const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(2*(x+dx)/width-1,1-2*(y+dy)/height),c);near.push(rig.hit(ray))}if(near.every(hit=>hit?.sourceName===name&&hit.original&&hit.sourceNodeUUID===near[0].sourceNodeUUID)){good=true;break}}assert.ok(good,width+' '+name)}}});
+
+// Exact pinned original vendor in a controlled DOM-shaped host. These are
+// local CPU events, not claimed actual browser isTrusted events.
+function nativePointerHost(w=717,h=678){
+ function receiver(){const map=new Map();return {map,addEventListener(type,fn,o){const capture=o===true||o?.capture===true,a=map.get(type)??[];if(!a.some(x=>x.fn===fn&&x.capture===capture))a.push({fn,capture});map.set(type,a)},removeEventListener(type,fn,o){const capture=o===true||o?.capture===true;map.set(type,(map.get(type)??[]).filter(x=>x.fn!==fn||x.capture!==capture))},emit(type,event){let stopped=false;const e={...event,type,currentTarget:this,stopImmediatePropagation(){stopped=true},preventDefault(){}};for(const x of [...(map.get(type)??[])].sort((a,b)=>Number(b.capture)-Number(a.capture))){if(stopped)break;x.fn.call(this,e)}return stopped}}}
+ const doc=receiver(),canvas=receiver(),active=new Set([1,2]),captured=new Set(),receipts=[];let rect={left:0,top:0,right:w,bottom:h,width:w,height:h},occluded=false;
+ Object.assign(canvas,{ownerDocument:doc,getRootNode:()=>doc,style:{},clientWidth:w,clientHeight:h,width:w,height:h,getBoundingClientRect:()=>({...rect}),setPointerCapture(id){if(!active.has(id))throw new DOMException('No active pointer with the given id','NotFoundError');captured.add(id);receipts.push(['capture',id])},releasePointerCapture(id){captured.delete(id);receipts.push(['release',id])}});
+ doc.elementFromPoint=()=>occluded?{}:canvas;
+ const event=(x=100,y=100,extra={})=>({isTrusted:true,isPrimary:true,pointerId:1,pointerType:'mouse',button:0,buttons:1,clientX:x,clientY:y,pageX:x,pageY:y,target:canvas,...extra});
+ return {doc,canvas,event,captured,receipts,rect:r=>{rect=r},occlude:v=>{occluded=v}}
+}
+function nativeOrbit(host,p=[.58,.40,.78],target=[-.055,.075,.025],width=.90){
+ const c=camera(p,target,width,host.canvas.clientWidth,host.canvas.clientHeight);
+ guardOrbitCanvas(host.canvas);const orbit=new OrbitControls(c,host.canvas);bindOrbitPointerOwnership(orbit,host.canvas,host.doc);orbit.target.fromArray(target);orbit.update();c.updateMatrixWorld(true);return {c,orbit}
+}
+test('pre-vendor canvas trust and exact pinned instance document ownership, synthetic capture/move/up/cancel inert',()=>{
+ const h=nativePointerHost(),{c,orbit}=nativeOrbit(h);const before=c.position.toArray();
+ assert.equal(h.canvas.emit('pointerdown',h.event(100,100,{isTrusted:false,pointerId:123})),true);assert.deepEqual(h.receipts,[]);assert.deepEqual(orbit._pointers,[]);assert.deepEqual(c.position.toArray(),before);
+ h.canvas.emit('pointerdown',h.event());assert.deepEqual(h.receipts,[['capture',1]]);assert.deepEqual(orbit._pointers,[1]);
+ for(const e of [h.event(110,100,{isTrusted:false}),h.event(110,100,{pointerId:2}),h.event(110,100,{pointerType:'pen'}),h.event(110,100,{target:{}})]){
+  h.doc.emit('pointermove',e);h.doc.emit('pointerup',{...e,buttons:0});assert.deepEqual(c.position.toArray(),before);assert.deepEqual(orbit._pointers,[1]);assert.deepEqual(h.receipts,[['capture',1]])
+ }
+ h.canvas.emit('pointercancel',h.event(100,100,{isTrusted:false,buttons:0}));assert.deepEqual(orbit._pointers,[1]);assert.deepEqual(h.receipts,[['capture',1]]);
+ h.doc.emit('pointermove',h.event(110,100));assert.notDeepEqual(c.position.toArray(),before);
+ h.doc.emit('pointerup',h.event(110,100,{buttons:0}));assert.deepEqual(h.receipts,[['capture',1],['release',1]]);assert.deepEqual(orbit._pointers,[]);assert.equal(h.doc.map.get('pointermove').length,0);assert.equal(h.doc.map.get('pointerup').length,0);
+ h.canvas.emit('pointerdown',h.event());h.canvas.emit('pointercancel',h.event(100,100,{buttons:0}));assert.deepEqual(h.receipts.slice(-2),[['capture',1],['release',1]]);assert.deepEqual(orbit._pointers,[]);orbit.dispose();assert.equal(h.canvas.map.get('pointerdown').length,1);assert.equal(h.canvas.map.get('pointercancel').length,1)
+});
+test('real original right/middle modeled camera controls still function, never source actions',()=>{
+ for(const [button,buttons]of [[2,2],[1,4]]){const h=nativePointerHost(),{c,orbit}=nativeOrbit(h);let reads=0,accepted=0;const p=createPointer({canvas:h.canvas,doc:h.doc,capture:()=>{reads++;return 'x'},ray:()=>({sourceName:'joy_x',sourceNodeUUID:'g',original:true}),accept:()=>accepted++});h.canvas.addEventListener('pointerdown',p.down);h.canvas.addEventListener('pointermove',p.move);h.canvas.addEventListener('pointerup',p.end);
+ const before=[c.position.toArray(),c.zoom];h.canvas.emit('pointerdown',h.event(100,100,{button,buttons}));h.canvas.emit('pointermove',h.event(110,110,{button:-1,buttons}));h.doc.emit('pointermove',h.event(110,110,{button:-1,buttons}));h.canvas.emit('pointerup',h.event(110,110,{button,buttons:0}));h.doc.emit('pointerup',h.event(110,110,{button,buttons:0}));
+ assert.notDeepEqual([c.position.toArray(),c.zoom],before);assert.equal(reads,0);assert.equal(accepted,0);assert.deepEqual(orbit._pointers,[]);orbit.dispose()}
+});
+test('synthetic and foreign pointer events are inert before authority or pending mutation; valid native-shaped mouse touch pen recover same arm',()=>{
+ for(const type of ['mouse','touch','pen']){const h=nativePointerHost();let reads=0,actions=0;const p=createPointer({canvas:h.canvas,doc:h.doc,capture:()=>{reads++;return 'exact-r0'},ray:()=>({sourceName:'joy_x',sourceNodeUUID:'g',original:true}),accept:()=>actions++});const e=(x=100,y=100,a={})=>({...h.event(x,y,{pointerType:type,...a}),currentTarget:h.canvas});
+ p.down(e());assert.equal(reads,1);
+ for(const bad of [{isTrusted:false},{target:{}},{currentTarget:{}},{pointerType:type==='pen'?'mouse':'pen'}]){p.down({...e(),...bad});p.move({...e(140),...bad});assert.equal(p.end({...e(),buttons:0,...bad}),false);p.cancel({...e(),...bad});assert.equal(reads,1)}
+ p.move({...e(140),pointerId:2});assert.equal(p.end({...e(),buttons:0,pointerId:2}),false);p.cancel({...e(),pointerId:2});assert.equal(reads,1);
+ assert.equal(p.end({...e(),buttons:0}),true);assert.equal(reads,2);assert.equal(actions,1)}
+});
+function actualAppLayout(host,c,orbit,rig,mode='controls'){
+ const source=part('function snapView(k)','function historicalCandidates()'),bounds={viewName:mode,historyMode:false};
+ const make=new Function('T','canvas','panel','camera','orbit','rig','state','viewDefs','createPointer','doc',`let historyMode=state.historyMode,viewName=state.viewName,projectionEpoch=0,projectionSignature=null,pointer=null,reads=0,accepted=[];const renderer={};const q=()=>[];function known(){return true}function scaleView(){observeProjection()}\n`+source+`\nfunction capture(){reads++;observeProjection();return JSON.stringify([projectionEpoch,projectionSignature,'r0',true])}
+ pointer=createPointer({canvas,doc,capture,ray:rayAt,accept:h=>accepted.push(h)});observeProjection();return {pointer,snapView,observeProjection,rayAt,read:()=>({projectionEpoch,projectionSignature,accepted,reads})}`);
+ return make(T,host.canvas,host.canvas,c,orbit,rig,bounds,{controls:{p:[.06,.24,.38],t:[.02,.04,.16]}},createPointer,host.doc)
+}
+test('actual app layout explicit same view reset and observed effective rect/backing/client/projection ABA/zero retire; unchanged resize stays',async()=>{
+ const rig=createRig(T,await original()),h=nativePointerHost(),{c,orbit}=nativeOrbit(h,[.06,.24,.38],[.02,.04,.16],.19);const x=actualAppLayout(h,c,orbit,rig);const px=455.3707015456693,py=412.04680988132526,ev=(buttons=1)=>({...h.event(px,py,{buttons}),currentTarget:h.canvas});
+ assert.equal(x.rayAt(px,py)?.sourceName,'joy_x');
+ x.pointer.down(ev());let before=x.read().projectionEpoch;x.snapView('controls');assert.ok(x.read().projectionEpoch>before);assert.equal(x.pointer.end(ev(0)),false);
+ const r=h.canvas.getBoundingClientRect();
+ for(const mutate of [()=>h.rect({...r,width:0,right:r.left}),()=>h.canvas.width=0,()=>h.canvas.clientHeight=0,()=>{c.zoom=1.25;c.updateProjectionMatrix()}]){
+  x.pointer.down(ev());before=x.read().projectionEpoch;mutate();x.observeProjection();assert.ok(x.read().projectionEpoch>before);h.rect(r);h.canvas.width=717;h.canvas.clientHeight=678;c.zoom=1;c.updateProjectionMatrix();x.observeProjection();assert.equal(x.pointer.end(ev(0)),false)
+ }
+ x.pointer.down(ev());before=x.read().projectionEpoch;x.observeProjection();x.observeProjection();assert.equal(x.read().projectionEpoch,before);assert.equal(x.pointer.end(ev(0)),true);assert.equal(x.read().accepted.length,1);orbit.dispose()
+});
+test('actual original CPU joy_x .25px trusted-shaped vendor orbit retains same semantic action and explicit layout witness',async()=>{
+ const rig=createRig(T,await original()),h=nativePointerHost(),{c,orbit}=nativeOrbit(h,[.06,.24,.38],[.02,.04,.16],.19);const x=actualAppLayout(h,c,orbit,rig),px=455.3707015456693,py=412.04680988132526;
+ orbit.addEventListener('change',x.observeProjection);h.canvas.addEventListener('pointerdown',x.pointer.down);h.canvas.addEventListener('pointermove',x.pointer.move);h.canvas.addEventListener('pointerup',x.pointer.end);
+ const first=x.rayAt(px,py),before=c.position.toArray(),epoch=x.read().projectionEpoch;assert.equal(first?.sourceName,'joy_x');
+ h.canvas.emit('pointerdown',h.event(px,py));h.canvas.emit('pointermove',h.event(px+.25,py,{button:-1}));h.doc.emit('pointermove',h.event(px+.25,py,{button:-1}));const second=x.rayAt(px+.25,py);
+ assert.notDeepEqual(c.position.toArray(),before);assert.equal(second?.sourceName,first.sourceName);assert.equal(second.sourceNodeUUID,first.sourceNodeUUID);assert.equal(x.read().projectionEpoch,epoch);
+ h.canvas.emit('pointerup',h.event(px+.25,py,{buttons:0}));h.doc.emit('pointerup',h.event(px+.25,py,{buttons:0}));assert.equal(x.read().accepted.length,1);assert.deepEqual(rig.command(x.read().accepted[0]),ALL_ACTIONS.joy_x);assert.equal(x.read().reads,2);orbit.dispose()
+});
+test('actual app guard installed before vendor and exact receiver binding before source actions',()=>{
+ const s=part('async function start(){','Object.defineProperty(globalThis');assert.match(s,/guardOrbitCanvas\(canvas\);orbit=new OrbitControls\(camera,canvas\);bindOrbitPointerOwnership\(orbit,canvas,document\);/);
+ assert.ok(s.indexOf('bindOrbitPointerOwnership(orbit,canvas,document)')<s.indexOf('installPointerControls()'));assert.match(part('function pointerWitness(){','function acceptPointer('),/currentForDisplay\(\).*observeProjection\(\)/)
+});
+test('exact original vendor modeled touch/pen native ownership, valid cancel and wrong type/id cannot release',()=>{
+ for(const type of ['touch','pen']){const h=nativePointerHost(),{c,orbit}=nativeOrbit(h);const initial=c.position.toArray(),e=(x=100,y=100,a={})=>h.event(x,y,{pointerType:type,...a});
+  h.canvas.emit('pointerdown',e());assert.deepEqual(orbit._pointers,[1]);h.doc.emit('pointermove',e(112,100,{pointerType:'mouse'}));h.doc.emit('pointerup',e(112,100,{pointerId:2,buttons:0}));h.canvas.emit('pointercancel',e(112,100,{pointerType:'mouse',buttons:0}));assert.deepEqual(orbit._pointers,[1]);assert.deepEqual(c.position.toArray(),initial);h.doc.emit('pointermove',e(112,100));assert.notDeepEqual(c.position.toArray(),initial);h.canvas.emit('pointercancel',e(112,100,{buttons:0}));assert.deepEqual(orbit._pointers,[]);assert.deepEqual(h.receipts,[['capture',1],['release',1]]);orbit.dispose()}
+});
+test('same semantic and group UUID cannot admit passive-to-active, wrong original source identity, raw/lease witness change or true drag-return',()=>{
+ for(const bad of ['passive-to-active','different-uuid','different-origin','raw','lease','drag','lost']){const h=pointerHarness();
+ if(bad==='passive-to-active')h.hit({sourceName:'controller',sourceNodeUUID:'body',original:true});h.p.down(h.e());
+ if(bad==='passive-to-active')h.hit({sourceName:'joy_x',sourceNodeUUID:'original-group',original:true});
+ if(bad==='different-uuid')h.hit({sourceName:'joy_x',sourceNodeUUID:'another',original:true});
+ if(bad==='different-origin')h.hit({sourceName:'joy_x',sourceNodeUUID:'original-group',original:false,historical:true});
+ if(bad==='raw')h.witness('r1');if(bad==='lease')h.witness('r0-other-lease');if(bad==='drag'){h.p.move(h.e('mouse',26));h.p.move(h.e())}if(bad==='lost')h.p.cancel(h.e());
+ assert.equal(h.p.end(h.e('mouse',20,20,{buttons:0})),false,bad);assert.equal(h.acts.length,0,bad)}
+});
