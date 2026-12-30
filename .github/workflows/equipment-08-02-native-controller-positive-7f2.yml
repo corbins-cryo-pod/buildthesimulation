@@ -1,7 +1,7 @@
-name: Isolated frozen7f2 actual installed-owner IWER positive two-contact evidence
+name: Isolated frozen7f2 installed-owner IWER positive evidence · native Web Locks runtime
 on:
   push:
-    branches: [equipment/qa-08-02-native-controller-positive-7f2]
+    branches: [equipment/qa-08-02-native-controller-positive-node24-7f2]
     paths:
       - 'scripts/equipment-models/08-02/native-controller-positive-7f2/**'
       - '.github/workflows/equipment-08-02-native-controller-positive-7f2.yml'
@@ -24,11 +24,11 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/controller-positive-7f2-evidence/head-sha.txt"
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22.15.0'
+          node-version: '24.24.0'
           cache: npm
       - uses: actions/setup-python@v5
         with:
@@ -36,9 +36,10 @@ jobs:
       - name: Exact first natural isolated QA-only source and frozen product
         run: |
           set -euo pipefail
-          parent=7f2b0e034d6d07bc640d8a1397847e7ef7a4bb18
+          base=7f2b0e034d6d07bc640d8a1397847e7ef7a4bb18
+          parent=d47dac36c1e62dcf9371c4a79b57655a3f3aee34
           qa=scripts/equipment-models/08-02/native-controller-positive-7f2
-          test "$GITHUB_REF" = refs/heads/equipment/qa-08-02-native-controller-positive-7f2
+          test "$GITHUB_REF" = refs/heads/equipment/qa-08-02-native-controller-positive-node24-7f2
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
           python - <<'PY'
@@ -52,8 +53,14 @@ jobs:
           PY
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $parent"
-          test "$(git rev-parse "$parent^{tree}")" = 156e27f384a2de900cb7fe9037165d055ab94f33
-          git diff --name-status --no-renames "$parent" HEAD | tee "$BTS_QA_OUT/parent-diff.txt"
+          test "$(git rev-parse "$base^{tree}")" = 156e27f384a2de900cb7fe9037165d055ab94f33
+          test "$(git rev-parse "$parent^{tree}")" = e9259650ff3e73ee7ff3b799c2e15728d7178626
+          test "$(git rev-list --parents -n 1 "$parent")" = "$parent $base"
+          test "$(git rev-parse "$parent:.github/workflows/equipment-08-02-native-controller-positive-7f2.yml")" = ca2d2deaeb8037b2c60600ca247c86fcbb7d3c06
+          git diff --name-status --no-renames "$parent" HEAD | tee "$BTS_QA_OUT/prior-qa-diff.txt"
+          printf 'M\t%s\n' .github/workflows/equipment-08-02-native-controller-positive-7f2.yml > "$BTS_QA_OUT/prior-qa-expected-diff.txt"
+          cmp "$BTS_QA_OUT/prior-qa-expected-diff.txt" "$BTS_QA_OUT/prior-qa-diff.txt"
+          git diff --name-status --no-renames "$base" HEAD | tee "$BTS_QA_OUT/parent-diff.txt"
           cat > "$BTS_QA_OUT/expected-diff.txt" <<'EOF'
           A	.github/workflows/equipment-08-02-native-controller-positive-7f2.yml
           A	scripts/equipment-models/08-02/native-controller-positive-7f2/controller-observe.mjs
@@ -139,8 +146,8 @@ jobs:
           PY
           cp -a "$qa" "$RUNNER_TEMP/controller-positive-7f2-qa"
           echo "BTS_QA_CODE=$RUNNER_TEMP/controller-positive-7f2-qa" >> "$GITHUB_ENV"
-          git checkout --detach "$parent"
-          test "$(git rev-parse HEAD)" = "$parent"
+          git checkout --detach "$base"
+          test "$(git rev-parse HEAD)" = "$base"
           test -z "$(git status --porcelain --untracked-files=no)"
           # Frozen product from exact source. Prior 72 plus independently derived
           # source-basis and native controller/test dependencies, union 86.
@@ -160,19 +167,51 @@ jobs:
           Prior frozen7f2 IWER native controller temporary metric visit actual 52435147468 / artifact18107454892: first contact, cancellation, r0, real GL loss/restore and successor lease; no positive second link or installed-owner claim.
           Distinct real IWER direct standalone hand r1 evidence 52435147549; native installed-owner parked metric 52614748265 and actual native held Manual Z 120 refusal / 160 one link plus rim macro 52631459552 (artifact18193525778, SHA672d819eee0c12a06bd310eed17c8592a94018a46e4a3c2c027000ad0a1033f7) remain unchanged.
           Prior exact frozen7f2 default Balanced diagnostic 52639232713 desktop and telemetry context loss actual red; narrow actual green but visual polish/performance limited. No rerun, quality/timeout or scope substitution.
+          Actual first positive-only prerequisite red 52644524347/job162914319193/artifact18197091414 SHA256 366373551d8661b2f6fe4db66f2538506dccbeaffb55aa9c7db039b9a6a0d82a. Node22.15.0 stock pure gate 82/85, three exact lease.held() assertions fail because that runtime lacks native Web Locks. No browser/build or projection attempted.
+          Proven unchanged frozen7f2 original source job162204246285/run52435147549, artifact18109211989, actual Node24.24.0, all three same named tests passed. Use exact native LockManager, no test skips or mocked service.
           This separate Fast installed-owner route is one positive emulated controller operation only; not a physical Quest or scientific calibration.
           PRIOR
-      - name: Exact stock source, frozen pure tests and disposable projected build
+      - name: Exact stock source and all frozen pure tests on native Node24 Web Locks
         run: |
           set -euo pipefail
-          node --version | tee "$BTS_QA_OUT/node-version.txt"
+          node --version | tee "$BTS_QA_OUT/node-stock-version.txt"
+          test "$(node --version)" = v24.24.0
           python --version | tee "$BTS_QA_OUT/python-version.txt"
           npm ci 2>&1 | tee "$BTS_QA_OUT/npm-ci.log"
           python -m pip install playwright==1.57.0 2>&1 | tee "$BTS_QA_OUT/python-deps.log"
           ln -s "$PWD/node_modules" "$BTS_QA_CODE/node_modules"
           node "$BTS_QA_CODE/source-basis.mjs" "$PWD" "$BTS_QA_OUT/source-frame-proof.json" | tee "$BTS_QA_OUT/source-frame-proof.log"
-          node --test "$BTS_QA_CODE/controller-observe.test.mjs" | tee "$BTS_QA_OUT/controller-pure.log"
-          node --test tests/equipment-08-02-shared-native-core.mjs tests/palace-native-wedge-host.test.mjs | tee "$BTS_QA_OUT/frozen-native-pure.log"
+          node --test --test-reporter=tap "$BTS_QA_CODE/controller-observe.test.mjs" | tee "$BTS_QA_OUT/controller-pure.log"
+          grep -x '# tests 4' "$BTS_QA_OUT/controller-pure.log"
+          grep -x '# pass 4' "$BTS_QA_OUT/controller-pure.log"
+          grep -x '# fail 0' "$BTS_QA_OUT/controller-pure.log"
+          node --input-type=module - <<'JS' | tee "$BTS_QA_OUT/native-lock-preflight.log"
+          import assert from 'node:assert/strict';
+          import {acquireEditorLease} from './public/equipment-prototypes/08-02/current/session.mjs';
+          assert.equal(process.version,'v24.24.0');
+          assert.equal(navigator.locks.constructor.name,'LockManager');
+          assert.equal(typeof navigator.locks.request,'function');
+          const key='bts.08-02.qa.stock-lock-preflight';
+          const l=await acquireEditorLease(navigator.locks,key);assert.ok(l.held());
+          try {const peer=await acquireEditorLease(navigator.locks,key);assert.equal(peer.held(),false);} finally {l.release();}
+          assert.equal(l.held(),false);
+          await navigator.locks.request(key,{mode:'exclusive'},lock=>assert.ok(lock));
+          console.log(JSON.stringify({version:process.version,lockManager:navigator.locks.constructor.name,actualAcquire:true,actualPeerRefused:true,actualReleasedAndQueuedSuccessor:true}));
+          JS
+          node --test --test-concurrency=1 --test-reporter=tap tests/equipment-08-02-shared-native-core.mjs tests/palace-native-wedge-host.test.mjs 2>&1 | tee "$BTS_QA_OUT/frozen-native-pure.log"
+          grep -x '# tests 85' "$BTS_QA_OUT/frozen-native-pure.log"
+          grep -x '# pass 85' "$BTS_QA_OUT/frozen-native-pure.log"
+          grep -x '# fail 0' "$BTS_QA_OUT/frozen-native-pure.log"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Restore exact original Node22 built-product and disposable projection runtime
+        run: |
+          set -euo pipefail
+          node --version | tee "$BTS_QA_OUT/node-build-version.txt"
+          test "$(node --version)" = v22.15.0
+          npm ci 2>&1 | tee "$BTS_QA_OUT/npm-ci-build.log"
           cp public/equipment-prototypes/08-02/index.html "$BTS_QA_OUT/stock-donor.html"
           python "$BTS_QA_CODE/project.py" --root "$PWD" --qa "$BTS_QA_CODE" --out "$BTS_QA_OUT" --mode check
           python "$BTS_QA_CODE/project.py" --root "$PWD" --qa "$BTS_QA_CODE" --out "$BTS_QA_OUT" --mode apply
@@ -297,6 +336,9 @@ jobs:
           assert len(r['screenshots'])==4
           for img in r['screenshots']:assert hashlib.sha256((b/img['path']).read_bytes()).hexdigest()==img['sha256']
           assert proof['exactInverse'] and proof['seams']==7 and proof['originalTestNotModified'] and rest['removedTemporaryHelper']
+          native=json.loads((out/'native-lock-preflight.log').read_bytes())
+          assert native=={'version':'v24.24.0','lockManager':'LockManager','actualAcquire':True,'actualPeerRefused':True,'actualReleasedAndQueuedSuccessor':True}
+          assert (out/'node-stock-version.txt').read_text().strip()=='v24.24.0' and (out/'node-build-version.txt').read_text().strip()=='v22.15.0'
           print('Actual installed-owner emulated positive source/controller/geometry/raw/lease gates passed. Independent visual and scope review still required.')
           PY
       - name: Preserve full and partial evidence, no rerun
