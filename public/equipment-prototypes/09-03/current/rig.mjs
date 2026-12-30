@@ -4,9 +4,9 @@ export const SOURCE_ROOT='Original Keithley 2450 documentary exterior 09-03';
 export const EXTERIOR=freeze(['chassis','front_legend','lcd','lcd_art','rotary_encoder','output_key','jack_sense_hi','jack_force_hi','jack_sense_lo','jack_force_lo','jack_earth','sense_mode','rear_panel']);
 export const OMITTED=freeze(['coupon','force_hi_lead','force_lo_lead','sense_hi_lead','sense_lo_lead']);
 export const RIG_NAMES=EXTERIOR;
-export async function decodeOriginal(T,bytes){await verifyBytes(bytes,ORIGINAL.geometry);const d=new DataView(bytes),len=d.getUint32(12,true);
+export async function decodeOriginal(T,bytes,canContinue=()=>true){await verifyBytes(bytes,ORIGINAL.geometry);if(!canContinue())return null;const d=new DataView(bytes),len=d.getUint32(12,true);
  req(d.getUint32(0,true)===0x46546c67&&d.getUint32(4,true)===2&&d.getUint32(8,true)===bytes.byteLength&&len===35672&&d.getUint32(16,true)===0x4e4f534a&&d.getUint32(20+len,true)===EMBEDDED.bytes&&d.getUint32(24+len,true)===0x004e4942,'Unexpected exact original GLB container.');
- const j=JSON.parse(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes.slice(20,20+len))),bin=bytes.slice(28+len);await verifyBytes(bin,EMBEDDED);
+ const j=JSON.parse(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes.slice(20,20+len))),bin=bytes.slice(28+len);await verifyBytes(bin,EMBEDDED);if(!canContinue())return null;
  req(j.asset.version==='2.0'&&j.nodes.length===18&&j.meshes.length===18&&j.materials.length===20&&j.accessors.length===139&&j.buffers.length===1&&j.buffers[0].byteLength===bin.byteLength&&j.scenes.length===1&&j.scenes[0].nodes.length===18&&!j.images?.length&&!j.animations?.length&&JSON.stringify(j.extensionsUsed)==='["KHR_mesh_quantization"]'&&JSON.stringify(j.nodes.map(n=>n.name))===JSON.stringify([...EXTERIOR,...OMITTED]),'Unexpected original exact topology.');
  const mats=j.materials.map(m=>{const p=m.pbrMetallicRoughness;return new T.MeshStandardMaterial({name:m.name,color:new T.Color(...p.baseColorFactor.slice(0,3)),opacity:p.baseColorFactor[3],transparent:m.alphaMode==='BLEND',depthWrite:m.alphaMode!=='BLEND',metalness:p.metallicFactor??1,roughness:p.roughnessFactor??1,side:m.doubleSided?T.DoubleSide:T.FrontSide,emissive:new T.Color(...(m.emissiveFactor??[0,0,0]))})});
  // Keep the original normalized signed quantized vertex and normal values
@@ -22,7 +22,7 @@ export async function decodeOriginal(T,bytes){await verifyBytes(bytes,ORIGINAL.g
   return group});
  req(draws===55&&tris===23939,'Original exact geometry count mismatch.');for(const i of j.scenes[0].nodes)root.add(nodes[i]);root.updateMatrixWorld(true);return root
 }
-export async function loadOriginal(T,fetcher=fetch){return decodeOriginal(T,await fetchExact(ORIGINAL.geometry,fetcher))}
+export async function loadOriginal(T,fetcher=fetch,canContinue=()=>true){const bytes=await fetchExact(ORIGINAL.geometry,fetcher);if(!canContinue())return null;return decodeOriginal(T,bytes,canContinue)}
 export function createRig(T,root){
  req(root.name===SOURCE_ROOT&&root.children.length===18,'Exact original source required.');
  const get=k=>{const n=root.getObjectByName(k);req(n&&n.userData.sourceNode===k,'Missing original '+k);return n},nodes=Object.fromEntries(RIG_NAMES.map(k=>[k,get(k)])),all=Object.fromEntries([...EXTERIOR,...OMITTED].map(k=>[k,get(k)]));

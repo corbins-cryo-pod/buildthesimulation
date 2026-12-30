@@ -9,7 +9,7 @@ import {layoutLabels,projectFeatureGroup} from './labels.mjs';
 const $=id=>document.getElementById(id),q=sel=>[...document.querySelectorAll(sel)],text=(id,s)=>{$(id).textContent=s},theme=()=>document.documentElement.dataset.theme==='dark'?'dark':'light';
 const canvas=$('model'),panel=$('model-panel'),labels=$('labels'),timelineCanvas=$('timeline-map'),summaryCanvas=$('summary-map');
 q('[data-authority]').forEach(b=>b.disabled=true);
-let ctrl,model,rig,renderer,scene,camera,orbit,grid,sourceReady=false,departed=false,lastRay=null,lastAction=null,viewName='overall',importConsent=null,forensicSaved=null,consentedGeneration=null,capturedStorageArea=null,capturedSessionArea=null,preInitStorageFault=null,observedGraphicsLoss=false,press=null,labelLayout=null,displayProof=null;
+let ctrl,model,rig,renderer,scene,camera,orbit,grid,sourceReady=false,departed=false,lastRay=null,lastAction=null,viewName='overall',importConsent=null,forensicSaved=null,consentedGeneration=null,capturedStorageArea=null,capturedSessionArea=null,preInitStorageFault=null,startupRawKnown=false,startupRaw=null,observedGraphicsLoss=false,press=null,labelLayout=null,displayProof=null;
 const viewDefs={
  overall:{p:[.58,.37,.72],t:[0,.054,0],width:.70,bar:.10,label:'Original documentary exterior'},
  front:{p:[0,.054,.80],t:[0,.054,0],width:.70,bar:.10,label:'Front exterior'},
@@ -159,6 +159,22 @@ function captureStorageAreas(){
  try{capturedSessionArea=window.sessionStorage}catch{capturedSessionArea=null}
  if(reason)latchStorageUnavailable(reason)
 }
+// Bind an exact read-only startup witness before any original source work.
+// No null/unknown conflation or adoption of a changed journal during awaits.
+function startupCurrent(){
+ if(departed||preInitStorageFault!==null)return false;
+ try{
+  const raw=capturedStorageArea.getItem(KEY);
+  if(raw!==null&&typeof raw!=='string')throw Error('Unexpected storage read.');
+  if(!startupRawKnown){startupRaw=raw;startupRawKnown=true;return true}
+  if(raw===startupRaw)return true
+ }catch{latchStorageUnavailable('Storage read unavailable during source initialization; current state unknown. Reload.');return false}
+ latchStorageUnavailable('Exact stored raw changed during source initialization; current state unknown. Reload.');return false
+}
+function bindStartupStorage(){
+ let firstRead=true;
+ return {getItem:k=>{const raw=capturedStorageArea.getItem(k);if(firstRead){firstRead=false;if(!startupRawKnown||raw!==startupRaw)throw Error('Exact startup raw changed at controller binding. Reload.')}return raw},setItem:(k,v)=>capturedStorageArea.setItem(k,v)}
+}
 function handleStorage(e){
  if(departed||!e?.isTrusted||(e.key!==KEY&&e.key!==null))return;
  // Use the actual Storage identities captured synchronously; never
@@ -191,16 +207,40 @@ function onGraphicsLost(e){if(!acceptedLossEvents.has(e)||!observedGraphicsLoss|
 function onGraphicsRestored(e){if(!acceptedLossEvents.has(e)||!observedGraphicsLoss||!graphicsOK()||!ctrl)return;observedGraphicsLoss=false;cancelThemeTask();applyThemePalette(theme());const pending=ctrl.rendered(),v=ctrl.view();if(v.healthy&&!v.fault&&!v.session.unknown)text('action-status','Graphics restored. Request writer and explicit recovery before further replay actions.');return pending}
 
 
+function ownedPrimaryPointer(e,buttons){
+ if(!e?.isTrusted||!e.isPrimary||e.button!==0||e.buttons!==buttons||!['mouse','touch','pen'].includes(e.pointerType)||e.target!==canvas||e.currentTarget!==canvas)return false;
+ const r=canvas.getBoundingClientRect(),x=e.clientX,y=e.clientY;
+ return Number.isFinite(x)&&Number.isFinite(y)&&r.width>0&&r.height>0&&x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom&&document.elementFromPoint(x,y)===canvas
+}
+function armPointer(e){
+ press=null;if(ownedPrimaryPointer(e,1))press={x:e.clientX,y:e.clientY,id:e.pointerId,type:e.pointerType}
+}
+function movePointer(e){
+ if(press&&(!e.isTrusted||!e.isPrimary||e.buttons!==1||e.pointerId!==press.id||e.pointerType!==press.type||Math.hypot(e.clientX-press.x,e.clientY-press.y)>5))press=null
+}
+function releasePointer(e){
+ const prior=press;press=null;
+ if(!prior||!ownedPrimaryPointer(e,0)||e.pointerId!==prior.id||e.pointerType!==prior.type||Math.hypot(e.clientX-prior.x,e.clientY-prior.y)>5||!known()||!graphicsOK()||!currentForDisplay())return;
+ const hit=rayAt(e.clientX,e.clientY),a=rig.command(hit);if(!a){lastRay={hit,accepted:false,action:null};text('ray-status','First surface: '+(hit?.sourceName??'none')+'; inert documentary surface, no instrument operation.');return}
+ const r=dispatch(a);if(!known()||!graphicsOK())return;lastRay={hit,action:a,accepted:!!r?.ok};text('ray-status',hit.sourceName+' → archived '+a.type+' · '+(r?.ok?'recorded':'refused'))
+}
+function installPointerControls(){
+ canvas.addEventListener('pointerdown',armPointer);canvas.addEventListener('pointermove',movePointer);canvas.addEventListener('pointercancel',()=>press=null);canvas.addEventListener('pointerup',releasePointer)
+}
 async function start(){
- if(departed||preInitStorageFault!==null)return;
- try{const teaching=await loadTeaching(undefined,()=>!departed&&preInitStorageFault===null);if(departed||preInitStorageFault!==null)return;const root=await loadOriginal(T);if(departed||preInitStorageFault!==null)return;model=createModel(teaching);rig=createRig(T,root);root.visible=false;canvas.hidden=true;timelineCanvas.hidden=true;summaryCanvas.hidden=true;labels.hidden=true;if(departed||preInitStorageFault!==null)return;
+ if(!startupCurrent())return;
+ try{const teaching=await loadTeaching(undefined,startupCurrent);if(!startupCurrent()||!teaching)return;const root=await loadOriginal(T,undefined,startupCurrent);if(!startupCurrent()||!root)return;model=createModel(teaching);rig=createRig(T,root);root.visible=false;canvas.hidden=true;timelineCanvas.hidden=true;summaryCanvas.hidden=true;labels.hidden=true;if(!startupCurrent())return;
  canvas.addEventListener('webglcontextlost',guardGraphicsEvent,true);canvas.addEventListener('webglcontextrestored',guardGraphicsEvent,true);
  renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(dpr());scene=new T.Scene();scene.add(root);scene.background=new T.Color(getComputedStyle(document.documentElement).getPropertyValue('--model').trim());scene.add(new T.HemisphereLight(0xffffff,0x888073,2.5));const light=new T.DirectionalLight(0xfff9eb,3);light.position.set(2,3,3);scene.add(light);const fill=new T.DirectionalLight(0xc2d5dc,1.15);fill.position.set(-2,1,-2);scene.add(fill);grid=new T.GridHelper(.8,16,0x9f9176,0xb8ad96);grid.position.y=-.0005;grid.material.transparent=true;grid.material.opacity=.24;scene.add(grid);
  camera=new T.OrthographicCamera(-1,1,1,-1,.001,6);orbit=new OrbitControls(camera,canvas);orbit.minZoom=.3;orbit.maxZoom=12;orbit.enableDamping=false;orbit.addEventListener('change',scaleView);installProjectionRenderBoundary(renderer);
- if(departed||preInitStorageFault!==null)return;sourceReady=true;text('source-status','Original quantized GLB + binary + fixed passive archives verified');
- if(departed||preInitStorageFault!==null)return;ctrl=createController({model,storage:{getItem:k=>capturedStorageArea.getItem(k),setItem:(k,v)=>capturedStorageArea.setItem(k,v)},locks:navigator.locks,probe:graphicsOK,notify:sync});
+ if(!startupCurrent())return;
+ // Bind the controller's own first actual read to the startup witness too,
+ // so cross-document drift between adjacent synchronous reads cannot adopt B.
+ ctrl=createController({model,storage:bindStartupStorage(),locks:navigator.locks,probe:graphicsOK,notify:sync});
+ if(ctrl.view().session.unknown){sync(ctrl.view());text('source-status','No current verified source or session.');return}
+ if(!startupCurrent())return;sourceReady=true;text('source-status','Original quantized GLB + binary + fixed passive archives verified');
  canvas.addEventListener('webglcontextlost',onGraphicsLost);canvas.addEventListener('webglcontextrestored',onGraphicsRestored);
- canvas.addEventListener('pointerdown',e=>{if(e.isTrusted&&e.isPrimary&&e.button===0)press={x:e.clientX,y:e.clientY,id:e.pointerId}});canvas.addEventListener('pointercancel',()=>press=null);canvas.addEventListener('pointerup',e=>{if(!e.isTrusted||!press||e.pointerId!==press.id||Math.hypot(e.clientX-press.x,e.clientY-press.y)>5||!known()||!graphicsOK()||!currentForDisplay()){press=null;return}press=null;const hit=rayAt(e.clientX,e.clientY),a=rig.command(hit);if(!a){lastRay={hit,accepted:false,action:null};text('ray-status','First surface: '+(hit?.sourceName??'none')+'; inert documentary surface, no instrument operation.');return}const r=dispatch(a);if(!known()||!graphicsOK())return;lastRay={hit,action:a,accepted:!!r?.ok};text('ray-status',hit.sourceName+' → archived '+a.type+' · '+(r?.ok?'recorded':'refused'))});
+ installPointerControls();
  new ResizeObserver(scaleView).observe(panel);const obs=new ResizeObserver(()=>{const s=known();if(s&&refreshCharts(s))render()});obs.observe(timelineCanvas);obs.observe(summaryCanvas);document.fonts?.ready.then(()=>{if(currentForDisplay())drawLabels()});snapView('overall');setTheme();sync(ctrl.view());if(departed||preInitStorageFault!==null)return;await ctrl.rendered();if(departed||preInitStorageFault!==null)return;if(!ctrl.view().session.unknown)text('action-status',ctrl.view().writer?'Ready. Fixed original archived synthetic replay.':'Inspection only until exclusive writer available.')
  }catch(e){if(departed||preInitStorageFault!==null)return;sourceReady=false;clearProjection();q('[data-authority]').forEach(b=>b.disabled=true);text('source-status','Source or graphics unavailable: '+e.message);text('model-empty','Source verification or graphics failure; no writer or projected state.');text('action-status','No storage mutation or fallback.');if(ctrl)ctrl.fail(e.message)}
 }
