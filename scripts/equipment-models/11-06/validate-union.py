@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Independent current-run union checks; no acceptance for missing or partial cases."""
-import argparse,hashlib,json,math,pathlib,statistics,sys,functools,struct,gzip
+import argparse,hashlib,json,math,pathlib,statistics,sys,functools,struct,gzip,re
 from PIL import Image,ImageDraw
 SHA=lambda b:hashlib.sha256(b).hexdigest()
 GETTERS=['writable','leaseHeld','unknownSaved','corrupt','canRepair','busy','snapshot','checkpoint','diagnostic','sourceArchiveVerified','scene','metrics','lastInput','target','targetCell','hit']
@@ -623,6 +623,17 @@ def independent_optional_icon(n,anchor):
  h=exact_header_rows(st['request']['headers'].items());z=exact_header_rows(n['requestExtraInfo'][0]['headers'].items());demand(h.get('referer')==z.get('referer')==anchor['url'],'exact committed current native icon document Referer, no alternate owner')
  for k,value in [('sec-fetch-dest','image'),('sec-fetch-mode','no-cors'),('sec-fetch-site','same-origin')]:demand(z.get(k)==value and (k not in h or h[k]==value),'actual current native optional icon Fetch class')
  return z
+def exact_solver_blob_clock(row,anchor):
+ # Narrow raw candidate only. Final native document stage still needs real
+ # independent CDP and PW exact retained solver bytes + creation/revoke/body.
+ a=row['start'];b=row['response'];c=row['finished'];resp=b['response'];req=a['request'];url=anchor['url']
+ if not url.endswith(ENTRY):return False
+ base=url[:-len(ENTRY)];app=base+ENTRY+'app.mjs?viewer-theme=1'
+ if not re.fullmatch(r'http://127\.0\.0\.1:[1-9][0-9]{0,4}',base):return False
+ if not re.fullmatch(re.escape('blob:'+base+'/')+r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',req['url']):return False
+ h=exact_header_rows(req['headers'].items());z=exact_header_rows(resp['headers'].items());i=a['initiator'];frames=i.get('stack',{}).get('callFrames',[])
+ times=[a['timestamp'],b['timestamp'],c['timestamp']];seq=[row[k] for k in ('startSequence','responseSequence','finishedSequence')]
+ return all(absolute_clock(t) for t in times) and times[0]<=times[2]<times[1] and all(type(t) is int and t>0 for t in seq) and seq[0]<seq[1]<seq[2] and a['type']==b['type']=='Script' and a['requestId']==b['requestId']==c['requestId']==row['id'] and a['frameId']==b['frameId']==anchor['frameId'] and a['loaderId']==b['loaderId']==anchor['loaderId'] and a['documentURL']==url and req['method']=='GET' and resp['url']==req['url'] and type(resp['status']) is int and resp['status']==200 and resp.get('protocol')=='blob' and resp.get('mimeType')=='text/javascript' and z.get('content-type')=='text/javascript' and z.get('content-length')=='3559' and not any(k in z for k in ('content-encoding','content-range','location')) and not any(k in h for k in CONDITIONAL_FIELDS) and h.get('origin')==base and h.get('referer')==app and type(a.get('hasUserGesture')) is bool and a.get('redirectHasExtraInfo') is False and not a.get('redirectResponse') and not any(k in row for k in ('failed','cached')) and all(resp.get(k) is False for k in ('fromDiskCache','fromServiceWorker','fromPrefetchCache')) and b.get('hasExtraInfo') is False and not row.get('requestExtraInfo') and not row.get('responseExtraInfo') and type(c.get('encodedBodyLength')) is int and c['encodedBodyLength']==3559 and i.get('type')=='script' and len(frames)==1 and frames[0].get('functionName')=='init' and frames[0].get('url')==app and isinstance(frames[0].get('scriptId'),str) and bool(frames[0]['scriptId']) and type(frames[0].get('lineNumber')) is int and frames[0]['lineNumber']==265 and type(frames[0].get('columnNumber')) is int and frames[0]['columnNumber']==128 and set(i.get('stack',{}))=={'callFrames'}
 def native_complete(row,anchor):
  # Network.loadingFinished has actual requestId/time, no frame/loader fields.
  # Bind it to exact real start and real response's populated IDs.
@@ -633,7 +644,7 @@ def native_complete(row,anchor):
   t=b['response']['timing'];q=t['requestTime'];send0,send1,hs,he=(t[k] for k in ['sendStart','sendEnd','receiveHeadersStart','receiveHeadersEnd'])
   demand(all(absolute_clock(v) for v in [q,send0,send1,hs,he]) and 0<=send0<=send1<=hs<=he and times[0]<=q<=q+hs/1000<=q+he/1000<=times[2] and q+he/1000<=times[1],'actual strict native HTTP transport timing distinct from response callback generation')
   demand(b['hasExtraInfo'] is True and len(row.get('requestExtraInfo',[]))==len(row.get('responseExtraInfo',[]))==1,'actual genuine native HTTP ExtraInfo, no interception sentinel')
- else:demand(times==sorted(times) and type(b.get('hasExtraInfo')) is bool and len(row.get('requestExtraInfo',[]))==len(row.get('responseExtraInfo',[]))==int(b['hasExtraInfo']),'observed non-HTTP Blob native exact flag/paired ExtraInfo count and timestamp order')
+ else:demand((times==sorted(times) or exact_solver_blob_clock(row,anchor)) and type(b.get('hasExtraInfo')) is bool and len(row.get('requestExtraInfo',[]))==len(row.get('responseExtraInfo',[]))==int(b['hasExtraInfo']),'observed non-HTTP Blob native exact flag/paired ExtraInfo count and timestamp order')
  h=exact_header_rows(a['request']['headers'].items());z=exact_header_rows(b['response']['headers'].items());demand(not any(k in h for k in CONDITIONAL_FIELDS) and not any(k in z for k in ['content-encoding','content-range','location']),'actual native direct current docs no conditional/redirect')
  for x in row.get('requestExtraInfo',[]):demand(x['requestId']==row['id'] and not any(k in CONDITIONAL_FIELDS for k in exact_header_rows(x['headers'].items())),'actual extra native direct request')
  for x in row.get('responseExtraInfo',[]):
@@ -1191,6 +1202,13 @@ def source_text_order(line,footer):
  if footer:
   demand(len({(q['line'],*q['interval']) for q in info})==len(info),'distinct native source caret interval for every footer character, no recycled aliases')
  return info
+def distinct_native_ink_pair(qualifying):
+ def outside(p,r):return not(r[0]<=p[0]<r[2] and r[1]<=p[1]<r[3])
+ return any(i!=j and ra!=rb and sum(outside(p,rb) for p in pa)>=2 and sum(outside(p,ra) for p in pb)>=2 for i,(ra,pa) in enumerate(qualifying) for j,(rb,pb) in enumerate(qualifying))
+def pinned_locator_clip(rect,scroll):
+ l,t,r,z=rect;dx,dy=scroll
+ demand(all(type(v) in (int,float) and math.isfinite(v) for v in (l,t,r,z,dx,dy)),'finite actual native clip and scroll')
+ return (math.floor(l+dx+1e-3),math.floor(t+dy+1e-3),math.ceil(r+dx-1e-3),math.ceil(z+dy-1e-3))
 def visual_source_bracket(a,b,image,viewport_shot=False):
  fields=['selector','id','tag','documentId','url','top','documentOwner','connected','viewport','scroll','dpr','visualViewport','rect','clip','ancestors','texts','sourceName','viewBox','data','shapes','writes']
  demand(all(exact_typed_witness(a[k],b[k]) for k in fields) and a['top'] is a['documentOwner'] is a['connected'] is True and a['dpr']==1 and a['visualViewport']['scale']==1 and a['visualViewport']['offsetTop']==a['visualViewport']['offsetLeft']==0 and a['scroll'][0]==0 and type(a['writes']) is int and absolute_clock(a['at']) and absolute_clock(b['at']) and a['at']<=b['at'],'same actual native source element before and after existing screenshot, no hidden scroll or source write')
@@ -1203,13 +1221,16 @@ def visual_source_bracket(a,b,image,viewport_shot=False):
   if n['overflow'][0] in ['hidden','clip','scroll','auto']:q[0]=max(q[0],cl[0]);q[2]=min(q[2],cl[2])
   if n['overflow'][1] in ['hidden','clip','scroll','auto']:q[1]=max(q[1],cl[1]);q[3]=min(q[3],cl[3])
  demand(q==a['clip'],'actual independently reconstructed native viewport/ancestor clipping')
- iw,ih=image.size;demand((iw,ih)==(W,H) if viewport_shot else abs(iw-(r-l))<=1 and abs(ih-(z-t))<=1,'actual existing viewport or exact locator screenshot extent')
- sx,sy=(1,1) if viewport_shot else (iw/(r-l),ih/(z-t));x0,y0=(0,0) if viewport_shot else (l,t)
+ # Pinned Playwright 1.57 screenshotElement uses document coordinates and
+ # helper.enclosingIntRect (1e-3 edge epsilon), Chromium doc clip scale 1.
+ iw,ih=image.size;dx,dy=a['scroll'];docclip=pinned_locator_clip(a['rect'],a['scroll'])
+ demand((iw,ih)==(W,H) if viewport_shot else (iw,ih)==(docclip[2]-docclip[0],docclip[3]-docclip[1]),'actual existing viewport or pinned exact enclosing locator screenshot extent')
+ sx=sy=1;x0,y0=(0,0) if viewport_shot else (docclip[0]-dx,docclip[1]-dy)
  result=[]
  for line in a['texts']:
   x,y,X,Y=line['rect'];demand(line['visible'] is True and line['owner'] is True and l<=x<X<=r and t<=y<Y<=z and line['text'] and ''.join(c['ch'] for c in line['chars'])==''.join(ch for ch in line['text'] if not ch.isspace()),'actual exact native source label text, no empty/wrong owner')
   fg=css_rgb(line['foreground']);bg=css_rgb(line['background']);demand(fg!=bg,'actual native source foreground distinct from background')
-  footer=a['id'] in ['scope-footer','rights-footer'];progress=source_text_order(line,True) if footer else [{'ordinal':i,'line':0,'interval':[x['rects'][0][0],x['rects'][0][2]]} for i,x in enumerate(line['chars'])];chars=[];ink=[];lastPixel={};inkLines=set()
+  footer=a['id'] in ['scope-footer','rights-footer'];progress=source_text_order(line,True) if footer else [{'ordinal':i,'line':0,'interval':[x['rects'][0][0],x['rects'][0][2]]} for i,x in enumerate(line['chars'])];chars=[];ink=[];lastPixel={};inkLines=set();qualifying=[]
   for item,ordpoint in zip(line['chars'],progress):
    demand(len(item['ch'])==1 and len(item['rects'])==len(item['owners'])==1 and item['owners'][0] is True,'actual complete nonspace native character Range and source DOM owner')
    A,C,D,E=item['rects'][0];demand(l<=A<D<=r and t<=C<E<=z and E-C>=9,'actual full nonspace source-relative Range within current visible element')
@@ -1226,9 +1247,9 @@ def visual_source_bracket(a,b,image,viewport_shot=False):
    # rather than a fixed ink coverage, character width or OCR threshold.
    if footer:demand(directional>0,'actual nonzero native foreground-direction pixel within every distinct footer source character interval')
    chars.append({'char':item['ch'],'ordinal':ordpoint['ordinal'],'line':ordpoint['line'],'rect':[u,v,uu,vv],'pixels':amount,'foregroundPresence':directional})
-   if amount>=2:ink.append([u,v,uu,vv]);inkLines.add(ordpoint['line'])
+   if amount>=2:ink.append([u,v,uu,vv]);inkLines.add(ordpoint['line']);qualifying.append((region,{(xx,yy) for xx in range(u,uu) for yy in range(v,vv) if math.dist(image.getpixel((xx,yy)),fg)<math.dist(image.getpixel((xx,yy)),bg)}))
   demand(len(ink)>=min(3,len(chars)) and (len(chars)==1 or len({tuple(v) for v in ink})>=min(2,len(chars))),'actual spatial native ink within multiple genuine source text Ranges, not unrelated one-pixel PNG')
-  if len(chars)>1:demand(any(a!=b and (a[2]<=b[0] or b[2]<=a[0] or a[3]<=b[1] or b[3]<=a[1]) for a in ink for b in ink),'separate actual source text character pixel support')
+  if len(chars)>1:demand(distinct_native_ink_pair(qualifying),'distinct actual qualifying source character ink outside the other character enclosure')
   if footer:demand(inkLines=={q['line'] for q in progress},'actual distinct source-relative image support on every true native footer line, never a recycled patch')
   result.append({'text':line['text'],'chars':chars,'supported':len(ink)})
  demand(result,'actual nonempty source text geometry/image support')
@@ -1330,7 +1351,7 @@ def native_ray(q,name,kind='mouse'):
 def validate(root,run,revision):
  metrics=pairs=charts=0;allimages=set();summary={};worker_receipts=[];publication=None
  for case in EXPECTED:
-  p=root/f'sciencedesk-v6-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
+  p=root/f'sciencedesk-v7-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
   demand((rec['run'],rec['attempt'],rec['sha'],rec['case'],rec['job'])==(run,'1',revision,case,'capture') and rec['runnerName'] and 'trackingID' in rec,'exact natural current-run hosted job receipt');worker_receipts.append(rec)
   demand(res['case']==case and res['revision']==revision and res['pass'] and not res['rawSourceOnly'] and not res['actualHardware'] and not res['actualProcess'] and not res['physicalQuest'],'actual standard-dist bounded case successful')
   if case!='integrity':demand(res['rendererReceipts'] and all('WebGL 2.0' in x['version'] and x['renderer'] for x in res['rendererReceipts']),'native actual WebGL2')
@@ -1530,7 +1551,7 @@ def validate(root,run,revision):
     demand(sorted(v['path'] for v in q['sources'])==sorted(NAMED_PATHS) and all(v['sha256']==(TAMPER_PINS[path] if v['path']==path else ROUTE_PINS[v['path']][1]) for v in q['sources']),'one designated actual poisoned body and five original source bytes in each document')
     demand(r['status']==200 and r['cacheControl']=='no-store' and r['bytes']==2630 and r['sha256']=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','independent icon server probe distinct from any actual automatic native browser icon');demand(r['probeHeader']=='independent-integrity-probe','actual explicitly tagged independent probe')
   demand({str(x.resolve()) for x in d.rglob('*.png')}<={str(x) for x in allimages},'unreferenced actual PNG evidence');summary[case]={'groups':len(groups),'browser':res['browser'],'seconds':res['seconds'],'runner':rec,'provenance':prov['published'],'localDataPNG':read(d/'verified-native-document-roster.json')['localDataPNG']}
- demand(set(x.name for x in root.glob('sciencedesk-v6-*'))=={'sciencedesk-v6-'+x for x in EXPECTED},'current-run-only exact case union')
+ demand(set(x.name for x in root.glob('sciencedesk-v7-*'))=={'sciencedesk-v7-'+x for x in EXPECTED},'current-run-only exact case union')
  demand((metrics,pairs,charts)==(27,16,80),'six broad triples, four exact source/refined macros, one exhaustive top and both native charts')
  return {'pass':True,'run':run,'revision':revision,'cases':summary,'workerReceipts':worker_receipts,'workerIdentity':'official allocated Worker UUID independently corroborated via job logs, no guest-hostname inference','metrics':metrics,'pairs':pairs,'charts':charts,'groups':sum(map(len,EXPECTED.values())),'uniquePngs':len(allimages),'observedLocalDataPNG':sum(x['localDataPNG'] for x in summary.values()),'scope':'actual standard built standalone documentary original and separate historical body, inert exact nominal lattice and separate nonauthoritative dry-envelope math; no physical mounting, clearance, vibration, optical train, hardware operation, measurement, calibration, native Palace or physical Quest'}
 def typed_receipt_selftest():
@@ -1882,6 +1903,53 @@ def station_current_selftest():
   except (AssertionError,KeyError):pass
   else:raise AssertionError('unsafe native pair control '+bad)
  print('13 source-module + 8 timing + 13 typed pointer local controlled adversaries refused; no actual browser claim.')
+def actual_v6_correction_selftest():
+ import copy
+ base='http://127.0.0.1:12345';url=base+ENTRY;app=url+'app.mjs?viewer-theme=1';blob='blob:'+base+'/12345678-1234-abcd-1234-123456789abc';anchor={'url':url,'frameId':'frame','loaderId':'loader'}
+ rid='request';core={'requestId':rid,'frameId':'frame','loaderId':'loader','type':'Script'}
+ row={'id':rid,'startSequence':1,'responseSequence':2,'finishedSequence':3,'start':{**core,'timestamp':10.,'documentURL':url,'request':{'url':blob,'method':'GET','headers':{'Origin':base,'Referer':app}},'hasUserGesture':False,'redirectHasExtraInfo':False,'initiator':{'type':'script','stack':{'callFrames':[{'functionName':'init','url':app,'scriptId':'7','lineNumber':265,'columnNumber':128}]}}},'response':{**core,'timestamp':10.003,'hasExtraInfo':False,'response':{'url':blob,'status':200,'protocol':'blob','mimeType':'text/javascript','headers':{'Content-Type':'text/javascript','Content-Length':'3559'},'fromDiskCache':False,'fromServiceWorker':False,'fromPrefetchCache':False}},'finished':{'requestId':rid,'timestamp':10.001,'encodedBodyLength':3559}}
+ demand(exact_solver_blob_clock(row,anchor),'modeled exact native current source-local clock inversion');native_complete(row,anchor)
+ for bad in ['foreign-url','wrong-uuid','other-type','wrong-frame','wrong-loader','wrong-doc','bool-time','before-start','bool-seq','reversed-callback','wrong-source-line','wrong-source-column','wrong-source-stack','wrong-script-id','wrong-origin','wrong-referrer','wrong-header-length','wrong-body-length','wrong-mime','wrong-protocol','true-extra','false-extra-pair','wrong-status','cache','conditional','redirect','missing-finish','duplicate-frame']:
+  r=copy.deepcopy(row);a=r['start'];b=r['response'];c=r['finished'];z=b['response'];f=a['initiator']['stack']['callFrames'][0]
+  if bad=='foreign-url':a['request']['url']=z['url']='blob:http://foreign.invalid/12345678-1234-abcd-1234-123456789abc'
+  if bad=='wrong-uuid':a['request']['url']=z['url']='blob:'+base+'/not-a-native-uuid'
+  if bad=='other-type':a['type']=b['type']='Other'
+  if bad=='wrong-frame':b['frameId']='foreign'
+  if bad=='wrong-loader':b['loaderId']='foreign'
+  if bad=='wrong-doc':a['documentURL']=base+'/foreign'
+  if bad=='bool-time':b['timestamp']=True
+  if bad=='before-start':c['timestamp']=9.
+  if bad=='bool-seq':r['startSequence']=True
+  if bad=='reversed-callback':r['finishedSequence']=2
+  if bad=='wrong-source-line':f['lineNumber']=264
+  if bad=='wrong-source-column':f['columnNumber']=127
+  if bad=='wrong-source-stack':f['url']=base+'/other'
+  if bad=='wrong-script-id':f['scriptId']=False
+  if bad=='wrong-origin':a['request']['headers']['Origin']='http://foreign.invalid'
+  if bad=='wrong-referrer':a['request']['headers']['Referer']=url
+  if bad=='wrong-header-length':z['headers']['Content-Length']='3558'
+  if bad=='wrong-body-length':c['encodedBodyLength']=3558
+  if bad=='wrong-mime':z['mimeType']='application/json'
+  if bad=='wrong-protocol':z['protocol']='http/1.1'
+  if bad=='true-extra':b['hasExtraInfo']=True
+  if bad=='false-extra-pair':r['requestExtraInfo']=[{'requestId':rid,'headers':{}}]
+  if bad=='wrong-status':z['status']=304
+  if bad=='cache':z['fromDiskCache']=True
+  if bad=='conditional':a['request']['headers']['Range']='bytes=0-8'
+  if bad=='redirect':a['redirectHasExtraInfo']=True
+  if bad=='missing-finish':del r['finished']
+  if bad=='duplicate-frame':a['initiator']['stack']['callFrames'].append(copy.deepcopy(f))
+  try:native_complete(r,anchor)
+  except (AssertionError,KeyError,TypeError):pass
+  else:raise AssertionError('unsupported solver clock class '+bad)
+ demand(pinned_locator_clip([10.390625,231.6875,364.609375,613.296875],[0,1955])==(10,2186,365,2569),'old actual pinned panel document clip')
+ demand(pinned_locator_clip([10.390625,252.796875,364.609375,591.359375],[0,2631])==(10,2883,365,3223),'old actual pinned network document clip')
+ demand(pinned_locator_clip([10.9995,20.9995,50.0005,60.0005],[0,0])==(11,21,50,60),'pinned boundary epsilon exact')
+ A=(29,264,38,280);B=(37,264,47,280);left={(30,265),(31,265)};right={(38,265),(39,265)};shared={(37,265),(37,266)}
+ demand(distinct_native_ink_pair([(A,left),(B,right)]),'actual-shaped overlapping enclosing rectangles with genuinely separate qualifying pixels')
+ for q in [[(A,shared),(B,shared)],[(A,left),(B,shared)],[(A,{(30,265)}|shared),(B,right)],[(A,left),(A,left)]]:
+  demand(not distinct_native_ink_pair(q),'borrowed/shared ink or one qualifying outside pixel is not genuine separate native source support')
+ print('28 exact source-local Blob chronology adversaries and exact pinned locator edge/origin/4 borrowed-ink controls pass; no actual browser claim.')
 def selftest():
  import copy
  for case,groups in EXPECTED.items():
@@ -1895,7 +1963,7 @@ def selftest():
   try:scalar_tree(bad)
   except AssertionError:pass
   else:raise AssertionError('malformed transport adversary accepted')
- typed_receipt_selftest();complete_native_lifecycle_selftest();server_fixture_selftest();native_transport_correction_selftest();station_current_selftest();print('Exact case order, missing/duplicate case groups and malformed-only UTF16 negative checks passed.')
+ typed_receipt_selftest();complete_native_lifecycle_selftest();server_fixture_selftest();native_transport_correction_selftest();station_current_selftest();actual_v6_correction_selftest();print('Exact case order, missing/duplicate case groups and malformed-only UTF16 negative checks passed.')
 if __name__=='__main__':
  a=argparse.ArgumentParser();a.add_argument('--selftest',action='store_true');a.add_argument('--root',type=pathlib.Path);a.add_argument('--run');a.add_argument('--revision');a.add_argument('--out',type=pathlib.Path);args=a.parse_args()
  if args.selftest:selftest()
