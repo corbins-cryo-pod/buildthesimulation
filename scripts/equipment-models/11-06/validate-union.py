@@ -510,7 +510,7 @@ def early_network_gate(directory,base,responses,docs,groups,prov,aligned):
  demand(all((e['page'],e['document']) in keys for e in events),'no request attributed outside actual main-document lifecycle')
 
 
-ROUTE_PINS={'/favicon.ico': [2630, '6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5'], '/fonts/bodoni/BodoniMT-Compressed.ttf': [80580, '0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843'], '/fonts/urw-base35/C059-Roman.otf': [97476, 'e00cc7b88f0cf25ae43f0e48de39d0043fe042b55719a3ac32669ab3369542ec'], '/fonts/urw-base35/URWGothic-Demi.otf': [83580, '5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae'], '/scripts/theme.js?v=3': [1801, 'fb8bd7a0862e98ba4463983569a948ea9961025adca6ca35637f52ad1495c0e9'], '/scripts/viewer-theme.js': [4093, 'abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6'], '/styles/viewer-theme.css': [1283, 'a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61'], '/styles/technical-publication.css': [5799, 'c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79'], '/styles/theme.css': [1496, '8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b'], '/vendor/three/three.module.js': [631039, 'd835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f'], '/vendor/three/three.core.js': [1408569, '283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90'], '/vendor/three/OrbitControls.js': [38797, '6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48'], '/equipment/11-06/sciencedesk-sdpm7590.glb': [628332, 'becd9e1effd6272c546601737dea0cdd09bf696ea7c06e9ccc48cca11b4cfcdc'], '/equipment/11-06/solver.mjs': [3559, '578665850605e46592d0489f779c62fba500b18c7b661f98c1b70a1cf2e08b0b'], '/equipment/11-06/example-layout.json': [1418, 'f2271e5b1622ad06af0dd28b256fcdb2117a9139b3448635266373f0278cf5c5'], '/equipment/11-06/interactions.json': [1119, '03a4f04e289239e1808584360fba47b507a87353103c6d1787217b6db6da5cd4'], '/simulations/crystal-palace/working-models/11-06.glb.gz': [580293, '20f2b71ce625c1ccafd8c0bc0c14edde9f9df4d1c886803e36468f4aa3893485'], '/equipment-prototypes/11-06/current/app.mjs?viewer-theme=1': [39299, 'b792b516da05c3c60054973b1df13c304b459a60bd70e4d30caca1a116a93a95'], '/equipment-prototypes/11-06/current/rig.mjs': [12310, '64d29da1bf28733c8e889b03952eb64cab48bafd365af43ff72fa03d541a3337'], '/equipment-prototypes/11-06/current/session.mjs': [10179, '3f9e5036a1406ed8490d67873c2dcf10d7e74dec1506cd8390f6c15d713a2105'], '/equipment-prototypes/11-06/current/state.mjs': [6498, 'ecf0bf4f72448161f4ce534796f1bf1340b627ba8d5d24970b2afb5cb5b3edaf'], '/equipment-prototypes/11-06/current/station.css': [9473, 'c2307a832b4fd992a6fd339d783acb96f080a8e9b679584646a5e7c86b331d0e'], '/equipment-prototypes/11-06/current/': [9283, '04b6f28a2c513a7561f5deebc2d4d322a7b8211a4ecd2d39cc1afb123244eb32'], '/equipment/11-06/reference-plan.json': [1738, 'c4bf9e1296a7fa85a32537b118c36eec5a0a697d8aa9998f8ca5520e76d70835'], '/equipment-prototypes/11-06/current/pointer.mjs': [2957, 'f68e1a90d5b11112eda87e766aa003501d4e494667a9d49f4444c5df36d11b57']}
+ROUTE_PINS={'/favicon.ico': [2630, '6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5'], '/fonts/bodoni/BodoniMT-Compressed.ttf': [80580, '0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843'], '/fonts/urw-base35/C059-Roman.otf': [97476, 'e00cc7b88f0cf25ae43f0e48de39d0043fe042b55719a3ac32669ab3369542ec'], '/fonts/urw-base35/URWGothic-Demi.otf': [83580, '5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae'], '/scripts/theme.js?v=3': [1801, 'fb8bd7a0862e98ba4463983569a948ea9961025adca6ca35637f52ad1495c0e9'], '/scripts/viewer-theme.js': [4093, 'abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6'], '/styles/viewer-theme.css': [1283, 'a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61'], '/styles/technical-publication.css': [5799, 'c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79'], '/styles/theme.css': [1496, '8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b'], '/vendor/three/three.module.js': [631039, 'd835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f'], '/vendor/three/three.core.js': [1408569, '283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90'], '/vendor/three/OrbitControls.js': [38797, '6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48'], '/equipment/11-06/sciencedesk-sdpm7590.glb': [628332, 'becd9e1effd6272c546601737dea0cdd09bf696ea7c06e9ccc48cca11b4cfcdc'], '/equipment/11-06/solver.mjs': [3559, '578665850605e46592d0489f779c62fba500b18c7b661f98c1b70a1cf2e08b0b'], '/equipment/11-06/example-layout.json': [1418, 'f2271e5b1622ad06af0dd28b256fcdb2117a9139b3448635266373f0278cf5c5'], '/equipment/11-06/interactions.json': [1119, '03a4f04e289239e1808584360fba47b507a87353103c6d1787217b6db6da5cd4'], '/simulations/crystal-palace/working-models/11-06.glb.gz': [580293, '20f2b71ce625c1ccafd8c0bc0c14edde9f9df4d1c886803e36468f4aa3893485'], '/equipment-prototypes/11-06/current/app.mjs?viewer-theme=1': [39916, '2db56bf7f63b76bfb909199ae11e81154a50e2e7e25b1c9b895bd55504266951'], '/equipment-prototypes/11-06/current/rig.mjs': [12310, '64d29da1bf28733c8e889b03952eb64cab48bafd365af43ff72fa03d541a3337'], '/equipment-prototypes/11-06/current/session.mjs': [10179, '3f9e5036a1406ed8490d67873c2dcf10d7e74dec1506cd8390f6c15d713a2105'], '/equipment-prototypes/11-06/current/state.mjs': [6498, 'ecf0bf4f72448161f4ce534796f1bf1340b627ba8d5d24970b2afb5cb5b3edaf'], '/equipment-prototypes/11-06/current/station.css': [9473, 'c2307a832b4fd992a6fd339d783acb96f080a8e9b679584646a5e7c86b331d0e'], '/equipment-prototypes/11-06/current/': [9283, '04b6f28a2c513a7561f5deebc2d4d322a7b8211a4ecd2d39cc1afb123244eb32'], '/equipment/11-06/reference-plan.json': [1738, 'c4bf9e1296a7fa85a32537b118c36eec5a0a697d8aa9998f8ca5520e76d70835'], '/equipment-prototypes/11-06/current/pointer.mjs': [2957, 'f68e1a90d5b11112eda87e766aa003501d4e494667a9d49f4444c5df36d11b57']}
 TAMPER_PINS={'/equipment/11-06/solver.mjs': 'be9caad1f008ee9e02010d5d03316c6c363528a307e7a24ad4ae05f00b6da5a3', '/equipment/11-06/sciencedesk-sdpm7590.glb': '5bbf90b475c80e8fdad83f7339b8cede49723ba64cda99a56bf15d2415755fd3'}
 MANDATORY=['/scripts/theme.js?v=3', '/scripts/viewer-theme.js', '/styles/viewer-theme.css', '/vendor/three/three.module.js', '/vendor/three/three.core.js', '/vendor/three/OrbitControls.js', '/equipment/11-06/sciencedesk-sdpm7590.glb', '/equipment/11-06/solver.mjs', '/equipment/11-06/example-layout.json', '/equipment/11-06/interactions.json','/equipment/11-06/reference-plan.json', '/simulations/crystal-palace/working-models/11-06.glb.gz', '/equipment-prototypes/11-06/current/app.mjs?viewer-theme=1', '/equipment-prototypes/11-06/current/rig.mjs', '/equipment-prototypes/11-06/current/session.mjs', '/equipment-prototypes/11-06/current/state.mjs','/equipment-prototypes/11-06/current/pointer.mjs', '/equipment-prototypes/11-06/current/station.css', '/equipment-prototypes/11-06/current/']
 NAMED_PATHS=[k for k in MANDATORY if k.startswith('/equipment/11-06/') or k.startswith('/simulations/crystal-palace/working-models/')]
@@ -633,7 +633,7 @@ def exact_solver_blob_clock(row,anchor):
  if not re.fullmatch(re.escape('blob:'+base+'/')+r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',req['url']):return False
  h=exact_header_rows(req['headers'].items());z=exact_header_rows(resp['headers'].items());i=a['initiator'];frames=i.get('stack',{}).get('callFrames',[])
  times=[a['timestamp'],b['timestamp'],c['timestamp']];seq=[row[k] for k in ('startSequence','responseSequence','finishedSequence')]
- return all(absolute_clock(t) for t in times) and times[0]<=times[2]<times[1] and all(type(t) is int and t>0 for t in seq) and seq[0]<seq[1]<seq[2] and a['type']==b['type']=='Script' and a['requestId']==b['requestId']==c['requestId']==row['id'] and a['frameId']==b['frameId']==anchor['frameId'] and a['loaderId']==b['loaderId']==anchor['loaderId'] and a['documentURL']==url and req['method']=='GET' and resp['url']==req['url'] and type(resp['status']) is int and resp['status']==200 and resp.get('protocol')=='blob' and resp.get('mimeType')=='text/javascript' and z.get('content-type')=='text/javascript' and z.get('content-length')=='3559' and not any(k in z for k in ('content-encoding','content-range','location')) and not any(k in h for k in CONDITIONAL_FIELDS) and h.get('origin')==base and h.get('referer')==app and type(a.get('hasUserGesture')) is bool and a.get('redirectHasExtraInfo') is False and not a.get('redirectResponse') and not any(k in row for k in ('failed','cached')) and all(resp.get(k) is False for k in ('fromDiskCache','fromServiceWorker','fromPrefetchCache')) and b.get('hasExtraInfo') is False and not row.get('requestExtraInfo') and not row.get('responseExtraInfo') and type(c.get('encodedBodyLength')) is int and c['encodedBodyLength']==3559 and i.get('type')=='script' and len(frames)==1 and frames[0].get('functionName')=='init' and frames[0].get('url')==app and isinstance(frames[0].get('scriptId'),str) and bool(frames[0]['scriptId']) and type(frames[0].get('lineNumber')) is int and frames[0]['lineNumber']==265 and type(frames[0].get('columnNumber')) is int and frames[0]['columnNumber']==128 and set(i.get('stack',{}))=={'callFrames'}
+ return all(absolute_clock(t) for t in times) and times[0]<=times[2]<times[1] and all(type(t) is int and t>0 for t in seq) and seq[0]<seq[1]<seq[2] and a['type']==b['type']=='Script' and a['requestId']==b['requestId']==c['requestId']==row['id'] and a['frameId']==b['frameId']==anchor['frameId'] and a['loaderId']==b['loaderId']==anchor['loaderId'] and a['documentURL']==url and req['method']=='GET' and resp['url']==req['url'] and type(resp['status']) is int and resp['status']==200 and resp.get('protocol')=='blob' and resp.get('mimeType')=='text/javascript' and z.get('content-type')=='text/javascript' and z.get('content-length')=='3559' and not any(k in z for k in ('content-encoding','content-range','location')) and not any(k in h for k in CONDITIONAL_FIELDS) and h.get('origin')==base and h.get('referer')==app and type(a.get('hasUserGesture')) is bool and a.get('redirectHasExtraInfo') is False and not a.get('redirectResponse') and not any(k in row for k in ('failed','cached')) and all(resp.get(k) is False for k in ('fromDiskCache','fromServiceWorker','fromPrefetchCache')) and b.get('hasExtraInfo') is False and not row.get('requestExtraInfo') and not row.get('responseExtraInfo') and type(c.get('encodedBodyLength')) is int and c['encodedBodyLength']==3559 and i.get('type')=='script' and len(frames)==1 and frames[0].get('functionName')=='init' and frames[0].get('url')==app and isinstance(frames[0].get('scriptId'),str) and bool(frames[0]['scriptId']) and type(frames[0].get('lineNumber')) is int and frames[0]['lineNumber']==270 and type(frames[0].get('columnNumber')) is int and frames[0]['columnNumber']==128 and set(i.get('stack',{}))=={'callFrames'}
 def native_complete(row,anchor):
  # Network.loadingFinished has actual requestId/time, no frame/loader fields.
  # Bind it to exact real start and real response's populated IDs.
@@ -660,9 +660,9 @@ def validate_module_blob(base,o,row,source,appSource,native):
  import re
  demand(o['origin']==base and re.fullmatch(re.escape('blob:'+base+'/')+r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',o['url']) and o['type']=='text/javascript' and (o['size'],o['observedBytes'],o['sha256'])==(3559,3559,MODULE_SHA),'exact original solver module Blob bytes/type/same origin')
  demand(type(o['createdAt']) in (int,float) and absolute_clock(o['createdAt']) and absolute_clock(o['revokedAt']) and source['path']==MODULE_PATH and source['sha256']==MODULE_SHA and source['returnedSameObject'] is True and len(source['appDigests'])==1 and source['appDigests'][0]['hash']==MODULE_SHA and source['appDigests'][0]['sameBuffer'] is True and source['appDigests'][0]['delivered'] is True and source['appDigests'][0]['resolvedAt']<=o['createdAt']<=o['revokedAt'],'actual native original body digest before exact source module creation and revoke')
- app=base+ENTRY+'app.mjs?viewer-theme=1';demand(appSource['url']==app and appSource['status']==200 and appSource['sha256']==ROUTE_PINS[ENTRY+'app.mjs?viewer-theme=1'][1] and re.search(r'\bat init \('+re.escape(app)+r':266:\d+\)',o['stack']) is not None,'actual pinned current original source Blob creation stack')
+ app=base+ENTRY+'app.mjs?viewer-theme=1';demand(appSource['url']==app and appSource['status']==200 and appSource['sha256']==ROUTE_PINS[ENTRY+'app.mjs?viewer-theme=1'][1] and re.search(r'\bat init \('+re.escape(app)+r':271:16\)',o['stack']) is not None,'actual pinned current original source Blob creation stack')
  st=native['start'];r=native['response'];demand(st['type']==r['type']=='Script' and st['request']['url']==row['url']==o['url'] and st['initiator']['type']=='script' and r['response']['mimeType']=='text/javascript' and type(r['hasExtraInfo']) is bool and len(native.get('requestExtraInfo',[]))==len(native.get('responseExtraInfo',[]))==int(r['hasExtraInfo']),'actual native Blob Script lifecycle and observed ExtraInfo count; no invented HTTP or source header')
- frames=st['initiator'].get('stack',{}).get('callFrames',[]);demand(any(f['functionName']=='init' and f['url']==app and type(f['lineNumber']) is int and f['lineNumber']==265 for f in frames),'actual native import initiation from exact current app source line')
+ frames=st['initiator'].get('stack',{}).get('callFrames',[]);demand(any(f['functionName']=='init' and f['url']==app and type(f['lineNumber']) is int and f['lineNumber']==270 and type(f.get('columnNumber')) is int and f['columnNumber']==128 for f in frames),'actual native import initiation from exact current app source line')
  demand(row['bytes']==3559 and row['sha256']==MODULE_SHA and row['resourceType']=='script' and row['contentType']=='text/javascript' and row['redirectedFrom']==row['redirectedTo']==[],'actual native module response body and MIME')
 def verify_stage_source_blob(base,rec,pw):
  b=rec['blobStage'];stage=rec['rasterStage'];demand(b['documentId']==stage['documentId'] and b['origin']==base,'same current actual native document source stage')
@@ -1046,6 +1046,18 @@ def legacy_native_same(y,x,doc):
  # capture and before the canvas capture. Same WeakMap event object ID,
  # actual document, target, pointer provenance, coordinates and context.
  return type(y['eventID']) is int and y['eventID']==x['eventID'] and y['documentId']==x['documentId']==doc and y['ownerDocument'] is x['ownerDocument'] is True and y['currentWindow'] is x['currentWindow'] is True and y['nativeLost'] is x['nativeLost'] is False and all(exact_typed_witness(y[k],x[z]) for k,z in [('pointerId','id'),('pointerType','pointerType'),('primary','primary'),('isTrusted','trusted'),('button','button'),('buttons','buttons'),('type','type'),('x','x'),('y','y'),('admitted','admitted'),('targetCanvas','targetCanvas'),('targetCover','targetCover'),('targetDocument','targetDocument')]) and absolute_clock(y['at']) and x['at']<=y['at'] and ((x['targetCanvas'] and y['id']=='instrument' and y['tag']=='CANVAS') or (x['targetCover'] and y['id']=='qa-pointer-cover') or (x['targetDocument'] and y['id'] is None))
+def ordinary_native_targets(kind,pair,globalRows):
+ # Real touch completion may dispatch one final Document pointerleave
+ # separately from the same native canvas leave. Do not manufacture a
+ # canvas event, suppress the native row, or generalize other targets.
+ def canvas(x):return x['targetCanvas'] is True and x['targetCover'] is x['targetDocument'] is False
+ if all(canvas(x) for x in globalRows):return True
+ if kind!='touch' or not globalRows or not all(canvas(x) for x in globalRows[:-1]) or not pair:return False
+ tail=globalRows[-1];left=pair[-1];up=[x for x in pair if x['type']=='pointerup'];lost=[x for x in pair if x['type']=='lostpointercapture']
+ if len(up)!=1 or len(lost)!=1 or left['type']!='pointerleave' or not pair.index(up[0])<pair.index(lost[0])<len(pair)-1:return False
+ if len(globalRows)<2 or globalRows[-2]['eventID']!=left['eventID']:return False
+ previous=globalRows[-2]
+ return tail['type']=='pointerleave' and tail['targetDocument'] is True and tail['targetCanvas'] is tail['targetCover'] is False and tail['trusted'] is tail['primary'] is tail['ownerDocument'] is tail['currentWindow'] is True and tail['nativeLost'] is False and tail['pointerType']=='touch' and type(tail['id']) is int and type(tail['button']) is type(tail['buttons']) is int and tail['button']==tail['buttons']==0 and type(tail['eventID']) is int and tail['eventID']==left['eventID']+1 and all(exact_typed_witness(tail[k],previous[k]) for k in ['documentId','id','pointerType','trusted','primary','button','buttons','x','y','admitted','ownerDocument','currentWindow','nativeLost']) and all(exact_typed_witness(left[k],tail[k]) for k in ['documentId','id','pointerType','trusted','primary','button','buttons','x','y','admitted','nativeLost']) and absolute_clock(left['at']) and absolute_clock(tail['at']) and left['at']<=tail['at'] and all(x['trusted'] is x['primary'] is True and x['id']==tail['id'] and x['pointerType']=='touch' and x['buttons']==0 for x in [up[0],lost[0],left])
 def native_frame_join(r,kind,ordinary=False):
  a=r['after'];b=r['before'];pair=a['pair'];globalRows=a['globalPointers'];frames=a['eventFrames'];authority_pair(b,a);immutable_admitted_frames(r)
  types=['pointerdown','pointermove','pointerup','pointercancel','gotpointercapture','lostpointercapture','pointerleave']
@@ -1062,7 +1074,7 @@ def native_frame_join(r,kind,ordinary=False):
  B,A=b['admitted']['frame'],a['admitted']['frame'];bo,ao=b['admitted']['observation'],a['admitted']['observation'];demand(B['id']<=A['id'] and all(B['id']<=f['id']<=A['id'] and B['drawBefore']<=f['drawBefore']<f['drawAfter']<=A['drawAfter'] and (f['id']==B['id'] or (bo['at']<=f['started'] and bo['draws']<=f['drawBefore'])) and (f['id']==A['id'] or (f['returned']<=A['started'] and f['drawAfter']<=A['drawBefore'])) for f in frames),'event admitted ID and actual already observed native draw/time intervals coherently between genuine before/after, no forged future/older frame ID')
  byframe={x['id']:x for x in frames};demand(all(type(x['id']) is int and type(x['drawBefore']) is type(x['drawAfter']) is int and absolute_clock(x['started']) and absolute_clock(x['returned']) and x['started']<=x['returned'] for x in frames) and all(x['returned']<=y['started'] for x,y in zip(frames,frames[1:])) and all(byframe[e['admitted']]['returned']<=e['at'] for e in globalRows+pair+legacy) and absolute_clock(b['admitted']['observation']['at']) and absolute_clock(a['admitted']['observation']['at']) and all(b['admitted']['observation']['at']<=e['at']<=a['admitted']['observation']['at'] for e in globalRows+pair+legacy),'actual original native admitted draw completed BEFORE every genuine/native event observer, within exact before/after current native observation; monotone frame clocks')
  if ordinary:
-  demand(not any(x['type']=='pointercancel' or not x['trusted'] or not x['primary'] for x in pair) and all(x['targetCanvas'] and not x['targetCover'] and not x['targetDocument'] for x in globalRows),'ordinary genuine native pointer cannot hide contradictory cancel/other target')
+  demand(not any(x['type']=='pointercancel' or not x['trusted'] or not x['primary'] for x in pair) and ordinary_native_targets(kind,pair,globalRows),'ordinary genuine native pointer cannot hide contradictory cancel/other target; at most one exact final genuine primary touch Document leave')
   endpoints=[x for x in pair if x['type'] in ['pointerdown','pointerup']];demand([x['type'] for x in endpoints]==['pointerdown','pointerup'],'one actual ordinary native pair')
   captures=[x for x in pair if x['type'] in ['gotpointercapture','lostpointercapture']];demand([x['type'] for x in captures] in [[],['gotpointercapture','lostpointercapture']] and all(x['id']==endpoints[0]['id'] for x in captures),'genuine optional established+lost capture only; no invented event')
   if captures:demand(pair.index(endpoints[0])<pair.index(captures[0])<pair.index(captures[1]) and pair.index(captures[1])>=pair.index(endpoints[1]),'actual ordinary capture chronology')
@@ -1209,6 +1221,41 @@ def pinned_locator_clip(rect,scroll):
  l,t,r,z=rect;dx,dy=scroll
  demand(all(type(v) in (int,float) and math.isfinite(v) for v in (l,t,r,z,dx,dy)),'finite actual native clip and scroll')
  return (math.floor(l+dx+1e-3),math.floor(t+dy+1e-3),math.ceil(r+dx-1e-3),math.ceil(z+dy-1e-3))
+def exact_visual_clip(a):
+ W,H=a['viewport'];q=[0,0,W,H]
+ for n in a['ancestors']:
+  cl=n['client']
+  if n['overflow'][0] in ['hidden','clip','scroll','auto']:q[0]=max(q[0],cl[0]);q[2]=min(q[2],cl[2])
+  if n['overflow'][1] in ['hidden','clip','scroll','auto']:q[1]=max(q[1],cl[1]);q[3]=min(q[3],cl[3])
+ return q
+def only_one_pixel_bottom_spill(a):
+ # Scope only real original chart after ordinary locator scroll. No generic
+ # viewport tolerance: this identifies a necessary pre-capture scroll only.
+ l,t,r,z=a['rect'];W,H=a['viewport'];L,T,R,B=a['clip']
+ return a['id'] in ['panel-plot','network-plot'] and a['selector']=='#'+a['id'] and a['tag']=='svg' and a['top'] is a['documentOwner'] is a['connected'] is True and type(a['dpr']) in (int,float) and a['dpr']==1 and a['visualViewport']['scale']==1 and a['visualViewport']['offsetTop']==a['visualViewport']['offsetLeft']==0 and all(absolute_clock(x) for x in (l,t,r,z,W,H,*a['scroll'])) and a['scroll'][0]==0 and 0<=l<r<=W and 0<=t<z and z-t<=H and 0<z-H<=1 and L<=l<r<=R and T<=t<B==H and exact_visual_clip(a)==a['clip'] and all(n['visibility']=='visible' and n['display']!='none' and float(n['opacity'])>0 and (n['overflow'][0] not in ['hidden','clip','scroll','auto'] or n['client'][0]<=l<r<=n['client'][2]) and (n['overflow'][1] not in ['hidden','clip','scroll','auto'] or n['client'][1]<=t<z<=n['client'][3]) for n in a['ancestors'])
+def verify_locator_alignment(receipt,actual,raw):
+ import copy
+ q=receipt;demand(type(q) is dict and set(q)=={'before','action','after'},'exact actual preexisting locator scroll alignment receipt')
+ b=q['before'];a=q['after'];e=q['action'];vb=b['visual'];va=a['visual']
+ demand(only_one_pixel_bottom_spill(vb),'sole measured native original chart bottom excess (0,1] before genuine scroll, no other ancestor clip')
+ demand(exact_typed_witness(va,actual) and b['raw']==a['raw']==raw and type(b['writes']) is type(a['writes']) is int and b['writes']==a['writes']==vb['writes']==va['writes']==0 and exact_typed_witness(b['dom'],a['dom']) and b['dom']['authority']=='Exclusive writer lease' and b['dom']['visibility']=='visible' and b['dom']['unknown'] is b['dom']['exportDisabled'] is b['dom']['modal'] is False and b['nativeLost'] is a['nativeLost'] is False and all(absolute_clock(x) for x in (vb['at'],b['at'],e['issuedAt'],e['returnedAt'],e['settledAt'],va['at'],a['at'])) and vb['at']<=b['at']<=e['issuedAt']<=e['returnedAt']<=e['settledAt']<=va['at']<=a['at'],'genuine current raw/authority/DOM/native context and actual pre/post visual receipt clock')
+ demand(e['documentId']==vb['documentId']==va['documentId'] and e['url']==vb['url']==va['url'] and e['top'] is True and type(e['nativeFunction']) is str and '[native code]' in e['nativeFunction'] and 'scrollTo' in e['nativeFunction'] and e['returnedUndefined'] is True and exact_typed_witness(e['from'],vb['scroll']) and exact_typed_witness(e['to'],va['scroll']) and exact_typed_witness(e['requested'],[vb['scroll'][0],vb['scroll'][1]+1]) and exact_typed_witness(e['to'],e['requested']),'one genuine native window scrollTo exact +1 vertical CSS px, actual current owner and completed position, no inferred scroll')
+ events=e['events'];demand(len(events)==1,'one actual corresponding native scroll observation');n=events[0];demand(n['isTrusted'] is n['currentWindow'] is True and type(n['targetDocument']) is type(n['targetWindow']) is bool and n['targetDocument']!=n['targetWindow'] and n['documentId']==e['documentId'] and exact_typed_witness(n['scroll'],e['to']) and absolute_clock(n['at']) and e['issuedAt']<=n['at']<=e['settledAt'],'genuine current native scroll event with exact actual resulting coordinates')
+ # The actual native DOM after scroll must be a strict translation of the
+ # existing same source, not resized/reflowed/scaled or clipped by another owner.
+ shift=lambda r:[r[0],r[1]-1,r[2],r[3]-1]
+ c=copy.deepcopy(vb);c['scroll']=e['to'];c['rect']=shift(c['rect'])
+ for n in c['ancestors']:n['rect']=shift(n['rect']);n['client']=shift(n['client'])
+ c['clip']=exact_visual_clip(c)
+ for line in c['texts']:
+  line['rect']=shift(line['rect'])
+  for ch in line['chars']:ch['rects']=[shift(z) for z in ch['rects']]
+  for span in line['sourceSpans']:span['rects']=[shift(z) for z in span['rects']]
+  if line['wholeRange'] is not None:line['wholeRange']=[shift(z) for z in line['wholeRange']]
+ for k in ['admitted','reads','draws','at']:c[k]=va[k]
+ demand(exact_typed_witness(c,va) and type(vb['reads']) is type(va['reads']) is type(vb['draws']) is type(va['draws']) is int and vb['reads']<=va['reads'] and vb['draws']<=va['draws'],'actual same native element/source text, geometry, ancestors, viewport and whole chart data, exact observed +1 translation only')
+ l,t,r,z=va['rect'];W,H=va['viewport'];L,T,R,B=va['clip'];demand(0<=l<r<=W and 0<=t<z<=H and L<=l<r<=R and T<=t<z<=B,'actual native post-scroll whole chart fully visible; no tolerance or crop waiver')
+ return True
 def visual_source_bracket(a,b,image,viewport_shot=False):
  fields=['selector','id','tag','documentId','url','top','documentOwner','connected','viewport','scroll','dpr','visualViewport','rect','clip','ancestors','texts','sourceName','viewBox','data','shapes','writes']
  demand(all(exact_typed_witness(a[k],b[k]) for k in fields) and a['top'] is a['documentOwner'] is a['connected'] is True and a['dpr']==1 and a['visualViewport']['scale']==1 and a['visualViewport']['offsetTop']==a['visualViewport']['offsetLeft']==0 and a['scroll'][0]==0 and type(a['writes']) is int and absolute_clock(a['at']) and absolute_clock(b['at']) and a['at']<=b['at'],'same actual native source element before and after existing screenshot, no hidden scroll or source write')
@@ -1290,7 +1337,10 @@ def narrow_proof(q,w,h,theme,seeds,d):
    x,y,z,k=a['rect'];demand(l<=x<z<=r and t<=y<k<=b,'actual native complete SVG text')
    for f in c['texts'][i+1:]:
     X,Y,Z,K=f['rect'];demand(z<=X or Z<=x or k<=Y or K<=y,'actual SVG text boxes nonoverlap')
-  im=Image.open(d/c['image']['file']).convert('RGB');exact_chart_visual(name,c['visualBefore'],q['chartProof']);demand(c['visualBefore']['viewport']==[w,h] and c['visualBefore']['writes']==q['writes']==0 and c['visualBefore']['viewBox']==c['viewBox'] and [x['text'] for x in c['texts']]==[x['text'] for x in c['visualBefore']['texts']],'same native original current chart text/geometry after real locator scroll');visual_source_bracket(c['visualBefore'],c['visualAfter'],im);demand(im.getextrema()[0][0]!=im.getextrema()[0][1] and im.width>0 and im.height>0,'actual native nonblank chart')
+  im=Image.open(d/c['image']['file']).convert('RGB');demand('alignment' in c,'current actual chart alignment presence, no retrofit of old capture');if_alignment=c['alignment'];aline=d/f"chart-{q['fixture']}-{theme}-{w}-{name}-alignment-actual.json";preline=d/f"chart-{q['fixture']}-{theme}-{w}-{name}-alignment-before.json"
+  if if_alignment is not None:demand(exact_typed_witness(read(aline),if_alignment) and exact_typed_witness(read(preline),if_alignment['before']),'exact retained native pre-action and full alignment witnesses');verify_locator_alignment(if_alignment,c['visualBefore'],q['raw'])
+  else:demand(not aline.exists() and not preline.exists(),'no unreported measured native alignment for already full-visible chart')
+  exact_chart_visual(name,c['visualBefore'],q['chartProof']);demand(c['visualBefore']['viewport']==[w,h] and c['visualBefore']['writes']==q['writes']==0 and c['visualBefore']['viewBox']==c['viewBox'] and [x['text'] for x in c['texts']]==[x['text'] for x in c['visualBefore']['texts']],'same native original current chart text/geometry after real locator scroll');visual_source_bracket(c['visualBefore'],c['visualAfter'],im);demand(im.getextrema()[0][0]!=im.getextrema()[0][1] and im.width>0 and im.height>0,'actual native nonblank chart')
  demand([v['id'] for v in q['footers']]==['scope-footer','rights-footer'] and len({x['visualBefore']['documentId'] for x in [*q['charts'].values(),*q['footers']]})==1,'both exact native footer elements and same actual current chart/footer document')
  for f in q['footers']:
   l,t,r,b=f['rect'];expect={'scope-footer':'* Authored documentary annotations and mathematical envelope comparison. No actual mounting, optical path, vibration, clearance, calibration, measurement or instrument operation is simulated.','rights-footer':'Reference links identify documentary family and nominal source dimensions only. No manufacturer images, meshes or manual pages are reproduced; no installed configuration or qualified hardware is asserted.'}[f['id']]
@@ -1351,7 +1401,7 @@ def native_ray(q,name,kind='mouse'):
 def validate(root,run,revision):
  metrics=pairs=charts=0;allimages=set();summary={};worker_receipts=[];publication=None
  for case in EXPECTED:
-  p=root/f'sciencedesk-v7-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
+  p=root/f'sciencedesk-v8-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
   demand((rec['run'],rec['attempt'],rec['sha'],rec['case'],rec['job'])==(run,'1',revision,case,'capture') and rec['runnerName'] and 'trackingID' in rec,'exact natural current-run hosted job receipt');worker_receipts.append(rec)
   demand(res['case']==case and res['revision']==revision and res['pass'] and not res['rawSourceOnly'] and not res['actualHardware'] and not res['actualProcess'] and not res['physicalQuest'],'actual standard-dist bounded case successful')
   if case!='integrity':demand(res['rendererReceipts'] and all('WebGL 2.0' in x['version'] and x['renderer'] for x in res['rendererReceipts']),'native actual WebGL2')
@@ -1373,7 +1423,7 @@ def validate(root,run,revision):
   for runtime in ['node22','node24']:
    z=read(p/f'{runtime}-seeds.json');corpus=json.loads(z['canonical']);demand(z['canonicalSha256']==CANONICAL and SHA(z['canonical'].encode())==CANONICAL and len(z['canonical'].encode())==24178 and list(corpus['records'])==SEEDS and len(z['records'])==14 and all(z['records'][k]['raw']==json.dumps(v,ensure_ascii=False,separators=(',',':')) and SHA(z['records'][k]['raw'].encode())==z['records'][k]['sha256'] for k,v in corpus['records'].items()),'exact dual 14 portable canonical')
    for seed in z['records'].values():canonical_chart(seed['raw'])
-   log=(p/f'{runtime}-tests.log').read_text();demand('# tests 97' in log and '# pass 97' in log and '# fail 0' in log and 'true CPU nearest original recess centers, 1062 floor actions' in log and 'actual integrated chooser trust/ownership gate' in log and 'each native response, body and digest boundary' in log,'exact both pinned tests and specific source regressions')
+   log=(p/f'{runtime}-tests.log').read_text();demand('# tests 109' in log and '# pass 109' in log and '# fail 0' in log and 'true CPU nearest original recess centers, 1062 floor actions' in log and 'actual integrated chooser trust/ownership gate' in log and 'each native response, body and digest boundary' in log and 'actual extracted genuine restored caption reflects retained current dry authority' in log,'exact both pinned tests and specific source regressions')
 
   demand((p/'node22-seeds.json').read_bytes()==(p/'node24-seeds.json').read_bytes(),'dual exact full seeds')
   seeds=read(p/'node22-seeds.json')['records']
@@ -1551,7 +1601,7 @@ def validate(root,run,revision):
     demand(sorted(v['path'] for v in q['sources'])==sorted(NAMED_PATHS) and all(v['sha256']==(TAMPER_PINS[path] if v['path']==path else ROUTE_PINS[v['path']][1]) for v in q['sources']),'one designated actual poisoned body and five original source bytes in each document')
     demand(r['status']==200 and r['cacheControl']=='no-store' and r['bytes']==2630 and r['sha256']=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','independent icon server probe distinct from any actual automatic native browser icon');demand(r['probeHeader']=='independent-integrity-probe','actual explicitly tagged independent probe')
   demand({str(x.resolve()) for x in d.rglob('*.png')}<={str(x) for x in allimages},'unreferenced actual PNG evidence');summary[case]={'groups':len(groups),'browser':res['browser'],'seconds':res['seconds'],'runner':rec,'provenance':prov['published'],'localDataPNG':read(d/'verified-native-document-roster.json')['localDataPNG']}
- demand(set(x.name for x in root.glob('sciencedesk-v7-*'))=={'sciencedesk-v7-'+x for x in EXPECTED},'current-run-only exact case union')
+ demand(set(x.name for x in root.glob('sciencedesk-v8-*'))=={'sciencedesk-v8-'+x for x in EXPECTED},'current-run-only exact case union')
  demand((metrics,pairs,charts)==(27,16,80),'six broad triples, four exact source/refined macros, one exhaustive top and both native charts')
  return {'pass':True,'run':run,'revision':revision,'cases':summary,'workerReceipts':worker_receipts,'workerIdentity':'official allocated Worker UUID independently corroborated via job logs, no guest-hostname inference','metrics':metrics,'pairs':pairs,'charts':charts,'groups':sum(map(len,EXPECTED.values())),'uniquePngs':len(allimages),'observedLocalDataPNG':sum(x['localDataPNG'] for x in summary.values()),'scope':'actual standard built standalone documentary original and separate historical body, inert exact nominal lattice and separate nonauthoritative dry-envelope math; no physical mounting, clearance, vibration, optical train, hardware operation, measurement, calibration, native Palace or physical Quest'}
 def typed_receipt_selftest():
@@ -1845,12 +1895,12 @@ def native_transport_correction_selftest():
 def station_current_selftest():
  import copy
  base='http://127.0.0.1:12345';app=base+ENTRY+'app.mjs?viewer-theme=1';u='blob:'+base+'/12345678-1234-abcd-1234-123456789abc';pin=ROUTE_PINS[ENTRY+'app.mjs?viewer-theme=1']
- o={'origin':base,'url':u,'type':'text/javascript','size':3559,'observedBytes':3559,'sha256':MODULE_SHA,'createdAt':3.,'revokedAt':4.,'stack':'Error\n    at init ('+app+':266:16)'}
+ o={'origin':base,'url':u,'type':'text/javascript','size':3559,'observedBytes':3559,'sha256':MODULE_SHA,'createdAt':3.,'revokedAt':4.,'stack':'Error\n    at init ('+app+':271:16)'}
  row={'url':u,'bytes':3559,'sha256':MODULE_SHA,'resourceType':'script','contentType':'text/javascript','redirectedFrom':[],'redirectedTo':[]}
  source={'path':MODULE_PATH,'sha256':MODULE_SHA,'returnedSameObject':True,'appDigests':[{'hash':MODULE_SHA,'sameBuffer':True,'delivered':True,'resolvedAt':2.}]}
- a={'url':app,'status':200,'sha256':pin[1]};n={'start':{'type':'Script','request':{'url':u},'initiator':{'type':'script','stack':{'callFrames':[{'functionName':'init','url':app,'lineNumber':265}]} }},'response':{'type':'Script','hasExtraInfo':False,'response':{'mimeType':'text/javascript'}}}
+ a={'url':app,'status':200,'sha256':pin[1]};n={'start':{'type':'Script','request':{'url':u},'initiator':{'type':'script','stack':{'callFrames':[{'functionName':'init','url':app,'lineNumber':270,'columnNumber':128}]} }},'response':{'type':'Script','hasExtraInfo':False,'response':{'mimeType':'text/javascript'}}}
  validate_module_blob(base,o,row,source,a,n)
- for bad in ['wrong-hash','wrong-origin','wrong-url','wrong-stack','wrong-time','wrong-type','wrong-body','wrong-returned','wrong-digest','wrong-app','wrong-native-flag','wrong-line','wrong-source-content']:
+ for bad in ['wrong-hash','wrong-origin','wrong-url','wrong-stack','wrong-time','wrong-type','wrong-body','wrong-returned','wrong-digest','wrong-app','wrong-native-flag','wrong-line','old-line','wrong-column','old-creation-stack','wrong-source-content']:
   x,y,z,b,w=copy.deepcopy((o,row,source,a,n))
   if bad=='wrong-hash':x['sha256']='f'*64
   if bad=='wrong-origin':x['origin']='https://foreign.invalid'
@@ -1863,7 +1913,10 @@ def station_current_selftest():
   if bad=='wrong-digest':z['appDigests'][0]['sameBuffer']=False
   if bad=='wrong-app':b['sha256']='f'*64
   if bad=='wrong-native-flag':w['response']['hasExtraInfo']=0
-  if bad=='wrong-line':w['start']['initiator']['stack']['callFrames'][0]['lineNumber']=264
+  if bad=='wrong-line':w['start']['initiator']['stack']['callFrames'][0]['lineNumber']=269
+  if bad=='old-line':w['start']['initiator']['stack']['callFrames'][0]['lineNumber']=265
+  if bad=='wrong-column':w['start']['initiator']['stack']['callFrames'][0]['columnNumber']=127
+  if bad=='old-creation-stack':x['stack']=x['stack'].replace(':271:16)',':266:16)')
   if bad=='wrong-source-content':z['sha256']='f'*64
   try:validate_module_blob(base,x,y,z,b,w)
   except (AssertionError,KeyError):pass
@@ -1902,12 +1955,12 @@ def station_current_selftest():
   try:native_pair(q)
   except (AssertionError,KeyError):pass
   else:raise AssertionError('unsafe native pair control '+bad)
- print('13 source-module + 8 timing + 13 typed pointer local controlled adversaries refused; no actual browser claim.')
+ print('16 source-module + 8 timing + 13 typed pointer local controlled adversaries refused; no actual browser claim.')
 def actual_v6_correction_selftest():
  import copy
  base='http://127.0.0.1:12345';url=base+ENTRY;app=url+'app.mjs?viewer-theme=1';blob='blob:'+base+'/12345678-1234-abcd-1234-123456789abc';anchor={'url':url,'frameId':'frame','loaderId':'loader'}
  rid='request';core={'requestId':rid,'frameId':'frame','loaderId':'loader','type':'Script'}
- row={'id':rid,'startSequence':1,'responseSequence':2,'finishedSequence':3,'start':{**core,'timestamp':10.,'documentURL':url,'request':{'url':blob,'method':'GET','headers':{'Origin':base,'Referer':app}},'hasUserGesture':False,'redirectHasExtraInfo':False,'initiator':{'type':'script','stack':{'callFrames':[{'functionName':'init','url':app,'scriptId':'7','lineNumber':265,'columnNumber':128}]}}},'response':{**core,'timestamp':10.003,'hasExtraInfo':False,'response':{'url':blob,'status':200,'protocol':'blob','mimeType':'text/javascript','headers':{'Content-Type':'text/javascript','Content-Length':'3559'},'fromDiskCache':False,'fromServiceWorker':False,'fromPrefetchCache':False}},'finished':{'requestId':rid,'timestamp':10.001,'encodedBodyLength':3559}}
+ row={'id':rid,'startSequence':1,'responseSequence':2,'finishedSequence':3,'start':{**core,'timestamp':10.,'documentURL':url,'request':{'url':blob,'method':'GET','headers':{'Origin':base,'Referer':app}},'hasUserGesture':False,'redirectHasExtraInfo':False,'initiator':{'type':'script','stack':{'callFrames':[{'functionName':'init','url':app,'scriptId':'7','lineNumber':270,'columnNumber':128}]}}},'response':{**core,'timestamp':10.003,'hasExtraInfo':False,'response':{'url':blob,'status':200,'protocol':'blob','mimeType':'text/javascript','headers':{'Content-Type':'text/javascript','Content-Length':'3559'},'fromDiskCache':False,'fromServiceWorker':False,'fromPrefetchCache':False}},'finished':{'requestId':rid,'timestamp':10.001,'encodedBodyLength':3559}}
  demand(exact_solver_blob_clock(row,anchor),'modeled exact native current source-local clock inversion');native_complete(row,anchor)
  for bad in ['foreign-url','wrong-uuid','other-type','wrong-frame','wrong-loader','wrong-doc','bool-time','before-start','bool-seq','reversed-callback','wrong-source-line','wrong-source-column','wrong-source-stack','wrong-script-id','wrong-origin','wrong-referrer','wrong-header-length','wrong-body-length','wrong-mime','wrong-protocol','true-extra','false-extra-pair','wrong-status','cache','conditional','redirect','missing-finish','duplicate-frame']:
   r=copy.deepcopy(row);a=r['start'];b=r['response'];c=r['finished'];z=b['response'];f=a['initiator']['stack']['callFrames'][0]
@@ -1921,7 +1974,7 @@ def actual_v6_correction_selftest():
   if bad=='before-start':c['timestamp']=9.
   if bad=='bool-seq':r['startSequence']=True
   if bad=='reversed-callback':r['finishedSequence']=2
-  if bad=='wrong-source-line':f['lineNumber']=264
+  if bad=='wrong-source-line':f['lineNumber']=269
   if bad=='wrong-source-column':f['columnNumber']=127
   if bad=='wrong-source-stack':f['url']=base+'/other'
   if bad=='wrong-script-id':f['scriptId']=False
@@ -1950,6 +2003,63 @@ def actual_v6_correction_selftest():
  for q in [[(A,shared),(B,shared)],[(A,left),(B,shared)],[(A,{(30,265)}|shared),(B,right)],[(A,left),(A,left)]]:
   demand(not distinct_native_ink_pair(q),'borrowed/shared ink or one qualifying outside pixel is not genuine separate native source support')
  print('28 exact source-local Blob chronology adversaries and exact pinned locator edge/origin/4 borrowed-ink controls pass; no actual browser claim.')
+def actual_v7_correction_selftest():
+ import copy
+ # Controlled event-shaped witness matching the retained distinct native
+ # touch terminal leave; no synthetic event is asserted as actual.
+ base={'documentId':'owned','ownerDocument':True,'currentWindow':True,'id':2,'pointerType':'touch','primary':True,'trusted':True,'button':0,'buttons':0,'x':399.5104675292969,'y':356.312744140625,'nativeLost':False,'admitted':2,'targetCanvas':True,'targetCover':False,'targetDocument':False}
+ globalRows=[{**base,'eventID':i+1,'type':t,'at':u,'buttons':1 if i==0 else 0} for i,(t,u) in enumerate(zip(['pointerdown','gotpointercapture','pointerup','lostpointercapture','pointerleave'],[922.4,924.9,924.9,926.3,927.1]))]
+ pair=[{**x,'currentCanvas':True} for x in globalRows];globalRows.append({**base,'eventID':6,'type':'pointerleave','at':927.2,'targetCanvas':False,'targetDocument':True})
+ demand(ordinary_native_targets('touch',pair,globalRows) and ordinary_native_targets('touch',pair,globalRows[:-1]),'controlled exact separately retained genuine-shaped terminal touch Document leave only')
+ for bad in ['untrusted','wrong-id','wrong-modality','cancel','wrong-document-flag','pressed-buttons','backward-time','foreign-document','wrong-frame','duplicate-tail','missing-canvas-leave','missing-lost','nonprimary','wrong-coordinate']:
+  a,b=copy.deepcopy((pair,globalRows));t=b[-1]
+  if bad=='untrusted':t['trusted']=False
+  if bad=='wrong-id':t['id']=9
+  if bad=='wrong-modality':t['pointerType']='mouse'
+  if bad=='cancel':t['type']='pointercancel'
+  if bad=='wrong-document-flag':t['targetDocument']=False
+  if bad=='pressed-buttons':t['buttons']=1
+  if bad=='backward-time':t['at']=926.
+  if bad=='foreign-document':t['documentId']='foreign'
+  if bad=='wrong-frame':t['admitted']=3
+  if bad=='duplicate-tail':b.append(copy.deepcopy(t))
+  if bad=='missing-canvas-leave':a.pop()
+  if bad=='missing-lost':a.pop(3)
+  if bad=='nonprimary':t['primary']=False
+  if bad=='wrong-coordinate':t['x']+=1
+  demand(not ordinary_native_targets('touch',a,b),'unsafe terminal native touch tail '+bad)
+ demand(not ordinary_native_targets('mouse',pair,globalRows),'no unrelated mouse Document tail class')
+ # Model the single real measured V7 spill, not an actual subsequent scroll.
+ v={'selector':'#network-plot','id':'network-plot','tag':'svg','documentId':'owned','url':'local','top':True,'documentOwner':True,'connected':True,'viewport':[1440,900],'scroll':[0,926],'dpr':1,'visualViewport':{'width':1425,'height':900,'scale':1,'offsetLeft':0,'offsetTop':0},'rect':[813.625,622.59375,1392.984375,900.4375],'clip':[813.625,622.59375,1392.984375,900],'ancestors':[{'rect':[813.625,622.59375,1392.984375,900.4375],'client':[813.625,622.59375,1392.984375,900.4375],'overflow':['hidden','hidden'],'display':'block','visibility':'visible','opacity':'1'}],'texts':[{'text':'0k','rect':[838,838,854,852],'chars':[{'rects':[[838,838,845,852]]},{'rects':[[845,838,854,852]]}],'sourceSpans':[],'wholeRange':None}],'viewBox':'0 0 720 344','data':{'scope':'dry'},'shapes':[],'admitted':2,'reads':16,'writes':0,'draws':24,'at':1.}
+ w=copy.deepcopy(v);w['scroll']=[0,927];shift=lambda a:[a[0],a[1]-1,a[2],a[3]-1];w['rect']=shift(w['rect']);w['ancestors'][0]['rect']=shift(w['ancestors'][0]['rect']);w['ancestors'][0]['client']=shift(w['ancestors'][0]['client']);w['clip']=exact_visual_clip(w);w['texts'][0]['rect']=shift(w['texts'][0]['rect'])
+ for ch in w['texts'][0]['chars']:ch['rects']=[shift(x) for x in ch['rects']]
+ w['at']=4.;dom={'authority':'Exclusive writer lease','visibility':'visible','unknown':False,'exportDisabled':False,'modal':False};rb={'visual':v,'raw':'canonical','writes':0,'dom':dom,'nativeLost':False,'at':1.1};ra={'visual':w,'raw':'canonical','writes':0,'dom':copy.deepcopy(dom),'nativeLost':False,'at':4.1}
+ e={'documentId':'owned','url':'local','top':True,'nativeFunction':'function scrollTo() { [native code] }','returnedUndefined':True,'from':[0,926],'requested':[0,927],'to':[0,927],'issuedAt':2.,'returnedAt':2.1,'settledAt':3.,'events':[{'documentId':'owned','isTrusted':True,'currentWindow':True,'targetDocument':True,'targetWindow':False,'scroll':[0,927],'at':2.5}]}
+ q={'before':rb,'action':e,'after':ra};demand(verify_locator_alignment(q,w,'canonical'),'modeled strictly measured whole native chart after exact +1 vertical scroll, no actual replay claim')
+ for bad in ['untrusted-scroll','wrong-target','wrong-document','no-native','wrong-request','wrong-completed-position','no-movement','clock','wrong-raw','writes','readonly','native-lost','reflow','char-reflow','ancestor-clip','too-large','different-source','wrong-post-receipt']:
+  x=copy.deepcopy(q);b=x['before'];a=x['after'];e=x['action'];v=b['visual'];w=a['visual'];actual=w
+  if bad=='untrusted-scroll':e['events'][0]['isTrusted']=False
+  if bad=='wrong-target':e['events'][0]['targetWindow']=True
+  if bad=='wrong-document':e['documentId']='foreign'
+  if bad=='no-native':e['nativeFunction']='fake'
+  if bad=='wrong-request':e['requested']=[0,928]
+  if bad=='wrong-completed-position':e['to']=[0,928]
+  if bad=='no-movement':w['rect'][1]+=1
+  if bad=='clock':e['events'][0]['at']=1.
+  if bad=='wrong-raw':a['raw']='foreign'
+  if bad=='writes':a['writes']=1
+  if bad=='readonly':a['dom']['authority']='Inspection only'
+  if bad=='native-lost':a['nativeLost']=True
+  if bad=='reflow':w['rect'][2]+=1
+  if bad=='char-reflow':w['texts'][0]['chars'][0]['rects'][0][1]+=.25
+  if bad=='ancestor-clip':v['ancestors'][0]['client'][3]-=.25
+  if bad=='too-large':v['rect'][3]=901.1
+  if bad=='different-source':w['data']['scope']='different'
+  if bad=='wrong-post-receipt':actual=copy.deepcopy(w);actual['documentId']='foreign'
+  try:verify_locator_alignment(x,actual,'canonical')
+  except (AssertionError,KeyError,TypeError):pass
+  else:raise AssertionError('unsafe measured native chart alignment '+bad)
+ print('15 terminal touch target and 18 measured native-scroll alignment adversaries refused; controlled native-shaped fixtures only.')
 def selftest():
  import copy
  for case,groups in EXPECTED.items():
@@ -1963,7 +2073,7 @@ def selftest():
   try:scalar_tree(bad)
   except AssertionError:pass
   else:raise AssertionError('malformed transport adversary accepted')
- typed_receipt_selftest();complete_native_lifecycle_selftest();server_fixture_selftest();native_transport_correction_selftest();station_current_selftest();actual_v6_correction_selftest();print('Exact case order, missing/duplicate case groups and malformed-only UTF16 negative checks passed.')
+ typed_receipt_selftest();complete_native_lifecycle_selftest();server_fixture_selftest();native_transport_correction_selftest();station_current_selftest();actual_v6_correction_selftest();actual_v7_correction_selftest();print('Exact case order, missing/duplicate case groups and malformed-only UTF16 negative checks passed.')
 if __name__=='__main__':
  a=argparse.ArgumentParser();a.add_argument('--selftest',action='store_true');a.add_argument('--root',type=pathlib.Path);a.add_argument('--run');a.add_argument('--revision');a.add_argument('--out',type=pathlib.Path);args=a.parse_args()
  if args.selftest:selftest()
