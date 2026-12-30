@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {append,blankRaw,createAuthority,parseRaw,rods,KEY,encodeRawUTF16LE,decodeRawUTF16LE} from '../public/equipment/06-01/voxel.mjs';
 import {trustedAt,trustedStorage,nativeLossEvidence,installRendererBoundary,createRenderAdmission,createGuardedFrameLoop,storageEventDisposition,observeStorageEvent} from '../src/lib/equipment/06-01/voxel-boundary.mjs';
-function fixture(initial=null,initialDeny=false){
+function fixture(initial=null,initialDeny=false,onRetire=()=>{}){
  let value=initial,deny=initialDeny,quota=false,owned=true,reads=0,writes=0,withdrawals=0,visible=true,labels='A',rawPublished=initial;
  const storage={getItem(k){assert.equal(k,KEY);reads++;if(deny)throw Error('denied');return value;},setItem(k,v){assert.equal(k,KEY);if(quota)throw Error('quota');value=v;writes++;}};
- const a=createAuthority({storage,owns:()=>owned,onWithdraw:()=>{withdrawals++;visible=false;labels='—';rawPublished=undefined;owned=false;}});
+ const a=createAuthority({storage,owns:()=>owned,onWithdraw:()=>{onRetire();withdrawals++;visible=false;labels='—';rawPublished=undefined;owned=false;}});
  a.load();a.graphics(true);
  return {a,storage,get value(){return value},set value(v){value=v},get writes(){return writes},get reads(){return reads},get withdrawals(){return withdrawals},get visible(){return visible},get labels(){return labels},get rawPublished(){return rawPublished},get owned(){return owned},deny(v=true){deny=v},quota(){quota=true},release(){owned=false}};
 }
@@ -127,16 +127,16 @@ test('author hidden rule overrides regular canvas display and initial markup is 
  assert.match(client,/observeStorageEvent\(e,window,storage,KEY,auth\)/);
 });
 
-test('exact source-extracted storage capture precedes earlier noncapture theme/observer work; no own getter or draw after clear',()=>{
+test('historical synchronous observer counterexample: modeled capture order can mask two own reads; not proof of native order',()=>{
  const client=readFileSync(new URL('../src/lib/equipment/06-01/voxel-client.mjs',import.meta.url),'utf8');
  const themeSource=readFileSync(new URL('../public/scripts/theme.js',import.meta.url),'utf8');
  const registration=client.match(/^window\.addEventListener\('storage',e=>\{if\(observeStorageEvent\(e,window,storage,KEY,auth\)==='relevant'\)refresh\(\);\},true\);$/m)?.[0];
  const theme=client.match(/^ function theme\(\)\{[^\n]+\}$/m)?.[0];assert.ok(registration&&theme);
  assert.match(client,/function refresh\(\)\{\s*const a=state\(\);if\(!a.rawKnown\)\{neutral\(a.message\);return;\}/);
- // CPU event-order model only, not actual browser scheduling. Existing global
- // listener is registered first; a native-callback microtask checkpoint is
- // modeled after each listener. A same-value dataset assignment still queues
- // attribute observation. Compare old noncapture ordering to exact current.
+ // Historical CPU event-order counterexample using immediate theme() only,
+ // not the current deferred observer and not native scheduling proof. Old
+ // capture-priority model could hide the same-target native ordering failure.
+ // The actual second red exposed the opposite callback/microtask ordering.
  for(const capture of [false,true]){
   const A=blankRaw(),f=fixture(A),listeners=[],timeline=[];let denyFresh=false,mutation=false,themeValue='light',freshDenials=0,clears=0,queued=0,draws=0;
   const w={matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(type,cb,options=false){listeners.push({type,cb,capture:options===true||options?.capture===true});},dispatchEvent(e){assert.notEqual(e.type,'bts:themechange','same light value has no themechange')}};
@@ -158,4 +158,80 @@ test('exact source-extracted storage capture precedes earlier noncapture theme/o
   if(capture){assert.equal(f.reads-pre,0);assert.equal(clears,0);assert.equal(queued,0);assert.deepEqual(timeline,[{capture:true,reads:0,withdrawn:1},{capture:false,reads:0,withdrawn:1},{observerReads:0,withdrawn:1}]);}
   else{assert.equal(f.reads-pre,2);assert.equal(clears,1);assert.equal(queued,1);assert.deepEqual(timeline,[{capture:false,reads:0,withdrawn:0},{observerReads:2,withdrawn:0},{capture:false,reads:0,withdrawn:1}]);}
  }
+});
+
+function extractedDeferredFixture(){
+ const source=readFileSync(new URL('../src/lib/equipment/06-01/voxel-client.mjs',import.meta.url),'utf8');
+ const queueSource=source.match(/^function createDeferredTheme\(\{schedule,cancel,apply\}\)\{[\s\S]*?^\}/m)?.[0];
+ const retireSource=source.match(/^function retireTheme\(\)\{[^\n]+\}$/m)?.[0];
+ const themeSource=source.match(/^ function theme\(\)\{[^\n]+\}$/m)?.[0];
+ assert.ok(queueSource&&retireSource&&themeSource);
+ assert.match(source,/const themeQueue=createDeferredTheme\(\{schedule:cb=>setTimeout\(cb,0\),cancel:id=>clearTimeout\(id\),apply:theme\}\);/);
+ assert.match(source,/const observer=new MutationObserver\(themeQueue.request\);/);
+ assert.match(source,/stopTheme=\(\)=>\{themeQueue.retire\(\);observer.disconnect\(\);\};/);
+ assert.match(source,/if\(themeRetired\)stopTheme\(\);else\{observer.observe\(document.documentElement,\{attributes:true,attributeFilter:\['class','data-theme','style'\]\}\);theme\(\);\}/);
+ assert.match(source,/function withdraw\(message\)\{\s*retireTheme\(\);stopPlay\(\);retireFrame\(\)/);
+ const create=new Function(queueSource+';return createDeferredTheme;')();
+ let retire=()=>{},hookCalls=0,clears=[],draws=0,palette='#252421',timerID=0,frameID=0;
+ const f=fixture(blankRaw(),false,()=>{retire();hookCalls++}),timers=new Map(),timerCancels=[],frames=new Map();
+ const loop=createGuardedFrameLoop({current:()=>{const v=f.a.current();return v.rawKnown&&v.valid?v:null},same:f.a.same,schedule(cb){frames.set(++frameID,cb);return frameID},cancel(){},animate:()=>false,draw(){draws++;return true},onSettled(){}});
+ const theme=new Function('state','sourceOK','checkContext','getComputedStyle','document','renderer','paint',themeSource+';return theme;')(f.a.current,true,()=>true,()=>({getPropertyValue:()=>palette}),{documentElement:{}},{setClearColor(c){clears.push(c)}},loop.request);
+ const queue=create({schedule(cb){timers.set(++timerID,cb);return timerID},cancel(id){timerCancels.push(id)},apply:theme});
+ let disconnects=0;
+ const binding=new Function('stopTheme','let themeRetired=false;'+retireSource+';return {retireTheme,get retired(){return themeRetired}};')(()=>{queue.retire();disconnects++;});
+ retire=binding.retireTheme;
+ return {source,f,queue,binding,theme,timers,timerCancels,frames,clears, get draws(){return draws},get hookCalls(){return hookCalls},get disconnects(){return disconnects},get timerID(){return timerID},set palette(v){palette=v}};
+}
+test('exact deferred theme callback: earlier native Window theme listener mutation microtask cannot read or draw before later station storage invalidation',()=>{
+ const q=extractedDeferredFixture(),{f}=q,raw=f.value;
+ const globalTheme=readFileSync(new URL('../public/scripts/theme.js',import.meta.url),'utf8');
+ const registration=q.source.match(/^window\.addEventListener\('storage',e=>\{if\(observeStorageEvent\(e,window,storage,KEY,auth\)==='relevant'\)refresh\(\);\},true\);$/m)?.[0];assert.ok(registration);
+ const listeners=[];let mutation=false,value='light',freshDenied=false,denials=0;
+ const w={matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(type,cb,options=false){if(type==='storage')listeners.push({cb,options})},dispatchEvent(e){assert.notEqual(e.type,'bts:themechange')}};
+ const d={documentElement:{dataset:{get theme(){return value},set theme(x){value=x;mutation=true}}},querySelectorAll:()=>[],addEventListener(){}};
+ const fresh={getItem(k){assert.equal(k,'bts_theme');if(freshDenied){denials++;throw Error('fresh access denied')}return 'light'}};
+ new Function('window','document','localStorage','Event',globalTheme)(w,d,fresh,Event);mutation=false;
+ new Function('window','observeStorageEvent','storage','KEY','auth','refresh',registration)(w,observeStorageEvent,f.storage,KEY,f.a,()=>{assert.equal(f.a.current().rawKnown,false)});
+ assert.equal(listeners.length,2);assert.equal(listeners[0].options,false);assert.equal(listeners[1].options,true);
+ const reads=f.reads;f.value=null;f.value=raw;freshDenied=true;
+ const event={type:'storage',isTrusted:true,currentTarget:w,target:w,storageArea:f.storage,key:null,oldValue:null,newValue:null};
+ // Model the exact order demonstrated by the actual second red: earlier
+ // global listener, intervening observer microtask, then station capture.
+ listeners[0].cb(event);assert.equal(denials,1);assert.equal(mutation,true);
+ q.queue.request();assert.equal(q.timerID,1);assert.equal(f.reads,reads);assert.equal(q.clears.length,0);assert.equal(q.frames.size,0);assert.equal(f.writes,0);
+ listeners[1].cb(event);assert.equal(f.withdrawals,1);assert.equal(q.binding.retired,true);assert.deepEqual(q.timerCancels,[1]);assert.equal(q.disconnects,1);
+ assert.equal(f.reads,reads);assert.equal(f.value,raw);assert.equal(f.writes,0);assert.equal(f.visible,false);assert.equal(f.owned,false);
+ q.timers.get(1)();q.queue.request();assert.equal(q.timerID,1);assert.equal(f.reads,reads);assert.equal(q.draws,0);assert.equal(q.frames.size,0);assert.equal(q.clears.length,0);
+});
+test('deferred theme coalesces native tasks, uses latest valid writable/read-only theme, cancels on actual source stale/loss/pagehide; fresh station remains independent',()=>{
+ for(const readableOnly of [false,true]){
+  const q=extractedDeferredFixture(),{f}=q;if(readableOnly)f.release();
+  // Startup still calls the unchanged original theme synchronously.
+  q.theme();assert.deepEqual(q.clears,['#252421']);const firstFrame=q.frames.get(1);assert.ok(firstFrame);firstFrame(100);assert.equal(q.draws,1);
+  const reads=f.reads;q.palette='#aabbcc';q.queue.request();q.palette='#112233';q.queue.request();q.palette='#ddccbb';q.queue.request();
+  assert.equal(q.timerID,1);assert.equal(f.reads,reads);assert.equal(q.clears.length,1);assert.equal(q.draws,1);
+  q.timers.get(1)();assert.deepEqual(q.clears,['#252421','#ddccbb']);assert.equal(f.reads,reads+2);assert.equal(f.writes,0);
+  q.frames.get(2)(101);assert.equal(q.draws,2);assert.equal(f.a.current().authority,!readableOnly);
+ }
+ const stale=extractedDeferredFixture();stale.queue.request();const B=append(null,'design',rods(4));stale.f.value=B;stale.timers.get(1)();
+ assert.equal(stale.f.value,B);assert.equal(stale.f.writes,0);assert.equal(stale.f.withdrawals,1);assert.equal(stale.binding.retired,true);assert.equal(stale.clears.length,0);assert.equal(stale.frames.size,0);assert.equal(stale.draws,0);
+ stale.queue.request();assert.equal(stale.timerID,1);
+ const loss=extractedDeferredFixture();loss.queue.request();
+ const quarantine=loss.source.match(/^function quarantineGraphics\(\)\{[\s\S]*?^\}/m)?.[0];assert.ok(quarantine);
+ const lose=new Function('retireTheme','auth','stopPlay','retireFrame','neutral','cancelConsent','let lostQuarantine=false,graphics=true,chooserToken=null;'+quarantine+';return quarantineGraphics;')(loss.binding.retireTheme,loss.f.a,()=>{},()=>{},()=>{},null);
+ lose();assert.equal(loss.binding.retired,true);assert.deepEqual(loss.timerCancels,[1]);const lossReads=loss.f.reads;
+ loss.timers.get(1)();loss.queue.request();assert.equal(loss.f.reads,lossReads);assert.equal(loss.clears.length,0);assert.equal(loss.draws,0);assert.equal(loss.f.writes,0);assert.equal(loss.timerID,1);
+ const page=extractedDeferredFixture();page.queue.request();const pageRegistration=page.source.match(/^window\.addEventListener\('pagehide',e=>\{[\s\S]*?^\}\);$/m)?.[0];assert.ok(pageRegistration);
+ let dispatch;const window={addEventListener(type,cb){assert.equal(type,'pagehide');dispatch=cb;}};
+ new Function('window','trustedAt','retireTheme','stopPlay','retireFrame','auth','releaseWriter','neutral','cancelConsent','let terminal=false,chooserToken=null;'+pageRegistration)(window,trustedAt,page.binding.retireTheme,()=>{},()=>{},page.f.a,page.f.release,()=>{},null);
+ dispatch({isTrusted:false,currentTarget:window});assert.equal(page.binding.retired,false);assert.equal(page.timerCancels.length,0);
+ dispatch({isTrusted:true,currentTarget:window});assert.equal(page.binding.retired,true);assert.deepEqual(page.timerCancels,[1]);const pageReads=page.f.reads;
+ page.timers.get(1)();page.queue.request();assert.equal(page.f.reads,pageReads);assert.equal(page.clears.length,0);assert.equal(page.draws,0);assert.equal(page.f.writes,0);assert.equal(page.timerID,1);
+ const fresh=extractedDeferredFixture();fresh.palette='#f5f1e6';fresh.queue.request();fresh.timers.get(1)();assert.deepEqual(fresh.clears,['#f5f1e6']);assert.equal(fresh.binding.retired,false);assert.equal(fresh.f.writes,0);
+ const startup=fresh.source.match(/^ if\(themeRetired\)stopTheme\(\);else\{observer.observe\(document.documentElement,\{attributes:true,attributeFilter:\['class','data-theme','style'\]\}\);theme\(\);\}$/m)?.[0];assert.ok(startup);
+ let stopped=0,observed=0,immediate=0;const document={documentElement:{}};
+ const observer={observe(target,options){assert.equal(target,document.documentElement);assert.deepEqual(options,{attributes:true,attributeFilter:['class','data-theme','style']});observed++}};
+ const init=new Function('themeRetired','stopTheme','observer','document','theme',startup);
+ init(true,()=>stopped++,observer,document,()=>immediate++);assert.deepEqual([stopped,observed,immediate],[1,0,0]);
+ init(false,()=>stopped++,observer,document,()=>immediate++);assert.deepEqual([stopped,observed,immediate],[1,1,1]);
 });

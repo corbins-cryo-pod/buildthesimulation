@@ -7,6 +7,24 @@ import {trustedAt,observeStorageEvent,nativeLossEvidence,installRendererBoundary
 const root=document.getElementById('gt2-voxel'),$=s=>root.querySelector(s),canvas=$('#gt2-voxel-canvas');
 let held=false,terminal=false,graphics=false,play=null,release=null,rig=null,paint=()=>{},retireFrame=()=>{},sourceOK=false,storage,context=null,renderer=null,orbit=null;
 let lostQuarantine=false,nativeLossObserved=false,dialogPending=false,cancelConsent=null,chooserToken=null,forensicExport=null;
+let themeRetired=false,stopTheme=()=>{};
+// Mutation checkpoints can occur between native Window storage listeners
+// even when this station registers capture:true. Observer work must not
+// inspect custody or paint in that microtask: let the full native task finish.
+function createDeferredTheme({schedule,cancel,apply}){
+ let retired=false,pending=null;
+ function request(){
+  if(retired||pending!==null)return;
+  const token={id:null};pending=token;
+  token.id=schedule(()=>{if(retired||pending!==token)return;pending=null;apply();});
+ }
+ function retire(){
+  if(retired)return;retired=true;const token=pending;pending=null;
+  if(token!==null)cancel(token.id);
+ }
+ return {request,retire};
+}
+function retireTheme(){if(themeRetired)return;themeRetired=true;stopTheme();}
 try{storage=window.localStorage}catch{storage={getItem(){throw Error('storage unavailable')},setItem(){throw Error('storage unavailable')}};}
 function stopPlay(){if(play!==null)clearTimeout(play);play=null;}
 function releaseWriter(){held=false;const r=release;release=null;r?.();}
@@ -20,12 +38,12 @@ function neutral(text='Geometry state unavailable',status='unknown'){
  for(const e of root.querySelectorAll('[data-gt2-edit]')){if(e.tagName==='SELECT')e.selectedIndex=-1;else if(e.tagName==='TEXTAREA')e.value='';}
 }
 function withdraw(message){
- stopPlay();retireFrame();chooserToken=null;forensicExport=null;releaseWriter();
+ retireTheme();stopPlay();retireFrame();chooserToken=null;forensicExport=null;releaseWriter();
  neutral(message);cancelConsent?.();
 }
 const auth=createAuthority({storage,owns:()=>held&&!terminal,onWithdraw:withdraw});
 function quarantineGraphics(){
- if(lostQuarantine)return;lostQuarantine=true;graphics=false;const a=auth.quarantine();stopPlay();retireFrame();chooserToken=null;
+ if(lostQuarantine)return;lostQuarantine=true;retireTheme();graphics=false;const a=auth.quarantine();stopPlay();retireFrame();chooserToken=null;
  neutral(a.rawKnown?'Graphics lost; no current render. Waiting for trusted native loss or reopen.':a.message,a.rawKnown?'graphics-unavailable':'unknown');cancelConsent?.();
 }
 function checkContext(){
@@ -151,11 +169,12 @@ $('#gt2-voxel-repair').onclick=async e=>{
  try{const t=auth.token(true);await consent(t,blankRaw(),'Replace these exported corrupt code units with an empty journal? Save the download before confirming; replacement cannot be undone.');}
  catch(e){if(state().rawKnown)$('#gt2-voxel-status').textContent='Repair refused: '+e.message;}
 };
-// Revoke from the captured trusted event before earlier shared noncapture
-// theme listeners can enqueue observer work against the restored same raw.
+// Invalidate synchronously at our captured trusted event. A previously
+// registered Window listener may run first; deferred theme work cannot read
+// or paint in its intervening mutation microtask.
 window.addEventListener('storage',e=>{if(observeStorageEvent(e,window,storage,KEY,auth)==='relevant')refresh();},true);
 window.addEventListener('pagehide',e=>{
- if(!trustedAt(e,window))return;terminal=true;stopPlay();retireFrame();chooserToken=null;auth.graphics(false);releaseWriter();neutral('Page ended; reopen for a fresh current view.');cancelConsent?.();
+ if(!trustedAt(e,window))return;terminal=true;retireTheme();stopPlay();retireFrame();chooserToken=null;auth.graphics(false);releaseWriter();neutral('Page ended; reopen for a fresh current view.');cancelConsent?.();
 });
 async function acquire(){
  const initial=auth.load();refresh();if(!initial.rawKnown||!navigator.locks)return;
@@ -205,7 +224,12 @@ async function setup(){
  const frameLoop=createGuardedFrameLoop({current:()=>currentGate(),same:auth.same,schedule:cb=>requestAnimationFrame(cb),cancel:id=>cancelAnimationFrame(id),animate:dt=>rig.animate(dt),movingNow:()=>!rig.isSettled(),draw:()=>renderer.render(scene,camera),onSettled:refresh});
  paint=frameLoop.request;retireFrame=frameLoop.stop;
  function theme(){if(!state().rawKnown||sourceOK&&!checkContext())return;const c=getComputedStyle(document.documentElement),bg=c.getPropertyValue('--panel').trim()||'#302d28';renderer.setClearColor(bg);paint();}
- const observer=new MutationObserver(theme);observer.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-theme','style']});theme();
+ const themeQueue=createDeferredTheme({schedule:cb=>setTimeout(cb,0),cancel:id=>clearTimeout(id),apply:theme});
+ const observer=new MutationObserver(themeQueue.request);
+ stopTheme=()=>{themeQueue.retire();observer.disconnect();};
+ // An earlier read/source/graphics/page terminal fault can occur while the
+ // verified exterior loads. Never attach new observer work after retirement.
+ if(themeRetired)stopTheme();else{observer.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-theme','style']});theme();}
  const resize=()=>{if(!state().rawKnown||sourceOK&&!checkContext())return;const b=canvas.parentElement.getBoundingClientRect();if(b.width>0&&b.height>0){renderer.setSize(Math.floor(b.width),Math.floor(b.height),false);camera.aspect=b.width/b.height;camera.updateProjectionMatrix();paint();}};
  new ResizeObserver(resize).observe(canvas.parentElement);
  for(const b of root.querySelectorAll('[data-gt2-view]'))b.onclick=e=>{if(!userGate(e,b)||dialogPending)return;const[a,c]=presets[b.dataset.gt2View]||presets.whole;camera.position.set(...a);orbit.target.set(...c);orbit.update();paint();};
