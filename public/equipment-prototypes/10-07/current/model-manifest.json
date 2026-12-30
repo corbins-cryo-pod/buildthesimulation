@@ -1,0 +1,235 @@
+{
+  "schema": "bts.equipment.10-07.source-model.v1",
+  "deviceId": "10-07",
+  "baselineCommit": "297db965b87f77216791451dea6f39d837d3f4d6",
+  "scope": "Documentary original authored geometry, separate static installed source and finite original inert coordinates only",
+  "physical": false,
+  "measured": false,
+  "deviceConnection": false,
+  "collisionModeled": false,
+  "calibration": false,
+  "original": {
+    "path": "/equipment/10-07/sutter-mp285.glb",
+    "git": "f0ca43269e29d7809db24299ed87ae5d18c37a6c",
+    "sha256": "5b97fa1faac27716a7cf899b40cead94b734ed5b9876d1e6867e91e7cd28d1b7",
+    "bytes": 156712,
+    "nodes": 13,
+    "draws": 36,
+    "triangles": 2108,
+    "materials": 14,
+    "sourceBoundM": [
+      [
+        -0.36799999415874485,
+        0,
+        -0.16249999475479127
+      ],
+      [
+        0.2590000033378601,
+        0.1624999994635582,
+        0.21050000190734863
+      ]
+    ]
+  },
+  "historical": {
+    "path": "/simulations/crystal-palace/working-models/10-07.glb.gz",
+    "git": "69e9d76b46a6cb91f9ce4655c124dd7f5318fb1e",
+    "gzipSHA256": "7301452c3f78df75bf7b929c6cc5a1edab56678e9dd9e92db911cd4241da146a",
+    "gzipBytes": 294301,
+    "decodedSHA256": "a9ea09fb9acd6facbb561ec5c4e0a7d31b86bff34443d4078a18d5b157498ea1",
+    "decodedBytes": 1597124,
+    "textureSHA256": "4b931fafd2287d1990c9f98bf463470b2e349e1ad6d0ad8bceeeba68cc647995",
+    "textureSize": [
+      1100,
+      128
+    ],
+    "nodes": 54,
+    "draws": 54,
+    "triangles": 28458,
+    "materials": 20,
+    "originalBoundsM": [
+      [
+        -0.34839998185634613,
+        0.928,
+        -0.8406097853183746
+      ],
+      [
+        0.27549999952316284,
+        1.0880000029429793,
+        -0.33250000715255734
+      ]
+    ],
+    "comparisonTranslationM": [
+      -0.018050004243850726,
+      -0.928,
+      0.6105548998117447
+    ],
+    "scale": [
+      1,
+      1,
+      1
+    ],
+    "rotationQuaternion": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "static": true,
+    "grafted": false
+  },
+  "comparison": {
+    "horizontalOverallM": 0.9,
+    "fixedCommonScale": true,
+    "fitToViewport": false,
+    "stageMacroM": 0.32,
+    "controlMacroM": 0.19
+  },
+  "authoredSourceActions": {
+    "joy_xy": "caseNext",
+    "joy_x": "rotated-axis",
+    "joy_y": "positive-bound",
+    "joy_z": "negative-z"
+  },
+  "authoredModelAxisMapping": "Mathematical X to scene X, Y to scene -Z, Z to scene Y; local source carriage offsets separate from sample mark",
+  "stationaryCube": "inert_cube",
+  "fixedCaseIDs": [
+    "rotated-axis",
+    "positive-bound",
+    "negative-z",
+    "zero-frame"
+  ],
+  "canonical": "Typed exact source IDs and archived cases only; derived original diagnostic not importable",
+  "sourceReferences": [
+    {
+      "url": "https://www.sutter.com/micromanipulation/mp-285",
+      "scope": "Product identity and nominal envelope only"
+    },
+    {
+      "url": "https://www.sutter.com/hubfs/WEB%20-%20Product%20Flyers/MP-285_flyer.pdf#page=1",
+      "scope": "Linked original manufacturer imagery, no copying"
+    }
+  ],
+  "originalFiles": [
+    {
+      "path": "public/equipment/10-07/example-pose.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4ade667a2bc8003b9d7dcadd9b53e12771f65be9",
+      "bytes": 941,
+      "sha256": "55c05d88a41834ba5ad1332623dffef56854ab2fe175a16e0a76a49e8700c616"
+    },
+    {
+      "path": "public/equipment/10-07/geometry-source.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3515b80c7d85ca61bea1767d2156c8a2d4ab9bf3",
+      "bytes": 3519,
+      "sha256": "9620935d5d07a42d5a7dc2df558758e71ffb414cfa808d3b827f6f856ba7d11e"
+    },
+    {
+      "path": "public/equipment/10-07/interactions.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0b513a4605946a7fad722df83c45f0658cfb5a84",
+      "bytes": 1936,
+      "sha256": "a0c012e8b9eadc1b35871c3e29b83bd204e05b9df7b77e2b7a28baef8dd8ea40"
+    },
+    {
+      "path": "public/equipment/10-07/make-model.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "687e54748ed03ef4b44368e62b7281e2670497da",
+      "bytes": 409,
+      "sha256": "0e69af416ab2b71c783d6c39de490dbd53e22266893722dc5d46e75212f05e8a"
+    },
+    {
+      "path": "public/equipment/10-07/mesh-writer.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bd352e45ee36ab116ef7f6de795f906c1d77cfe1",
+      "bytes": 6404,
+      "sha256": "eeea8971afe4eb1054c2a5b5384f13588d1c1d5d2bc197ef1c7c70ebd27c47e6"
+    },
+    {
+      "path": "public/equipment/10-07/original-front.svg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eac7291f5d4b564375209465ad314139f066aa5b",
+      "bytes": 45078,
+      "sha256": "c0e1487e02af897347d4bbdd07e440d3330ca5cf9256697132497b5cbc3c6493"
+    },
+    {
+      "path": "public/equipment/10-07/original-work.svg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "49c811b60142c824f885f02fe5d15c4517b19374",
+      "bytes": 14691,
+      "sha256": "d1e99b6d437b0ae2170809822533e0fffe2ca69950dd5bab951663b4602e2935"
+    },
+    {
+      "path": "public/equipment/10-07/reference-plan.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a5b302856cb78d3629f1812c2a15501a1f805d55",
+      "bytes": 1476,
+      "sha256": "476e938e7c21b6d07f88e54974b83f4db88b1836c4ee2a0ba257523142511675"
+    },
+    {
+      "path": "public/equipment/10-07/solver.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6b918767d667eaab60c7b039e1c94b92f7eb3a2e",
+      "bytes": 2324,
+      "sha256": "87260478dbd76a6e3feffad6477fd2265e1398a905a183912d1e4508bd7cb9bc"
+    },
+    {
+      "path": "public/equipment/10-07/sutter-mp285.glb",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f0ca43269e29d7809db24299ed87ae5d18c37a6c",
+      "bytes": 156712,
+      "sha256": "5b97fa1faac27716a7cf899b40cead94b734ed5b9876d1e6867e91e7cd28d1b7"
+    },
+    {
+      "path": "public/equipment/10-07/verification.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f1a4c1c9a304767812c2b93227ae78db1d3d3126",
+      "bytes": 1844,
+      "sha256": "fdd3f3a9688d19202f25e8b3b620b1cea4408d38ccfd1e7a4af7ece97a7eb52c"
+    },
+    {
+      "path": "public/simulations/crystal-palace/working-models/10-07.glb.gz",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "69e9d76b46a6cb91f9ce4655c124dd7f5318fb1e",
+      "bytes": 294301,
+      "sha256": "7301452c3f78df75bf7b929c6cc5a1edab56678e9dd9e92db911cd4241da146a"
+    },
+    {
+      "path": "src/lib/equipment/10-07/client.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "88a0f752ce2c378ca832b8e6df7a0f91b96e1c3b",
+      "bytes": 6337,
+      "sha256": "ac197bb0ac0a396b93489c3a0d90c0ee0b68b95c9ad33084554f945308f07c21"
+    },
+    {
+      "path": "src/lib/equipment/10-07/solver.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6b918767d667eaab60c7b039e1c94b92f7eb3a2e",
+      "bytes": 2324,
+      "sha256": "87260478dbd76a6e3feffad6477fd2265e1398a905a183912d1e4508bd7cb9bc"
+    },
+    {
+      "path": "src/pages/simulations/equipment/10-07/simulator.astro",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3e1854f68807a567c5b77e92e9cccfd0a23d2894",
+      "bytes": 7684,
+      "sha256": "7a0b641c413562f154f7137a942d3684d8ab9726d867ce0ae13416e31de9370b"
+    }
+  ],
+  "scopeOfEvidence": "CPU exact original source/model/canonical only; actual browser/publisher/XR not yet verified"
+}
