@@ -184,3 +184,87 @@ for name,mutate in [
  ('missing nine neighbor proof',lambda x:x['chosen']['neighbors'].pop())]:
  bad=copy.deepcopy(probe);mutate(bad);assert env['ray_valid'](bad,kind,before)is False,name;regressions.append(name)
 print(json.dumps({'scope':'Exact prior actual RED checkpoint replay locally only; no native click/browser rerun','oldAttributeErrorReproduced':True,'solePythonIndexCorrectionFullPredicate':True,'actualRowSHA256':actual['rowCanonicalSHA256'],'originalVertexCount':4,'actualRows':36,'actualMatches':36,'actualRobust':1,'nativeClickPreviouslyReached':False,'adversariesRejected':regressions},indent=2))
+
+# Exact retained second official RED checkpoint: real historical native rows
+# and held original body; the old locator failed before independent driver
+# body, preaction or any requested peer mutation. All adapter calls below
+# are modeled request-start registration only, never new actual events.
+import time
+second=pathlib.Path(__file__).with_name('history-collector-second-actual.json').read_bytes()
+assert SHA(second)=='16a5f5d5ad83281c36af1bfb9a4fd386f00f99b697f8927f96267477a02f846b'
+fixture=json.loads(second)
+assert fixture['source']=={'run':52821352126,'job':163507627346,'head':'006a06654a0491f2a6b98fb553bd971d173ad888','artifact':18272208135,'artifactSHA256':'1b0db33bbf9566bbf7cd0773969a38a692c45bd02e934822f87d87f612297f15','resultSHA256':'4132786c699551d1e9d747db5f747479a8af96acbb68284f91ec43c1c0e76700','ledgerSHA256':'021cf5b601e0837f32e2a4fabef5132dba8f8e3bad9a1f4f8fcea59bab8ee679'}
+assert fixture['actualChecksCount']==583 and fixture['actualFailure']['error']=='[]' and fixture['actualPreactionPages']==[65,67,69,71]
+actual_origin=fixture['origin'];native=fixture['actualPWProjection'];history=fixture['actualHistoryNativeRows']
+assert [p['id'] for p in native]==list(range(1,1985)) and len(history)==53
+browser_tree=ast.parse(args.browser.read_text());browser_source=next(x for x in browser_tree.body if isinstance(x,ast.Assign)and any(isinstance(t,ast.Name)and t.id=='SOURCES' for t in x.targets));specs=ast.literal_eval(browser_source.value);history_path=specs['history'][0];history_url=actual_origin+history_path
+old_chronology=fixture['actualOldChronology'];assert len(old_chronology)==119 and [x['requestId']for x in old_chronology]==list(range(1,120)) and all(x['requestURL'] in [actual_origin+specs[k][0]for k in ('session','geometry')] for x in old_chronology)
+for record in history:
+ p,c,d,commit=(record[k] for k in ('pw','cdp','document','cdpCommit'));st=c['start'];res=c['response'];finish=c['finished']
+ assert p['url']==history_url and p['type']=='fetch' and p['response']['url']==p['finished']['url']==history_url and p['response']['status']==200 and p['failed'] is None
+ assert p['startNs']<=p['response']['atNs']<=p['finished']['atNs']
+ assert p['document']==[d['page'],d['frameId'],d['ordinal']]
+ for phase,rec in [('request',p['ownershipAtStart']),('response',p['response']['ownership']),('requestfinished',p['finished']['ownership'])]:
+  assert rec['phase']==phase and rec['page']==p['page'] and rec['frame']==p['frameAtStart'] and rec['committedDocument']==p['document']==rec['currentDocument']
+  assert all(rec[k] is True for k in ['sameActualRequest','sameActualFrame','sameActualParent','sameDocumentFrame','sameDocumentParent','sameActualPage','attached'])
+ assert st['request']['url']==res['response']['url']==history_url and st['request']['method']=='GET' and st['type']==res['type']=='Fetch' and res['response']['status']==200 and finish['encodedBodyLength']==specs['history'][1]
+ assert c['id']==st['requestId']==res['requestId']==finish['requestId'] and c['page']==p['page']==commit['page'] and st['frameId']==res['frameId']==commit['event']['frame']['id'] and st['loaderId']==res['loaderId']==commit['event']['frame']['loaderId']
+ assert [f['functionName']for f in st['initiator']['stack']['callFrames']][-3:]==['fetchExact','loadHistorical','start']
+ assert native[p['id']-1]['frameAtStart']==p['frameAtStart'] and native[p['id']-1]['url']==p['url']
+last=history[-1];assert last['pw']['id']==1984 and last['pw']['page']==73 and last['pw']['document']==[73,73,1] and last['cdp']['id']=='7486.39' and last['cdp']['start']['frameId']=='6409C6FAB66FB6792EF0055089AF359A' and last['cdp']['start']['loaderId']=='9A9FA85C97280B1107376B4AFA9DF5AE'
+assert old_chronology[-1]['requestId']==119 and old_chronology[-1]['pageId']==73
+life=fixture['actualLastGatedLifecycle'];q=life['receipt'];assert life['pageId']==73 and q['documentId']=='bdeb115b-96d0-4b82-8023-253dd323dc85' and q['kind']=='exact-source-response-gated' and q['sourceAuthority']=='No writer' and q['writes']==0 and q['attempts']==0
+gate_functions=[x for x in browser_tree.body if isinstance(x,ast.FunctionDef) and x.name in ('source_gate_spec','source_gate_body_valid')]
+gate_env={'SOURCES':specs,'origin':actual_origin,'CURRENT':CURRENT,'exact_mime':content_type};exec(compile(ast.Module(body=gate_functions,type_ignores=[]),str(args.browser),'exec'),gate_env)
+assert gate_env['source_gate_body_valid'](q['gate'],history_path) is True and len(q['gate']['appDigests'])==0 and q['gate']['released'] is False
+# Re-execute exact locator in a passive modeled adapter for all retained starts.
+locator=next(x for x in browser_tree.body if isinstance(x,ast.FunctionDef) and x.name=='source_request_row');source=ast.get_source_segment(args.browser.read_text(),locator);addition=",origin+SOURCES['history'][0]";assert source.count(addition)==1
+old=ast.parse(source.replace(addition,'')).body[0]
+def modeled(fn):
+ env={'SOURCES':specs,'origin':actual_origin,'time':time,'result':{},'source_request_ids':{},'source_page_ids':{},'source_frame_ids':{},'source_request_records':{}}
+ exec(compile(ast.Module(body=[fn],type_ignores=[]),str(args.browser),'exec'),env)
+ return env
+class ModelPage:
+ def __init__(self,i,url): self.id=i;self.url=url
+class ModelFrame:
+ def __init__(self,i,url): self.id=i;self.url=url
+class ModelRequest:
+ def __init__(self,rec,frame):
+  self.id=rec['id'];self.url=rec['url'];self.resource_type=rec['type'];self.method=rec.get('method');self.frame=frame
+pages={};frames={};requests={}
+for p in native:
+ fid=p['frameAtStart']['frameId'];url=p['frameAtStart']['frameURL'];page=pages.setdefault(p['page'],ModelPage(p['page'],url));frame=frames.setdefault((p['page'],fid),ModelFrame(fid,url));requests[p['id']]=(page,ModelRequest(p,frame))
+def register(env):
+ out=[]
+ for rid,(page,request) in requests.items():
+  row=env['source_request_row'](page,request,True)
+  if row is not None:
+   assert env['source_request_row'](page,request) is row and row['requestURL']==request.url and row['requestMethod']=='GET'
+   out.append(rid)
+ return out
+prior,current=modeled(old),modeled(locator);old_ids,new_ids=register(prior),register(current)
+hist_ids=[x['pw']['id'] for x in history]
+assert len(old_ids)==119 and len(new_ids)==172 and sorted(set(new_ids)-set(old_ids))==hist_ids and len(set(new_ids))==172 and 1984 not in old_ids and 1984 in new_ids
+# Only the unmodified initial match/assert of the original preaction function
+# is reexecuted. No driver body/preflight/actual peer continuation is invented.
+pre=next(x for x in browser_tree.body if isinstance(x,ast.FunctionDef)and x.name=='original_body_gate_receipt')
+assert isinstance(pre.body[0],ast.Assign) and isinstance(pre.body[1],ast.Assert)
+fn=copy.deepcopy(pre);fn.body=fn.body[:2]+[ast.Return(ast.Name(id='matches',ctx=ast.Load()))]
+for e in (prior,current):exec(compile(ast.fix_missing_locations(ast.Module(body=[fn],type_ignores=[])),str(args.browser),'exec'),e)
+page,request=requests[1984];frame=request.frame
+try:prior['original_body_gate_receipt'](page,None,frame,history_path)
+except AssertionError as exc:assert exc.args==([],)
+else:raise AssertionError('prior locator omission not reproduced')
+actual_matches=current['original_body_gate_receipt'](page,None,frame,history_path);assert len(actual_matches)==1 and actual_matches[0][0]is request
+negative=[]
+for badurl,badtype in [(history_url+'?x=1','fetch'),(history_url+'#x','fetch'),(history_url+'x','fetch'),(actual_origin+'/simulations/crystal-palace/working-models/10-08.glb.gz','fetch'),(history_url,'script'),(history_url,'xhr')]:
+ bad=ModelRequest({'id':-1,'url':badurl,'type':badtype,'method':'GET'},frame);assert current['source_request_row'](page,bad,True)is None;negative.append([badurl,badtype])
+for badpage,badframe in [(page,ModelFrame(frame.id,frame.url)),(pages[71],frame)]:
+ try:current['original_body_gate_receipt'](badpage,None,badframe,history_path)
+ except AssertionError:negative.append('wrong native owner object')
+ else:raise AssertionError('foreign same URL owner admitted')
+try:current['source_request_row'](page,ModelRequest({'id':-1,'url':history_url,'type':'fetch','method':'GET'},frame))
+except AssertionError:negative.append('unregistered request')
+else:raise AssertionError('unregistered native request admitted')
+assert len(negative)==9
+print(json.dumps({'scope':'Exact official second RED retained native starts/held body with modeled local locator only, no new browser or peer action','actualNativeHistoryCount':len(history),'oldMatched':len(old_ids),'newMatched':len(new_ids),'oldActualFailedPW1984LocatorEmpty':True,'modeledCorrectedOwnFrameLookup':True,'actualHeldNativeOriginalBodyPredicate':True,'negativePathQueryTypeForeignFramePageRequestRejected':len(negative),'actualIndependentDriverBodyCapturePreviouslyReached':False,'actualPeerOrDriftPreviouslyReached':False},indent=2))

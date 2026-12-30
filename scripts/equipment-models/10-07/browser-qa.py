@@ -370,7 +370,7 @@ def observed_frame_navigation(page,frame):
  result.setdefault('blobFrameNavigations',[]).append({'pageId':actual_page_id(page),'pageURL':page.url,'monotonicNs':time.monotonic_ns(),**actual_frame_info(page,frame)})
 
 def source_request_row(page,r,create=False):
- if not (r.resource_type=='fetch' and r.url in [origin+SOURCES['session'][0],origin+SOURCES['geometry'][0]]):return None
+ if not (r.resource_type=='fetch' and r.url in [origin+SOURCES['session'][0],origin+SOURCES['geometry'][0],origin+SOURCES['history'][0]]):return None
  if create:
   assert r not in source_request_ids
   rid=len(source_request_ids)+1;source_request_ids[r]=rid
