@@ -139,3 +139,48 @@ for v in [None,'canonical exact',{'raw':None,'rawTransportOmittedForExactNumeric
   else:raise AssertionError('numeric sentinel mapped to absent')
  else:assert env['session_raw'](None)==v
 print('Ordinary raw exact valid/null preserved and known malformed numeric marker never becomes absence.')
+
+# Exact retained first official actual RED checkpoint, NOT a new browser
+# observation. The genuine historic ray was captured before the old Python
+# AttributeError and before any native click, so replay the unchanged full
+# predicate with the sole Python string-indexing correction. Recompute the
+# vertex roster from the same immutable original historical GLB.
+first=pathlib.Path(__file__).with_name('historical-ray-first-actual.json').read_bytes()
+assert SHA(first)=='fb0cc35b07832ef8bd38ba766575930ff97d2ea4184695fed08f215ba2ff91b5'
+actual=json.loads(first)
+assert (actual['run'],actual['job'],actual['head'],actual['artifact'],actual['artifactSHA256'],actual['actualResultSHA256'],actual['actualOldHarnessSHA256'])==(52818124884,163496698327,'b4128fa80ed9a4c7954e17942c5693e116f93834',18268988537,'bf41b3efd76b9a5a527b310575e24e32b006ffbf083c330bfcc46d1378ec6fa9','26c723cd857fb699a237186b1d8726361dbd18743bf93203b0ed60dabf0a7e93','4f38f25f46ca73d0c25b2af569c5ca0dc421e1d4a766b258006a596fa542a560')
+row=actual['row'];assert SHA(json.dumps(row,ensure_ascii=True,separators=(',',':')).encode())==actual['rowCanonicalSHA256']=='abcd5f87bf85895e9e4c89b5aac2c56db17a6a25dcbb6df03cbd81d25860da91'
+assert row['name']=='historical-light-texture-passive' and row['kind']=='hist:Historical original node 53' and 'after'not in row and 'events'not in row
+hraw=gzip.decompress((root/SOURCES['history'][0].lstrip('/')).read_bytes());hn=struct.unpack_from('<I',hraw,12)[0];hj=json.loads(hraw[20:20+hn])
+hcounts={node.get('name','Historical original node '+str(i)):sum(hj['accessors'][p['attributes']['POSITION']]['count']for p in hj['meshes'][node['mesh']]['primitives'])for i,node in enumerate(hj['nodes'])}
+assert hcounts['Historical original node 53']==4
+probe,kind,before=row['probe'],row['kind'],row['before'];q=probe['chosen']
+assert probe['groupVertices']==4 and probe['scanned']==len(probe['rows'])==36 and probe['matched']==len(probe['matches'])==36 and probe['robust']==1 and [q['x'],q['y']]==[371,616] and len(q['neighbors'])==9 and all(n['owned']is True and n['uuid']==q['uuid']for n in q['neighbors'])
+ray_func=next(x for x in tree.body if isinstance(x,ast.FunctionDef)and x.name=='ray_valid');env={'H_VERTEX_COUNTS':hcounts,'VERTEX_COUNTS':{}}
+exec(compile(ast.Module(body=[ray_func],type_ignores=[]),str(args.browser),'exec'),env)
+assert env['ray_valid'](probe,kind,before)is True
+reconstructed_old=copy.deepcopy(ray_func)
+class OldSyntax(ast.NodeTransformer):
+ count=0
+ def visit_Subscript(self,node):
+  if isinstance(node.value,ast.Name)and node.value.id=='kind' and isinstance(node.slice,ast.Slice)and isinstance(node.slice.lower,ast.Constant)and node.slice.lower.value==5 and node.slice.upper is None and node.slice.step is None:
+   self.count+=1;return ast.copy_location(ast.Call(func=ast.Attribute(value=ast.Name(id='kind',ctx=ast.Load()),attr='slice',ctx=ast.Load()),args=[ast.Constant(5)],keywords=[]),node)
+  return self.generic_visit(node)
+t=OldSyntax();old=t.visit(reconstructed_old);assert t.count==1
+old_env={'H_VERTEX_COUNTS':hcounts,'VERTEX_COUNTS':{}}
+exec(compile(ast.fix_missing_locations(ast.Module(body=[old],type_ignores=[])),'prior exact syntax diagnostic only','exec'),old_env)
+try:old_env['ray_valid'](probe,kind,before)
+except AttributeError as ex:assert str(ex)=="'str' object has no attribute 'slice'"
+else:raise AssertionError('Prior actual failure not reproduced')
+regressions=[]
+for name,mutate in [
+ ('wrong original vertex count',lambda x:x.update(groupVertices=3)),
+ ('wrong source root UUID',lambda x:x.update(sourceUUID='wrong')),
+ ('neighbor not actual canvas owned',lambda x:x['chosen']['neighbors'][0].update(owned=False)),
+ ('neighbor different original mesh',lambda x:x['chosen']['neighbors'][0].update(uuid='wrong')),
+ ('chosen wrong original mesh',lambda x:x['chosen'].update(uuid='wrong')),
+ ('chosen wrong named historical source',lambda x:x['chosen'].update(sourceName='wrong')),
+ ('wrong historical flag',lambda x:x['chosen'].update(historical=False)),
+ ('missing nine neighbor proof',lambda x:x['chosen']['neighbors'].pop())]:
+ bad=copy.deepcopy(probe);mutate(bad);assert env['ray_valid'](bad,kind,before)is False,name;regressions.append(name)
+print(json.dumps({'scope':'Exact prior actual RED checkpoint replay locally only; no native click/browser rerun','oldAttributeErrorReproduced':True,'solePythonIndexCorrectionFullPredicate':True,'actualRowSHA256':actual['rowCanonicalSHA256'],'originalVertexCount':4,'actualRows':36,'actualMatches':36,'actualRobust':1,'nativeClickPreviouslyReached':False,'adversariesRejected':regressions},indent=2))

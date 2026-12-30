@@ -1,13 +1,13 @@
 name: 10-07 isolated original and historical model fixed synthetic coordinate archive evidence
 on:
   push:
-    branches: [equipment/qa-10-07-mp285-production-91712b0]
+    branches: [equipment/qa-10-07-mp285-historical-slice-555bf16]
     paths:
       - '.github/workflows/equipment-10-07-mp285-production-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-qa-10-07-mp285-production-91712b0
+  group: equipment-qa-10-07-mp285-historical-slice-555bf16
   cancel-in-progress: false
 jobs:
   production-qa:
@@ -18,14 +18,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-10-07-mp285-production-91712b0"
+          out="$RUNNER_TEMP/bts-10-07-mp285-historical-slice-555bf16"
           mkdir -p "$out"
           printf 'BTS_OUT=%s\n' "$out" >> "$GITHUB_ENV"
           printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
           printf '%s\n' 'Frozen source documentary exterior and fixed synthetic arithmetic only. No real device, output, wiring, calibration, measured data, biological operation, physical headset or native Palace claim.' > "$out/scope.txt"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 6
+          fetch-depth: 7
           persist-credentials: false
       - name: Exact isolated first natural ref, immutable trees/parents and complete source pins
         shell: bash
@@ -34,10 +34,10 @@ jobs:
           exec > >(tee "$BTS_OUT/provenance.log") 2>&1
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-10-07-mp285-production-91712b0
+          test "$GITHUB_REF" = refs/heads/equipment/qa-10-07-mp285-historical-slice-555bf16
           python3 - <<'PY_EVENT'
           import json,os,pathlib,re
-          event=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_bytes());sha=os.environ['GITHUB_SHA'];ref='refs/heads/equipment/qa-10-07-mp285-production-91712b0'
+          event=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_bytes());sha=os.environ['GITHUB_SHA'];ref='refs/heads/equipment/qa-10-07-mp285-historical-slice-555bf16'
           receipt={k:event.get(k) for k in ['ref','before','after','created','forced','deleted']};receipt.update(expectedRef=ref,expectedSHA=sha,actualEnvironmentRef=os.environ['GITHUB_REF'],eventName=os.environ['GITHUB_EVENT_NAME'],runAttempt=os.environ['GITHUB_RUN_ATTEMPT'])
           (pathlib.Path(os.environ['BTS_OUT'])/'strict-new-ref-event.json').write_text(json.dumps(receipt,indent=2)+'\n')
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1'
@@ -46,7 +46,8 @@ jobs:
           PY_EVENT
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           qa="$(git rev-parse HEAD)"
-          corrected="$(git rev-parse HEAD^)"
+          prior="$(git rev-parse HEAD^)"
+          corrected="$(git rev-parse "$prior^")"
           single="$(git rev-parse "$corrected^")"
           first="$(git rev-parse "$single^")"
           initial="$(git rev-parse "$first^")"
@@ -57,18 +58,22 @@ jobs:
           test "$(git rev-parse "$first^{tree}")" = 1be2fa86b3f1ab4899459572fb7715e96d453c63
           test "$(git rev-parse "$single^{tree}")" = 73d048f012a4ff7a59dff521c29c49094234d6b6
           test "$(git rev-parse "$corrected^{tree}")" = 91712b0c4e2c3c0c25ef5fbfacf7c40f66fe620c
-          test "$(git rev-list --parents -1 "$qa")" = "$qa $corrected"
+          test "$prior" = b4128fa80ed9a4c7954e17942c5693e116f93834
+          test "$(git rev-parse "$prior^{tree}")" = 555bf16cc3fc47d6fedd867bf9d71417e0696d09
+          test "$(git rev-list --parents -1 "$qa")" = "$qa $prior"
+          test "$(git rev-list --parents -1 "$prior")" = "$prior $corrected"
           test "$(git rev-list --parents -1 "$corrected")" = "$corrected $single"
           test "$(git rev-list --parents -1 "$single")" = "$single $first"
           test "$(git rev-list --parents -1 "$first")" = "$first $initial"
           test "$(git rev-list --parents -1 "$initial")" = "$initial $base"
-          for r in "$base" "$initial" "$first" "$single" "$corrected" "$qa"; do git rev-list --parents -1 "$r"; git rev-parse "$r^{tree}"; git ls-tree -r "$r" | wc -l; done | tee "$BTS_OUT/actual-lineage.txt"
+          for r in "$base" "$initial" "$first" "$single" "$corrected" "$prior" "$qa"; do git rev-list --parents -1 "$r"; git rev-parse "$r^{tree}"; git ls-tree -r "$r" | wc -l; done | tee "$BTS_OUT/actual-lineage.txt"
           test "$(git ls-tree -r "$base" | wc -l)" = 9589
           test "$(git ls-tree -r "$initial" | wc -l)" = 9604
           test "$(git ls-tree -r "$first" | wc -l)" = 9604
           test "$(git ls-tree -r "$single" | wc -l)" = 9604
           test "$(git ls-tree -r "$corrected" | wc -l)" = 9604
-          test "$(git ls-tree -r "$qa" | wc -l)" = 9614
+          test "$(git ls-tree -r "$prior" | wc -l)" = 9614
+          test "$(git ls-tree -r "$qa" | wc -l)" = 9615
           cat > "$BTS_OUT/expected-initial-paths.txt" <<'PATHS'
           A	docs/equipment-development/10-07-inert-coordinate-archive.md
           A	public/equipment-prototypes/10-07/current/app.mjs
@@ -119,8 +124,16 @@ jobs:
           A	scripts/equipment-models/10-07/qa-selftest.py
           A	scripts/equipment-models/10-07/texture_proof.py
           PATHS
-          git diff --name-status "$corrected" "$qa" | tee "$BTS_OUT/qa-paths.txt"
+          git diff --name-status "$corrected" "$prior" | tee "$BTS_OUT/qa-paths.txt"
           diff -u "$BTS_OUT/expected-qa-paths.txt" "$BTS_OUT/qa-paths.txt"
+          cat > "$BTS_OUT/expected-slice-paths.txt" <<'PATHS'
+          M	.github/workflows/equipment-10-07-mp285-production-qa.yml
+          M	scripts/equipment-models/10-07/browser-qa.py
+          A	scripts/equipment-models/10-07/historical-ray-first-actual.json
+          M	scripts/equipment-models/10-07/qa-selftest.py
+          PATHS
+          git diff --name-status "$prior" "$qa" | tee "$BTS_OUT/slice-paths.txt"
+          diff -u "$BTS_OUT/expected-slice-paths.txt" "$BTS_OUT/slice-paths.txt"
           cat > "$BTS_OUT/product-expected-sha256.txt" <<'PINS'
           d2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a  astro.config.mjs
           8da298957cec5c204321cc2929e39e7d1c04024f5b06d907f20087a0fda6147c  docs/equipment-development/10-07-inert-coordinate-archive.md
@@ -230,14 +243,15 @@ jobs:
           4072b8b9d7c8e83740c8f2af17ae70861143edc5  tests/equipment-10-07.test.mjs
           PINS
           cat > "$BTS_OUT/qa-expected-sha256.txt" <<'PINS'
-          4f38f25f46ca73d0c25b2af569c5ca0dc421e1d4a766b258006a596fa542a560  scripts/equipment-models/10-07/browser-qa.py
+          2a45ca63d753e712d960b8d910764cc8d1ad7e1729d09af9b84612f819d3957f  scripts/equipment-models/10-07/browser-qa.py
           a55dcccfe9de8d8cdc955f1246a12622e0f3548bc3652ab75f8e6286a1712193  scripts/equipment-models/10-07/cross-runtime-qa.mjs
           ee2b20ce340ce271a34cf1363f24a6d43b3c847ba3ddc68ceb8727bc3211c030  scripts/equipment-models/10-07/final-visual-qa.py
           e5f98d5967aca2989f2cd6a874ab396f106c1b8aaa4fe422fb6ff65b3d72ae76  scripts/equipment-models/10-07/geometry-proof.mjs
+          fb0cc35b07832ef8bd38ba766575930ff97d2ea4184695fed08f215ba2ff91b5  scripts/equipment-models/10-07/historical-ray-first-actual.json
           5819d6ab3b2a3e44b74960be8c7e45cbccbb0974567f9fe0d03436b6b57e0305  scripts/equipment-models/10-07/native_network_qa.py
           30bb9e0a1d64343e9857452f95fa562960e7ae050cf554292d135ed0352e22b6  scripts/equipment-models/10-07/pointer-proof.mjs
           515f9436e075adf204fe3efaba4a44dbf811a35258ced3ed1df9a33a05142c2b  scripts/equipment-models/10-07/production-gate.py
-          1412e9a54d32b5a2567b8124af7b24beafd838f0fb0bcab7ca2819ef421a3f26  scripts/equipment-models/10-07/qa-selftest.py
+          c7d0c25106b1b3954cc483d05dc2a52f8aeeb6ed3b9f731f6d38f95778a430ee  scripts/equipment-models/10-07/qa-selftest.py
           690cae31c5cdf4d6f797c6495af749128d36bf119c7b8d9eec5e43b086f04e68  scripts/equipment-models/10-07/texture_proof.py
           PINS
           sha256sum --check "$BTS_OUT/product-expected-sha256.txt"
@@ -259,6 +273,7 @@ jobs:
           cp scripts/equipment-models/10-07/cross-runtime-qa.mjs "$BTS_OUT/cross-runtime-qa.mjs"
           cp scripts/equipment-models/10-07/final-visual-qa.py "$BTS_OUT/final-visual-qa.py"
           cp scripts/equipment-models/10-07/geometry-proof.mjs "$BTS_OUT/geometry-proof.mjs"
+          cp scripts/equipment-models/10-07/historical-ray-first-actual.json "$BTS_OUT/historical-ray-first-actual.json"
           cp scripts/equipment-models/10-07/native_network_qa.py "$BTS_OUT/native_network_qa.py"
           cp scripts/equipment-models/10-07/pointer-proof.mjs "$BTS_OUT/pointer-proof.mjs"
           cp scripts/equipment-models/10-07/production-gate.py "$BTS_OUT/production-gate.py"
@@ -388,7 +403,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-10-07-mp285-production-91712b0"
+          out="$RUNNER_TEMP/bts-10-07-mp285-historical-slice-555bf16"
           mkdir -p "$out"
           printf 'job-status=%s\nrun=%s\nref=%s\nsha=%s\n' '${{ job.status }}' "$GITHUB_RUN_ID" "$GITHUB_REF" "$GITHUB_SHA" > "$out/final-status.txt"
           if [ ! -f "$out/production-byte-gate.json" ] && [ -d dist ]; then
@@ -401,7 +416,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: equipment-10-07-mp285-production-91712b0-evidence
-          path: ${{ runner.temp }}/bts-10-07-mp285-production-91712b0
+          name: equipment-10-07-mp285-historical-slice-555bf16-evidence
+          path: ${{ runner.temp }}/bts-10-07-mp285-historical-slice-555bf16
           if-no-files-found: error
           retention-days: 14
