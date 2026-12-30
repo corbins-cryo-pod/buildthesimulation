@@ -3,7 +3,7 @@
 import argparse,base64,collections,csv,hashlib,io,json,math,os,pathlib,re,urllib.parse
 from PIL import Image
 CASES=['normal','early','authority','shared','consent','gl','visual','narrow','integrity','lifecycle']
-BRANCH='refs/heads/equipment/qa-09-01-gamry-d261a9f-standard-dist';MODEL='/equipment/09-01/reference-600-plus.glb';SOLVER='/equipment/09-01/solver.mjs';ROUTE='/simulations/equipment/09-01/simulator/'
+BRANCH='refs/heads/equipment/qa-09-01-gamry-native-http-fixture-36f7543';MODEL='/equipment/09-01/reference-600-plus.glb';SOLVER='/equipment/09-01/solver.mjs';ROUTE='/simulations/equipment/09-01/simulator/'
 MODEL_SHA='d8dde456b0a8b3f6009335a25892adcbc4b24c90388ec1152123b8c2f5982d9f';POISON_SHA='6da8686b8a6bf9350e6fcd34c062afd6782a41972a81ff21070bc446d597dbd1';TECH_PATH='/styles/technical-publication.css';TECH_SHA='11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb';SOLVER_SHA='ed76c8a65a344a32e92e3a49b04de1a6de43b1f85635ccf810ebdcb725174779';KEY='bts.equipment.09-01.passive-custody.v1';UNITS=[65,0,13,10,55296,55357,56832,56320,90];MARKER={'encoding':'UTF16LE-code-units','units':UNITS}
 SHA=lambda b:hashlib.sha256(b).hexdigest();read=lambda p:json.loads(p.read_text())
 REQUIRED={
@@ -149,12 +149,25 @@ def favicon_proof(b,R,S,nativeAll,bindings,extras,root):
  assert collections.Counter(observed)==collections.Counter(witnesses)
  return nativeIDs
 def event_lifecycle(row,kinds):
- # Independent read-only derivation: all raw native events, never accept a
- # latest-value overwrite, duplicated response/finish or stale document.
+ # Independent exact invariant: received callback chronology is distinct
+ # from the native ResourceTiming transfer-clock chronology.
  events=row['events'];assert [e['kind']for e in events]==list(kinds)and not row.get('redirects')and not row['start'].get('redirectResponse')
  assert all(row[e['kind']]==e['event']and e['event']['requestId']==row['id']and e['document']==row['document']for e in events)
- assert [e['at']for e in events]==sorted(e['at']for e in events)
- ticks=[e['event']['timestamp']for e in events];assert ticks==sorted(ticks)
+ def valid(x):return type(x)in (int,float)and math.isfinite(x)and x>=0
+ cb=[e['at']for e in events];assert all(valid(v)for v in cb)and all(v<w for v,w in zip(cb,cb[1:]))
+ first=events[0]['event']['timestamp'];end=events[-1]['event']['timestamp'];assert valid(first)and valid(end)and first<=end
+ response=row.get('response');rs=response['timestamp']if response is not None else None
+ if response is not None:assert valid(rs)and rs>=first
+ protocol=urllib.parse.urlparse(row['start']['request']['url']).scheme;assert protocol in ['http','https','blob']
+ t=response['response'].get('timing')if response is not None else None
+ if t is not None:
+  q=t['requestTime'];a=t['receiveHeadersStart'];b=t['receiveHeadersEnd'];assert all(valid(v)for v in [q,a,b])and a<=b
+  hs=q+a/1000;he=q+b/1000;assert valid(hs)and valid(he)and first<=q<=hs<=he<=end and he<=rs
+  result={'kind':'native HTTP ResourceTiming'if protocol!='blob'else'native Blob ResourceTiming','start':first,'responseEvent':rs,'terminal':end,'requestTime':q,'receiveHeadersStartMs':a,'receiveHeadersEndMs':b,'headerStart':hs,'headerEnd':he,'callbackAt':cb,'responseEventMinusTerminal':rs-end}
+ else:
+  assert protocol=='blob';result={'kind':'native Blob without ResourceTiming','start':first,'responseEvent':rs,'terminal':end,'requestTime':None,'receiveHeadersStartMs':None,'receiveHeadersEndMs':None,'headerStart':None,'headerEnd':None,'callbackAt':cb,'responseEventMinusTerminal':rs-end if rs is not None else None}
+ assert row['clockProof']==result
+ return result
 def native_current(row,binding):
  a=row['start'];assert row['page']==binding['page'] and row['document']==binding['document'] and a['documentURL']==binding['url'] and a['frameId']==binding['frameId']and a['loaderId']==binding['loaderId']
  if 'response'in row:
@@ -229,6 +242,57 @@ def native_blob_proof(b,blob,requests,responses,nativeAll,bindings,downloads):
   assert z['downloadNetwork']==[{'url':d['url'],'nativeIDs':[x['native']['id']for x in z['native']if x['creation']['url']==d['url']],'kind':next((x['kind']for x in z['native']if x['creation']['url']==d['url']),'download-object-only-no-network-claim')}for d in z['downloads']]
  assert docset==set(bindings) and ids=={(pid,row['id'])for pid,rows in nativeAll.items()for row in rows.values()if row['start']['request']['url'].startswith('blob:')} and pwids=={i for i,r in requests.items()if r['url'].startswith('blob:')}
  return module_count
+MODEL_REQ=('host','user-agent','accept','referer','origin','sec-fetch-site','sec-fetch-mode','sec-fetch-dest','accept-language','cache-control','pragma')
+def model_server_proof(b,case,receipts,nativeAll,R,S,bindings):
+ rows=read(b/'native-model-server.json');state=read(b/'native-model-server-terminal.json');assert state['case']==case and state['caseVerified']is True and state['redFinal']is False and state['active']==0 and state['count']==len(rows)and state['distBytes']==472060 and state['distSHA256']==MODEL_SHA and state['distUnchanged']is True and state['distError']is None
+ assert [x['ordinal']for x in rows]==list(range(1,len(rows)+1))
+ def original_phase(r):
+  assert r['phase']in ['original','poison'];epoch=0 if r['phase']=='original'else 1;sha=MODEL_SHA if epoch==0 else POISON_SHA
+  assert r['epoch']==epoch and r['accepted']is True and r['refusal']is None and r['error']is None and r['complete']is True and r['method']=='GET'and r['path']==MODEL and r['status']==200 and r['bodyBytes']==472060 and r['bodySHA256']==sha and r['distSHA256']==MODEL_SHA and all(type(r[k])in [int,float]and math.isfinite(r[k])and r[k]>=0 for k in ['startedAt','finishedAt'])and r['startedAt']<=r['finishedAt']
+  typed=typed_values(r['requestHeaders'],r['responseHeaders'],'model/gltf-binary',472060);return typed
+ types=[original_phase(r)for r in rows];groups=read(b/'groups.json');g=[x for x in groups if x['group']=='standard-http-'+MODEL];assert len(g)==1 and g[0]['modelReceipt']==rows[0]and rows[0]['phase']=='original'and g[0]['typed']==types[0]and g[0]['sha256']==rows[0]['bodySHA256']==MODEL_SHA and g[0]['bytes']==472060
+ def key(phase,h,typed,sha):return (phase,tuple((k,h.get(k))for k in MODEL_REQ),tuple((k,json.dumps(v,sort_keys=True))for k,v in sorted(typed.items())),sha)
+ actual={};pwm={};pwdocs={};docids=collections.defaultdict(set)
+ for z in receipts:
+  dc=(z['page'],z['document'])
+  for x in z['matched']:
+   if x['path']!=MODEL:continue
+   n=x['native'];nid=(z['page'],n['id']);assert n==nativeAll[z['page']][n['id']] and n['document']==z['document'];phase='original'if z['valid']else'poison';sha=MODEL_SHA if z['valid']else POISON_SHA;assert x['bytes']==472060 and x['sha256']==sha and x['extra']['hasExtraInfo']is True and len(x['extra']['request'])==1
+   v=key(phase,normalized(x['extra']['request'][0]['event']['headers']),x['typed'],sha)
+   if nid in actual:assert actual[nid]==v
+   else:actual[nid]=v
+   docids[dc].add(n['id'])
+  for x in z['playwright']:
+   r=x['request'];a=x['response']
+   if urllib.parse.urlparse(r['url']).path!=MODEL:continue
+   i=r['id'];phase='original'if z['valid']else'poison';assert r==R[i]and a==S[i];v=key(phase,r['headers'],a['typed'],a['bodySHA256'])
+   if i in pwm:assert pwm[i]==v and pwdocs[i]==dc
+   else:pwm[i]=v;pwdocs[i]=dc
+ assert set(actual)=={(pid,r['id'])for pid,rr in nativeAll.items()if rr for r in rr.values()if urllib.parse.urlparse(r['start']['request']['url']).path==MODEL}
+ assert set(pwm)=={i for i,r in R.items()if urllib.parse.urlparse(r['url']).path==MODEL}
+ assert len(rows)==1+len(actual)==1+len(pwm) and collections.Counter(actual.values())==collections.Counter(pwm.values())==collections.Counter(key(r['phase'],r['requestHeaders'],t,r['bodySHA256'])for r,t in zip(rows[1:],types[1:]))
+ def transport(phase=None):
+  ns={k:v for k,v in actual.items()if phase is None or v[0]==phase};ps={k:v for k,v in pwm.items()if phase is None or v[0]==phase};selected=[(r,t)for r,t in zip(rows[1:],types[1:])if phase is None or r['phase']==phase]
+  expected=collections.Counter(key(r['phase'],r['requestHeaders'],t,r['bodySHA256'])for r,t in selected);assert expected==collections.Counter(ns.values())==collections.Counter(ps.values())
+  return json.loads(json.dumps({'serverOrdinals':[1]+[r['ordinal']for r,t in selected],'nativeIDs':sorted([list(k)for k in ns]),'playwrightIDs':sorted(ps),'classes':[{'tuple':k,'count':v}for k,v in sorted(expected.items(),key=lambda x:json.dumps(x[0]))]}))
+ # The existing PW↔CDP source equivalence classes must also cover every
+ # native model Request/Response/Finish, not only server cardinality.
+ assert sum(len(ids)for ids in docids.values())==len([r for r in R.values()if urllib.parse.urlparse(r['url']).path==MODEL])
+ nav=read(b/'native-document-binding.json')['plans'];assert rows[0]['finishedAt']<=min(plans[0]['at']for plans in nav.values())
+ if case=='integrity':
+  assert len(rows)==5 and [r['phase']for r in rows]==['original']*3+['poison']*2 and state['phase']=='retired'and state['epoch']==2 and state['reservedPoison']==2 and state['complete']is True and len(state['transitions'])==2
+  arm,end=state['transitions'];assert (arm['kind'],arm['from'],arm['to'],arm['epoch'],end['kind'],end['from'],end['to'],end['epoch'])==('arm','original','poison',1,'disarm','poison','retired',2)and arm['active']==end['active']==0 and arm['originalOrdinals']==[1,2,3]and end['poisonOrdinals']==[4,5]
+  assert set(docids)=={('page-1',1),('page-2',1)}and all(len(v)==2 for v in docids.values())
+  flush=read(b/'native-only-flush.json')
+  for trans,page,valid in [(arm,'page-1',True),(end,'page-2',False)]:
+   p=trans['proof'];assert p['page']==page and p['document']==1 and p['closed']is True and p['allPriorClosed']is True and p['closedAt']<=trans['at'] and p['transport']==transport('original'if valid else None)
+   f=[x for x in flush if (x['page'],x['document'],x['phase'])==(page,1,'final')];assert len(f)==1 and f[0]['group']==p['finalGroup']and not f[0]['final']['snapshot']['pending']and not f[0]['final']['snapshot']['failed']and not f[0]['final']['snapshot']['faviconPending']and f[0]['final']['documentBinding']==bindings[(page,1)]
+   r=[z for z in receipts if (z['page'],z['document'],z['held'],z['valid'])==(page,1,False,valid)];assert len(r)==1 and r[0]['label']==p['namedReceipt']and r[0]['completedAt']<=p['closedAt']and p['modelNativeIDs']==[x['native']['id']for x in r[0]['matched']if x['path']==MODEL]and set(p['modelNativeIDs'])==docids[(page,1)]
+  assert max(max(r['finishedAt']for r in rows[:3]),arm['proof']['closedAt'])<=arm['at']<=nav['page-2'][0]['at']<=min(r['startedAt']for r in rows[3:]) and max(max(r['finishedAt']for r in rows[3:]),end['proof']['closedAt'])<=end['at']
+  poison_exact((b/'native-bodies'/str(MODEL_SHA+'.bin')).read_bytes(),(b/'native-bodies'/str(POISON_SHA+'.bin')).read_bytes())
+ else:
+  assert state['phase']=='original'and state['epoch']==0 and state['reservedPoison']==0 and state['complete']is False and not state['transitions']and all(r['phase']=='original'for r in rows)
+ return len(rows)
 def poison_exact(actual,poison):
  assert len(actual)==len(poison)==472060 and SHA(actual)==MODEL_SHA and actual[-1]==0 and poison==actual[:-1]+bytes([actual[-1]^1])and SHA(poison)==POISON_SHA
 def body_proof(root,b,case):
@@ -293,6 +357,7 @@ def body_proof(root,b,case):
  for receipt in read(b/'native-only-flush.json'):
   dc=(receipt['page'],receipt['document']);ids={n['id']for n in nativeAll[dc[0]].values()if n['document']==dc[1]and (dc[0],n['id'])in faviconIDs};snap=receipt['final']['snapshot'];seen=snap['faviconIDs'];assert len(seen)==len(set(seen))and not snap['faviconPending']and(set(seen)==ids if receipt['phase']=='final'else set(seen)<=ids)
  assert {(page,n['id'])for page,rows in nativeAll.items()for n in rows.values()if not n['start']['request']['url'].startswith('blob:')}=={(z['page'],x['native']['id'])for z in receipts for x in z['matched']}|{(z['page'],z['mainRequestId'])for z in bindings.values()}|faviconIDs
+ model_server_proof(b,case,receipts,nativeAll,R,S,bindings)
  if case=='integrity':poison_exact((b/'native-bodies'/str(MODEL_SHA+'.bin')).read_bytes(),(b/'native-bodies'/str(POISON_SHA+'.bin')).read_bytes())
  provenance=read(b/'native-provenance.json');assert provenance
  for z in provenance:

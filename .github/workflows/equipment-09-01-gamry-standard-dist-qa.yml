@@ -1,7 +1,7 @@
 name: 09-01 Gamry legacy Reference 600+ inert standard-dist evidence
 on:
   push:
-    branches: [equipment/qa-09-01-gamry-d261a9f-standard-dist]
+    branches: [equipment/qa-09-01-gamry-native-http-fixture-36f7543]
 permissions:
   contents: read
 concurrency:
@@ -34,7 +34,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - name: Exact first-created sole parents, immutable source and complete scope
         shell: bash
@@ -42,20 +42,24 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-09-01-gamry-d261a9f-standard-dist
+          test "$GITHUB_REF" = refs/heads/equipment/qa-09-01-gamry-native-http-fixture-36f7543
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python - <<'PY'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
           assert e['created'] is True and e['forced'] is False and e['deleted'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY
-          for c in HEAD HEAD~1; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
-          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD~1^{tree})" = d261a9ff54d3dbade2db356ef11f3e9007515905
-          git log -3 --format="%H %T %P" > "$QA_OUT/lineage.txt"
-          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/product-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-diff.txt"
+          for c in HEAD HEAD~1 HEAD~2; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~2)" = c30af6d7d674a6207399ea01d358501b4afbcbae
+          test "$(git rev-parse HEAD~2^{tree})" = d261a9ff54d3dbade2db356ef11f3e9007515905
+          test "$(git rev-parse HEAD~1)" = 36f754336a06347c1ff7083ceba0f5604c8266eb
+          test "$(git rev-parse HEAD~1^{tree})" = 126c02ea942de23ca74bbc1ee892505b67ce2130
+          git log -4 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          git diff-tree -r --no-renames --name-status HEAD~3 HEAD~2 > "$QA_OUT/product-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/qa-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/timing-diff.txt"
           cat > "$QA_OUT/expected-product.txt" <<'EOF_PRODUCT'
           A	docs/equipment-development/09-01-passive-custody.md
           A	public/equipment/09-01/passive-session.mjs
@@ -78,19 +82,27 @@ jobs:
           A	scripts/equipment-models/09-01/qa_geometry.py
           A	scripts/equipment-models/09-01/validate-union.py
           EOF_QA
+          cat > "$QA_OUT/expected-timing.txt" <<'EOF_TIMING'
+          M	.github/workflows/equipment-09-01-gamry-standard-dist-qa.yml
+          M	scripts/equipment-models/09-01/browser-qa.py
+          M	scripts/equipment-models/09-01/validate-union.py
+          EOF_TIMING
           diff -u "$QA_OUT/expected-product.txt" "$QA_OUT/product-diff.txt"
           diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
+          diff -u "$QA_OUT/expected-timing.txt" "$QA_OUT/timing-diff.txt"
           python - "$QA_OUT/whole-tree-proof.json" <<'PY'
           import subprocess as s,json,sys
           def leaves(c):return dict((x.split(b'\t',1)[1].decode(),x.split(b'\t',1)[0].decode()) for x in s.check_output(['git','ls-tree','-rz',c]).split(b'\0') if x)
-          base,product,qa=map(leaves,['HEAD~2','HEAD~1','HEAD'])
-          assert tuple(map(len,[base,product,qa]))==(9589,9600,9606)
-          assert set(base)<=set(product)<=set(qa)
+          base,product,prior,qa=map(leaves,['HEAD~3','HEAD~2','HEAD~1','HEAD'])
+          assert tuple(map(len,[base,product,prior,qa]))==(9589,9600,9606,9606)
+          assert set(base)<=set(product)<=set(prior)==set(qa)
           old={k for k in base if base[k]!=product[k]}
           assert old=={'src/pages/simulations/equipment/09-01/simulator.astro'}
-          assert len(set(product)-set(base))==11 and all(product[k]==qa[k]for k in product) and len(set(qa)-set(product))==6
-          assert all(qa[k].startswith('100644 blob ')for k in set(qa)-set(product))
-          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(base),'productLeaves':len(product),'qaLeaves':len(qa),'inheritedBaseExact':9588,'productAdded':sorted(set(product)-set(base)),'productModified':sorted(old),'qaAdded':sorted(set(qa)-set(product))},indent=2)+'\n')
+          assert len(set(product)-set(base))==11 and all(product[k]==prior[k]==qa[k]for k in product) and len(set(prior)-set(product))==6
+          timing={k for k in prior if prior[k]!=qa[k]}
+          assert timing=={'.github/workflows/equipment-09-01-gamry-standard-dist-qa.yml','scripts/equipment-models/09-01/browser-qa.py','scripts/equipment-models/09-01/validate-union.py'}
+          assert all(qa[k].startswith('100644 blob ') and prior[k].startswith('100644 blob ')for k in set(prior)-set(product))
+          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(base),'productLeaves':len(product),'priorQALeaves':len(prior),'qaLeaves':len(qa),'inheritedBaseExact':9588,'inheritedProductExact':9600,'inheritedPriorQAExact':9603,'productAdded':sorted(set(product)-set(base)),'productModified':sorted(old),'qaAdded':sorted(set(prior)-set(product)),'timingModified':sorted(timing)},indent=2)+'\n')
           PY
           cat > "$QA_OUT/pins.sha256" <<'EOF_PINS'
           cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a  .gitattributes
@@ -148,11 +160,11 @@ jobs:
           4b348d739073e67174c70058f63b4525d224206ac7d2e1582cdb8ba1a2f47364  tests/equipment-09-01-passive-rig.mjs
           32462bf7d3e22ff0bd0eea980e0619f2e82b03e18f2d8bf74266ebae6f38d257  tests/equipment-09-01-passive-session.mjs
           5eba1264cb75b435e65255f4bf8d81a54dd817e4505d3bf3a5c494d33565d87a  tests/equipment-09-01.mjs
-          ea45b352c0467415baa529790c325d79f78eafc6cfaa250dc00cc7b090f69500  scripts/equipment-models/09-01/browser-qa.py
+          f34ae6b35cf71fb1287a256ffcf6752249182efd961dd408a4f666bf86d9d2d0  scripts/equipment-models/09-01/browser-qa.py
           0a1432d772d5973d2e73eb617aace7eedc3445b8ef49839c0ce79b527783dcc8  scripts/equipment-models/09-01/locate-source.mjs
           94b1fd1b4f21be5e06716fb78a4766b4c9826d08232451abebd54b553f21bb14  scripts/equipment-models/09-01/qa-runtime.js
           f1c08216962ea575c9fa0f2ca41b8dceb3d108d16a8226156f606c7cd2b89bb6  scripts/equipment-models/09-01/qa_geometry.py
-          032bb1cd0b4a486a3b8528259b4332151d05f1ed255e36b8723fe4ddc9add1ec  scripts/equipment-models/09-01/validate-union.py
+          07bbb5a81ea6e6ea1d21b0b7db0ba79c9395c6fd34f2c2b4241bd9769a335856  scripts/equipment-models/09-01/validate-union.py
           98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b  scripts/technical-publication.mjs
           390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29  scripts/viewer-publication.mjs
           EOF_PINS

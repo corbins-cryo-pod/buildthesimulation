@@ -12,6 +12,7 @@ TECH_PATH='/styles/technical-publication.css';TECH_SHA='11a34c4f76d4b1b9726edba7
 SOLVER='/equipment/09-01/solver.mjs';SOLVER_SHA='ed76c8a65a344a32e92e3a49b04de1a6de43b1f85635ccf810ebdcb725174779'
 FAVICONS={'/favicon.ico':{'bytes':2630,'sha256':'6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','mime':'image/x-icon'},'/favicon-32.png':{'bytes':821,'sha256':'c9c57e4132d54359b0b75fb550778c7d5218f1169bddf8ef9cb930d27b5b0b3e','mime':'image/png'},'/favicon-16.png':{'bytes':438,'sha256':'cbff309e6b2dfd6f36253d92c9f6725f94062ffadbe14dbfa51e032835ff0b58','mime':'image/png'}}
 FAV_REQ=('host','user-agent','accept','referer','sec-fetch-site','sec-fetch-mode','sec-fetch-dest')
+MODEL_REQ=('host','user-agent','accept','referer','origin','sec-fetch-site','sec-fetch-mode','sec-fetch-dest','accept-language','cache-control','pragma')
 VIEWER='/scripts/viewer-theme.js';CASES=['normal','early','authority','shared','consent','gl','visual','narrow','integrity','lifecycle']
 UNITS=[65,0,13,10,55296,55357,56832,56320,90];MARKER={'encoding':'UTF16LE-code-units','units':UNITS}
 SHA=lambda b:hashlib.sha256(b).hexdigest()
@@ -92,6 +93,57 @@ def exact_utf8_manifest(root):
   assert s.encode('utf-8')==b
   out[str(f.relative_to(root))]={'bytes':len(b),'sha256':SHA(b),'contentType':TEXT_TYPES[f.suffix.lower()]+'; charset=utf-8'}
  return out
+class ModelFixture:
+ # Ordinary loopback HTTP only. The on-disk standard published donor never
+ # changes. A single locked integrity-only epoch changes transmitted bytes.
+ def __init__(self,dist,case):
+  self.path=(dist/MODEL.lstrip('/')).resolve();self.case=case;self.original=self.path.read_bytes();assert len(self.original)==472060 and SHA(self.original)==MODEL_SHA and self.original[-1]==0
+  self.poison=self.original[:-1]+bytes([self.original[-1]^1]);assert len(self.poison)==472060 and SHA(self.poison)==POISON_SHA
+  self.cv=threading.Condition();self.phase='original';self.epoch=0;self.active=0;self.reservedPoison=0;self.complete=False;self.caseVerified=None;self.redFinal=False;self.rows=[];self.transitions=[]
+ def begin(self,path,method,headers):
+  with self.cv:
+   phase=self.phase;reason=None
+   if path!=MODEL:reason='not exact model path'
+   elif method!='GET':reason='not exact GET'
+   elif any(k in headers for k in FORBIDDEN_REQUEST):reason='conditional or range refused'
+   elif phase=='retired':reason='fixture retired'
+   elif phase=='poison' and (self.case!='integrity' or self.epoch!=1 or self.reservedPoison>=2):reason='poison epoch or duplicate refused'
+   elif phase!='original' and phase!='poison':reason='unregistered fixture phase'
+   row={'ordinal':len(self.rows)+1,'path':path,'method':method,'phase':phase,'epoch':self.epoch,'requestHeaders':headers,'responseHeaders':{},'status':None,'bodyBytes':0,'bodySHA256':None,'distSHA256':None,'startedAt':time.monotonic(),'finishedAt':None,'complete':False,'accepted':reason is None,'refusal':reason,'error':None};self.rows.append(row);self.active+=1
+   if row['accepted'] and phase=='poison':self.reservedPoison+=1
+   return row
+ def finish(self,row,error=None):
+  with self.cv:row['error']=error;row['finishedAt']=time.monotonic();self.active-=1;assert self.active>=0;self.cv.notify_all()
+ def idle(self):
+  with self.cv:assert self.cv.wait_for(lambda:self.active==0,timeout=5),('actual model server transfer active',self.active)
+ @staticmethod
+ def exact_rows(rows,phase,count):
+  expected=MODEL_SHA if phase=='original'else POISON_SHA;epoch=0 if phase=='original'else 1
+  assert len(rows)==count and all(x['phase']==phase and x['epoch']==epoch and x['accepted']and x['refusal']is None and x['error']is None and x['complete']and x['status']==200 and x['method']=='GET'and x['path']==MODEL and x['bodyBytes']==472060 and x['bodySHA256']==expected and x['distSHA256']==MODEL_SHA and x['startedAt']<=x['finishedAt']for x in rows)
+ def arm(self,proof):
+  self.idle()
+  with self.cv:
+   assert self.case=='integrity' and self.phase=='original'and self.epoch==0 and self.active==self.reservedPoison==0 and not self.transitions and not self.complete
+   self.exact_rows(self.rows,'original',3);assert proof['page']=='page-1'and proof['document']==1 and proof['closed']is True and proof['allPriorClosed']is True and max(max(x['finishedAt']for x in self.rows),proof['closedAt'])<=time.monotonic()
+   transport=proof['transport'];assert transport['serverOrdinals']==[1,2,3]and len(transport['nativeIDs'])==len(transport['playwrightIDs'])==2 and {tuple(v)for v in transport['nativeIDs']}=={('page-1',i)for i in proof['modelNativeIDs']}and sum(x['count']for x in transport['classes'])==2
+   self.phase='poison';self.epoch=1;self.transitions.append({'kind':'arm','from':'original','to':'poison','epoch':1,'at':time.monotonic(),'active':self.active,'originalOrdinals':[x['ordinal']for x in self.rows],'proof':proof})
+ def disarm(self,proof):
+  self.idle()
+  with self.cv:
+   assert self.case=='integrity'and self.phase=='poison'and self.epoch==1 and self.active==0 and self.reservedPoison==2 and len(self.transitions)==1 and not self.complete
+   self.exact_rows(self.rows[:3],'original',3);self.exact_rows(self.rows[3:],'poison',2);assert proof['page']=='page-2'and proof['document']==1 and proof['closed']is True and proof['allPriorClosed']is True and max(max(x['finishedAt']for x in self.rows),proof['closedAt'])<=time.monotonic()
+   transport=proof['transport'];assert transport['serverOrdinals']==[1,2,3,4,5]and len(transport['nativeIDs'])==len(transport['playwrightIDs'])==4 and {tuple(v)for v in transport['nativeIDs']if v[0]=='page-2'}=={('page-2',i)for i in proof['modelNativeIDs']}and sum(x['count']for x in transport['classes'])==4
+   self.phase='retired';self.epoch=2;self.transitions.append({'kind':'disarm','from':'poison','to':'retired','epoch':2,'at':time.monotonic(),'active':self.active,'poisonOrdinals':[x['ordinal']for x in self.rows[3:]],'proof':proof})
+ def red_cleanup(self):
+  with self.cv:
+   self.redFinal=True;self.complete=False
+   if self.case=='integrity'and self.phase!='retired':
+    prior=self.phase;self.phase='retired';self.epoch+=1;self.transitions.append({'kind':'red-cleanup','from':prior,'to':'retired','epoch':self.epoch,'at':time.monotonic(),'active':self.active,'complete':False})
+ def terminal(self):
+  with self.cv:
+   try:raw=self.path.read_bytes();distError=None
+   except Exception as e:raw=None;distError=str(e)
+   return {'case':self.case,'phase':self.phase,'epoch':self.epoch,'active':self.active,'reservedPoison':self.reservedPoison,'complete':self.complete,'caseVerified':self.caseVerified,'redFinal':self.redFinal,'count':len(self.rows),'distBytes':len(raw)if raw is not None else None,'distSHA256':SHA(raw)if raw is not None else None,'distUnchanged':raw==self.original,'distError':distError,'transitions':list(self.transitions)}
 class Handler(http.server.SimpleHTTPRequestHandler):
  def __init__(self,*args,directory=None,utf8_manifest=None,**kwargs):
   self.utf8_manifest=utf8_manifest or {};self.utf8_root=pathlib.Path(directory).resolve();super().__init__(*args,directory=directory,**kwargs)
@@ -100,7 +152,22 @@ class Handler(http.server.SimpleHTTPRequestHandler):
   return self.utf8_manifest[rel]['contentType']if rel in self.utf8_manifest else binary_type(str(f))or super().guess_type(path)
  def log_message(self,fmt,*args):print('HTTP',fmt%args,flush=True)
  def end_headers(self):self.send_header('Cache-Control','no-store');super().end_headers()
+ def is_model_path(self):
+  # Reject alternate encodings, query or normalized aliases of the donor;
+  # never poison a path other than the exact intended URL.
+  return urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)==MODEL or pathlib.Path(self.translate_path(self.path)).resolve()==self.server.model.path
+ def do_HEAD(self):
+  if self.is_model_path():self.send_error(405,'QA donor fixture requires exact GET');return
+  return super().do_HEAD()
  def do_GET(self):
+  if self.is_model_path():
+   self.modelReceipt=self.server.model.begin(self.path,self.command,normalized(self.headers));r=self.modelReceipt;err=None
+   try:
+    raw=self.server.model.path.read_bytes();r['distSHA256']=SHA(raw);assert raw==self.server.model.original
+    if not r['accepted']:self.send_error(409 if r['phase'] in ['poison','retired']else 400,r['refusal']);return
+    return super().do_GET()
+   except Exception as e:err=str(e);raise
+   finally:self.server.model.finish(r,err);del self.modelReceipt
   if not urllib.parse.urlparse(self.path).path.startswith('/favicon'):return super().do_GET()
   self.faviconReceipt={'path':self.path,'method':self.command,'requestHeaders':normalized(self.headers),'responseHeaders':{},'status':None,'bodyBytes':0,'bodySHA256':None,'startedAt':time.monotonic(),'finishedAt':None,'complete':False,'error':None};r=self.faviconReceipt
   with self.server.favicon_lock:self.server.favicon_active+=1
@@ -110,16 +177,25 @@ class Handler(http.server.SimpleHTTPRequestHandler):
    r['finishedAt']=time.monotonic()
    with self.server.favicon_lock:self.server.favicon_receipts.append(r);self.server.favicon_active-=1
    del self.faviconReceipt
+ def send_head(self):
+  if hasattr(self,'modelReceipt')and self.modelReceipt['phase']=='poison':
+   r=self.modelReceipt;assert r['accepted']and r['epoch']==1 and r['path']==MODEL and r['method']=='GET';raw=self.server.model.poison;assert len(raw)==472060 and SHA(raw)==POISON_SHA
+   self.send_response(200);self.send_header('Content-Type','model/gltf-binary');self.send_header('Content-Length',str(len(raw)));self.send_header('Last-Modified',self.date_time_string(self.server.model.path.stat().st_mtime));self.end_headers();return io.BytesIO(raw)
+  return super().send_head()
+ def receipt(self):return getattr(self,'modelReceipt',None)or getattr(self,'faviconReceipt',None)
  def send_response(self,code,message=None):
-  if hasattr(self,'faviconReceipt'):self.faviconReceipt['status']=code
+  r=self.receipt()
+  if r is not None:r['status']=code
   return super().send_response(code,message)
  def send_header(self,key,value):
-  if hasattr(self,'faviconReceipt'):
-   h=self.faviconReceipt['responseHeaders'];k=key.lower();h[k]=str(value)if k not in h else h[k]+'\n'+str(value)
+  r=self.receipt()
+  if r is not None:
+   h=r['responseHeaders'];k=key.lower();h[k]=str(value)if k not in h else h[k]+'\n'+str(value)
   return super().send_header(key,value)
  def copyfile(self,source,outputfile):
-  if not hasattr(self,'faviconReceipt'):return super().copyfile(source,outputfile)
-  receipt=self.faviconReceipt;digest=hashlib.sha256();count=0
+  receipt=self.receipt()
+  if receipt is None:return super().copyfile(source,outputfile)
+  digest=hashlib.sha256();count=0
   class Writer:
    def write(_,b):
     nonlocal count
@@ -159,13 +235,17 @@ class QA:
  def requestfailed(self,r,pid):
   self.failures.append({'id':self.request_ids.get(r),'page':pid,'url':r.url,'failure':r.failure,'owner':self.pw_owner(r,pid),'at':time.monotonic()})
  def http_reference(self,path):
+  if path==MODEL:before=len(self.server.model.rows);assert before==0 and self.server.model.phase=='original'
   url=self.base+path;request=urllib.request.Request(url,headers={'Accept-Encoding':'identity'},method='GET');opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
   with opener.open(request,timeout=30) as response:
    b=response.read();code=response.status;headers=normalized(response.headers);actualURL=response.geturl()
   f=self.dist/path.lstrip('/');f=f/'index.html' if f.is_dir() else f;assert code==200 and actualURL==url and b==f.read_bytes()
   rel=str(f.relative_to(self.dist));utf8=self.utf8_manifest.get(rel);mime,_=typed_rule(url,utf8);typed=strict_headers(normalized(dict(request.header_items())),headers,mime,len(b))
   if utf8:assert typed['mime']==utf8['contentType']and SHA(b)==utf8['sha256']and len(b)==utf8['bytes'] and b.decode('utf-8','strict').encode('utf-8')==b
-  self.group('standard-http-'+path,path=path,requestedURL=url,url=actualURL,method=request.get_method(),status=code,bytes=len(b),sha256=SHA(b),requestHeaders=normalized(dict(request.header_items())),headers=headers,typed=typed,utf8=utf8)
+  fixture={}
+  if path==MODEL:
+   self.server.model.idle();assert len(self.server.model.rows)==before+1;modelReceipt=self.server.model.rows[-1];ModelFixture.exact_rows([modelReceipt],'original',1);assert modelReceipt['bodySHA256']==SHA(b)and strict_headers(modelReceipt['requestHeaders'],modelReceipt['responseHeaders'],mime,len(b))==typed;fixture={'modelReceipt':modelReceipt}
+  self.group('standard-http-'+path,path=path,requestedURL=url,url=actualURL,method=request.get_method(),status=code,bytes=len(b),sha256=SHA(b),requestHeaders=normalized(dict(request.header_items())),headers=headers,typed=typed,utf8=utf8,**fixture)
  def open(self,seed='A',size=(1440,1000),units=None,boot=False,delay=False,tamper=False,existing=None,deny=False,touch=False):
   if existing is None:
    ctx=self.browser.new_context(viewport={'width':size[0],'height':size[1]},device_scale_factor=1,color_scheme='light',accept_downloads=True,has_touch=touch)
@@ -176,14 +256,8 @@ class QA:
   p.on('console',lambda m:self.console.append({'page':pid,'type':m.type,'text':m.text,'location':m.location}))
   p.on('pageerror',lambda e:self.errors.append({'page':pid,'error':str(e)}))
   if tamper:
-   assert self.case=='integrity';self.poisonDocuments.add((pid,self.documents[pid]+1))
-   def alter(r):
-    res=r.fetch(max_redirects=0);b=res.body();assert res.status==200 and res.url==self.base+MODEL and len(b)==472060 and SHA(b)==MODEL_SHA and b[-1]==0
-    strict_headers(normalized(r.request.all_headers()),normalized(res.headers),'model/gltf-binary',len(b))
-    poisoned=b[:-1]+bytes([b[-1]^1]);assert SHA(poisoned)==POISON_SHA
-    headers={k:v for k,v in res.headers.items() if k.lower() not in ['content-length','content-encoding']}
-    r.fulfill(status=res.status,headers={**headers,'content-length':str(len(poisoned))},body=poisoned)
-   p.route('**'+MODEL,alter)
+   assert self.case=='integrity' and pid=='page-2' and self.documents[pid]==0 and self.server.model.phase=='poison'and self.server.model.epoch==1;self.poisonDocuments.add((pid,1))
+  else:assert self.server.model.phase=='original'
   self.navigate(p,ROUTE);return p
  def pid(self,p):return next(pid for page,pid in self.pages if page==p)
  def navigate(self,p,path,reload=False):
@@ -233,11 +307,33 @@ class QA:
   return {'request':list(a),'response':list(b),'hasExtraInfo':flag,'typed':typed,'scope':'native declared ExtraInfo; no inference of absent HTTP headers'}
  @staticmethod
  def native_lifecycle(r,kinds=('start','response','finished')):
+  # CDP responseReceived callback timestamp is not a network transfer-end
+  # timestamp. The first actual run proved all50 HTTP header timing intervals
+  # and callbacks but responseReceived was later than loadingFinished.
+  # Keep native message order/identity independent of transfer clock.
   events=r['events'];assert tuple(x['kind']for x in events)==kinds and not r.get('redirects') and not r['start'].get('redirectResponse')
   assert all(x['event']==r[x['kind']]and x['event']['requestId']==r['id']and x['document']==r['document']for x in events)
-  assert [x['at']for x in events]==sorted(x['at']for x in events)
-  if 'response'in r:assert r['start']['timestamp']<=r['response']['timestamp']
-  terminal=r[kinds[-1]];assert r['start']['timestamp']<=terminal['timestamp']and ('response'not in r or r['response']['timestamp']<=terminal['timestamp'])
+  finite=lambda x:type(x)in (int,float)and math.isfinite(x)and x>=0
+  callbacks=[x['at']for x in events];assert all(finite(x)for x in callbacks)and all(x<y for x,y in zip(callbacks,callbacks[1:]))
+  start=r['start']['timestamp'];terminal=r[kinds[-1]]['timestamp'];assert finite(start)and finite(terminal)and start<=terminal
+  response=r.get('response');stamp=response['timestamp']if response is not None else None
+  if response is not None:assert finite(stamp)and start<=stamp
+  url=r['start']['request']['url'];scheme=urllib.parse.urlparse(url).scheme;assert scheme in ['http','https','blob']
+  timing=response['response'].get('timing')if response is not None else None
+  if timing is not None:
+   t=timing['requestTime'];h0=timing['receiveHeadersStart'];h1=timing['receiveHeadersEnd'];assert all(finite(x)for x in (t,h0,h1))and h0<=h1
+   headersStart=t+h0/1000;headersEnd=t+h1/1000
+   assert finite(headersStart)and finite(headersEnd)and start<=t<=headersStart<=headersEnd<=terminal and headersEnd<=stamp
+   proof={'kind':'native HTTP ResourceTiming'if scheme!='blob'else'native Blob ResourceTiming','start':start,'responseEvent':stamp,'terminal':terminal,'requestTime':t,'receiveHeadersStartMs':h0,'receiveHeadersEndMs':h1,'headerStart':headersStart,'headerEnd':headersEnd,'callbackAt':callbacks,'responseEventMinusTerminal':stamp-terminal}
+  else:
+   assert scheme=='blob'
+   # A genuine Blob carries no HTTP ResourceTiming in the retained actual
+   # first run. No fabricated header-arrival time. Existing actual native
+   # exact body/type/create/revoke/frame/ExtraInfo/download gates still apply.
+   proof={'kind':'native Blob without ResourceTiming','start':start,'responseEvent':stamp,'terminal':terminal,'requestTime':None,'receiveHeadersStartMs':None,'receiveHeadersEndMs':None,'headerStart':None,'headerEnd':None,'callbackAt':callbacks,'responseEventMinusTerminal':stamp-terminal if stamp is not None else None}
+  if 'clockProof'in r:assert r['clockProof']==proof
+  else:r['clockProof']=proof
+  return proof
  @staticmethod
  def native_owner(r,binding):
   a=r['start'];z=r.get('response');assert r['page']==binding['page'] and r['document']==binding['document'] and a['loaderId']==binding['loaderId']and a['frameId']==binding['frameId']and a['documentURL']==binding['url']
@@ -765,13 +861,18 @@ class QA:
     final=self.audit(p);assert final['raw']==a['raw']and final['writes']==a['writes']and final['leases']==a['leases'] and final['dom']['authority']=='true';receipt={'width':width,'theme':mode,'plan':plan,'baseline':base,'lease':lease,'chart':chart,'captures':captures,'allKeys':sorted(allKeys),'baselineIdentity':baselineIDs,'covered':sorted(covered),'pixelEvidenceKeys':sorted(inkEvidence),'failures':fail,'before':a,'after':final}
     self.save(f'narrow-{width}-{mode}-receipt.json',receipt);self.visual_failures.extend({'width':width,'theme':mode,**x}for x in fail);self.group('ordinary-narrow-'+str(width)+'-'+mode,receipt=receipt)
    self.record('ordinary-narrow-'+str(width),self.raw(p));self.close(p)
+ def closed_model_document(self,p,closedAt,valid):
+  pid=self.pid(p);doc=self.documents[pid];assert p.is_closed() and all(x.is_closed()for x,_ in self.pages)
+  final=[x for x in self.nativeOnlyReceipts if (x['page'],x['document'],x['phase'])==(pid,doc,'final')];assert len(final)==1 and not final[0]['final']['snapshot']['pending']and not final[0]['final']['snapshot']['failed']and not final[0]['final']['snapshot']['faviconPending']
+  rows=[x for x in self.nativeReceipts if (x['page'],x['document'])==(pid,doc)and x['valid']is valid and not x['held']];assert len(rows)==1;models=[x for x in rows[0]['matched']if x['path']==MODEL];assert len(models)==2 and len({x['native']['id']for x in models})==2 and all(x['sha256']==(MODEL_SHA if valid else POISON_SHA)for x in models)
+  return {'page':pid,'document':doc,'closed':True,'allPriorClosed':True,'closedAt':closedAt,'finalGroup':final[0]['group'],'namedReceipt':rows[0]['label'],'modelNativeIDs':[x['native']['id']for x in models],'transport':self.model_transport_multiset()}
  def integrity(self):
-  p=self.open();a=self.ready(p);r=self.source_evidence(p,'exact-direct-native-source');assert a['raw']==self.seed('A');self.record('integrity-valid',a['raw']);self.group('one-exact-direct-source-and-solver-Blob',evidence=r,audit=a);self.close(p)
+  p=self.open();a=self.ready(p);r=self.source_evidence(p,'exact-direct-native-source');assert a['raw']==self.seed('A');self.record('integrity-valid',a['raw']);self.group('one-exact-direct-source-and-solver-Blob',evidence=r,audit=a);self.close(p);closedAt=time.monotonic();self.server.model.arm(self.closed_model_document(p,closedAt,True))
   p=self.open(tamper=True,boot=True);p.wait_for_function("()=>window.__pcQA.sources.some(x=>x.path.endsWith('/reference-600-plus.glb')&&x.nativeHashAt&&x.waiting&&!x.delivered)&&window.__pcQA.sources.some(x=>x.path.endsWith('/solver.mjs')&&x.appDigestHex)",timeout=120000)
   held=self.named_source_http(p,self.audit(p),'poison-held-native',held=True,valid=False);releasedStartedAt=time.monotonic();assert held['completedAt']<=releasedStartedAt;p.evaluate('()=>window.__pcQA.bootRelease()');releasedFinishedAt=time.monotonic();p.wait_for_function("()=>window.__pcQA.dom()?.phase==='unknown'&&document.getElementById('pc-status').textContent.includes('hash mismatch')",timeout=120000)
   a=self.audit(p);self.neutral(a);assert a['raw']==self.seed('A')and not a['writes']and a['contexts']==a['draws']==0 and not a['leases'];lease=self.lease(p);assert lease['distinct']and lease['acquired']
   p.wait_for_function("()=>window.__pcQA.sources.every(x=>x.appDigestHex)",timeout=60000);r=self.source_evidence(p,'same-length-poison-direct',valid=False);assert not any(x.get('sha256')==SOLVER_SHA and x['type']=='text/javascript' for x in r['blobs'])
-  self.record('integrity-negative-A',a['raw']);self.group('same-length-poison-fail-closed',audit=a,evidence=r,lease=lease,held=held,releasedStartedAt=releasedStartedAt,releasedFinishedAt=releasedFinishedAt);self.close(p)
+  self.record('integrity-negative-A',a['raw']);self.group('same-length-poison-fail-closed',audit=a,evidence=r,lease=lease,held=held,releasedStartedAt=releasedStartedAt,releasedFinishedAt=releasedFinishedAt);self.close(p);closedAt=time.monotonic();self.server.model.disarm(self.closed_model_document(p,closedAt,False))
  def lifecycle(self):
   p=self.open();a=self.ready(p);self.add_peer(p);p.evaluate('()=>window.__pcQA.installTail()');self.flush(p,native_only='first-before-departure');self.navigate(p,'/')
   receipt=p.evaluate("()=>({before:JSON.parse(sessionStorage.getItem('qa-pc-pagehide')||'[]'),after:JSON.parse(sessionStorage.getItem('qa-pc-pagehide-tail')||'[]')})")
@@ -788,7 +889,7 @@ class QA:
    if not p.is_closed():
     try:self.save(pid+'-partial.json',self.audit(p));p.screenshot(path=str(self.out/(pid+'-partial.png')),timeout=10000)
     except Exception as e:self.save(pid+'-partial-error.json',str(e))
-  self.save('requests.json',self.requests);self.save('responses.json',self.responses);self.save('requestfinished.json',list(self.finished.values()));self.save('requestfailed.json',self.failures);self.save('console.json',self.console);self.save('page-errors.json',self.errors);self.save('named-source-native-receipts.json',self.nativeReceipts);self.save('native-blob-receipts.json',self.blobReceipts);self.save('native-only-flush.json',self.nativeOnlyReceipts);self.save('native-download-receipts.json',self.downloads);self.save('native-cdp-network.json',self.nativeNetwork);self.save('native-cdp-extra.json',self.nativeExtra);self.save('native-cdp-request-index.json',self.nativeRequestIndex);self.save('native-main-document-receipts.json',self.mainReceipts);self.save('native-favicon-receipts.json',self.faviconReceipts);self.save('native-favicon-server.json',self.server.favicon_receipts);self.save('native-favicon-server-terminal.json',{'active':self.server.favicon_active,'count':len(self.server.favicon_receipts)});self.save('native-document-binding.json',{'plans':self.navigationPlans,'pwNavigations':self.pwNavigations,'cdpNavigations':self.cdpNavigations,'cdpOrphans':self.cdpOrphans,'pwFinishEvents':self.pwFinishEvents,'pwRequestDuplicates':self.pwRequestDuplicates});self.save('console-classification.json',{'scope':'Retained native console messages by exact level and text; no warning-free claim','byType':dict(collections.Counter(x['type']for x in self.console)),'byCategory':dict(collections.Counter(console_category(x)for x in self.console)),'categories':[console_category(x)for x in self.console],'messages':self.console})
+  self.save('requests.json',self.requests);self.save('responses.json',self.responses);self.save('requestfinished.json',list(self.finished.values()));self.save('requestfailed.json',self.failures);self.save('console.json',self.console);self.save('page-errors.json',self.errors);self.save('named-source-native-receipts.json',self.nativeReceipts);self.save('native-blob-receipts.json',self.blobReceipts);self.save('native-only-flush.json',self.nativeOnlyReceipts);self.save('native-download-receipts.json',self.downloads);self.save('native-cdp-network.json',self.nativeNetwork);self.save('native-cdp-extra.json',self.nativeExtra);self.save('native-cdp-request-index.json',self.nativeRequestIndex);self.save('native-main-document-receipts.json',self.mainReceipts);self.save('native-favicon-receipts.json',self.faviconReceipts);self.save('native-favicon-server.json',self.server.favicon_receipts);self.save('native-favicon-server-terminal.json',{'active':self.server.favicon_active,'count':len(self.server.favicon_receipts)});self.save('native-model-server.json',self.server.model.rows);self.save('native-model-server-terminal.json',self.server.model.terminal());self.save('native-document-binding.json',{'plans':self.navigationPlans,'pwNavigations':self.pwNavigations,'cdpNavigations':self.cdpNavigations,'cdpOrphans':self.cdpOrphans,'pwFinishEvents':self.pwFinishEvents,'pwRequestDuplicates':self.pwRequestDuplicates});self.save('console-classification.json',{'scope':'Retained native console messages by exact level and text; no warning-free claim','byType':dict(collections.Counter(x['type']for x in self.console)),'byCategory':dict(collections.Counter(console_category(x)for x in self.console)),'categories':[console_category(x)for x in self.console],'messages':self.console})
   for k,v in [('groups',self.groups),('raws',self.raws),('images',self.images),('native-provenance',self.provenance),('visual-failures',self.visual_failures),('geometry-pauses',self.pauses)]:self.save(k+'.json',v)
   levels=dict(collections.Counter(x['type'] for x in self.console));self.save('result.json',{'case':self.case,'verified':ok,'error':error,'groups':[g['group']for g in self.groups],'raws':len(self.raws),'images':len(self.images),'requests':len(self.requests),'responses':len(self.responses),'finished':len(self.finished),'consoleLevels':levels,'visualFailures':self.visual_failures,'poisonDocuments':[list(x)for x in sorted(self.poisonDocuments)],'scope':'actual headful software standard-dist; read-only CDP geometry only in visual case; no real operation or calibration'})
  def final_extra_and_favicon(self):
@@ -815,6 +916,43 @@ class QA:
    path=r['path'];ref=FAVICONS[path];assert r['method']=='GET'and r['status']==200 and r['complete']and r['error']is None and r['bodyBytes']==ref['bytes']and r['bodySHA256']==ref['sha256']and r['startedAt']<=r['finishedAt']
    typed=strict_headers(r['requestHeaders'],r['responseHeaders'],ref['mime'],ref['bytes']);server.append(key(path,r['requestHeaders'],typed,r['bodyBytes'],r['bodySHA256']))
   assert collections.Counter(observed)==collections.Counter(server),'actual favicon transport equivalence classes'
+ def model_transport_multiset(self):
+  fixture=self.server.model;fixture.idle();state=fixture.terminal();rows=fixture.rows
+  assert state['active']==0 and state['distUnchanged'] and state['distBytes']==472060 and state['distSHA256']==MODEL_SHA and [r['ordinal']for r in rows]==list(range(1,len(rows)+1))
+  direct=[g for g in self.groups if g['group']=='standard-http-'+MODEL];assert len(direct)==1 and direct[0]['modelReceipt']==rows[0];ModelFixture.exact_rows([rows[0]],'original',1)
+  # Match exact source URL/body/typed response + observed request-header
+  # equivalence classes across real server, CDP ExtraInfo and actual PW.
+  # All raw headers remain retained; no invented unique cross-API ID.
+  def key(mode,h,typed,sha):return (mode,tuple((k,h.get(k))for k in MODEL_REQ),tuple((k,json.dumps(v,sort_keys=True))for k,v in sorted(typed.items())),sha)
+  native={};pw={}
+  for z in self.nativeReceipts:
+   mode='original'if z['valid']else'poison'
+   for x in z['matched']:
+    if x['path']!=MODEL:continue
+    k=(z['page'],x['native']['id']);v=key(mode,normalized(x['extra']['request'][0]['event']['headers']),x['typed'],x['sha256'])
+    if k in native:assert native[k]==v
+    else:native[k]=v
+   for x in z['playwright']:
+    r=x['request'];a=x['response']
+    if r['url']!=self.base+MODEL:continue
+    k=r['id'];v=key(mode,r['headers'],a['typed'],a['bodySHA256'])
+    if k in pw:assert pw[k]==v
+    else:pw[k]=v
+  assert set(native)=={(pid,n['id'])for pid,items in self.nativeNetwork.items()for n in items.values()if n['start']['request']['url']==self.base+MODEL}
+  assert set(pw)=={r['id']for r in self.requests if r['url']==self.base+MODEL}
+  expected=[]
+  for r in rows[1:]:
+   ModelFixture.exact_rows([r],r['phase'],1);typed=strict_headers(r['requestHeaders'],r['responseHeaders'],'model/gltf-binary',472060);expected.append(key(r['phase'],r['requestHeaders'],typed,r['bodySHA256']))
+  assert collections.Counter(expected)==collections.Counter(native.values())==collections.Counter(pw.values()) and len(rows)==1+len(native)==1+len(pw)
+  assert rows[0]['finishedAt']<=min(x[0]['at']for x in self.navigationPlans.values())
+  return {'serverOrdinals':[r['ordinal']for r in rows], 'nativeIDs':sorted([list(k)for k in native]), 'playwrightIDs':sorted(pw),'classes':[{'tuple':k,'count':v}for k,v in sorted(collections.Counter(expected).items(),key=lambda x:json.dumps(x[0]))]}
+ def final_model_server(self):
+  fixture=self.server.model;transport=self.model_transport_multiset();state=fixture.terminal();rows=fixture.rows
+  if self.case=='integrity':
+   assert state['phase']=='retired'and state['epoch']==2 and not state['complete']and state['reservedPoison']==2 and len(rows)==5 and len(state['transitions'])==2
+   arm,end=state['transitions'];assert arm['kind']=='arm'and end['kind']=='disarm'and arm['active']==end['active']==0 and arm['originalOrdinals']==[1,2,3]and end['poisonOrdinals']==[4,5]and end['proof']['transport']==transport and arm['proof']['closedAt']<=arm['at']<=self.navigationPlans['page-2'][0]['at']<=min(r['startedAt']for r in rows[3:]) and max(max(r['finishedAt']for r in rows[:3]),arm['proof']['closedAt'])<=arm['at'] and max(max(r['finishedAt']for r in rows[3:]),end['proof']['closedAt'])<=end['at']
+   with fixture.cv:fixture.complete=True
+  else:assert state['phase']=='original'and state['epoch']==0 and not state['complete']and not state['transitions']and state['reservedPoison']==0 and all(r['phase']=='original'for r in rows)
  def final_http(self):
   assert not self.errors and not self.failures and not self.cdpOrphans and not self.pwRequestDuplicates and len(self.pwFinishEvents)==len(self.finished) and len(self.responses)==len(self.response_objects)==len(self.requests)==len(self.finished)
   local=[r for r in self.requests if r['url'].startswith(self.base+'/')];responses=[r for r in self.responses if r['url'].startswith(self.base+'/')]
@@ -824,7 +962,7 @@ class QA:
   for x in local:self.check_local(x,self.response_objects[x['id']][1])
   blobIDs={x['request']['id']for b in self.blobReceipts for x in b['requests']};assert blobIDs=={x['id']for x in self.requests if x['url'].startswith('blob:')}
   assert {(b['page'],x['native']['id'])for b in self.blobReceipts for x in b['native']}=={(pid,r['id'])for pid,rows in self.nativeNetwork.items()for r in rows.values()if r['start']['request']['url'].startswith('blob:')}
-  self.final_extra_and_favicon()
+  self.final_extra_and_favicon();self.final_model_server()
   for pid,rows in self.nativeNetwork.items():
    for n in rows.values():
     url=n['start']['request']['url']
@@ -848,7 +986,7 @@ def main():
  for path,ref in FAVICONS.items():
   raw=(dist/path[1:]).read_bytes();assert len(raw)==ref['bytes']and SHA(raw)==ref['sha256']
  out.mkdir(parents=True,exist_ok=True);utf8=exact_utf8_manifest(dist);(out/'exact-utf8-mime-manifest.json').write_text(json.dumps(utf8,indent=2)+'\n');handler=lambda *v,**kw:Handler(*v,directory=str(dist),utf8_manifest=utf8,**kw)
- server=http.server.ThreadingHTTPServer(('127.0.0.1',0),handler);server.favicon_receipts=[];server.favicon_active=0;server.favicon_lock=threading.Lock();threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}'
+ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),handler);server.favicon_receipts=[];server.favicon_active=0;server.favicon_lock=threading.Lock();server.model=ModelFixture(dist,a.case);threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}'
  with sync_playwright()as pw:
   flags=['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'];browser=pw.chromium.launch(executable_path=a.chrome,headless=False,args=flags)
   q=QA(browser,base,out,json.loads(a.seeds.read_text()),dist,json.loads(a.locator.read_text()),a.case,utf8,json.loads(a.nominal.read_text()));q.server=server;ok=False;error=None
@@ -857,6 +995,9 @@ def main():
    for path in dict.fromkeys([ROUTE,MODEL,SOLVER,VIEWER,q.locator['path'],'/technical-publication.json',TECH_PATH,'/viewer-theme-coverage.json','/equipment/09-01/passive-session.mjs','/equipment/09-01/example-cv-waveform.json','/simulations/crystal-palace/working-models/09-01.glb.gz']):q.http_reference(path)
    getattr(q,a.case)();q.final_http();assert q.raws and not q.visual_failures;ok=True
   except Exception:error=traceback.format_exc();print(error,flush=True)
-  finally:q.finish(ok,error);browser.close();server.shutdown()
+  finally:
+   if not ok:server.model.red_cleanup()
+   with server.model.cv:server.model.caseVerified=ok
+   q.finish(ok,error);browser.close();server.shutdown()
  if not ok:raise SystemExit(1)
 if __name__=='__main__':main()
