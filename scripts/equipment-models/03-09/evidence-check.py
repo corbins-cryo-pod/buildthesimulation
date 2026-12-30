@@ -4,9 +4,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from PIL import Image,ImageStat
 out=Path(sys.argv[1]);dist=Path(sys.argv[2]);load=lambda n:json.loads((out/n).read_text());sha=lambda b:hashlib.sha256(b).hexdigest()
-summary=load("summary.json");expected={"events":114,"screens":58,"crops":18,"metrics":14,"pointers":13,"motions":8,"nativeFiles":8,"replacements":5,"contexts":3,"peers":2,"layouts":5,"charts":24,"exports":7,"science":8,"rawRows":22,"themeProofs":3}
+summary=load("summary.json");expected={"events":115,"screens":58,"crops":18,"metrics":14,"pointers":14,"motions":8,"nativeFiles":8,"replacements":5,"contexts":3,"peers":2,"layouts":5,"charts":24,"exports":7,"science":8,"rawRows":22,"themeProofs":3}
 assert summary["passQA"] and all(summary[k]==v for k,v in expected.items()) and not summary["errors"] and not summary["dialogs"] and summary["browser"]
-for filename,n in [("events",114),("screens",58),("crops",18),("metrics",14),("pointers",13),("motions",8),("native-files",8),("replacements",5),("contexts",3),("peers",2),("layouts",5),("charts",24),("exports",7),("science",8),("browser-raw-rows",22),("theme-proof",3)]:assert len(load(filename+".json"))==n,filename
+for filename,n in [("events",115),("screens",58),("crops",18),("metrics",14),("pointers",14),("motions",8),("native-files",8),("replacements",5),("contexts",3),("peers",2),("layouts",5),("charts",24),("exports",7),("science",8),("browser-raw-rows",22),("theme-proof",3)]:assert len(load(filename+".json"))==n,filename
 screens=load("screens.json");crops=load("crops.json");assert len({x["name"] for x in screens})==58 and len({x["name"] for x in crops})==18
 for row in screens:
  f=out/(row["name"]+".png");assert sha(f.read_bytes())==row["sha256"]
@@ -28,8 +28,10 @@ for m in metrics:
  else:assert m["sourceCorners"]==416
 assert all(m["sourceRoot"]==metrics[0]["sourceRoot"] for m in metrics)
 ptr=load("pointers.json");assert all([x["type"] for x in r["pointer"]]==["pointerdown","pointerup"] and all(x["trusted"] and x["owned"] and x["target"] for x in r["pointer"]) for r in ptr)
-assert [q["hit"]["node"] for q in ptr]==["Cover_406x279","Cover_406x279","Inactive_upper_screen","Inactive_lower_screen","Decorative_blank_switch","Carrier_small","Gauge_facing_plate","Carrier_small_cap","Blind_gauge_rim","Carrier_touch","Blind_gauge_rim","Carrier_large","Blind_gauge_rim"]
-assert ptr[0]["hit"]["action"] is None and ptr[1]["hit"]["action"]=="cutaway" and all(ptr[i]["hit"]["action"] is None and ptr[i]["beforeSHA"]==ptr[i]["afterSHA"] and ptr[i]["writesBefore"]==ptr[i]["writesAfter"] for i in [2,3,4,6,7])
+assert [q["hit"]["node"] for q in ptr]==["Cover_406x279","Cover_406x279","Inactive_upper_screen","Inactive_lower_screen","Decorative_blank_switch","Gauge_facing_plate","Carrier_small","Gauge_facing_plate","Carrier_small_cap","Blind_gauge_rim","Carrier_touch","Blind_gauge_rim","Carrier_large","Blind_gauge_rim"]
+assert ptr[0]["hit"]["action"] is None and ptr[1]["hit"]["action"]=="cutaway" and all(ptr[i]["hit"]["action"] is None and ptr[i]["beforeSHA"]==ptr[i]["afterSHA"] and ptr[i]["writesBefore"]==ptr[i]["writesAfter"] for i in [2,3,4,5,7,8])
+old=ptr[5];assert old["name"]=="Carrier_small" and old["local"]==[.375,0,.5] and old["hit"]["node"]=="Gauge_facing_plate" and old["hit"]["material"]=="paper" and old["hit"]["blocked"] is True and old["journalBefore"]==old["journalAfter"] and old["sourceRootBefore"]==old["sourceRootAfter"] and old["bodyIdentityBefore"]==old["bodyIdentityAfter"]
+for i,n,local in ((6,"Carrier_small",[.375,-.25,.5]),(10,"Carrier_touch",[.34,-.25,.5]),(12,"Carrier_large",[.4,-.25,.5])):assert ptr[i]["name"]==ptr[i]["hit"]["node"]==n and ptr[i]["local"]==local and ptr[i]["hit"]["action"]=="select"
 motions=load("motions.json");assert {x["file"] for x in motions}=={"motion-"+a+"-"+b+".json" for a in ("check","return") for b in ("small","touch","large")}|{"motion-imported-return.json","motion-verified-blob-check.json"}
 for row in motions:
  r=load(row["file"]);q=r["receipt"];assert [x["phase"] for x in q["frames"]]==list(range(5)) and [x["position"] for x in q["frames"]]==q["path"] and len(r["matchedIndices"])==4 and sorted(set(r["matchedIndices"]))==r["matchedIndices"]

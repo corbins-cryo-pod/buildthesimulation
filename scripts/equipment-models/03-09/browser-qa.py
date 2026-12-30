@@ -181,6 +181,9 @@ def source_click(p,n,local,expected_node,material,action,changed,motion=None,per
  if motion:watch_motion(p,perturb)
  p.evaluate("""()=>{const c=document.querySelector('#instrument');window.qaPtr=[];for(const type of ['pointerdown','pointerup'])c.addEventListener(type,e=>qaPtr.push({type:e.type,trusted:e.isTrusted,target:e.target===c,owned:document.elementFromPoint(e.clientX,e.clientY)===c,pointerType:e.pointerType,point:[e.clientX,e.clientY]}),{capture:true,once:true})}""");p.mouse.click(*q["point"]);wait(p)
  hit=p.evaluate("furnaceInspection.lastHit()");pr=p.evaluate("qaPtr");g1=metric_data(p);a=raw(p);s1=snapshot(p);f=dict(name=n,hit=hit,local=local,target=q,pointer=pr,beforeSHA=hs(old),afterSHA=hs(a),writesBefore=w,writesAfter=writes(p),journalBefore=len(s0["journal"]),journalAfter=len(s1["journal"]));pointers.append(f);save("pointers.json",pointers)
+ if n=="Carrier_small" and local==[.375,0,.5]:
+  f.update(sourceRootBefore=g0["sourceRoot"],sourceRootAfter=g1["sourceRoot"],bodyIdentityBefore=body_identity(g0),bodyIdentityAfter=body_identity(g1));save("pointers.json",pointers)
+  assert hit["blocked"] is True and f["sourceRootBefore"]==f["sourceRootAfter"] and f["bodyIdentityBefore"]==f["bodyIdentityAfter"],f
  assert hit["node"]==expected_node and hit["material"]==material and hit["action"]==action,f
  assert [x["type"] for x in pr]==["pointerdown","pointerup"] and all(x["trusted"] and x["target"] and x["owned"] and x["pointerType"]=="mouse" and math.dist(x["point"],q["point"])<=math.sqrt(2) for x in pr)
  assert len(s1["journal"])==len(s0["journal"])+int(changed) and (old!=a)==changed and writes(p)==w+int(changed) and g0["sourceRoot"]==g1["sourceRoot"] and body_identity(g0)==body_identity(g1)
@@ -337,7 +340,12 @@ def run(browser):
  # Same original bodies and six genuine ordered motions.
  coords={"small":(.375,"fit"),"touch":(.34,"touch"),"large":(.4,"reject")}
  for i,(k,outcome) in enumerate((("small","clear"),("touch","touch"),("large","blocked")),1):
-  pose(p,"front");x,mat=coords[k];source_click(p,"Carrier_"+k,[x,0,.5],"Carrier_"+k,mat,"select",k!="small")
+  pose(p,"front");x,mat=coords[k]
+  if k=="small":
+   # Prior actual center lies at the real facing plate lower edge. Retain exact
+   # trusted passive blocked receipt, then use the lower visible body strip.
+   source_click(p,"Carrier_small",[.375,0,.5],"Gauge_facing_plate","paper",None,False)
+  source_click(p,"Carrier_"+k,[x,-.25,.5],"Carrier_"+k,mat,"select",k!="small")
   if k=="small":
    # Original gauge facing plate occludes the fixed upper cap. Actual lower exposed
    # quarter is a separately fixed genuine passive first hit.
@@ -410,7 +418,7 @@ try:
  # Exact actual positive build identity; no broad warning-free claim.
  assert not errors and not dialogs,(errors,dialogs)
  assert all(x["url"].startswith((base+"/","blob:"+base+"/","data:")) for x in requests),[x for x in requests if not x["url"].startswith((base+"/","blob:"+base+"/","data:"))]
- expected={"events":114,"screens":58,"crops":18,"metrics":14,"pointers":13,"motions":8,"nativeFiles":8,"replacements":5,"contexts":3,"peers":2,"layouts":5,"charts":24,"exports":7,"science":8,"rawRows":22,"themeProofs":3}
+ expected={"events":115,"screens":58,"crops":18,"metrics":14,"pointers":14,"motions":8,"nativeFiles":8,"replacements":5,"contexts":3,"peers":2,"layouts":5,"charts":24,"exports":7,"science":8,"rawRows":22,"themeProofs":3}
  actual=dict(events=len(events),screens=len(screens),crops=len(crops),metrics=len(metrics_rows),pointers=len(pointers),motions=len(motions),nativeFiles=len(files),replacements=len(replacements),contexts=len(contexts),peers=len(peers),layouts=len(layouts),charts=len(charts),exports=len(exports),science=len(science),rawRows=len(raw_rows),themeProofs=len(theme_proofs))
  assert actual==expected,(actual,expected)
  passed=True
