@@ -1,0 +1,14 @@
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+import * as solver from '../../../public/equipment/07-01/session.mjs';
+import {ORIGINAL,FIXTURES,CURSORS,LIMIT} from '../../../public/equipment-prototypes/07-01/current/identity.mjs';
+import {createModel} from '../../../public/equipment-prototypes/07-01/current/state.mjs';
+const read=k=>readFileSync(new URL('../../../public'+ORIGINAL[k].path,import.meta.url),'utf8'),raw=Object.fromEntries(['input','archive','verification','geometryEvidence'].map(k=>[k,read(k)])),model=createModel({solver,raw,...Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,JSON.parse(v)]))}),sha=s=>createHash('sha256').update(s).digest('hex');
+const rows=[];
+const add=(id,events)=>{const text=model.serialize(events),p=model.parse(text);assert.equal(model.serialize(p.events),text);rows.push({id,raw:text,sha256:sha(text)})};
+for(const id of FIXTURES)for(const ms of CURSORS)add(id+'-'+ms,[...(id==='original'?[]:[{type:'fixture',id}]),...(ms===0?[]:[{type:'seek',ms}])]);
+add('combined',[{type:'next'},{type:'seek',ms:14000},{type:'previous'},{type:'fixture',id:'no-excursion-comparator'},{type:'seek',ms:30000}]);
+add('held',[{type:'seek',ms:15123},{type:'lost'}]);
+const cap=Array.from({length:LIMIT.events-2},(_,i)=>({type:i%2?'previous':'next'}));add('cap-terminal',[...cap,{type:'lost'},{type:'recover'}]);
+if(process.argv[2]){const candidate=JSON.parse(readFileSync(process.argv[2],'utf8'));assert.deepEqual(candidate,rows);for(const row of candidate){assert.equal(model.serialize(model.parse(row.raw).events),row.raw);assert.equal(sha(row.raw),row.sha256)}console.log('Accepted '+candidate.length+' exact canonical histories.')}else process.stdout.write(JSON.stringify(rows)+'\n');

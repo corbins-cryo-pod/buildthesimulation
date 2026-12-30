@@ -1,0 +1,31 @@
+{
+  "schema": "bts.equipment.07-01.archived-replay-model.v1",
+  "deviceId": "07-01",
+  "model": "Thermo Scientific 1300 Series Class II A2, catalog 1305",
+  "sourceGeometry": {
+    "path": "/equipment/07-01/cabinet.glb",
+    "git": "9fe7ef721a868b781f6b50cb331abff312455898",
+    "bytes": 1715436,
+    "sha256": "b015a56e1771f7e0d79582bd2a54daf69f5d97d29af79e1605f35c88e67d1c05",
+    "embeddedBinarySHA256": "cbc0729f3f4d6a8a44fc7db41c0d7b8c10398927c5f3eac0204b7a335f8d263a",
+    "nodes": 135,
+    "originalMeshes": 132,
+    "triangles": 36121,
+    "materials": 22
+  },
+  "sourceStationState": "inert documentary cabinet; exact original fixed archived synthetic positions only",
+  "sourceMotion": ["SashAssembly", "Counterweight"],
+  "sourceRayActions": {"Sash pull -284": "previous archived frame", "Sash pull 284": "next archived frame"},
+  "tokenIds": ["SEALED-A", "SEALED-B"],
+  "tokenGeometry": "same original sealed witness geometry; B is an explicitly identified authored archive copy with distinct per-view identity",
+  "fixtureIds": ["original", "no-excursion-comparator"],
+  "commonOrthographicWidthM": 3.2,
+  "sourceModelAssumptions": ["Original authored 10-degree sash rake and nominal 203mm model datum", "Inferred original 1:1 opposite vertical counterweight travel", "Authored fixed display positions for the two archived sealed inert tokens"],
+  "physical": false,
+  "measured": false,
+  "sterilityAssessment": false,
+  "deviceConnection": false,
+  "realOperation": false,
+  "headsetTested": false,
+  "nativePalaceIntegration": false
+}
