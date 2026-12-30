@@ -1,0 +1,305 @@
+name: 06-01 GT2 isolated standard-dist evidence
+on:
+  push:
+    branches: [equipment/qa-06-01-gt2-fcf2914-standard-dist]
+permissions:
+  contents: read
+concurrency:
+  group: equipment-06-01-gt2-standard-dist-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [normal, shared, authority, consent, gl, visual, narrow, integrity, lifecycle]
+    steps:
+      - name: Retain runner identity before checkout
+        shell: bash
+        env:
+          QA_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/gt2-0601-$QA_CASE"
+          mkdir -p "$out"
+          echo "QA_OUT=$out" >> "$GITHUB_ENV"
+          python - "$out/runner.json" <<'PY'
+          import json,os,sys,platform
+          q={k:os.environ.get(k) for k in ['QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','RUNNER_NAME','RUNNER_OS','RUNNER_ARCH','ImageOS','ImageVersion']}
+          q['uname']=list(platform.uname())
+          open(sys.argv[1],'w').write(json.dumps(q,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact first-natural parent trees, immutable input bytes and scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/equipment/qa-06-01-gt2-fcf2914-standard-dist
+          python - <<'PY'
+          import json,os
+          e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
+          assert e['created'] is True and e['forced'] is False and e['deleted'] is False
+          assert e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
+          PY
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          for c in HEAD HEAD~1; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~1^{tree})" = fcf29149a550e429c3017d0a7d1ecc5eafa94c0c
+          git log -3 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/product-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~2 HEAD > "$QA_OUT/cumulative-diff.txt"
+          cat > "$QA_OUT/expected-product.txt" <<'EOF'
+          A	docs/equipment-development/06-01-gt2-geometry.md
+          A	public/equipment/06-01/voxel.mjs
+          A	src/lib/equipment/06-01/voxel-boundary.mjs
+          A	src/lib/equipment/06-01/voxel-client.mjs
+          A	src/lib/equipment/06-01/voxel-rig.mjs
+          M	src/pages/simulations/equipment/06-01/simulator.astro
+          A	tests/equipment-06-01-voxel-authority.mjs
+          A	tests/equipment-06-01-voxel-rig.mjs
+          A	tests/equipment-06-01-voxel.mjs
+          EOF
+          cat > "$QA_OUT/expected-qa.txt" <<'EOF'
+          A	.github/workflows/equipment-06-01-gt2-standard-dist-qa.yml
+          A	scripts/equipment-models/06-01/browser-qa.py
+          A	scripts/equipment-models/06-01/locate-render-source.mjs
+          A	scripts/equipment-models/06-01/qa-runtime.js
+          A	scripts/equipment-models/06-01/qa-seeds.mjs
+          A	scripts/equipment-models/06-01/validate-union.py
+          EOF
+          cat > "$QA_OUT/expected-cumulative.txt" <<'EOF'
+          A	.github/workflows/equipment-06-01-gt2-standard-dist-qa.yml
+          A	docs/equipment-development/06-01-gt2-geometry.md
+          A	public/equipment/06-01/voxel.mjs
+          A	scripts/equipment-models/06-01/browser-qa.py
+          A	scripts/equipment-models/06-01/locate-render-source.mjs
+          A	scripts/equipment-models/06-01/qa-runtime.js
+          A	scripts/equipment-models/06-01/qa-seeds.mjs
+          A	scripts/equipment-models/06-01/validate-union.py
+          A	src/lib/equipment/06-01/voxel-boundary.mjs
+          A	src/lib/equipment/06-01/voxel-client.mjs
+          A	src/lib/equipment/06-01/voxel-rig.mjs
+          M	src/pages/simulations/equipment/06-01/simulator.astro
+          A	tests/equipment-06-01-voxel-authority.mjs
+          A	tests/equipment-06-01-voxel-rig.mjs
+          A	tests/equipment-06-01-voxel.mjs
+          EOF
+          diff -u "$QA_OUT/expected-product.txt" "$QA_OUT/product-diff.txt"
+          diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
+          diff -u "$QA_OUT/expected-cumulative.txt" "$QA_OUT/cumulative-diff.txt"
+          python - "$QA_OUT/whole-tree-proof.json" <<'PY'
+          import subprocess as s,json,sys
+          def leaves(c):return dict((x.split(b'\t',1)[1].decode(),x.split(b'\t',1)[0].decode()) for x in s.check_output(['git','ls-tree','-rz',c]).split(b'\0') if x)
+          a,b,c=map(leaves,['HEAD~2','HEAD~1','HEAD'])
+          assert (len(a),len(b),len(c))==(9589,9597,9603)
+          assert len([k for k in a if a[k]==b.get(k)])==9588 and set(a)<=set(b)
+          assert all(c.get(k)==v for k,v in b.items()) and len(set(c)-set(b))==6
+          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(a),'productLeaves':len(b),'qaLeaves':len(c),'baseUnchanged':9588,'productUnchanged':len(b),'qaOnly':sorted(set(c)-set(b))},indent=2)+'\n')
+          PY
+          cat > "$QA_OUT/pins.sha256" <<'EOF'
+          cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a  .gitattributes
+          d2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a  astro.config.mjs
+          05aacd80e3364a594d39eedc3c6eadd22a7ab54a76ec7ebc360789c5f854350b  docs/equipment-development/06-01-gt2-geometry.md
+          2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d  package-lock.json
+          541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1  package.json
+          184a0e192a5bedc5818104134ce07c96f41a82335097d896eee95e6527488d39  public/equipment/06-01/build-model.py
+          8a1a002bacfc295822d6d9d031131e14a064ba59ce85cbf46d14f6bcc9455bd7  public/equipment/06-01/example-ruler.json
+          b3895f614a75e5544dc7c5c322dd922113d6497a84ad14b08e710302711e73e2  public/equipment/06-01/gt2-documentary.glb
+          644af828cdb62db21b7bcfa05bb163a0aab54705fc46af794f7feef81eafd038  public/equipment/06-01/reference-elevation.svg
+          3637dc4cfaf662cda4e5161bbf30d590ecdb68e4a43bdbe964e27472e36bbde6  public/equipment/06-01/reference-plan.json
+          c85b5e20bd58d98dfafd787ee09ada206cf1834b3c2f34ab7ba40be39afb0a90  public/equipment/06-01/references.json
+          85615ea98564ae213bf75d33b03e71bc65171ef4ffa072ef78569f13eb5e738c  public/equipment/06-01/ruler.mjs
+          f86a492c15ec8e22f6dff6fe8c79b58f75afd28367b11fb640540d744be50cfb  public/equipment/06-01/verification.json
+          332e3a0f3883459901266e1e48576f18677c2c003328ea9b0c67c3647d71dd3e  public/equipment/06-01/verify.mjs
+          1f1c1da855ce9aeb5bf0a1808e97e8fb9614e76c923066daaecbb79640042bfe  public/equipment/06-01/voxel.mjs
+          b629015cecd881701127f0436a2a7b1bcb13344de2c86c2d79e081c2a32ee04b  public/equipment/06-01/vr-station.json
+          6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5  public/favicon.ico
+          0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843  public/fonts/bodoni/BodoniMT-Compressed.ttf
+          e00cc7b88f0cf25ae43f0e48de39d0043fe042b55719a3ac32669ab3369542ec  public/fonts/urw-base35/C059-Roman.otf
+          5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae  public/fonts/urw-base35/URWGothic-Demi.otf
+          fb8bd7a0862e98ba4463983569a948ea9961025adca6ca35637f52ad1495c0e9  public/scripts/theme.js
+          abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6  public/scripts/viewer-theme.js
+          010f50a36b6a570c9927379f936f3c3e89c88109e773ae56dab2c32529a69a41  public/simulations/crystal-palace/working-models/06-01.glb.gz
+          c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79  public/styles/technical-publication.css
+          8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b  public/styles/theme.css
+          a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61  public/styles/viewer-theme.css
+          204a061c762bd162bf0d45762612054e2e3ff12f42dad7fa7581fd8077d536ff  scripts/equipment-models/06-01/browser-qa.py
+          0f75193f2f11924cb9ec34e50cebfdd0aaf73d282241f53857bce8b16df8f003  scripts/equipment-models/06-01/locate-render-source.mjs
+          11ebd91cb7fbf35035763773b860c6132490da3b4320431d373806d2c2d15473  scripts/equipment-models/06-01/qa-runtime.js
+          3639971021e603b771eabc783670c3713dba86a6671acd7dcb89c22dd9e1cd42  scripts/equipment-models/06-01/qa-seeds.mjs
+          d45a52ad10898c1fc3260f62e5027749a4e8b995cf774ede222980a1ff3832d3  scripts/equipment-models/06-01/validate-union.py
+          a3067ab9eb3dc36764eafff4de14db2057ecb0b8e0e9dea5eacb87042d1f265d  scripts/equipment/06-01/browser-qa.py
+          c767d2d93b9bab9a45d0c7521e40e11f28de78bdb62b0cd1574dad1dadcbcc50  scripts/export-device-models.mjs
+          260b9a328051de1449fc611b5e7c9e901a71383713ec32dc48a6efbbd985d9a2  scripts/render-device-previews.mjs
+          98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b  scripts/technical-publication.mjs
+          390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29  scripts/viewer-publication.mjs
+          7496b2e4b0053749719ba4f80aceb721f8d3b465fd31f7cfd0b24c8fca6ff74d  src/data/equipment-model-history.json
+          1955a012a0be863de4ced78a7ea35aac140b230066376e98dd73f94047f616ab  src/data/equipment-program/ledger.json
+          cb0a28e39af11155f0465824944f4384dcbc2b61ff1b8e34894516df3080e8b0  src/data/equipment/sources.json
+          57b51d92594b159192114beb09597443965c8262c27b26208cf0e307444c9ded  src/data/equipment/zones/06.json
+          ef3304cf7db973fd7e6a1dca0b59257ca9f9e963053dd3ba72f16ea0e75e7a69  src/layouts/Layout.astro
+          3d8b588a630e00b216838300a48098f12bc23f392f71df0b82907c5e23502659  src/lib/equipment/06-01/client.mjs
+          930c90dee7403002d962a17dba5924161f8f6b297f5abab2ae5bcbce17284a4a  src/lib/equipment/06-01/voxel-boundary.mjs
+          aa659ce38fa3522f322d75aa3557465369ab5d877295876c31e959ce1c688f84  src/lib/equipment/06-01/voxel-client.mjs
+          d08c3a39238ab8b2b7c5253592576ef58f399fa63d64764a15b5c94f6bb24549  src/lib/equipment/06-01/voxel-rig.mjs
+          375bab6f3104408a28c207a5220398bb0b1743b60488c58d347609e8944a46b4  src/pages/simulations/equipment/06-01/simulator.astro
+          0f302068f352a4d58afe39302250a1e2682ba0cca768fbdf2acae7f43949a106  src/styles/equipment.css
+          75b79974428b288832f2960dd2fad7072144cdbfddce6ee2673acfac0c890103  tests/equipment-06-01-ruler.mjs
+          f65d1e128d03a21685c6c9185db1ce096c01bd91553342958d4d2d43100776e9  tests/equipment-06-01-voxel-authority.mjs
+          48b5b4a28b55ae8096689141de18123a8a813115a814d7f172f078c4ae4c1ea3  tests/equipment-06-01-voxel-rig.mjs
+          3ef5e07e35049248c98c4ec4eb523e39c0478fd5ede36542a12771d359ed65fb  tests/equipment-06-01-voxel.mjs
+          EOF
+          sha256sum -c "$QA_OUT/pins.sha256" | tee "$QA_OUT/pins-verified.log"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Exact Node22 and old/new GT2 tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          npm ci 2>&1 | tee "$QA_OUT/npm-ci.log"
+          node --test --test-concurrency=1 --test-reporter=tap tests/equipment-06-01-ruler.mjs tests/equipment-06-01-voxel.mjs tests/equipment-06-01-voxel-rig.mjs tests/equipment-06-01-voxel-authority.mjs 2>&1 | tee "$QA_OUT/node22-tests.log"
+          node scripts/equipment-models/06-01/qa-seeds.mjs > "$QA_OUT/node22-seeds.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Exact Node24 and identical canonical seeds
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v24.24.0
+          node --test --test-concurrency=1 --test-reporter=tap tests/equipment-06-01-ruler.mjs tests/equipment-06-01-voxel.mjs tests/equipment-06-01-voxel-rig.mjs tests/equipment-06-01-voxel-authority.mjs 2>&1 | tee "$QA_OUT/node24-tests.log"
+          node scripts/equipment-models/06-01/qa-seeds.mjs > "$QA_OUT/node24-seeds.json"
+          cmp "$QA_OUT/node22-seeds.json" "$QA_OUT/node24-seeds.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - name: Prepare real system browser and exact Python packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0 2>&1 | tee "$QA_OUT/python-install.log"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome-version.txt"
+          echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+      - name: Build full standard website, inspect transformed actual bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          npm run build 2>&1 | tee "$QA_OUT/standard-build.log"
+          test -f dist/simulations/equipment/06-01/simulator/index.html
+          test -f dist/technical-publication.json
+          test -f dist/viewer-theme-coverage.json
+          cmp public/equipment/06-01/gt2-documentary.glb dist/equipment/06-01/gt2-documentary.glb
+          cmp public/equipment/06-01/ruler.mjs dist/equipment/06-01/ruler.mjs
+          cmp public/equipment/06-01/voxel.mjs dist/equipment/06-01/voxel.mjs
+          cmp public/scripts/viewer-theme.js dist/scripts/viewer-theme.js
+          cmp public/simulations/crystal-palace/working-models/06-01.glb.gz dist/simulations/crystal-palace/working-models/06-01.glb.gz
+          node scripts/equipment-models/06-01/locate-render-source.mjs dist > "$QA_OUT/actual-compiled-locator.json"
+          cp dist/technical-publication.json "$QA_OUT/"
+          cp dist/viewer-theme-coverage.json "$QA_OUT/"
+          sha256sum dist/simulations/equipment/06-01/simulator/index.html dist/equipment/06-01/gt2-documentary.glb dist/equipment/06-01/voxel.mjs dist/equipment/06-01/ruler.mjs dist/scripts/viewer-theme.js > "$QA_OUT/actual-standard-digests.txt"
+      - name: One actual headful software browser evidence case
+        timeout-minutes: 18
+        shell: bash
+        env:
+          QA_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 2560x1800x24' python scripts/equipment-models/06-01/browser-qa.py --case "$QA_CASE" --dist dist --out "$QA_OUT/browser" --chrome "$QA_CHROME" --seeds "$QA_OUT/node22-seeds.json" --locate "$QA_OUT/actual-compiled-locator.json" --revision "$GITHUB_SHA" 2>&1 | tee "$QA_OUT/browser.log"
+      - name: Replay actual retained canonical and corrupt evidence on exact Node22
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          node scripts/equipment-models/06-01/qa-seeds.mjs --verify "$QA_OUT/browser/raws.json" > "$QA_OUT/actual-node22.json"
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: '24.24.0'
+      - name: Replay actual retained journal on exact Node24 and compare
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v24.24.0
+          node scripts/equipment-models/06-01/qa-seeds.mjs --verify "$QA_OUT/browser/raws.json" > "$QA_OUT/actual-node24.json"
+          cmp "$QA_OUT/actual-node22.json" "$QA_OUT/actual-node24.json"
+      - name: Bind exact external run, head, case and full file inventory
+        if: always()
+        shell: bash
+        env:
+          QA_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          out="${QA_OUT:-$RUNNER_TEMP/gt2-0601-$QA_CASE}"
+          mkdir -p "$out"
+          python - "$out" <<'PY'
+          import hashlib,json,os,pathlib,sys
+          p=pathlib.Path(sys.argv[1])
+          keys=['GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF']
+          external={k:os.environ[k] for k in keys}
+          files={}
+          for f in sorted(p.rglob('*')):
+           if f.is_file() and f!=p/'inventory.json':
+            assert not f.is_symlink()
+            files[str(f.relative_to(p))]={'bytes':f.stat().st_size,'sha256':hashlib.sha256(f.read_bytes()).hexdigest()}
+          (p/'inventory.json').write_text(json.dumps({'case':os.environ['QA_CASE'],'external':external,'files':files},indent=2)+'\n')
+          PY
+      - name: Retain every actual full and partial evidence file
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gt2-0601-${{ matrix.case }}
+          path: ${{ runner.temp }}/gt2-0601-${{ matrix.case }}
+          if-no-files-found: warn
+          retention-days: 14
+  union:
+    if: always()
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: gt2-0601-*
+          path: evidence
+      - name: Require all distinct actual complete cases and hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install Pillow==12.1.0
+          python scripts/equipment-models/06-01/validate-union.py evidence | tee gt2-union.json
+          test "${{ needs.capture.result }}" = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gt2-0601-union
+          path: gt2-union.json
+          if-no-files-found: warn
+          retention-days: 14
