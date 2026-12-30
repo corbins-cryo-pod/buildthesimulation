@@ -1,5 +1,5 @@
 """Local pure/loopback QA harness verification, no browser or product operation."""
-import argparse,copy,hashlib,http.server,importlib.util,json,pathlib,struct,subprocess,tempfile,threading,sys,urllib.request,urllib.error
+import argparse,base64,copy,hashlib,http.server,importlib.util,json,pathlib,struct,subprocess,tempfile,threading,sys,urllib.request,urllib.error
 def load(filename,name):
  p=pathlib.Path(__file__).with_name(filename);spec=importlib.util.spec_from_file_location(name,p);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
 C=load('browser-qa.py','capture');V=load('validate-union.py','independent')
@@ -314,8 +314,153 @@ def pointer_visual_static():
  for label,v,n in [('missing-space',text.replace(' L','L'),2),('double-space',text.replace(' L','  L'),2),('extra-tail',text+' ',2),('wrong-count',text,3),('junk',text+' Q1 1',2)]:
   reject(lambda:V.exact_trace_points(v,n));traceNeg.append(label)
  return {'scope':'modeled source-shaped rows and exact action ordering; not native browser','pointerAdversaries':pointerNeg,'actionAdversaries':actionNeg,'replayAdversaries':replayNeg,'SVGSeparatorAdversaries':traceNeg,'strictCoarsePositive':True,'boundedSupplementPositive':True,'staticAndActionOrderPositive':True,'nativeLedgerJoinPositive':True,'capturePreDetachLedgerPositive':True,'nativeLedgerAdversaries':ledgerNeg}
+def admitted_render_seam_static(root):
+ # Exercise EXACT extracted wrapper with a modeled original attach and
+ # renderer. Receiver/argument/return/throw/order and error behavior only.
+ runtime=(root/'scripts/equipment-models/10-02/qa-runtime.js').read_text();start=runtime.index(' function observeAttachedGeometry(api)');end=runtime.index(' if(captureGeometry&&',start);seam=runtime[start:end]
+ js="""const assert=require('node:assert/strict');let liveGeometry=null,geometryOrdinal=0,geometryError=null,geometryAttached=0;const q={draws:0};let order=[],fault=false,expectedScene={},expectedCamera={},ret={},err=new Error('same throw'),output={};const geometryFrame=(r,s,c)=>{order.push('passive snapshot');assert.equal(r,renderer);assert.equal(s,expectedScene);assert.equal(c,expectedCamera);if(fault)throw Error('observer only');return output};
+ const renderer={domElement:{id:'pc-model'},render:null},other={domElement:{id:'else'},render(){}},nativeOther=other.render;
+ const native=function(...a){order.push('native render');assert.equal(this,renderer);assert.deepEqual(a,[expectedScene,expectedCamera]);if(this.throwNow)throw err;q.draws++;return ret};
+ const api=Object.freeze({attach:function(...a){order.push('shared original attach');assert.equal(this,wrapped);if(a[0]===renderer)renderer.render=native;return a[0]}});"""+seam+"""
+ const wrapped=observeAttachedGeometry(api);assert.equal(wrapped.attach(other),other);assert.equal(other.render,nativeOther);assert.equal(wrapped.attach(renderer),renderer);assert.equal(geometryAttached,1);assert.deepEqual(order,['shared original attach','shared original attach']);order=[];
+ assert.equal(renderer.render(expectedScene,expectedCamera),ret);assert.deepEqual(order,['native render','passive snapshot']);assert.equal(liveGeometry.frame,output);assert.equal(liveGeometry.renderer,renderer);assert.equal(liveGeometry.scene,expectedScene);assert.equal(liveGeometry.camera,expectedCamera);assert.equal(liveGeometry.receiverSame,true);assert.equal(liveGeometry.arity,2);assert.equal(liveGeometry.ordinal,1);assert.equal(q.draws,1);
+ order=[];renderer.throwNow=true;assert.throws(()=>renderer.render(expectedScene,expectedCamera),e=>e===err);assert.deepEqual(order,['native render']);assert.equal(liveGeometry.ordinal,1);assert.equal(q.draws,1);
+ order=[];renderer.throwNow=false;fault=true;assert.equal(renderer.render(expectedScene,expectedCamera),ret);assert.deepEqual(order,['native render','passive snapshot']);assert.equal(q.draws,2);assert.equal(liveGeometry,null);assert.match(geometryError,/observer only/);console.log('pass original attach/receiver/args/result/throw/draw-order/observer-only fault');
+ """
+ p=subprocess.run(['node','-e',js],capture_output=True,text=True,check=True);assert p.stdout.strip()=='pass original attach/receiver/args/result/throw/draw-order/observer-only fault';return {'scope':'Exact extracted observer seam, modeled original callbacks, no native browser claim','result':p.stdout.strip()}
+def original_geometry_observer_static(root):
+ # Actual pinned Three GLTFLoader/rig and exact extracted read-only snapshot
+ # in a CPU-only fixture. Native browser draw/authority are NOT claimed.
+ runtime=(root/'scripts/equipment-models/10-02/qa-runtime.js').read_text();start=runtime.index(' const geometryFrame=');end=runtime.index(' function observeAttachedGeometry',start)
+ js="""import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {buildPassiveRig,displayFractions} from './src/lib/equipment/10-02/passive-rig.mjs';import {parseRaw,appendRaw} from './public/equipment/10-02/passive-session.mjs';import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';
+ globalThis.self??=globalThis;globalThis.ProgressEvent??=class ProgressEvent{};globalThis.createImageBitmap=async blob=>{const a=new Uint8Array(await blob.arrayBuffer()),d=new DataView(a.buffer);assert.deepEqual([...a.slice(0,8)],[137,80,78,71,13,10,26,10]);return{width:d.getUint32(16),height:d.getUint32(20),close(){}}};
+ const bytes=readFileSync('public/equipment/10-02/digidata-1550b.glb'),manifest=JSON.parse(readFileSync('public/equipment/10-02/xr-manifest.json'));const donor=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene,rig=buildPassiveRig(donor,manifest),raw=appendRaw(null,{action:'map',value:4}),state=parseRaw(raw).state;rig.pose(state,displayFractions(state),null);
+ const scene=new T.Scene();scene.add(new T.HemisphereLight(),new T.DirectionalLight(),new T.DirectionalLight(),rig.root);const c=new T.PerspectiveCamera(35,572.90625/510,.003,5);c.position.set(.45000000000000007,.33,1.0500000000000003);c.quaternion.set(-.11543575572736198,.19966490843749918,.023694077943995036,.9727523329751936);scene.updateMatrixWorld(true);c.updateMatrixWorld(true);c.updateProjectionMatrix();const canvas={},renderer={domElement:canvas},$=()=>canvas;"""+runtime[start:end]+"""
+ const z=geometryBytes(renderer,scene,c);const exact=JSON.stringify(z);assert.equal(JSON.stringify(geometryBytes(renderer,scene,c)),exact);const rect={x:178.5,y:245.640625,w:572.90625,h:510};const ray=new T.Raycaster(),hits=[];for(const pt of [[516,525],[517,525],[518,525]]){ray.setFromCamera({x:2*(pt[0]-rect.x)/rect.w-1,y:1-2*(pt[1]-rect.y)/rect.h},c);const a=rig.firstHit(ray);assert.equal(a.source,'AI1');const nearest=ray.intersectObject(rig.root,true).find(h=>{for(let n=h.object;n;n=n.parent)if(!n.visible)return false;return true});hits.push({point:pt,hit:a,meshUUID:nearest.object.uuid})}
+ console.log(JSON.stringify({geometry:z,rect,hits,raw,parts:Object.fromEntries(['rocker','steel','flex'].map(k=>[k,{name:rig.source[k].name,uuid:rig.source[k].uuid}]))}));
+ """
+ p=subprocess.run(['node','--input-type=module','-e',js],cwd=root,capture_output=True,text=True,check=True);q=json.loads(p.stdout);frame=q['geometry']['frame'];data=q['geometry']['data'];source=V.native_geometry_source((root/'public'/V.MODEL[1:]).read_bytes(),(root/'public'/V.MANIFEST[1:]).read_bytes());hit=q['hits'][0];bench={'body':{'uuid':frame['bodyUUID'],'world':frame['bodyWorld']},'originalChildren':frame['bodyChildren'],'camera':frame['camera'],'parts':q['parts'],'plans':{'AI1':{'object':hit['hit']['object'],'meshUUID':hit['meshUUID']}}};g={'error':None,'attached':1,'ordinal':1,'startedAt':0,'completedAt':1,'drawBefore':0,'drawAfter':1,'actualDraws':1,'receiverSame':True,'arity':2,'lastDraw':frame,'current':frame,'data':data,'at':2,'canvasSame':True,'ownerDocument':True,'connected':True,'contextSame':True,'nativeLost':False}
+ for v in q['hits']:
+  x=V.verify_capture_geometry({'geometry':g,'at':2,'rect':q['rect']},{'draws':1,'raw':q['raw']},bench,v['point'],source);h=x['nearest'];assert (h['source'],h['action'],h['value'],h['faceIndex'],h['meshUUID'])==(v['hit']['source'],v['hit']['action'],v['hit']['value'],v['hit']['faceIndex'],v['meshUUID'])
+ return {'scope':'Exact extracted read-only snapshot and original pinned Three-r182 GLTFLoader/rig in local CPU fixture; no actual rendered native draw','meshCount':len(frame['meshes']),'checkedPointFaces':[{'point':v['point'],'source':v['hit']['source'],'face':v['hit']['faceIndex']}for v in q['hits']]}
+def capture_lifecycle_static(root):
+ # Model the actual QA method with exact pinned original source vertices,
+ # native-shaped events and a fixed prior measured camera; not new browser evidence.
+ G=load('qa_geometry.py','capture_lifecycle_geometry');rect={'x':178.5,'y':245.640625,'w':572.90625,'h':510};pid=7;x,y=516,525
+ source=V.native_geometry_source((root/'public'/V.MODEL[1:]).read_bytes(),(root/'public'/V.MANIFEST[1:]).read_bytes());I=V.IDENTITY.copy()
+ camera={'uuid':'model-camera','position':[.45000000000000007,.33,1.0500000000000003],'quaternion':[-.11543575572736198,.19966490843749918,.023694077943995036,.9727523329751936],'matrixWorld':[.9191450300180579,0,-.39391929857916763,0,-.092193878390869,.9722263539400734,-.21511904957869438,0,.3829787234042553,.2340425531914893,.8936170212765958,0,.45000000000000007,.33,1.0500000000000003,1],'projection':[2.823347361292076,0,0,0,0,3.1715948023632126,0,0,0,0,-1.0012007204322595,-1,0,0,-.006003602161296778,0],'aspect':1.123345588235294,'fov':35,'zoom':1}
+ frame={'sceneUUID':'model-scene','groupUUID':'model-group','bodyUUID':'model-body','bodyWorld':I,'bodyChildren':[{'name':n,'uuid':'node-'+n}for n in source['nodes']],'camera':camera,'meshes':[]};data=[]
+ for i,((node,material),src)in enumerate(source['meshes'].items()):
+  world=I.copy()
+  if node=='signal_patch':world[13]=-.027
+  name=node+'-'+material;m={'sourceNode':node,'nodeUUID':'node-'+node,'name':name,'uuid':'mesh-'+str(i),'geometryUUID':'geometry-'+str(i),'material':material,'side':0,'world':world,'sourceNodeWorld':world,'sourceNodePosition':world[12:15],'localPosition':[0,0,0],'localQuaternion':[0,0,0,1],'localScale':[1,1,1],'visible':node not in ['generic_host','usb_lead'],'positionVersion':0,'indexVersion':0,'positionCount':src['pn'],'indexCount':src['ni'],'positionType':'Float32Array','indexType':'Uint16Array'};frame['meshes'].append(m);data.append({'uuid':m['uuid'],'position':base64.b64encode(src['pos']).decode(),'index':base64.b64encode(src['idx']).decode()})
+ frame['sceneChildren']=[{'uuid':'model-light-'+str(i),'type':v}for i,v in enumerate(['HemisphereLight','DirectionalLight','DirectionalLight'])]+[{'uuid':frame['groupUUID'],'type':'Group'}];frame['sceneMeshes']=[v['uuid']for v in frame['meshes']]
+ def hit(dx,dy):
+  p=[x+dx,y+dy];a=V.nearest_native_geometry(frame,source,rect,p)['nearest'];assert (a['source'],a['action'],a['value'])==('AI1','map',1);return {**a,'semantic':'AI1','object':a['name'],'x':p[0],'y':p[1]}
+ target={**hit(0,0),'neighbours':[hit(dx,dy)for dx,dy in [(0,0),(-1,0),(1,0),(0,-1),(0,1)]]}
+ parts={name:{'name':node+'-'+mat,'uuid':next(v['uuid']for v in frame['meshes']if v['name']==node+'-'+mat)}for name,node,mat in [('rocker','power_switch','dark'),('steel','signal_patch','steel'),('flex','signal_patch','black')]}
+ bench={'rect':rect,'bitmap':[572,510],'dpr':1,'plans':{'AI1':target},'body':{'uuid':frame['bodyUUID'],'world':I},'originalChildren':frame['bodyChildren'],'parts':parts,'camera':camera}
+ raw=json.dumps({'checkpoint':{'power':True,'usb':True,'connected':True,'firstInput':4}})
+
+ def model(mode='ok'):
+  events=[];calls=[];saved={};button=False;captured=False;position=[x,y];now=0;live=copy.deepcopy(frame);ordinal=1;drawTime=0
+  base={'raw':raw,'writes':[{'raw':raw}],'draws':1,'sources':[{'id':1,'nativeSHA256':'fixed-source'}],'leases':[{'kind':'delivery'}],'contexts':1,'dom':{'authority':'true','graphics':'true','phase':'ready','motion':'false','contextLost':False}}
+  def audit(_):return copy.deepcopy({**base,'events':events})
+  def event(kind,xy,buttonCode,buttons,capture=False):
+   nonlocal now
+   now+=1;e={'type':kind,'id':'pc-model','target':'pc-model','currentWindow':True,'trusted':True,'primary':True,'pointerType':'mouse','pointerId':pid,'nativeLost':False,'x':xy[0],'y':xy[1],'at':now,'button':buttonCode,'buttons':buttons}
+   if capture:e['captureMeta']={'eventIsPointer':True,'targetIsCanvas':True,'sameCurrentCanvas':True,'sameProbeCanvas':True,'ownerDocument':True,'connected':True}
+   events.append(e)
+  class Mouse:
+   def move(self,a,b):
+    nonlocal position,ordinal,drawTime
+    position=[a,b];calls.append(('move',a,b))
+    if button and a==x+1 and mode!='missing-got':event('gotpointercapture',[-17,-18],-1,0,True)
+    if button and a==x+2 and mode!='missing-lost':event('lostpointercapture',[9,13],-1,0,True)
+    event('pointermove',position,-1,1 if button else 0)
+    if button and a==x+1 and mode in ['camera-shift','changed-target']:
+     # Source-backed modeled input-driven camera change, not browser evidence.
+     delta=.00002 if mode=='camera-shift'else .0207;live['camera']['position'][0]+=delta;live['camera']['matrixWorld'][12]+=delta;ordinal+=1;drawTime=now;base['draws']=ordinal
+   def down(self):
+    nonlocal button,captured
+    calls.append(('down',));button=True;captured=True;event('pointerdown',position,0,1)
+   def up(self):
+    nonlocal button
+    calls.append(('up',));button=False;event('pointerup',position,0,0)
+  class Loc:
+   def evaluate(self,expr,id):
+    nonlocal captured
+    assert id==pid and 'releasePointerCapture' in expr and captured;calls.append(('release',));captured=False;return {'id':pid,'before':True,'after':False,'sameCurrentCanvas':True,'ownerDocument':True,'connected':True}
+  class Page:
+   mouse=Mouse()
+   def locator(self,sel):assert sel=='#pc-model';return Loc()
+   def evaluate(self,expr,args):
+    assert expr=='a=>window.__pcQA.captureProbe(a)';return {'url':'http://127.0.0.1:1/simulations/equipment/10-02/simulator/','id':args['id'],'x':args['x'],'y':args['y'],'canvasID':'pc-model','sameCanvas':True,'ownerDocument':True,'connected':True,'pointOwned':True,'canvasCount':1,'rect':rect,'dpr':1,'bitmap':bench['bitmap'],'nativeLost':False,'capture':None if args['id'] is None else captured,'held':[{'name':V.KEY,'mode':'exclusive','clientId':'changed'if mode=='lock-shift'and button else'actual-model-client'}],'pending':[],'at':now,'geometry':{'error':None,'attached':1,'ordinal':ordinal,'startedAt':drawTime,'completedAt':drawTime,'drawBefore':ordinal-1,'drawAfter':ordinal,'actualDraws':ordinal,'receiverSame':True,'arity':2,'lastDraw':copy.deepcopy(live),'current':copy.deepcopy(live),'data':copy.deepcopy(data),'at':now,'canvasSame':True,'ownerDocument':True,'connected':True,'contextSame':True,'nativeLost':False}}
+   def wait_for_function(self,expr,arg,timeout):
+    assert timeout==30000
+    if len(arg)==5:
+     n,id,kind,a,b=arg;calls.append(('wait',kind));assert any(G.capture_native_event(e,kind,id)for e in events[n:])and any(G.capture_motion_event(e,'pointermove',id,[a,b])for e in events[n:])
+    else:
+     n,id,a,b=arg;calls.append(('wait','up'));assert any(G.capture_motion_event(e,'pointerup',id,[a,b])for e in events[n:])
+  qa=type('QA',(),{'audit':staticmethod(audit),'save':staticmethod(lambda k,v:saved.update({k:copy.deepcopy(v)}))})();return qa,Page(),audit(None),calls,saved
+ qa,p,accepted,calls,saved=model();held,after,r=G.capture_lifecycle_case(qa,p,bench,accepted,source);assert V.verify_capture_lifecycle(r,accepted,bench,source)and [r['got']['x'],r['got']['y']]!=r['points']['pre-release-move']and r['got']['buttons']!=1 and r['lost']['buttons']!=1
+ assert calls==[('move',x,y),('down',),('move',x+1,y),('wait','gotpointercapture'),('release',),('move',x+2,y),('wait','lostpointercapture'),('up',),('wait','up')]and saved['pointer-capture-lifecycle.json']==r
+ qa,p,a,c,records=model('camera-shift');_,_,moving=G.capture_lifecycle_case(qa,p,bench,a,source);assert V.verify_capture_lifecycle(moving,a,bench,source)and moving['phases'][2]['native']['geometry']['current']['camera']!=moving['phases'][1]['native']['geometry']['current']['camera']
+ fail=[]
+ for mode in ['missing-got','missing-lost','lock-shift','changed-target']:
+  qa,p,a,c,records=model(mode);reject(lambda:G.capture_lifecycle_case(qa,p,bench,a,source));proof=records['pointer-capture-lifecycle.json'];assert proof['failure']and proof['phases'][-1]['phase']=='failure';assert (('release',)in c)==(mode=='missing-lost')
+  assert ('up',)not in c;fail.append(mode)
+ def mutate_event(q,kind,field,value):
+  for phase in q['phases']:
+   for e in phase['audit']['events']:
+    if e['type']==kind:e[field]=copy.deepcopy(value)
+  q['got'if kind=='gotpointercapture'else'lost'][field]=copy.deepcopy(value)
+ adversaries={
+ 'wrong-source':lambda q:q['target'].update(source='AI2'),
+ 'oversized-motion':lambda q:q['points'].update({'post-release-move':[x+6,y]}),
+ 'missing-got-phase':lambda q:q['phases'].pop(3),
+ 'missing-lost-phase':lambda q:q['phases'].pop(6),
+ 'wrong-got-id':lambda q:mutate_event(q,'gotpointercapture','pointerId',pid+1),
+ 'untrusted-got':lambda q:mutate_event(q,'gotpointercapture','trusted',False),
+ 'wrong-lost-owner':lambda q:mutate_event(q,'lostpointercapture','target','foreign'),
+ 'wrong-lost-canvas':lambda q:mutate_event(q,'lostpointercapture','captureMeta',{}),
+ 'nonfinite-native-metadata':lambda q:mutate_event(q,'gotpointercapture','x',float('nan')),
+ 'wrong-native-button-type':lambda q:mutate_event(q,'lostpointercapture','button','0'),
+ 'numeric-true-release-metadata':lambda q:q['release'].update(before=1),
+ 'numeric-true-capture-metadata':lambda q:mutate_event(q,'gotpointercapture','captureMeta',{k:1 for k in q['got']['captureMeta']}),
+ 'boolean-motion-button':lambda q:[e.update(button=False)for z in q['phases']for e in z['audit']['events']if e['type']=='pointerdown'],
+ 'boolean-motion-buttons':lambda q:[e.update(buttons=True)for z in q['phases']for e in z['audit']['events']if e['type']=='pointermove'and e['buttons']==1],
+ 'missing-live-geometry':lambda q:q['phases'][3]['native'].pop('geometry'),
+ 'missing-actual-render':lambda q:q['phases'][3]['native']['geometry'].update(drawBefore=1),
+ 'foreign-render-owner':lambda q:q['phases'][3]['native']['geometry'].update(receiverSame=1),
+ 'changed-live-camera-without-matrix':lambda q:q['phases'][3]['native']['geometry']['current']['camera']['position'].__setitem__(0,9),
+ 'changed-rendered-source-matrix':lambda q:[q['phases'][3]['native']['geometry'][k]['meshes'][0]['world'].__setitem__(12,.2)for k in ['lastDraw','current']],
+ 'changed-rendered-projection':lambda q:[q['phases'][3]['native']['geometry'][k]['camera']['projection'].__setitem__(0,9)for k in ['lastDraw','current']],
+ 'changed-rendered-geometry-bytes':lambda q:q['phases'][3]['native']['geometry']['data'][0].update(position='AAAA'),
+ 'changed-rendered-source-identity':lambda q:[q['phases'][3]['native']['geometry'][k].update(bodyUUID='wrong')for k in ['lastDraw','current']],
+ 'changed-derived-ray':lambda q:q['phases'][3]['sourceRay']['nearest'].update(source='AI2'),
+ 'missing-derived-ray':lambda q:q['phases'][3].pop('sourceRay'),
+ 'stale-render-phase':lambda q:q['phases'][3]['native']['geometry'].update(ordinal=0),
+ 'changed-valid-camera-stale-draw':lambda q:[q['phases'][3]['native']['geometry'][k]['camera']['matrixWorld'].__setitem__(12,.4501)for k in ['lastDraw','current']],
+ 'foreign-scene-solid':lambda q:[q['phases'][3]['native']['geometry'][k]['sceneMeshes'].append('unregistered-occluder')for k in ['lastDraw','current']],
+ 'foreign-mesh-owner':lambda q:[q['phases'][3]['native']['geometry'][k]['meshes'][0].update(nodeUUID='wrong')for k in ['lastDraw','current']],
+ 'release-before-got':lambda q:q['attempts'][3].update(at=0),
+ 'lost-after-up':lambda q:mutate_event(q,'lostpointercapture','at',999999),
+ 'missing-held-lock':lambda q:q['phases'][3]['native'].update(held=[]),
+ 'changed-writer-client':lambda q:q['phases'][3]['native']['held'][0].update(clientId='foreign'),
+ 'foreign-owner-point':lambda q:q['phases'][2]['native'].update(pointOwned=False),
+ 'unexpected-capture':lambda q:q['phases'][6]['native'].update(capture=True),
+ 'raw-changed':lambda q:q['phases'][5]['audit'].update(raw='changed'),
+ 'write-attempt':lambda q:q['phases'][4]['audit']['writes'].append({'raw':'wrong'}),
+ 'authority-withdrawn':lambda q:q['phases'][4]['audit']['dom'].update(authority='false'),
+ 'failed-phase-not-pass':lambda q:q.update(failure='timeout')
+ }
+ negatives=[]
+ for name,change in adversaries.items():
+  q=json.loads(json.dumps(r));change(q);reject(lambda:V.verify_capture_lifecycle(q,accepted,bench,source));negatives.append(name)
+ return {'scope':'Modeled native-shaped event/lock/capture fixtures only, not browser or product operation','gotLostMetadataSeparateFromMotion':True,'actualCaptureMethodOrderModelPositive':True,'genuineInputChangedCameraSameSourceModelPositive':True,'captureFailurePreservationModel':fail,'independentAdversarialRefusals':negatives}
 def main():
- a=argparse.ArgumentParser();a.add_argument('--source',type=pathlib.Path,required=True);a.add_argument('--minifier-evidence',type=pathlib.Path,required=True);a.add_argument('--astro-tar',type=pathlib.Path,required=True);args=a.parse_args();root=args.source.resolve();proof={'pointerVisualCorrection':pointer_visual_static()}
+ a=argparse.ArgumentParser();a.add_argument('--source',type=pathlib.Path,required=True);a.add_argument('--minifier-evidence',type=pathlib.Path,required=True);a.add_argument('--astro-tar',type=pathlib.Path,required=True);args=a.parse_args();root=args.source.resolve();proof={'pointerVisualCorrection':pointer_visual_static(),'captureLifecycleCorrection':capture_lifecycle_static(root),'admittedRenderSeam':admitted_render_seam_static(root),'exactOriginalGeometryObserver':original_geometry_observer_static(root)}
  # Every named source path, exact bytes, typed MIME independently matched.
  for path,(n,h,mime) in C.SOURCES.items():
   raw=(root/'public'/path[1:]).read_bytes();assert len(raw)==n and sha(raw)==h and V.SOURCES[path]==(n,h,mime)

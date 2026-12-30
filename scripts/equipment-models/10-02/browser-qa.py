@@ -335,7 +335,7 @@ class QA:
   if existing is None:
    ctx=self.browser.new_context(viewport={'width':size[0],'height':size[1]},device_scale_factor=1,color_scheme='light',accept_downloads=True,has_touch=touch)
    self.contexts.append(ctx)
-   ctx.add_init_script(script='('+self.runtime+')('+json.dumps({'key':KEY,'seed':self.seed(seed),'units':units,'bootGate':boot,'delayLease':delay,'traceStorage':self.case in ('authority','early'),'timerSite':self.locator['timerSite'],'denyStartup':deny})+')')
+   ctx.add_init_script(script='('+self.runtime+')('+json.dumps({'key':KEY,'seed':self.seed(seed),'units':units,'bootGate':boot,'delayLease':delay,'traceStorage':self.case in ('authority','early'),'timerSite':self.locator['timerSite'],'denyStartup':deny,'captureGeometry':self.case=='pointer'})+')')
   else:ctx=existing
   p=ctx.new_page();pid='page-'+str(len(self.pages)+1);self.pages.append((p,pid));self.documents[pid]=0;self.navigationPlans[pid]=[];self.pwNavigations[pid]=[];self.cdpNavigations[pid]=[];p.on('framenavigated',lambda f:self.pw_navigated(p,pid,f));self.install_network(p,pid);p.on('request',lambda r:self.request(r,pid));p.on('response',lambda r:self.response(r,pid));p.on('requestfinished',lambda r:self.requestfinished(r,pid));p.on('requestfailed',lambda r:self.requestfailed(r,pid))
   p.on('console',lambda m:self.console.append({'page':pid,'type':m.type,'text':m.text,'location':m.location}))

@@ -1,5 +1,5 @@
 """QA-only read-only source-scene CDP inspection, separated from unpaused input."""
-import json,math,traceback,hashlib,time
+import json,math,traceback,hashlib,time,importlib.util,pathlib
 from PIL import Image
 POSES=['bench','front','inputs','rear','station'];PORTS=['AI'+str(i)for i in range(8)]
 class Geometry:
@@ -165,6 +165,70 @@ def qualify_supplement(originalA,originalB,supplement):
  pairs=[(x,y)for x,y in zip(a['supplemental'],b['supplemental'])if x['robust']and y['robust']and semantic(x)!=semantic(y)]
  assert all(x['ndc']==y['ndc']and (x['x'],x['y'])==(y['x'],y['y'])for x,y in zip(a['supplemental'],b['supplemental']))
  return pairs[0]if pairs else None
+def capture_native_event(e,kind,pid):
+ # Capture metadata is native, NOT substituted motion coordinates.
+ return (e['type']==kind and e['id']==e['target']=='pc-model'and e['currentWindow']is True and e['trusted']is True and e['primary']is True and e['pointerType']=='mouse'and type(e['pointerId'])is int and e['pointerId']==pid and e['nativeLost']is False and all(type(e[k])is int for k in ['button','buttons'])and all(type(e[k])in [int,float]and math.isfinite(e[k])for k in ['x','y','at'])and type(e.get('captureMeta'))is dict and set(e['captureMeta'])=={'eventIsPointer','targetIsCanvas','sameCurrentCanvas','sameProbeCanvas','ownerDocument','connected'}and all(v is True for v in e['captureMeta'].values()))
+def capture_motion_event(e,kind,pid,xy):
+ return (e['type']==kind and e['id']==e['target']=='pc-model'and e['currentWindow']is True and e['trusted']is True and e['primary']is True and e['pointerType']=='mouse'and type(e['pointerId'])is int and e['pointerId']==pid and e['nativeLost']is False and all(type(e[k])is int for k in ['button','buttons'])and all(type(e[k])in (int,float)and math.isfinite(e[k])for k in ['x','y','at'])and (e['x'],e['y'])==tuple(xy)and e['button']==(-1 if kind=='pointermove'else 0)and e['buttons']==(0 if kind=='pointerup'else 1))
+def capture_validator():
+ spec=importlib.util.spec_from_file_location('capture_independent',pathlib.Path(__file__).with_name('validate-union.py'));m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
+def capture_lifecycle_case(qa,p,bench,accepted,source=None):
+ V=capture_validator()
+ if source is None:
+  # These exact native Response bodies were retained by the already
+  # completed pre-pointer native-only flush; no new HTTP request.
+  source=V.native_geometry_source((qa.out/'native-bodies'/str(V.MODEL_SHA+'.bin')).read_bytes(),(qa.out/'native-bodies'/str(V.SOURCES[V.MANIFEST][1]+'.bin')).read_bytes())
+ # Original source AI1 plan came from the already detached native ledger.
+ # OrbitControls may genuinely rotate during held moves; do not claim
+ # unchanged camera or loss-only causality.
+ target=bench['plans']['AI1'];x,y=target['x'],target['y'];assert (target['source'],target['action'],target['value'])==('AI1','map',1)and type(x)is type(y)is int
+ points={'down':[x,y],'pre-release-move':[x+1,y],'post-release-move':[x+2,y]};pid=None;lastPoint=points['down'];proof={'scope':'Unpaused actual software-native capture lifecycle; source AI1 initial read-only plan plus actual admitted inner render/current native camera and original full triangle re-derived rays at every phase, native capture metadata separate from motion, camera may legitimately move, unchanged raw not a loss-only causality claim.','target':target,'sourceView':bench,'points':points,'phases':[],'attempts':[],'failure':None,'release':None}
+ def save():qa.save('pointer-capture-lifecycle.json',proof)
+ def attempt(name,point):
+  proof['attempts'].append({'name':name,'point':point,'at':time.monotonic()});save()
+ def phase(name,point,audit=None,strict=True):
+  started=time.monotonic();a=qa.audit(p)if audit is None else audit;probe=p.evaluate('a=>window.__pcQA.captureProbe(a)',{'id':pid,'x':point[0],'y':point[1]});row={'phase':name,'point':point,'startedAt':started,'completedAt':time.monotonic(),'audit':a,'native':probe};proof['phases'].append(row);save()
+  if strict:
+   assert all(a[k]==accepted[k]for k in ['raw','writes','sources','leases','contexts'])and len(a['writes'])==1 and a['dom']['authority']==a['dom']['graphics']=='true'and a['dom']['phase']=='ready'and a['dom']['motion']=='false'and a['dom']['contextLost']is False
+   assert probe['id']==pid and (probe['x'],probe['y'])==tuple(point)and probe['canvasID']=='pc-model'and probe['sameCanvas']is probe['ownerDocument']is probe['connected']is probe['pointOwned']is True and probe['canvasCount']==1 and probe['rect']==bench['rect']and probe['dpr']==bench['dpr']and probe['bitmap']==bench['bitmap']and probe['nativeLost']is False
+   assert len(probe['held'])==1 and probe['held'][0]['name']=='bts.equipment.10-02.passive-custody.v1'and probe['held'][0]['mode']=='exclusive'and isinstance(probe['held'][0]['clientId'],str)and probe['held'][0]['clientId'] and not probe['pending']
+   assert probe['held']==proof['phases'][0]['native']['held']and probe['url']==proof['phases'][0]['native']['url']
+   row['sourceRay']=V.verify_capture_geometry(probe,a,bench,point,source);save()
+   if name=='before-down':
+    assert probe['capture']is None
+    assert row['sourceRay']['nearest']['meshUUID']==target['meshUUID']and row['sourceRay']['nearest']['faceIndex']==target['faceIndex']
+   elif name in ['down-issued','before-got-wait','got-observed']:assert probe['capture']is True
+   else:assert probe['capture']is False
+   if len(proof['phases'])>1:
+    old=proof['phases'][-2]['native']['geometry'];now=probe['geometry'];assert old['ordinal']<=now['ordinal']and old['at']<=now['at']and all(now['current'][k]==old['current'][k]for k in ['sceneUUID','sceneChildren','sceneMeshes','groupUUID','bodyUUID','bodyWorld','bodyChildren','meshes'])and now['current']['camera']['uuid']==old['current']['camera']['uuid']
+    if now['current']['camera']!=old['current']['camera']:
+     assert now['ordinal']>old['ordinal']and now['completedAt']>old['completedAt']
+     previous=proof['phases'][-2]['audit']['events'];assert any(e['type']in ['pointerdown','pointermove','pointerup']and e['trusted']is e['primary']is e['currentWindow']is True and e['id']==e['target']=='pc-model'and type(e['pointerId'])is int and e['pointerId']==pid and old['at']<=e['at']<=now['completedAt']for e in a['events'][len(previous):])
+    if now['ordinal']==old['ordinal']:assert now['lastDraw']==old['lastDraw']and now['completedAt']==old['completedAt']
+  return row
+ wait_capture="""([n,id,kind,x,y])=>{const rows=window.__pcQA.events.slice(n);return rows.some(e=>e.type===kind&&e.id==='pc-model'&&e.target==='pc-model'&&e.currentWindow&&e.trusted&&e.primary&&e.pointerType==='mouse'&&e.pointerId===id&&e.nativeLost===false&&e.captureMeta&&Object.values(e.captureMeta).every(v=>v===true))&&rows.some(e=>e.type==='pointermove'&&e.id==='pc-model'&&e.target==='pc-model'&&e.currentWindow&&e.trusted&&e.primary&&e.pointerType==='mouse'&&e.pointerId===id&&e.button===-1&&e.buttons===1&&e.x===x&&e.y===y&&e.nativeLost===false)}"""
+ try:
+  attempt('position-down',points['down']);p.mouse.move(*points['down']);before=phase('before-down',points['down']);start=len(before['audit']['events'])
+  attempt('down',points['down']);p.mouse.down();a=qa.audit(p);downs=[e for e in a['events'][start:]if e['type']=='pointerdown'and e['id']=='pc-model'];pid=downs[0]['pointerId']if len(downs)==1 else None
+  held=phase('down-issued',points['down'],a);assert len(downs)==1 and capture_motion_event(downs[0],'pointerdown',pid,points['down']);proof['pointerId']=pid;save()
+  lastPoint=points['pre-release-move'];attempt('pre-release-move',lastPoint);p.mouse.move(*lastPoint);phase('before-got-wait',lastPoint)
+  p.wait_for_function(wait_capture,arg=[start,pid,'gotpointercapture',*lastPoint],timeout=30000);got=phase('got-observed',lastPoint);es=got['audit']['events'][start:];gots=[e for e in es if capture_native_event(e,'gotpointercapture',pid)];moves=[e for e in es if capture_motion_event(e,'pointermove',pid,lastPoint)]
+  assert len(gots)==len(moves)==1 and downs[0]['at']<=gots[0]['at']and downs[0]['at']<=moves[0]['at']and not any(e['type']=='pointerup'and e['pointerId']==pid for e in es)
+  releaseOffset=len(got['audit']['events']);attempt('release',lastPoint)
+  proof['release']=p.locator('#pc-model').evaluate("(e,id)=>{const before=e.hasPointerCapture(id);if(!before||e!==document.getElementById('pc-model')||e.ownerDocument!==document||!e.isConnected)throw Error('missing current native capture');e.releasePointerCapture(id);return {id,before,after:e.hasPointerCapture(id),sameCurrentCanvas:e===document.getElementById('pc-model'),ownerDocument:e.ownerDocument===document,connected:e.isConnected}}",pid);save()
+  assert set(proof['release'])=={'id','before','after','sameCurrentCanvas','ownerDocument','connected'}and type(proof['release']['id'])is int and proof['release']['id']==pid and proof['release']['after']is False and all(proof['release'][k]is True for k in ['before','sameCurrentCanvas','ownerDocument','connected']);phase('released',lastPoint)
+  lastPoint=points['post-release-move'];attempt('post-release-move',lastPoint);p.mouse.move(*lastPoint);phase('before-lost-wait',lastPoint)
+  p.wait_for_function(wait_capture,arg=[releaseOffset,pid,'lostpointercapture',*lastPoint],timeout=30000);lost=phase('lost-observed',lastPoint);es=lost['audit']['events'][releaseOffset:];losses=[e for e in es if capture_native_event(e,'lostpointercapture',pid)];moves=[e for e in es if capture_motion_event(e,'pointermove',pid,lastPoint)]
+  assert len(losses)==len(moves)==1 and gots[0]['at']<=losses[0]['at']and not any(e['type']=='pointerup'and e['pointerId']==pid for e in es)
+  upOffset=len(lost['audit']['events']);attempt('up',lastPoint);p.mouse.up();phase('up-issued',lastPoint)
+  p.wait_for_function("([n,id,x,y])=>window.__pcQA.events.slice(n).some(e=>e.type==='pointerup'&&e.id==='pc-model'&&e.target==='pc-model'&&e.currentWindow&&e.trusted&&e.primary&&e.pointerType==='mouse'&&e.pointerId===id&&e.button===0&&e.buttons===0&&e.x===x&&e.y===y&&e.nativeLost===false)",arg=[upOffset,pid,*lastPoint],timeout=30000);final=phase('up-observed',lastPoint);ups=[e for e in final['audit']['events'][upOffset:]if capture_motion_event(e,'pointerup',pid,lastPoint)]
+  assert len(ups)==1 and losses[0]['at']<=ups[0]['at']and final['audit']['raw']==accepted['raw']and final['audit']['writes']==accepted['writes'];proof.update(down=downs[0],got=gots[0],lost=losses[0],up=ups[0]);save()
+  return held['audit'],final['audit'],proof
+ except Exception:
+  proof['failure']=traceback.format_exc();save()
+  try:phase('failure',lastPoint,strict=False)
+  except Exception:proof['failureSnapshotError']=traceback.format_exc();save()
+  raise
 def pointer_case(qa):
  p=qa.open(seed=None);qa.ready(p);qa.flush(p,native_only='pre-pointer-geometry',final=False);preflush=qa.nativeOnlyReceipts[-1];g=Geometry(qa,p);g.enable()
  try:
@@ -191,8 +255,8 @@ def pointer_case(qa):
  p.evaluate("""([id,x,y])=>{const c=document.getElementById('pc-model');for(const type of ['pointermove','pointerup'])document.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'mouse',isPrimary:true,button:0,buttons:type==='pointerup'?0:1,bubbles:true,clientX:x+50,clientY:y+30}));for(const type of ['pointerdown','pointerup','pointercancel','lostpointercapture'])c.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'mouse',isPrimary:true,button:0,buttons:type==='pointerdown'?1:0,bubbles:true,clientX:x,clientY:y}))}""",[pid,x,y])
  fake=fresh();assert fake['draws']==held['draws']and fake['reads']==held['reads']and fake['raw']==held['raw']and fake['writes']==held['writes'];assert p.locator('#pc-model').evaluate('(e,id)=>e.hasPointerCapture(id)',pid);p.mouse.up();p.wait_for_function("()=>window.__pcQA.dom().motion==='false'&&JSON.parse(window.__pcQA.raw()||'null')?.checkpoint?.firstInput===4")
  accepted=fresh();assert len(accepted['writes'])==1 and json.loads(accepted['raw'])['events']==[{'action':'map','value':4}];qa.record('pointer-trusted-AI4',accepted['raw']);qa.group('unpaused-live-primary-synthetic-direct-doc-no-retirement',held=held,fake=fake,accepted=accepted)
- qa.click(p,'[data-pc-view="bench"]');p.locator('#pc-model').scroll_into_view_if_needed();rect=p.locator('#pc-model').evaluate('e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}}');assert rect==bench['rect'];x,y=bench['plans']['AI1']['x'],bench['plans']['AI1']['y'];p.mouse.move(x,y);p.mouse.down();held=fresh();pid=[e['pointerId']for e in held['events']if e['trusted']and e['type']=='pointerdown'and e['id']=='pc-model'][-1]
- p.locator('#pc-model').evaluate('(e,id)=>{if(!e.hasPointerCapture(id))throw Error("missing native capture");e.releasePointerCapture(id)}',pid);p.mouse.move(x+1,y);p.wait_for_function("([id,n])=>window.__pcQA.events.slice(n).some(e=>e.id==='pc-model'&&e.type==='lostpointercapture'&&e.trusted&&e.pointerId===id)",arg=[pid,len(held['events'])]);p.mouse.up();final=fresh();assert final['raw']==accepted['raw']and final['writes']==accepted['writes'];qa.group('unpaused-real-lost-capture-no-commit',held=held,after=final);qa.record('pointer-final',final['raw']);qa.close(p)
+ qa.click(p,'[data-pc-view="bench"]');p.locator('#pc-model').scroll_into_view_if_needed();rect=p.locator('#pc-model').evaluate('e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}}');assert rect==bench['rect']
+ held,final,loss=capture_lifecycle_case(qa,p,bench,accepted);qa.group('unpaused-real-lost-capture-no-commit',held=held,after=final,receipt=loss);qa.record('pointer-final',final['raw']);qa.close(p)
  p=qa.open(seed=None,touch=True);qa.ready(p);qa.flush(p,native_only='pre-touch-geometry',final=False);preflush=qa.nativeOnlyReceipts[-1];g=Geometry(qa,p);g.enable()
  try:touchView=g.view('inputs');w=touchView['plans']['AI4']
  finally:touchLedger=g.close_pointer_ledger('touch',preflush)

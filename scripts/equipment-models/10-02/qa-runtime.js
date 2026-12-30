@@ -1,5 +1,5 @@
 // QA-only native observations. Original source, renderer and operator callbacks are not replaced.
-({key,seed,units=null,bootGate=false,delayLease=false,traceStorage=false,timerSite=null,denyStartup=false})=>{
+({key,seed,units=null,bootGate=false,delayLease=false,traceStorage=false,timerSite=null,denyStartup=false,captureGeometry=false})=>{
  if(window!==top||location.origin==='null')return;
  const route='/simulations/equipment/10-02/simulator/';
  const local=localStorage,session=sessionStorage,get=Storage.prototype.getItem,set=Storage.prototype.setItem,remove=Storage.prototype.removeItem,clear=Storage.prototype.clear;
@@ -64,12 +64,70 @@
  const clr=WebGL2RenderingContext.prototype.clearColor;WebGL2RenderingContext.prototype.clearColor=function(...args){if(this===q.context&&q.clears.length<3000)q.clears.push({at:performance.now(),rgba:args});return clr.apply(this,args)};
  const snap=()=>({at:performance.now(),raw:exact(),reads:q.reads,writes:q.writes.length,draws:q.draws,contexts:q.contexts,dom:q.dom(),storageCount:q.storageEvents.length,nativeLoss:q.events.filter(e=>e.type==='webglcontextlost'&&e.id==='pc-model'&&e.trusted).length});
  const targetOf=e=>e.target===window?'Window':e.target===document?'Document':e.target?.id??null;
+ // Passive native-capture qualification for the existing pointer QA. This
+ // never sets or releases capture, changes camera, requests locks or draws.
+
+ // QA-only observer seam: original shared attach first, then its already
+ // admitted inner render, before the unchanged station installs its outer
+ // authority guard. No new draw, camera/scene update, source getter or raycast.
+ // Only the pointer case opts in; all other actual QA paths stay untouched.
+ let liveGeometry=null,geometryOrdinal=0,geometryError=null,geometryAttached=0;
+ const geometryFrame=(renderer,s,c)=>{
+  const cv=renderer.domElement,groups=s.children.filter(o=>o.isGroup&&o.children.length===1&&o.children[0].children.length===46);
+  if(groups.length!==1||!c.isPerspectiveCamera||cv!==$('model'))throw Error('Missing actual attached source ownership');
+  const group=groups[0],donor=group.children[0],meshes=[];
+  const visible=o=>{for(let n=o;n;n=n.parent)if(!n.visible)return false;return true};
+  donor.traverse(m=>{if(!m.isMesh)return;let n=m;while(n.parent!==donor){n=n.parent;if(!n)throw Error('Foreign rendered mesh')};const p=m.geometry.getAttribute('position'),i=m.geometry.getIndex();if(!p||!i||!m.material||Array.isArray(m.material)||p.itemSize!==3||i.itemSize!==1)throw Error('Unverified actual source mesh');meshes.push({sourceNode:n.name,nodeUUID:n.uuid,name:m.name,uuid:m.uuid,material:m.material.name,side:m.material.side,visible:visible(m),world:m.matrixWorld.toArray(),localPosition:m.position.toArray(),localQuaternion:m.quaternion.toArray(),localScale:m.scale.toArray(),sourceNodeWorld:n.matrixWorld.toArray(),sourceNodePosition:n.position.toArray(),geometryUUID:m.geometry.uuid,positionVersion:p.version,indexVersion:i.version,positionCount:p.count,indexCount:i.count,positionType:p.array.constructor.name,indexType:i.array.constructor.name})});
+  const sceneMeshes=[];s.traverse(o=>{if(o.isMesh)sceneMeshes.push(o.uuid)});return {sceneUUID:s.uuid,sceneChildren:s.children.map(o=>({uuid:o.uuid,type:o.type})),sceneMeshes,groupUUID:group.uuid,bodyUUID:donor.uuid,bodyWorld:donor.matrixWorld.toArray(),bodyChildren:donor.children.map(n=>({name:n.name,uuid:n.uuid})),camera:{uuid:c.uuid,matrixWorld:c.matrixWorld.toArray(),projection:c.projectionMatrix.toArray(),position:c.position.toArray(),quaternion:c.quaternion.toArray(),aspect:c.aspect,fov:c.fov,zoom:c.zoom},meshes};
+ };
+ const geometryBytes=(renderer,s,c)=>{
+  const frame=geometryFrame(renderer,s,c),group=s.children.find(o=>o.uuid===frame.groupUUID),data=[];
+  const encode=a=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(b)};
+  group.children[0].traverse(m=>{if(m.isMesh)data.push({uuid:m.uuid,position:encode(m.geometry.getAttribute('position').array),index:encode(m.geometry.getIndex().array)})});
+  return {frame,data};
+ };
+ function observeAttachedGeometry(api){
+  return Object.freeze({...api,attach:function(...args){
+   const result=Reflect.apply(api.attach,this,args);
+   const renderer=args[0];
+   if(renderer?.domElement?.id==='pc-model'){
+    const original=renderer.render;geometryAttached++;
+    renderer.render=function(...nativeArgs){
+     const before=q.draws,startedAt=performance.now();
+     // Do not catch or transform the original return value/exception.
+     const result=Reflect.apply(original,this,nativeArgs);
+     try{if(q.draws>before){const [scene,camera]=nativeArgs,frame=geometryFrame(renderer,scene,camera);liveGeometry={renderer,scene,camera,frame,ordinal:++geometryOrdinal,startedAt,completedAt:performance.now(),drawBefore:before,drawAfter:q.draws,receiverSame:this===renderer,arity:nativeArgs.length}}}
+     catch(e){geometryError=String(e);liveGeometry=null}
+     return result;
+    };
+   }
+   return result;
+  }});
+ }
+ if(captureGeometry&&location.pathname===route){
+  // Init script precedes the pinned native viewer script's one global
+  // assignment. Preserve the normal initial undefined and final global
+  // descriptor; only its attach method is observed for this instrument.
+  if(Object.hasOwn(window,'BTSViewer'))throw Error('Geometry observer installed too late');
+  Object.defineProperty(window,'BTSViewer',{configurable:true,enumerable:true,get(){return undefined},set(api){Object.defineProperty(window,'BTSViewer',{configurable:true,enumerable:true,writable:true,value:observeAttachedGeometry(api)})}});
+ }
+ function observedGeometry(){
+  const g=liveGeometry;
+  if(!g||geometryError!==null)return {error:geometryError??'No admitted original native draw',attached:geometryAttached};
+  try{
+   const current=geometryBytes(g.renderer,g.scene,g.camera),cv=g.renderer.domElement;
+   return {error:null,attached:geometryAttached,ordinal:g.ordinal,startedAt:g.startedAt,completedAt:g.completedAt,drawBefore:g.drawBefore,drawAfter:g.drawAfter,receiverSame:g.receiverSame,arity:g.arity,lastDraw:g.frame,current:current.frame,data:current.data,at:performance.now(),actualDraws:q.draws,canvasSame:cv===$('model'),ownerDocument:cv.ownerDocument===document,connected:cv.isConnected,contextSame:q.context?.canvas===cv,nativeLost:q.context?.isContextLost()??null};
+  }catch(e){return {error:String(e),attached:geometryAttached}}
+ }
+ let captureProbeCanvas=null;
+ q.captureProbe=async({id,x,y})=>{const c=$('model');if(!(c instanceof HTMLCanvasElement))throw Error('Missing current instrument canvas');if(captureProbeCanvas===null)captureProbeCanvas=c;const r=rect(c),point=Number.isFinite(x)&&Number.isFinite(y)&&document.elementFromPoint(x,y)===c,locks=await navigator.locks.query();const select=rows=>rows.filter(z=>z.name===key).map(z=>({name:z.name,mode:z.mode,clientId:z.clientId}));return q.safe({url:location.href,id,x,y,canvasID:c.id,sameCanvas:c===captureProbeCanvas,ownerDocument:c.ownerDocument===document,connected:c.isConnected,canvasCount:document.querySelectorAll('#pc-model').length,pointOwned:point,rect:r,bitmap:[c.width,c.height],dpr:devicePixelRatio,capture:id===null?null:c.hasPointerCapture(id),nativeLost:q.context?.isContextLost()??null,held:select(locks.held),pending:select(locks.pending),geometry:observedGeometry(),at:performance.now()})};
  function retainSession(k,record){try{set.call(session,k,JSON.stringify(q.safe(record)))}catch{}}
- for(const type of ['click','pointerdown','pointerup','pointermove','pointercancel','lostpointercapture','mousedown','mouseup','wheel','input','change','keydown','webglcontextlost','webglcontextrestored','pagehide'])addEventListener(type,e=>{
+ for(const type of ['click','pointerdown','pointerup','pointermove','pointercancel','gotpointercapture','lostpointercapture','mousedown','mouseup','wheel','input','change','keydown','webglcontextlost','webglcontextrestored','pagehide'])addEventListener(type,e=>{
   const t=e.target,inside=t instanceof Element&&!!t.closest('#pc-custody'),theme=t instanceof Element&&!!t.closest('[data-theme-toggle]');
   if(!inside&&!theme&&type!=='pagehide'&&!(t===document&&type.startsWith('pointer')))return;
   const row={type,id:t?.id??null,action:t?.dataset?.pcAction??null,value:t?.dataset?.pcValue??null,view:t?.dataset?.pcView??null,theme,trusted:e.isTrusted,target:targetOf(e),currentWindow:e.currentTarget===window,x:e.clientX??null,y:e.clientY??null,pointerId:e.pointerId??null,pointerType:e.pointerType??null,primary:e.isPrimary??null,button:e.button??null,buttons:e.buttons??null,at:performance.now(),nativeLost:q.context?.isContextLost()??null};
   if(type==='wheel')Object.assign(row,{deltaX:e.deltaX,deltaY:e.deltaY,deltaMode:e.deltaMode,ctrlKey:e.ctrlKey});
+  if(type==='gotpointercapture'||type==='lostpointercapture')row.captureMeta={eventIsPointer:e instanceof PointerEvent,targetIsCanvas:t instanceof HTMLCanvasElement,sameCurrentCanvas:t===$('model'),sameProbeCanvas:captureProbeCanvas!==null&&t===captureProbeCanvas,ownerDocument:t?.ownerDocument===document,connected:t?.isConnected===true};
   if(q.events.length<10000)q.events.push(row);
   if((type==='input'||type==='change')&&t?.id==='pc-file'&&t.files?.length===1){const f=t.files[0],r={type,trusted:e.isTrusted,name:f.name,fileIdentity:fileID(f),size:f.size,at:performance.now()};q.fileEvents.push(r);q.fileTasks.push(fileRead.call(f).then(async b=>{r.bytes=b.byteLength;r.sha256=await nativeHex(b)}))}
   if(type==='pagehide'){q.pagehide.push({...row,...snap(),leases:q.leases.map(x=>({...x}))});retainSession('qa-pc-pagehide',q.pagehide)}

@@ -3,7 +3,7 @@
 import argparse,base64,collections,csv,hashlib,io,json,math,os,pathlib,re,struct,urllib.parse
 from PIL import Image
 CASES=['normal','early','authority','shared','consent','gl','visual','pointer','narrow','integrity','lifecycle']
-BRANCH='refs/heads/equipment/qa-10-02-digidata-pointer-visual-e92a26d';MODEL='/equipment/10-02/digidata-1550b.glb';SOLVER='/equipment/10-02/adc.mjs';ROUTE='/simulations/equipment/10-02/simulator/'
+BRANCH='refs/heads/equipment/qa-10-02-digidata-live-source-capture-0ccc139';MODEL='/equipment/10-02/digidata-1550b.glb';SOLVER='/equipment/10-02/adc.mjs';ROUTE='/simulations/equipment/10-02/simulator/'
 MODEL_SHA='2a81038a193f9124c35a0254f526cac42728baaf76d57bbd85a4b7b8c1015588';POISON_SHA='03925f459bf3266a173cfe7c91fbad68879726d504a12ba77401d3a05386c966';TECH_PATH='/styles/technical-publication.css';TECH_SHA='11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb';SOLVER_SHA='73ca0620eea55905ee539cdf764f7f88d1965ac140a725480c1704fad38e9114';KEY='bts.equipment.10-02.passive-custody.v1';UNITS=[65,0,13,10,55296,55357,56832,56320,90];MARKER={'encoding':'UTF16LE-code-units','units':UNITS}
 MANIFEST='/equipment/10-02/xr-manifest.json';ARCHIVE='/equipment/10-02/multiclamp-input.json'
 SOURCES={MODEL:(644092,MODEL_SHA,'model/gltf-binary'),SOLVER:(5133,SOLVER_SHA,'text/javascript; charset=utf-8'),MANIFEST:(3584,'375c58639acab5614ebba9b92b36bde8678528bca2ead9d077b3f823389e2f7a','application/json; charset=utf-8'),ARCHIVE:(4617,'29976a1ddf9ab740e8a5d95ed4f441ee0293601d9f455d3410cfc04a2a4ee4a5','application/json; charset=utf-8')}
@@ -761,6 +761,133 @@ def pointer_geometry_join(b,root,G):
  for a,(dx,dy)in zip(plan['neighbours'],[(0,0),(-1,0),(1,0),(0,-1),(0,1)]):
   assert a and (a['source'],a['action'],a['value'])==('AI4','map',4)and a['semantic']=='AI4'and (a['x'],a['y'])==(plan['x']+dx,plan['y']+dy)and a['meshUUID'] and type(a['faceIndex'])is int
  return True
+# Reconstruct actual nearest FRONT-side original triangle intersections from
+# the retained native renderer's current matrices and exact pinned GLB bytes.
+# No product ray/function or frozen plan is used as a substitute for a live ray.
+IDENTITY=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
+def typed_true(d,keys):
+ return type(d)is dict and set(d)==set(keys)and all(d[k]is True for k in keys)
+def finite_array(a,n):
+ return type(a)is list and len(a)==n and all(type(x)in (int,float)and math.isfinite(x)for x in a)
+def native_geometry_source(model,manifest):
+ assert len(model)==644092 and SHA(model)==MODEL_SHA and len(manifest)==3584 and SHA(manifest)==SOURCES[MANIFEST][1]
+ magic,version,total,n,jtype=struct.unpack_from('<IIIII',model);assert (magic,version,total,jtype)==(0x46546c67,2,len(model),0x4e4f534a)
+ j=json.loads(model[20:20+n]);blen,btype=struct.unpack_from('<II',model,20+n);assert btype==0x004e4942 and 28+n+blen==len(model);binary=model[28+n:]
+ def field(i,kind,component,width):
+  a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];assert a['type']==kind and a['componentType']==component and 'sparse'not in a and v['buffer']==0 and 'byteStride'not in v
+  off=v.get('byteOffset',0)+a.get('byteOffset',0);raw=binary[off:off+a['count']*width];assert len(raw)==a['count']*width
+  return raw,a['count']
+ meshes={}
+ for node in j['nodes']:
+  if 'mesh'not in node:continue
+  assert all(k not in node for k in ['matrix','translation','rotation','scale'])
+  for prim in j['meshes'][node['mesh']]['primitives']:
+   m=j['materials'][prim['material']];assert m.get('doubleSided',False)is False and prim.get('mode',4)==4
+   key=(node['name'],m['name']);assert key not in meshes
+   pos,pn=field(prim['attributes']['POSITION'],'VEC3',5126,12);idx,ni=field(prim['indices'],'SCALAR',5123,2);assert ni%3==0
+   points=list(struct.iter_unpack('<fff',pos));indices=list(struct.unpack('<'+'H'*ni,idx));assert max(indices)<pn
+   meshes[key]={'pos':pos,'idx':idx,'points':points,'indices':indices,'pn':pn,'ni':ni}
+ assert len(meshes)==21 and sum(x['ni']//3 for x in meshes.values())==13468
+ return {'meshes':meshes,'nodes':[x['name']for x in j['nodes']],'ports':json.loads(manifest)['interactionNodes']}
+def world_xyz(m,p,direction=False):
+ return tuple(sum(m[4*j+i]*p[j]for j in range(3))+(0 if direction else m[12+i])for i in range(3))
+def sub3(a,b):return tuple(x-y for x,y in zip(a,b))
+def cross3(a,b):return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
+def dot3(a,b):return sum(x*y for x,y in zip(a,b))
+def nearest_native_geometry(frame,source,rect,point):
+ c=frame['camera'];w,p=c['matrixWorld'],c['projection'];assert finite_array(w,16)and finite_array(p,16)and w[12:15]==c['position']and w[3]==w[7]==w[11]==0 and w[15]==1
+ x,y,z,q=c['quaternion'];x2=x+x;y2=y+y;z2=z+z;xx=x*x2;xy=x*y2;xz=x*z2;yy=y*y2;yz=y*z2;zz=z*z2;wx=q*x2;wy=q*y2;wz=q*z2
+ assert w==[1-(yy+zz),xy+wz,xz-wy,0,xy-wz,1-(xx+zz),yz+wx,0,xz+wy,yz-wx,1-(xx+yy),0,*c['position'],1]
+ assert p[0]>0 and p[5]>0 and p[11]==-1 and p[15]==0 and all(p[i]==0 for i in [1,2,3,4,6,7,8,9,12,13,15])
+ ndc=[2*(point[0]-rect['x'])/rect['w']-1,1-2*(point[1]-rect['y'])/rect['h']];assert all(-1<=t<=1 for t in ndc);o=tuple(w[12:15]);d=world_xyz(w,(ndc[0]/p[0],ndc[1]/p[5],-1),True);d=tuple(x/math.sqrt(dot3(d,d))for x in d)
+ hits=[]
+ for row in frame['meshes']:
+  if not row['visible']:continue
+  key=(row['sourceNode'],row['material']);src=source['meshes'][key];raw=src['points'];vertices=[world_xyz(row['world'],a)for a in raw];idx=src['indices']
+  for i in range(0,len(idx),3):
+   ids=idx[i:i+3];a,b,c=(vertices[j]for j in ids);e1,e2=sub3(b,a),sub3(c,a);h=cross3(d,e2);det=dot3(e1,h)
+   if det<=0:continue # original GLB material FrontSide, no epsilon
+   v=sub3(o,a);u=dot3(v,h)/det
+   if u<0 or u>1:continue
+   q=cross3(v,e1);vv=dot3(d,q)/det
+   if vv<0 or u+vv>1:continue
+   t=dot3(e2,q)/det
+   if t<0:continue
+   semantic=row['sourceNode'];action=value=None
+   if semantic=='fixed_hardware':
+    matches=[k for k,v in source['ports'].items()if k.startswith('AI')or k=='USB_B'if all(all(v['boundsM']['min'][j]-.00000055<=raw[a][j]<=v['boundsM']['max'][j]+.00000055 for j in range(3))for a in ids)]
+    assert len(matches)<=1
+    if matches:semantic=matches[0];action='usb'if semantic=='USB_B'else'map';value=None if action=='usb'else int(semantic[2:])
+   elif semantic=='power_switch'and row['material']=='dark':action='power'
+   elif semantic=='signal_patch'and row['material']=='steel':action='connected'
+   hits.append({'distance':t,'source':semantic,'action':action,'value':value,'meshUUID':row['uuid'],'name':row['name'],'material':row['material'],'faceIndex':i//3})
+ assert hits
+ hits.sort(key=lambda h:h['distance']);first=hits[0];assert all((h['source'],h['action'],h['value'])==(first['source'],first['action'],first['value'])for h in hits if h['distance']==first['distance'])
+ return {'point':point,'ndc':ndc,'origin':list(o),'direction':list(d),'nearest':first}
+def verify_capture_geometry(n,a,bench,point,source):
+ g=n['geometry'];assert g['error']is None and type(g['attached'])is int and g['attached']==1 and type(g['ordinal'])is int and g['ordinal']>0 and type(g['arity'])is int and g['arity']==2
+ assert all(g[k]is True for k in ['receiverSame','canvasSame','ownerDocument','connected','contextSame'])and g['nativeLost']is False
+ assert all(type(g[k])in (int,float)and math.isfinite(g[k])for k in ['startedAt','completedAt','at'])and g['startedAt']<=g['completedAt']<=g['at']<=n['at']
+ assert all(type(g[k])is int for k in ['drawBefore','drawAfter','actualDraws'])and 0<=g['drawBefore']<g['drawAfter']==g['actualDraws']==a['draws']
+ f=g['current'];assert json.dumps(f,sort_keys=True)==json.dumps(g['lastDraw'],sort_keys=True)and f['bodyUUID']==bench['body']['uuid']and f['bodyWorld']==bench['body']['world']==IDENTITY
+ assert all(isinstance(f[k],str)and f[k]for k in ['sceneUUID','groupUUID','bodyUUID'])and len({f[k]for k in ['sceneUUID','groupUUID','bodyUUID']})==3
+ assert [v['type']for v in f['sceneChildren']]==['HemisphereLight','DirectionalLight','DirectionalLight','Group']and f['sceneChildren'][-1]['uuid']==f['groupUUID']and len({v['uuid']for v in f['sceneChildren']})==4
+ assert f['bodyChildren']==[{'name':v['name'],'uuid':v['uuid']}for v in bench['originalChildren']]and [v['name']for v in f['bodyChildren']]==source['nodes']and len({v['uuid']for v in f['bodyChildren']})==46
+ c=f['camera'];assert isinstance(c['uuid'],str)and c['uuid'] and finite_array(c['position'],3)and finite_array(c['quaternion'],4)and all(type(c[k])in (int,float)and math.isfinite(c[k])for k in ['aspect','fov','zoom'])and c['aspect']==bench['camera']['aspect']and c['projection']==bench['camera']['projection']and c['fov']==bench['camera']['fov']==35 and c['zoom']==bench['camera']['zoom']==1
+ # This actual QA lifecycle starts at the exact previously accepted virtual
+ # connected, powered, USB-present AI4 state. Only its source patch translates.
+ checkpoint=json.loads(a['raw'])['checkpoint'];assert checkpoint['power']is checkpoint['connected']is checkpoint['usb']is True and checkpoint['firstInput']==4
+ mesh=f['meshes'];data=g['data'];assert len(mesh)==len(data)==21 and len({m['uuid']for m in mesh})==21 and len({m['geometryUUID']for m in mesh})==21 and len({(m['sourceNode'],m['material'])for m in mesh})==21
+ assert {(m['sourceNode'],m['material'])for m in mesh}==set(source['meshes'])and [d['uuid']for d in data]==[m['uuid']for m in mesh] and f['sceneMeshes']==[m['uuid']for m in mesh]
+ nodes={v['name']:v['uuid']for v in f['bodyChildren']}
+ for m,d in zip(mesh,data):
+  key=(m['sourceNode'],m['material']);src=source['meshes'][key];assert m['nodeUUID']==nodes[key[0]]and isinstance(m['name'],str)and m['name']and isinstance(m['uuid'],str)and m['uuid']and isinstance(m['geometryUUID'],str)and m['geometryUUID']
+  assert type(m['side'])is int and m['side']==0 and m['visible']is(key[0]not in ['generic_host','usb_lead'])and m['positionCount']==src['pn']and m['indexCount']==src['ni']and m['positionType']=='Float32Array'and m['indexType']=='Uint16Array'and type(m['positionVersion'])is type(m['indexVersion'])is int
+  assert base64.b64decode(d['position'],validate=True)==src['pos']and base64.b64decode(d['index'],validate=True)==src['idx']
+  expected=IDENTITY.copy()
+  if key[0]=='signal_patch':expected[13]=-.027
+  assert all(finite_array(m[k],size)for k,size in [('world',16),('sourceNodeWorld',16),('sourceNodePosition',3),('localPosition',3),('localQuaternion',4),('localScale',3)])and m['world']==expected and m['sourceNodeWorld']==expected and m['sourceNodePosition']==expected[12:15]and m['localPosition']==(expected[12:15]if m['uuid']==m['nodeUUID']else[0,0,0])and m['localQuaternion']==[0,0,0,1]and m['localScale']==[1,1,1]
+  for part in ['rocker','steel','flex']:
+   if m['name']==bench['parts'][part]['name']:assert m['uuid']==bench['parts'][part]['uuid']
+  if m['name']==bench['plans']['AI1']['object']:assert m['uuid']==bench['plans']['AI1']['meshUUID']
+ ray=nearest_native_geometry(f,source,n['rect'],point);assert (ray['nearest']['source'],ray['nearest']['action'],ray['nearest']['value'])==('AI1','map',1)
+ return ray
+def verify_capture_lifecycle(receipt,accepted,bench,source):
+ r=receipt;target=bench['plans']['AI1'];assert r['sourceView']==bench and r['target']==target and (target['source'],target['action'],target['value'])==('AI1','map',1)and target['semantic']=='AI1'
+ x,y=target['x'],target['y'];pid=r['pointerId'];assert type(x)is type(y)is type(pid)is int and r['failure']is None and 'failureSnapshotError'not in r and len(target['neighbours'])==5
+ for h,(dx,dy)in zip(target['neighbours'],[(0,0),(-1,0),(1,0),(0,-1),(0,1)]):assert h and (h['source'],h['action'],h['value'],h['semantic'])==('AI1','map',1,'AI1')and (h['x'],h['y'])==(x+dx,y+dy)and h['meshUUID']and type(h['faceIndex'])is int
+ down=[x,y];pre=[x+1,y];post=[x+2,y];assert r['points']=={'down':down,'pre-release-move':pre,'post-release-move':post}and set(r['release'])=={'id','before','after','sameCurrentCanvas','ownerDocument','connected'}and type(r['release']['id'])is int and r['release']['id']==pid and r['release']['after']is False and all(r['release'][k]is True for k in ['before','sameCurrentCanvas','ownerDocument','connected'])
+ phases=r['phases'];names=['before-down','down-issued','before-got-wait','got-observed','released','before-lost-wait','lost-observed','up-issued','up-observed'];assert [v['phase']for v in phases]==names
+ pts=[down,down,pre,pre,pre,post,post,post,post];captures=[None,True,True,True,False,False,False,False,False]
+ assert phases[0]['audit']['events'][:len(accepted['events'])]==accepted['events']
+ for i,(z,point,cap)in enumerate(zip(phases,pts,captures)):
+  a,n=z['audit'],z['native'];assert z['point']==point and all(type(z[k])in (int,float)and math.isfinite(z[k])for k in ['startedAt','completedAt'])and z['startedAt']<=z['completedAt'] and (i==0 or phases[i-1]['completedAt']<=z['startedAt'])
+  assert all(a[k]==accepted[k]for k in ['raw','writes','sources','leases','contexts'])and len(a['writes'])==1 and a['dom']['authority']==a['dom']['graphics']=='true'and a['dom']['phase']=='ready'and a['dom']['motion']=='false'and a['dom']['contextLost']is False
+  assert n['id']==(None if i==0 else pid)and [n['x'],n['y']]==point and n['canvasID']=='pc-model'and n['sameCanvas']is n['ownerDocument']is n['connected']is n['pointOwned']is True and n['canvasCount']==1 and n['rect']==bench['rect']and n['bitmap']==bench['bitmap']and n['dpr']==bench['dpr']and n['nativeLost']is False and n['capture']is cap
+  assert len(n['held'])==1 and n['held'][0]['name']==KEY and n['held'][0]['mode']=='exclusive'and isinstance(n['held'][0]['clientId'],str)and n['held'][0]['clientId']and not n['pending']and n['held']==phases[0]['native']['held']and n['url']==phases[0]['native']['url']and n['url'].endswith(ROUTE)
+  assert type(n['at'])in (int,float)and math.isfinite(n['at']) and (i==0 or phases[i-1]['native']['at']<=n['at'])
+  ray=verify_capture_geometry(n,a,bench,point,source);assert json.dumps(z['sourceRay'],sort_keys=True)==json.dumps(ray,sort_keys=True)
+  if i==0:assert ray['nearest']['meshUUID']==target['meshUUID']and ray['nearest']['faceIndex']==target['faceIndex']
+  if i:
+   previous=phases[i-1];old=previous['audit']['events'];assert a['events'][:len(old)]==old
+   oldg=previous['native']['geometry'];g=n['geometry'];assert oldg['ordinal']<=g['ordinal'] and oldg['at']<=g['at'] and all(g['current'][k]==oldg['current'][k]for k in ['sceneUUID','sceneChildren','sceneMeshes','groupUUID','bodyUUID','bodyWorld','bodyChildren','meshes'])and g['current']['camera']['uuid']==oldg['current']['camera']['uuid']
+   if g['current']['camera']!=oldg['current']['camera']:
+    assert g['ordinal']>oldg['ordinal'] and g['completedAt']>oldg['completedAt']
+    assert any(e['type']in ['pointerdown','pointermove','pointerup']and e['trusted']is e['primary']is e['currentWindow']is True and e['id']==e['target']=='pc-model'and type(e['pointerId'])is int and e['pointerId']==pid and oldg['at']<=e['at']<=g['completedAt']for e in a['events'][len(old):])
+   if g['ordinal']==oldg['ordinal']:assert g['lastDraw']==oldg['lastDraw']and g['completedAt']==oldg['completedAt']
+ a=r['attempts'];assert [z['name']for z in a]==['position-down','down','pre-release-move','release','post-release-move','up']and [z['point']for z in a]==[down,down,pre,pre,post,post]and all(type(z['at'])in (int,float)and math.isfinite(z['at'])for z in a)
+ assert a[0]['at']<=phases[0]['startedAt']<=phases[0]['completedAt']<=a[1]['at']<=phases[1]['startedAt']<=phases[1]['completedAt']<=a[2]['at']<=phases[2]['startedAt']<=phases[2]['completedAt']<=phases[3]['startedAt']<=phases[3]['completedAt']<=a[3]['at']<=phases[4]['startedAt']<=phases[4]['completedAt']<=a[4]['at']<=phases[5]['startedAt']<=phases[5]['completedAt']<=phases[6]['startedAt']<=phases[6]['completedAt']<=a[5]['at']<=phases[7]['startedAt']<=phases[7]['completedAt']<=phases[8]['startedAt']
+ # Independent typed capture metadata qualification does not assume
+ # actual capture event coordinates or button values equal real moves.
+ def common(e):return e['id']==e['target']=='pc-model'and e['currentWindow']is True and e['trusted']is True and e['primary']is True and e['pointerType']=='mouse'and type(e['pointerId'])is int and e['pointerId']==pid and e['nativeLost']is False
+ def capture(e,kind):return e['type']==kind and common(e)and typed_true(e.get('captureMeta'),['eventIsPointer','targetIsCanvas','sameCurrentCanvas','sameProbeCanvas','ownerDocument','connected'])and all(type(e[k])is int for k in ['button','buttons'])and all(type(e[k])in (int,float)and math.isfinite(e[k])for k in ['x','y','at'])
+ def motion(e,kind,pt):return e['type']==kind and common(e)and all(type(e[k])is int for k in ['button','buttons'])and all(type(e[k])in (int,float)and math.isfinite(e[k])for k in ['x','y','at'])and [e['x'],e['y']]==pt and e['button']==(-1 if kind=='pointermove'else 0)and e['buttons']==(0 if kind=='pointerup'else 1)
+ events=[z['audit']['events']for z in phases];e0=events[1][len(events[0]):];e1=events[3][len(events[0]):];e2=events[6][len(events[3]):];e3=events[8][len(events[6]):]
+ d=[e for e in e0 if motion(e,'pointerdown',down)];g=[e for e in e1 if capture(e,'gotpointercapture')];m1=[e for e in e1 if motion(e,'pointermove',pre)];l=[e for e in e2 if capture(e,'lostpointercapture')];m2=[e for e in e2 if motion(e,'pointermove',post)];u=[e for e in e3 if motion(e,'pointerup',post)]
+ assert all(len(v)==1 for v in [d,g,m1,l,m2,u])and [r[k]for k in ['down','got','lost','up']]==[d[0],g[0],l[0],u[0]]
+ assert d[0]['at']<=g[0]['at']<=l[0]['at']<=u[0]['at']and d[0]['at']<=m1[0]['at']<=m2[0]['at']<=u[0]['at'] and all(e['at']<=phases[i]['native']['at']for e,i in [(d[0],1),(g[0],3),(m1[0],3),(l[0],6),(m2[0],6),(u[0],8)])
+ assert not any(e['type']=='pointerup'and e['pointerId']==pid for e in events[6][len(events[0]):])
+ return True
 def pointer(root,b,G):
  assert pointer_geometry_join(b,root,G)
  z=G['pointer-readonly-cdp-planning-detached'];x,y=pointer_plan_receipt(z)
@@ -768,7 +895,7 @@ def pointer(root,b,G):
  z=G['unpaused-real-right-aux-no-commit'];assert z['after']['raw']is None and z['before']['writes']==z['after']['writes']and {e['button']for e in z['events']if e['trusted']and e['type']=='pointerdown'and e['id']=='pc-model'}=={1,2}
  z=G['unpaused-trusted-stale-view-no-commit'];assert z['after']['raw']is None and not z['after']['writes'];es=z['events'];downs=[(i,e)for i,e in enumerate(es)if e['type']=='pointerdown'and e['id']=='pc-model'];ups=[(i,e)for i,e in enumerate(es)if e['type']=='pointerup'and e['id']=='pc-model'];assert len(downs)==len(ups)==1;di,d=downs[0];ui,u=ups[0];assert di<ui and d['pointerId']==u['pointerId']and type(d['pointerId'])is int and all(e['trusted']and e['primary']and e['button']==0 and e['target']=='pc-model'and e['currentWindow']and e['pointerType']=='mouse'and (e['x'],e['y'])==(x,y)for e in [d,u])and [d['buttons'],u['buttons']]==[1,0]and d['at']<=u['at']and any(e['trusted']and e['view']=='inputs'and e['type']=='click'for e in es[di+1:ui])
  z=G['unpaused-live-primary-synthetic-direct-doc-no-retirement'];assert all(z['held'][k]==z['fake'][k]for k in ['raw','writes','reads','draws'])and len(z['accepted']['writes'])==1 and json.loads(z['accepted']['raw'])['events']==[{'action':'map','value':4}];assert any(e['target']=='Document'and not e['trusted']for e in z['fake']['events'])
- z=G['unpaused-real-lost-capture-no-commit'];assert z['held']['raw']==z['after']['raw']and z['held']['writes']==z['after']['writes']and any(e['trusted']and e['type']=='lostpointercapture'for e in z['after']['events'][len(z['held']['events']):])
+ accepted=z['accepted'];z=G['unpaused-real-lost-capture-no-commit'];receipt=read(b/'pointer-capture-lifecycle.json');assert receipt==z['receipt']and z['held']==receipt['phases'][1]['audit']and z['after']==receipt['phases'][-1]['audit']and receipt['phases'][0]['native']['url']==read(b/'pointer-geometry-mouse.json')['binding']['url']and verify_capture_lifecycle(receipt,accepted,G['pointer-readonly-cdp-planning-detached']['bench'],native_geometry_source((b/'native-bodies'/str(MODEL_SHA+'.bin')).read_bytes(),(b/'native-bodies'/str(SOURCES[MANIFEST][1]+'.bin')).read_bytes()))
  z=G['unpaused-native-touch-cancel-and-successor'];assert z['before']['raw']is None and not z['before']['writes']and any(e['trusted']and e['type']=='pointercancel'and e['pointerType']=='touch'for e in z['before']['events'])and len(z['after']['writes'])==1 and json.loads(z['after']['raw'])['events']==[{'action':'map','value':4}]
  # Bind the already retained touch-page native pointer ledger to its own
  # exact source-planning point. No extra browser event or coordinate probe.
