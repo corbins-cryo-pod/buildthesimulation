@@ -151,7 +151,9 @@ $('#gt2-voxel-repair').onclick=async e=>{
  try{const t=auth.token(true);await consent(t,blankRaw(),'Replace these exported corrupt code units with an empty journal? Save the download before confirming; replacement cannot be undone.');}
  catch(e){if(state().rawKnown)$('#gt2-voxel-status').textContent='Repair refused: '+e.message;}
 };
-window.addEventListener('storage',e=>{if(observeStorageEvent(e,window,storage,KEY,auth)==='relevant')refresh();});
+// Revoke from the captured trusted event before earlier shared noncapture
+// theme listeners can enqueue observer work against the restored same raw.
+window.addEventListener('storage',e=>{if(observeStorageEvent(e,window,storage,KEY,auth)==='relevant')refresh();},true);
 window.addEventListener('pagehide',e=>{
  if(!trustedAt(e,window))return;terminal=true;stopPlay();retireFrame();chooserToken=null;auth.graphics(false);releaseWriter();neutral('Page ended; reopen for a fresh current view.');cancelConsent?.();
 });

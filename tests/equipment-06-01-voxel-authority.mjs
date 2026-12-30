@@ -126,3 +126,36 @@ test('author hidden rule overrides regular canvas display and initial markup is 
  assert.match(client,/canvas\.hidden=false;canvas\.removeAttribute\('aria-hidden'\)/);
  assert.match(client,/observeStorageEvent\(e,window,storage,KEY,auth\)/);
 });
+
+test('exact source-extracted storage capture precedes earlier noncapture theme/observer work; no own getter or draw after clear',()=>{
+ const client=readFileSync(new URL('../src/lib/equipment/06-01/voxel-client.mjs',import.meta.url),'utf8');
+ const themeSource=readFileSync(new URL('../public/scripts/theme.js',import.meta.url),'utf8');
+ const registration=client.match(/^window\.addEventListener\('storage',e=>\{if\(observeStorageEvent\(e,window,storage,KEY,auth\)==='relevant'\)refresh\(\);\},true\);$/m)?.[0];
+ const theme=client.match(/^ function theme\(\)\{[^\n]+\}$/m)?.[0];assert.ok(registration&&theme);
+ assert.match(client,/function refresh\(\)\{\s*const a=state\(\);if\(!a.rawKnown\)\{neutral\(a.message\);return;\}/);
+ // CPU event-order model only, not actual browser scheduling. Existing global
+ // listener is registered first; a native-callback microtask checkpoint is
+ // modeled after each listener. A same-value dataset assignment still queues
+ // attribute observation. Compare old noncapture ordering to exact current.
+ for(const capture of [false,true]){
+  const A=blankRaw(),f=fixture(A),listeners=[],timeline=[];let denyFresh=false,mutation=false,themeValue='light',freshDenials=0,clears=0,queued=0,draws=0;
+  const w={matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener(type,cb,options=false){listeners.push({type,cb,capture:options===true||options?.capture===true});},dispatchEvent(e){assert.notEqual(e.type,'bts:themechange','same light value has no themechange')}};
+  const doc={documentElement:{dataset:{get theme(){return themeValue},set theme(v){themeValue=v;mutation=true}}},querySelectorAll:()=>[],addEventListener(){}};
+  const fresh={getItem(k){assert.equal(k,'bts_theme');if(denyFresh){freshDenials++;throw Error('fresh accessor denied')}return 'light'}};
+  new Function('window','document','localStorage','Event',themeSource)(w,doc,fresh,Event);
+  mutation=false;
+  const loop=createGuardedFrameLoop({current:()=>{const a=f.a.current();return a.rawKnown&&a.valid?a:null},same:f.a.same,schedule(){queued++;return queued},cancel(){},animate:()=>false,draw(){draws++;return true},onSettled(){}});
+  const observe=new Function('state','sourceOK','checkContext','getComputedStyle','document','renderer','paint',theme+';return theme;')(f.a.current,true,()=>true,()=>({getPropertyValue:()=> '#252421'}),doc,{setClearColor(){clears++}},loop.request);
+  const reg=capture?registration:registration.replace(',true);',');');assert.notEqual(registration,registration.replace(',true);',');'));
+  new Function('window','observeStorageEvent','storage','KEY','auth','refresh',reg)(w,observeStorageEvent,f.storage,KEY,f.a,()=>{assert.equal(f.a.current().rawKnown,false)});
+  const pre=f.reads;f.value=null;f.value=A;denyFresh=true;
+  const e={type:'storage',isTrusted:true,currentTarget:w,target:w,storageArea:f.storage,key:null,oldValue:null,newValue:null};
+  for(const row of listeners.filter(x=>x.type==='storage').sort((a,b)=>Number(b.capture)-Number(a.capture))){
+   const before=f.reads;row.cb(e);timeline.push({capture:row.capture,reads:f.reads-before,withdrawn:f.withdrawals});
+   if(mutation){mutation=false;const baseline=f.reads;observe();timeline.push({observerReads:f.reads-baseline,withdrawn:f.withdrawals});}
+  }
+  assert.equal(freshDenials,1);assert.equal(f.value,A);assert.equal(f.writes,0);assert.equal(f.withdrawals,1);assert.equal(f.owned,false);assert.equal(f.visible,false);assert.equal(draws,0);
+  if(capture){assert.equal(f.reads-pre,0);assert.equal(clears,0);assert.equal(queued,0);assert.deepEqual(timeline,[{capture:true,reads:0,withdrawn:1},{capture:false,reads:0,withdrawn:1},{observerReads:0,withdrawn:1}]);}
+  else{assert.equal(f.reads-pre,2);assert.equal(clears,1);assert.equal(queued,1);assert.deepEqual(timeline,[{capture:false,reads:0,withdrawn:0},{observerReads:2,withdrawn:0},{capture:false,reads:0,withdrawn:1}]);}
+ }
+});

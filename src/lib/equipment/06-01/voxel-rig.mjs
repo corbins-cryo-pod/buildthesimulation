@@ -7,10 +7,44 @@ export const CONTROL_NAMES=Object.freeze({GT2_Place:'mount',GT2_Begin:'begin',GT
 const materials={tan:matte('#c4b89c'),metal:matte('#738086',.6,.34),black:matte('#25292a'),glass:matte('#7d939a',.18,.35),gold:matte('#b88b58',.3,.4),ivory:matte('#e5d9be'),edge:matte('#877b67'),screen:matte('#282622'),focus:new T.MeshStandardMaterial({color:'#edc288',emissive:'#a56d38',emissiveIntensity:.45}),solid:matte('#ddad74',.1,.52)};
 const box=(n,s,p,m,parent)=>{const o=new T.Mesh(new T.BoxGeometry(...s),m);o.name=n;o.position.set(...p);parent.add(o);return o;};
 const cyl=(n,r,h,p,m,parent,r2=r)=>{const o=new T.Mesh(new T.CylinderGeometry(r,r2,h,32),m);o.name=n;o.position.set(...p);parent.add(o);return o;};
+// Use the browser's actual glyph ink bounds rather than a text-length guess.
+// Maintain the original physical card planes and charcoal/tan texture palette.
+// Height-first fitting permits bounded horizontal condensation when needed;
+// it does not imply that tiny native viewport glyphs are readable.
+export function cardGlyphLayout(g,text,width,height){
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)throw Error('Invalid card texture extent');
+ const padX=Math.max(14,Math.ceil(width*.04)),padY=Math.max(12,Math.ceil(height*.12)),availableW=width-2*padX,availableH=height-2*padY,minScaleX=.55;
+ if(availableW<=0||availableH<=0)throw Error('Card text has no padded extent');
+ g.textAlign='left';g.textBaseline='alphabetic';
+ const measure=size=>{
+  const font='bold '+size+'px Arial, sans-serif';g.font=font;
+  const m=g.measureText(text),left=m.actualBoundingBoxLeft,right=m.actualBoundingBoxRight,ascent=m.actualBoundingBoxAscent,descent=m.actualBoundingBoxDescent;
+  const inkW=left+right,inkH=ascent+descent;
+  if(![left,right,ascent,descent,inkW,inkH].every(Number.isFinite)||inkW<=0||inkH<=0)throw Error('Actual card glyph bounds unavailable');
+  return {font,size,left,right,ascent,descent,inkW,inkH};
+ };
+ let lo=1,hi=Math.max(1,Math.ceil(height*2)),best=null;
+ while(lo<=hi){const size=Math.floor((lo+hi)/2),m=measure(size);
+  if(m.inkH<=availableH&&m.inkW*minScaleX<=availableW){best=m;lo=size+1;}else hi=size-1;
+ }
+ if(!best)throw Error('Card text cannot fit measured padded bounds');
+ const q=measure(best.size),scaleX=Math.min(1,availableW/q.inkW),x=(q.left-q.right)/2,y=(q.ascent-q.descent)/2;
+ const ink={left:width/2-scaleX*q.inkW/2,right:width/2+scaleX*q.inkW/2,top:height/2-q.inkH/2,bottom:height/2+q.inkH/2};
+ if(scaleX<minScaleX||ink.left<padX-1e-9||ink.right>width-padX+1e-9||ink.top<padY-1e-9||ink.bottom>height-padY+1e-9)throw Error('Measured card glyph extent escaped padding');
+ return {...q,scaleX,x,y,padX,padY,ink};
+}
 function card(n,text,w,h,p,parent){
  const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);
- const g=c.getContext('2d');g.fillStyle='#252421';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#c8b999';g.lineWidth=4;g.strokeRect(5,5,c.width-10,c.height-10);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#eadfc8';g.font='bold '+Math.min(76,Math.floor(c.width/(text.length*.59)))+'px Arial';g.fillText(text,c.width/2,c.height/2);
+ const g=c.getContext('2d');g.fillStyle='#252421';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#c8b999';g.lineWidth=4;g.strokeRect(5,5,c.width-10,c.height-10);
+ const q=cardGlyphLayout(g,text,c.width,c.height);g.fillStyle='#eadfc8';g.font=q.font;g.save();g.translate(c.width/2,c.height/2);g.scale(q.scaleX,1);g.fillText(text,q.x,q.y);g.restore();
  const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx,toneMapped:false}));o.name=n;o.position.set(...p);parent.add(o);return o;
+}
+// These three computed annotations are displayed data, not physical blockers
+// or interaction surfaces. Default Three line/point thresholds are in metres;
+// letting them intersect physical controls would falsely refuse visible picks.
+// All actual mesh, cabinet, legend and occupied-cell raycasts remain unchanged.
+function nonphysicalDataOverlay(o){
+ o.userData.nonphysicalDataOverlay=true;o.raycast=()=>{};return o;
 }
 export function buildRig(){
  const root=new T.Group();root.name='GT2 documented exterior plus explicitly inferred conceptual bench';
@@ -49,11 +83,11 @@ export function buildRig(){
  const inset=new T.Group();inset.name='Enlarged_Geometric_Data';inset.position.set(1.70,.83,.02);root.add(inset);
  box('Data pedestal',[.39,.052,.42],[0,0,0],materials.black,inset);
  card('Data view legend','ENLARGED DATA • 1 µm = 10 mm',.38,.034,[0,.025,.213],inset);
- const base=new T.GridHelper(.16,32,'#c9b998','#6f6653');base.position.y=.032;inset.add(base);
+ const base=nonphysicalDataOverlay(new T.GridHelper(.16,32,'#c9b998','#6f6653'));base.name='Computed lattice reference grid';base.position.y=.032;inset.add(base);
  const sample=new T.Group();sample.name='Source data geometry';sample.position.y=.033;inset.add(sample);
  const particle=new T.InstancedMesh(new T.BoxGeometry(.0049,.0049,.0049),materials.solid,16384);
  particle.name='Computed occupied lattice cells';particle.count=0;particle.instanceMatrix.setUsage(T.DynamicDrawUsage);sample.add(particle);
- const lines=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:'#d9c098'}));lines.name='Computed scan center lines';sample.add(lines);
+ const lines=nonphysicalDataOverlay(new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:'#d9c098'})));lines.name='Computed scan center lines';sample.add(lines);
  const outline=new T.Group();outline.name='Input exact lattice box edges';sample.add(outline);
  const dummy=new T.Object3D();let targetStage=.2,targetCarrier=.2,carrierY=.966,last='';
  const mapped=u=>[u[0]*.01,u[2]*.01,-u[1]*.01];
@@ -66,7 +100,7 @@ export function buildRig(){
   // Target outline uses exact transformed cell positions, not untransformed authored boxes.
   const points=[];
   for(const p of r.targetPoints){const v=mapped(centerUm(...p));points.push(...v);}
-  const target=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(points,3)),new T.PointsMaterial({color:'#8e9da1',size:.0022,depthWrite:false}));target.name='Exact input sample centers';outline.add(target);
+  const target=nonphysicalDataOverlay(new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(points,3)),new T.PointsMaterial({color:'#8e9da1',size:.0022,depthWrite:false})));target.name='Exact input sample centers';outline.add(target);
   for(let i=0;i<r.solids.length;i++){dummy.position.set(...mapped(centerUm(...r.solids[i])));dummy.updateMatrix();particle.setMatrixAt(i,dummy.matrix);}
   particle.count=r.solids.length;particle.instanceMatrix.needsUpdate=true;particle.computeBoundingSphere();
   const path=[];for(const line of c.lines){for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i];if(Math.abs(a[0]-b[0])!==1)continue;path.push(...mapped(centerUm(...a)),...mapped(centerUm(...b)));}}
