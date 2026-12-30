@@ -25,7 +25,26 @@ INSTRUMENT=r'''({key,seed,units,denyStartup,delayLease,bootStage})=>{
  if(bootStage&&location.pathname==="/equipment-prototypes/06-10/current/"&&!get.call(sessionArea,"qa-boot-fixture-used")){
   set.call(sessionArea,"qa-boot-fixture-used","1");q.boot.stage=bootStage;
   const stop=async(name,result)=>{const value=await result;q.boot.events.push({kind:"native-promise-resolved",name,at:performance.now()});q.boot.reached=true;await new Promise(r=>q.bootGate=()=>{q.boot.released=true;q.boot.events.push({kind:"controlled-release",name,at:performance.now()});r()});q.boot.returned=true;q.boot.events.push({kind:"native-result-returned",name,at:performance.now()});return value};
-  if(bootStage==="source"){const fetchNative=window.fetch.bind(window);window.fetch=(url,...args)=>{const result=fetchNative(url,...args);return new URL(url,location.href).pathname==="/equipment/06-10/plan-view.mjs"?stop("source",result):result}}
+  if(bootStage==="source"){
+   // Controlled source-body seam: preserve the exact actual Response from
+   // one native fetch and hold its original native ArrayBuffer, not headers.
+   // No replay, clone, new bytes or product digest before controlled release.
+   const exactURL=new URL("/equipment/06-10/plan-view.mjs",location.href).href,fetchNative=window.fetch.bind(window),bodyNative=Response.prototype.arrayBuffer,digestNative=SubtleCrypto.prototype.digest;
+   let namedResponse=null,heldBuffer=null;const receipt=q.boot.sourceBody={seam:"native original Response.arrayBuffer result held before application digest",fetchCalls:0,bodyCalls:0,qaDigestCalls:0,appDigests:[],originalResultHeld:false,returnedSameObject:false};
+   window.fetch=(url,...args)=>{
+    const requested=typeof url==="string"||url instanceof URL?new URL(url,location.href).href:url instanceof Request?url.url:null;
+    if(requested!==exactURL)return fetchNative(url,...args);
+    if(++receipt.fetchCalls!==1)throw Error("Repeated exact source fetch in held QA document");
+    return fetchNative(url,...args).then(r=>{if(!(r instanceof Response)||r.url!==exactURL||r.status!==200||r.type!=="basic"||!r.ok||r.bodyUsed)throw Error("Not the exact live native source response");namedResponse=r;receipt.response={url:r.url,status:r.status,type:r.type,ok:r.ok,instance:true,bodyUsedBefore:r.bodyUsed,fetchResolvedAt:performance.now()};return r});
+   };
+   Response.prototype.arrayBuffer=function(...args){
+    if(namedResponse===null||this!==namedResponse)return bodyNative.apply(this,args);
+    if(++receipt.bodyCalls!==1||this.bodyUsed||args.length!==0)throw Error("Exact original source body already read or altered arguments");
+    const self=this;receipt.sameResponse=self===namedResponse;receipt.argsLength=args.length;receipt.bodyCalledAt=performance.now();const actual=bodyNative.apply(self,args);
+    return actual.then(async bytes=>{if(!(bytes instanceof ArrayBuffer)||!self.bodyUsed)throw Error("Native exact source body not an ArrayBuffer");heldBuffer=bytes;receipt.nativeResolvedAt=performance.now();receipt.bodyUsedAfter=self.bodyUsed;receipt.nativeArrayBuffer=true;receipt.bytes=bytes.byteLength;receipt.qaDigestCalls++;const hash=await digestNative.call(crypto.subtle,"SHA-256",bytes);receipt.sha256=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,"0")).join("");receipt.qaDigestAt=performance.now();receipt.originalResultHeld=true;const returned=await stop("source",Promise.resolve(bytes));receipt.returnedSameObject=returned===heldBuffer;receipt.returnedAt=performance.now();if(!receipt.returnedSameObject)throw Error("Native source body identity changed");return returned});
+   };
+   SubtleCrypto.prototype.digest=function(algorithm,bytes,...args){if(heldBuffer!==null&&bytes===heldBuffer){receipt.appDigests.push({sameBuffer:true,algorithm:typeof algorithm==="string"?algorithm:algorithm?.name,at:performance.now(),released:q.boot.released,returned:q.boot.returned});if(!q.boot.released||!q.boot.returned)throw Error("Exact source app digest before controlled release")}return digestNative.call(this,algorithm,bytes,...args)};
+  }
   if(bootStage==="font-load"){const load=FontFaceSet.prototype.load;FontFaceSet.prototype.load=function(...args){const result=load.apply(this,args);return this===document.fonts&&args[0]==='600 42px "BTS Gothic"'?stop("font-load",result):result}}
   if(bootStage==="font-ready"){const descriptor=Object.getOwnPropertyDescriptor(FontFaceSet.prototype,"ready");if(!descriptor?.get||!descriptor.configurable)throw Error("Native font ready getter unavailable");Object.defineProperty(FontFaceSet.prototype,"ready",{...descriptor,get(){const result=descriptor.get.call(this);return this===document.fonts&&!q.boot.reached&&(new Error().stack??'').includes('/equipment-prototypes/06-10/current/app.mjs')?stop("font-ready",result):result}})}
   const request=LockManager.prototype.request;LockManager.prototype.request=function(name,...args){if(this===navigator.locks&&name===key)q.boot.leaseRequests++;return request.call(this,name,...args)};
@@ -203,12 +222,14 @@ class QA:
    if all(len(v)==1 and v[0]['ended']=='finished' and v[0]['response'] is not None for v in matched.values()):break
    if time.monotonic()>=deadline:break
    p.wait_for_timeout(20)
-  inspect='''()=>{const q=window.__qa;return {documentId:q.documentId,boot:q.boot,raw:q.raw(),reads:q.reads,writes:q.writes,draws:q.draws,gl:q.gl!==null,dom:q.dom(),origin:location.origin}}'''
+  inspect='''()=>{const q=window.__qa;return {documentId:q.documentId,boot:q.boot,raw:q.raw(),reads:q.reads,writes:q.writes,draws:q.draws,gl:q.gl!==null,dom:q.dom(),origin:location.origin,sourceObjects:q.blobs.filter(v=>v.type==='text/javascript').length}}'''
   beforeBody=transport_eval(p,inspect);self.save(f'early-{stage}-{kind}-network-before-body.json',{'proof':beforeBody,'network':self.early_snapshot(p)});self.save('early-request-lifecycle.json',self.netEvents)
   self.early_flush_finished(p);proof=transport_eval(p,inspect)
   receipt={'stage':stage,'kind':kind,'proof':proof,'network':self.early_snapshot(p),'required':{path:list(pin) for path,pin in required.items()},'matched':{path:[x['identity']['id'] for x in v] for path,v in matched.items()},'scope':'actual native required Response and requestfinished before any body read/peer action; no global idle'}
   self.save(f'early-{stage}-{kind}-network-before-peer.json',receipt);self.save('early-request-lifecycle.json',self.netEvents)
   assert proof==beforeBody,'held native stage changed during deferred body read'
+  if stage=='source':
+   source_body_hold(proof['boot'],self.base,False);assert proof['sourceObjects']==0
   assert proof['boot']['stage']==stage and proof['boot']['reached'] and not proof['boot']['released'] and not proof['boot']['returned'] and proof['boot']['leaseRequests']==proof['reads']==proof['draws']==0 and not proof['writes'] and not proof['gl'] and proof['dom']['visibility']=='hidden' and proof['dom']['exportDisabled']
   assert proof['origin']==self.base and q['document']==1 and proof['raw']==self.seeds['records']['aligned']['raw']
   for path,pin in required.items():
@@ -219,6 +240,7 @@ class QA:
    ready=transport_eval(p,'''key=>{const q=window.__qa,f=document.getElementById('qa-peer'),w=f.contentWindow;return{documentId:q.documentId,distinct:w.document!==document,origin:w.origin,ownOrigin:location.origin,readback:w.localStorage.getItem(key),raw:q.raw(),reads:q.reads,writes:q.writes,draws:q.draws,boot:q.boot,gl:q.gl!==null}}''',KEY)
    self.save(f'early-{stage}-{kind}-network-peer-ready.json',ready)
    assert ready['documentId']==proof['documentId'] and ready['distinct'] and ready['origin']==ready['ownOrigin']==self.base and ready['readback']==ready['raw']==proof['raw'] and ready['reads']==ready['draws']==ready['boot']['leaseRequests']==0 and not ready['writes'] and not ready['gl'] and not ready['boot']['released'] and not ready['boot']['returned']
+   if stage=='source':source_body_hold(ready['boot'],self.base,False)
  def early_finish(self,p):
   # After actual work, explicitly finish observed request IDs; no global idle.
   q=self.earlyPages[p];deadline=time.monotonic()+30
@@ -482,11 +504,16 @@ class QA:
     for x in rows:
      b=x['event']['before'];z=x['after'];assert b['reads']==z['reads']==b['writes']==z['writes']==b['draws']==z['draws']==z['boot']['leaseRequests']==0 and not z['gl'] and b['raw']==z['raw']==final and z['dom']['visibility']=='hidden' and z['dom']['panelChildren']==z['dom']['networkChildren']==0 and z['dom']['exportDisabled']
      if kind!='inert':assert 'during initialization' in z['dom']['authority']
+     if stage=='source':source_body_hold(b['boot'],self.base,False);source_body_hold(z['boot'],self.base,False)
     self.save(f'early-{stage}-{kind}-events.json',rows);transport_eval(p,'window.__qa.bootGate()');p.wait_for_function('window.__qa.boot.returned')
+    if stage=='source':p.wait_for_function('window.__qa.boot.sourceBody.appDigests.length===1')
     transport_eval(p,'()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r,150))))')
     if kind=='inert':
-     a=self.ready(p);assert a['raw']==initial and a['writable'] and a['lease'] and not a['writes'];proof=transport_eval(p,'()=>({boot:window.__qa.boot,raw:window.__qa.raw(),reads:window.__qa.reads,writes:window.__qa.writes,draws:window.__qa.draws,gl:window.__qa.gl!==null,dom:window.__qa.dom()})');assert proof['boot']['leaseRequests']==1 and proof['gl'];self.group('early-'+stage+'-'+kind,peer=r,rows=rows,passive=proof,audit=a,image=self.shot(p,'early-'+stage+'-'+kind));self.close(p);continue
+     a=self.ready(p);assert a['raw']==initial and a['writable'] and a['lease'] and not a['writes'];proof=transport_eval(p,'()=>({boot:window.__qa.boot,raw:window.__qa.raw(),reads:window.__qa.reads,writes:window.__qa.writes,draws:window.__qa.draws,gl:window.__qa.gl!==null,dom:window.__qa.dom()})');assert proof['boot']['leaseRequests']==1 and proof['gl'];
+     if stage=='source':source_body_hold(proof['boot'],self.base,True)
+     self.group('early-'+stage+'-'+kind,peer=r,rows=rows,passive=proof,audit=a,image=self.shot(p,'early-'+stage+'-'+kind));self.close(p);continue
     proof=transport_eval(p,'''async()=>{const q=window.__qa;return {documentId:q.documentId,boot:q.boot,raw:q.raw(),reads:q.reads,writes:q.writes,draws:q.draws,gl:q.gl!==null,dom:q.dom(),locks:await navigator.locks.query(),accessorFaults:q.accessorFaults}}''');self.save(f'early-{stage}-{kind}-passive.json',proof)
+    if stage=='source':source_body_hold(proof['boot'],self.base,True)
     assert proof['raw']==final and proof['reads']==proof['draws']==proof['boot']['leaseRequests']==0 and not proof['writes'] and not proof['gl'] and not any(x['name']==KEY for x in proof['locks']['held']) and proof['dom']['visibility']=='hidden' and proof['dom']['panelChildren']==proof['dom']['networkChildren']==0 and 'during initialization' in proof['dom']['authority'] and not any('/equipment-prototypes/06-10/current/app.mjs' in x['stack'] for x in proof['accessorFaults'])
     p.locator('#viewport').scroll_into_view_if_needed();cover=transport_eval(p,'''()=>{const q=window.__qa,r=document.getElementById('viewport').getBoundingClientRect(),s=getComputedStyle(document.getElementById('scene-unavailable'));return{background:s.backgroundColor,opacity:s.opacity,visibility:s.visibility,center:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.id,raw:q.raw(),reads:q.reads,writes:q.writes.length,draws:q.draws}}''');path=self.out/f'early-{stage}-{kind}-cover.png';p.locator('#viewport').screenshot(path=str(path));im=Image.open(path).convert('RGB');rgb=tuple(map(int,cover['background'][4:-1].split(', ')));coverage=sum(v==rgb for v in im.getdata())/(im.width*im.height);assert cover['raw']==final and cover['reads']==cover['writes']==cover['draws']==0 and cover['opacity']=='1' and cover['visibility']=='visible' and cover['center']=='scene-unavailable' and coverage>=.9;proof['cover']={**cover,'coverage':coverage,'image':{'file':path.name,'sha256':SHA(path.read_bytes()),'size':list(im.size)}};self.save(f'early-{stage}-{kind}-passive.json',proof);a=self.audit(p);self.neutral(a);assert a['raw']==final and not a['writes'];image=self.shot(p,'early-'+stage+'-'+kind);self.collect_blobs(p);self.early_finish(p);p.reload(wait_until='domcontentloaded');fresh=self.ready(p);assert fresh['raw']==final and fresh['writable'] and fresh['lease'] and not fresh['writes'] and fresh['dom']['visibility']=='visible';reentry={'documentId':transport_eval(p,'window.__qa.documentId'),'accessorOK':transport_eval(p,'window.localStorage instanceof Storage'),'audit':fresh};assert reentry['documentId']!=r['documentId'] and reentry['accessorOK'];self.group('early-'+stage+'-'+kind,peer=r,rows=rows,passive=proof,audit=a,reentry=reentry,image=image);self.close(p)
   # Native departure before session/renderer. Successor real lock; no claim
@@ -494,6 +521,7 @@ class QA:
   p=self.open('aligned',bootStage='source');self.early_gate(p,'source','genuine-pagehide',False);before=self.raw(p)
   transport_eval(p,'''()=>{const q=window.__qa;window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));window.addEventListener("pagehide",e=>{const out={documentId:q.documentId,trusted:e.isTrusted,target:e.target===window?"window":e.target===document?"document":"other",current:e.currentTarget===window,raw:q.raw(),reads:q.reads,writes:q.writes,draws:q.draws,gl:q.gl!==null,boot:q.boot,dom:q.dom(),synthetic:q.events.some(x=>x.type==="pagehide"&&!x.isTrusted)};sessionStorage.setItem("qa-early-pagehide",JSON.stringify(out));if(q.bootGate)q.bootGate()},{once:true})}''');self.collect_blobs(p);sink=self.base+'/qa-lifecycle-sink.html';p.route(sink,lambda route:route.fulfill(status=200,content_type='text/html',headers={'Cache-Control':'no-store'},body='<!doctype html><title>Local QA navigation destination</title>'));p.goto(sink,wait_until='domcontentloaded')
   receipt=transport_eval(p,'JSON.parse(sessionStorage.getItem("qa-early-pagehide"))');successor=transport_eval(p,'''async key=>{const raw=localStorage.getItem(key),offer=await navigator.locks.request(key,{ifAvailable:true,mode:'exclusive'},lock=>({name:lock?.name??null,mode:lock?.mode??null}));return {raw,offer,after:await navigator.locks.query()}}''',KEY)
+  source_body_hold(receipt['boot'],self.base,False)
   assert receipt['trusted'] and receipt['synthetic'] and receipt['target'] in ['window','document'] and receipt['current'] and receipt['raw']==successor['raw']==before and receipt['reads']==receipt['draws']==receipt['boot']['leaseRequests']==0 and not receipt['writes'] and not receipt['gl'] and receipt['dom']['visibility']=='hidden' and 'Page departed' in receipt['dom']['authority'] and successor['offer']=={'name':KEY,'mode':'exclusive'} and not any(x['name']==KEY for x in successor['after']['held']);self.group('early-genuine-pagehide',receipt=receipt,successor=successor,classification='actual native early departure and successor; old app continuation not observed, no cancellation claim');self.early_finish(p);p.context.close()
  def gl(self):
   for kind in ['healthy','peer-restore','read-denied-restore']:
@@ -616,6 +644,15 @@ class QA:
      want=[[v['id'],str(v['overlapWidth']),str(v['overlapArea']),'Positive overlap' if v['connected'] else 'No edge'] for v in r['ports']];assert q['table']==want and q['drop']==str(r['offsetX'])+' u*' and q['state']==d
      self.group(f'{case}-charts-{theme}-{w}',metric=q)
    self.close(p)
+
+def source_body_hold(boot,base,released):
+ r=boot['sourceBody'];x=r['response']
+ assert r['seam']=='native original Response.arrayBuffer result held before application digest' and r['fetchCalls']==r['bodyCalls']==r['qaDigestCalls']==1 and r['sameResponse'] is True and r['argsLength']==0 and r['bodyUsedAfter'] is True and r['nativeArrayBuffer'] is True and r['bytes']==MODULE_BYTES and r['sha256']==MODULE_SHA and r['originalResultHeld'] is True
+ assert x['url']==base+MODULE_PATH and x['status']==200 and x['type']=='basic' and x['ok'] is True and x['instance'] is True and x['bodyUsedBefore'] is False
+ assert x['fetchResolvedAt']<=r['bodyCalledAt']<=r['nativeResolvedAt']<=r['qaDigestAt']<=boot['events'][0]['at']
+ if released:
+  assert boot['released'] and boot['returned'] and r['returnedSameObject'] is True and len(r['appDigests'])==1 and r['appDigests'][0]['sameBuffer'] and r['appDigests'][0]['algorithm']=='SHA-256' and r['appDigests'][0]['released'] and r['appDigests'][0]['returned'] and boot['events'][0]['at']<=boot['events'][1]['at']<=boot['events'][2]['at']<=r['returnedAt']<=r['appDigests'][0]['at']
+ else:assert not boot['released'] and not boot['returned'] and r['returnedSameObject'] is False and not r['appDigests'] and 'returnedAt' not in r
 
 def verified_blob_provenance(base,responses,documents,integrity=False):
  # Genuine process-local Blob module response only, exact current origin and

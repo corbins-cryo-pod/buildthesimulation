@@ -219,6 +219,17 @@ def native_legend_proof(d,metric):
   crop=im.crop(tuple(rect));f=(d/c['file']).resolve();demand(f.is_relative_to(d.resolve()) and f.name.endswith('-'+name.replace(' ','-')+'-native-crop.png') and f.is_file() and SHA(f.read_bytes())==c['sha256'],'exact named native crop file/digest');actual=Image.open(f).convert('RGB');demand(actual.size==crop.size and crop.tobytes()==actual.tobytes() and list(actual.size)==c['size'],'actual unscaled crop pixels match original full native metric')
   mask=Image.new('1',crop.size);ImageDraw.Draw(mask).polygon([(v[0]-rect[0],v[1]-rect[1]) for v in corners],fill=1);values=[.2126*r+.7152*g+.0722*b for (r,g,b),m in zip(crop.getdata(),mask.getdata()) if m]
   demand(values and len(values)==c['pixels'] and min(values)==c['minLuma'] and max(values)==c['maxLuma'] and min(values)<max(values),'actual native descriptive contrast pixels, manual text inspection remains')
+def independent_source_body(boot,base,released):
+ r=boot['sourceBody'];x=r['response'];times=[x['fetchResolvedAt'],r['bodyCalledAt'],r['nativeResolvedAt'],r['qaDigestAt'],boot['events'][0]['at']]
+ demand(r['seam']=='native original Response.arrayBuffer result held before application digest' and r['fetchCalls']==r['bodyCalls']==r['qaDigestCalls']==1 and r['sameResponse'] is True and r['argsLength']==0 and r['nativeArrayBuffer'] is True and r['bodyUsedAfter'] is True and r['originalResultHeld'] is True and r['bytes']==1301 and r['sha256']==MODULE_SHA,'native original exact ArrayBuffer identity/body proof, no clone/replay/extra digest')
+ demand(x['url']==base+MODULE_PATH and x['type']=='basic' and x['status']==200 and x['ok'] is True and x['instance'] is True and x['bodyUsedBefore'] is False and all(math.isfinite(t) for t in times) and times==sorted(times),'exact actual original fetch Response/native body timing')
+ demand(boot['stage']=='source' and boot['reached'] and boot['events'][0]['kind']=='native-promise-resolved' and boot['events'][0]['name']=='source','actual named source-body gate')
+ if released:
+  e=boot['events'];demand(boot['released'] and boot['returned'] and r['returnedSameObject'] is True and [v['kind'] for v in e]==['native-promise-resolved','controlled-release','native-result-returned'] and all(v['name']=='source' for v in e) and len(r['appDigests'])==1,'same actual buffer returned after controlled release, one application source digest')
+  z=r['appDigests'][0];ts=[e[0]['at'],e[1]['at'],e[2]['at'],r['returnedAt'],z['at']]
+  demand(z['sameBuffer'] is True and z['algorithm']=='SHA-256' and z['released'] and z['returned'] and all(math.isfinite(t) for t in ts) and ts==sorted(ts),'genuine application digest of same native buffer only after return')
+ else:demand(not boot['released'] and not boot['returned'] and r['returnedSameObject'] is False and r['appDigests']==[] and 'returnedAt' not in r,'native source result still withheld, no app source digest or continuation')
+
 def early_network_gate(directory,base,responses,docs,groups,prov,aligned):
  events=read(directory/'early-request-lifecycle.json');demand(events and all(math.isfinite(x['at']) for x in events) and all(a['at']<=b['at'] for a,b in zip(events,events[1:])),'native lifecycle observer order')
  by={};identfields=['page','document','id','url','resourceType','method','mainNavigation']
@@ -241,6 +252,7 @@ def early_network_gate(directory,base,responses,docs,groups,prov,aligned):
   docid=g['receipt']['documentId'] if kind=='genuine-pagehide' else g['peer']['documentId']
   demand(x['stage']==stage and x['kind']==kind and key not in seen and n['document']==1 and a['documentId']==docid and any(d['documentId']==docid and d['page']==n['page'] for d in docs),'unique named actual pre-peer document');seen.add(key)
   b=a['boot'];demand(b['stage']==stage and b['reached'] and not b['released'] and not b['returned'] and b['leaseRequests']==a['reads']==a['draws']==0 and not a['writes'] and not a['gl'] and a['raw']==aligned and a['origin']==base and a['dom']['visibility']=='hidden' and a['dom']['exportDisabled'] and [v['kind'] for v in b['events']]==['native-promise-resolved'],'actual native stage unreleased, no read/draw/write/lease, exact aligned raw')
+  if stage=='source':independent_source_body(b,base,False);demand(a['sourceObjects']==0,'no application panel Blob before exact source digest/release')
   demand(0<n['eventCount']<=len(events),'valid actual lifecycle prefix')
   prefix=[e for e in events[:n['eventCount']] if (e['page'],e['document'])==key];started={e['id']:e for e in prefix if e['event']=='request'};end={e['id']:e for e in prefix if e['event'] in ['finished','failed']};metadata={e['id']:e for e in prefix if e['event']=='metadata-read'}
   snapshot={v['identity']['id']:v for v in n['requests']}
@@ -259,6 +271,7 @@ def early_network_gate(directory,base,responses,docs,groups,prov,aligned):
    r=responseby[want[0]];demand([r.get('bytes'),r.get('sha256')]==pin and r.get('cacheControl')=='no-store' and not r.get('bodyError') and not r.get('headerError'),'exact actual pre-peer response bytes/hash/headers')
   if kind!='genuine-pagehide':
    rr=read(directory/f'early-{stage}-{kind}-network-peer-ready.json')
+   if stage=='source':independent_source_body(rr['boot'],base,False)
    demand(rr['documentId']==docid and rr['distinct'] and rr['origin']==rr['ownOrigin']==base and rr['readback']==rr['raw']==aligned and rr['reads']==rr['draws']==rr['boot']['leaseRequests']==0 and not rr['writes'] and not rr['gl'] and not rr['boot']['released'] and not rr['boot']['returned'],'genuine distinct same-origin peer exact readback before native events')
  demand(len(seen)==13,'all 13 held-stage actual native gate receipts')
  # Each main document's actual network navigation, including the distinct sink.
@@ -269,7 +282,7 @@ def early_network_gate(directory,base,responses,docs,groups,prov,aligned):
 def validate(root,run,revision):
  metrics=pairs=charts=0;allimages=set();summary={};worker_receipts=[]
  for case in EXPECTED:
-  p=root/f'pdms-v4-{case}';demand(p.is_dir(),f'missing case {case}');rec=read(p/'runner.json');res=read(p/'browser/case-result.json')
+  p=root/f'pdms-v5-{case}';demand(p.is_dir(),f'missing case {case}');rec=read(p/'runner.json');res=read(p/'browser/case-result.json')
   demand(rec['run']==run and rec['attempt']=='1' and rec['sha']==revision and rec['case']==case and rec['job']=='capture','wrong current-run case provenance')
   demand(res['case']==case and res['revision']==revision and res['pass'] and res['rawSourceOnly'] is False and res['actualHardware'] is False and res['actualProcess'] is False and res['physicalQuest'] is False,'not exact standard-dist current pass')
   demand(rec['runnerName'] and 'trackingID' in rec,'runner receipt absent');worker_receipts.append(rec)
@@ -364,6 +377,14 @@ def validate(root,run,revision):
    for stage in ['source','font-load','font-ready']:
     for kind in ['roundtrip','clear','clear-then-restore','inert']:
      x=g[f'early-{stage}-{kind}'];early_receipt(x,stage,kind)
+     if stage=='source':
+      independent_source_body(x['peer']['before']['boot'],base,False);independent_source_body(x['peer']['afterPeer']['boot'],base,False)
+      for z in x['rows']:independent_source_body(z['event']['before']['boot'],base,False);independent_source_body(z['after']['boot'],base,False)
+      if kind=='inert':
+       for z in x['peer']['inertStages']:
+        for t in [z['action']['before'],z['action']['afterAction'],z['observed']['after']]:independent_source_body(t['boot'],base,False)
+      independent_source_body(x['passive']['boot'],base,True)
+      own=next(z for z in docs if z['documentId']==x['peer']['documentId']);independent_source_body(own['boot'],base,True)
      demand(read(d/f'early-{stage}-{kind}-events.json')==x['rows'],'actual preassertion native event rows preserved')
      if kind=='inert':
       r=x['peer'];demand(read(d/f'early-{stage}-inert-stages.json')==r['inertStages'],'exact staged native action and observed records')
@@ -372,7 +393,7 @@ def validate(root,run,revision):
       allrows=read(d/f'early-{stage}-inert-all-before-assert.json');demand(allrows['rows']==x['rows'] and allrows['readback']==r['readback'],'native readback and all three prior rows')
      if kind!='inert':
       early_cover(d,x['passive'])
-   x=g['early-genuine-pagehide'];r=x['receipt'];q=x['successor'];key='bts.instrument.06-10.current.v1';demand(r['trusted'] and r['synthetic'] and r['target'] in ['window','document'] and r['current'] and r['raw']==q['raw'] and r['reads']==r['draws']==r['boot']['leaseRequests']==0 and not r['writes'] and not r['gl'] and r['dom']['visibility']=='hidden' and 'Page departed' in r['dom']['authority'] and q['offer']=={'name':key,'mode':'exclusive'} and not any(v['name']==key for v in q['after']['held']) and 'not observed' in x['classification'],'actual native early departure and successor, no inferred cancellation')
+   x=g['early-genuine-pagehide'];r=x['receipt'];q=x['successor'];key='bts.instrument.06-10.current.v1';independent_source_body(r['boot'],base,False);own=next(z for z in docs if z['documentId']==r['documentId']);independent_source_body(own['boot'],base,False);demand(r['trusted'] and r['synthetic'] and r['target'] in ['window','document'] and r['current'] and r['raw']==q['raw'] and r['reads']==r['draws']==r['boot']['leaseRequests']==0 and not r['writes'] and not r['gl'] and r['dom']['visibility']=='hidden' and 'Page departed' in r['dom']['authority'] and q['offer']=={'name':key,'mode':'exclusive'} and not any(v['name']==key for v in q['after']['held']) and 'not observed' in x['classification'],'actual native early departure and successor, no inferred cancellation')
   if case=='gl':
    z=g['synthetic-gl-refused'];demand(z['images'][0]['sha256']==z['images'][1]['sha256'] and z['audit']['writable'] and z['audit']['lease'] and not z['audit']['writes'],'synthetic GL healthy unchanged raster')
    for name in EXPECTED[case][1:]:
@@ -420,7 +441,7 @@ def validate(root,run,revision):
    for n in ['dry-table.glb','plan-view.mjs']:
     x=g['same-length-digest-refusal-'+n]['audit'];neutral(x);r=g['independent-icon-'+n]['receipt'];demand(not x['writes'] and r['status']==200 and r['cacheControl']=='no-store' and r['bytes']==2630 and r['sha256']=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','same-length tamper refusal, separate HTTP icon')
   demand({str(x.resolve()) for x in d.rglob('*.png')}<={str(x) for x in allimages},'unreferenced actual PNG evidence');summary[case]={'groups':len(groups),'browser':res['browser'],'seconds':res['seconds'],'runner':rec,'provenance':prov['published']}
- demand(set(x.name for x in root.glob('pdms-v4-*'))=={f'pdms-v4-{x}' for x in EXPECTED},'wrong current-run artifact union')
+ demand(set(x.name for x in root.glob('pdms-v5-*'))=={f'pdms-v5-{x}' for x in EXPECTED},'wrong current-run artifact union')
  demand((metrics,pairs,charts)==(33,19,64) and sum(len(EXPECTED[x]) for x in EXPECTED)==170,'complete matched metric/pair/chart and group union')
  return {'pass':True,'run':run,'revision':revision,'cases':summary,'workerReceipts':worker_receipts,'workerIdentity':'official allocated Runner Worker UUIDs independently verified from job log; guest hostname not physical isolation','metrics':metrics,'pairs':pairs,'charts':charts,'uniquePngs':len(allimages),'scope':'Actual standalone standard build, exact empty dry furniture/original detached footprint and separate abstract geometric witnesses only; no physical Quest, native Palace, material or process'}
 
@@ -445,7 +466,10 @@ def early_network_selftest():
   page='page-'+str(j);docid='doc-'+str(j);docs.append({'page':page,'documentId':docid});g['early-genuine-pagehide' if kind=='genuine-pagehide' else 'early-'+stage+'-'+kind]={'receipt' if kind=='genuine-pagehide' else 'peer':{'documentId':docid}}
   rows=[request(page,1,n,path,pin,n==1) for n,(path,pin) in enumerate(pins.items(),1)]
   b={'stage':stage,'reached':True,'released':False,'returned':False,'leaseRequests':0,'events':[{'kind':'native-promise-resolved'}]}
-  a={'documentId':docid,'boot':b,'raw':'A','origin':base,'reads':0,'draws':0,'writes':[],'gl':False,'dom':{'visibility':'hidden','exportDisabled':True}}
+  if stage=='source':
+   b['events'][0].update(name='source',at=5)
+   b['sourceBody']={'seam':'native original Response.arrayBuffer result held before application digest','fetchCalls':1,'bodyCalls':1,'qaDigestCalls':1,'appDigests':[],'originalResultHeld':True,'returnedSameObject':False,'sameResponse':True,'argsLength':0,'bodyCalledAt':2,'nativeResolvedAt':3,'bodyUsedAfter':True,'nativeArrayBuffer':True,'bytes':1301,'sha256':MODULE_SHA,'qaDigestAt':4,'response':{'url':base+MODULE_PATH,'status':200,'type':'basic','ok':True,'instance':True,'bodyUsedBefore':False,'fetchResolvedAt':1}}
+  a={'sourceObjects':0,'documentId':docid,'boot':b,'raw':'A','origin':base,'reads':0,'draws':0,'writes':[],'gl':False,'dom':{'visibility':'hidden','exportDisabled':True}}
   files[f'early-{stage}-{kind}-network-before-body.json']={'proof':a,'network':{'page':page,'document':1,'eventCount':len(events),'requests':[{**v,'complete':False,'row':{k:a for k,a in v['row'].items() if k not in ['bytes','sha256','cacheControl']}} for v in rows],'pending':[]}}
   metadata(rows)
   files[f'early-{stage}-{kind}-network-before-peer.json']={'stage':stage,'kind':kind,'proof':a,'network':{'page':page,'document':1,'eventCount':len(events),'requests':rows,'pending':[]},'required':pins,'matched':{path:[row['identity']['id']] for path,row in zip(pins,rows)}}
@@ -457,7 +481,7 @@ def early_network_selftest():
    for n,v in f.items():(td/n).write_text(json.dumps(v))
    early_network_gate(td,base,r,docs,g,prov,'A')
   run(files,responses)
-  for kind in ['missing-finished','wrong-request-id','wrong-body','wrong-pending','wrong-peer','released','wrong-status','wrong-document','missing-stage','missing-required','metadata-before-finished','wrong-lifecycle-order','orphan-response','forged-prebody-complete']:
+  for kind in ['missing-finished','wrong-request-id','wrong-body','wrong-pending','wrong-peer','released','wrong-status','wrong-document','missing-stage','missing-required','metadata-before-finished','wrong-lifecycle-order','orphan-response','forged-prebody-complete','cloned-buffer','body-used-before','wrong-source-response','repeat-fetch','repeat-native-read','wrong-native-hash','pre-release-digest','premature-return','pre-source-blob']:
    f=copy.deepcopy(files);r=copy.deepcopy(responses);e=f['early-request-lifecycle.json'];q=f['early-source-roundtrip-network-before-peer.json']
    if kind=='missing-finished':e.pop(2)
    if kind=='wrong-request-id':e[1]['id']='unseen'
@@ -473,10 +497,33 @@ def early_network_selftest():
    if kind=='wrong-lifecycle-order':e[1]['at']=-1
    if kind=='orphan-response':r.pop()
    if kind=='forged-prebody-complete':f['early-source-roundtrip-network-before-body.json']['network']['requests'][0]['complete']=True
+   body=q['proof']['boot']['sourceBody']
+   if kind=='cloned-buffer':body['sameResponse']=False
+   if kind=='body-used-before':body['response']['bodyUsedBefore']=True
+   if kind=='wrong-source-response':body['response']['url']=base+'/different'
+   if kind=='repeat-fetch':body['fetchCalls']=2
+   if kind=='repeat-native-read':body['bodyCalls']=2
+   if kind=='wrong-native-hash':body['sha256']='wrong'
+   if kind=='pre-release-digest':body['appDigests']=[{'sameBuffer':True,'released':False}]
+   if kind=='premature-return':body['returnedSameObject']=True
+   if kind=='pre-source-blob':q['proof']['sourceObjects']=1
    try:run(f,r)
    except (AssertionError,KeyError):pass
    else:raise AssertionError('unsafe early lifecycle receipt accepted '+kind)
- print('strict held native required response/body, pending, peer and ordered lifecycle validator 14 negative fixtures passed')
+ # Separate post-release identity/timing negatives, not native observation.
+ hold=copy.deepcopy(files['early-source-roundtrip-network-before-peer.json']['proof']['boot']);hold['released']=hold['returned']=True;hold['events'] += [{'kind':'controlled-release','name':'source','at':6},{'kind':'native-result-returned','name':'source','at':7}];h=hold['sourceBody'];h['returnedSameObject']=True;h['returnedAt']=8;h['appDigests']=[{'sameBuffer':True,'algorithm':'SHA-256','at':9,'released':True,'returned':True}]
+ independent_source_body(hold,base,True)
+ for name in ['substituted','early-digest','two-app-digests','wrong-algorithm','old-timestamp']:
+  b=copy.deepcopy(hold);r=b['sourceBody'];a=r['appDigests'][0]
+  if name=='substituted':r['returnedSameObject']=False
+  if name=='early-digest':a['released']=False
+  if name=='two-app-digests':r['appDigests'].append(a)
+  if name=='wrong-algorithm':a['algorithm']='SHA-1'
+  if name=='old-timestamp':a['at']=6
+  try:independent_source_body(b,base,True)
+  except AssertionError:pass
+  else:raise AssertionError('unsafe actual native source-return witness '+name)
+ print('strict held native required response/body, pending, peer, ordered lifecycle and exact source-buffer gate 28 negative fixtures passed')
 
 def selftest():
  early_network_selftest()
