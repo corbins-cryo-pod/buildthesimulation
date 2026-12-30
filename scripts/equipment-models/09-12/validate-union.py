@@ -237,7 +237,7 @@ def early_network_gate(directory,base,responses,docs,groups,prov,aligned):
  demand(all((e['page'],e['document']) in keys for e in events),'no request attributed outside actual main-document lifecycle')
 
 
-ROUTE_PINS={'/favicon.ico': [2630, '6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5'], '/fonts/bodoni/BodoniMT-Compressed.ttf': [80580, '0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843'], '/fonts/urw-base35/C059-Roman.otf': [97476, 'e00cc7b88f0cf25ae43f0e48de39d0043fe042b55719a3ac32669ab3369542ec'], '/fonts/urw-base35/URWGothic-Demi.otf': [83580, '5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae'], '/scripts/theme.js?v=3': [1801, 'fb8bd7a0862e98ba4463983569a948ea9961025adca6ca35637f52ad1495c0e9'], '/scripts/viewer-theme.js': [4093, 'abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6'], '/styles/viewer-theme.css': [1283, 'a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61'], '/styles/technical-publication.css': [5799, 'c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79'], '/styles/theme.css': [1496, '8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b'], '/vendor/three/three.module.js': [631039, 'd835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f'], '/vendor/three/three.core.js': [1408569, '283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90'], '/vendor/three/OrbitControls.js': [38797, '6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48'], '/equipment/09-12/cell-fixture.glb': [39312, '47efa75b5616c0c075101e59ecbbb4f83288cde701d79c5749b4091620781a0b'], '/equipment/09-12/station.mjs': [7095, '4b6f7995dca73e46913191b19a4e8bb6656faf7b77db11b4e67e020294aff331'], '/equipment/09-12/example-boundary.json': [7527, '73a07a5e84d6a20636405eb15d49a27aa70f5c9945c80fd6f05486183a7db0d9'], '/equipment/09-12/vr-station.json': [2926, 'cb1113c4219b6733cb1f9181e644dff700ed637ab7e785fb00a44e03255a1549'], '/simulations/crystal-palace/working-models/09-12.glb.gz': [120023, 'e6e997302ad17145755963c4a407649a93962ba5f9bd6ba2f903bda2e4b7f126'], '/equipment-prototypes/09-12/current/app.mjs?viewer-theme=1': [31352, 'd88c09bb9e94a6d21dc7a72ff841f97d1ef9eac44fab972c039d2b06057bac4e'], '/equipment-prototypes/09-12/current/rig.mjs': [8180, '44b8d41cdcd5859113da65e90567160ff659f4f0b05ead7fc20d09582b1498bf'], '/equipment-prototypes/09-12/current/session.mjs': [10179, '9691aae95461a536da8dbf47ddaf7d5b52a70d7b58a1d2daabff627cdbeab93b'], '/equipment-prototypes/09-12/current/state.mjs': [4901, '11b1785fb93d3269f195102b672593939b782c07368a6f7c19ea2c5ce44e524e'], '/equipment-prototypes/09-12/current/station.css': [6755, 'ba96440749b5666c0f5ae496314f52c838ebd8f1db74f35d727de4a379a18fbc'], '/equipment-prototypes/09-12/current/': [8492, 'acb27a6ff45a2b1bc978387627b56fdaca3c94d816cc744a5a79823b3d28d0b2']}
+ROUTE_PINS={'/favicon.ico': [2630, '6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5'], '/fonts/bodoni/BodoniMT-Compressed.ttf': [80580, '0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843'], '/fonts/urw-base35/C059-Roman.otf': [97476, 'e00cc7b88f0cf25ae43f0e48de39d0043fe042b55719a3ac32669ab3369542ec'], '/fonts/urw-base35/URWGothic-Demi.otf': [83580, '5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae'], '/scripts/theme.js?v=3': [1801, 'fb8bd7a0862e98ba4463983569a948ea9961025adca6ca35637f52ad1495c0e9'], '/scripts/viewer-theme.js': [4093, 'abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6'], '/styles/viewer-theme.css': [1283, 'a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61'], '/styles/technical-publication.css': [5799, 'c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79'], '/styles/theme.css': [1496, '8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b'], '/vendor/three/three.module.js': [631039, 'd835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f'], '/vendor/three/three.core.js': [1408569, '283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90'], '/vendor/three/OrbitControls.js': [38797, '6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48'], '/equipment/09-12/cell-fixture.glb': [39312, '47efa75b5616c0c075101e59ecbbb4f83288cde701d79c5749b4091620781a0b'], '/equipment/09-12/station.mjs': [7095, '4b6f7995dca73e46913191b19a4e8bb6656faf7b77db11b4e67e020294aff331'], '/equipment/09-12/example-boundary.json': [7527, '73a07a5e84d6a20636405eb15d49a27aa70f5c9945c80fd6f05486183a7db0d9'], '/equipment/09-12/vr-station.json': [2926, 'cb1113c4219b6733cb1f9181e644dff700ed637ab7e785fb00a44e03255a1549'], '/simulations/crystal-palace/working-models/09-12.glb.gz': [120023, 'e6e997302ad17145755963c4a407649a93962ba5f9bd6ba2f903bda2e4b7f126'], '/equipment-prototypes/09-12/current/app.mjs?viewer-theme=1': [32998, '5c598a5dd13927d0650eafd4f671235e0c6c224f2c13970a35aeffa4f9010485'], '/equipment-prototypes/09-12/current/rig.mjs': [8180, '44b8d41cdcd5859113da65e90567160ff659f4f0b05ead7fc20d09582b1498bf'], '/equipment-prototypes/09-12/current/session.mjs': [10179, '9691aae95461a536da8dbf47ddaf7d5b52a70d7b58a1d2daabff627cdbeab93b'], '/equipment-prototypes/09-12/current/state.mjs': [4901, '11b1785fb93d3269f195102b672593939b782c07368a6f7c19ea2c5ce44e524e'], '/equipment-prototypes/09-12/current/station.css': [6755, 'ba96440749b5666c0f5ae496314f52c838ebd8f1db74f35d727de4a379a18fbc'], '/equipment-prototypes/09-12/current/': [8492, 'acb27a6ff45a2b1bc978387627b56fdaca3c94d816cc744a5a79823b3d28d0b2']}
 TAMPER_PINS={'/equipment/09-12/station.mjs': '237f95aad656bf1f91cbd94a82d6ec71422a7eedcfb0783797c8ea90337174cf', '/equipment/09-12/cell-fixture.glb': '9cb0a4dbe39de2394c93ad61f337b29843237ba21af86cebe6911a0c2fc771fa'}
 MANDATORY=['/scripts/theme.js?v=3', '/scripts/viewer-theme.js', '/styles/viewer-theme.css', '/vendor/three/three.module.js', '/vendor/three/three.core.js', '/vendor/three/OrbitControls.js', '/equipment/09-12/cell-fixture.glb', '/equipment/09-12/station.mjs', '/equipment/09-12/example-boundary.json', '/equipment/09-12/vr-station.json', '/simulations/crystal-palace/working-models/09-12.glb.gz', '/equipment-prototypes/09-12/current/app.mjs?viewer-theme=1', '/equipment-prototypes/09-12/current/rig.mjs', '/equipment-prototypes/09-12/current/session.mjs', '/equipment-prototypes/09-12/current/state.mjs', '/equipment-prototypes/09-12/current/station.css', '/equipment-prototypes/09-12/current/']
 NAMED_PATHS=[k for k in MANDATORY if k.startswith('/equipment/09-12/') or k.startswith('/simulations/crystal-palace/working-models/')]
@@ -592,6 +592,35 @@ def exact_graph(a,expected=None):
  return st,g
 def same_identity(a,b):
  demand(all(a['metrics'][k]==b[k] for k in IDENTITIES) and a['metrics']['sourceTransformStable'] and not a['metrics']['physicalAction'],'same exact source node/body identity and full stationary transforms')
+def native_capture_activation(c,target,name,before):
+ i=c['id'];d=c['down'];probe=c['moveProbe'];a=c['activated'];pair=a['pair'];down=d['event'];got=a['got'];move=a['move']
+ demand(d['pending'] is True and down in pair and got in pair and move in pair and pair.index(down)<pair.index(got)<pair.index(move) and down['type']=='pointerdown' and got['type']=='gotpointercapture' and move['type']=='pointermove' and sum(v['type']=='pointerdown' for v in pair)==sum(v['type']=='gotpointercapture' for v in pair)==1 and all(v['trusted'] and v['primary'] and v['pointerType']=='mouse' and v['id']==i and v['targetCanvas'] and v['currentCanvas'] for v in [down,got,move]) and down['primary'] and down['buttons']==1 and down['own'] and move['buttons']==1 and move['own'],'actual trusted native down then established same-ID capture then tiny move, not pending only')
+ demand(a['held'] and a['own'] and probe['own'] and 0<math.dist([target['x'],target['y']],[probe['x'],probe['y']])<=1 and 0<math.dist([down['x'],down['y']],[move['x'],move['y']])<=1 and all(h['sourceNode']==name and h['source'] and h['passive'] and not h['authored'] and h['action'] is None for h in [probe['hit'],a['hit']]),'actual same original source nearest/owner through genuine tiny movement')
+ demand(all(a[k]==before[k] for k in ['raw','writes','last','status','inspection']) and not any(v['type'] in ['pointercancel','pointerleave','lostpointercapture','pointerup'] for v in pair),'actual no unrelated cancel or state/write/selection during capture acquisition')
+def native_document_synthetic(q):
+ name='Glass_lip_1';native_ray(q,name);native_capture_activation(q['capture'],q['target'],name,q['before']);c=q['capture'];r=q['documentSynthetic'];a=q['after'];b=q['before'];i=c['id'];pair=[e for e in a['pair'] if e['type'] in ['pointerdown','pointerup']]
+ demand(r['before']==r['after'] and r['before']['held'] and r['before']['writable'] and r['before']['lease'] and not r['before']['unknown'] and r['before']['camera'] is not None and r['before']['raw']==b['raw'] and r['before']['writes']==b['writes'] and r['before']['last']==b['last'] and r['before']['status']==b['status'] and r['before']['inspection']==b['inspection'] and r['before']['metrics']==b['metrics'],'actual unchanged camera/capture/body/authority/raw/input across direct document-target synthetic events')
+ demand([e['type'] for e in r['events']]==['pointermove','pointerup'] and [e['buttons'] for e in r['events']]==[1,0] and all(not e['isTrusted'] and e['id']==i and e['targetDocument'] and e['currentDocument'] and math.dist([e['x'],e['y']],[c['moveProbe']['x'],c['moveProbe']['y']])>4 for e in r['events']) and q['errorsBefore']==q['errorsAfter']==0,'actual distinctly untrusted same-active-ID ownerDocument events, no native error')
+ demand(all(e['id']==i for e in pair) and math.dist([pair[0]['x'],pair[0]['y']],[pair[1]['x'],pair[1]['y']])<=1 and a['last']['sourceNode']==name and a['last']!=b['last'],'subsequent genuine up still makes correct distinct passive inspection')
+def native_lost_authority(c,b,a,target):
+ phases=['beforeDown','established','lostBeforeUp','afterUp'];labels=['before-down','established','lost-before-up','after-up'];rows=c['authority'];demand(set(rows)==set(phases),'four distinct native lock authority phases')
+ anchor=rows[phases[0]];i=c['id'];pair=a['pair'];seq=[v for v in pair if v['type'] in ['pointerdown','gotpointercapture','lostpointercapture','pointerup']]
+ for k,label in zip(phases,labels):
+  q=rows[k];before=q['before'];locks=q['locks'];dom=before['dom']
+  demand(q['phase']==label and isinstance(q['documentId'],str) and len(q['documentId'])==36 and q['documentId']==anchor['documentId'] and q['page']==anchor['page'] and q['document']==anchor['document']==1 and q['url']==anchor['url']==q['origin']+'/equipment-prototypes/09-12/current/' and q['origin']==anchor['origin'] and q['origin'].startswith('http://127.0.0.1:') and q['top'] is True and q['canvasConnected'] is True and q['lockManager'] is True and '[native code]' in q['nativeQuery'],'same exact actual current top document and unpatched native LockManager query')
+  demand(q['writable'] is True and q['lease'] is True and q['unknown'] is False and q['metrics']==b['metrics'] and q['last']==b['last'] and q['own'] is True and q['hit']['sourceNode']=='Bench_base' and q['hit']['origin']=='original-documentary-source' and q['hit']['source'] is True and q['hit']['passive'] is True and q['hit']['authored'] is False and q['hit']['action'] is None,'current exact writer/lease/known/source ray and geometry at all native phases')
+  demand(before==q['preQuery']==q['postQuery'] and q['preQueryReads']==q['postQueryReads'] and before['status']==b['status'] and before['inspection']==b['inspection'] and before['raw']==b['raw'] and before['writes']==b['writes'] and dom['visibility']=='visible' and dom['unknown'] is False and dom['authority']=='Exclusive writer lease' and dom['exportDisabled'] is False and dom['modal'] is False,'passive query and current authority DOM unchanged: no own write, input or underlying draw')
+  demand(locks==anchor['locks'] and not locks['pending'] and len(locks['held'])==1 and locks['held'][0]['name']=='bts.instrument.09-12.current.v1' and locks['held'][0]['mode']=='exclusive' and isinstance(locks['held'][0]['clientId'],str) and bool(locks['held'][0]['clientId']),'exact same native exclusive lock name/client with zero pending')
+  demand(q['pointerId']==(None if k=='beforeDown' else i) and q['capture'] is (None if k=='beforeDown' else k=='established'),'same actual capture identity at four phases')
+ expected=[(v['x'],v['y']) for v in [target,c['activated']['move'],target,target]];demand(all((rows[k]['x'],rows[k]['y'])==xy for k,xy in zip(phases,expected)),'four actual native nearest source ray coordinates correspond to exact native down/move/return')
+ ts=[rows[k]['at'] for k in phases];demand(all(math.isfinite(x) for x in ts) and ts[0]<=seq[0]['at']<=seq[1]['at']<=ts[1]<=seq[2]['at']<=ts[2]<=seq[3]['at']<=ts[3] and all(x<y for x,y in zip(ts,ts[1:])),'native four-phase authority chronological bracket around genuine input')
+ cs=[rows[k]['before']['canvasEvents'] for k in phases];demand(all(x<y for x,y in zip(cs,cs[1:])) and cs[0]>=b['canvasEvents'] and cs[3]>=b['canvasEvents']+len(pair),'actual native input counters increase only across distinct genuine phases')
+def native_lost_capture(r):
+ c=r['extra'];target=r['target'];b=r['before'];a=r['after'];i=c['id'];native_capture_activation(c,target,'Bench_base',b);l=c['beforeUp'];pair=a['pair'];seq=[v for v in pair if v['type'] in ['pointerdown','gotpointercapture','lostpointercapture','pointerup']]
+ demand([v['type'] for v in seq]==['pointerdown','gotpointercapture','lostpointercapture','pointerup'] and all(v['trusted'] and v['id']==i and v['targetCanvas'] and v['currentCanvas'] for v in seq) and seq[0]==c['down']['event'] and seq[1]==c['activated']['got'] and seq[2]==l['lost'] and seq[2] in l['pair'] and l['pair']==pair[:len(l['pair'])] and not any(v['type']=='pointerup' for v in l['pair']) and c['wasHeld'] and not c['heldAfterRelease'] and not l['held'],'actual established got then native release and observed trusted lost before actual native up, exact raw event chronology')
+ demand(l['own'] and l['hit']['sourceNode']=='Bench_base' and l['hit']['source'] and l['hit']['passive'] and l['hit']['action'] is None and all(l[k]==b[k] for k in ['raw','writes','last','status','inspection']) and all(v['own'] and v['id']==i and math.dist([seq[0]['x'],seq[0]['y']],[v['x'],v['y']])<=1 for v in pair if v['type']=='pointermove' and v['buttons']==1) and not any(v['type'] in ['pointercancel','pointerleave'] for v in pair),'genuine tiny bounded movement; actual no unrelated drag/leave/cancel or selection')
+ demand(b['last']['sourceNode']=='Glass_lip_1' and a['last']==b['last'] and a['metrics']==b['metrics'] and a['own'] and a['hit']['sourceNode']=='Bench_base' and a['hit']['source'] and a['hit']['passive'] and a['hit']['action'] is None,'prior distinct inspection remains unchanged after capture loss, same original nearest source and stationary geometry')
+ native_lost_authority(c,b,a,target)
 def native_ray(q,name,kind='mouse'):
  h=q['target'];a=q['after'];b=q['before'];pair=[e for e in a['pair'] if e['type'] in ['pointerdown','pointerup']];demand(len(h['samples'])==9 and abs(h['dx'])<=4 and abs(h['dy'])<=4 and all(z['own'] and z['hit']['action'] is None and z['hit']['source'] and not z['hit']['authored'] and z['hit']['passive'] and z['hit']['sourceNode']==name and z['hit']['origin']=='original-documentary-source' for z in h['samples']),'native robust nearest passive source rays')
  demand([x['type'] for x in pair]==['pointerdown','pointerup'] and all(x['trusted'] and x['primary'] and x['button']==0 and x['targetCanvas'] and x['currentCanvas'] and x['own'] and x['pointerType']==kind for x in pair) and [x['buttons'] for x in pair]==[1,0] and pair[0]['id']==pair[1]['id'] and math.dist([pair[0]['x'],pair[0]['y']],[pair[1]['x'],pair[1]['y']])<=4,'actual genuine primary pair, exact canvas source owner and native type')
@@ -599,7 +628,7 @@ def native_ray(q,name,kind='mouse'):
 def validate(root,run,revision):
  metrics=pairs=charts=0;allimages=set();summary={};worker_receipts=[];publication=None
  for case in EXPECTED:
-  p=root/f'abstractcell-v3-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
+  p=root/f'abstractcell-v5-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
   demand((rec['run'],rec['attempt'],rec['sha'],rec['case'],rec['job'])==(run,'1',revision,case,'capture') and rec['runnerName'] and 'trackingID' in rec,'exact natural current-run hosted job receipt');worker_receipts.append(rec)
   demand(res['case']==case and res['revision']==revision and res['pass'] and not res['rawSourceOnly'] and not res['actualHardware'] and not res['actualProcess'] and not res['physicalQuest'],'actual standard-dist bounded case successful')
   if case!='integrity':demand(res['rendererReceipts'] and all('WebGL 2.0' in x['version'] and x['renderer'] for x in res['rendererReceipts']),'native actual WebGL2')
@@ -620,7 +649,7 @@ def validate(root,run,revision):
   console=read(d/'console.json');demand(not [x for x in console if x['type'] in ['error','warning'] and not(case=='integrity' and x['type']=='error' and 'digest mismatch' in x['text'].lower()) and not(case=='gl' and ('context lost' in x['text'].lower() or 'context restored' in x['text'].lower()) and 'delete' not in x['text'].lower())],'unexpected actual warning/error')
   for runtime in ['node22','node24']:
    z=read(p/f'{runtime}-seeds.json');rr=[json.loads(x) for x in z['canonical'].splitlines()];demand(z['canonicalSha256']==CANONICAL and SHA(z['canonical'].encode())==CANONICAL and len(z['canonical'].encode())==28004 and len(rr)==14 and z['records']=={r['name']:{'raw':r['raw'],'sha256':r['sha256']} for r in rr} and all(SHA(r['raw'].encode())==r['sha256'] for r in rr),'exact dual 14 portable canonical')
-   log=(p/f'{runtime}-tests.log').read_text();demand('# tests 88' in log and '# pass 88' in log and '# fail 0' in log and 'each native response, body and digest boundary in exact verified helper retires before subsequent task' in log and 'actual passive-pointer pairing refuses wrong primary/button/mixed buttons/ownership/type/id/bounds and stale context' in log and 'public getters and final attached renderer cannot reveal internally owned pre-completion session' in log,'exact dual source tests')
+   log=(p/f'{runtime}-tests.log').read_text();demand('# tests 102' in log and '# pass 102' in log and '# fail 0' in log and 'each native response, body and digest boundary in exact verified helper retires before subsequent task' in log and 'actual passive-pointer pairing refuses wrong primary/button/mixed buttons/ownership/type/id/bounds and stale context' in log and 'public getters and final attached renderer cannot reveal internally owned pre-completion session' in log and 'exact pinned ownerDocument synthetic active-id move/up bypassed canvas-only gate' in log and 'actual import refusal remains explicit after exact refresh: damaged' in log and 'exact station-instance wrapped OrbitControls connect/disconnect and trusted native cancel' in log,'exact dual source tests')
   demand((p/'node22-seeds.json').read_bytes()==(p/'node24-seeds.json').read_bytes(),'dual exact full seeds')
   seeds=read(p/'node22-seeds.json')['records']
   if case=='normal':
@@ -644,13 +673,17 @@ def validate(root,run,revision):
    for kind in ['right-button','mixed-buttons','drag-out-back','covered-target','synthetic-pair','lost-capture']:
     r=g['negative-pointer-'+kind]['receipt'];a=r['after'];b=r['before'];demand(a['raw']==b['raw'] and a['writes']==b['writes'] and a['last']==b['last'] and a['status']==b['status'] and a['inspection']==b['inspection'],'actual negative no input or mutation')
     pair=a['pair']
-    if kind=='synthetic-pair':demand(any(x['type']=='pointerup' for x in pair) and all(not x['trusted'] for x in pair if x['type'] in ['pointerdown','pointerup']),'actual synthetic pair refused')
+    if kind=='synthetic-pair':
+     demand(any(x['type']=='pointerup' for x in pair) and all(not x['trusted'] and x['id']==123 for x in pair if x['type'] in ['pointerdown','pointerup']),'actual original malformed synthetic123 pair refused')
+     native_document_synthetic(r['activeDocumentSynthetic']);demand(read(d/'active-document-synthetic-actual.json')==r['activeDocumentSynthetic'] and read(d/'pointer-negative-synthetic-pair.json')==r,'complete exact native and synthetic subreceipt retained')
     elif kind=='covered-target':demand(r['extra']['own'] and any(x['type']=='pointerup' and x['isTrusted'] and x['id']=='qa-pointer-cover' for x in a['events']) and not any(x['type']=='pointerdown' for x in pair),'actual native overlay not canvas')
     else:
      demand(any(x['type']=='pointerdown' and x['trusted'] for x in pair) and any(x['type']=='pointerup' and x['trusted'] for x in pair),'actual native negative pair')
      if kind=='right-button':demand(any(x['button']==2 for x in pair),'actual wrong button')
      if kind=='mixed-buttons':demand(any(x['buttons'] not in [0,1] for x in pair),'actual mixed buttons')
-     if kind=='lost-capture':demand(r['extra']['wasHeld'] and any(x['type']=='lostpointercapture' and x['trusted'] and x['id']==r['extra']['id'] for x in pair),'actual native capture loss')
+     if kind=='lost-capture':
+      native_lost_capture(r);extra=r['extra'];anchor=extra['authority']['beforeDown'];own=[doc for doc in docs if doc['documentId']==anchor['documentId'] and doc['page']==anchor['page'] and doc['navigation']==anchor['document']];demand(len(own)==1 and anchor['page']=='page-4' and anchor['origin']==base and anchor['before']['raw']==seeds['mixedRatio']['raw'],'unique actual current native document and exact prior seed bound to authority receipt');pre={**extra,'authority':{k:v for k,v in extra['authority'].items() if k!='afterUp'}};demand(read(d/'pointer-lost-capture-before-up.json')==pre and read(d/'pointer-negative-lost-capture.json')==r,'exact pre-up and full actual lost-capture receipts retained')
+      for q in extra['authority'].values():demand(read(d/('pointer-lost-authority-'+q['phase']+'.json'))==q,'exact independent per-phase actual native authority receipt retained')
      if kind=='drag-out-back':demand(any(x['type']=='pointermove' and math.dist([x['x'],x['y']],[r['target']['x'],r['target']['y']])>4 for x in pair),'actual drag no passive selection')
   if case=='shared':
    h=g[EXPECTED[case][0]]['row'];s=g[EXPECTED[case][1]]['row'];demand('renderer.render(...last)' in h['src'] and 'renderer.render(...last)' in s['src'],'exact actual publisher callback')
@@ -680,6 +713,8 @@ def validate(root,run,revision):
     else:demand(isinstance(raw_field(f,'beforeRaw'),str) and isinstance(raw_field(f,'afterRaw'),str),'valid canonical raw string unchanged')
     if '-refused-' in name:
      demand(raw_field(a)==raw_field(f,'beforeRaw') and len(a['writes'])==f['writesBefore']==f['writesAfter'] and f['modalsBefore']==f['modalsAfter'] and not a['dom']['modal'],'actual refusal before consent/write')
+     z=f['refusalStatus'];changes=[x for x in f['events'] if x['type']=='change' and x['id']=='file-session'];demand(type(z['start']) is int and z['start']>=0 and len(changes)==1 and z['events'] and z['events'][-1]['text']==z['text'] and z['text'].startswith('Import refused:') and changes[0]['at']<=z['events'][-1]['at']<=z['at'] and all(math.isfinite(x['at']) for x in z['events']) and all(x['at']<=y['at'] for x,y in zip(z['events'],z['events'][1:])),'actual new MutationObserver refusal persists in DOM before public audit, after actual input/change')
+     number=pathlib.Path(f['fixture']).name.split('-')[0];demand(read(d/'native-inputs'/('refusal-status-'+number+'.json'))==z,'exact independently retained actual explicit refusal receipt')
      if name.endswith('duplicate-schema'):demand(data.startswith(b'{"schema":"shadow","schema":'),'actual duplicate-schema bytes')
      if name.endswith('utf8-bom'):demand(data[:3]==b'\xef\xbb\xbf','actual BOM bytes')
      if name.endswith('malformed-utf8'):
@@ -740,7 +775,9 @@ def validate(root,run,revision):
     if kind=='silent-change':demand(r['peer']['distinct'] and r['peer']['before']==seeds['mixedRatio']['raw'] and r['peer']['after']==t,'actual distinct peer readback')
     else:demand(r['peer'] is None,'actual controlled read denial, no peer')
     if stage=='source':independent_source_body(q['boot'],base,True)
-   x=g['startup-deferred-native-lease-drift'];q=x['after'];r=x['peer'];b=x['before'];trace=q['readTrace'][r['before']['trace']:];neutral(x['audit']);demand(b['gl'] and b['draws']==0 and b['boot']['leaseRequests']==1 and b['dom']['visibility']=='hidden' and r['peer']['distinct'] and q['raw']==r['peer']['after']==seeds['missingB']['raw'] and trace and trace[0]['events']==r['before']['events'] and trace[0]['raw']==q['raw'] and not trace[0]['fault'] and [v['kind'] for v in q['leaseEvents']]==['native-offer-before-app','native-offer-delivered-to-app','app-callback-returned'] and not q['leaseEvents'][-1]['writable'] and not q['leaseEvents'][-1]['lease'] and q['leaseEvents'][-1]['unknown'] and not any(v['name']=='bts.instrument.09-12.current.v1' for v in q['locks']['held']) and not q['writes'] and not q['draws'],'actual delayed native offer cannot adopt drift')
+   x=g['startup-deferred-native-lease-drift'];q=x['after'];r=x['peer'];b=x['before'];pr=x['peerReady'];demand(pr['connected'] and pr['distinct'] and pr['sameOrigin'] and pr['origin']==pr['ownOrigin']==base and pr['url']=='about:blank' and pr['raw']==b['raw']==r['before']['raw']==r['peer']['before']==seeds['mixedRatio']['raw'] and not pr['writes'] and pr['documentId']==b['documentId'] and pr['offer']==b['leaseEvents'] and len(pr['offer'])==1 and pr['offer'][0]['kind']=='native-offer-before-app' and pr['reads']==b['reads']==r['before']['reads']==r['afterPeer']['reads'] and math.isfinite(pr['at']) and pr['offer'][0]['at']<=pr['at']<=r['peer']['at'] and read(d/'startup-native-lease-peer-ready.json')==pr,'actual distinct same-origin peer document ready and exact prior raw before named native receipt/lease release, no own write')
+   pre=x['preReceipt'];named=[v for v in read(d/'named-source-native-receipts.json') if v['label']=='before-peer-native-lease' and v['documentId']==pr['documentId']];demand(len(named)==1 and named[0]==pre and pre['namedPaths']==sorted(NAMED_PATHS) and pre['observed']['raw']==pr['raw'] and pre['observed']['reads']==pr['reads'] and pre['observed']['writes']==pr['writes'] and pre['observed']['draws']==0 and pre['observed']['gl'] and pre['observed']['boot']['leaseRequests']==1 and pre['observed']['dom']['visibility']=='hidden','actual full current named native source receipt retained after distinct peer ready and before real action/release')
+   trace=q['readTrace'][r['before']['trace']:];neutral(x['audit']);demand(b['gl'] and b['draws']==0 and b['boot']['leaseRequests']==1 and b['dom']['visibility']=='hidden' and r['peer']['distinct'] and q['raw']==r['peer']['after']==seeds['missingB']['raw'] and trace and trace[0]['events']==r['before']['events'] and trace[0]['raw']==q['raw'] and not trace[0]['fault'] and [v['kind'] for v in q['leaseEvents']]==['native-offer-before-app','native-offer-delivered-to-app','app-callback-returned'] and not q['leaseEvents'][-1]['writable'] and not q['leaseEvents'][-1]['lease'] and q['leaseEvents'][-1]['unknown'] and not any(v['name']=='bts.instrument.09-12.current.v1' for v in q['locks']['held']) and not q['writes'] and not q['draws'],'actual delayed native offer cannot adopt drift')
    x=g['startup-null-healthy-no-write'];q=x['passive'];a=x['audit'];demand(q['raw'] is None and not q['writes'] and a['writable'] and a['lease'] and not a['unknown'] and a['diagnostic']['ratio']=={'numerator':1,'denominator':1},'actual absent initial raw stays absent')
   if case=='gl':
    z=g['synthetic-gl-refused'];demand(z['images'][0]['sha256']==z['images'][1]['sha256'] and z['audit']['writable'] and z['audit']['lease'] and not z['audit']['writes'],'actual synthetic GL no change')
@@ -795,7 +832,7 @@ def validate(root,run,revision):
     demand(sorted(v['path'] for v in q['sources'])==sorted(NAMED_PATHS) and all(v['sha256']==(TAMPER_PINS[path] if v['path']==path else ROUTE_PINS[v['path']][1]) for v in q['sources']),'one designated actual poisoned body and four original source bytes in each document')
     demand(r['status']==200 and r['cacheControl']=='no-store' and r['bytes']==2630 and r['sha256']=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','independent icon server probe distinct from any actual automatic native browser icon')
   demand({str(x.resolve()) for x in d.rglob('*.png')}<={str(x) for x in allimages},'unreferenced actual PNG evidence');summary[case]={'groups':len(groups),'browser':res['browser'],'seconds':res['seconds'],'runner':rec,'provenance':prov['published']}
- demand(set(x.name for x in root.glob('abstractcell-v3-*'))=={'abstractcell-v3-'+x for x in EXPECTED},'current-run-only exact case union')
+ demand(set(x.name for x in root.glob('abstractcell-v5-*'))=={'abstractcell-v5-'+x for x in EXPECTED},'current-run-only exact case union')
  demand((metrics,pairs,charts)==(27,17,80),'all exact fixed roster common metric rows and comparisons (six broad x2, exterior x2, three named macros x1), both native charts')
  return {'pass':True,'run':run,'revision':revision,'cases':summary,'workerReceipts':worker_receipts,'workerIdentity':'official allocated Worker UUID independently corroborated via job logs, no guest-hostname inference','metrics':metrics,'pairs':pairs,'charts':charts,'groups':sum(map(len,EXPECTED.values())),'uniquePngs':len(allimages),'scope':'actual standard built standalone documentary original and separate historical body, separate dimensionless abstract mathematics; no device mapping, real operation, experiment, physical measurement, calibration, native Palace, physical Quest or hardware'}
 def provenance_selftest():
@@ -1039,6 +1076,97 @@ def server_fixture_selftest():
   except (AssertionError,KeyError):pass
   else:raise AssertionError('unsafe genuine native HTTP fixture accepted '+kind)
  print('16 exact synthetic server stream/current document/ExtraInfo/no-interception adversaries refused; both genuine-designated and both sink roster shapes accepted.')
+def native_pointer_fixture_selftest():
+ # Explicitly synthetic validator-only receipts, never native browser claims.
+ import copy
+ def hit(name):return {'sourceNode':name,'source':True,'passive':True,'authored':False,'action':None,'origin':'original-documentary-source'}
+ def event(kind,x,y,buttons):return {'type':kind,'trusted':True,'id':1,'primary':True,'button':0 if kind in ['pointerdown','pointerup'] else -1,'buttons':buttons,'pointerType':'mouse','own':True,'targetCanvas':True,'currentCanvas':True,'x':x,'y':y,'at':{'pointerdown':2,'gotpointercapture':3,'pointermove':3.5,'lostpointercapture':5,'pointerup':7}.get(kind,8)}
+ def target(name):return {'x':100.,'y':200.,'dx':0,'dy':0,'samples':[{'own':True,'hit':hit(name)} for _ in range(9)]}
+ def activation(name,b):
+  d=event('pointerdown',100,200,1);g=event('gotpointercapture',100.5,200,1);m=event('pointermove',100.5,200,1)
+  return {'id':1,'down':{'pending':True,'event':d},'moveProbe':{'x':100.5,'y':200,'own':True,'hit':hit(name)},'activated':{'pair':[d,g,m],'got':g,'move':m,'held':True,'own':True,'hit':hit(name),**{k:b[k] for k in ['raw','writes','last','status','inspection']}}}
+ before={'raw':'synthetic-raw','writes':[],'last':None,'status':'old','inspection':'old','metrics':{'sourceBodyUUID':'synthetic'}}
+ n='Glass_lip_1';c=activation(n,before);snap={**before,'held':True,'writable':True,'lease':True,'unknown':False,'camera':{'position':[1,2,3]}}
+ after={**before,'pair':c['activated']['pair']+[event('pointerup',100.5,200,0)],'last':{'type':'inspect','sourceNode':n,'source':True,'action':None,'name':'Glass lip'},'status':'Trusted native pointer · passive surface: Glass lip','inspection':'Glass lip','hit':hit(n),'own':True}
+ doc={'target':target(n),'before':before,'after':after,'capture':c,'documentSynthetic':{'before':snap,'after':copy.deepcopy(snap),'events':[{'type':k,'isTrusted':False,'id':1,'buttons':v,'targetDocument':True,'currentDocument':True,'x':120.5,'y':220} for k,v in [('pointermove',1),('pointerup',0)]]},'errorsBefore':0,'errorsAfter':0}
+ native_document_synthetic(doc)
+ b={**before,'last':after['last'],'status':after['status'],'inspection':after['inspection']};n='Bench_base';c=activation(n,b);l=event('lostpointercapture',100,200,1);m=event('pointermove',100,200,1);pre=c['activated']['pair']+[l,m];c.update({'wasHeld':True,'heldAfterRelease':False,'beforeUp':{'pair':pre,'lost':l,'held':False,'own':True,'hit':hit(n),**{k:b[k] for k in ['raw','writes','last','status','inspection']}}});lost={'target':target(n),'before':b,'after':{**b,'pair':pre+[event('pointerup',100,200,0)],'own':True,'hit':hit(n)},'extra':c}
+ b['canvasEvents']=10
+ for phase,label,at,cs in [('beforeDown','before-down',1,10),('established','established',4,13),('lostBeforeUp','lost-before-up',6,15),('afterUp','after-up',8,16)]:
+  snap={'raw':b['raw'],'writes':b['writes'],'draws':cs*2,'events':cs,'canvasEvents':cs,'status':b['status'],'inspection':b['inspection'],'dom':{'visibility':'visible','unknown':False,'authority':'Exclusive writer lease','exportDisabled':False,'modal':False}}
+  c.setdefault('authority',{})[phase]={'phase':label,'page':'page-4','document':1,'x':100.5 if phase=='established' else 100,'y':200,'preQueryReads':40,'postQueryReads':40,'documentId':'12345678-1234-1234-1234-123456789abc','url':'http://127.0.0.1:8080/equipment-prototypes/09-12/current/','origin':'http://127.0.0.1:8080','top':True,'canvasConnected':True,'lockManager':True,'nativeQuery':'function query() { [native code] }','writable':True,'lease':True,'unknown':False,'metrics':b['metrics'],'last':b['last'],'hit':hit(n),'own':True,'pointerId':None if phase=='beforeDown' else 1,'capture':None if phase=='beforeDown' else phase=='established','before':copy.deepcopy(snap),'preQuery':copy.deepcopy(snap),'postQuery':copy.deepcopy(snap),'locks':{'held':[{'name':'bts.instrument.09-12.current.v1','mode':'exclusive','clientId':'native-client'}],'pending':[]},'at':at}
+ native_lost_capture(lost)
+ bad_doc=['missing-got','wrong-active-id','wrong-document','trusted-synthetic','camera-mutated','capture-dropped','error','wrong-next-passive','raw-mutated','large-genuine-move','wrong-nearest']
+ for kind in bad_doc:
+  q=copy.deepcopy(doc)
+  if kind=='missing-got':q['capture']['activated']['got']={}
+  if kind=='wrong-active-id':q['documentSynthetic']['events'][0]['id']=2
+  if kind=='wrong-document':q['documentSynthetic']['events'][1]['targetDocument']=False
+  if kind=='trusted-synthetic':q['documentSynthetic']['events'][1]['isTrusted']=True
+  if kind=='camera-mutated':q['documentSynthetic']['after']['camera']['position'][0]=99
+  if kind=='capture-dropped':q['documentSynthetic']['after']['held']=False
+  if kind=='error':q['errorsAfter']=1
+  if kind=='wrong-next-passive':q['after']['last']['sourceNode']='Bench_base'
+  if kind=='raw-mutated':q['documentSynthetic']['after']['raw']='different'
+  if kind=='large-genuine-move':q['capture']['moveProbe']['x']=104
+  if kind=='wrong-nearest':q['capture']['activated']['hit']['sourceNode']='wrong'
+  try:native_document_synthetic(q)
+  except (AssertionError,KeyError,ValueError):pass
+  else:raise AssertionError('unsafe synthetic document receipt accepted '+kind)
+ bad_lost=['pending-only','wrong-capture-id','no-lost','lost-after-up','unowned-move','unrelated-leave','too-far','previous-selection-overwrite','last-mutated','wrong-before-up-prefix','still-held']
+ for kind in bad_lost:
+  q=copy.deepcopy(lost)
+  if kind=='pending-only':q['extra']['activated']['got']={}
+  if kind=='wrong-capture-id':q['extra']['id']=2
+  if kind=='no-lost':q['after']['pair'].pop(3)
+  if kind=='lost-after-up':q['after']['pair'][3],q['after']['pair'][-1]=q['after']['pair'][-1],q['after']['pair'][3]
+  if kind=='unowned-move':q['after']['pair'][4]['own']=False
+  if kind=='unrelated-leave':q['after']['pair'].append(event('pointerleave',100,200,1))
+  if kind=='too-far':q['after']['pair'][4]['x']=104
+  if kind=='previous-selection-overwrite':q['before']['last']={'sourceNode':'Bench_base'}
+  if kind=='last-mutated':q['after']['last']={'sourceNode':'Bench_base'}
+  if kind=='wrong-before-up-prefix':q['extra']['beforeUp']['pair']=[]
+  if kind=='still-held':q['extra']['heldAfterRelease']=True
+  try:native_lost_capture(q)
+  except (AssertionError,KeyError,ValueError):pass
+  else:raise AssertionError('unsafe native lost receipt accepted '+kind)
+ bad_auth=['missing-phase','wrong-document','wrong-origin','wrong-client','wrong-lock-name','shared-lock','no-lock','pending-lock','wrong-lease','not-writable','unknown','hidden','wrong-authority','query-write','query-input','query-draw','raw-drift','wrong-source','wrong-pointer','wrong-time','wrong-top','fake-query','wrong-page','query-read','status-changed','wrong-ray-coordinate']
+ for kind in bad_auth:
+  q=copy.deepcopy(lost);rows=q['extra']['authority'];z=rows['lostBeforeUp']
+  if kind=='missing-phase':del rows['established']
+  if kind=='wrong-document':z['documentId']='abcdefgh-abcd-abcd-abcd-abcdefghijkl'
+  if kind=='wrong-origin':z['origin']='http://127.0.0.1:9090'
+  if kind=='wrong-client':z['locks']['held'][0]['clientId']='other'
+  if kind=='wrong-lock-name':z['locks']['held'][0]['name']='other'
+  if kind=='shared-lock':z['locks']['held'][0]['mode']='shared'
+  if kind=='no-lock':z['locks']['held']=[]
+  if kind=='pending-lock':z['locks']['pending']=[{'name':'other'}]
+  if kind=='wrong-lease':z['lease']=False
+  if kind=='not-writable':z['writable']=False
+  if kind=='unknown':z['unknown']=True
+  if kind=='hidden':
+   for k in ['before','preQuery','postQuery']:z[k]['dom']['visibility']='hidden'
+  if kind=='wrong-authority':
+   for k in ['before','preQuery','postQuery']:z[k]['dom']['authority']='Another station tab owns the writer lease'
+  if kind=='query-write':z['postQuery']['writes'].append('invalid')
+  if kind=='query-input':z['postQuery']['canvasEvents']+=1
+  if kind=='query-draw':z['postQuery']['draws']+=1
+  if kind=='raw-drift':
+   for k in ['before','preQuery','postQuery']:z[k]['raw']='other'
+  if kind=='wrong-source':z['hit']['sourceNode']='other'
+  if kind=='wrong-pointer':z['pointerId']=9
+  if kind=='wrong-time':z['at']=9
+  if kind=='wrong-top':z['top']=False
+  if kind=='fake-query':z['nativeQuery']='function query(){}'
+  if kind=='wrong-page':z['page']='page-1'
+  if kind=='query-read':z['postQueryReads']+=1
+  if kind=='status-changed':
+   for k in ['before','preQuery','postQuery']:z[k]['status']='other'
+  if kind=='wrong-ray-coordinate':z['x']=112
+  try:native_lost_capture(q)
+  except (AssertionError,KeyError,ValueError):pass
+  else:raise AssertionError('unsafe passive native authority receipt accepted '+kind)
+ print('48 independent synthetic active-document, established capture-loss, and four-phase authority adversarial fixtures refused, two exact synthetic positive shapes accepted; no browser claim.')
 def selftest():
  import copy
  for case,groups in EXPECTED.items():
@@ -1052,7 +1180,7 @@ def selftest():
   try:scalar_tree(bad)
   except AssertionError:pass
   else:raise AssertionError('malformed transport adversary accepted')
- provenance_selftest();typed_receipt_selftest();complete_native_lifecycle_selftest();server_fixture_selftest();print('Exact case order, missing/duplicate case groups and malformed-only UTF16 negative checks passed.')
+ provenance_selftest();typed_receipt_selftest();complete_native_lifecycle_selftest();server_fixture_selftest();native_pointer_fixture_selftest();print('Exact case order, missing/duplicate case groups and malformed-only UTF16 negative checks passed.')
 if __name__=='__main__':
  a=argparse.ArgumentParser();a.add_argument('--selftest',action='store_true');a.add_argument('--root',type=pathlib.Path);a.add_argument('--run');a.add_argument('--revision');a.add_argument('--out',type=pathlib.Path);args=a.parse_args()
  if args.selftest:selftest()
