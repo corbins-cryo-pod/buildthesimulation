@@ -23,10 +23,14 @@ for r in load("layouts"):assert r["scroll"]==r["client"] and r["body"]<=r["clien
 for r in load("charts"):
  assert r["chart"]["viewBox"]==[640,360] and all(t["client"][3]>=10 for t in r["chart"]["texts"])
  assert sha((root/(r["png"]["name"]+".png")).read_bytes())==r["png"]["sha256"]
-for r in load("pointers"):
+pointers=load("pointers");assert {r["expected"] for r in pointers}=={"CHASSIS_SKIN_DATUM","UNPOWERED_LCD_BLANK","READ_A","READ_B","READ_C","Authored_advance_key_label"}
+for r in pointers:
  assert len(r["actual"])==2 and all(x["trusted"] and x["target"]=="instrument" for x in r["actual"]) and r["hit"]["node"]==r["expected"] and r["diskUUIDBefore"]==r["diskUUIDAfter"]
  if r["expected"] in ("CHASSIS_SKIN_DATUM","UNPOWERED_LCD_BLANK"):assert r["hit"]["action"] is None and r["hit"]["blocked"] and r["rawAfter"]==r["rawBefore"] and r["writesBefore"]==r["writesAfter"]
  else:assert r["hit"]["action"] and r["writesAfter"]==r["writesBefore"]+1
+ if r["expected"]=="Authored_advance_key_label":
+  before=json.loads(r["rawBefore"]);after=json.loads(r["rawAfter"])
+  assert r["name"]==r["hit"]["visibleNode"]==r["hit"]["node"]=="Authored_advance_key_label" and r["hit"]["action"]=={"type":"advance"} and r["writesBefore"]==3 and r["writesAfter"]==4 and not r["hit"]["blocked"] and after["journal"]==before["journal"]+[{"seq":4,"type":"advance","p":{"requestedUm":10000}}] and before["state"]["travelUm"]==0 and after["state"]["travelUm"]==10000 and after["state"]["revision"]==before["state"]["revision"]+1 and after["state"]["last"]=={"requestedUm":10000,"appliedUm":10000,"limited":False}
 motions=load("motions");assert len(motions)==8 and sum(r["controlledLowFps"] for r in motions)==1
 for r in motions:
  a=r["matchedOrderedDraws"];assert len(a)==len(r["receipt"]["path"]) and all(a[i]["seq"]<a[i+1]["seq"] for i in range(len(a)-1)) and r["receipt"]["authoredDry"] and r["receipt"]["notPhysicalTiming"]

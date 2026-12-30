@@ -353,7 +353,11 @@ def run(browser):
   result=p.evaluate("neInspection.card()");assert result["clearancePerSideMm"]=={"A":[2,1],"B":[0,0],"C":[-.5,.5]}[k] and result["status"]=={"A":"clear","B":"boundary","C":"interference"}[k]
   assert download(p,"#export-card","card-"+k+".json")=="original-card-comparison.json" and json.loads((out/("card-"+k+".json")).read_text())==result
   card_texture(p,k);shot(p,"card-"+k)
- pose(p,"witness");source_click(p,"Authored_advance_geometry_key",[.033,0,.004],"Authored_advance_geometry_key",True,"advance");r=record(p,"dry-first");assert r["derived"]["geometry"]["swept"]["numerator"]=="1440000000000"
+ # Actual foreground authored label is a declared advance control; avoid the
+ # prior half-width edge whose genuine closest hit was the foreground label.
+ pose(p,"witness");source_click(p,"Authored_advance_key_label",[0,0,0],"Authored_advance_key_label",True,"advance");dry=pointers[-1];before=json.loads(dry["rawBefore"]);after=json.loads(dry["rawAfter"])
+ assert dry["hit"]["action"]=={"type":"advance"} and dry["writesBefore"]==3 and dry["writesAfter"]==4 and dry["diskUUIDBefore"]==dry["diskUUIDAfter"] and after["journal"]==before["journal"]+[{"seq":4,"type":"advance","p":{"requestedUm":10000}}] and before["state"]["travelUm"]==0 and after["state"]["travelUm"]==10000 and after["state"]["revision"]==before["state"]["revision"]+1 and after["state"]["last"]=={"requestedUm":10000,"appliedUm":10000,"limited":False},dry
+ r=record(p,"dry-first");assert r["derived"]["geometry"]["swept"]["numerator"]=="1440000000000"
  assert not p.locator("#new-btn").is_enabled() and not p.locator("#import-btn").is_enabled() and not p.locator("#boreUm").is_enabled()
  for t in ("dark","light"):
   theme(p,t);pose(p,"overall");viewport(p,t+"-desktop");chart_views(p,t+"-desktop")
@@ -423,7 +427,7 @@ try:
  assert not errors and not dialogs,(errors,dialogs)
  assert all(x["url"].startswith((base+"/","blob:"+base+"/","data:")) for x in requests),requests
  assert len(metrics_rows)==20 and {(x["name"],x["theme"]) for x in metrics_rows}=={(n,t) for n in POSES for t in ("dark","light")}
- assert len(pointers)==6 and {x["expected"] for x in pointers}=={"CHASSIS_SKIN_DATUM","UNPOWERED_LCD_BLANK","READ_A","READ_B","READ_C","Authored_advance_geometry_key"}
+ assert len(pointers)==6 and {x["expected"] for x in pointers}=={"CHASSIS_SKIN_DATUM","UNPOWERED_LCD_BLANK","READ_A","READ_B","READ_C","Authored_advance_key_label"}
  assert len(motions)==8 and sum(m["controlledLowFps"] for m in motions)==1 and len(raw_rows)==15 and len({x["name"] for x in raw_rows})==15
  assert len(layouts)==4 and len(charts)==10 and len(theme_proofs)==3 and len(contexts)==1 and len(peers)==11
  assert {x["name"] for x in peers}=={"stale-consent","getter-before-notification","captured-area-denied-accessor",*["early-"+g+"-"+k for g in ("source","font") for k in ("B-A","clear-A")],*["genuine-native-pagehide-"+g for g in ("source","font","lock","file")]}
