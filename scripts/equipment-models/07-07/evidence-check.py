@@ -80,6 +80,14 @@ POSES={"overview":(.76,100),"front":(.52,100),"three":(.56,100),"rear":(.54,100)
 LABELS={"overview":["source_title","board_title"],"front":["source_title"],"three":["source_title"],"rear":["rear_title"],"display":["display_title"],"slot":["slot_title"],"board":["board_title"],"boardTop":["board_title"],"donor":["original_title"],"archivedFront":["archive_title"],"archivedThree":["archive_title"]}
 metrics=load("metrics.json");by={(x["name"],x["card"],x["theme"]):x for x in metrics};assert len(by)==len(metrics)==28 and set(by)=={(n,"isolated",t) for n in POSES for t in ("dark","light")}|{(n,"touching",t) for n in ("overview","board","boardTop") for t in ("dark","light")}
 ink=[];pair_count=0
+def verify_stroke_geometry(tile,outline):
+ low,high=tile["localBounds"];mid=[(a+b)/2 for a,b in zip(low,high)];mid[1]=high[1]+.00008
+ locations={"front":(2,high[2]-.0015),"rear":(2,low[2]+.0015),"left":(0,low[0]+.0015),"right":(0,high[0]-.0015)}
+ assert len(outline["strips"])==4 and {v["name"] for v in outline["strips"]}=={outline["name"]+"_"+k for k in locations}
+ for strip in outline["strips"]:
+  side=strip["name"].rsplit("_",1)[-1];axis,pos=locations[side];expected=mid[:];expected[axis]=pos;length_axis=2-axis
+  assert near(strip["localPosition"],expected,1e-12) and abs(min(strip["width"],strip["height"])-.002)<1e-12 and abs(max(strip["width"],strip["height"])-.012)<1e-8
+  assert abs((strip["width"] if axis==2 else strip["height"])-(high[length_axis]-low[length_axis]-.003))<1e-12
 for (n,card,t),r in by.items():
  im=check_png(r["png"]);assert im.size==(1600,1200);x=r["rect"];m=r["metric"];cam=m["camera"];width,amount=POSES[n]
  assert x["x"]==120 and x["y"]==80 and x["width"]==x["bufferWidth"]==1600 and x["height"]==x["bufferHeight"]==1200 and x["dpr"]==1 and x["scrollX"]==x["scrollY"]==0 and x["border"]==x["padding"]==["0px"]*4 and len(x["ownership"])==9 and all(x["ownership"])
@@ -98,7 +106,8 @@ for (n,card,t),r in by.items():
  for i,k in enumerate("ABCD"):
   tile=audit["tiles"][k];outline=audit["groups"][k];assert outline["uuid"]!=tile["uuid"] and outline["parent"]=="Authored_badge_outlines_nonphysical" and outline["visible"]==review and outline["nonphysical"] and near(tile["world"],outline["world"],1e-10) and tile["quaternion"]==outline["quaternion"] and len(outline["strips"])==4
   assert tile["uuid"]==m["source"]["tiles"][k]["uuid"] and near(tile["world"],m["source"]["tiles"][k]["world"],1e-10)
-  for x0 in outline["strips"]:assert x0["sourceNode"] is None and x0["nonphysical"] and x0["visible"]==review and x0["depthTest"] and not x0["depthWrite"] and not x0["toneMapped"] and x0["renderOrder"]==10 and x0["color"]=="392b1c" and abs(min(x0["width"],x0["height"])-.0006)<1e-12
+  for x0 in outline["strips"]:assert x0["sourceNode"] is None and x0["nonphysical"] and x0["visible"]==review and x0["depthTest"] and not x0["depthWrite"] and not x0["toneMapped"] and x0["renderOrder"]==10 and x0["color"]=="392b1c"
+  verify_stroke_geometry(tile,outline)
   if n=="donor":assert near(tile["color"],[.7200000286102295,.7699999809265137,.7099999785423279]) and abs(tile["roughness"]-.3799999952316284)<1e-9 and tile["metalness"]==0
  assert r["scalePlaque"]["name"]=="Authored_scale_"+n+"_label" and [x["name"] for x in r["plaques"]]==["Authored_"+v for v in LABELS[n]]
  for q in [r["scalePlaque"],*r["plaques"]]:assert q["fullSHA"]==r["png"]["sha256"];ink.append(exact_ink(im,q))
@@ -147,6 +156,7 @@ for q in contrast_rows:
  for i,k in enumerate("ABCD"):
   v=q["groups"][k];tile=a["tiles"][k];group=a["groups"][k]
   assert v["tileUUID"]==tile["uuid"]==q["bodyBefore"][k] and v["outlineUUID"]==group["uuid"] and group["visible"] and group["nonphysical"] and group["parent"]=="Authored_badge_outlines_nonphysical" and near(tile["world"],group["world"],1e-10) and tile["quaternion"]==group["quaternion"]
+  verify_stroke_geometry(tile,group)
   fill=verify_patch(im,v["fill"],pt(tile["fillPoint"]),radius);assert v["fill"]["group"]==groups[i] and abs(v["fill"]["ratioToPlate"]-contrast(fill,plate))<1e-12 and v["fill"]["world"]==tile["fillWorld"]
   if groups[i]==1:assert contrast(fill,plate)>=3.0;fill_ratios.append(contrast(fill,plate))
   probe_points[k+"-fill"]=v["fill"]["point"];allpoints.append(v["fill"]["point"]);assert len(v["strips"])==len(group["strips"])==4
