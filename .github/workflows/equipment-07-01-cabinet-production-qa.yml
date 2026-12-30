@@ -1,13 +1,13 @@
 name: 07-01 isolated original cabinet fixed archived replay production evidence
 on:
   push:
-    branches: [equipment/qa-07-01-cabinet-chart-font-ecb3f0d]
+    branches: [equipment/qa-07-01-cabinet-pending-clear-711a2ed]
     paths:
       - '.github/workflows/equipment-07-01-cabinet-production-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-qa-07-01-cabinet-chart-font-ecb3f0d
+  group: equipment-qa-07-01-cabinet-pending-clear-711a2ed
   cancel-in-progress: false
 jobs:
   production-qa:
@@ -18,14 +18,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-07-01-cabinet-chart-font-e1d4980"
+          out="$RUNNER_TEMP/bts-07-01-cabinet-pending-clear-711a2ed"
           mkdir -p "$out"
           printf 'BTS_OUT=%s\n' "$out" >> "$GITHUB_ENV"
           printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
           printf '%s\n' 'Fixed frozen original documentary cabinet position and archived synthetic token presence only. No operation, real biology, containment, airflow, sterility, process, safety, physical or native Palace claim.' > "$out/scope.txt"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 7
+          fetch-depth: 8
           persist-credentials: false
       - name: Exact isolated first natural ref, immutable product trees, strict paths and all source pins
         shell: bash
@@ -34,12 +34,12 @@ jobs:
           exec > >(tee "$BTS_OUT/provenance.log") 2>&1
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = 'refs/heads/equipment/qa-07-01-cabinet-chart-font-ecb3f0d'
+          test "$GITHUB_REF" = 'refs/heads/equipment/qa-07-01-cabinet-pending-clear-711a2ed'
           python3 - <<'PY_EVENT'
           import json, os, pathlib, re
           event_path=pathlib.Path(os.environ['GITHUB_EVENT_PATH'])
           source=event_path.read_bytes(); event=json.loads(source)
-          ref='refs/heads/equipment/qa-07-01-cabinet-chart-font-ecb3f0d'
+          ref='refs/heads/equipment/qa-07-01-cabinet-pending-clear-711a2ed'
           sha=os.environ['GITHUB_SHA']
           keys=['ref','before','after','created','forced','deleted']
           receipt={k:event.get(k) for k in keys}
@@ -54,27 +54,31 @@ jobs:
           assert event.get('ref')==os.environ['GITHUB_REF']==ref
           PY_EVENT
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          source="$(git rev-parse HEAD^)"
+          priorqa="$(git rev-parse HEAD^)"
+          source="$(git rev-parse "$priorqa^")"
           oldqa="$(git rev-parse "$source^")"
           product="$(git rev-parse "$oldqa^")"
           held="$(git rev-parse "$product^")"
           base='297db965b87f77216791451dea6f39d837d3f4d6'
+          test "$priorqa" = '593f0f1535fdf4b6ecef0d034665b08fbb19c527'
+          test "$source" = '5396268af96c0a81c266b2f526b5b0b449277c8b'
           test "$oldqa" = '90c2d27e6bf464996ff8f5e5cf9119a03583435b'
           test "$product" = '1763c0a4c9dbb2fee6ee275d5e1046f329c45775'
           test "$held" = '36345ea7ab27808470c190a03ff56b0c130833a6'
           test "$(git rev-parse "$held^")" = "$base"
-          for c in HEAD "$source" "$oldqa" "$product" "$held"; do test "$(git rev-list --parents -n1 "$c" | wc -w)" = 2; done
+          for c in HEAD "$priorqa" "$source" "$oldqa" "$product" "$held"; do test "$(git rev-list --parents -n1 "$c" | wc -w)" = 2; done
           test "$(git rev-parse "$base^{tree}")" = 'a5c44951e5dce7673ced7994381c229e7c9ee720'
           test "$(git rev-parse "$held^{tree}")" = 'b3c79579b0f4d397f0541a3cfd3f39b24e015bff'
           test "$(git rev-parse "$product^{tree}")" = '5935ba04997dae95bb572af7672de66442e0ad14'
           test "$(git rev-parse "$oldqa^{tree}")" = 'ecb3f0dc8438e224af326b7b1888cbbd9e35b7cb'
           test "$(git rev-parse "$source^{tree}")" = '5b733d415ac5808a80348a591916c85060c69333'
+          test "$(git rev-parse "$priorqa^{tree}")" = '711a2edf04e50cefa352ab5ca4d91c07e9a4da24'
           test "$(git ls-tree -r --name-only "$base" | wc -l)" = 9589
           test "$(git ls-tree -r --name-only "$held" | wc -l)" = 9602
           test "$(git ls-tree -r --name-only "$product" | wc -l)" = 9602
-          for c in "$oldqa" "$source" HEAD; do test "$(git ls-tree -r --name-only "$c" | wc -l)" = 9606; done
-          git rev-list --parents -n6 HEAD > "$BTS_OUT/actual-lineage.txt"
-          for c in HEAD "$source" "$oldqa" "$product" "$held" "$base"; do printf '%s %s\n' "$(git rev-parse "$c")" "$(git rev-parse "$c^{tree}")"; done > "$BTS_OUT/actual-trees.txt"
+          for c in "$oldqa" "$source" "$priorqa" HEAD; do test "$(git ls-tree -r --name-only "$c" | wc -l)" = 9606; done
+          git rev-list --parents -n7 HEAD > "$BTS_OUT/actual-lineage.txt"
+          for c in HEAD "$priorqa" "$source" "$oldqa" "$product" "$held" "$base"; do printf '%s %s\n' "$(git rev-parse "$c")" "$(git rev-parse "$c^{tree}")"; done > "$BTS_OUT/actual-trees.txt"
           # Derive the pure approved source tree independently, in a temporary
           # index only; the actual checked-out build uses source-in-history.
           export GIT_INDEX_FILE="$BTS_OUT/pure-product.index"
@@ -89,7 +93,8 @@ jobs:
           git diff --name-status "$held" "$product" | LC_ALL=C sort > "$BTS_OUT/product-paths.txt"
           git diff --name-status "$product" "$oldqa" | LC_ALL=C sort > "$BTS_OUT/old-qa-paths.txt"
           git diff --name-status "$oldqa" "$source" | LC_ALL=C sort > "$BTS_OUT/typography-paths.txt"
-          git diff --name-status "$source" HEAD | LC_ALL=C sort > "$BTS_OUT/qa-paths.txt"
+          git diff --name-status "$source" "$priorqa" | LC_ALL=C sort > "$BTS_OUT/prior-chart-qa-paths.txt"
+          git diff --name-status "$priorqa" HEAD | LC_ALL=C sort > "$BTS_OUT/qa-paths.txt"
           cat > "$BTS_OUT/expected-held-paths.txt" <<'EOF'
           A	docs/equipment-development/07-01-fixed-archived-replay.md
           A	public/equipment-prototypes/07-01/current/app.mjs
@@ -124,15 +129,20 @@ jobs:
           M	public/equipment-prototypes/07-01/current/display.mjs
           M	tests/equipment-07-01-fixed-replay.mjs
           EOF
-          cat > "$BTS_OUT/expected-qa-paths.txt" <<'EOF'
+          cat > "$BTS_OUT/expected-prior-chart-qa-paths.txt" <<'EOF'
           M	.github/workflows/equipment-07-01-cabinet-production-qa.yml
           M	scripts/equipment-models/07-01/browser-qa.py
           M	scripts/equipment-models/07-01/cross-runtime-qa.mjs
           EOF
+          cat > "$BTS_OUT/expected-qa-paths.txt" <<'EOF'
+          M	.github/workflows/equipment-07-01-cabinet-production-qa.yml
+          M	scripts/equipment-models/07-01/browser-qa.py
+          EOF
+          diff -u "$BTS_OUT/expected-prior-chart-qa-paths.txt" "$BTS_OUT/prior-chart-qa-paths.txt"
           diff -u "$BTS_OUT/expected-typography-paths.txt" "$BTS_OUT/typography-paths.txt"
           diff -u "$BTS_OUT/expected-qa-paths.txt" "$BTS_OUT/qa-paths.txt"
           cat > "$BTS_OUT/qa-expected-sha256.txt" <<'EOF'
-          cfb6f5e56dba2192fdafc216d6c9ce79f1884957a2bbe56851e2fc28e2b7beb0  scripts/equipment-models/07-01/browser-qa.py
+          5fe918f6e4569e5bae4e677c54b9a09b18a9fca7e1478d166192610ab418d931  scripts/equipment-models/07-01/browser-qa.py
           ba3d77ce1afa56014ff90ca1b8ef3e8f9799cfec675b66ad4816ac4482e76fee  scripts/equipment-models/07-01/cross-runtime-qa.mjs
           47d37b49d07c5251591b8080a870244a3a0b9ead76be006fc33488375bdda903  scripts/equipment-models/07-01/production-gate.py
           EOF
@@ -438,7 +448,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-07-01-cabinet-chart-font-e1d4980"
+          out="$RUNNER_TEMP/bts-07-01-cabinet-pending-clear-711a2ed"
           mkdir -p "$out"
           printf 'job-status=%s\nrun=%s\nref=%s\nsha=%s\n' '${{ job.status }}' "$GITHUB_RUN_ID" "$GITHUB_REF" "$GITHUB_SHA" > "$out/final-status.txt"
           if [ ! -f "$out/production-byte-gate.json" ] && [ -d dist ]; then
@@ -451,7 +461,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: equipment-07-01-cabinet-chart-font-e1d4980-evidence
-          path: ${{ runner.temp }}/bts-07-01-cabinet-chart-font-e1d4980
+          name: equipment-07-01-cabinet-pending-clear-711a2ed-evidence
+          path: ${{ runner.temp }}/bts-07-01-cabinet-pending-clear-711a2ed
           if-no-files-found: error
           retention-days: 14
