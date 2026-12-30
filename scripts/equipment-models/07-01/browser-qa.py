@@ -11,6 +11,7 @@ for k in ['public','out','runtime22','runtime24']:P.add_argument('--'+k,type=pat
 P.add_argument('--chrome',required=True);P.add_argument('--headful',action='store_true');args=P.parse_args();args.out.mkdir(parents=True,exist_ok=True)
 CURRENT='/equipment-prototypes/07-01/current/';ENTRY=CURRENT+'index.html?evidence=1';KEY='bts.instrument.07-01.fixed-sash-replay.v1'
 SOURCES={"geometry":["/equipment/07-01/cabinet.glb",1715436,"b015a56e1771f7e0d79582bd2a54daf69f5d97d29af79e1605f35c88e67d1c05"],"session":["/equipment/07-01/session.mjs",8582,"0c6c8f2b14048d9f93ea33b13b513472f290236d5318989ae79d41640173aec4"],"input":["/equipment/07-01/example-input.json",830,"773b690a62e6620eedbd321c42cfee94f619103b036d9521feeed9bd9dcb9637"],"archive":["/equipment/07-01/example-session.json",6382,"dd89d67beb5e24a9c35cc0f78a62b600bbd8ed75b809445587efb3efe56767f9"],"verification":["/equipment/07-01/verification.json",3976,"41a4f762546de1352ffa029432241a5564b260abcf7dbf129d90cc72911d03fe"],"geometryEvidence":["/equipment/07-01/geometry-verification.json",1836,"1a6a39b2a838acbb0e8ef3277f15e5188af1abe5a547f4de16a3a0d28a5c55e4"]}
+STATION_TIMER_CALLBACK='()=>{if(themeTask!==task)return;themeTask=null;if(themeNotificationsRetired||departed||!scene||!grid||!graphicsOK()||ctrl?.view().session.unknown)return;setTheme()}'
 PROGRAM=['app.mjs?viewer-theme=1','identity.mjs','state.mjs','controller.mjs','rig.mjs','labels.mjs','display.mjs','station.css']
 FLAGS=['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--force-device-scale-factor=1']
 METRIC=['overall','front','rear','left','right'];MACROS=['panel','sash','deck','counter'];MAPS=['timeline-map','summary-map'];SOURCE_ROOT='Original Thermo Scientific 1305 cabinet 07-01'
@@ -257,6 +258,23 @@ def context(browser,viewport=None,deny_start=False,gate_lease=False,no_locks=Fal
  window.requestAnimationFrame=fn=>{const source=Function.prototype.toString.call(fn);
  const theme=window.__qaTrackRenderWitness&&source.includes('renderer.render(...last)')&&source.includes('canvas.isConnected')&&source.includes('getScissorTest'),w=theme?{id:++window.__qaThemeCallbackID,source,scheduledSequence:window.__qaRenderSequence,ran:false}:null;if(w)window.__qaThemeRAF.push(w);
  return nativeRAF(ts=>{const previous=window.__qaActiveThemeCallback;if(w){w.sequenceBefore=window.__qaRenderSequence;w.rawBefore=safeRaw(origGet.call(area,K));w.ran=true;window.__qaActiveThemeCallback=w.id}try{return fn(ts)}finally{if(w){w.sequenceAfter=window.__qaRenderSequence;w.rawAfter=safeRaw(origGet.call(area,K));window.__qaActiveThemeCallback=previous}}})};
+ // Observe only the exact existing station native timer. No other callback
+ // is wrapped; this records the same native task, never adds a task or
+ // invokes the product getter/render itself.
+ window.__qaTrackStationThemeTimer=false;window.__qaStationThemeTimers=[];window.__qaStationThemeNotices=[];window.__qaStationThemeAttributes=[];
+ let qaThemeObserver=null;
+ window.__qaObserveStationThemeAttributes=()=>{if(qaThemeObserver)return;qaThemeObserver=new MutationObserver(records=>{if(window.__qaTrackStationThemeTimer)for(const r of records)window.__qaStationThemeAttributes.push({attribute:r.attributeName,oldValue:r.oldValue,latest:document.documentElement.dataset.theme??null,targetRoot:r.target===document.documentElement,at:performance.now()})});qaThemeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme'],attributeOldValue:true})};
+ const nativeTimeout=window.setTimeout,nativeClearTimeout=window.clearTimeout,stationTimers=new Map();
+ const timerState=()=>{const q=window.__qaCaptureStorageState(),f=window.__qaActualFrame,m=window.__qaMonitorFrames;
+  return {...q,theme:document.documentElement.dataset.theme??null,sceneUUID:f?.scene?.uuid??null,cameraUUID:f?.camera?.uuid??null,modelBackground:f?.scene?.background?.isColor?'#'+f.scene.background.getHexString():null,chartBackgrounds:['timeline-map','summary-map'].map(k=>m[k]?.background??null),chartSequences:['timeline-map','summary-map'].map(k=>m[k]?.sequence??null),chartSequence:window.__qaMonitorSeq}};
+ for(const type of ['bts:themechange','bts:viewer-theme'])nativeAdd(type,e=>{if(window.__qaTrackStationThemeTimer)window.__qaStationThemeNotices.push({type:e.type,theme:document.documentElement.dataset.theme,at:performance.now(),trusted:e.isTrusted})});
+ window.setTimeout=function(fn,delay,...args){
+  const src=typeof fn==='function'?Function.prototype.toString.call(fn):'';
+  if(!window.__qaTrackStationThemeTimer||src!=='()=>{if(themeTask!==task)return;themeTask=null;if(themeNotificationsRetired||departed||!scene||!grid||!graphicsOK()||ctrl?.view().session.unknown)return;setTheme()}')return Reflect.apply(nativeTimeout,this,arguments);
+  const row={source:src,delay,at:performance.now(),scheduled:timerState(),ran:false,cancelled:false,completed:false,registrationStack:chronologyStack(),registrationReceiverWindow:this===window,registrationArgumentCount:arguments.length,nativeScheduleSource:Function.prototype.toString.call(nativeTimeout)};window.__qaStationThemeTimers.push(row);
+  const id=Reflect.apply(nativeTimeout,this,[function(...fargs){row.ran=true;row.runAt=performance.now();row.callbackReceiverWindow=this===window;row.callbackArgumentCount=fargs.length;row.before=timerState();stationTimers.delete(id);chronology('station-theme-timer-enter',{timerID:id,state:row.before});try{return Reflect.apply(fn,this,fargs)}finally{row.completed=true;row.after=timerState();row.endAt=performance.now();chronology('station-theme-timer-exit',{timerID:id,state:row.after})}},delay,...args]);row.timerID=id;stationTimers.set(id,row);chronology('station-theme-timer-scheduled',{timerID:id,state:row.scheduled,source:src});return id
+ };
+ window.clearTimeout=function(id){const row=stationTimers.get(id);if(row){row.cancelled=true;row.cancelAt=performance.now();row.cancel=timerState();row.cancelStack=chronologyStack();row.cancelReceiverWindow=this===window;row.cancelArgumentCount=arguments.length;row.nativeCancelSource=Function.prototype.toString.call(nativeClearTimeout);stationTimers.delete(id);chronology('station-theme-timer-cancelled',{timerID:id,state:row.cancel})}return Reflect.apply(nativeClearTimeout,this,arguments)};
  if(DENY_ACCESSOR_START_TOKEN)Object.defineProperty(window,'localStorage',{configurable:true,get(){throw Error('QA initial global storage accessor denial')}});
  })()""".replace("DENY_ACCESSOR_START_TOKEN","true" if deny_accessor_start else "false").replace("DENY_START_TOKEN","true" if deny_start else "false").replace("GATE_LEASE_TOKEN","true" if gate_lease else "false").replace("NO_LOCKS_TOKEN","true" if no_locks else "false").replace("SOURCE_GATE_TOKEN",json.dumps(source_gate)))
  return c
@@ -582,7 +600,7 @@ def source_materials(p):
  result['actualOriginalMaterials']={'expected':expected,'actual':actual,'perMeshExact':eq};save()
  ck('actual original 132 source mesh materials including transparent glass, source indicators modeled separately, three original visual lights',len(actual['meshes'])==len(expected)==132 and len(set(x['name'] for x in actual['meshes']))==132 and all(eq) and len(set(x['material'] for x in expected))==22 and [x['type'] for x in actual['lights']]==['HemisphereLight','DirectionalLight','DirectionalLight'] and all(x['intensity']>0 for x in actual['lights']))
 def storage_passive(p):
- return safe_eval(p,"""async k=>({state:window.__qaCaptureStorageState(),events:window.__qaEvents,after:window.__qaStorageAfter,aba:window.__qaABAProof,life:window.__qaLifecycle,chronology:window.__qaStorageChronology.slice(),chronologyArmed:window.__qaTrackStorageChronology,held:(await navigator.locks.query()).held.filter(x=>x.name===k).map(x=>x.name),sourceGates:window.__qaSourceGates.length,pendingOffers:window.__qaLeaseCallbacks.length})""",KEY)
+ return safe_eval(p,"""async k=>({state:window.__qaCaptureStorageState(),events:window.__qaEvents,after:window.__qaStorageAfter,aba:window.__qaABAProof,life:window.__qaLifecycle,chronology:window.__qaStorageChronology.slice(),chronologyArmed:window.__qaTrackStorageChronology,stationThemeTimers:window.__qaStationThemeTimers,stationThemeNotices:window.__qaStationThemeNotices,stationThemeAttributes:window.__qaStationThemeAttributes,held:(await navigator.locks.query()).held.filter(x=>x.name===k).map(x=>x.name),sourceGates:window.__qaSourceGates.length,pendingOffers:window.__qaLeaseCallbacks.length})""",KEY)
 
 def state_withdrawn(q):
  return q['canvasHidden'] and q['labelsHidden'] and q['chartsHidden'] and not q['sourceVisible'] and q['reportDisabled'] and q['rawExportDisabled'] and q['leaseDisabled'] and 'Fault' in q['authorityText'] and q['revisionText']=='—'
@@ -614,27 +632,40 @@ def controlled_storage_chronology(row):
  checks['allObservedDeltasAccounted']=all(v['readDelta']==len(v['getEntries']) and v['sequenceDelta']==len(v['drawResults']) for v in report['intervals'].values())
  report['complete']=all(checks.values());return report
 
-def exact_controlled_storage_case(browser,phase,kind,font_gate=False):
+def exact_controlled_storage_case(browser,phase,kind,font_gate=False,changed_theme=False):
  gate={'teaching':SOURCES['session'][0],'geometry':SOURCES['geometry'][0]}.get(phase);pending=phase=='pending';c=context(browser,gate_lease=pending,source_gate=gate)
- peer=page_new(c);peer.goto(origin+'/qa-lifecycle-host');A=FIXTURE['original-2000'];B=FIXTURE['original-14000'];safe_eval(peer,'x=>window.__qaExternalSet(x[0],x[1])',[KEY,A]);p=page_new(c);font_routes=[]
+ peer=page_new(c);peer.goto(origin+'/qa-lifecycle-host');A=FIXTURE['original-2000'];B=FIXTURE['original-14000'];safe_eval(peer,'x=>window.__qaExternalSet(x[0],x[1])',[KEY,A])
+ if changed_theme:safe_eval(peer,"()=>window.__qaExternalSet('bts_theme','dark')")
+ p=page_new(c);font_routes=[];case=phase+'-'+kind+('-changed-theme' if changed_theme else '')
  font='/fonts/tex-gyre-schola/texgyreschola-bold.otf'
  if font_gate:p.route(origin+font,lambda route:font_routes.append(route))
  p.goto(origin+ENTRY,wait_until='domcontentloaded',timeout=60000)
  if gate:safe_wait(p,'()=>window.__qaSourceGates.length===1',timeout=45000)
  else:safe_wait(p,'()=>window.__qaLeaseCallbacks.length===1',timeout=45000)
+ if changed_theme:
+  safe_eval(p,'async()=>{await document.fonts.ready;return true}');settle(p)
  if font_gate:
   safe_wait(p,"()=>document.fonts.status==='loading'",timeout=15000);ck('actual original font HTTP request genuinely gated while first native lock pending',len(font_routes)==1 and font_routes[0].request.url==origin+font)
- baseline=storage_passive(p);ck('actual source/lock pending gate '+phase+'-'+kind,baseline['state']['raw']==A and baseline['state']['writes']==0 and ((baseline['state']['reads']==0 and baseline['state']['canvasHidden'] and baseline['sourceGates']==1 and not baseline['held']) if gate else baseline['pendingOffers']==1 and baseline['held']==[KEY] and baseline['state']['sourceVisible']))
- safe_eval(p,'a=>{window.__qaStorageChronology=[];window.__qaTrackStorageChronology=true;window.__qaABAControl=a}',{'A':A,'B':B,'kind':kind})
+ baseline=storage_passive(p);ck('actual source/lock pending gate '+case,baseline['state']['raw']==A and baseline['state']['writes']==0 and ((baseline['state']['reads']==0 and baseline['state']['canvasHidden'] and baseline['sourceGates']==1 and not baseline['held']) if gate else baseline['pendingOffers']==1 and baseline['held']==[KEY] and baseline['state']['sourceVisible']))
+ safe_eval(p,'a=>{window.__qaStorageChronology=[];window.__qaTrackStorageChronology=true;window.__qaStationThemeTimers=[];window.__qaStationThemeNotices=[];window.__qaStationThemeAttributes=[];window.__qaTrackStationThemeTimer=true;window.__qaObserveStationThemeAttributes();window.__qaABAControl=a}',{'A':A,'B':B,'kind':kind})
  if kind=='clear':safe_eval(peer,'()=>window.__qaExternalClear()')
  else:safe_eval(peer,'x=>window.__qaExternalSet(x[0],x[1])',[KEY,B])
  safe_wait(p,'()=>window.__qaABAProof.length===1&&window.__qaStorageAfter.length>=1',timeout=15000)
  immediate=storage_passive(p);proof=immediate['aba'][0];after=next(x for x in immediate['after'] if x['key']==(None if kind=='clear' else KEY) and x['newRaw']==(None if kind=='clear' else B));payload=proof['payloadBefore']
- row={'phase':phase,'kind':kind,'actualFontGate':font_gate,'before':baseline,'immediate':immediate,'matchingAfter':after};result.setdefault('controlledNativeStorage',[]).append(row);save()
+ row={'phase':phase,'kind':kind,'actualFontGate':font_gate,'changedTheme':changed_theme,'before':baseline,'immediate':immediate,'matchingAfter':after};(result.setdefault('changedThemeControlledNativeStorage',[]) if changed_theme else result.setdefault('controlledNativeStorage',[])).append(row);save()
  row['chronologyDiagnosis']=controlled_storage_chronology(row);save()
- ck('actual controlled genuine trusted own-area transition and native receiving restore before unchanged handler '+phase+'-'+kind,proof['restored'] and proof['error'] is None and proof['payloadBefore']==proof['payloadAfter']==after['payload'] and payload['trusted'] and payload['local'] and payload['currentTargetWindow'] and payload['newRaw']==(None if kind=='clear' else B) and payload['key']==(None if kind=='clear' else KEY) and proof['before']['raw']==(None if kind=='clear' else B) and proof['after']['raw']==A and after['actualRaw']==A and proof['before']['externalRestoreCount']==0 and proof['after']['externalRestoreCount']==1)
- ck('actual native storage listener chronology exact and complete '+phase+'-'+kind,row['chronologyDiagnosis']['complete'])
- ck('actual original station pre-getter withdrew source and no own read/write/draw/adoption '+phase+'-'+kind,state_withdrawn(after['state']) and after['state']['reads']==proof['before']['reads']==proof['after']['reads'] and after['state']['writes']==proof['before']['writes']==proof['after']['writes']==0 and after['state']['attempts']==proof['before']['attempts']==proof['after']['attempts']==0 and after['state']['sequence']==proof['before']['sequence']==proof['after']['sequence'] and immediate['state']['raw']==A)
+ ck('actual controlled genuine trusted own-area transition and native receiving restore before unchanged handler '+case,proof['restored'] and proof['error'] is None and proof['payloadBefore']==proof['payloadAfter']==after['payload'] and payload['trusted'] and payload['local'] and payload['currentTargetWindow'] and payload['newRaw']==(None if kind=='clear' else B) and payload['key']==(None if kind=='clear' else KEY) and proof['before']['raw']==(None if kind=='clear' else B) and proof['after']['raw']==A and after['actualRaw']==A and proof['before']['externalRestoreCount']==0 and proof['after']['externalRestoreCount']==1)
+ ck('actual native storage listener chronology exact and complete '+case,row['chronologyDiagnosis']['complete'])
+ if font_gate:
+  # Same effective light mode; preserve genuine historical delayed font and
+  # exact zero native receiver interval, no missing/vacuous timer witness.
+  q=row['chronologyDiagnosis']['intervals']['fullOriginal'];observed=immediate['stationThemeTimers']
+  row['sameThemeReceipt']={'before':q['themeBefore'],'after':q['themeAfter'],'timers':observed,'notices':immediate['stationThemeNotices'],'attributes':immediate['stationThemeAttributes'],'interval':q};save()
+  ck('actual pending clear same effective light native receiver no station timer/read/draw',q['themeBefore']==q['themeAfter']=='light' and observed==[] and q['readDelta']==q['sequenceDelta']==0 and any(x['attribute']=='data-theme' and x['oldValue']==x['latest']=='light' and x['targetRoot'] for x in immediate['stationThemeAttributes']))
+ if changed_theme:
+  trace=immediate['chronology'];proofs=row['chronologyDiagnosis']['matched'];timers=immediate['stationThemeTimers'];scheduled=[x for x in trace if x['kind']=='station-theme-timer-scheduled'];cancelled=[x for x in trace if x['kind']=='station-theme-timer-cancelled'];run=[x for x in trace if x['kind']=='station-theme-timer-enter'];notices=immediate['stationThemeNotices'];r={'timers':timers,'scheduled':scheduled,'cancelled':cancelled,'run':run,'notices':notices,'attributes':immediate['stationThemeAttributes'],'actualTrace':trace};row['changedThemeReceipt']=r;save()
+  ck('actual changed effective mode genuine clear scheduled one original native station timer before source handler and cancelled inside it without run',changed_clear_timer_valid(r,proofs,A))
+ ck('actual original station pre-getter withdrew source and no own read/write/draw/adoption '+case,state_withdrawn(after['state']) and after['state']['reads']==proof['before']['reads']==proof['after']['reads'] and after['state']['writes']==proof['before']['writes']==proof['after']['writes']==0 and after['state']['attempts']==proof['before']['attempts']==proof['after']['attempts']==0 and after['state']['sequence']==proof['before']['sequence']==proof['after']['sequence'] and immediate['state']['raw']==A)
  # Restore was *external QA receiving document*, not source mutation or a
  # fabricated event. Native peer observes real restored A afterwards.
  safe_wait(peer,'a=>window.__qaEvents.some(e=>e.trusted&&e.local&&e.key===a[0]&&e.newRaw===a[1])',arg=[KEY,A],timeout=15000)
@@ -648,8 +679,10 @@ def exact_controlled_storage_case(browser,phase,kind,font_gate=False):
  if font_gate:
   font_routes[0].continue_();safe_eval(p,'async()=>{await document.fonts.ready;return true}');settle(p);source_bytes(p,font,(args.public/font.lstrip('/')).read_bytes())
  final_passive=storage_passive(p);row['afterGateBeforeDiagnostic']=final_passive;save()
- ck('actual no late source publication/native lock adoption or cached draw '+phase+'-'+kind,state_withdrawn(final_passive['state']) and final_passive['held']==[] and final_passive['state']['raw']==A and final_passive['state']['reads']==after['state']['reads'] and final_passive['state']['writes']==0 and final_passive['state']['attempts']==0 and final_passive['state']['sequence']==after['state']['sequence'])
- d=diag(p);row['laterDiagnostic']=d;save();ck('actual later inspection still unknown/no controller '+phase+'-'+kind,(not d['ready'] and d['authority'] is None and not d['poseVisible']) if gate else unknown(p));close_context(c)
+ if changed_theme:
+  ck('actual cancelled original station timer remains never run after late native lock callback and exact source withdrawal',final_passive['stationThemeTimers']==immediate['stationThemeTimers'] and len(final_passive['stationThemeTimers'])==1 and final_passive['stationThemeTimers'][0]['cancelled'] and not final_passive['stationThemeTimers'][0]['ran'] and final_passive['state']['raw']==A)
+ ck('actual no late source publication/native lock adoption or cached draw '+case,state_withdrawn(final_passive['state']) and final_passive['held']==[] and final_passive['state']['raw']==A and final_passive['state']['reads']==after['state']['reads'] and final_passive['state']['writes']==0 and final_passive['state']['attempts']==0 and final_passive['state']['sequence']==after['state']['sequence'])
+ d=diag(p);row['laterDiagnostic']=d;save();ck('actual later inspection still unknown/no controller '+case,(not d['ready'] and d['authority'] is None and not d['poseVisible']) if gate else unknown(p));close_context(c)
 
 def lifecycle_case(browser,kind):
  source_gate={'before-teaching':SOURCES['session'][0],'before-geometry':SOURCES['geometry'][0]}.get(kind)
@@ -719,6 +752,51 @@ def actual_graphics(browser):
  restore(p);ck('real native restored context requires explicit writer/recover, exact hold unchanged',session_raw(p)==held and not diag(p)['authority']['writer'] and diag(p)['authority']['blockedAfterLoss']);click(p,'#lease');wait_writer(p);ck('restored held state no implicit replay or raw write',session_raw(p)==held and p.locator('#next').is_disabled());action(p,'#recover');retain(p,'real-graphics-recovered');close_context(c)
  c=context(browser);p=page_new(c);ready(p);import_bytes(p,'cap-ready',cap_raw().encode());n=counts(p)['writes'];ck('actual original exact cap reserve before native loss',snapshot(p)['revision']==158 and p.locator('#next').is_disabled());lose(p);unlock(p);ck('actual exact cap held r159 native loss one write',session_raw(p)==cap_raw(True) and counts(p)['writes']==n+1);retain(p,'cap-held');restore(p);click(p,'#lease');wait_writer(p);action(p,'#recover');ck('actual cap terminal r160 exact portable record after real recover',session_raw(p)==FIXTURE['cap-terminal'] and counts(p)['writes']==n+2 and p.locator('#next').is_disabled() and p.locator('#recover').is_disabled());retain(p,'cap-terminal-native');close_context(c)
  c=context(browser);p=page_new(c);ready(p);action(p,'#next');lose(p);unlock(p);B=FIXTURE['original-14000'];n=counts(p)['writes'];safe_eval(p,'a=>window.__qaExternalSet(a[0],a[1])',[KEY,B]);restore(p,known=False);ck('actual prior-loss owner raw drift before restored context refuses adoption and writer',unknown(p) and session_raw(p)==B and counts(p)['writes']==n);close_context(c)
+
+def original_station_timer(row):
+ return type(row['timerID']) is int and row['timerID']>0 and row['delay']==0 and isinstance(row['at'],(int,float)) and row['source']==STATION_TIMER_CALLBACK and row['registrationReceiverWindow'] is True and row['registrationArgumentCount']==2 and '[native code]' in row['nativeScheduleSource'] and 'queueThemeUpdate' in row['registrationStack'] and CURRENT+'app.mjs?viewer-theme=1' in row['registrationStack']
+
+def changed_clear_timer_valid(row,proofs,A):
+ timers=row['timers'];scheduled=row['scheduled'];cancelled=row['cancelled'];run=row['run'];notices=row['notices']
+ if not (len(timers)==len(scheduled)==len(cancelled)==1 and not run):return False
+ t=timers[0];start=scheduled[0];stop=cancelled[0];before=proofs['qa-capture-before-restore'][0];enter=proofs['source-storage-listener-enter'][0];exit=proofs['source-storage-listener-exit'][0]
+ return any(x['attribute']=='data-theme' and x['oldValue']=='dark' and x['latest']=='light' and x['targetRoot'] for x in row['attributes']) and original_station_timer(t) and t['source']==start['source'] and t['timerID']==start['timerID']==stop['timerID'] and t['scheduled']==start['state'] and t['cancel']==stop['state'] and t['cancelled'] is True and t['ran'] is False and t['completed'] is False and t['at']<=t['cancelAt'] and t['cancelReceiverWindow'] is True and t['cancelArgumentCount']==1 and '[native code]' in t['nativeCancelSource'] and 'cancelThemeTask' in t['cancelStack'] and CURRENT+'app.mjs?viewer-theme=1' in t['cancelStack'] and before['theme']=='dark' and enter['theme']==exit['theme']=='light' and before['index']<start['index']<enter['index']<stop['index']<exit['index'] and t['scheduled']['theme']==t['cancel']['theme']=='light' and t['scheduled']['raw']==t['cancel']['raw']==A and t['scheduled']['reads']==t['cancel']['reads']==before['state']['reads'] and t['scheduled']['sequence']==t['cancel']['sequence']==before['state']['sequence'] and t['scheduled']['writes']==t['cancel']['writes']==0 and t['scheduled']['attempts']==t['cancel']['attempts']==0 and {'bts:themechange','bts:viewer-theme'}<={q['type'] for q in notices if q['theme']=='light'}
+
+def healthy_external_station_timer_valid(row,raw,expected,role):
+ timers=row['actual']['stationThemeTimers'];notices=row['actual']['stationThemeNotices'];events=row['actual']['events'];initial=row['before']['state'];final=row['actual']['state']
+ if len(timers)!=1:return False
+ t=timers[0]
+ if not (original_station_timer(t) and t['ran'] is True and t['completed'] is True and t['cancelled'] is False and t['callbackReceiverWindow'] is True and t['callbackArgumentCount']==0):return False
+ a=t['before'];b=t['after'];scheduled=t['scheduled'];bg={'light':'#e5dcc8','dark':'#302d28'}[expected];chart={'light':'#e9dcc4','dark':'#25231f'}[expected]
+ ids=['sceneUUID','cameraUUID','sourceUUID']
+ return (any(x['attribute']=='data-theme' and x['oldValue']==('dark' if expected=='light' else 'light') and x['latest']==expected and x['targetRoot'] for x in row['actual']['stationThemeAttributes']) and len([q for q in events if q['key']=='bts_theme' and q['trusted'] and q['local'] and q['newRaw']==expected and q['oldRaw']==('dark' if expected=='light' else 'light')])==1 and
+  {'bts:themechange','bts:viewer-theme'}<={q['type'] for q in notices if q['theme']==expected} and t['at']<=t['runAt']<=t['endAt'] and
+  all(q['raw']==raw and q['writes']==initial['writes'] and q['attempts']==initial['attempts'] and q['sourceVisible'] and not q['canvasHidden'] for q in [scheduled,a,b,final]) and
+  all(scheduled[k]==a[k]==b[k] and bool(b[k]) for k in ids) and final['sourceUUID']==initial['sourceUUID']==b['sourceUUID'] and
+  scheduled['theme']==a['theme']==b['theme']==expected and b['modelBackground']==bg and b['chartBackgrounds']==[chart,chart] and
+  b['reads']==a['reads']+3 and b['sequence']==a['sequence']+1 and b['chartSequence']==a['chartSequence']+2 and
+  all(type(v) is int for v in b['chartSequences']) and min(b['chartSequences'])>a['chartSequence'] and
+  row['actual']['held']==[KEY] and ('Exclusive writer' in final['authorityText'] if role=='writer' else 'Inspection only' in final['authorityText']))
+
+def actual_external_station_theme(browser):
+ c=context(browser);owner=page_new(c);ready(owner);import_bytes(owner,'external-theme-baseline',FIXTURE['original-14000'].encode());raw=session_raw(owner)
+ reader=page_new(c);ready(reader,False);wait_peer(reader);driver=page_new(c);driver.goto(origin+'/qa-lifecycle-host')
+ for p in [owner,reader]:safe_eval(p,'async()=>{await document.fonts.ready;return true}');settle(p)
+ # Seed actual existing light preference without a mode change, then clear
+ # only the passive observation array. Real peer writes a different theme on
+ # each round; native receiver StorageEvent is neither fabricated nor called.
+ safe_eval(driver,"()=>window.__qaExternalSet('bts_theme','light')")
+ for p in [owner,reader]:safe_wait(p,"()=>window.__qaEvents.some(x=>x.key==='bts_theme'&&x.trusted&&x.local&&x.newRaw==='light')");settle(p)
+ result['actualExternalStationTheme']=[]
+ for expected in ['dark','light']:
+  before=[]
+  for p in [owner,reader]:
+   before.append(storage_passive(p));safe_eval(p,'()=>{window.__qaEvents=[];window.__qaTrackStationThemeTimer=true;window.__qaStationThemeTimers=[];window.__qaStationThemeNotices=[];window.__qaStationThemeAttributes=[];window.__qaObserveStationThemeAttributes()}')
+  safe_eval(driver,"mode=>window.__qaExternalSet('bts_theme',mode)",expected)
+  for p,role,initial in zip([owner,reader],['writer','reader'],before):
+   safe_wait(p,'()=>window.__qaStationThemeTimers.some(x=>x.completed)',timeout=15000);settle(p);a=storage_passive(p);row={'expected':expected,'role':role,'before':initial,'actual':a};result['actualExternalStationTheme'].append(row);save()
+   ck('actual genuine peer theme notification exactly one original native station task and source/plots latest verified '+role+'-'+expected,healthy_external_station_timer_valid(row,raw,expected,role))
+ close_context(c)
 
 def theme_actual(browser):
  c=context(browser);p=page_new(c);ready(p);import_bytes(p,'theme-baseline',FIXTURE['original-14000'].encode());oldraw=session_raw(p);oldw=counts(p)['writes'];p.locator('#theme').scroll_into_view_if_needed();settle(p);ident=safe_eval(p,'window.__qaInstallStationBoundaryWitness()');theme={'identity':ident,'healthy':[]};result['actualSharedTheme']=theme;save()
@@ -804,6 +882,7 @@ try:
   stage('actual native early source, pending lock, delayed original font, real trusted storage and pagehide cases')
   for phase in ['teaching','geometry','pending']:
    for kind in ['B','clear']:exact_controlled_storage_case(browser,phase,kind,font_gate=(phase=='pending' and kind=='clear'))
+  exact_controlled_storage_case(browser,'pending','clear',changed_theme=True)
   actual_natural_peer_and_foreign(browser)
   for k in ['before-teaching','before-geometry','pending','established']:lifecycle_case(browser,k)
   stage('actual narrow ordinary and fixed metric source in both themes, actual token label feature pairs and chart readability')
@@ -824,6 +903,7 @@ try:
    import_bytes(pp,'narrow-'+theme+'-restored',raw.encode());n+=2;ck('actual narrow exact source restored after explicit real archive imports '+theme,session_raw(pp)==raw and counts(pp)['writes']==n)
   close_context(cc)
   stage('positive actual native shared theme callback stale drift before own getter')
+  actual_external_station_theme(browser)
   theme_actual(browser)
   stage('exact receipt inventory, strict complete request/diagnostic gate')
   browser_index['actualRaws']=[{'raw':x['raw'],'sha256':x['sha256']} for k in ['portable','peers','imports'] for x in browser_index[k]]+[{'raw':(args.out/x['file']).read_text(),'sha256':x['sha256']} for x in browser_index['operator']]
