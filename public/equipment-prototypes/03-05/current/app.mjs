@@ -21,13 +21,21 @@ function requestDraw(){if(!liveContext()||xrSession||raf||!known())return;raf=re
 function cancelMotion(){motion=null;operationEpoch++;lastFrame=null;pointerDown=null;if(known()&&liveContext())rig.apply(state(),null,diagnostic?.fit?.result??null);requestDraw()}
 function theme(next){document.documentElement.dataset.theme=next;$("theme").textContent=next==="light"?"Dark appearance":"Light appearance";if(scene){const light=next==="light";scene.background.set(light?0xe7e0d4:0x262725);ground.material.color.set(light?0xe7e0d4:0x262725);for(const m of Array.isArray(grid.material)?grid.material:[grid.material])m.color.set(light?0xb9ad99:0x756959)}requestDraw()}
 function clearOutput(){for(const svg of [$("fit-plot"),$("ideal-plot")]){svg.replaceChildren();delete svg.dataset.config;delete svg.dataset.checked;delete svg.dataset.totalPm;delete svg.dataset.addedPm}}
-function unavailable(s){if(s)$("authority").textContent=s;canvas.style.visibility="hidden";$("scene-unavailable").hidden=false;$("unknown-fit").hidden=false;$("unknown-ideal").hidden=false;for(const id of readonlyIds)$(id).textContent="Unavailable";$("journal").replaceChildren(Object.assign(document.createElement("li"),{textContent:"Unavailable"}));for(const id of inputs)$(id).value="";lastSyncedEnvelope=null;$("handling-progress").value=0;$("ideal-progress").value=0;clearOutput()}
+function unavailable(s,unknownCustody=true){if(s)$("authority").textContent=s;if(unknownCustody)$("place").textContent="Dry placement unavailable";canvas.style.visibility="hidden";$("scene-unavailable").hidden=false;$("unknown-fit").hidden=false;$("unknown-ideal").hidden=false;for(const id of readonlyIds)$(id).textContent="Unavailable";$("journal").replaceChildren(Object.assign(document.createElement("li"),{textContent:"Unavailable"}));for(const id of inputs)$(id).value="";lastSyncedEnvelope=null;$("handling-progress").value=0;$("ideal-progress").value=0;clearOutput()}
 const fmt=v=>v===0?"0":Math.abs(v)<.0001?v.toExponential(2):Number(v.toFixed(4)).toString();
 const signed=v=>(v>0?"+":"")+fmt(v);
 function chartPresentation(width){return width<=540?"compact":width<=720?"intermediate":"wide"}
-function chartLayout(compact){return compact?{width:360,height:330,left:72,right:340,top:48,bottom:272,tickX:63,tickY:296,xTitle:206,yTitleX:15,yTitleY:160,headerY:24}:{width:720,height:330,left:81,right:677,top:48,bottom:272,tickX:71,tickY:296,xTitle:379,yTitleX:19,yTitleY:160,headerY:24}}
+function chartLayout(compact,ideal=false){
+ const layout=compact?{width:360,height:330,left:72,right:340,top:48,bottom:272,tickX:63,tickY:296,xTitle:206,yTitleX:15,yTitleY:160,headerY:24}:{width:720,height:330,left:81,right:677,top:48,bottom:272,tickX:71,tickY:296,xTitle:379,yTitleX:19,yTitleY:160,headerY:24};
+ // The ideal ruler permits up to eight digits plus a dot, e.g. 9999.9998.
+ // Pinned Gothic advance 4.76 em: reserve 71.4 px at 15 and 80.92 at
+ // 17 logical px plus the independent rotated units title and a true gap.
+ // Only the ideal plot's left/tick gutter changes; fit diagram is untouched.
+ if(ideal){layout.left=compact?120:128;layout.tickX=compact?110:118;layout.xTitle=(layout.left+layout.right)/2}
+ return layout;
+}
 function chartContext(id){
- const svg=$(id),presentation=chartPresentation(svg.getBoundingClientRect().width),L=chartLayout(presentation==="compact");svg.replaceChildren();delete svg.dataset.config;delete svg.dataset.checked;delete svg.dataset.totalPm;delete svg.dataset.addedPm;svg.dataset.chartPresentation=presentation;svg.setAttribute("viewBox","0 0 "+L.width+" "+L.height);const ns="http://www.w3.org/2000/svg";
+ const svg=$(id),presentation=chartPresentation(svg.getBoundingClientRect().width),L=chartLayout(presentation==="compact",id==="ideal-plot");svg.replaceChildren();delete svg.dataset.config;delete svg.dataset.checked;delete svg.dataset.totalPm;delete svg.dataset.addedPm;svg.dataset.chartPresentation=presentation;svg.setAttribute("viewBox","0 0 "+L.width+" "+L.height);const ns="http://www.w3.org/2000/svg";
  const add=(tag,a,txt)=>{const o=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(a))o.setAttribute(k,v);if(txt!==undefined)o.textContent=txt;svg.append(o);return o};return {svg,L,add};
 }
 function plotFit(s){
@@ -104,7 +112,7 @@ function updateDisabled(){
 function refresh(apply=true,verify=true){
  if(!session||!rig)return;if(verify&&!session.storageBlocked)session.verifyCurrent();
  if(session.storageBlocked){releaseLease();operationEpoch++;operatorEpoch++;motion=null;lastFrame=null;lastInput=null;pointerDown=null}
- const s=state();if(!s||!liveContext()){diagnostic=null;knownFit=false;rig.apply(null);unavailable(session.error||$("authority").textContent||"Rendering unavailable");updateDisabled();return}
+ const s=state();if(!s||!liveContext()){diagnostic=null;knownFit=false;rig.apply(null);unavailable(session.error||$("authority").textContent||"Rendering unavailable",!s);updateDisabled();return}
  updateDiagnostic(s);canvas.style.visibility="visible";$("scene-unavailable").hidden=true;$("unknown-fit").hidden=true;$("unknown-ideal").hidden=true;
  if(apply)rig.apply(s,motion?.kind==="handling"?handlingPose(motion.from,motion.to,motion.fraction):null,diagnostic?.fit?.result??null);setReadout(s);updateDisabled();requestDraw();
 }

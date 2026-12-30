@@ -261,11 +261,11 @@ test("actual app genuine loss while dry endpoint committed preserves raw, settle
  const q=actualGLFixture(example()),a=q.rig.metrics();q.send("webglcontextlost",true,true);assert.equal(q.s.writes.length,0);const old=q.s.raw;
  q.send("webglcontextrestored",true,false);assert.equal(q.s.raw,old);assert.ok(q.session.writable);assert.equal(q.rig.metrics().dummyUUID,a.dummyUUID);eq(q.rig.metrics().dummyLocal,[.424,.788,.138]);assert.equal(q.s.writes.length,0);
 });
-function chartFixture(diagnostic){
+function chartFixture(diagnostic,width=330){
  const a=app.indexOf("function chartPresentation("),b=app.indexOf("const chartResize",a),nodes=new Map();
- const make=(tag)=>({tag,attrs:{},children:[],dataset:{},textContent:"",setAttribute(k,v){this.attrs[k]=String(v)},replaceChildren(...x){this.children=x},append(x){this.children.push(x)},getBoundingClientRect(){return {width:330}}});
+ const make=(tag)=>({tag,attrs:{},children:[],dataset:{},textContent:"",setAttribute(k,v){this.attrs[k]=String(v)},replaceChildren(...x){this.children=x},append(x){this.children.push(x)},getBoundingClientRect(){return {width}}});
  const $=id=>{if(!nodes.has(id))nodes.set(id,make("svg"));return nodes.get(id)},document={createElementNS:(ns,n)=>make(n)};
- return new Function("$","document","diagnostic",`let motion=null;${app.slice(a,b)};return {plotFit,plotIdeal,chartPresentation,get:id=>$(id),setMotion:v=>motion=v};`)($,document,diagnostic);
+ return new Function("$","document","diagnostic",`let motion=null;${app.slice(a,b)};return {plotFit,plotIdeal,chartPresentation,chartLayout,tickFmt,get:id=>$(id),setMotion:v=>motion=v};`)($,document,diagnostic);
 }
 test("actual diagram uses exact nominal 112 mm ring and same configured offsets, responsive native chart metadata",()=>{
  const e=example(),q=chartFixture(m.diagnostic(e.state));q.plotFit(e.state);const s=q.get("fit-plot");assert.equal(s.dataset.chartPresentation,"compact");assert.equal(s.dataset.checked,"true");const rings=s.children.filter(x=>x.tag==="circle"),ref=rings.find(x=>x.attrs.class==="ref-circle"),dummy=rings.find(x=>x.attrs.class==="dummy-circle");
@@ -327,7 +327,7 @@ test("final attached method delegates once for current writer and current read-o
 });
 test("actual shared deferred callback is first live observer of peer change, clear, denial; no native draw, stale scene or writer",()=>{
  for(const owner of [true,false])for(const drift of ["changed","cleared","denied"]){const q=attachedFrameFixture({owner});q.draw();q.flush();q.queuedTheme();const before=q.log.draws,reads=q.log.reads;if(drift==="changed")q.s.setRaw(raw(held()));if(drift==="cleared")q.s.setRaw(null);if(drift==="denied")q.s.denyRead=true;
-  q.flush();assert.equal(q.log.draws,before,drift);assert.equal(q.log.reads,reads+1,drift);assert.ok(q.session.unknown&&!q.session.leaseHeld&&!q.session.writable&&!q.session.canExport);assert.equal(q.log.releases,1);eq(q.log.applied,[null]);eq(q.flags(),{motion:null,lastFrame:null,lastInput:null,pointerDown:null,diagnostic:null,knownFit:false});assert.equal(q.canvas.style.visibility,"hidden");assert.equal(q.$("scene-unavailable").hidden,false);assert.equal(q.$("body-state").textContent,"Unavailable");for(const id of ["fit-plot","ideal-plot"]){eq(q.$(id).children,[]);assert.equal(q.$(id).dataset.config,undefined)}assert.equal(q.s.writes.length,0);q.draw();assert.equal(q.log.draws,before);assert.equal(q.log.reads,reads+1);
+  q.flush();assert.equal(q.log.draws,before,drift);assert.equal(q.log.reads,reads+1,drift);assert.ok(q.session.unknown&&!q.session.leaseHeld&&!q.session.writable&&!q.session.canExport);assert.equal(q.log.releases,1);eq(q.log.applied,[null]);eq(q.flags(),{motion:null,lastFrame:null,lastInput:null,pointerDown:null,diagnostic:null,knownFit:false});assert.equal(q.canvas.style.visibility,"hidden");assert.equal(q.$("scene-unavailable").hidden,false);assert.equal(q.$("body-state").textContent,"Unavailable");assert.equal(q.$("place").textContent,"Dry placement unavailable");for(const id of ["fit-plot","ideal-plot"]){eq(q.$(id).children,[]);assert.equal(q.$(id).dataset.config,undefined)}assert.equal(q.s.writes.length,0);q.draw();assert.equal(q.log.draws,before);assert.equal(q.log.reads,reads+1);
  }
 });
 test("final attached method refuses foreign scene/camera, missing actual context, departed and recursive draw without extra native entries",()=>{
@@ -345,4 +345,53 @@ test("exact frozen standard publisher and shared viewer source pins explain cons
  assert.equal(sha(publisher),"390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29");assert.equal(sha(shared),"abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6");
  assert.ok(publisher.includes(";globalThis.BTSViewer?.attach(this);")&&publisher.includes("vendor\\/three\\/three\\.module")&&publisher.includes("phase4|revised|prototypes"));
  assert.ok(shared.includes("renderer.render(...last)")&&shared.includes("requestAnimationFrame(() =>"));
+});
+
+// Verify exact glTF vertex/index source arrays and presentation material selection.
+// The renderer derives per-face normals by flatShading; never synthesize source
+// POSITION/normal arrays, change matrices or recolor historical material factors.
+function sourceAccessor(decoded,index){const {j,b,bin}=decoded,a=j.accessors[index],v=j.bufferViews[a.bufferView],dv=new DataView(b),C={5126:Float32Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array}[a.componentType],n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],start=bin+(v.byteOffset??0)+(a.byteOffset??0),stride=v.byteStride??n*C.BYTES_PER_ELEMENT,out=new C(a.count*n);for(let k=0;k<a.count;k++)for(let l=0;l<n;l++){const off=start+k*stride+l*C.BYTES_PER_ELEMENT;out[k*n+l]=C===Float32Array?dv.getFloat32(off,true):C===Uint16Array?dv.getUint16(off,true):C===Uint32Array?dv.getUint32(off,true):dv.getUint8(off)}return out}
+test("historical missing NORMAL uses exact flat-shading presentation clone, all source geometry/material factors preserved",()=>{
+ const r=rig(),seen=new Map(),sharedFlat=new Map();let noNormal=0,hasNormal=0;const check=(model,buffer,historical)=>{const d=decodeGLB(buffer),j=d.j;for(const [i,node] of model.nodes.entries()){
+  const n=j.nodes[i];if(n.matrix){eq(node.matrix.toArray(),n.matrix);assert.equal(node.matrixAutoUpdate,false)}if(n.mesh===undefined)continue;
+  for(const [k,o] of node.children.filter(x=>x.isMesh).entries()){const p=j.meshes[n.mesh].primitives[k],m=j.materials[p.material],q=m.pbrMetallicRoughness??{},rgba=q.baseColorFactor??[1,1,1,1];if(!historical)assert.notEqual(p.attributes.NORMAL,undefined);
+   for(const [src,dst] of [["POSITION","position"],["NORMAL","normal"],["TEXCOORD_0","uv"]])if(p.attributes[src]!==undefined)eq(o.geometry.attributes[dst].array,sourceAccessor(d,p.attributes[src]));else assert.equal(o.geometry.attributes[dst],undefined);
+   if(p.indices!==undefined)eq(o.geometry.index.array,sourceAccessor(d,p.indices));
+   eq(o.material.color.toArray(),rgba.slice(0,3));assert.equal(o.material.opacity,rgba[3]);assert.equal(o.material.transparent,m.alphaMode==="BLEND");
+   if(o.material.isMeshStandardMaterial){assert.equal(o.material.metalness,q.metallicFactor??1);assert.equal(o.material.roughness,q.roughnessFactor??1);eq(o.material.emissive.toArray(),m.emissiveFactor??[0,0,0]);
+    if(p.attributes.NORMAL===undefined){assert.ok(historical);assert.equal(o.material.flatShading,true);const cached=sharedFlat.get(p.material);if(cached)assert.equal(o.material,cached);else sharedFlat.set(p.material,o.material)}else assert.equal(o.material.flatShading,false);
+   }else assert.equal(o.material.isMeshBasicMaterial,true);
+   if(historical){const key=n.mesh+":"+k;if(!seen.has(key)){seen.set(key,true);if(p.attributes.NORMAL===undefined)noNormal++;else hasNormal++}}
+  }
+ }};check(r.source,original,false);check(r.prior,decoded,true);eq([noNormal,hasNormal],[28,2]);
+ for(const o of r.exterior){const old=r.prior.by[o.userData.sourceNode];for(const [i,x] of o.children.filter(x=>x.isMesh).entries()){const prior=old.children.filter(x=>x.isMesh)[i];assert.equal(x.geometry,prior.geometry);assert.equal(x.material.flatShading,prior.material.flatShading);assert.notEqual(x.material,prior.material);assert.equal(x.geometry.attributes.normal,undefined);assert.equal(x.material.flatShading,true);assert.equal(x.material.metalness,.34);assert.equal(x.material.roughness,.35)}}
+ assert.equal(sha(original),SOURCE.model);assert.equal(sha(decoded),SOURCE.installedDecoded);
+});
+// Independent pinned SFNT advance lookup from actual OTF tables. This is a CPU
+// width bound, not native raster measurement. The existing actual browser
+// rendered 14 CSS px glyphs at the 323 px chart width; native review still due.
+function gothicAdvances(){const b=readFileSync(new URL("../public/fonts/urw-base35/URWGothic-Demi.otf",import.meta.url));assert.equal(sha(b),"5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae");const v=new DataView(b.buffer,b.byteOffset,b.byteLength),u=(i)=>v.getUint16(i),i=(o)=>v.getInt16(o),l=(o)=>v.getUint32(o),tabs={};for(let k=0;k<u(4);k++){const p=12+16*k;tabs[b.subarray(p,p+4).toString()]=l(p+8)}
+ const em=u(tabs.head+18),hhea=tabs.hhea,asc=i(hhea+4),desc=i(hhea+6),n=u(hhea+34),c=tabs.cmap;let f;for(let k=0;k<u(c+2);k++){const p=c+4+8*k,q=c+l(p+4);if(u(q)===4){f=q;break}}assert.ok(f);const seg=u(f+6)/2,end=f+14,start=end+2*seg+2,delta=start+2*seg,range=delta+2*seg;
+ const glyph=cp=>{for(let k=0;k<seg;k++)if(cp>=u(start+2*k)&&cp<=u(end+2*k)){const d=i(delta+2*k),r=u(range+2*k);if(r===0)return (cp+d)&65535;const g=u(range+2*k+r+2*(cp-u(start+2*k)));return g===0?0:(g+d)&65535}throw Error("Pinned ASCII glyph missing")};
+ const advance=s=>[...s].reduce((total,ch)=>total+u(tabs.hmtx+4*Math.min(glyph(ch.codePointAt(0)),n-1)),0)/em;return {em,asc:asc/em,desc:desc/em,advance};}
+test("separate ideal-only gutter preserves exact valid longest tick, nonoverlap bound and usable range across chart widths",()=>{
+ const f=gothicAdvances();eq([f.em,f.asc,f.desc],[1000,.739,-.261]);for(const x of "0123456789")assert.equal(f.advance(x),.56);assert.equal(f.advance("."),.28);assert.equal(f.advance("9999.9998"),4.76);
+ const worst=idealThickness({surfaceId:SURFACE_ID,initialPm:3999,growthPmPerCycle:9999,cycles:4000});assert.equal(worst.totalPm,39999999);
+ const max=idealThickness({surfaceId:SURFACE_ID,initialPm:10000000,growthPmPerCycle:10000,cycles:10000});assert.equal(max.totalPm,110000000);
+ for(const [width,font,compact] of [[323,15,true],[540,15,true],[541,17,false],[720,17,false],[721,13,false],[1200,13,false]]){
+  const q=chartFixture(null,width),L=q.chartLayout(compact,true),fit=q.chartLayout(compact,false),scale=width/L.width;assert.equal(fit.left,compact?72:81);assert.equal(fit.tickX,compact?63:71);assert.equal(fit.xTitle,compact?206:379);
+  q.plotIdeal(worst);const s=q.get("ideal-plot"),texts=s.children.filter(x=>x.tag==="text"),yt=texts.filter(x=>x.attrs.x===String(L.tickX)),xt=texts.filter(x=>x.attrs.y===String(L.tickY));assert.equal(yt.length,5);assert.equal(xt.length,5);assert.ok(yt.some(x=>x.textContent==="9999.9998"));assert.equal(q.tickFmt(worst.totalPm/1000*.25),"9999.9998");
+  assert.ok(yt.every(x=>f.advance(x.textContent)<=4.76));const maxTickAdvance=f.advance("9999.9998")*font,titleRight=L.yTitleX-Math.min(0,f.desc)*font,titleLeft=L.yTitleX-f.asc*font;assert.ok(titleLeft>=0);assert.ok((L.tickX-maxTickAdvance-titleRight)*scale>=7.5);assert.ok((L.right-L.left)*scale>=190);assert.ok((f.asc-f.desc)*font*scale>=9);assert.equal(s.dataset.totalPm,"39999999");assert.equal(s.dataset.addedPm,"39996000");
+  q.plotIdeal(max);const xs=q.get("ideal-plot").children.filter(x=>x.tag==="text"&&x.attrs.y===String(L.tickY));eq(xs.map(x=>x.textContent),["0","2500","5000","7500","10000"]);assert.ok((L.right-L.left)/4-f.advance("10000")*font>0);assert.equal(s.dataset.totalPm,"110000000");const d=s.children.find(x=>x.tag==="path");assert.ok(d.attrs.d.startsWith("M"+L.left+" "));assert.ok(d.attrs.d.endsWith("L"+L.right+" "+L.top));assert.equal(d.attrs["data-start-pm"],"10000000");assert.equal(d.attrs["data-final-pm"],"110000000");
+ }
+});
+test("neutral placement wording only when custody unknown; current saved parked/positioned retains truthful direction",()=>{
+ const a=app.indexOf("function clearOutput()"),b=app.indexOf("const fmt=",a),nodes=new Map(),$=id=>{if(!nodes.has(id))nodes.set(id,{textContent:"cached",value:"cached",hidden:true,style:{visibility:"visible"},dataset:{},replaceChildren(){}});return nodes.get(id)},canvas=$("instrument"),document={createElement:()=>({})};const run=new Function("$","canvas","document",`let lastSyncedEnvelope={};const inputs=[],readonlyIds=[];${app.slice(a,b)};return (unknown)=>unavailable("unavailable",unknown);`)($,canvas,document);const direction=app.match(/\$\("place"\)\.textContent=s\.positioned\?[^;]+;/)[0],known=new Function("$","s",direction);
+ for(const positioned of [false,true]){known($,{positioned});const expected=positioned?"Remove same external dummy":"Position inert dummy";assert.equal($("place").textContent,expected);run(false);assert.equal($("place").textContent,expected);run(true);assert.equal($("place").textContent,"Dry placement unavailable");known($,{positioned});assert.equal($("place").textContent,expected)}
+ assert.ok(app.includes('unavailable(session.error||$("authority").textContent||"Rendering unavailable",!s)'));
+});
+
+test("unchanged radial fit SVG output byte-identical to frozen V2 at actual compact, intermediate and wide bounds",()=>{
+ const old={323:"9009c6ec738e7844aedbe99c01f8ef7bb56cd9454bf85ebd0de93e9c7cae9a26",540:"9009c6ec738e7844aedbe99c01f8ef7bb56cd9454bf85ebd0de93e9c7cae9a26",541:"b9baca684c93a8ae34c92ab530c2d67b5e0619869a6ab3c864474b549a013ef4",720:"b9baca684c93a8ae34c92ab530c2d67b5e0619869a6ab3c864474b549a013ef4",721:"16047e07322cffeca8e752ec73505a088b26fc688fc3864b009b443f6e8d14a3",1200:"16047e07322cffeca8e752ec73505a088b26fc688fc3864b009b443f6e8d14a3"},e=example();
+ for(const [w,expected] of Object.entries(old)){const q=chartFixture(m.diagnostic(e.state),Number(w));q.plotFit(e.state);assert.equal(sha(JSON.stringify(q.get("fit-plot"))),expected)}
 });
