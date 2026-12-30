@@ -9,18 +9,18 @@ function base(ctx,w,h,p){const texts=[],segments=[];ctx.fillStyle=p.bg;ctx.fillR
 }
 const tokens=['SEALED-A','SEALED-B'];
 export function drawTimeline(ctx,w,h,d,p){const {text,texts,line,segments,rect}=base(ctx,w,h,p),r=d.report;
- text('Archived position replay',12,23,16);text('Elapsed time (s) · synthetic',12,45,13,'left',p.muted);
+ text('Archived position replay',12,23,16);text('Elapsed time (s) · synthetic',12,45,14,'left',p.muted);
  const x0=42,x1=w-24,X=t=>x0+t/30*(x1-x0),ys=[81,148,215],bars=[];
  ['Position flag',...tokens].forEach((label,i)=>{text(label,12,ys[i]-8,14);line(x0,ys[i]+41,x1,ys[i]+41,p.grid);for(const I of r.intervals){const present=i===0?I.warning:I.presentSampleIds.includes(tokens[i-1]);if(!present)continue;const q={lane:i,start:I.startS,end:I.endS,warning:I.warning,x:X(I.startS),width:X(I.endS)-X(I.startS),y:ys[i]+8,height:27};rect(q.x,q.y,q.width,q.height,q.warning?p.warning:p.teal);bars.push(q)}});
  const top=ys[0]+4,bottom=ys[2]+41;line(X(r.state.timeS),top,X(r.state.timeS),bottom,p.ink,1.5);
- for(const t of [0,10,20,30]){line(X(t),bottom,X(t),bottom+6,p.grid);text(String(t),X(t),bottom+22,13,'center')}
- rect(12,295,11,11,p.teal);text('Present',27,305,13);rect(104,295,11,11,p.warning);text('Position flag',119,305,13);text('Cursor '+r.state.timeS+' s',12,324,13,'left',p.muted);
+ for(const t of [0,10,20,30]){line(X(t),bottom,X(t),bottom+6,p.grid);text(String(t),X(t),bottom+22,14,'center')}
+ rect(12,295,11,11,p.teal);text('Present',27,305,14);rect(104,295,11,11,p.warning);text('Position flag',119,305,14);text('Cursor '+r.state.timeS+' s',12,324,14,'left',p.muted);
  return {width:w,height:h,texts,segments,bars,cursorS:r.state.timeS,scope:'Original discrete archived event intersections through selected cursor.'}
 }
 export function drawSummary(ctx,w,h,d,p){const {text,texts,line,segments,rect}=base(ctx,w,h,p),r=d.report;
- text('Flag duration by identity',12,23,16);text('Elapsed overlap (s) · not risk',12,45,13,'left',p.muted);
+ text('Flag duration by identity',12,23,16);text('Elapsed overlap (s) · not risk',12,45,14,'left',p.muted);
  const vals=[r.summary.warningDurationS,...tokens.map(id=>r.sampleHistory.find(s=>s.sampleId===id)?.warningDurationS??0)],x0=104,x1=w-32,bars=[];
- for(const [i,k] of ['Cabinet',...tokens].entries()){const y=68+i*42,v=vals[i],ww=v/30*(x1-x0);text(k,12,y+15,13);line(x0,y+24,x1,y+24,p.grid);rect(x0,y,ww,22,p.warning);if(v>0)text(String(v),Math.min(x1,x0+ww+4),y+16,13,'left');else text('0',x0+4,y+16,13);bars.push({id:k,value:v,x:x0,y,width:ww,height:22})}
- for(const t of [0,10,20,30]){const x=x0+t/30*(x1-x0);line(x,194,x,200,p.grid);text(String(t),x,217,13,'center')}
+ for(const [i,k] of ['Cabinet',...tokens].entries()){const y=68+i*42,v=vals[i],ww=v/30*(x1-x0);text(k,12,y+15,14);line(x0,y+24,x1,y+24,p.grid);rect(x0,y,ww,22,p.warning);if(v>0)text(String(v),Math.min(x1,x0+ww+4),y+16,14,'left');else text('0',x0+4,y+16,14);bars.push({id:k,value:v,x:x0,y,width:ww,height:22})}
+ for(const t of [0,10,20,30]){const x=x0+t/30*(x1-x0);line(x,194,x,200,p.grid);text(String(t),x,217,14,'center')}
  text('Token total '+r.summary.sampleWarningSeconds+' token·s',12,244,14);return{width:w,height:h,texts,segments,bars,summary:r.summary,scope:'Synthetic position-flag overlap only. No contamination or sterility assessment.'}
 }
