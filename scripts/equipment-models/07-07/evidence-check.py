@@ -73,7 +73,7 @@ def native_document(b,q):
  if q["label"].startswith("pagehide-"):return b["mainFrame"] and b["documentOrdinal"]==2
  return b["mainFrame"] and b["documentOrdinal"]==1
 summary=load("summary.json");assert summary["passQA"] is summary["materialComplete"] is True and summary["visualFailures"]==0 and summary["errors"]==summary["dialogs"]==summary["pendingRequestIds"]==[] and summary["browser"]
-assert summary["metrics"]==28 and summary["pointers"]==8 and summary["motions"]==7 and summary["nativeFiles"]==10 and summary["replacements"]==4 and summary["contexts"]==2 and summary["peers"]==13 and summary["layouts"]==summary["charts"]==8 and summary["rawRows"]==15 and summary["themeProofs"]==17 and summary["unknownCases"]==4 and summary["departureCases"]==4
+assert summary["metrics"]==28 and summary["contrastCases"]==16 and summary["pointers"]==10 and summary["motions"]==7 and summary["nativeFiles"]==10 and summary["replacements"]==4 and summary["contexts"]==2 and summary["peers"]==13 and summary["layouts"]==summary["charts"]==8 and summary["rawRows"]==15 and summary["themeProofs"]==17 and summary["unknownCases"]==4 and summary["departureCases"]==4
 assert load("visual-failures.json")==load("errors.json")==load("dialogs.json")==[]
 screens=load("screens.json");assert len(screens)==summary["screens"] and len({x["name"] for x in screens})==len(screens);[check_png(x) for x in screens]
 POSES={"overview":(.76,100),"front":(.52,100),"three":(.56,100),"rear":(.54,100),"display":(.34,50),"slot":(.28,50),"board":(.32,50),"boardTop":(.34,50),"donor":(.76,100),"archivedFront":(.52,100),"archivedThree":(.56,100)}
@@ -94,21 +94,92 @@ for (n,card,t),r in by.items():
  else:
   name="Countess_blank_display" if n=="display" else "Countess_sealed_slot_impression";q=r["macroLandmark"];assert q in r["sourceMeshes"] and q["node"]==name and 160<q["lo"][0]<q["hi"][0]<1680 and 110<q["lo"][1]<q["hi"][1]<1250
  assert all(abs(r["actualDelta"][i][j]-r["predictedDelta"][i][j])<.002 for i in range(3) for j in (0,1))
+ audit=r["outlineAudit"];review=n in ("overview","board","boardTop");assert audit["root"]["parentType"]=="Scene" and audit["root"]["nonphysical"] and audit["root"]["sourceNode"] is None and audit["root"]["visible"]==review
+ for i,k in enumerate("ABCD"):
+  tile=audit["tiles"][k];outline=audit["groups"][k];assert outline["uuid"]!=tile["uuid"] and outline["parent"]=="Authored_badge_outlines_nonphysical" and outline["visible"]==review and outline["nonphysical"] and near(tile["world"],outline["world"],1e-10) and tile["quaternion"]==outline["quaternion"] and len(outline["strips"])==4
+  assert tile["uuid"]==m["source"]["tiles"][k]["uuid"] and near(tile["world"],m["source"]["tiles"][k]["world"],1e-10)
+  for x0 in outline["strips"]:assert x0["sourceNode"] is None and x0["nonphysical"] and x0["visible"]==review and x0["depthTest"] and not x0["depthWrite"] and not x0["toneMapped"] and x0["renderOrder"]==10 and x0["color"]=="392b1c" and abs(min(x0["width"],x0["height"])-.0006)<1e-12
+  if n=="donor":assert near(tile["color"],[.7200000286102295,.7699999809265137,.7099999785423279]) and abs(tile["roughness"]-.3799999952316284)<1e-9 and tile["metalness"]==0
  assert r["scalePlaque"]["name"]=="Authored_scale_"+n+"_label" and [x["name"] for x in r["plaques"]]==["Authored_"+v for v in LABELS[n]]
  for q in [r["scalePlaque"],*r["plaques"]]:assert q["fullSHA"]==r["png"]["sha256"];ink.append(exact_ink(im,q))
  bg=r["background"];assert bg["box"]==[1528,28,1533,33] and sha(content(bg["png"]))==bg["sha256"] and Image.open(file(bg["png"])).convert("RGB").tobytes()==im.crop(tuple(bg["box"])).tobytes()
  assert bg["pixels"]==[list(im.getpixel((x,y))) for y in range(28,33) for x in range(1528,1533)] and len(bg["rays"])==25 and all(x["owned"] and x["node"] is None for x in bg["rays"])
  if t=="dark":
-  l=by[n,card,"light"];assert r["rect"]==l["rect"] and cam==l["metric"]["camera"] and r["sourceMeshes"]==l["sourceMeshes"] and all(math.dist(a,b)>40 for a,b in zip(bg["pixels"],l["background"]["pixels"]));pair_count+=1
+  l=by[n,card,"light"];assert r["rect"]==l["rect"] and cam==l["metric"]["camera"] and r["sourceMeshes"]==l["sourceMeshes"] and r["outlineAudit"]["root"]==l["outlineAudit"]["root"] and r["outlineAudit"]["tiles"]==l["outlineAudit"]["tiles"] and r["outlineAudit"]["groups"]==l["outlineAudit"]["groups"] and all(math.dist(a,b)>40 for a,b in zip(bg["pixels"],l["background"]["pixels"]));pair_count+=1
 assert len(ink)==60 and pair_count==14
-pointers=load("pointers.json");assert len(pointers)==8
-assert [p["expected"] for p in pointers]==["Countess_closed_outer_case","Countess_blank_display","Countess_sealed_slot_impression","Countess_rear_static_detail.004","Offline_badge_tile_square.001","Offline_count_plate","Offline_badge_tile_square.001","Offline_count_plate"]
+# Independent exact native screenshot geometric coverage and contrast reanalysis.
+def rel_luma(rgb):
+ vals=[x/255 for x in rgb];vals=[x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in vals];return sum(w*x for w,x in zip((.2126,.7152,.0722),vals))
+def contrast(a,b):
+ x,y=rel_luma(a),rel_luma(b);return (max(x,y)+.05)/(min(x,y)+.05)
+def clip(poly,index,edge,positive):
+ if not poly:return []
+ ans=[]
+ for i,p in enumerate(poly):
+  q=poly[(i+1)%len(poly)];p_in=p[index]>=edge if positive else p[index]<=edge;q_in=q[index]>=edge if positive else q[index]<=edge
+  if p_in:ans.append(p)
+  if p_in!=q_in:
+   k=(edge-p[index])/(q[index]-p[index]);ans.append([p[j]+(q[j]-p[j])*k for j in (0,1)])
+ return ans
+def coverage(poly,x,y):
+ for index,edge,sign in [(0,x,True),(0,x+1,False),(1,y,True),(1,y+1,False)]:poly=clip(poly,index,edge,sign)
+ return abs(sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(poly,poly[1:]+poly[:1])))/2 if len(poly)>2 else 0
+def ranked_candidates(poly):
+ pairs=[(coverage(poly,x,y),y,x) for y in range(math.floor(min(z[1] for z in poly)),math.ceil(max(z[1] for z in poly))) for x in range(math.floor(min(z[0] for z in poly)),math.ceil(max(z[0] for z in poly)))]
+ return [{"point":[x,y],"coverage":v} for v,y,x in sorted(pairs,key=lambda k:(-round(k[0],12),k[1],k[2])) if v>=.20]
+def verify_patch(im,q,point,r):
+ assert q["point"]==point and q["radius"]==r;x,y=point;assert r<=x<im.width-r and r<=y<im.height-r
+ px=[list(im.getpixel((i,j))) for j in range(y-r,y+r+1) for i in range(x-r,x+r+1)];v=[sorted(z[k] for z in px)[len(px)//2] for k in range(3)];assert px==q["pixels"] and v==q["median"];return v
+contrast_rows=load("contrast.json");assert len(contrast_rows)==16
+expected_contrast={(n,c,t,False) for n in ("overview","board","boardTop") for c in ("isolated","touching") for t in ("dark","light")}|{("boardTop",c,t,True) for c in ("isolated","touching") for t in ("dark","light")}
+assert {(x["pose"],x["card"],x["theme"],x["narrow"]) for x in contrast_rows}==expected_contrast
+fill_ratios=[];edge_ratios=[];contrast_strips=0
+for q in contrast_rows:
+ assert q["complete"] and not q["failedPredicates"] and q["rawBefore"]==q["rawAfter"] and q["writesBefore"]==q["writesAfter"] and q["nativeSequenceBefore"]==q["nativeSequenceAfter"] and q["bodyBefore"]==q["bodyAfter"] and q["cameraBefore"]==q["cameraAfter"] and q["actualRasterCard"]==q["card"]
+ origin=q["origin"];a=q["sourceAudit"];assert a["root"]["visible"] and a["root"]["nonphysical"] and a["root"]["sourceNode"] is None and a["root"]["parentType"]=="Scene" and a["dpr"]==1
+ if not q["narrow"]:
+  r=by[q["pose"],q["card"],q["theme"]];assert r["outlineAudit"]==a and r["png"]["sha256"]==q["fullSHA"] and origin==[120,80]
+ else:assert origin==[0,0] and a["rect"][0]>=0 and a["rect"][1]>=0 and a["rect"][0]+a["rect"][2]<=390 and a["rect"][1]+a["rect"][3]<=844
+ im=Image.open(file(q["fullPNG"])).convert("RGB");assert sha(content(q["fullPNG"]))==q["fullSHA"] and im.size==((390,844) if q["narrow"] else (1600,1200))
+ def pt(v):return [math.floor(v[0]-origin[0]),math.floor(v[1]-origin[1])]
+ radius=1 if q["narrow"] else 2;plate=verify_patch(im,q["plate"],pt(a["platePoint"]),radius);assert q["plate"]["world"]==[.254,.0615,.045]
+ groups=[1,2,3,4] if q["card"]=="isolated" else [1,1,2,3];probe_points={"plate":q["plate"]["point"]};allpoints=[q["plate"]["point"]]
+ for i,k in enumerate("ABCD"):
+  v=q["groups"][k];tile=a["tiles"][k];group=a["groups"][k]
+  assert v["tileUUID"]==tile["uuid"]==q["bodyBefore"][k] and v["outlineUUID"]==group["uuid"] and group["visible"] and group["nonphysical"] and group["parent"]=="Authored_badge_outlines_nonphysical" and near(tile["world"],group["world"],1e-10) and tile["quaternion"]==group["quaternion"]
+  fill=verify_patch(im,v["fill"],pt(tile["fillPoint"]),radius);assert v["fill"]["group"]==groups[i] and abs(v["fill"]["ratioToPlate"]-contrast(fill,plate))<1e-12 and v["fill"]["world"]==tile["fillWorld"]
+  if groups[i]==1:assert contrast(fill,plate)>=3.0;fill_ratios.append(contrast(fill,plate))
+  probe_points[k+"-fill"]=v["fill"]["point"];allpoints.append(v["fill"]["point"]);assert len(v["strips"])==len(group["strips"])==4
+  for strip,source in zip(v["strips"],group["strips"]):
+   assert strip["name"]==source["name"] and source["nonphysical"] and source["sourceNode"] is None and source["visible"] and source["depthTest"] and not source["depthWrite"] and not source["toneMapped"] and source["renderOrder"]==10 and source["color"]=="392b1c"
+   poly=[[z[0]-origin[0],z[1]-origin[1]] for z in source["quad"]];assert strip["quad"]==poly
+   ranked=ranked_candidates(poly);rays=strip["candidateRays"];assert ranked and rays and len(rays)<=len(ranked)
+   for candidate,ray in zip(ranked,rays):
+    assert candidate["point"]==ray["point"] and abs(candidate["coverage"]-ray["coverage"])<1e-10 and ray["actualPoint"]==[ray["point"][0]+origin[0]+.5,ray["point"][1]+origin[1]+.5] and ray["annotationRayCount"]==0
+    eligible=ray["owned"] and ray["hit"] is not None and ray["hit"]["sourceNode"]==tile["name"] and ray["hit"]["action"] is None;assert bool(eligible)==ray["eligible"]
+   assert not any(z["eligible"] for z in rays[:-1]) and rays[-1]["eligible"]
+   point=rays[-1]["point"];cov=rays[-1]["coverage"];assert point==strip["selectedPixel"] and abs(cov-strip["coverage"])<1e-10 and 0<=point[0]<im.width and 0<=point[1]<im.height
+   rgb=list(im.getpixel(tuple(point)));assert rgb==strip["rgb"];p0=contrast(rgb,plate);f0=contrast(rgb,fill);ink=max(abs(a0-b0) for a0,b0 in zip(rgb,[57,43,28]))<=24
+   derived=dict(coverage=cov>=.20,darkerThanFill=rel_luma(rgb)<rel_luma(fill),edgeFill=f0>=1.10,edgePlate=p0>=(3.0 if groups[i]==1 else 1.5),opaqueInk=ink if cov>=.80 else True)
+   assert all(derived.values()) and strip["predicates"]==derived and strip["failed"]==[] and strip["nearCharcoal"]==ink and abs(strip["ratioToPlate"]-p0)<1e-12 and abs(strip["ratioToFill"]-f0)<1e-12
+   probe_points[strip["name"]]=point;allpoints.append(point);contrast_strips+=1;edge_ratios.append(p0)
+ assert len(q["rays"])==len(probe_points)==21
+ for ray in q["rays"]:
+  point=probe_points[ray["name"]];assert ray["point"]==[point[0]+origin[0]+.5,point[1]+origin[1]+.5] and ray["owned"] and ray["hit"]["sourceNode"]==ray["sourceNode"] and ray["hit"]["action"]==ray["action"] and ray["annotationRayCount"]==0
+ box=[max(0,min(x[0] for x in allpoints)-6),max(0,min(x[1] for x in allpoints)-6),min(im.width,max(x[0] for x in allpoints)+7),min(im.height,max(x[1] for x in allpoints)+7)]
+ assert box==q["cropBox"] and sha(content(q["crop"]))==q["cropSHA"] and Image.open(file(q["crop"])).convert("RGB").tobytes()==im.crop(tuple(box)).tobytes()
+ assert q["priorActualContrast"]=={"artifact":18225734051,"aRGB":[229,213,171],"plateRGB":[233,215,157],"ratio":1.016236343882418}
+assert len(fill_ratios)==24 and contrast_strips==256
+pointers=load("pointers.json");assert len(pointers)==10
+assert [p["expected"] for p in pointers]==["Countess_closed_outer_case","Countess_blank_display","Countess_sealed_slot_impression","Countess_rear_static_detail.004","Offline_badge_tile_square.001","Offline_badge_tile_square.001","Offline_count_plate","Offline_badge_tile_square.001","Offline_badge_tile_square.001","Offline_count_plate"]
 for q in pointers:
  changed=q["operation"]=="next";assert q["before"]==q["after"] and q["writesAfter"]==q["writesBefore"]+int(changed) and (q["rawAfter"]!=q["rawBefore"])==changed and q["hit"]["sourceNode"]==q["expected"] and q["hit"]["action"]==q["operation"]
  assert [x["kind"] for x in q["actual"]]==["pointerdown","pointerup"] and all(x["trusted"] and x["target"]=="instrument" and math.dist([x["x"],x["y"]],q["projection"]["point"])<=2 for x in q["actual"])
  assert len(q["projection"]["rows"])==9 and all(x["owned"] and x["hit"]["sourceNode"]==q["expected"] and x["hit"]["action"]==q["operation"] for x in q["projection"]["rows"])
  if changed:
   a,b=map(json.loads,[q["rawBefore"],q["rawAfter"]]);assert b["journal"][:-1]==a["journal"] and b["journal"][-1]==dict(seq=len(a["journal"])+1,type="next",p=None)
+for i,card in [(5,"isolated"),(8,"touching")]:
+ q=load("pointer-pre-"+str(i)+".json");c=center(card,0);assert near(q["world"],[c[0],.06238,c[2]+.00685],1e-9) and q["expected"]=="Offline_badge_tile_square.001" and q["operation"] is None
 motions=load("motions.json");assert len(motions)==7 and sum(x["controlled"] for x in motions)==1
 for q in motions:
  r=q["receipt"];start=center(r["from"],1);end=center(r["to"],1);expected=[start,[start[0],start[1]+.018,start[2]],[end[0],end[1]+.018,end[2]],end]
@@ -117,8 +188,10 @@ for q in motions:
  for i,(x,f,v) in enumerate(zip(q["matched"],r["frames"],expected)):
   assert near(x["tiles"]["B"]["position"],v) and near(f["tiles"]["B"]["local"],v) and all(x["tiles"][k]["uuid"]==f["tiles"][k]["uuid"]==q["before"][k] for k in "ABCD")
   assert all(near(x["tiles"][k]["world"],f["tiles"][k]["world"]) and x["tiles"][k]["quaternion"]==f["tiles"][k]["quaternion"] for k in "ABCD")
+  assert all(x["outlines"][k]["uuid"]==q["outlineUUIDs"][k] and x["outlines"][k]["visible"] and near(x["outlines"][k]["world"],x["tiles"][k]["world"],1e-10) and x["outlines"][k]["quaternion"]==x["tiles"][k]["quaternion"] for k in "ABCD")
   for j,k in enumerate("ABCD"):
    if k!="B":assert near(x["tiles"][k]["position"],center(r["from"],j))
+ assert all(x["outlines"][k]["uuid"]==q["outlineUUIDs"][k] and x["outlines"][k]["visible"] and near(x["outlines"][k]["world"],x["tiles"][k]["world"],1e-10) and x["outlines"][k]["quaternion"]==x["tiles"][k]["quaternion"] for x in q["nativeDraws"] for k in "ABCD")
  gaps=[dict(before=x["seq"],after=y["seq"],gapMs=y["time"]-x["time"]) for x,y in zip(q["nativeDraws"],q["nativeDraws"][1:])];assert gaps==q["gaps"] and all(x["after"]==x["before"]+1 and x["gapMs"]>=0 for x in gaps)
  if q["controlled"]:assert max(x["gapMs"] for x in gaps)>=100 and q["maxGap"]["gapMs"]==max(x["gapMs"] for x in gaps)
 raws=load("browser-raw-rows.json");assert len(raws)==15 and len({x["name"] for x in raws})==15
@@ -137,10 +210,12 @@ for q in files:
  assert q["events"][0]["codes"]==q["events"][1]["codes"] and q["events"][0]["writes"]==q["events"][1]["writes"]
 for q in load("replacements.json"):
  a,b=q["immediate"],q["nextRAF"];assert a["codes"]==b["codes"]==codes(q["current"]) and a["writes"]==b["writes"]==q["writesBefore"]+1 and a["ordered"]==b["ordered"]==q["orderedBefore"]
- for i,k in enumerate("ABCD"):assert a["passive"]["tiles"][k]["uuid"]==b["passive"]["tiles"][k]["uuid"]==q["before"]["tiles"][k]["uuid"] and near(a["passive"]["tiles"][k]["position"],center(json.loads(q["current"])["state"]["card"],i)) and a["passive"]["tiles"][k]["position"]==b["passive"]["tiles"][k]["position"]
+ for i,k in enumerate("ABCD"):
+  assert a["passive"]["tiles"][k]["uuid"]==b["passive"]["tiles"][k]["uuid"]==q["before"]["tiles"][k]["uuid"] and near(a["passive"]["tiles"][k]["position"],center(json.loads(q["current"])["state"]["card"],i)) and a["passive"]["tiles"][k]["position"]==b["passive"]["tiles"][k]["position"]
+  assert a["passive"]["outlines"][k]["uuid"]==b["passive"]["outlines"][k]["uuid"]==q["before"]["outlines"][k]["uuid"] and a["passive"]["outlines"][k]["visible"] and b["passive"]["outlines"][k]["visible"] and a["passive"]["outlines"][k]["position"]==a["passive"]["tiles"][k]["position"] and b["passive"]["outlines"][k]["position"]==b["passive"]["tiles"][k]["position"]
 cases=load("unknown-cases.json");assert {x["name"] for x in cases}=={"active-denied","quota-denied","startup-denied","malformed-forensic"}
 for v in cases:
- q=v["unknown"];assert all(q[k] is None for k in ("snapshot","diagnostic","metrics","project","receipt","hit")) and q["frames"]==[] and not q["writable"] and not q["passive"]["boardVisible"] and q["passive"]["patternHidden"] and q["passive"]["groupRows"]==0
+ q=v["unknown"];assert all(q[k] is None for k in ("snapshot","diagnostic","metrics","project","receipt","hit")) and q["frames"]==[] and not q["writable"] and not q["passive"]["boardVisible"] and not q["passive"]["outlinesVisible"] and all(not x["visible"] for x in q["passive"]["outlines"].values()) and q["passive"]["patternHidden"] and q["passive"]["groupRows"]==0
  if v["name"]=="malformed-forensic":assert q["canExport"] and q["canRepair"] and content("forensic.bin")==b"".join(x.to_bytes(2,"little") for x in v["codes"]) and v["codes"]==[120,0,55296,13,10,56320] and sha(content("forensic.bin"))==v["sha256"]
  else:assert not q["canExport"] and not q["canRepair"] and v["counts"]["writes"]==0
 assert content("original-archive.json")==content("actual-response-bodies/"+sha(content("original-archive.json"))+".bin")== (dist/"equipment/07-07/example-count.json").read_bytes()
@@ -150,7 +225,7 @@ for q in theme[:2]:
  e=q["evidence"];assert e["callbacks"] and e["held"] and e["passive"]["boardVisible"]
  for cb in e["callbacks"]:
   b=[x for x in e["boundary"] if x["callbackId"]==cb["id"]];u=[x for x in e["underlying"] if x["callbackId"]==cb["id"]];assert len(b)==len(u)==1 and b[0]["returned"] is True and b[0]["thrown"] is None and cb["sequenceAfter"]==cb["sequenceBefore"]+1 and b[0]["after"]["reads"]==b[0]["before"]["reads"]+1
-q=theme[2];assert q["name"]=="stale-controlled-actual-peer";d=q["drift"];e=q["evidence"];assert d["sequence"]==e["sequence"] and e["held"]==[] and not [x for x in e["underlying"] if x["callbackId"] is not None] and d["passive"]["boardVisible"] and e["passive"]["canvasHeld"] and not e["passive"]["boardVisible"] and e["writes"]==q["pre"]["writes"] and q["firstPublicGetters"]["snapshot"] is None
+q=theme[2];assert q["name"]=="stale-controlled-actual-peer";d=q["drift"];e=q["evidence"];assert d["sequence"]==e["sequence"] and e["held"]==[] and not [x for x in e["underlying"] if x["callbackId"] is not None] and d["passive"]["boardVisible"] and e["passive"]["canvasHeld"] and not e["passive"]["boardVisible"] and not e["passive"]["outlinesVisible"] and all(not x["visible"] for x in e["passive"]["outlines"].values()) and e["writes"]==q["pre"]["writes"] and q["firstPublicGetters"]["snapshot"] is None
 peers=load("peers.json");assert len(peers)==13 and {x["name"] for x in peers}=={"stale-consent","getter-before-notification","captured-area-denied-accessor",*["early-"+g+"-"+k for g in ("source","font") for k in ("B-A","clear-A","remove-A")],*["genuine-native-pagehide-"+g for g in ("source","font","lock","file")]}
 def held(h):
  return h and source_headers(h) and source_headers(h["afterNativeHeaders"]) and h["headers"]==h["afterNativeHeaders"]["headers"] and h["status"]==200 and h["nativeResponse"] and h["nativeMethod"] and h["prototypeUnchanged"] and h["returnedSameResponse"] and h["invocations"]==1 and h["receiverSame"] and h["argsLength"]==0 and not h["bodyUsedBefore"] and h["bodyUsedAfter"] and h["nativeCompleted"] and h["nativeArrayBuffer"] and h["bytes"]==1903 and h["sha256"]=="c5591be58e36e1a237c82d7e2e5245c2bf5ad517a857972a45633c7c97609a97" and not h["releaseRequested"] and not h["returned"] and not h["returnedSameBuffer"] and h["appDigestCalls"]==0
@@ -162,12 +237,13 @@ for v in peers:
   if n.startswith("early-source"):
    assert held(v["heldBodyBefore"]["body"]) and held(v["heldBodyBeforeRelease"]);h=v["heldBodyAfter"];assert h["blobs"]==0 and h["fetches"]==1 and h["body"]["returnedSameBuffer"] and h["body"]["appDigestCalls"]==1 and h["body"]["appDigestSameBuffer"] and h["body"]["appDigestAfterRelease"]
  if n in ("stale-consent","captured-area-denied-accessor"):
-  q=load(v["neutralReceipt"]);a=q["afterAllScreensBeforeGetter"];assert a["held"]==[] and a["writes"]==a["attempts"]==0 and a["passive"]["referenceLabelVisible"] and not a["passive"]["boardVisible"] and a["passive"]["patternHidden"] and a["passive"]["groupRows"]==0 and all(x["disabled"] for x in a["controls"]) and q["firstPublicGetter"]["snapshot"] is None
+  q=load(v["neutralReceipt"]);a=q["afterAllScreensBeforeGetter"];assert a["held"]==[] and a["writes"]==a["attempts"]==0 and a["passive"]["referenceLabelVisible"] and not a["passive"]["boardVisible"] and not a["passive"]["outlinesVisible"] and all(not x["visible"] for x in a["passive"]["outlines"].values()) and a["passive"]["patternHidden"] and a["passive"]["groupRows"]==0 and all(x["disabled"] for x in a["controls"]) and q["firstPublicGetter"]["snapshot"] is None
   if a["passive"]["canvasVisible"]:assert q["canvas"] and q["outcome"]=="successful visible neutral static reference only" and any(x["returned"] is True for x in a["boundary"])
   else:assert a["canvasHeld"]=="held" and a["computed"]=="hidden"
 departures=load("departures.json");assert [x["gate"] for x in departures]==["source","font","lock","file"]
 for q in departures:
  a=q["before"];b=q["nativeBefore"];d=q["nativeAfter"];assert q["complete"] and q["namedReady"] and b["trusted"] and b["correct"] and d["trusted"] and d["correct"] and a["raw"]==b["raw"]==d["raw"]==q["peerAfter"]["raw"] and a["writes"]==b["writes"]==d["writes"]==q["peerAfter"]["writes"]==0 and d["canvas"]=="held" and not d["visible"] and d["identity"]=="Unknown saved state" and "Page departed" in d["authority"] and d["draws"]==b["draws"] and q["peerAfter"]["available"] and q["peerAfter"]["navigationAvailable"]
+ if d["scene"] is not None:assert not d["scene"]["outlinesVisible"] and all(not x["visible"] for x in d["scene"]["outlines"].values())
  assert a["canvas"]==("clear" if q["gate"]=="file" else "held") # capture-phase nativeBefore may already be held; do not relabel that phase.
  if q["gate"]=="source":assert held(a["heldSourceBody"]) and held(b["heldSourceBody"]) and held(d["heldSourceBody"]) and a["reads"]==b["reads"]==d["reads"]==0
  # actual earlier named, current-document native bytes and later post-navigation peer.
@@ -222,4 +298,4 @@ for q in blobs:
  for x in q["module"]:
   assert x["bytes"]==1903 and x["sha256"]==SOLVER_SHA and x["url"].startswith("blob:"+base+"/") and x["url"] in q["revokes"] and x["url"] in blobbody and blobbody[x["url"]][0]==k;urls.append(x["url"])
 assert len(blobs)==summary["blobPages"]==len(solvers)==30 and doc_ids==set(solvers) and sorted(urls)==sorted(blobbody) and len(urls)==len(set(urls))==25
-print(json.dumps({"pass":True,"actualFullPNGs":len(screens),"metrics":len(metrics),"nativePlaques":len(ink),"minInkPx":min(ink),"themePairs":pair_count,"sourcePointers":len(pointers),"motions":len(motions),"rawRows":len(raws),"nativeFiles":len(files),"nativeRequestBodies":len(seen),"nativeModuleBodies":len(blobbody),"pinnedOrbitRawCounterparts":orbit_count,"departure":4,"scope":"standalone documentary source and exact offline geometric badges only"},indent=2))
+print(json.dumps({"pass":True,"actualFullPNGs":len(screens),"metrics":len(metrics),"nativePlaques":len(ink),"minInkPx":min(ink),"nativeContrastCases":len(contrast_rows),"group1FillMinRatio":min(fill_ratios),"outlineStripPixelProofs":contrast_strips,"outlineMinPlateRatio":min(edge_ratios),"themePairs":pair_count,"sourcePointers":len(pointers),"motions":len(motions),"rawRows":len(raws),"nativeFiles":len(files),"nativeRequestBodies":len(seen),"nativeModuleBodies":len(blobbody),"pinnedOrbitRawCounterparts":orbit_count,"departure":4,"scope":"standalone documentary source and exact offline geometric badges only"},indent=2))

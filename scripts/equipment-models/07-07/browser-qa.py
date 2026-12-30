@@ -93,12 +93,12 @@ const nativeCreate=URL.createObjectURL.bind(URL),nativeRevoke=URL.revokeObjectUR
 let viewer;const observed=new WeakSet(),SOURCE='Original_Countess3FL_metric_source';
 window.qaMotionTrack=false;window.qaMotionFrames=[];window.qaLowFps=false;window.qaFrame=null;window.qaRenderSeq=0;window.qaTrack=false;window.qaUnderlying=[];window.qaBoundary=[];window.qaCallback=[];window.qaCBID=0;window.qaActiveCB=null;window.qaOrderedCallbacks=0;window.qaRenderer=null;window.qaHoldShared=false;window.qaSharedResume=null;
 const visible=o=>{if(!o)return false;for(;o;o=o.parent)if(!o.visible)return false;return true};
-function passive(scene,camera){const root=scene.getObjectByName(SOURCE),board=scene.getObjectByName('Detached_original_badge_board'),c=document.querySelector('#instrument'),id=x=>document.querySelector(x),names=['Offline_badge_tile_square.001','Offline_badge_tile_square.003','Offline_badge_tile_square','Offline_badge_tile_square.002'];
+function passive(scene,camera){const root=scene.getObjectByName(SOURCE),board=scene.getObjectByName('Detached_original_badge_board'),outlines=scene.getObjectByName('Authored_badge_outlines_nonphysical'),c=document.querySelector('#instrument'),id=x=>document.querySelector(x),names=['Offline_badge_tile_square.001','Offline_badge_tile_square.003','Offline_badge_tile_square','Offline_badge_tile_square.002'];
  const model=o=>o?{uuid:o.uuid,world:o.matrixWorld.toArray(),quaternion:o.quaternion.toArray(),position:o.position.toArray(),visible:visible(o)}:null;
- return {sceneUUID:scene.uuid,cameraUUID:camera.uuid,sourceUUID:root?.uuid??null,sourceRest:model(root),cabinet:model(root?.getObjectByName('Original_sealed_cabinet')),board:model(board),tiles:Object.fromEntries(names.map((n,i)=>['ABCD'[i],model(board?.getObjectByName(n))])),sourceVisible:visible(root),boardVisible:visible(board),referenceLabelVisible:visible(scene.getObjectByName('Authored_unknown_title')),canvasVisible:getComputedStyle(c).visibility==='visible'&&c.dataset.unrecoveredGraphics!=='held',canvasHeld:c.dataset.unrecoveredGraphics==='held',identity:id('#fixture').textContent,custody:id('#position').textContent,mark:id('#mark').textContent,chart:id('#geometry-status').textContent,patternHidden:id('#pattern').hidden,groupRows:id('#group-table').children.length,rawExportDisabled:id('#export').disabled,resultExportDisabled:id('#export-diagnostic').disabled,journalRows:id('#journal').children.length}
+ return {sceneUUID:scene.uuid,cameraUUID:camera.uuid,sourceUUID:root?.uuid??null,sourceRest:model(root),cabinet:model(root?.getObjectByName('Original_sealed_cabinet')),board:model(board),tiles:Object.fromEntries(names.map((n,i)=>['ABCD'[i],model(board?.getObjectByName(n))])),sourceVisible:visible(root),boardVisible:visible(board),outlineRoot:model(outlines),outlinesVisible:visible(outlines),outlines:Object.fromEntries(['A','B','C','D'].map(n=>[n,model(outlines?.getObjectByName('Authored_badge_outline_'+n))])),referenceLabelVisible:visible(scene.getObjectByName('Authored_unknown_title')),canvasVisible:getComputedStyle(c).visibility==='visible'&&c.dataset.unrecoveredGraphics!=='held',canvasHeld:c.dataset.unrecoveredGraphics==='held',identity:id('#fixture').textContent,custody:id('#position').textContent,mark:id('#mark').textContent,chart:id('#geometry-status').textContent,patternHidden:id('#pattern').hidden,groupRows:id('#group-table').children.length,rawExportDisabled:id('#export').disabled,resultExportDisabled:id('#export-diagnostic').disabled,journalRows:id('#journal').children.length}
 }
 window.qaPassive=()=>qaFrame?passive(qaFrame.scene,qaFrame.camera):null;
-Object.defineProperty(window,'BTSViewer',{configurable:true,get:()=>viewer,set(value){if(!value?.attach){viewer=value;return}viewer=Object.freeze({...value,attach(renderer){const r=value.attach(renderer);if(r.domElement?.id==='instrument'&&!observed.has(r)){observed.add(r);qaRenderer=r;const attached=r.render.bind(r);r.render=(scene,camera)=>{const pre=qaTrack?{callbackId:qaActiveCB,raw:get.call(area,K),...passive(scene,camera)}:null;const result=attached(scene,camera);qaFrame={scene,camera,sequence:++qaRenderSeq};if(qaMotionTrack){const names=['Offline_badge_tile_square.001','Offline_badge_tile_square.003','Offline_badge_tile_square','Offline_badge_tile_square.002'],part=n=>{const o=scene.getObjectByName(n);return o?{uuid:o.uuid,quaternion:o.quaternion.toArray(),position:o.position.toArray(),world:o.matrixWorld.elements.slice(12,15)}:null};qaMotionFrames.push({seq:qaRenderSeq,time:performance.now(),tiles:Object.fromEntries(names.map((n,i)=>['ABCD'[i],part(n)]))})}if(pre)qaUnderlying.push({...pre,sequence:qaRenderSeq});return result}}return r}})}});
+Object.defineProperty(window,'BTSViewer',{configurable:true,get:()=>viewer,set(value){if(!value?.attach){viewer=value;return}viewer=Object.freeze({...value,attach(renderer){const r=value.attach(renderer);if(r.domElement?.id==='instrument'&&!observed.has(r)){observed.add(r);qaRenderer=r;const attached=r.render.bind(r);r.render=(scene,camera)=>{const pre=qaTrack?{callbackId:qaActiveCB,raw:get.call(area,K),...passive(scene,camera)}:null;const result=attached(scene,camera);qaFrame={scene,camera,sequence:++qaRenderSeq};if(qaMotionTrack){const names=['Offline_badge_tile_square.001','Offline_badge_tile_square.003','Offline_badge_tile_square','Offline_badge_tile_square.002'],part=n=>{const o=scene.getObjectByName(n);return o?{uuid:o.uuid,quaternion:o.quaternion.toArray(),position:o.position.toArray(),world:o.matrixWorld.elements.slice(12,15),visible:visible(o)}:null};qaMotionFrames.push({seq:qaRenderSeq,time:performance.now(),tiles:Object.fromEntries(names.map((n,i)=>['ABCD'[i],part(n)])),outlines:Object.fromEntries(['A','B','C','D'].map(n=>[n,part('Authored_badge_outline_'+n)]))})}if(pre)qaUnderlying.push({...pre,sequence:qaRenderSeq});return result}}return r}})}});
 window.qaInstallBoundary=()=>{const r=qaRenderer,f=qaFrame,station=r?.render;if(!r||!f||r.domElement!==document.querySelector('#instrument')||typeof station!=='function')throw Error('Actual attached renderer absent');const guard=Function.prototype.toString.call(station);if(!guard.includes('if(active)return false')||!guard.includes('permit()!==true')||!guard.includes('attached(...args)'))throw Error('Actual final station guard missing');
  const capture=(scene,camera)=>({sequence:qaRenderSeq,raw:get.call(area,K),reads:qaReads,writes:qaWrites,sameScene:scene===qaFrame?.scene,sameCamera:camera===qaFrame?.camera,...passive(scene,camera)});
  r.render=function(scene,camera){if(!qaTrack)return station.call(this,scene,camera);const w={callbackId:qaActiveCB,receiver:this===r,before:capture(scene,camera),returned:null,thrown:null};try{const x=station.call(this,scene,camera);w.returned=x??null;return x}catch(e){w.thrown=String(e);throw e}finally{w.after=capture(scene,camera);qaBoundary.push(w)}};
@@ -183,6 +183,7 @@ SOLVER_PATH="/equipment/07-07/count-board.mjs"
 SOLVER_SHA="c5591be58e36e1a237c82d7e2e5245c2bf5ad517a857972a45633c7c97609a97"
 SOLVER_BYTES=1903
 network_receipts=[]
+contrast_rows=[]
 PEER_BODY=b"<!doctype html><title>QA independent origin peer</title>"
 def native_request_path(u):
  if u.startswith(base+"/"):return u[len(base):]
@@ -417,6 +418,9 @@ def motion(p,label,b,a):
    y=actual[j]
    if math.dist(y["tiles"]["B"]["position"],pos)<1e-10:idx=j;matched.append(y);break
   else:raise AssertionError(("Missing actual ordered endpoint",f,actual))
+ outline_ids={k:actual[0]["outlines"][k]["uuid"] for k in "ABCD"}
+ assert all(x["outlines"][k]["uuid"]==outline_ids[k] and x["outlines"][k]["visible"] and math.dist(x["outlines"][k]["world"],x["tiles"][k]["world"])<1e-10 and x["outlines"][k]["quaternion"]==x["tiles"][k]["quaternion"] for x in actual for k in "ABCD"),row
+ row["outlineUUIDs"]=outline_ids
  assert all(x["after"]==x["before"]+1 and x["gapMs"]>=0 for x in gaps)
  if controlled:assert slow and slow["gapMs"]>=100,row
  for y,f in zip(matched,r["frames"]):
@@ -472,6 +476,92 @@ def native_plaque(p,n,im,name,min_height):
   visual_failures.append(dict(metric=name,node=n,failed=q["failedPredicates"],receipt=name+"-"+n+"-plaque.json",fullPNG=q["fullPNG"],fullSHA=q["fullSHA"],crop=q["crop"]));save("visual-failures.json",visual_failures)
  return q
 
+# Deterministic actual rendered review contrast; no physical or WCAG-conformance claim.
+def luminance(rgb):
+ v=[x/255 for x in rgb];return sum(w*(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for w,x in zip((.2126,.7152,.0722),v))
+def ratio(a,b):
+ x,y=luminance(a),luminance(b);return (max(x,y)+.05)/(min(x,y)+.05)
+def area_polygon(poly):
+ return abs(sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(poly,poly[1:]+poly[:1])))/2 if len(poly)>2 else 0
+def clip_axis(poly,axis,level,keep_greater):
+ if not poly:return []
+ out=[]
+ for a,b in zip(poly,poly[1:]+poly[:1]):
+  av=(a[axis]>=level if keep_greater else a[axis]<=level);bv=(b[axis]>=level if keep_greater else b[axis]<=level)
+  if av:out.append(a)
+  if av!=bv:
+   t=(level-a[axis])/(b[axis]-a[axis]);out.append([a[j]+(b[j]-a[j])*t for j in (0,1)])
+ return out
+def pixel_coverage(poly,x,y):
+ q=clip_axis(poly,0,x,True);q=clip_axis(q,0,x+1,False);q=clip_axis(q,1,y,True);q=clip_axis(q,1,y+1,False);return area_polygon(q)
+def geometric_candidates(poly):
+ x0=math.floor(min(v[0] for v in poly));x1=math.ceil(max(v[0] for v in poly));y0=math.floor(min(v[1] for v in poly));y1=math.ceil(max(v[1] for v in poly))
+ candidates=[(pixel_coverage(poly,x,y),y,x) for y in range(y0,y1) for x in range(x0,x1)];return [{"point":[x,y],"coverage":v} for v,y,x in sorted(candidates,key=lambda q:(-round(q[0],12),q[1],q[2])) if v>=.20]
+def choose_outline_pixel(p,name,poly,origin,source,annotation):
+ candidates=geometric_candidates(poly);assert candidates
+ tested=p.evaluate("""([rows,origin,source,annotation])=>import('/equipment-prototypes/07-07/current/rig.mjs').then(({T,firstHit})=>{const s=qaFrame.scene,c=qaFrame.camera,canvas=document.querySelector('#instrument'),r=canvas.getBoundingClientRect(),g=s.getObjectByName('Original_Countess3FL_metric_source'),a=s.getObjectByName(annotation);s.updateMatrixWorld(true);const result=[];
+ for(const x of rows){const px=Math.fround(x.point[0]+origin[0]+.5),py=Math.fround(x.point[1]+origin[1]+.5),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(2*(px-r.x)/r.width-1,1-2*(py-r.y)/r.height),c);const hit=firstHit(ray,{root:g},s.children.filter(o=>o!==g),true),owned=document.elementFromPoint(px,py)===canvas,annotationRayCount=ray.intersectObject(a,false).length,eligible=owned&&annotationRayCount===0&&hit?.sourceNode===source&&hit.action===null;result.push({...x,actualPoint:[px,py],hit,owned,annotationRayCount,eligible});if(eligible)break}
+ return result})""",[candidates,origin,source,annotation])
+ save(name+"-"+annotation+"-candidate-rays.json",dict(candidates=candidates,tested=tested,source=source,annotation=annotation))
+ assert tested and len(tested)<=len(candidates) and all(x["annotationRayCount"]==0 and (not x["hit"] or x["hit"]["sourceNode"]!=annotation) for x in tested) and not any(x["eligible"] for x in tested[:-1]) and tested[-1]["eligible"],tested
+ return tested[-1]["point"],tested[-1]["coverage"],tested
+def median_patch(im,pt,radius):
+ x,y=pt;assert radius<=x<im.width-radius and radius<=y<im.height-radius
+ pix=[list(im.getpixel((i,j))) for j in range(y-radius,y+radius+1) for i in range(x-radius,x+radius+1)];return dict(point=pt,radius=radius,pixels=pix,median=[sorted(v[k] for v in pix)[len(pix)//2] for k in range(3)])
+def audit_outlines(p,n,card):
+ q=p.evaluate("""([n,c])=>{const s=qaFrame.scene,cam=qaFrame.camera,r=document.querySelector('#instrument').getBoundingClientRect(),root=s.getObjectByName('Original_Countess3FL_metric_source'),o=s.getObjectByName('Authored_badge_outlines_nonphysical'),names=['Offline_badge_tile_square.001','Offline_badge_tile_square.003','Offline_badge_tile_square','Offline_badge_tile_square.002'],visible=x=>{for(;x;x=x.parent)if(!x.visible)return false;return true},project=v=>{const a=v.project(cam);return [r.x+(a.x+1)*r.width/2,r.y+(1-a.y)*r.height/2,a.z]};s.updateMatrixWorld(true);const tiles={},groups={};
+ for(let i=0;i<4;i++){const k='ABCD'[i],a=root.getObjectByName(names[i]),g=o.getObjectByName('Authored_badge_outline_'+k),b=a.geometry.boundingBox;
+ const v=a.localToWorld(a.position.clone().set((b.min.x+b.max.x)/2,b.max.y,(b.min.z+b.max.z)/2));tiles[k]={name:a.name,uuid:a.uuid,geometryUUID:a.geometry.uuid,parent:a.parent.name,materialUUID:a.material.uuid,color:a.material.color.toArray(),roughness:a.material.roughness,metalness:a.material.metalness,localBounds:[b.min.toArray(),b.max.toArray()],position:a.position.toArray(),world:a.matrixWorld.elements.slice(12,15),quaternion:a.quaternion.toArray(),visible:visible(a),fillWorld:v.toArray(),fillPoint:project(v)};
+ groups[k]={name:g.name,uuid:g.uuid,parent:g.parent.name,position:g.position.toArray(),world:g.matrixWorld.elements.slice(12,15),quaternion:g.quaternion.toArray(),visible:visible(g),nonphysical:g.userData.nonphysicalReviewAnnotation===true,strips:g.children.map(x=>{const w=x.geometry.parameters.width,h=x.geometry.parameters.height,aw=w>h?w*.25:w/2,ah=h>w?h*.25:h/2,point=(a,b)=>project(x.localToWorld(x.position.clone().set(a,b,0)));return {name:x.name,uuid:x.uuid,parent:x.parent.name,width:w,height:h,renderOrder:x.renderOrder,depthTest:x.material.depthTest,depthWrite:x.material.depthWrite,toneMapped:x.material.toneMapped,color:x.material.color.getHexString(),nonphysical:x.userData.nonphysicalReviewAnnotation===true,sourceNode:x.userData.sourceNode??null,visible:visible(x),quad:[point(-aw,-ah),point(aw,-ah),point(aw,ah),point(-aw,ah)]}})};
+ }
+ const plate=project(cam.position.clone().set(.254,.0615,.045));return {view:n,card:c,scene:s.uuid,source:root.uuid,root:{uuid:o.uuid,parent:o.parent.name,parentType:o.parent.type,visible:visible(o),nonphysical:o.userData.nonphysicalReviewAnnotation===true,sourceNode:o.userData.sourceNode??null},tiles,groups,platePoint:plate,rect:[r.x,r.y,r.width,r.height],dpr:devicePixelRatio,nativeSequence:qaRenderSeq}}""",[n,card])
+ review=n in ("overview","board","boardTop");save("outline-audit-"+n+"-"+card+"-"+p.locator("html").get_attribute("data-theme")+"-"+str(q["nativeSequence"])+".json",q);assert q["root"]["parentType"]=="Scene" and q["root"]["nonphysical"] and q["root"]["sourceNode"] is None and q["root"]["visible"]==review and len(q["tiles"])==len(q["groups"])==4
+ for i,k in enumerate("ABCD"):
+  tile=q["tiles"][k];g=q["groups"][k];assert tile["name"]==NODES[i] and tile["parent"]=="Detached_original_badge_board" and g["parent"]=="Authored_badge_outlines_nonphysical" and g["uuid"]!=tile["uuid"] and g["nonphysical"] and g["visible"]==review and math.dist(tile["world"],g["world"])<1e-10 and tile["quaternion"]==g["quaternion"] and len(g["strips"])==4
+  assert all(x["parent"]==g["name"] and x["nonphysical"] and x["sourceNode"] is None and x["visible"]==review and x["renderOrder"]==10 and x["depthTest"] and not x["depthWrite"] and not x["toneMapped"] and x["color"]=="392b1c" and abs(min(x["width"],x["height"])-.0006)<1e-12 for x in g["strips"])
+  if n=="donor":assert math.dist(tile["color"],[.7200000286102295,.7699999809265137,.7099999785423279])<1e-9 and abs(tile["roughness"]-.3799999952316284)<1e-9 and tile["metalness"]==0
+  if review:
+   groups=[1,2,3,4] if card=="isolated" else [1,1,2,3];colors={1:[100,64,26],2:[108,166,157],3:[169,144,201],4:[211,136,115]}
+   exp=[x/255 for x in colors[groups[i]]];linear=[x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in exp]
+   assert math.dist(tile["color"],linear)<1e-5 and tile["visible"],tile
+ return q
+def actual_contrast(p,name,n,card,t,png,im,audit,origin,narrow=False):
+ old=raw(p);w=writes(p);g=metric_data(p);seq=p.evaluate("qaRenderSeq");assert audit["dpr"]==1 and audit["root"]["visible"] and state(p)["card"]==card
+ q=dict(name=name,pose=n,card=card,theme=t,narrow=narrow,origin=origin,fullPNG=png["name"]+".png",fullSHA=png["sha256"],sourceAudit=audit,rawBefore=old,writesBefore=w,priorActualContrast=dict(artifact=18225734051,aRGB=[229,213,171],plateRGB=[233,215,157],ratio=1.016236343882418),groups={},failedPredicates=[])
+ def point(v):return [math.floor(v[0]-origin[0]),math.floor(v[1]-origin[1])]
+ radius=1 if narrow else 2
+ plate=median_patch(im,point(audit["platePoint"]),radius);plate["world"]=[.254,.0615,.045];q["plate"]=plate
+ probes=[dict(name="plate",point=[plate["point"][0]+origin[0]+.5,plate["point"][1]+origin[1]+.5],sourceNode="Offline_count_plate",annotation=None,action="next")]
+ allpoints=[plate["point"]];ids=[1,2,3,4] if card=="isolated" else [1,1,2,3]
+ for i,k in enumerate("ABCD"):
+  t0=audit["tiles"][k];fill=median_patch(im,point(t0["fillPoint"]),radius);fill["world"]=t0["fillWorld"];fill["ratioToPlate"]=ratio(fill["median"],plate["median"]);fill["group"]=ids[i];allpoints.append(fill["point"])
+  if ids[i]==1 and fill["ratioToPlate"]<3.0:q["failedPredicates"].append(k+" group1 fill ratio<3")
+  probes.append(dict(name=k+"-fill",point=[fill["point"][0]+origin[0]+.5,fill["point"][1]+origin[1]+.5],sourceNode=t0["name"],annotation=None,action=None))
+  data=dict(tileUUID=t0["uuid"],outlineUUID=audit["groups"][k]["uuid"],fill=fill,strips=[])
+  for strip in audit["groups"][k]["strips"]:
+   poly=[[v[0]-origin[0],v[1]-origin[1]] for v in strip["quad"]];chosen,cov,tested=choose_outline_pixel(p,name,poly,origin,t0["name"],strip["name"]);x,y=chosen;assert 0<=x<im.width and 0<=y<im.height;v=list(im.getpixel((x,y)));allpoints.append(chosen)
+   edgePlate=ratio(v,plate["median"]);edgeFill=ratio(v,fill["median"]);dark=luminance(v)<luminance(fill["median"]);ink=max(abs(a-b) for a,b in zip(v,[57,43,28]))<=24
+   predicates=dict(coverage=cov>=.20,darkerThanFill=dark,edgeFill=edgeFill>=1.10,edgePlate=edgePlate>=(3.0 if ids[i]==1 else 1.5),opaqueInk=ink if cov>=.80 else True)
+   f=[a for a,b in predicates.items() if not b];q["failedPredicates"] += [strip["name"]+" "+x for x in f]
+   data["strips"].append(dict(name=strip["name"],quad=poly,selectedPixel=chosen,coverage=cov,candidateRays=tested,rgb=v,ratioToPlate=edgePlate,ratioToFill=edgeFill,nearCharcoal=ink,predicates=predicates,failed=f))
+   probes.append(dict(name=strip["name"],point=[x+origin[0]+.5,y+origin[1]+.5],sourceNode=t0["name"],annotation=strip["name"],action=None))
+  q["groups"][k]=data
+ rays=p.evaluate("""v=>import('/equipment-prototypes/07-07/current/rig.mjs').then(({T,firstHit})=>{const s=qaFrame.scene,c=qaFrame.camera,canvas=document.querySelector('#instrument'),r=canvas.getBoundingClientRect(),g=s.getObjectByName('Original_Countess3FL_metric_source');s.updateMatrixWorld(true);
+ return v.map(x=>{const px=Math.fround(x.point[0]),py=Math.fround(x.point[1]),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(2*(px-r.x)/r.width-1,1-2*(py-r.y)/r.height),c);const h=firstHit(ray,{root:g},s.children.filter(o=>o!==g),true),a=x.annotation?s.getObjectByName(x.annotation):null,ar=a?ray.intersectObject(a,false):[];return {...x,actualPoint:[px,py],owned:document.elementFromPoint(px,py)===canvas,hit:h,annotationRayCount:ar.length}})})""",probes)
+ q["rays"]=rays;after=metric_data(p);q["rawAfter"]=raw(p);q["writesAfter"]=writes(p);q["nativeSequenceBefore"]=seq;q["nativeSequenceAfter"]=p.evaluate("qaRenderSeq");q["bodyBefore"]=body_ids(g);q["bodyAfter"]=body_ids(after)
+ q["cameraBefore"]=g["camera"];q["cameraAfter"]=after["camera"];q["actualRasterCard"]=state(p)["card"];save(name+"-contrast-preassert.json",q)
+ assert q["rawBefore"]==q["rawAfter"] and q["writesBefore"]==q["writesAfter"] and q["nativeSequenceBefore"]==q["nativeSequenceAfter"] and q["bodyBefore"]==q["bodyAfter"] and q["cameraBefore"]==q["cameraAfter"] and q["actualRasterCard"]==card
+ assert len(rays)==21 and all(x["owned"] and x["hit"] and x["hit"]["sourceNode"]==x["sourceNode"] and x["hit"]["action"]==x["action"] and x["annotationRayCount"]==0 for x in rays),rays
+ cropBox=[max(0,min(x[0] for x in allpoints)-6),max(0,min(x[1] for x in allpoints)-6),min(im.width,max(x[0] for x in allpoints)+7),min(im.height,max(x[1] for x in allpoints)+7)];f=out/(name+"-contrast-region.png");im.crop(tuple(cropBox)).save(f);q.update(crop=f.name,cropBox=cropBox,cropSHA=sha(f.read_bytes()),complete=True)
+ contrast_rows.append(q);save("contrast.json",contrast_rows)
+ if q["failedPredicates"]:visual_failures.append(dict(metric=name,node="authored badge contrast",failed=q["failedPredicates"],fullPNG=q["fullPNG"],fullSHA=q["fullSHA"],crop=q["crop"]));save("visual-failures.json",visual_failures)
+ step("native authored badge contrast "+name,group1=[v["fill"]["ratioToPlate"] for v in q["groups"].values() if v["fill"]["group"]==1],failed=q["failedPredicates"]);return q
+def narrow_contrast(p,t,card):
+ pose(p,"boardTop");p.locator("#instrument").scroll_into_view_if_needed();settle(p)
+ rect=p.locator("#instrument").evaluate("c=>{const r=c.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,dpr:devicePixelRatio,inner:[innerWidth,innerHeight],scrollX,owns:[r.x+.5,r.x+r.width-.5].every(x=>[r.y+.5,r.y+r.height-.5].every(y=>document.elementFromPoint(x,y)===c))}}")
+ assert rect["inner"]==[390,844] and rect["dpr"]==1 and rect["scrollX"]==0 and rect["x"]>=0 and rect["y"]>=0 and rect["x"]+rect["w"]<=390 and rect["y"]+rect["h"]<=844 and rect["owns"],rect
+ name="narrow-"+t+"-"+card+"-boardTop-contrast";f=out/(name+".png");assert not f.exists();p.screenshot(path=f,full_page=False,scale="css");im=Image.open(f).convert("RGB");assert im.size==(390,844);png=dict(name=name,width=im.width,height=im.height,stddev=ImageStat.Stat(im).stddev,sha256=sha(f.read_bytes()));screens.append(png);save("screens.json",screens)
+ audit=audit_outlines(p,"boardTop",card);actual_contrast(p,name,"boardTop",card,t,png,im,audit,[0,0],True);pose(p,"overview")
 def metric(p,n,t,card):
  pose(p,n);canvas=p.locator("#instrument");prior=p.viewport_size;style=canvas.get_attribute("style");name=t+"-metric-"+card+"-"+n;eye,target,width,amount=POSES[n]
  try:
@@ -509,6 +599,8 @@ def metric(p,n,t,card):
   proof=p.evaluate("""b=>import('/equipment-prototypes/07-07/current/rig.mjs').then(({T})=>{const s=qaFrame.scene,c=qaFrame.camera,r=document.querySelector('#instrument').getBoundingClientRect(),visible=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true},rows=[];for(let y=b[1];y<b[3];y++)for(let x=b[0];x<b[2];x++){const px=r.x+x+.5,py=r.y+y+.5,ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(2*(px-r.x)/r.width-1,1-2*(py-r.y)/r.height),c);const h=ray.intersectObjects(s.children,true).find(z=>visible(z.object));rows.push({point:[px,py],owned:document.elementFromPoint(px,py)===document.querySelector('#instrument'),node:h?.object.name??null})}return rows})""",roi)
   row["background"]={"box":roi,"png":roi_file.name,"sha256":sha(roi_file.read_bytes()),"pixels":[roi_image.getpixel((x,y)) for y in range(5) for x in range(5)],"rays":proof,"data":p.evaluate("()=>({theme:document.documentElement.dataset.theme,body:getComputedStyle(document.body).backgroundColor,scene:qaFrame.scene.background.getHexString()})")}
   if not(len(proof)==25 and all(x["owned"] and x["node"] is None for x in proof)):visual_failures.append(dict(metric=name,node="ambient ROI",failed=["not source-free"],fullPNG=png["name"]+".png",fullSHA=png["sha256"]))
+  row["outlineAudit"]=audit_outlines(p,n,card)
+  if n in ("overview","board","boardTop"):actual_contrast(p,name,n,card,t,png,im,row["outlineAudit"],[120,80])
   row["scalePlaque"]=native_plaque(p,prefix+"_label",im,name,14)
   for label in LABELS[n]:row["plaques"].append(native_plaque(p,"Authored_"+label,im,name,14))
   save("metrics.json",metrics_rows);save("visual-failures.json",visual_failures);step("actual fixed integral metric "+name,sourceVertices=row["sourceVertices"])
@@ -518,7 +610,7 @@ def metric(p,n,t,card):
 def unknown(p,held=True,damaged=False):
  q=p.evaluate("""()=>({snapshot:countessInspection.snapshot(),diagnostic:countessInspection.diagnostic(),metrics:countessInspection.metrics(),project:countessInspection.project('Offline_count_plate'),receipt:countessInspection.receipt(),frames:countessInspection.frames(),hit:countessInspection.hit(),writable:countessInspection.writable(),canExport:countessInspection.canExport(),canRepair:countessInspection.canRepair(),passive:qaPassive()})""")
  assert all(q[k] is None for k in ("snapshot","diagnostic","metrics","project","receipt","hit")) and q["frames"]==[] and not q["writable"] and q["canExport"]==damaged and q["canRepair"]==damaged,q
- a=q["passive"];assert a["identity"]==a["custody"]==a["mark"]=="Unknown saved state" and not a["boardVisible"] and not any(x["visible"] for x in a["tiles"].values()) and a["resultExportDisabled"] and a["journalRows"]==0 and a["patternHidden"] and a["groupRows"]==0 and "No recovered geometric card." in a["chart"],q
+ a=q["passive"];assert a["identity"]==a["custody"]==a["mark"]=="Unknown saved state" and not a["boardVisible"] and not a["outlinesVisible"] and not any(x["visible"] for x in a["outlines"].values()) and not any(x["visible"] for x in a["tiles"].values()) and a["resultExportDisabled"] and a["journalRows"]==0 and a["patternHidden"] and a["groupRows"]==0 and "No recovered geometric card." in a["chart"],q
  if held:assert a["canvasHeld"] and not a["canvasVisible"],q
  return q
 def actual_theme(p):
@@ -536,7 +628,7 @@ def stale_callback(p,other,external):
  p.evaluate("qaSharedResume()");p.wait_for_function("qaCallback.some(x=>x.ran&&Number.isInteger(x.sequenceAfter))");lease_free(p);o=actual_theme(p)
  row=dict(name="stale-controlled-actual-peer",pre=pre,drift=drift,evidence=o,firstPublicGetters=None);theme_proofs.append(row);save("theme-proof.json",theme_proofs);shot(p,"shared-stale-before-getter")
  assert drift["raw"]==external and drift["passive"]["boardVisible"] and drift["passive"]["canvasVisible"] and drift["sequence"]==pre["sequence"] and o["raw"]==external and o["writes"]==w and o["held"]==[] and o["sequence"]==drift["sequence"] and len(o["callbacks"])==1 and not [x for x in o["underlying"] if x["callbackId"] is not None],row
- cb=o["callbacks"][0];b=next(x for x in o["boundary"] if x["callbackId"]==cb["id"]);a=b["after"];assert b["returned"] is False and b["thrown"] is None and b["before"]["reads"]+1==a["reads"] and cb["rawBefore"]==cb["rawAfter"]==external and a["canvasHeld"] and not a["canvasVisible"] and not a["boardVisible"] and all(not x["visible"] for x in a["tiles"].values()) and a["identity"]=="Unknown saved state" and "No recovered geometric card." in a["chart"] and a["resultExportDisabled"] and a["rawExportDisabled"] and a["journalRows"]==0 and a["patternHidden"] and a["groupRows"]==0
+ cb=o["callbacks"][0];b=next(x for x in o["boundary"] if x["callbackId"]==cb["id"]);a=b["after"];assert b["returned"] is False and b["thrown"] is None and b["before"]["reads"]+1==a["reads"] and cb["rawBefore"]==cb["rawAfter"]==external and a["canvasHeld"] and not a["canvasVisible"] and not a["boardVisible"] and not a["outlinesVisible"] and all(not x["visible"] for x in a["outlines"].values()) and all(not x["visible"] for x in a["tiles"].values()) and a["identity"]=="Unknown saved state" and "No recovered geometric card." in a["chart"] and a["resultExportDisabled"] and a["rawExportDisabled"] and a["journalRows"]==0 and a["patternHidden"] and a["groupRows"]==0
  row["firstPublicGetters"]=unknown(p);save("theme-proof.json",theme_proofs);step("actual original stale shared callback refused before getter")
 def neutral_passive(p):
  return p.evaluate("""async k=>{const c=document.querySelector('#instrument');return {raw:qaPeek(k),writes:qaWrites,attempts:qaAttempts,reads:qaReads,denialReads:qaDenialReads,sequence:qaRenderSeq,nativeLost:c.getContext('webgl2').isContextLost(),canvasHeld:c.dataset.unrecoveredGraphics,inert:c.inert,aria:c.getAttribute('aria-hidden'),computed:getComputedStyle(c).visibility,passive:qaPassive(),sourceHit:document.querySelector('#source-hit').textContent,authority:document.querySelector('#authority').textContent,referenceOnly:!document.querySelector('#reference-only').hidden,geometryRows:document.querySelector('#geometry-report').children.length,controls:[...document.querySelectorAll('#card,#next,#export-diagnostic,#export,#import-btn,#new-btn,#repair-btn')].map(o=>({id:o.id,disabled:o.disabled})),held:(await navigator.locks.query()).held.filter(l=>l.name===k).map(l=>l.name),storage:qaStoreEvents,boundary:qaBoundary,underlying:qaUnderlying,confirm:window.qaNeutralConfirm??null}}""",key)
@@ -554,9 +646,9 @@ def neutral_explicit(p,name,before,drift,external):
   assert drift["raw"]==external and any(x["trusted"] and x["relevant"] and x["suppressed"] and x["oldValue"]==list(map(ord,before["raw"])) and x["newValue"]==list(map(ord,external)) for x in drift["storage"])
   q=after["confirm"];assert q and q["trusted"] and q["target"]=="replacement-confirm" and q["raw"]==external and q["writes"]==q["attempts"]==0
  for z in (initial,after,final):
-  a=z["passive"];assert a["identity"]==a["custody"]==a["mark"]=="Unknown saved state" and a["sourceVisible"] and a["referenceLabelVisible"] and not a["boardVisible"] and all(not x["visible"] for x in a["tiles"].values()) and a["rawExportDisabled"] and a["resultExportDisabled"] and a["journalRows"]==0 and a["patternHidden"] and a["groupRows"]==0 and z["geometryRows"]==0 and z["referenceOnly"] and "No recovered geometric card." in a["chart"] and "No recovered source selection" in z["sourceHit"] and len(z["controls"])==7 and all(x["disabled"] for x in z["controls"])
+  a=z["passive"];assert a["identity"]==a["custody"]==a["mark"]=="Unknown saved state" and a["sourceVisible"] and a["referenceLabelVisible"] and not a["boardVisible"] and not a["outlinesVisible"] and all(not x["visible"] for x in a["outlines"].values()) and all(not x["visible"] for x in a["tiles"].values()) and a["rawExportDisabled"] and a["resultExportDisabled"] and a["journalRows"]==0 and a["patternHidden"] and a["groupRows"]==0 and z["geometryRows"]==0 and z["referenceOnly"] and "No recovered geometric card." in a["chart"] and "No recovered source selection" in z["sourceHit"] and len(z["controls"])==7 and all(x["disabled"] for x in z["controls"])
   assert a["sourceRest"]==before["passive"]["sourceRest"] and all(a["tiles"][k]["uuid"]==before["passive"]["tiles"][k]["uuid"] for k in "ABCD")
- draws=[x for x in final["underlying"] if x["sequence"]>anchor["sequence"]];assert all(x["raw"]==external and x["sourceVisible"] and x["referenceLabelVisible"] and not x["boardVisible"] and x["identity"]=="Unknown saved state" for x in draws)
+ draws=[x for x in final["underlying"] if x["sequence"]>anchor["sequence"]];assert all(x["raw"]==external and x["sourceVisible"] and x["referenceLabelVisible"] and not x["boardVisible"] and not x["outlinesVisible"] and x["identity"]=="Unknown saved state" for x in draws)
  a=after["passive"];assert final["passive"]["canvasVisible"]==a["canvasVisible"] and final["passive"]["canvasHeld"]==a["canvasHeld"]
  if a["canvasVisible"]:
   assert not after["nativeLost"] and after["canvasHeld"]=="clear" and not after["inert"] and after["aria"] is None and after["computed"]=="visible" and draws and any(x["returned"] is True and x["after"]["sequence"] in {d["sequence"] for d in draws} and x["before"]["canvasHeld"] for x in after["boundary"])
@@ -578,6 +670,7 @@ def import_fixture(p,n,answer=True,kind="json",new=False):
  assert now["codes"]==later["codes"]==list(map(ord,expected)) and now["writes"]==later["writes"]==w+1 and now["ordered"]==later["ordered"]==ordered and now["passive"]["sourceUUID"]==later["passive"]["sourceUUID"]==b["sourceUUID"]
  for i,k in enumerate("ABCD"):
   a=now["passive"]["tiles"][k];z=later["passive"]["tiles"][k];assert a["uuid"]==z["uuid"]==b["tiles"][k]["uuid"] and a["position"]==z["position"] and math.dist(a["position"],expected_center(json.loads(expected)["state"]["card"],i))<1e-10
+  oa=now["passive"]["outlines"][k];oz=later["passive"]["outlines"][k];assert oa["uuid"]==oz["uuid"]==b["outlines"][k]["uuid"] and oa["visible"] and oz["visible"] and oa["position"]==a["position"] and oz["position"]==z["position"]
  assert raw(p)==expected and p.evaluate("countessInspection.receipt()") is None and not p.evaluate("countessInspection.busy()");row["current"]=raw(p);row["actualCanonical"]=metric_data(p);save("replacements.json",replacements);step("trusted exact replacement "+n)
 def loss(p):
  p.evaluate("()=>{qaGL=[];window.qaLoss=document.querySelector('#instrument').getContext('webgl2').getExtension('WEBGL_lose_context');if(!qaLoss)throw Error('Native context-loss extension unavailable');qaLoss.loseContext()}");p.wait_for_function("document.querySelector('#instrument').getContext('webgl2').isContextLost()&&qaGL.some(e=>e.trusted&&e.type==='webglcontextlost'&&e.lost)");lease_free(p)
@@ -639,7 +732,7 @@ def depart(p,gate):
  rr.update(nativeBefore=pre,nativeAfter=r,microtask=micro,postRaw=raw(p),postWrites=writes(p));save("departures.json",departures)
  assert pre and r and pre["trusted"] and pre["correct"] and r["trusted"] and r["correct"] and r["raw"]==pre["raw"]==old and r["writes"]==pre["writes"]==w and r["attempts"]==pre["attempts"]==0 and r["draws"]==pre["draws"] and r["canvas"]=="held" and not r["visible"] and r["identity"]=="Unknown saved state" and "Page departed" in r["authority"] and r["journalRows"]==0 and "No recovered geometric card." in r["chart"] and r["exportDisabled"] and r["resultDisabled"] and raw(p)==old,rr
  assert {"source":r["sourceWait"],"font":r["fontWait"],"lock":r["lockEntered"]==1 and r["lockPassed"]==0,"file":r["fileWaiting"]==1}[gate]
- if r["scene"] is not None:assert not r["scene"]["boardVisible"] and not r["scene"]["canvasVisible"] and r["scene"]["sourceUUID"]==pre["scene"]["sourceUUID"]
+ if r["scene"] is not None:assert not r["scene"]["boardVisible"] and not r["scene"]["outlinesVisible"] and not r["scene"]["canvasVisible"] and r["scene"]["sourceUUID"]==pre["scene"]["sourceUUID"]
  if micro:assert micro["raw"]==old and micro["writes"]==w and micro["attempts"]==0 and micro["canvas"]=="held" and micro["draws"]==r["draws"]
  if gate=="source":
   assert held_body_valid(pre["heldSourceBody"],"held") and held_body_valid(r["heldSourceBody"],"held") and pre["moduleBlobs"]==r["moduleBlobs"]==0 and pre["reads"]==r["reads"]==0 and pre["controller"]==r["controller"]=="undefined"
@@ -668,11 +761,11 @@ def run(browser):
  pose(p,"display");pointer(p,[-.00400000019,.22069999576,-.01400000043],"Countess_blank_display")
  pose(p,"slot");pointer(p,[.05799999833,.16899999976,.08179999888],"Countess_sealed_slot_impression")
  pose(p,"rear");pointer(p,[.03799999878,.11699999869,-.08572000265],"Countess_rear_static_detail.004")
- pose(p,"boardTop");pointer(p,[expected_center("isolated",0)[0],.0623,expected_center("isolated",0)[2]],NODES[0]);pointer(p,[.254,.0615,.045],"Offline_count_plate","next",slow=True);record(p,"plate-touch","next-touch")
+ pose(p,"boardTop");pointer(p,[expected_center("isolated",0)[0],.0623,expected_center("isolated",0)[2]],NODES[0]);pointer(p,[expected_center("isolated",0)[0],.06238,expected_center("isolated",0)[2]+.00685],NODES[0]);pointer(p,[.254,.0615,.045],"Offline_count_plate","next",slow=True);record(p,"plate-touch","next-touch")
  for t in ("light","dark"):
   theme(p,t);viewport(p,"desktop-"+t+"-touching");pattern_shot(p,"desktop-"+t+"-touching")
   for n in ("overview","board","boardTop"):metric(p,n,t,"touching")
- pose(p,"boardTop");pointer(p,[expected_center("touching",0)[0],.0623,expected_center("touching",0)[2]],NODES[0]);pointer(p,[.254,.0615,.045],"Offline_count_plate","next");record(p,"plate-back","next-back")
+ pose(p,"boardTop");pointer(p,[expected_center("touching",0)[0],.0623,expected_center("touching",0)[2]],NODES[0]);pointer(p,[expected_center("touching",0)[0],.06238,expected_center("touching",0)[2]+.00685],NODES[0]);pointer(p,[.254,.0615,.045],"Offline_count_plate","next");record(p,"plate-back","next-back")
  act(p,card="touching");record(p,"keyboard-card")
  old=raw(p);w=writes(p);diag=p.evaluate("JSON.stringify(countessInspection.diagnostic())")
  assert download(p,"#archive-original","original-archive.json")=="original-countess-geometric-example.json" and (out/"original-archive.json").read_bytes()==(dist/"equipment/07-07/example-count.json").read_bytes()
@@ -686,9 +779,9 @@ def run(browser):
  act(p);record(p,"fresh-first","next-touch");close_station(p);c.close()
  # Real narrow screen and actual current chart/table/glyph native view in both states.
  c=ctx(browser,viewport={"width":390,"height":844},stored=fixtures["initial"]["raw"]);p=page_new(c,"narrow");record(p,"narrow-initial","initial")
- for t in ("dark","light"):theme(p,t);viewport(p,"narrow-"+t+"-isolated");pattern_shot(p,"narrow-"+t+"-isolated");shot(p,"narrow-"+t+"-source-isolated","#instrument")
+ for t in ("dark","light"):theme(p,t);viewport(p,"narrow-"+t+"-isolated");pattern_shot(p,"narrow-"+t+"-isolated");shot(p,"narrow-"+t+"-source-isolated","#instrument");narrow_contrast(p,t,"isolated")
  act(p);record(p,"narrow-touching","next-touch")
- for t in ("light","dark"):theme(p,t);viewport(p,"narrow-"+t+"-touching");pattern_shot(p,"narrow-"+t+"-touching");shot(p,"narrow-"+t+"-source-touching","#instrument")
+ for t in ("light","dark"):theme(p,t);viewport(p,"narrow-"+t+"-touching");pattern_shot(p,"narrow-"+t+"-touching");shot(p,"narrow-"+t+"-source-touching","#instrument");narrow_contrast(p,t,"touching")
  close_station(p);c.close()
  # Actual native chooser, cancellation, unsupported file, exact consent/replace.
  c=ctx(browser,stored=fixtures["next-touch"]["raw"]);p=page_new(c,"file-import");old=raw(p);(out/"duplicate.json").write_text(old);(out/"bom.json").write_bytes(b"\xef\xbb\xbf"+fixtures["next-back"]["raw"].encode());(out/"invalid-utf8.json").write_bytes(b"\xff\xfe\x00");(out/"tampered.json").write_text(fixtures["next-back"]["raw"]+" ")
@@ -709,7 +802,7 @@ def run(browser):
  synthetic=p.evaluate("qaGL");assert len(synthetic)==2 and all(not x["trusted"] and not x["lost"] for x in synthetic) and p.evaluate("countessInspection.writable()") and not probe(p) and raw(p)==old and writes(p)==0
  loss(p);before=p.evaluate("qaPassive()");assert before["canvasHeld"] and not before["canvasVisible"] and not p.evaluate("countessInspection.writable()") and raw(p)==old and writes(p)==0;shot(p,"native-gl-held")
  restore(p);assert body_ids(metric_data(p))==ids and raw(p)==old and writes(p)==0;record(p,"gl-restored","next-touch")
- other=peer(c,"gl-clear-peer");loss(p);other.evaluate("qaExternalClear()");p.wait_for_function("qaStoreEvents.some(e=>e.trusted&&e.relevant&&e.key===null)");pre=p.evaluate("qaPassive()");assert pre["canvasHeld"] and not pre["canvasVisible"] and not pre["boardVisible"];q=unknown(p);assert raw(p) is None and writes(p)==0;shot(p,"native-gl-clear-unknown");restore(p,False);after=unknown(p,held=False)
+ other=peer(c,"gl-clear-peer");loss(p);other.evaluate("qaExternalClear()");p.wait_for_function("qaStoreEvents.some(e=>e.trusted&&e.relevant&&e.key===null)");pre=p.evaluate("qaPassive()");assert pre["canvasHeld"] and not pre["canvasVisible"] and not pre["boardVisible"] and not pre["outlinesVisible"];q=unknown(p);assert raw(p) is None and writes(p)==0;shot(p,"native-gl-clear-unknown");restore(p,False);after=unknown(p,held=False)
  contexts.append(dict(name="native-loss-restore-clear",synthetic=synthetic,firstHeld=before,beforeGetter=pre,events=p.evaluate("qaGL"),unknown=q,after=after));save("contexts.json",contexts);other.close();close_station(p);c.close()
  c=ctx(browser,stored=fixtures["next-touch"]["raw"]);p=page_new(c,"gl-peer-held");other=peer(c,"gl-held-peer");loss(p);p.evaluate("qaSuppress=true");external=fixtures["next-back"]["raw"];raw_set(other,external);p.wait_for_function("qaStoreEvents.some(e=>e.relevant&&e.suppressed)");pre=p.evaluate("qaPassive()");q=unknown(p);assert raw(p)==external and writes(p)==0 and pre["canvasHeld"] and not pre["canvasVisible"] and not q["passive"]["boardVisible"];shot(p,"native-gl-peer-before-restore");restore(p,False);q2=unknown(p,held=False);assert raw(p)==external and writes(p)==0;lease_free(p)
  contexts.append(dict(name="native-loss-held-peer-getter-before-restore",pre=pre,unknown=q,after=q2,events=p.evaluate("qaGL")));save("contexts.json",contexts);other.close();close_station(p);c.close()
@@ -757,8 +850,8 @@ try:
   browser=pw.chromium.launch(executable_path=args.chrome,headless=False,args=FLAGS);browser_version=browser.version;run(browser);browser.close()
  assert not errors and not dialogs,(errors,dialogs)
  assert all(x["url"].startswith((base+"/","blob:"+base+"/")) for x in requests),requests
- assert len(metrics_rows)==28 and len({(x["name"],x["theme"],x["card"]) for x in metrics_rows})==28 and len(pointers)==8 and len(motions)==7 and sum(x["controlled"] for x in motions)==1
- assert len(layouts)==8 and len(charts)==8 and len(theme_proofs)==3 and len(contexts)==2 and len(peers)==13
+ assert len(metrics_rows)==28 and len({(x["name"],x["theme"],x["card"]) for x in metrics_rows})==28 and len(pointers)==10 and len(motions)==7 and sum(x["controlled"] for x in motions)==1
+ assert len(contrast_rows)==16 and len({(x["pose"],x["card"],x["theme"],x["narrow"]) for x in contrast_rows})==16 and len(layouts)==8 and len(charts)==8 and len(theme_proofs)==3 and len(contexts)==2 and len(peers)==13
  assert {x["name"] for x in peers}=={"stale-consent","getter-before-notification","captured-area-denied-accessor",*["early-"+g+"-"+k for g in ("source","font") for k in ("B-A","clear-A","remove-A")],*["genuine-native-pagehide-"+g for g in ("source","font","lock","file")]}
  assert len(raw_rows)==15 and len({x["name"] for x in raw_rows})==15 and len(replacements)==4 and len(files)==10 and len(authority_cases)==4 and len(exports)==1
  assert [x["gate"] for x in departures]==["source","font","lock","file"] and all(x["complete"] for x in departures)
@@ -786,11 +879,11 @@ try:
  by={(x["name"],x["card"],x["theme"]):x for x in metrics_rows}
  for n,card,t in list(by):
   if t!="dark":continue
-  d=by[n,card,"dark"];l=by[n,card,"light"];assert d["rect"]==l["rect"] and d["metric"]["camera"]==l["metric"]["camera"] and d["sourceMeshes"]==l["sourceMeshes"]
+  d=by[n,card,"dark"];l=by[n,card,"light"];assert d["rect"]==l["rect"] and d["metric"]["camera"]==l["metric"]["camera"] and d["sourceMeshes"]==l["sourceMeshes"] and d["outlineAudit"]["root"]==l["outlineAudit"]["root"] and d["outlineAudit"]["tiles"]==l["outlineAudit"]["tiles"] and d["outlineAudit"]["groups"]==l["outlineAudit"]["groups"]
   dist_px=[math.dist(a,b) for a,b in zip(d["background"]["pixels"],l["background"]["pixels"])]
   if not(len(dist_px)==25 and all(x>40 for x in dist_px)):visual_failures.append(dict(metric=n+"-"+card,node="ambient theme pair",failed=["native theme distance"],distances=dist_px))
   theme_proofs.append(dict(name="ambient-"+n+"-"+card,distances=dist_px))
  material_complete=True;save("visual-failures.json",visual_failures);assert not visual_failures,("Strict final visual-only gate",visual_failures);passed=True
 finally:
- for n,v in (("events",events),("screens",screens),("errors",errors),("requests",requests),("console",console),("dialogs",dialogs),("metrics",metrics_rows),("pointers",pointers),("motions",motions),("browser-raw-rows",raw_rows),("native-files",files),("replacements",replacements),("contexts",contexts),("startup",startup),("peers",peers),("layouts",layouts),("charts",charts),("theme-proof",theme_proofs),("blob-pages",blob_pages),("unknown-cases",authority_cases),("visual-failures",visual_failures),("request-lifecycle",network_events),("departures",departures),("network-receipts",network_receipts),("exports",exports)):save(n+".json",v)
- save("summary.json",dict(passQA=passed,materialComplete=material_complete,visualFailures=len(visual_failures),departureCases=sum(x["complete"] for x in departures),requestLifecycleEvents=len(network_events),pendingRequestIds=[r["requestId"] for r in requests if not any(x["kind"] in ("browser-requestfinished","browser-requestfailed") for x in request_group(r["requestId"]))],scope="Actual standard dist original closed documentary Countess source and disconnected fixed geometric badge cards only. No actual equipment operation, biological specimen/image measurement, clinical/calibrated volume or result, physical/Quest/native Palace or production release.",events=len(events),screens=len(screens),metrics=len(metrics_rows),pointers=len(pointers),motions=len(motions),nativeFiles=len(files),replacements=len(replacements),contexts=len(contexts),peers=len(peers),layouts=len(layouts),charts=len(charts),rawRows=len(raw_rows),themeProofs=len(theme_proofs),blobPages=len(blob_pages),unknownCases=len(authority_cases),networkReceipts=len(network_receipts),errors=errors,dialogs=dialogs,consoleTypes=sorted({x["type"] for x in console}),consoleCount=len(console),browser=browser_version,flags=FLAGS));srv.shutdown()
+ for n,v in (("events",events),("screens",screens),("errors",errors),("requests",requests),("console",console),("dialogs",dialogs),("metrics",metrics_rows),("pointers",pointers),("motions",motions),("browser-raw-rows",raw_rows),("native-files",files),("replacements",replacements),("contexts",contexts),("startup",startup),("peers",peers),("layouts",layouts),("charts",charts),("theme-proof",theme_proofs),("blob-pages",blob_pages),("unknown-cases",authority_cases),("visual-failures",visual_failures),("request-lifecycle",network_events),("departures",departures),("network-receipts",network_receipts),("exports",exports),("contrast",contrast_rows)):save(n+".json",v)
+ save("summary.json",dict(passQA=passed,materialComplete=material_complete,visualFailures=len(visual_failures),contrastCases=len(contrast_rows),departureCases=sum(x["complete"] for x in departures),requestLifecycleEvents=len(network_events),pendingRequestIds=[r["requestId"] for r in requests if not any(x["kind"] in ("browser-requestfinished","browser-requestfailed") for x in request_group(r["requestId"]))],scope="Actual standard dist original closed documentary Countess source and disconnected fixed geometric badge cards only. No actual equipment operation, biological specimen/image measurement, clinical/calibrated volume or result, physical/Quest/native Palace or production release.",events=len(events),screens=len(screens),metrics=len(metrics_rows),pointers=len(pointers),motions=len(motions),nativeFiles=len(files),replacements=len(replacements),contexts=len(contexts),peers=len(peers),layouts=len(layouts),charts=len(charts),rawRows=len(raw_rows),themeProofs=len(theme_proofs),blobPages=len(blob_pages),unknownCases=len(authority_cases),networkReceipts=len(network_receipts),errors=errors,dialogs=dialogs,consoleTypes=sorted({x["type"] for x in console}),consoleCount=len(console),browser=browser_version,flags=FLAGS));srv.shutdown()
