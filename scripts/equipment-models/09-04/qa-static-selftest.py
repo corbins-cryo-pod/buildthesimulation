@@ -1,5 +1,5 @@
 """Local deterministic QA harness contract tests; not actual Chromium evidence."""
-import ast,hashlib,json,sys,urllib.request,threading,tempfile,copy,base64,subprocess
+import ast,hashlib,json,sys,urllib.request,threading,tempfile,copy,base64,subprocess,math
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from functools import partial
@@ -13,10 +13,10 @@ def namespace(file,names,classes=()):
    ts=n.targets if isinstance(n,ast.Assign) else [n.target]
    if any(isinstance(t,ast.Name) and t.id in names for t in ts):found.append(n)
   elif isinstance(n,(ast.FunctionDef,ast.ClassDef)) and n.name in names:found.append(n)
- env=dict(__builtins__=__builtins__,entry="/equipment-prototypes/09-04/current/index.html",base="http://127.0.0.1:13999",SimpleHTTPRequestHandler=SimpleHTTPRequestHandler,HTTPRedirectHandler=HTTPRedirectHandler,hashlib=hashlib,Path=Path,base64=base64,urlsplit=urlsplit,prov=lambda x:None)
+ env=dict(__builtins__=__builtins__,entry="/equipment-prototypes/09-04/current/index.html",base="http://127.0.0.1:13999",SimpleHTTPRequestHandler=SimpleHTTPRequestHandler,HTTPRedirectHandler=HTTPRedirectHandler,hashlib=hashlib,Path=Path,base64=base64,urlsplit=urlsplit,math=math,prov=lambda x:None)
  exec(compile(ast.Module(body=found,type_ignores=[]),str(file),"exec"),env);return env
-names={"FAVICON","FAVICON_MIME","FAVICON_BYTES","FAVICON_SHA","cdp_auto_icon","match_icon_server","exact_icon_body","cdp_icon_roster","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","cdp_module_roster","verified_initiator_frame","native_source_headers","POISON_SHA","exact_poison"}
-a=namespace(q/"browser-qa.py",names);b=namespace(q/"evidence-check.py",{"ENTRY","SOLVER","SOLVER_SHA","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","MIMES"})
+names={"chart_clip","FAVICON","FAVICON_MIME","FAVICON_BYTES","FAVICON_SHA","cdp_auto_icon","match_icon_server","exact_icon_body","cdp_icon_roster","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","cdp_module_roster","verified_initiator_frame","native_source_headers","POISON_SHA","exact_poison"}
+a=namespace(q/"browser-qa.py",names);b=namespace(q/"evidence-check.py",{"exact_chart_clip","ENTRY","SOLVER","SOLVER_SHA","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","MIMES"})
 assert len(a["DEPARTURE_ROUTES"])==27 and len(a["MIMES"])==len(b["MIMES"])==28
 assert {p:(t,a["DEPARTURE_ROUTES"].get(p,"document")) for p,t in a["MIMES"].items()}==b["MIMES"]
 rows=[];negative=0
@@ -168,5 +168,22 @@ for k in ("replacement","nativeOriginal","appDigestResult","originalBase64"):
 root=ast.parse((q/"browser-qa.py").read_text());init=next(v.value.value for v in root.body if isinstance(v,ast.Assign) and any(isinstance(x,ast.Name) and x.id=="INIT" for x in v.targets));snippet=init[init.index("const nativeBitmap="):init.index("const nativeFetch=")]
 code="""const assert=(v)=>{if(!v)throw Error('observer modified native invocation')};let calls=[],resolveNative;const promise=new Promise(r=>resolveNative=r);globalThis.window=globalThis;globalThis.createImageBitmap=(...a)=>{calls.push('native');return promise};globalThis.Blob=class{constructor(){this.size=4;this.type='image/png'}arrayBuffer(){calls.push('hash-read');return new Promise(()=>{})}};"""+snippet+"""const b=new Blob();let returned=createImageBitmap(b);assert(returned===promise&&calls.join(',')==='native,hash-read');resolveNative({width:1024,height:576});await returned;assert(qaBitmaps[0].width===1024&&qaBitmaps[0].height===576);"""
 subprocess.run(["node","--input-type=module","-e",code],check=True)
+# Actual historical narrow-dark rect and PNG size retained; the old width
+# tolerance is not accepted as a substitute for exact enclosing absolute edges.
+for rect,scroll,png,edges in (
+ ([26.109375,296.984375,337.78125,250.578125],[0,0],[338,252],[26,296,364,548]),
+ ([60.1875,367.78125,627.3125,345.171875],[0,1200],[628,346],[60,1567,688,1913]),
+ ([10,20,300,210],[0,15],[300,210],[10,35,310,245]),
+ ([.5,.75,300,210],[0,0],[301,211],[0,0,301,211])):
+ c=dict(rect=rect,scroll=scroll,pageOffset=scroll,visualScale=1,dpr=1);assert a["chart_clip"](c,c)==edges
+ row=dict(rect=rect,captureBefore=c,captureAfter=copy.deepcopy(c),absoluteClipEdges=edges,pagePNG=dict(width=png[0],height=png[1]));assert b["exact_chart_clip"](row)
+ for field in ("width","height"):
+  z=copy.deepcopy(row);z["pagePNG"][field]-=1;assert not b["exact_chart_clip"](z);negative+=1
+ z=copy.deepcopy(row);z["absoluteClipEdges"][0]+=1;assert not b["exact_chart_clip"](z);negative+=1
+ for k,v in (("dpr",2),("visualScale",.9),("pageOffset",[1,2]),("scroll",[4,5]),("rect",[10,20,1,1])):
+  changed=copy.deepcopy(c);changed[k]=v
+  assert a["chart_clip"](c,changed) is None
+  z=copy.deepcopy(row);z["captureAfter"]=changed;assert not b["exact_chart_clip"](z);negative+=1
+ assert a["chart_clip"](dict(c,dpr=2),dict(c,dpr=2)) is None;negative+=1
 assert len(rows)==28 and len({v["path"] for v in rows})==28
 print(json.dumps(dict(scope="actual loopback MIME and controlled QA validator tests only; no actual browser/CDP",routes=rows,automaticIconHTTP=icon_http,negative=negative,cdpAndPoisonProspective=True,bitmapImmediateNativePromise=True),indent=2))

@@ -624,7 +624,10 @@ def metric(p,n,t,card):
   delta=[[basis[i+1][j]-basis[0][j] for j in (0,1)] for i in range(3)];predicted=[[scale*right[i]*.001,-scale*up[i]*.001] for i in range(3)];row.update(actualBasis=basis,actualDelta=delta,predictedDelta=predicted);assert all(abs(delta[i][j]-predicted[i][j])<.002 for i in range(3) for j in (0,1))
   # Predeclared source-free ambient ROI at top-right. Verify all actual rays
   # meet no visible source/annotation; never choose a background pixel by color.
-  roi=[1528,28,1533,33];roi_image=im.crop(tuple(roi));roi_file=out/(name+"-ambient-roi.png");roi_image.save(roi_file)
+  roi=[28,28,33,33] if n=="port" else [1528,28,1533,33];roi_image=im.crop(tuple(roi));roi_file=out/(name+"-ambient-roi.png");roi_image.save(roi_file)
+  # Port-only fixed left-top region is outside actual full original source
+  # vertex bounds; unlike the old covered top-right, never choose by color.
+  if n=="port":assert 120+roi[2]<lo[0]
   proof=p.evaluate("""b=>import('/equipment-prototypes/09-04/current/rig.mjs').then(({T})=>{const s=qaFrame.scene,c=qaFrame.camera,r=document.querySelector('#instrument').getBoundingClientRect(),visible=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true},rows=[];for(let y=b[1];y<b[3];y++)for(let x=b[0];x<b[2];x++){const px=r.x+x+.5,py=r.y+y+.5,ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(2*(px-r.x)/r.width-1,1-2*(py-r.y)/r.height),c);const h=ray.intersectObjects(s.children,true).find(z=>visible(z.object));rows.push({point:[px,py],owned:document.elementFromPoint(px,py)===document.querySelector('#instrument'),node:h?.object.name??null})}return rows})""",roi)
   row["background"]={"box":roi,"png":roi_file.name,"sha256":sha(roi_file.read_bytes()),"pixels":[roi_image.getpixel((x,y)) for y in range(5) for x in range(5)],"rays":proof,"data":p.evaluate("()=>({theme:document.documentElement.dataset.theme,body:getComputedStyle(document.body).backgroundColor,scene:qaFrame.scene.background.getHexString()})")}
   if not(len(proof)==25 and all(x["owned"] and x["node"] is None for x in proof)):visual_failures.append(dict(metric=name,node="ambient ROI",failed=["not source-free"],fullPNG=png["name"]+".png",fullSHA=png["sha256"]))
@@ -687,7 +690,7 @@ ROOT="Original_MSO64B_metric_source";HISTORY="Original_MSO64B_Palace_dormant_com
 PROBE_NAMES=["Probe_CH1_TekVPI","Probe_CH1_lead","Probe_CH1_barrel","Probe_CH1_tip"]
 POSES={
  "overview":([.67,.58,.84],[0,.185,.087],.90,100),"front":([0,.185,.90],[0,.185,.087],.75,100),"three":([-.60,.40,.76],[0,.185,.087],.84,100),"rear":([.34,.42,-.80],[0,.185,0],.88,100),
- "display":([-.036,.174,.70],[-.036,.174,.0935],.44,50),"controls":([.178,.185,.64],[.178,.185,.100],.30,50),"port":([-.135,.10,.70],[-.135,.10,.115],.34,50),"probe":([.42,.28,.79],[.065,.055,.185],.70,100),
+ "display":([-.036,.174,.70],[-.036,.174,.0935],.44,50),"controls":([.178,.185,.64],[.178,.185,.100],.36,50),"port":([-.135,.10,.70],[-.135,.10,.115],.34,50),"probe":([.42,.28,.79],[.065,.055,.185],.70,100),
  "donor":([.67,.58,.84],[0,.185,.087],.90,100),"archivedFront":([0,.185,.90],[0,.185,.087],.75,100),"archivedThree":([-.60,.40,.76],[0,.185,.087],.84,100)}
 LABELS={n:[("archive_title" if n.startswith("archived") else {"donor":"original_title","rear":"rear_title","display":"display_title","controls":"controls_title","port":"port_title","probe":"probe_title"}.get(n,"source_title"))] for n in POSES}
 # Exact actual object names as authored, not aliases for source components.
@@ -712,14 +715,24 @@ def record(p,n,fixture=None,expect_capture=None):
  else:assert d["cursors"] is None and d["deltaS"] is None
  q=dict(name=n,raw=encoded,savedRaw=rawtext,fixture=fixture,writes=writes(p),state=s,diagnosticFile=n+"-diagnostic.json",source=body_ids(m),capture=bool(r));raw_rows.append(q);save(n+"-diagnostic.json",d);save("browser-raw-rows.json",raw_rows);step("exact current synthetic journal "+n,revision=s["revision"],capture=bool(r))
  return d
+def chart_clip(a,b):
+ # CSS-scale Playwright element screenshot encloses each absolute page edge.
+ # Exact stable viewport/scroll is required; no width/height tolerance.
+ if a!=b or a["dpr"]!=1 or a["visualScale"]!=1 or a["pageOffset"]!=a["scroll"]:return None
+ x,y,w,h=a["rect"];sx,sy=a["scroll"]
+ if not all(math.isfinite(v) for v in (x,y,w,h,sx,sy)) or w<=0 or h<=0:return None
+ return [math.floor(x+sx),math.floor(y+sy),math.ceil(x+sx+w),math.ceil(y+sy+h)]
 def chart_proof(p,n):
  d=diagnostic(p);assert d["record"];old=raw(p);w=writes(p);p.locator("#waveform").scroll_into_view_if_needed();settle(p)
  q=p.evaluate("""()=>{const c=document.querySelector('#waveform'),x=c.getContext('2d'),b=c.getBoundingClientRect(),m=qaFrame.scene.getObjectByName('Authored_linked_synthetic_display'),im=m.material.map.image;return{chart:qaCanvasRows.chart,screen:qaCanvasRows.screen,rect:[b.x,b.y,b.width,b.height],chartSize:[c.width,c.height],chartData:c.toDataURL(),screenData:im.toDataURL(),screenUUID:m.uuid,screenSize:[im.width,im.height],capture:document.querySelector('#capture-status').textContent}}""")
  import base64
  for k in ("chart","screen"):
   f=out/(n+"-"+k+"-native.png");f.write_bytes(base64.b64decode(q.pop(k+"Data").split(",")[1]));q[k+"PNG"]=dict(path=f.name,sha256=sha(f.read_bytes()))
- page=shot(p,n+"-chart","#waveform");q.update(name=n,rawBefore=old,rawAfter=raw(p),writesBefore=w,writesAfter=writes(p),pagePNG=page,diagnosticName=d["record"]["sampleId"],sourceRevision=d["captureRequestRevision"])
- assert q["rawBefore"]==q["rawAfter"] and q["writesBefore"]==q["writesAfter"] and q["screenSize"]==[1600,900] and all(abs(q["rect"][i+2]-[page["width"],page["height"]][i])<=1 for i in range(2)),q["rect"]
+ bounds_capture="""()=>{const b=document.querySelector('#waveform').getBoundingClientRect();return{rect:[b.x,b.y,b.width,b.height],scroll:[scrollX,scrollY],pageOffset:[visualViewport.pageLeft,visualViewport.pageTop],visualScale:visualViewport.scale,dpr:devicePixelRatio}}"""
+ before=p.evaluate(bounds_capture);page=shot(p,n+"-chart","#waveform");after=p.evaluate(bounds_capture);edges=chart_clip(before,after)
+ q.update(name=n,rawBefore=old,rawAfter=raw(p),writesBefore=w,writesAfter=writes(p),pagePNG=page,diagnosticName=d["record"]["sampleId"],sourceRevision=d["captureRequestRevision"],captureBefore=before,captureAfter=after,absoluteClipEdges=edges)
+ save(n+"-chart-capture.json",q)
+ assert q["rawBefore"]==q["rawAfter"] and q["writesBefore"]==q["writesAfter"] and q["screenSize"]==[1600,900] and q["rect"]==before["rect"] and edges is not None and [edges[2]-edges[0],edges[3]-edges[1]]==[page["width"],page["height"]],dict(rect=q["rect"],before=before,after=after,edges=edges,png=[page["width"],page["height"]])
  failures=[]
  for k in ("chart","screen"):
   rows=q[k];texts=[z["text"] for z in rows];assert rows and texts[0].startswith("CH1") and "V" in texts and "ms · trigger-relative" in texts

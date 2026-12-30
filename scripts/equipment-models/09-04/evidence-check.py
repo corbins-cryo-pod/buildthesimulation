@@ -69,7 +69,7 @@ summary=load("summary.json");assert summary["passQA"] is summary["materialComple
 assert summary["metrics"]==23 and summary["pointers"]==13 and summary["motions"]==12 and summary["contexts"]==2 and summary["departureCases"]==4 and summary["layouts"]==3 and summary["charts"]==6 and summary["rawRows"]==25 and summary["nativeFiles"]==12 and summary["replacements"]==8 and summary["peers"]==17 and summary["themeProofs"]==3
 assert load("errors.json")==load("dialogs.json")==load("visual-failures.json")==[]
 screens=load("screens.json");assert len(screens)==summary["screens"] and len({x["name"] for x in screens})==len(screens);[check_png(x) for x in screens]
-POSES={"overview":(.90,100),"front":(.75,100),"three":(.84,100),"rear":(.88,100),"display":(.44,50),"controls":(.30,50),"port":(.34,50),"probe":(.70,100),"donor":(.90,100),"archivedFront":(.75,100),"archivedThree":(.84,100)}
+POSES={"overview":(.90,100),"front":(.75,100),"three":(.84,100),"rear":(.88,100),"display":(.44,50),"controls":(.36,50),"port":(.34,50),"probe":(.70,100),"donor":(.90,100),"archivedFront":(.75,100),"archivedThree":(.84,100)}
 PROBE=["Probe_CH1_TekVPI","Probe_CH1_lead","Probe_CH1_barrel","Probe_CH1_tip"];PARK=[.13,0,.09]
 metrics=load("metrics.json");by={(x["name"],x["card"],x["theme"]):x for x in metrics};assert len(by)==len(metrics)==23 and set(by)=={(n,"nominal",t) for n in POSES for t in ("dark","light")}|{("front","parked","light")}
 ink=[]
@@ -89,7 +89,10 @@ for (n,card,t),r in by.items():
  assert all(abs(r["actualDelta"][i][j]-r["predictedDelta"][i][j])<.002 for i in range(3) for j in (0,1))
  assert r["scalePlaque"]["name"]=="Authored_scale_"+n+"_label" and len(r["plaques"])==1
  for q in [r["scalePlaque"],*r["plaques"]]:assert q["fullSHA"]==r["png"]["sha256"];ink.append(exact_ink(im,q))
- bg=r["background"];assert bg["box"]==[1528,28,1533,33] and sha(content(bg["png"]))==bg["sha256"] and Image.open(file(bg["png"])).convert("RGB").tobytes()==im.crop(tuple(bg["box"])).tobytes() and bg["pixels"]==[list(im.getpixel((x,y))) for y in range(28,33) for x in range(1528,1533)] and len(bg["rays"])==25 and all(x["owned"] and x["node"] is None for x in bg["rays"])
+ bg=r["background"];roi=[28,28,33,33] if n=="port" else [1528,28,1533,33];assert bg["box"]==roi
+ if n=="port":assert r["rect"]["x"]+roi[2]<lo[0]
+ assert sha(content(bg["png"]))==bg["sha256"] and Image.open(file(bg["png"])).convert("RGB").tobytes()==im.crop(tuple(roi)).tobytes() and bg["pixels"]==[list(im.getpixel((x,y))) for y in range(roi[1],roi[3]) for x in range(roi[0],roi[2])] and len(bg["rays"])==25 and all(x["owned"] and x["node"] is None for x in bg["rays"])
+ assert [z["point"] for z in bg["rays"]]==[[r["rect"]["x"]+x+.5,r["rect"]["y"]+y+.5] for y in range(roi[1],roi[3]) for x in range(roi[0],roi[2])]
  if t=="dark":
   l=by[n,card,"light"];assert r["rect"]==l["rect"] and cam==l["metric"]["camera"] and r["sourceMeshes"]==l["sourceMeshes"] and all(math.dist(a,b)>40 for a,b in zip(bg["pixels"],l["background"]["pixels"]))
  if n=="display":
@@ -131,8 +134,14 @@ for row in raws:
   a=r["sampling"];v=r["voltageV"];t=r["timeRelativeS"];z=r["measurements"];assert r["kind"]=="simulated" and r["contactId"]=="CH1" and r["sampleId"]=="bench-"+e["state"]["settings"]["source"] and len(t)==len(v)==a["n"] and t[a["triggerIndex"]]==0 and abs(max(v)-min(v)-z["peakToPeakV"])<1e-12 and abs(math.sqrt(sum(x*x for x in v)/len(v))-z["rmsV"])<1e-12 and abs(d["deltaS"]-abs(d["cursors"][1]-d["cursors"][0])*a["intervalS"])<1e-12
  for k in ("source","settings"):assert k in d
 nominal=load("nominal-diagnostic.json")["record"];assert nominal["sampling"]["n"]==5001 and nominal["sampling"]["triggerIndex"]==1250 and nominal["sampling"]["triggerSourceTimeS"]==.002 and nominal["measurements"]["secondEdgeIndex"]==2250 and nominal["measurements"]["periodS"]==.001 and nominal["measurements"]["peakToPeakV"]==2.4993894993894994
+def exact_chart_clip(q):
+ a=q["captureBefore"];b=q["captureAfter"];x,y,w,h=q["rect"];sx,sy=a["scroll"]
+ if a!=b or a["rect"]!=q["rect"] or a["dpr"]!=1 or a["visualScale"]!=1 or a["pageOffset"]!=a["scroll"] or w<=0 or h<=0 or not all(math.isfinite(z) for z in (x,y,w,h,sx,sy)):return False
+ expected=[math.floor(x+sx),math.floor(y+sy),math.ceil(x+w+sx),math.ceil(y+h+sy)]
+ return q["absoluteClipEdges"]==expected and [q["pagePNG"]["width"],q["pagePNG"]["height"]]==[expected[2]-expected[0],expected[3]-expected[1]]
 for q in load("charts.json"):
- assert q["visualFailures"]==[] and q["rawBefore"]==q["rawAfter"] and q["writesBefore"]==q["writesAfter"];check_png(q["pagePNG"])
+ assert q["visualFailures"]==[] and q["rawBefore"]==q["rawAfter"] and q["writesBefore"]==q["writesAfter"] and q["screenSize"]==[1600,900] and exact_chart_clip(q);check_png(q["pagePNG"])
+ before=load(q["name"]+"-chart-capture.json");assert all(before[k]==q[k] for k in ("rect","captureBefore","captureAfter","absoluteClipEdges","rawBefore","rawAfter","writesBefore","writesAfter","pagePNG","screenSize"))
  for k in ("chart","screen"):
   b=q[k+"PNG"];im=Image.open(file(b["path"])).convert("RGB");assert sha(content(b["path"]))==b["sha256"] and im.size==tuple(q[k][0]["canvas"])
   texts=[v["text"] for v in q[k]];assert texts[0].startswith("CH1") and "V" in texts and "ms · trigger-relative" in texts
