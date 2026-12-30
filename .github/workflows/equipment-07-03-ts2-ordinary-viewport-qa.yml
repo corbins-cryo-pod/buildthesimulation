@@ -1,7 +1,7 @@
-name: 07-03 Ts2-FL ordinary native viewport quality diagnostic
+name: 07-03 Ts2-FL ordinary viewport file-border and settled capture diagnosis
 on:
   push:
-    branches: [equipment/qa-07-03-ts2-ordinary-viewport-44d49ee]
+    branches: [equipment/qa-07-03-ts2-ordinary-file-settle-793cb98]
 permissions:
   contents: read
 concurrency:
@@ -34,7 +34,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 5
+          fetch-depth: 6
           persist-credentials: false
       - name: Exact first-natural sole parents, whole source and QA scope, immutable bytes
         shell: bash
@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-07-03-ts2-ordinary-viewport-44d49ee
+          test "$GITHUB_REF" = refs/heads/equipment/qa-07-03-ts2-ordinary-file-settle-793cb98
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python - <<'PY'
           import json,os
@@ -50,34 +50,36 @@ jobs:
           assert e['created'] is True and e['forced'] is False and e['deleted'] is False
           assert e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY
-          for c in HEAD HEAD~1 HEAD~2 HEAD~3; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
-          test "$(git rev-parse HEAD~4)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~3)" = a6f83f4b4232f46d1bf01770d90b3d75198b2886
-          test "$(git rev-parse HEAD~2)" = 9e6ba9e6a8f49573e2e18ba8cb44788d94a6855b
-          test "$(git rev-parse HEAD~1)" = 44d49eeaff3a3e70eb036535b7c465639b0e4e16
-          test "$(git rev-parse HEAD~4^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD~3^{tree})" = 868ee4df1fd60e169934a976d93f33820ae5d483
-          test "$(git rev-parse HEAD~2^{tree})" = b3bd95c5a3e717b489e46166850c62fd1e258f92
-          test "$(git rev-parse HEAD~1^{tree})" = 3463e7b86144e093a7791ea8cfe5b7c913b494e7
-          git log -5 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          for c in HEAD HEAD~1 HEAD~2 HEAD~3 HEAD~4; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~5)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~4)" = a6f83f4b4232f46d1bf01770d90b3d75198b2886
+          test "$(git rev-parse HEAD~3)" = 9e6ba9e6a8f49573e2e18ba8cb44788d94a6855b
+          test "$(git rev-parse HEAD~2)" = 44d49eeaff3a3e70eb036535b7c465639b0e4e16
+          test "$(git rev-parse HEAD~1)" = 793cb98bb2a59fd3d87e3b926f8492b7ea2a318c
+          test "$(git rev-parse HEAD~5^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~4^{tree})" = 868ee4df1fd60e169934a976d93f33820ae5d483
+          test "$(git rev-parse HEAD~3^{tree})" = b3bd95c5a3e717b489e46166850c62fd1e258f92
+          test "$(git rev-parse HEAD~2^{tree})" = 3463e7b86144e093a7791ea8cfe5b7c913b494e7
+          test "$(git rev-parse HEAD~1^{tree})" = 84e454ed0bd3f2c12171f020790c36f1f3d47ac0
+          git log -6 --format="%H %T %P" > "$QA_OUT/lineage.txt"
           git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/successor-diff.txt"
           cat > "$QA_OUT/expected-successor.txt" <<'EOF_SUCCESSOR'
-          A	.github/workflows/equipment-07-03-ts2-ordinary-viewport-qa.yml
-          A	scripts/equipment-models/07-03/ordinary-viewport-qa.py
+          M	.github/workflows/equipment-07-03-ts2-ordinary-viewport-qa.yml
+          M	scripts/equipment-models/07-03/ordinary-viewport-qa.py
           EOF_SUCCESSOR
           diff -u "$QA_OUT/expected-successor.txt" "$QA_OUT/successor-diff.txt"
           python - "$QA_OUT/whole-tree-proof.json" <<'PY'
           import subprocess as s,json,sys
           def leaves(c):return dict((x.split(b'\t',1)[1].decode(),x.split(b'\t',1)[0].decode()) for x in s.check_output(['git','ls-tree','-rz',c]).split(b'\0') if x)
-          base,product,prior,green,qa=map(leaves,['HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD'])
-          assert tuple(map(len,[base,product,prior,green,qa]))==(9589,9598,9605,9605,9607)
-          assert set(base)<=set(product)<=set(prior)==set(green)<set(qa)
+          base,product,prior,green,red,qa=map(leaves,['HEAD~5','HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD'])
+          assert tuple(map(len,[base,product,prior,green,red,qa]))==(9589,9598,9605,9605,9607,9607)
+          assert set(base)<=set(product)<=set(prior)==set(green)<set(red)==set(qa)
           assert {k for k in base if base[k]!=product[k]}=={'src/pages/simulations/equipment/07-03/simulator.astro'}
-          assert all(product[k]==prior[k]==green[k]==qa[k]for k in product)
-          assert all(green[k]==qa[k]for k in green)
-          added={'scripts/equipment-models/07-03/ordinary-viewport-qa.py','.github/workflows/equipment-07-03-ts2-ordinary-viewport-qa.yml'}
-          assert set(qa)-set(green)==added and all(qa[k].startswith('100644 blob ') for k in added)
-          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(base),'productLeaves':len(product),'firstQA':len(prior),'officialGreen':len(green),'diagnostic':len(qa),'inheritedGreenExact':len(green),'qaAdded':sorted(added)},indent=2)+'\n')
+          assert all(product[k]==prior[k]==green[k]==red[k]==qa[k]for k in product)
+          assert all(green[k]==red[k]==qa[k]for k in green)
+          changed={'scripts/equipment-models/07-03/ordinary-viewport-qa.py','.github/workflows/equipment-07-03-ts2-ordinary-viewport-qa.yml'}
+          assert set(red)-set(green)==changed and {k for k in red if red[k]!=qa[k]}==changed and all(qa[k].startswith('100644 blob ') for k in changed)
+          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(base),'productLeaves':len(product),'firstQA':len(prior),'officialGreen':len(green),'priorSupplementalRed':len(red),'diagnostic':len(qa),'inheritedGreenExact':len(green),'diagnosticModified':sorted(changed)},indent=2)+'\n')
           PY
           cat > "$QA_OUT/pins.sha256" <<'EOF_PINS'
           cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a  .gitattributes
@@ -161,7 +163,7 @@ jobs:
           617ece16a44826f581a4c93d9253a5edd0fb587fa735bc9621d50197ad4f6bb3  tests/equipment-07-03-model.mjs
           1063f7fb6794751735cd6c490facb523f00ca03590ac68ca8ea17b612b2a3fcc  tests/equipment-07-03-optics.mjs
           892c7fec4116bbc7286399164f683889ea9ca5e38f9c2f214ffae102b516da3a  .github/workflows/equipment-07-03-ts2-standard-dist-qa.yml
-          d7db0bb67c594cdc3960b6b883baf0fbdc017c56af47f9299e1f1eca8f06ae01  scripts/equipment-models/07-03/ordinary-viewport-qa.py
+          944b6475dd73a75dfcbe87c77d451b2b20b66c396a2003b5e0ffd90ac5795578  scripts/equipment-models/07-03/ordinary-viewport-qa.py
           EOF_PINS
           sha256sum -c "$QA_OUT/pins.sha256" | tee "$QA_OUT/pins-verified.log"
       - uses: actions/setup-node@v4
@@ -270,7 +272,7 @@ jobs:
            assert g['documentScroll']==g['scroll']
            keys=[kind+':'+x['key'] for kind in ['tokens','controls'] for x in g[kind]]
            assert len(keys)==len(set(keys)) and keys
-          def native_limits(x,g):
+          def native_limits(x,g,passive=False):
            h=[0,g['root'][0]];v=[0,g['root'][1]]
            for a in x['limits']['ancestors']:
             c=a['css'];cont=set(c['contain'].split())
@@ -279,19 +281,52 @@ jobs:
             assert a['hx']==hx and a['vy']==vy and (hx or vy or c['clipPath']!='none')
             box=[(a['clientBox'] if c['overflow'+axis] in ('auto','scroll') else a['paddingBox'])[i] for i,axis in enumerate('YXYX')]
             assert box==a['clipBox']
-            if hx:h=[max(h[0],box[0]),min(h[1],box[2])]
-            if vy:v=[max(v[0],box[1]),min(v[1],box[3])]
+            own_file=(x.get('nativeFile') is not None and x['element']['id']=='mm-file' and x['element']['tag']=='INPUT' and x['nativeFile']['type']=='file' and a['element']==x['element'] and c['overflowX']==c['overflowY']=='clip')
+            assert a['excludedOwnOuter']==own_file
+            if hx and not own_file:h=[max(h[0],box[0]),min(h[1],box[2])]
+            if vy and not own_file:v=[max(v[0],box[1]),min(v[1],box[3])]
            assert x['limits']['h']==h and x['limits']['v']==v
            l,t,r,b=x['rect'];a0,_,a1,_=g['section']
            clip=l>=h[0] and r<=h[1];inside=l>=a0 and r<=a1
            can_hit=clip and t>=v[0] and b<=v[1] and r>l and b>t
-           assert len(x['hit'])==(3 if can_hit else 0)
+           assert len(x['hit'])==(3 if can_hit and not passive else 0)
            for q,f in zip(x['hit'],[.2,.5,.8]):
             assert q['xy']==[l+(r-l)*f,(t+b)/2]
             hit=q['hit'];path=x['element']['path'];hitpath=hit['path'] if hit else None
             actual_owner=hitpath is not None and (path==hitpath or (path=='' or hitpath.startswith(path+'.')))
             assert q['same']==actual_owner
            return clip,inside,can_hit and len(x['hit'])==3 and all(q['same'] for q in x['hit'])
+          def file_outer(x):
+           f=x['nativeFile'];assert x['element']['id']=='mm-file' and x['element']['tag']=='INPUT' and f['type']=='file' and f['value']=='' and f['files']==0
+           assert f['borderWidths']==[1,1,1,1] and f['borderStyles']==['solid']*4 and len(f['borderColors'])==4 and all(f['borderColors'])
+           own=[a for a in x['limits']['ancestors']if a['excludedOwnOuter']];assert len(own)==1;own=own[0]
+           l,t,r,b=x['rect'];a,c,d,e=f['borderWidths']
+           assert own['element']==x['element'] and own['box']==x['rect'] and own['css']['overflowX']==own['css']['overflowY']=='clip'
+           assert own['paddingBox']==[l+a,t+c,r-d,b-e]==own['clipBox'] and x['clientWidth']==x['scrollWidth']==own['clientBox'][2]-own['clientBox'][0]
+           if x['hit']:
+            ll,tt,rr,bb=own['paddingBox'];assert len(x['hit'])==3 and all(ll<q['xy'][0]<rr and tt<q['xy'][1]<bb for q in x['hit'])
+          def passive_without_hits(g):
+           return {**g,**{kind:[{**x,'hit':[]}for x in g[kind]]for kind in ['tokens','controls']}}
+          def recompute_settle(samples):
+           assert samples and all(s['start']<=s['end']for s in samples) and all(a['end']<=b['start']for a,b in zip(samples,samples[1:]))
+           i=len(samples)-1;last=samples[-1]
+           while i>0 and samples[i-1]['geometry']==last['geometry']:i-=1
+           elapsed=last['end']-samples[0]['start'];stable=last['start']-samples[i]['end'];n=len(samples)-i
+           return {'firstEqualIndex':i,'equalSamples':n,'elapsedMs':elapsed,'stableMs':stable,'stable':elapsed<=3000 and n>=5 and stable>=500}
+          def validate_settle(settle,width,height,theme):
+           assert {k:settle[k]for k in ['pollMs','stableMsRequired','minSamples','maxMs','maxSamples']}=={'pollMs':125,'stableMsRequired':500,'minSamples':5,'maxMs':3000,'maxSamples':25}
+           samples=settle['samples'];assert 1<=len(samples)<=25
+           for i,s in enumerate(samples):
+            g=s['geometry'];checked_geometry(g,width,height,theme)
+            for kind in ['tokens','controls']:
+             for row in g[kind]:
+              assert row['hit']==[]
+              native_limits(row,g,passive=True)
+              if kind=='controls' and row['nativeFile'] is not None:file_outer(row)
+            if i+1<len(samples):
+             r=recompute_settle(samples[:i+1]);assert not r['stable'] and r['elapsedMs']<3000
+           result=recompute_settle(samples);assert result==settle['result'] and (result['stable'] or result['elapsedMs']>=3000 or len(samples)==25)
+           return result
           def record_repr(x):
            return {'element':x['element'],'text':x.get('word',x.get('text'))}
           def root_clear(g):
@@ -320,9 +355,11 @@ jobs:
             assert 1<=count<=16 and s['plan']['sectionDocument']==base['sectionDocument'] and s['plan']['requestedY']==planned
             assert len(s['receipts'])==len(planned) and s['receipts']==[f'viewport-{width}x{height}-{theme}-{i:02d}.json'for i in range(count)]
             roster={kind+':'+x['key']:record_repr(x)for kind in ['tokens','controls']for x in base[kind]}
-            assert sorted(roster)==s['baselineKeys'];baseline_keys=set(roster);actual=set();failures=[]
+            assert sorted(roster)==s['baselineKeys'];baseline_keys=set(roster);actual=set();failures=[];file_full_crops=[]
             for kind in ['tokens','controls']:
-             for x in base[kind]:native_limits(x,base)
+             for x in base[kind]:
+              native_limits(x,base)
+              if kind=='controls' and x['nativeFile'] is not None:file_outer(x)
             for i,(rel,y) in enumerate(zip(s['receipts'],planned)):
              r=read(rel);assert r['requestedScrollY']==y
              row=r['image'];assert row['path']==f'images/{pathlib.Path(rel).stem}.png'
@@ -331,6 +368,9 @@ jobs:
              all_images.append(row)
              assert r['rasterBefore']==r['rasterAfter']==ras and state(r['auditBefore'])==state(r['auditAfter'])==state(basis)
              before,after=r['before'],r['after'];a0,a1=r['auditBefore'],r['auditAfter']
+             settled=r['settle'];outcome=validate_settle(settled,width,height,theme)
+             if not outcome['stable']:failures.append({'segment':i,'reason':'bounded pre-capture document/layout never settled','result':outcome})
+             if passive_without_hits(before)!=settled['samples'][-1]['geometry']:failures.append({'segment':i,'reason':'actual document/layout changed after the pre-capture settled observation'})
              assert before['scroll'][1]==min(y,before['root'][3]-before['root'][1])
              if a0['dom']['owner']!=a1['dom']['owner']:failures.append({'segment':i,'reason':'actual source canvas ownership changed across ordinary viewport capture','before':a0['dom']['owner'],'after':a1['dom']['owner']})
              for moment,g in [('before',before),('after',after)]:
@@ -347,6 +387,11 @@ jobs:
                 clip,inside,owned=native_limits(x,g)
                 if any(a['css']['clipPath']!='none'for a in x['limits']['ancestors']):failures.append({'segment':i,'moment':moment,'reason':'nonrectangular clip path not qualified','kind':kind,'row':x})
                 if not (clip and inside):failures.append({'segment':i,'moment':moment,'reason':'horizontal text/control clip or section containment','ancestorViewportClip':not clip,'outsideSection':not inside,'kind':kind,'row':x})
+                if kind=='controls' and x['nativeFile'] is not None:
+                 file_outer(x)
+                 if moment=='after' and clip and inside and owned:
+                  l,t,rr,b=x['rect'];extent=[math.floor(l),math.floor(t),math.ceil(rr),math.ceil(b)];matches=[c for c in r['crops']if c['key']==x['key'] and c['clip']==extent and c['css']==x['rect']]
+                  if len(matches)==1:file_full_crops.append({'segment':i,'file':x,'nativeCrop':matches[0]})
                 if moment=='after' and clip and inside and owned:actual.add(k)
              clipped_rows=[]
              for kind in ['tokens','controls']:
@@ -354,7 +399,7 @@ jobs:
                clip,inside,_=native_limits(x,after)
                if not(clip and inside):clipped_rows.append(x)
              wanted=[];seen=set()
-             for k,x in enumerate(after['blocks']+clipped_rows):
+             for k,x in enumerate(after['blocks']+[x for x in after['controls']if x['nativeFile'] is not None]+clipped_rows):
               l,t,rr,b=x['rect'];c=[max(0,math.floor(l)),max(0,math.floor(t)),min(width,math.ceil(rr)),min(height,math.ceil(b))]
               if c[0]>=c[2] or c[1]>=c[3] or tuple(c) in seen:continue
               seen.add(tuple(c));wanted.append((k,x,c))
@@ -364,12 +409,16 @@ jobs:
               assert c['crop']==f'crops/{pathlib.Path(rel).stem}-{k}.png' and c['key']==x['key'] and c['css']==x['rect'] and c['clip']==want
               assert c['sourceImage']==row['path'] and c['sourceSHA256']==row['sha256'] and c['sha256']==sha(f.read_bytes()) and list(crop.size)==c['size']
               assert im.crop(c['clip']).tobytes()==crop.tobytes();all_crops+=1
+            assert file_full_crops==s['fileFullCrops']
+            if not file_full_crops:failures.append({'reason':'no actual full native empty-file outer-border crop with three owned interior probes'})
+            for f in file_full_crops:
+             row=f['nativeCrop'];crop=Image.open(p/row['crop']).convert('RGB');assert list(crop.size)==row['size'] and sha((p/row['crop']).read_bytes())==row['sha256'] and len(crop.getcolors(maxcolors=crop.width*crop.height))>2
             missing=sorted(set(roster)-actual)
             if missing:failures.append({'reason':'no ordinary viewport screenshot establishes complete unoccluded visible token/control','missing':[{'key':k,**roster[k]}for k in missing]})
             assert roster==s['roster'] and actual==set(s['fullyVisible']) and failures==s['failures']
             if not failures:assert actual==set(roster)==baseline_keys
             all_failures.extend({'size':[width,height],'theme':theme,**f}for f in failures)
-            summaries[str(width)+'-'+theme]={'segments':count,'roster':len(roster),'fullyVisible':len(actual),'failures':len(failures)}
+            summaries[str(width)+'-'+theme]={'segments':count,'roster':len(roster),'fullyVisible':len(actual),'failures':len(failures),'fullNativeFileCrops':len(file_full_crops)}
             g=[x for x in groups if x['group']==f'ordinary-viewport-{width}-{theme}'];assert len(g)==1
             assert g[0]['receipts']==s['receipts'] and g[0]['roster']==len(roster) and g[0]['fullyVisible']==len(actual) and g[0]['visualFailures']==len(failures) and g[0]['actualRaster']==ras and g[0]['rawSHA256']==sha(seeds['raw'].encode('utf-8'))
           assert len(set(peers))==3 and len({x[0]for x in peers})==3
@@ -386,7 +435,9 @@ jobs:
            if j==3:assert x['raw']==seeds['raw']
           assert all_images==images and all_crops>0 and len(summaries)==6 and result['visualFailures']==all_failures and result['images']==len(images)
           assert len([x for x in groups if x['group'].startswith('ordinary-viewport-')])==6
-          report={'actualOrdinaryViewportEvidence':True,'verified':result['verified'] and not all_failures,'sixWidthsThemes':summaries,'images':len(images),'exactNativePixelCrops':all_crops,'visualFailures':len(all_failures),'distinctNativePeerProbes':len(peers),'strictNativeCompletion':len(native),'scope':'ordinary native viewport text geometry, ownership and pixel patches; no OCR/native shadow text or cause of old locator clipping asserted'}
+          console=read('console-classification.json');msg='Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently';readback=[x for x in console['messages']if x['type']=='warning' and x['text']==msg];other=[x for x in console['messages']if x not in readback]
+          assert console['messages']==read('console.json')
+          report={'nativeCanvas2DReadbackPerformanceAdvisories':len(readback),'otherRetainedConsoleMessages':len(other),'actualOrdinaryViewportEvidence':True,'verified':result['verified'] and not all_failures,'sixWidthsThemes':summaries,'images':len(images),'exactNativePixelCrops':all_crops,'visualFailures':len(all_failures),'distinctNativePeerProbes':len(peers),'strictNativeCompletion':len(native),'scope':'ordinary native viewport text geometry, ownership and pixel patches; no OCR/native shadow text or cause of old locator clipping asserted'}
           print(json.dumps(report,indent=2));assert report['verified']
           PY
       - name: Bind exact external run and complete retained evidence inventory
