@@ -1,0 +1,7 @@
+# 10-06 — Sutter P-1000: inert documentary dry-gauge exhibit
+
+This isolated candidate preserves the original direct GLB, dormant closed Palace model, original source pages and exact fictional dry interval checker. The separate historical model is translated to the review origin only; never resized, grafted or operated. External OEM sources are linked, not rehosted. Original illustrations are BTS renders.
+
+Only the original named visible cover handle/front rail and the opened fictional gauge bands are interactive. The cover rotation is the original authored documentary visual angle, not an OEM mechanism or timing. The single authored display rod retains its node identity; dimensions are drawing inputs, not real glass or a manufactured object. The original interval arithmetic is derived from verified executable bytes and archive independently, with canonical input-only history. The original rod mesh sits above the bands; overlap is a one-dimensional drawing relationship only, never physical contact, force or working clearance. No pulling, heat, resistance prediction, calibration, wiring, biological procedure, instrument operation or fabrication.
+
+Explicit closed-checkpoint consent, source-bound import/export, exact UTF-16LE forensic preservation, live raw/lease and graphics authority, trusted pointer boundaries, ordered visual motion and original source geometry are independently testable. This is not a native Palace integration, physical headset test or production release.
