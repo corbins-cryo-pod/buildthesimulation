@@ -13,7 +13,7 @@ const buttons=q('[data-authority]');buttons.forEach(b=>b.disabled=true);
 let ctrl,model,rig,renderer,scene,camera,orbit,grid,sourceReady=false,lastRay=null,lastAction=null,viewName='overall',importConsent=null,forensicSaved=null,consentedGeneration=null,capturedStorageArea=null,observedGraphicsLoss=false,press=null,labelLayout=null,displayProof=null,motion=null,motionSeq=0,planned=null,posedSnapshot=null;
 const motionTypes=['open','close','load','unload','chuck','return'];
 const viewDefs={
- overall:{p:[2.7,2.2,3.1],t:[0,.79,0],width:2.86,bar:.25,label:'Overall'},
+ overall:{p:[2.7,1.4,3.1],t:[0,.77,0],width:2.86,bar:.25,label:'Overall'},
  front:{p:[0,.79,3],t:[0,.79,0],width:2.86,bar:.25,label:'Front'},
  rear:{p:[0,.79,-3],t:[0,.79,0],width:2.86,bar:.25,label:'Rear'},
  left:{p:[-3,.79,0],t:[0,.79,0],width:2.86,bar:.25,label:'Left'},
