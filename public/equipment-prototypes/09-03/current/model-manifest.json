@@ -1,0 +1,65 @@
+{
+  "schema": "bts.09-03.documentary-archive-model.v1",
+  "deviceId": "09-03",
+  "name": "Keithley 2450 SourceMeter",
+  "source": {
+    "original": "public/equipment/09-03/keithley-2450.glb",
+    "git": "78af1738ad541ade97ddc21d869a059057f8ea25",
+    "sha256": "ed3d7971ca1657ae31a1e9cd03dd6b4c5ef12d938eb6db9c2ed6826dd108beee",
+    "bytes": 668796,
+    "binarySHA256": "a316b99286e227a731c86f596073c7cdb09727b768f9935aca9769cc4fd78a3a",
+    "historicalInstalled": "public/simulations/crystal-palace/working-models/09-03.glb.gz",
+    "historicalInstalledGit": "e7b00f1063b727479d1b5ae85b61069b76f97102",
+    "sourceNodeCount": 18,
+    "sourceDraws": 55,
+    "sourceTriangles": 23939,
+    "sourceMaterials": 20,
+    "documentaryExteriorNodes": 13,
+    "exteriorDraws": 46,
+    "exteriorTriangles": 21939,
+    "excludedAccessoryNodes": [
+      "coupon",
+      "force_hi_lead",
+      "force_lo_lead",
+      "sense_hi_lead",
+      "sense_lo_lead"
+    ],
+    "originalAxes": "+X operator right, +Y up, +Z front",
+    "nominalEnvelopeMm": [
+      255.3,
+      106.1,
+      425.4
+    ],
+    "geometryQualification": "Original authored metric envelope; no physical measurement or calibration."
+  },
+  "archive": {
+    "schema": "bts.smu-resistive-sweep.v1",
+    "source": "public/equipment/09-03/solver.mjs",
+    "git": "0cb1e303c09d6e02f6f60b517372a258d5e41390",
+    "cases": [
+      "register-free",
+      "register-limited",
+      "reverse",
+      "local",
+      "remote",
+      "current-limited-voltage",
+      "disconnected",
+      "invalid"
+    ],
+    "recordCases": 6,
+    "refusalCases": 2,
+    "pointsPerRecord": 11,
+    "authority": "Fixed original mathematical inputs and exact source identities only. Derived report not canonical import/output.",
+    "physical": false,
+    "measured": false,
+    "deviceConnection": false,
+    "calibration": false
+  },
+  "controls": {
+    "rotary_encoder": "Authored next archived case; static original geometry.",
+    "output_key": "Authored next archived mathematical point; no output or physical activation.",
+    "terminals": "Inert documented exterior inspection only.",
+    "rear": "Inert documentary inspection."
+  },
+  "scope": "No real operation, wiring, physical circuit, hardware output, biological specimen, clinical use, safety qualification, physical Quest or native Palace claim."
+}
