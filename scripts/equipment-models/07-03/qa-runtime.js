@@ -64,14 +64,15 @@
  const snap=()=>({at:performance.now(),raw:exact(),reads:q.reads,writes:q.writes.length,draws:q.draws,contexts:q.contexts,dom:q.dom(),storageCount:q.storageEvents.length,nativeLoss:q.events.filter(e=>e.type==='webglcontextlost'&&e.id==='mm-model'&&e.trusted).length});
  const targetOf=e=>e.target===window?'Window':e.target===document?'Document':e.target?.id??null;
  function retainSession(k,record){try{set.call(session,k,JSON.stringify(q.safe(record)))}catch{}}
- for(const type of ['click','pointerdown','pointerup','pointercancel','input','change','keydown','webglcontextlost','webglcontextrestored','pagehide'])addEventListener(type,e=>{
+ for(const type of ['click','pointerdown','pointerup','pointercancel','wheel','input','change','keydown','webglcontextlost','webglcontextrestored','pagehide'])addEventListener(type,e=>{
   const t=e.target,inside=t instanceof Element&&!!t.closest('#mm-custody'),theme=t instanceof Element&&!!t.closest('[data-theme-toggle]');
   if(!inside&&!theme&&type!=='pagehide')return;
   const row={type,id:t?.id??null,action:t?.dataset?.mmAction??null,value:t?.dataset?.mmValue??null,view:t?.dataset?.mmView??null,theme,trusted:e.isTrusted,target:targetOf(e),currentWindow:e.currentTarget===window,x:e.clientX??null,y:e.clientY??null,pointerId:e.pointerId??null,at:performance.now(),nativeLost:q.context?.isContextLost()??null};
+  if(type==='wheel')Object.assign(row,{deltaX:e.deltaX,deltaY:e.deltaY,deltaMode:e.deltaMode,ctrlKey:e.ctrlKey});
   if(q.events.length<10000)q.events.push(row);
   if((type==='input'||type==='change')&&t?.id==='mm-file'&&t.files?.length===1){const f=t.files[0],r={type,trusted:e.isTrusted,name:f.name,fileIdentity:fileID(f),size:f.size,at:performance.now()};q.fileEvents.push(r);q.fileTasks.push(fileRead.call(f).then(async b=>{r.bytes=b.byteLength;r.sha256=await nativeHex(b)}))}
   if(type==='pagehide'){q.pagehide.push({...row,...snap(),leases:q.leases.map(x=>({...x}))});retainSession('qa-mm-pagehide',q.pagehide)}
- },true);
+ },type==='wheel'?{capture:true,passive:true}:true);
  let seq=0;const eventIds=new WeakMap(),eventArea=e=>{try{return e.storageArea===local?'local':e.storageArea===session?'session':e.storageArea?'other':'unreadable'}catch{return 'unreadable'}};
  const eventRow=(e,phase)=>({sequence:eventIds.get(e),phase,key:e.key,isTrusted:e.isTrusted,area:eventArea(e),newValue:e.key===key||e.key===null?e.newValue:null,oldValue:e.key===key||e.key===null?e.oldValue:null,eventPhase:e.eventPhase,targetIsWindow:e.target===window,currentTargetIsWindow:e.currentTarget===window,origin:location.origin,...snap()});
  addEventListener('storage',e=>{eventIds.set(e,++seq);if(q.storageEvents.length<3000)q.storageEvents.push(eventRow(e,'capture-before-source'));setTimeout(()=>{if(q.storageAfter.length<3000)q.storageAfter.push({sequence:eventIds.get(e),...snap()})},0)},true);

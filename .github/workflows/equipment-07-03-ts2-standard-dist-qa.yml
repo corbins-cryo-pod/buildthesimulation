@@ -1,7 +1,7 @@
 name: 07-03 Ts2-FL inert micrometer standard-dist evidence
 on:
   push:
-    branches: [equipment/qa-07-03-ts2-868ee4d-standard-dist]
+    branches: [equipment/qa-07-03-ts2-native-macro-9e6ba9e]
 permissions:
   contents: read
 concurrency:
@@ -34,7 +34,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - name: Exact first-natural sole parents, whole source and QA scope, immutable bytes
         shell: bash
@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-07-03-ts2-868ee4d-standard-dist
+          test "$GITHUB_REF" = refs/heads/equipment/qa-07-03-ts2-native-macro-9e6ba9e
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python - <<'PY'
           import json,os
@@ -50,13 +50,17 @@ jobs:
           assert e['created'] is True and e['forced'] is False and e['deleted'] is False
           assert e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY
-          for c in HEAD HEAD~1; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
-          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD~1^{tree})" = 868ee4df1fd60e169934a976d93f33820ae5d483
-          git log -3 --format="%H %T %P" > "$QA_OUT/lineage.txt"
-          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/product-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-diff.txt"
+          for c in HEAD HEAD~1 HEAD~2; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~2)" = a6f83f4b4232f46d1bf01770d90b3d75198b2886
+          test "$(git rev-parse HEAD~1)" = 9e6ba9e6a8f49573e2e18ba8cb44788d94a6855b
+          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~2^{tree})" = 868ee4df1fd60e169934a976d93f33820ae5d483
+          test "$(git rev-parse HEAD~1^{tree})" = b3bd95c5a3e717b489e46166850c62fd1e258f92
+          git log -4 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          git diff-tree -r --no-renames --name-status HEAD~3 HEAD~2 > "$QA_OUT/product-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~2 HEAD > "$QA_OUT/qa-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/successor-diff.txt"
           cat > "$QA_OUT/expected-product.txt" <<'EOF_PRODUCT'
           A	docs/equipment-development/07-03-micrometer-custody.md
           A	public/equipment/07-03/micrometer-session.mjs
@@ -78,12 +82,23 @@ jobs:
           A	scripts/equipment-models/07-03/qa_geometry.py
           A	scripts/equipment-models/07-03/validate-union.py
           EOF_QA
+          cat > "$QA_OUT/expected-successor.txt" <<'EOF_SUCCESSOR'
+          M	.github/workflows/equipment-07-03-ts2-standard-dist-qa.yml
+          M	scripts/equipment-models/07-03/browser-qa.py
+          M	scripts/equipment-models/07-03/locate-source.mjs
+          M	scripts/equipment-models/07-03/qa-runtime.js
+          M	scripts/equipment-models/07-03/qa_geometry.py
+          M	scripts/equipment-models/07-03/validate-union.py
+          EOF_SUCCESSOR
+          diff -u "$QA_OUT/expected-successor.txt" "$QA_OUT/successor-diff.txt"
           diff -u "$QA_OUT/expected-product.txt" "$QA_OUT/product-diff.txt"
           diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
           python - "$QA_OUT/whole-tree-proof.json" <<'PY'
           import subprocess as s,json,sys
           def leaves(c):return dict((x.split(b'\t',1)[1].decode(),x.split(b'\t',1)[0].decode()) for x in s.check_output(['git','ls-tree','-rz',c]).split(b'\0') if x)
-          base,product,qa=map(leaves,['HEAD~2','HEAD~1','HEAD'])
+          base,product,prior,qa=map(leaves,['HEAD~3','HEAD~2','HEAD~1','HEAD'])
+          assert len(prior)==9605 and set(prior)==set(qa) and all(prior[k]==product[k]for k in product)
+          assert {k for k in prior if prior[k]!=qa[k]}=={'scripts/equipment-models/07-03/qa_geometry.py', 'scripts/equipment-models/07-03/locate-source.mjs', '.github/workflows/equipment-07-03-ts2-standard-dist-qa.yml', 'scripts/equipment-models/07-03/browser-qa.py', 'scripts/equipment-models/07-03/validate-union.py', 'scripts/equipment-models/07-03/qa-runtime.js'}
           assert tuple(map(len,[base,product,qa]))==(9589,9598,9605)
           assert set(base)<=set(product)<=set(qa)
           old={k for k in base if base[k]!=product[k]}
@@ -135,12 +150,12 @@ jobs:
           a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61  public/styles/viewer-theme.css
           ae0a552d2de25157eb9a63ba50805303de999aed4894ddabdfa7c4ce7fc09526  scripts/equipment-08-02-archive-publication.mjs
           704c12a701e322f83421f7ca34c5e4f00e1e4afa43bd6efe499ebe9b09806433  scripts/equipment-08-02-revised-publication.mjs
-          71e944de37ce7f0849180aeceb40f2c26d83a53ba80c98d285c7d8642851398e  scripts/equipment-models/07-03/browser-qa.py
-          6918053586d3a809d6586966b4981ece3e9c8914fe33089acf9785009c1bff52  scripts/equipment-models/07-03/locate-source.mjs
-          7687127b4bcbc196844d841559f370206f426ac72ba725753a2d9a10576acea3  scripts/equipment-models/07-03/qa-runtime.js
+          e7ef6d08a5dbff0159d3bd807bd265c53c8c24037d6f2b20ac2aba478bbc9636  scripts/equipment-models/07-03/browser-qa.py
+          1a3f9ca906ade968adbc84dcdd203cb9dc4cc1597da234375f695bd720a86e82  scripts/equipment-models/07-03/locate-source.mjs
+          6711ee14beefab587073580d62d4806eb7eb9fa6db006f54426c68f4ffff9d8f  scripts/equipment-models/07-03/qa-runtime.js
           6bb9ec1509c05ab5cd08eaf591f61f60ad0ea785d067b6b02c8592a09cf2927e  scripts/equipment-models/07-03/qa-seeds.mjs
-          3348b1eb5f5cea14dc58ee22fafc46345b14b12947273e627e45de4ee8fd3c9a  scripts/equipment-models/07-03/qa_geometry.py
-          62f2b65688d594f5e512d77ebf5c3e730d8cd7e04f8166641508e46e63a6b063  scripts/equipment-models/07-03/validate-union.py
+          00617ab6ede7a01045d38367d96322228943ccf61123a04de0d254524e00a195  scripts/equipment-models/07-03/qa_geometry.py
+          6ef22598dacbe32e60089b40a2e153dcaa95b5fa21e7b7f6de9684c02c84f933  scripts/equipment-models/07-03/validate-union.py
           c767d2d93b9bab9a45d0c7521e40e11f28de78bdb62b0cd1574dad1dadcbcc50  scripts/export-device-models.mjs
           260b9a328051de1449fc611b5e7c9e901a71383713ec32dc48a6efbbd985d9a2  scripts/render-device-previews.mjs
           98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b  scripts/technical-publication.mjs

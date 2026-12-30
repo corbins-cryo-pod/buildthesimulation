@@ -48,7 +48,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 class QA:
  def __init__(self,browser,base,out,seeds,dist,locator,case,utf8_manifest):
   self.browser,self.base,self.out,self.seeds,self.dist,self.locator,self.case=browser,base,out,seeds,dist,locator,case;self.utf8_manifest=utf8_manifest
-  self.documents={};self.nativeNetwork={};self.nativeSessions={};self.nativeReceipts=[];self.blobReceipts=[];self.downloads=[];self.blobDocuments={};self.request_objects={};self.groups=[];self.raws=[];self.responses=[];self.requests=[];self.request_ids={};self.response_objects={};self.finished={};self.failures=[];self.console=[];self.errors=[];self.contexts=[];self.pages=[];self.images=[];self.provenance=[];self.no_fit=[];self.visual_failures=[];self.pauses=[]
+  self.documents={};self.nativeNetwork={};self.nativeSessions={};self.nativeReceipts=[];self.blobReceipts=[];self.nativeOnlyReceipts=[];self.downloads=[];self.blobDocuments={};self.request_objects={};self.groups=[];self.raws=[];self.responses=[];self.requests=[];self.request_ids={};self.response_objects={};self.finished={};self.failures=[];self.console=[];self.errors=[];self.contexts=[];self.pages=[];self.images=[];self.provenance=[];self.no_fit=[];self.visual_failures=[];self.pauses=[]
   self.runtime=pathlib.Path(__file__).with_name('qa-runtime.js').read_text();out.mkdir(parents=True,exist_ok=True)
  def save(self,name,data):
   p=self.out/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(data,ensure_ascii=True,indent=2)+'\n');return data
@@ -219,11 +219,14 @@ class QA:
  def ready(self,p,authority=True):
   p.wait_for_function("""v=>{const q=window.__mmQA,d=q.dom();return d&&d.authority===String(v)&&d.graphics==='true'&&['tray','holder'].includes(d.phase)&&d.canvas.ready==='true'&&q.contexts===1&&q.draws>0}""",arg=authority,timeout=120000)
   a=self.audit(p);self.source_evidence(p,'ready-'+str(len(self.provenance)));return a
- def flush(self,p,boot_blocked=False,strict=True):
+ def flush(self,p,boot_blocked=False,strict=True,native_only=None):
   # Native requestfinished and exact original Response.body outside response handlers.
   # Never invoke networkidle while native arrayBuffer delivery is intentionally held.
   assert not boot_blocked,'No flush/networkidle during intentional actual source gate'
   pid=next(pid for page,pid in self.pages if page==p)
+  if native_only is not None:
+   assert strict and (self.case,native_only) in [('authority','last-inert-close'),('lifecycle','first-before-departure')]
+   return self.flush_native_only(p,pid,native_only)
   if not p.is_closed():
    p.wait_for_load_state('load',timeout=60000);p.wait_for_load_state('networkidle',timeout=60000)
   deadline=time.monotonic()+25
@@ -245,6 +248,52 @@ class QA:
    for r in requested:
     assert r['id'] in self.finished and r['id'] in self.response_objects
     self.check_local(r,self.response_objects[r['id']][1])
+ def flush_native_only(self,p,pid,reason):
+  # Exactly two previously observed complete-native/global-idle false-red
+  # contexts. No global idle inference, arbitrary grace sleep or hidden timeout.
+  # The original load gate, 25-second pending-request bound, exact bodies,
+  # native module and Blob receipts are retained, with explicit late arrivals.
+  assert not p.is_closed();doc=self.documents[pid];p.wait_for_load_state('load',timeout=60000)
+  receipt={'reason':reason,'page':pid,'document':doc,'rounds':[],'final':None}
+  self.nativeOnlyReceipts.append(receipt);self.save('native-only-flush.json',self.nativeOnlyReceipts)
+  deadline=time.monotonic()+25;previous=None
+  def snapshot():
+   requested=[r for r in self.requests if r['page']==pid and r['document']==doc]
+   ids=[r['id']for r in requested];failed=[f for f in self.failures if f['page']==pid]
+   responses=[x for x in self.responses if x['id'] in ids];finished=[x for x in self.finished.values()if x['id']in ids]
+   return {'requested':ids,'responseIDs':[x['id']for x in responses],'finishedIDs':[x['id']for x in finished],'failed':failed,'pending':[i for i in ids if i not in self.finished or i not in self.response_objects]}
+  while True:
+   assert not p.is_closed() and self.documents[pid]==doc
+   before=snapshot();assert before['requested'] and not before['failed']
+   if before['pending']:
+    receipt['rounds'].append({'before':before,'pending':True});self.save('native-only-flush.json',self.nativeOnlyReceipts)
+    assert time.monotonic()<deadline,('native current document pending',before)
+    p.wait_for_timeout(50);previous=None;continue
+   requested=[r for r in self.requests if r['page']==pid and r['document']==doc]
+   assert all(r['url'].startswith(self.base+'/')or r['url'].startswith('blob:'+self.base+'/')for r in requested)
+   for r in requested:
+    row=self.body_receipt(r)
+    assert row['status']==200 and row['nativeFinished']==self.finished[r['id']] and row['bodyBytes']>0 and 'bodyError'not in row and r['redirectedFrom'] is None
+    if r['url'].startswith(self.base+'/'):self.check_local(r,row)
+   # Existing exact source-body/script and Blob proof, not a substitute.
+   self.blob_document(p);a=self.audit(p)
+   if a['sources'] and not any(x['page']==pid and x['document']==doc for x in self.nativeReceipts):
+    self.named_source_http(p,a,'final-current-document')
+   # Actual ordinary event-loop task (MessageChannel); not a timer/grace delay
+   # or networkidle. Read the current resource timing record without requesting
+   # any extra resource or triggering a render.
+   task=p.evaluate("""()=>new Promise(resolve=>{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();c.port2.close();resolve({readyState:document.readyState,url:location.href,at:performance.now(),resourceEntries:performance.getEntriesByType('resource').map(e=>({name:e.name,initiatorType:e.initiatorType,responseEnd:e.responseEnd}))})};c.port2.postMessage(null)})""")
+   end=snapshot();assert not end['failed']and task['readyState']=='complete'
+   row={'before':before,'after':end,'task':task,'bodyIDs':[r['id']for r in requested if self.response_objects[r['id']][1].get('bodySHA256')]}
+   receipt['rounds'].append(row);self.save('native-only-flush.json',self.nativeOnlyReceipts)
+   complete=before==end and not end['pending']and len(set(end['requested']))==len(end['requested']) and sorted(end['requested'])==sorted(end['responseIDs'])==sorted(end['finishedIDs'])==sorted(row['bodyIDs'])
+   signature=(end,task['resourceEntries'],row['bodyIDs'])
+   if complete and previous==signature:
+    receipt['final']={'snapshot':end,'task':task,'bodyIDs':row['bodyIDs'],'stableCompleteRounds':2,'sourceReceipts':[x['label']for x in self.nativeReceipts if (x['page'],x['document'])==(pid,doc)],'blobReceipts':sum((x['page'],x['document'])==(pid,doc)for x in self.blobReceipts)}
+    assert receipt['final']['sourceReceipts'] and receipt['final']['blobReceipts']==1
+    self.save('native-only-flush.json',self.nativeOnlyReceipts);self.group('actual-native-only-flush-'+reason,receipt=receipt);return
+   previous=signature if complete else None
+   assert time.monotonic()<deadline,('native current document never stabilized',receipt)
  def blob_document(self,p):
   pid=self.pid(p);doc=self.documents[pid];q=p.evaluate('async()=>window.__mmQA.evidence()');blobs=q['blobs'];self.blobDocuments[(pid,doc)]=blobs
   assert len({x['url']for x in blobs})==len(blobs)
@@ -265,8 +314,8 @@ class QA:
    b=[b for b in blobs if b['url']==x['url']];assert len(b)==1 and b[0]['type'] in ['application/octet-stream','application/json'] and b[0]['sha256']==x['sha256']and b[0]['bytes']==x['bytes']and b[0]['revokedAt'] is not None
   receipt={'page':pid,'document':doc,'created':blobs,'requests':rows,'downloads':downloads}
   self.blobReceipts=[x for x in self.blobReceipts if (x['page'],x['document'])!=(pid,doc)]+[receipt];self.save('native-blob-receipts.json',self.blobReceipts)
- def close(self,p):
-  self.flush(p);p.context.close()
+ def close(self,p,native_only=None):
+  self.flush(p,native_only=native_only);p.context.close()
  def add_peer(self,p):
   p.evaluate('()=>window.__mmQA.addPeer()');p.wait_for_function("()=>document.querySelector('#qa-mm-peer')?.contentDocument!==null")
  def lease(self,p):
@@ -420,7 +469,7 @@ class QA:
    self.record('authority-'+name,A);self.group('captured-'+name,**data);self.close(p)
   p=self.open();a=self.ready(p);self.add_peer(p);p.evaluate("({key,b})=>{window.__mmQA.peerOps([{area:'session',raw:b},{key:'qa-unrelated',raw:'other'}]);window.dispatchEvent(new StorageEvent('storage',{key,newValue:b,storageArea:localStorage}));}",{'key':KEY,'b':B})
   p.wait_for_function("()=>window.__mmQA.storageEvents.some(x=>x.isTrusted&&x.area==='session')&&window.__mmQA.storageEvents.some(x=>x.isTrusted&&x.key==='qa-unrelated')")
-  b=self.audit(p);assert b['raw']==A and b['dom']['authority']=='true' and b['writes']==a['writes'] and not self.lease(p)['acquired'];self.group('foreign-session-synthetic-inert',audit=b);self.close(p)
+  b=self.audit(p);assert b['raw']==A and b['dom']['authority']=='true' and b['writes']==a['writes'] and not self.lease(p)['acquired'];self.group('foreign-session-synthetic-inert',audit=b);self.close(p,native_only='last-inert-close')
  def file(self,p,data,name,wait_app=True):
   f=self.out/'native-inputs'/name;f.parent.mkdir(parents=True,exist_ok=True)
   with f.open('xb') as stream:stream.write(data)
@@ -489,7 +538,7 @@ class QA:
   p.wait_for_function("()=>window.__mmQA.sources.every(x=>x.appDigestHex)",timeout=60000);r=self.source_evidence(p,'same-length-poison-direct',valid=False);assert not any(x.get('sha256')==OPTICS_SHA and x['type']=='text/javascript' for x in r['blobs'])
   self.record('integrity-negative-A',a['raw']);self.group('same-length-poison-fail-closed',audit=a,evidence=r);self.close(p)
  def lifecycle(self):
-  p=self.open();a=self.ready(p);self.add_peer(p);p.evaluate('()=>window.__mmQA.installTail()');self.flush(p);self.navigate(p,'/')
+  p=self.open();a=self.ready(p);self.add_peer(p);p.evaluate('()=>window.__mmQA.installTail()');self.flush(p,native_only='first-before-departure');self.navigate(p,'/')
   receipt=p.evaluate("()=>({before:JSON.parse(sessionStorage.getItem('qa-mm-pagehide')||'[]'),after:JSON.parse(sessionStorage.getItem('qa-mm-pagehide-tail')||'[]')})")
   assert receipt['before'] and receipt['after'];before,after=receipt['before'][-1],receipt['after'][-1]
   assert before['trusted'] and after['trusted']and before['currentWindow']and after['currentWindow']and before['target']in ['Window','Document']and after['target']==before['target'] and before['raw']==after['raw']==a['raw']and not after['writes'];self.neutral(after)
@@ -504,7 +553,7 @@ class QA:
    if not p.is_closed():
     try:self.save(pid+'-partial.json',self.audit(p));p.screenshot(path=str(self.out/(pid+'-partial.png')),timeout=10000)
     except Exception as e:self.save(pid+'-partial-error.json',str(e))
-  self.save('requests.json',self.requests);self.save('responses.json',self.responses);self.save('requestfinished.json',list(self.finished.values()));self.save('requestfailed.json',self.failures);self.save('console.json',self.console);self.save('page-errors.json',self.errors);self.save('named-source-native-receipts.json',self.nativeReceipts);self.save('native-blob-receipts.json',self.blobReceipts);self.save('native-download-receipts.json',self.downloads);self.save('native-cdp-network.json',self.nativeNetwork);self.save('console-classification.json',{'scope':'Retained native console messages by exact level and text; no warning-free claim','byType':dict(collections.Counter(x['type']for x in self.console)),'byCategory':dict(collections.Counter(console_category(x)for x in self.console)),'categories':[console_category(x)for x in self.console],'messages':self.console})
+  self.save('requests.json',self.requests);self.save('responses.json',self.responses);self.save('requestfinished.json',list(self.finished.values()));self.save('requestfailed.json',self.failures);self.save('console.json',self.console);self.save('page-errors.json',self.errors);self.save('named-source-native-receipts.json',self.nativeReceipts);self.save('native-blob-receipts.json',self.blobReceipts);self.save('native-only-flush.json',self.nativeOnlyReceipts);self.save('native-download-receipts.json',self.downloads);self.save('native-cdp-network.json',self.nativeNetwork);self.save('console-classification.json',{'scope':'Retained native console messages by exact level and text; no warning-free claim','byType':dict(collections.Counter(x['type']for x in self.console)),'byCategory':dict(collections.Counter(console_category(x)for x in self.console)),'categories':[console_category(x)for x in self.console],'messages':self.console})
   for k,v in [('groups',self.groups),('raws',self.raws),('images',self.images),('native-provenance',self.provenance),('visual-failures',self.visual_failures),('geometry-pauses',self.pauses)]:self.save(k+'.json',v)
   levels=dict(collections.Counter(x['type'] for x in self.console));self.save('result.json',{'case':self.case,'verified':ok,'error':error,'groups':[g['group']for g in self.groups],'raws':len(self.raws),'images':len(self.images),'requests':len(self.requests),'responses':len(self.responses),'finished':len(self.finished),'consoleLevels':levels,'visualFailures':self.visual_failures,'scope':'actual headful software standard-dist; CDP geometry-only in visual case; no physical calibration'})
  def final_http(self):
@@ -516,6 +565,8 @@ class QA:
   for x in local:self.check_local(x,self.response_objects[x['id']][1])
   blobIDs={x['request']['id']for b in self.blobReceipts for x in b['requests']};assert blobIDs=={x['id']for x in self.requests if x['url'].startswith('blob:')}
   assert all(c['page'] in self.documents and isinstance(c['text'],str) for c in self.console)
+  for x in self.nativeOnlyReceipts:
+   final=x['final'];ids={r['id']for r in self.requests if (r['page'],r['document'])==(x['page'],x['document'])};assert final and ids==set(final['snapshot']['requested'])==set(final['snapshot']['responseIDs'])==set(final['snapshot']['finishedIDs'])==set(final['bodyIDs'])
   for path in [ROUTE,self.locator['path'],self.locator['legacyOptics']['path']]:assert any(x['url']==self.base+path and x['sameDist']for x in responses),path
   self.group('actual-native-requestfinished-and-body-outside-handler',localRequests=len(local),localResponses=len(responses))
 def main():

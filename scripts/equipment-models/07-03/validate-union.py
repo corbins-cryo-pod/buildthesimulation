@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
 """Strict isolated actual union; all cases, native provenance, no visual exceptions."""
-import collections,hashlib,json,math,os,pathlib,re,sys,urllib.parse
+import collections,hashlib,json,math,os,pathlib,re,struct,sys,urllib.parse
 from PIL import Image
 root=pathlib.Path(sys.argv[1]);sha=lambda b:hashlib.sha256(b).hexdigest()
 required={
  'normal':{'original-optics-micrometer-and-unchanged-new-journal','actual-matched-10-20-raster-report','same-journal-reload-and-captured-fields'},
  'early':{'early-native-body-gate-remove','early-native-body-gate-clear-A','early-native-body-gate-B-A','early-benign-blank-native-peer-readonly','initial-exact-station-read-denial'},
- 'authority':{'healthy-deferred-theme-native-task','captured-B-A','captured-clear-A','retired-native-theme-no-rearm','foreign-session-synthetic-inert'},
+ 'authority':{'healthy-deferred-theme-native-task','captured-B-A','captured-clear-A','retired-native-theme-no-rearm','foreign-session-synthetic-inert','actual-native-only-flush-last-inert-close'},
  'shared':{'actual-original-shared-stale-before-getter'},
  'consent':{'untrusted-buffer-inert','invalid-before-consent-0','invalid-before-consent-1','actual-trusted-file-affirm','actual-stale-open-consent-withdraw','actual-deferred-file-stale','exact-UTF16-forensic-repair','actual-cap127-128-return-reserve','actual-origin-quota-no-commit'},
  'gl':{'synthetic-loss-inert-native-healthy','true-pre-event-and-native-loss-no-write','true-native-restored-withdrawn'},
- 'visual':{'actual-static-source-camera-refusal','actual-native-source-transfer-0','actual-native-source-focus-1','actual-native-source-stage-3','actual-native-source-index-8','actual-native-source-transfer-10','native-source-index-focus-stage-metric','source-native-optical-and-motion','native-same-original-ruler-return',*[f'actual-fixed-metric-{theme}-{pose}'for theme in ['light','dark']for pose in ['whole','holder','turret','focus','stage','camera','tray']]},
+ 'visual':{'actual-static-source-camera-refusal','actual-native-source-transfer-0','actual-native-source-focus-1','actual-native-source-stage-3','actual-native-source-index-8','actual-native-source-transfer-10','native-source-index-focus-stage-metric','source-native-optical-and-motion','native-same-original-ruler-return',*[f'actual-original-ruler-label-scale-{theme}'for theme in ['light','dark']],*[f'actual-supplemental-native-wheel-{theme}'for theme in ['light','dark']],*[f'actual-fixed-metric-{theme}-{pose}'for theme in ['light','dark']for pose in ['whole','holder','turret','focus','stage','camera','tray']]},
  'narrow':{'narrow-light','narrow-dark','narrow-real-operation'},
  'integrity':{'one-exact-direct-source-and-solver-Blob','same-length-poison-fail-closed'},
- 'lifecycle':{'native-pagehide-and-exact-reentry','native-pending-offer-pagehide-no-observed-delivery'}
+ 'lifecycle':{'native-pagehide-and-exact-reentry','native-pending-offer-pagehide-no-observed-delivery','actual-native-only-flush-first-before-departure'}
 }
 units=[65,0,13,10,55296,55357,56832,56320,90];marker={'encoding':'UTF16LE-code-units','units':units}
 external={k:os.environ[k]for k in ['GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF']}
-assert external['GITHUB_RUN_ATTEMPT']=='1'and external['GITHUB_REF']=='refs/heads/equipment/qa-07-03-ts2-868ee4d-standard-dist'
+assert external['GITHUB_RUN_ATTEMPT']=='1'and external['GITHUB_REF']=='refs/heads/equipment/qa-07-03-ts2-native-macro-9e6ba9e'
 MODEL='/equipment/07-03/microscope.glb';MODEL_SHA='5ce30cffdfffd88fbe3633ba137c4771399266bf3a80dfd6ce0dfcaedc612691';OPTICS='/equipment/07-03/optics.mjs';OPTICS_SHA='fdc39017b85962dfb3c6c9d6bcbae4f59a04b3c29a5d30824e5ee00a096f4478'
 def transport(x):
  if isinstance(x,str):assert not any(0xD800<=ord(c)<=0xDFFF for c in x),'Malformed raw crossed browser driver'
@@ -105,6 +105,51 @@ def named_receipt(r,base,loc,network,requests,responses,fin,valid,browser):
   for a in [r['prebody'],r['beforePeer']]:
    x=next(v for v in a['sources']if v['path']==MODEL);assert x['waiting']and x['nativeResolved']and x['sameOriginalResponse']and x['nativeSHA256']==MODEL_SHA and not x['delivered']and x['appDigestCalls']==[] and a['leases']==[]and a['reads']==a['contexts']==a['draws']==0 and a['writes']==[]
  else:assert r['beforePeer'] is None
+def source_backing_receipt(m,browser):
+ raw=(browser/'native-bodies'/f'{MODEL_SHA}.bin').read_bytes();assert sha(raw)==MODEL_SHA and raw[:4]==b'glTF'
+ n,kind=struct.unpack_from('<II',raw,12);assert kind==0x4e4f534a
+ j=json.loads(raw[20:20+n]);nodes=j['nodes'];parent={c:i for i,x in enumerate(nodes)for c in x.get('children',[])}
+ assert parent[148]==parent[149]==154 and nodes[154]['name']=='CameraSystem'
+ for k,i,mesh,name,mat in [('glyph',148,124,'Head identification','White ink'),('backing',149,125,'Head rear label','Black anodized stage')]:
+  x=m['sourceBacking'][k];assert nodes[i]['name']==name and nodes[i]['mesh']==mesh
+  assert [j['materials'][v['material']]['name']for v in j['meshes'][mesh]['primitives']]==[mat]
+  nm=name.replace(' ','_');assert x['sourceNode']==i and x['sourceMesh']==mesh and x['name']==nm and x['material']==mat and x['parentName']=='CameraSystem' and x['uuid']==m['labels'][nm]['uuid'] and x['parentUUID']==m['labels'][nm]['parentUUID']
+ assert m['sourceBacking']['glyph']['uuid']!=m['sourceBacking']['backing']['uuid'] and m['sourceBacking']['glyph']['parentUUID']==m['sourceBacking']['backing']['parentUUID']
+ return m['sourceBacking']
+def native_only_receipt(x,case,requests,responses,fin,named,blob):
+ reasons={'authority':'last-inert-close','lifecycle':'first-before-departure'};assert x['reason']==reasons[case]
+ page,doc=x['page'],x['document'];rows=[r for r in requests if (r['page'],r['document'])==(page,doc)];ids={r['id']for r in rows};f=x['final'];assert ids and len(rows)==len(ids)and f['stableCompleteRounds']==2 and len(x['rounds'])>=2
+ a,b=x['rounds'][-2:];assert a['before']==a['after']==b['before']==b['after']==f['snapshot'];s=f['snapshot'];assert not s['failed']and not s['pending']
+ assert ids==set(s['requested'])==set(s['responseIDs'])==set(s['finishedIDs'])==set(a['bodyIDs'])==set(b['bodyIDs'])==set(f['bodyIDs'])
+ assert a['task']['readyState']==b['task']['readyState']==f['task']['readyState']=='complete' and a['task']['resourceEntries']==b['task']['resourceEntries']==f['task']['resourceEntries'] and a['task']['url']==b['task']['url']==f['task']['url']and a['task']['at']<=b['task']['at']==f['task']['at']
+ assert all(not q['before']['failed'] for q in x['rounds'])
+ for r in rows:
+  v=[q for q in responses if q['id']==r['id']];assert len(v)==1 and r['id']in fin and v[0]['nativeFinished']==fin[r['id']] and v[0]['status']==200 and v[0]['bodyBytes']>0 and v[0]['bodySHA256'] and 'bodyError'not in v[0] and r['redirectedFrom'] is None
+ assert f['sourceReceipts']==[q['label']for q in named if (q['page'],q['document'])==(page,doc)] and f['sourceReceipts'] and f['blobReceipts']==sum((q['page'],q['document'])==(page,doc)for q in blob)==1
+# Pinned original POSES.holder target and exact Three r182 target-clamp
+# order, not the nominal vector alone. Vector3.divideScalar(length||1)
+# multiplies by its reciprocal; clampLength then multiplies by clamped length.
+# OrbitControls cursor is zero, minTargetRadius=0, maxTargetRadius=Infinity.
+HOLDER_TARGET_NOMINAL=[-.035,.203,0]
+def holder_target_effective():
+ x,y,z=HOLDER_TARGET_NOMINAL
+ r=math.sqrt(x*x+y*y+z*z)
+ q=1/(r or 1)
+ scale=max(0,min(math.inf,r))
+ return [(v*q)*scale for v in (x,y,z)]
+def wheel_receipt(q,fixed,loc):
+ w=q['wheel'];m=q['metric'];a=fixed['metric'];before=w['before'];after=w['after'];c=m['camera'];cam=a['camera']
+ assert w['declaredDeltaY']==-1200 and w['declaredScale']==.95**12 and w['baseline']['camera']==cam and w['baseline']['ruler']==a['ruler']and w['baseline']['pose']==a['pose']and w['observed']==[m]
+ site=loc['zoomSite']['loc'];assert m['name']=='wheel' and m['location']['lineNumber']==site['line'] and site['column']<=m['location']['columnNumber']<site['column']+len(site['text'])
+ assert w['nominalHolderTarget']==HOLDER_TARGET_NOMINAL and w['effectiveHolderTarget']==cam['target']==holder_target_effective() and cam['zoomSpeed']==1 and cam['zoomToCursor']is False and cam['zoom']==1 and cam['minDistance']==.055 and cam['maxDistance']==2.4
+ events=w['events'];assert len(events)==1 and events[0]['type']=='wheel'and events[0]['trusted']and events[0]['id']==events[0]['target']=='mm-model'and events[0]['currentWindow']and events[0]['deltaMode']==events[0]['deltaX']==0 and events[0]['deltaY']==-1200 and not events[0]['ctrlKey']
+ assert all(abs(events[0][k]-(w['baseline']['rect'][k]+w['baseline']['rect'][d]/2))<=1 for k,d in [('x','w'),('y','h')])
+ expected=[t+(v-t)*(.95**12)for t,v in zip(cam['target'],cam['position'])];assert expected==w['expectedPosition']and max(abs(x-y)for x,y in zip(c['position'],expected))<1e-9
+ assert max(abs(x-y)for x,y in zip(c['quaternion'],cam['quaternion']))<1e-12 and all(c[k]==cam[k]for k in ['target','projection','aspect','fov','zoom','zoomSpeed','zoomToCursor','minDistance','maxDistance'])
+ assert all(m[k]==a[k]for k in ['bitmap','ruler','sourceBacking','bodyUUID','pose']) and m['dpr']==1 and not m['alternateVisible']
+ assert before['dom']['authority']==after['dom']['authority']==q['after']['dom']['authority']=='true'and not after['dom']['canvas']['hidden']
+ assert all(before[k]==after[k]==q['after'][k]for k in ['raw','writes','leases','sources'])and after['draws']>before['draws']
+ assert q['restored']['camera']==cam and q['restored']['ruler']==a['ruler']and q['restored']['pose']==a['pose']
 def label_receipt(z,name,browser):
  l=z['labels'][name];m=z['metric'];r=m['labels'][name];box=r['css'];rect=m['rect'];image=browser/z['image']['path'];file=browser/l['crop'];im=Image.open(image).convert('RGB');w,h=im.size;crop=Image.open(file).convert('RGB')
  assert l['sourceImage']==z['image']['path']and l['sourceImageSHA256']==sha(image.read_bytes())==z['image']['sha256'] and l['sha256']==sha(file.read_bytes()) and list(crop.size)==l['size']
@@ -116,7 +161,11 @@ def label_receipt(z,name,browser):
   for a,v in zip(items,samples):
    assert a['sample']==v and v['distance']>0 and math.isfinite(v['distance']) and v['uuid'] in v['lineage']and box['x']<=v['x']<=box['x']+box['w']and box['y']<=v['y']<=box['y']+box['h']
    if own:assert v['uuid']==r['uuid']and v['name']==name
-   else:assert v['uuid']!=r['uuid']and r['parentUUID']in v['lineage']and v['name'] not in m['labels']
+   else:
+    assert v['uuid']!=r['uuid']and r['parentUUID']in v['lineage']
+    if v['name'] in m['labels']:
+     backing=source_backing_receipt(m,browser);assert name=='Head_identification' and r['uuid']==backing['glyph']['uuid']and v['name']==backing['backing']['name']and v['uuid']==backing['backing']['uuid']and v['material']==backing['backing']['material'] and r['parentUUID']==backing['backing']['parentUUID']
+   if name=='Head_identification' and own:assert v['material']=='White ink'
    expected=[min(w-1,max(0,int(v['x']*w/rect['w']))),min(h-1,max(0,int(v['y']*h/rect['h'])))];assert a['pixel']==expected and list(im.getpixel(tuple(expected)))==a['rgb']
  check(l['correspondingPixels'],r['samples'],True);check(l['supportPixels'],r['support'],False)
  own={tuple(v['pixel']):v for v in l['correspondingPixels']};support={tuple(v['pixel']):v for v in l['supportPixels']if tuple(v['pixel'])not in own}
@@ -193,6 +242,11 @@ for case,req in required.items():
    assert d in download and d['page']==b['page']and d['document']==b['document']
    c=[x for x in created if x['url']==d['url']];assert len(c)==1 and c[0]['type']in ['application/octet-stream','application/json']and c[0]['sha256']==d['sha256']==sha((browser/d['file']).read_bytes()) and c[0]['bytes']==d['bytes']==(browser/d['file']).stat().st_size and c[0]['revokedAt'] is not None
  assert len(blobIDs)==len(set(blobIDs))and set(blobIDs)=={x['id']for x in requests if x['url'].startswith('blob:')} and len(download)==sum(len(x['downloads'])for x in blob)
+ nativeOnly=json.loads((browser/'native-only-flush.json').read_text())
+ if case in ['authority','lifecycle']:
+  assert len(nativeOnly)==1;native_only_receipt(nativeOnly[0],case,requests,responses,fin,named,blob)
+  assert gm['actual-native-only-flush-'+nativeOnly[0]['reason']]['receipt']==nativeOnly[0]
+ else:assert nativeOnly==[]
  for src in json.loads((browser/'native-provenance.json').read_text()):
   source_evidence(src,valid=src['label']!='same-length-poison-direct',blob=src['label']!='same-length-poison-direct')
   assert (src['page'],src['document']) in sourceDocs
@@ -251,15 +305,25 @@ for case,req in required.items():
     if z['planned']['action']=='transfer':assert z['planned']['rulerHit']
    if g['group'].startswith('actual-fixed-metric-'):
     z=g['receipt'];assert z['metric']['ruler']['uuid']==m['seat']['uuid'] and not z['metric']['alternateVisible']
+    source_backing_receipt(z['metric'],browser)
     for name in z['labels']:label_receipt(z,name,browser)
   for pose in ['whole','holder','turret','focus','stage','camera','tray']:
    light=gm['actual-fixed-metric-light-'+pose]['receipt'];dark=gm['actual-fixed-metric-dark-'+pose]['receipt']
    assert light['metric']['camera']==dark['metric']['camera']and light['metric']['ruler']==dark['metric']['ruler']and light['metric']['bitmap']==dark['metric']['bitmap']
    assert light['backdrop']['css']!=dark['backdrop']['css']
+  macros=[]
   for theme in ['light','dark']:
-   for label,views in [('StageMicrometer_identifier',['holder','tray']),('Head_identification',['camera'])]:
-    rows=[gm['actual-fixed-metric-'+theme+'-'+v]['receipt']for v in views]
-    assert any(label in x['labels']and label_receipt(x,label,browser) for x in rows)
+   fixed=gm['actual-fixed-metric-'+theme+'-holder']['receipt']
+   orig=gm['actual-original-ruler-label-scale-'+theme];assert orig['scope']=='original fixed view; not claimed readable; separate explicit zoom macro'
+   for x,n in zip(orig['original'],['holder','tray']):
+    z=gm['actual-fixed-metric-'+theme+'-'+n]['receipt'];l=z['labels'].get('StageMicrometer_identifier')
+    assert x['pose']==n and x['projectedPixelHeight']==(l['projectedPixelHeight']if l else None)and x['originalQualified']==bool(l and label_receipt(z,'StageMicrometer_identifier',browser))
+   head=gm['actual-fixed-metric-'+theme+'-camera']['receipt'];assert 'Head_identification'in head['labels']and label_receipt(head,'Head_identification',browser)
+   q=gm['actual-supplemental-native-wheel-'+theme]['receipt'];wheel_receipt(q,fixed,loc);source_backing_receipt(q['metric'],browser)
+   assert 'StageMicrometer_identifier'in q['labels']and label_receipt(q,'StageMicrometer_identifier',browser)
+   for k in q['labels']:label_receipt(q,k,browser)
+   macros.append(q['metric'])
+  assert all(macros[0][k]==macros[1][k]for k in ['camera','ruler','bitmap','pose','sourceBacking'])
  elif case=='normal':
   a=gm['actual-matched-10-20-raster-report'];report=json.loads((browser/a['report']['file']).read_text());assert report['sameInputs']and report['authoredPitchUm']==10 and report['sourceGLB']==MODEL_SHA and report['sourceOptics']==OPTICS_SHA
   assert [x['sha256']for x in a['raster']]==[x['pixelSHA256']for x in report['measurements']]

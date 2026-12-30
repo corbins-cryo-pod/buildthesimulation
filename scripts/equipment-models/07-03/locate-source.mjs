@@ -46,9 +46,13 @@ for(const file of files(join(root,'_astro'))){
   const localCalls=calls.filter(x=>x.start>n.end&&x.end<p.body.end);
   const orbitUpdate=localCalls.find(x=>member(x,'update')&&x.arguments.length===0);
   if(!orbitUpdate)continue;
-  const following=afterCall(orbitUpdate);views.push({loc:loc(following),functionText:text(p).slice(0,500)});
+  const following=afterCall(orbitUpdate),draw=following.type==='ExpressionStatement'?following.expression:following;if(draw.type!=='CallExpression'||draw.callee.type!=='Identifier'||!obj(orbitUpdate.callee))throw Error('Exact native orbit/draw call missing');views.push({loc:loc(following),functionText:text(p).slice(0,500),orbit:obj(orbitUpdate.callee),draw:draw.callee.name});
  }
  if(views.length!==1)throw Error('Exact source view breakpoint count '+views.length);
+ const orbit=views[0].orbit,draw=views[0].draw,change=calls.filter(n=>member(n,'addEventListener')&&obj(n.callee)===orbit&&n.arguments.length===2&&n.arguments[0].value==='change'&&['ArrowFunctionExpression','FunctionExpression'].includes(n.arguments[1].type));
+ if(change.length!==1)throw Error('Exact original OrbitControls change listener count '+change.length);
+ const cb=change[0].arguments[1],zoom=calls.filter(n=>fn(n)===cb&&n.callee.type==='Identifier'&&n.callee.name===draw);if(zoom.length!==1)throw Error('Exact original OrbitControls change draw call count '+zoom.length);
+ const zoomSite={loc:loc(zoom[0]),orbit,draw,listener:text(change[0])};
  const motion=calls.filter(n=>member(n,'poseAt')&&obj(n.callee)===rig&&n.arguments.length===2&&n.arguments[0].type==='Identifier').map(n=>({loc:loc(afterCall(n)),points:n.arguments[0].name,progress:text(n.arguments[1])}));
  if(motion.length!==2)throw Error('Exact source motion breakpoint count '+motion.length);
  const timers=nodes.filter(n=>n.type==='ObjectExpression').flatMap(n=>{
@@ -58,6 +62,6 @@ for(const file of files(join(root,'_astro'))){
  });
  if(timers.length!==1)throw Error('Exact deferred timer source count '+timers.length);
  const path='/'+relative(root,file).replaceAll('\\','/'),sha256=createHash('sha256').update(code).digest('hex');
- results.push({path,sha256,rig,ray,hit:hitVar,camera,rayCtor,hitLoc:loc(afterCall(hit.init)),view:views[0],motion,timerSite:{path,...timers[0]}});
+ results.push({path,sha256,rig,ray,hit:hitVar,camera,rayCtor,hitLoc:loc(afterCall(hit.init)),view:views[0],zoomSite,motion,timerSite:{path,...timers[0]}});
 }
 if(results.length!==1||legacy.length!==1)throw Error('Expected exactly one candidate source and legacy optics module callsite, got '+JSON.stringify({results,legacy}));console.log(JSON.stringify({...results[0],legacyOptics:legacy[0]},null,2));
