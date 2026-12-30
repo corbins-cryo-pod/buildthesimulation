@@ -190,7 +190,13 @@ def early_network_gate(directory,base,responses,docs,groups,prov,aligned):
 ROUTE_PINS={'/favicon.ico': [2630, '6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5'], '/fonts/bodoni/BodoniMT-Compressed.ttf': [80580, '0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843'], '/fonts/urw-base35/C059-Roman.otf': [97476, 'e00cc7b88f0cf25ae43f0e48de39d0043fe042b55719a3ac32669ab3369542ec'], '/fonts/urw-base35/URWGothic-Demi.otf': [83580, '5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae'], '/scripts/theme.js?v=3': [1801, 'fb8bd7a0862e98ba4463983569a948ea9961025adca6ca35637f52ad1495c0e9'], '/scripts/viewer-theme.js': [4093, 'abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6'], '/styles/viewer-theme.css': [1283, 'a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61'], '/styles/technical-publication.css': [5799, 'c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79'], '/styles/theme.css': [1496, '8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b'], '/vendor/three/three.module.js': [631039, 'd835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f'], '/vendor/three/three.core.js': [1408569, '283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90'], '/vendor/three/OrbitControls.js': [38797, '6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48'], '/equipment/07-04/echo-cellcyte-gen2.glb': [48644, '65dd3c84803275c56360bec188a7c4c472ef9860330ba7466d0551388adb9172'], '/equipment/07-04/solver.mjs': [2491, '0ebb4a97fe01b8f99eb13580b14cb56c105eddbe17ef349297a636b31f07a8ec'], '/equipment/07-04/example-metadata.json': [887, '049bafd9fbeda9b428c1aaf27cb7d4920abe753aace591b6ac83115872c859ef'], '/equipment/07-04/interactions.json': [1407, '8130bd3a6c2bea36a87cbeb34ca206ee3b8b2ed92f7e53772325206d4970a63d'], '/simulations/crystal-palace/working-models/07-04.glb.gz': [47705, '540aad430e6dc1cec14facd2bdd135b7b2838ea1d1fa72b00cac0221d4c85757'], '/equipment-prototypes/07-04/current/app.mjs?viewer-theme=1': [30594, '7e446b099d3e83f1ae35d0bfedcdd22f2826bb8a8a84a4f89bd783587256f83a'], '/equipment-prototypes/07-04/current/rig.mjs': [16276, '48411d00de30b7ffc4acadb5700afb2cf2d8fcdb3d1b8d29aecc0a15f317b3e9'], '/equipment-prototypes/07-04/current/session.mjs': [10114, '9b21ef01d0da991a4a4476713b12c277b04388eed25e47d50daf3b2b4335777a'], '/equipment-prototypes/07-04/current/state.mjs': [9174, '416d9695afe7c5e0ec36c14b6b864a66ca9bd031174cf5d78dcb62ae12f8382d'], '/equipment-prototypes/07-04/current/station.css': [6090, '9b2e1cfa1bbb58063449dd3000aebf3f86640daba84f1f99e6fee5a6bd608583'], '/equipment-prototypes/07-04/current/': [10521, 'd4e79fc7c092a61c39adb2832c3c70aae8e449ec1f0dfccb7242d19c439d1797']}
 TAMPER_PINS={'/equipment/07-04/solver.mjs': 'f0b91fa06f59885295773953435704fbadabba1c94cf3cbca488b186c522127f', '/equipment/07-04/echo-cellcyte-gen2.glb': '67e42748ed3741692fba2dc496021f66266cb8f64b6c745584448ab6c5e3b2be'}
 MANDATORY=['/scripts/theme.js?v=3', '/scripts/viewer-theme.js', '/styles/viewer-theme.css', '/vendor/three/three.module.js', '/vendor/three/three.core.js', '/vendor/three/OrbitControls.js', '/equipment/07-04/echo-cellcyte-gen2.glb', '/equipment/07-04/solver.mjs', '/equipment/07-04/example-metadata.json', '/equipment/07-04/interactions.json', '/simulations/crystal-palace/working-models/07-04.glb.gz', '/equipment-prototypes/07-04/current/app.mjs?viewer-theme=1', '/equipment-prototypes/07-04/current/rig.mjs', '/equipment-prototypes/07-04/current/session.mjs', '/equipment-prototypes/07-04/current/state.mjs', '/equipment-prototypes/07-04/current/station.css', '/equipment-prototypes/07-04/current/']
-TRANSFORM={"/equipment-prototypes/07-04/current/","/vendor/three/three.module.js"}
+TECH_PATH="/styles/technical-publication.css"
+TECH_RAW=(5799,"c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79")
+TECH_PREFIX=(1234,"9e3eb7b94e51fa5e241e5936f4048dc56ae938ac0ae31efbed3601076c4d1811")
+TECH_SERVED=(7033,"11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb")
+THEME_SHA="8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b"
+PUBLISHER_SHA="98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b"
+TRANSFORM={"/equipment-prototypes/07-04/current/","/vendor/three/three.module.js",TECH_PATH}
 IDENTITIES=['bodyId', 'sourceBodyUUID', 'historyBodyUUID', 'deskUUID', 'sourceDisplayUUID', 'trackBoardUUID', 'trackBodyUUID', 'markerUUID', 'fragmentUUID']
 # Independent exact typed route rules, not browser MIME inference or shared implementation.
 ORBIT='/vendor/three/OrbitControls.js'
@@ -220,12 +226,38 @@ def typed_receipt(base,path,r,prov,integrity=False):
  z=r.get('orbitRawCounterpart');demand(z is not None,'BOM-stripped body requires independent raw original counterpart')
  demand(z['url']==z['requestedURL']==base+ORBIT and z['status']==200 and z['contentType']==mime and z['contentEncoding'] is None and z['contentLength']==str(ORBIT_RAW[0]) and z['cacheControl']=='no-store' and z['location'] is None and z['conditional']==dict.fromkeys(CONDITIONAL_FIELDS) and (z['bytes'],z['sha256'])==ORBIT_RAW and z['leadingBytes']==[239,187,191] and z['scope']=='independent direct same-loopback server HTTP raw byte request; not product fetch, browser auto request or substituted module bytes','actual separately labeled original raw HTTP BOM counterpart with exact bytes and no redirect')
 
+def independent_alias_prefix(theme):
+ # Only the exact pinned static theme is allowed. Reconstruct its two source
+ # rule bodies independently of the browser harness's PostCSS AST path.
+ demand(SHA(theme)==THEME_SHA,'exact pinned source theme required')
+ text=theme.decode('utf-8','strict');rules=[]
+ for selector in [':root','html[data-theme="dark"]']:
+  anchor=selector+' {';demand(text.count(anchor)==1,'one exact root rule')
+  body=text.split(anchor,1)[1].split(chr(10)+'}',1)[0];lines=[v for v in body.splitlines() if v.startswith('  --')]
+  demand(len(lines)==(24 if selector==':root' else 7) and all(v.endswith(';') and ': ' in v for v in lines),'fixed exact custom-property rows')
+  vals=[v.replace('  --','  --bts-site-',1).replace('var(--','var(--bts-site-') for v in lines]
+  rules.append(anchor+chr(10)+chr(10).join(vals)+chr(10)+'}')
+ result=(chr(10).join(rules)+chr(10)).encode('utf-8');demand((len(result),SHA(result))==TECH_PREFIX,'exact independently reconstructed alias prefix')
+ return result
+def independent_technical_css(d,prov):
+ p=prov['published']['technicalCSS'];root=(d/'technical-publisher-proof').resolve()
+ demand(p['path']==TECH_PATH and p['postcssVersion']=='8.5.6' and p['publisherSHA']==PUBLISHER_SHA and p['scope']=='actual standard built served CSS and exact official alias prefix, not native browser request','exact publisher scope')
+ demand(read(root/'receipt.json')==p,'exact retained pre-Chrome technical CSS receipt')
+ names={'raw':'raw.css','theme':'theme.css','prefix':'alias-prefix.css','expected':'expected.css','served':'served.css','ledger':'technical-publication.json'};b={}
+ for key,name in names.items():
+  r=p[key];f=(d/r['file']).resolve();demand(f==root/name and f.is_file(),'exact retained publisher file path')
+  x=f.read_bytes();demand(len(x)==r['bytes'] and SHA(x)==r['sha256'] and x.decode('utf-8','strict').encode('utf-8')==x,'strict exact retained publication byte/hash/UTF8');b[key]=x
+ demand((len(b['raw']),SHA(b['raw']))==TECH_RAW and (len(b['prefix']),SHA(b['prefix']))==TECH_PREFIX and (len(b['expected']),SHA(b['expected']))==TECH_SERVED and (len(b['served']),SHA(b['served']))==TECH_SERVED,'exact one known transformed CSS identity')
+ demand(b['prefix']==independent_alias_prefix(b['theme']) and b['expected']==b['prefix']+b['raw']==b['served'],'exact complete independently recomputed alias + original = actual served bytes')
+ ledger=json.loads(b['ledger']);demand(ledger.get(TECH_PATH)==TECH_SERVED[1] and SHA(b['ledger'])==prov['published']['technicalPublicationSHA'],'actual full standard publisher ledger byte hash and exact CSS entry')
+ q=prov['routes'][TECH_PATH];demand(q['sourceSHA']==TECH_RAW[1] and (q['bytes'],q['sha256'])==TECH_SERVED and not q['sourceEqual'],'exact typed optional transformed path, not arbitrary inequality')
 def provenance(d,res,case):
  base=res['url'].split('/equipment-prototypes/')[0];prov=read(d/'provenance.json');routes=prov['routes'];rs=read(d/'responses.json');docs=read(d/'blob-provenance.json');es=read(d/'early-request-lifecycle.json');downloads=read(d/'download-receipts.json');actual=read(d/'verified-provenance.json')
  demand(prov['published']['htmlSHA']!=prov['published']['htmlSourceSHA'] and prov['published']['vendorSHA']!=prov['published']['vendorSourceSHA'],'actual transformed not raw')
  for path,pin in ROUTE_PINS.items():
   v=routes[path];demand(v['sourceSHA']==pin[1] and (v['sourceEqual'] and (v['bytes'],v['sha256'])==tuple(pin) if path not in TRANSFORM else not v['sourceEqual'] and v['sha256']!=pin[1]),'exact independently pinned raw source '+path)
  demand(set(routes)==set(ROUTE_PINS)|{'/qa-lifecycle-sink.html'},'no arbitrary route allowance')
+ independent_technical_css(d,prov)
  for path,v in routes.items():
   mime,types=type_rule(path);demand(v['contentType']==mime and v['resourceTypes']==types,'truthful exact typed registry')
  expected_sink=b'<!doctype html><title>Local QA navigation destination</title>'+ (b'' if case=='early' else b'<p>Independent local QA destination</p>');demand((routes['/qa-lifecycle-sink.html']['bytes'],routes['/qa-lifecycle-sink.html']['sha256'])==(len(expected_sink),SHA(expected_sink)),'exact QA sink bytes')
@@ -295,7 +327,7 @@ def native_ray(x,name,action,value,source):
 def validate(root,run,revision):
  metrics=pairs=charts=0;allimages=set();summary={};worker_receipts=[];publication=None
  for case in EXPECTED:
-  p=root/f'cellcyte-v2-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
+  p=root/f'cellcyte-v3-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
   demand((rec['run'],rec['attempt'],rec['sha'],rec['case'],rec['job'])==(run,'1',revision,case,'capture') and rec['runnerName'] and 'trackingID' in rec,'exact natural current-run hosted job receipt');worker_receipts.append(rec)
   demand(res['case']==case and res['revision']==revision and res['pass'] and not res['rawSourceOnly'] and not res['actualHardware'] and not res['actualProcess'] and not res['physicalQuest'],'actual standard-dist bounded case successful')
   if case!='integrity':demand(res['rendererReceipts'] and all('WebGL 2.0' in x['version'] and x['renderer'] for x in res['rendererReceipts']),'native actual WebGL2')
@@ -452,7 +484,7 @@ def validate(root,run,revision):
    for n in ['echo-cellcyte-gen2.glb','solver.mjs']:
     x=g['same-length-digest-refusal-'+n]['audit'];neutral(x);r=g['independent-icon-'+n]['receipt'];demand(not x['writes'] and r['status']==200 and r['cacheControl']=='no-store' and r['bytes']==2630 and r['sha256']=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','actual separate tamper refusal and icon probe')
   demand({str(x.resolve()) for x in d.rglob('*.png')}<={str(x) for x in allimages},'unreferenced actual PNG evidence');summary[case]={'groups':len(groups),'browser':res['browser'],'seconds':res['seconds'],'runner':rec,'provenance':prov['published']}
- demand(set(x.name for x in root.glob('cellcyte-v2-*'))=={'cellcyte-v2-'+x for x in EXPECTED},'current-run-only exact case union')
+ demand(set(x.name for x in root.glob('cellcyte-v3-*'))=={'cellcyte-v3-'+x for x in EXPECTED},'current-run-only exact case union')
  demand((metrics,pairs,charts)==(35,21,64),'all required common metrics and comparisons and both native charts')
  return {'pass':True,'run':run,'revision':revision,'cases':summary,'workerReceipts':worker_receipts,'workerIdentity':'official allocated Worker UUID independently corroborated via job logs, no guest-hostname inference','metrics':metrics,'pairs':pairs,'charts':charts,'groups':sum(map(len,EXPECTED.values())),'uniquePngs':len(allimages),'scope':'actual standard built standalone documentary frame and authored inert raster only; no acquisition, actual cells, culture, calibration, process, native Palace, physical Quest or hardware'}
 def provenance_selftest():
@@ -460,6 +492,7 @@ def provenance_selftest():
  # exact current-document/lifecycle/source/Blob/transport denial conditions.
  import tempfile,copy
  base='http://127.0.0.1:12345';routes={k:{'sourceSHA':v[1],'sourceEqual':k not in TRANSFORM,'bytes':v[0],'sha256':v[1] if k not in TRANSFORM else SHA(k.encode())} for k,v in ROUTE_PINS.items()}
+ routes[TECH_PATH]['bytes'],routes[TECH_PATH]['sha256']=TECH_SERVED
  sink=b'<!doctype html><title>Local QA navigation destination</title><p>Independent local QA destination</p>';routes['/qa-lifecycle-sink.html']={'bytes':len(sink),'sha256':SHA(sink),'sourceEqual':False}
  for path,v in routes.items():v['contentType'],v['resourceTypes']=type_rule(path)
  prov={'routes':routes,'tamper':TAMPER_PINS,'mandatory':MANDATORY,'published':{'htmlSHA':routes['/equipment-prototypes/07-04/current/']['sha256'],'htmlSourceSHA':ROUTE_PINS['/equipment-prototypes/07-04/current/'][1],'vendorSHA':routes['/vendor/three/three.module.js']['sha256'],'vendorSourceSHA':ROUTE_PINS['/vendor/three/three.module.js'][1]}}
@@ -478,6 +511,13 @@ def provenance_selftest():
  files={'provenance.json':prov,'responses.json':rs,'blob-provenance.json':docs,'early-request-lifecycle.json':events,'download-receipts.json':[],'verified-provenance.json':{'documents':1,'matchedModuleBlobs':[match],'withheldBeforeModule':[],'actualNativeRequests':len(rs)}}
  with tempfile.TemporaryDirectory() as root:
   d=pathlib.Path(root)
+  proof=d/'technical-publisher-proof';proof.mkdir()
+  raw=pathlib.Path('public/styles/technical-publication.css').read_bytes();theme=pathlib.Path('public/styles/theme.css').read_bytes();prefix=independent_alias_prefix(theme);served=prefix+raw;ledger=json.dumps({TECH_PATH:TECH_SERVED[1]}).encode()
+  receipt={}
+  for key,name,b in [('raw','raw.css',raw),('theme','theme.css',theme),('prefix','alias-prefix.css',prefix),('expected','expected.css',served),('served','served.css',served),('ledger','technical-publication.json',ledger)]:
+   (proof/name).write_bytes(b);receipt[key]={'file':'technical-publisher-proof/'+name,'bytes':len(b),'sha256':SHA(b)}
+  receipt.update(path=TECH_PATH,postcssVersion='8.5.6',publisherSHA=PUBLISHER_SHA,scope='actual standard built served CSS and exact official alias prefix, not native browser request');(proof/'receipt.json').write_text(json.dumps(receipt))
+  prov['published']['technicalCSS']=receipt;prov['published']['technicalPublicationSHA']=SHA(ledger)
   def w(q):
    for k,v in q.items():(d/k).write_text(json.dumps(v))
   w(files);provenance(d,{'url':base+'/equipment-prototypes/07-04/current/'},'normal')
@@ -500,17 +540,38 @@ def provenance_selftest():
    try:provenance(d,{'url':base+'/equipment-prototypes/07-04/current/'},'normal')
    except AssertionError:pass
    else:raise AssertionError('unsafe validator provenance fixture accepted: '+kind)
+  w(files);independent_technical_css(d,prov)
+  for name in ['raw.css','theme.css','alias-prefix.css','expected.css','served.css','technical-publication.json']:
+   f=proof/name;before=f.read_bytes();f.write_bytes(before+b'x')
+   try:independent_technical_css(d,prov)
+   except (AssertionError,UnicodeDecodeError,ValueError):pass
+   else:raise AssertionError('changed technical byte proof accepted '+name)
+   f.write_bytes(before)
+  for field,value in [('bytes',5799),('sha256',TECH_RAW[1]),('sourceEqual',True)]:
+   bad=copy.deepcopy(prov);bad['routes'][TECH_PATH][field]=value
+   try:independent_technical_css(d,bad)
+   except AssertionError:pass
+   else:raise AssertionError('raw or wrong served stylesheet accepted')
+  # Even self-consistent altered ledger bytes/hash/receipt must be rejected
+  # if the exact one technical CSS entry is different.
+  f=proof/'technical-publication.json';original=f.read_bytes();bad=copy.deepcopy(prov);altered=json.dumps({TECH_PATH:TECH_RAW[1]}).encode();f.write_bytes(altered);r=bad['published']['technicalCSS'];r['ledger'].update(bytes=len(altered),sha256=SHA(altered));bad['published']['technicalPublicationSHA']=SHA(altered);(proof/'receipt.json').write_text(json.dumps(r))
+  try:independent_technical_css(d,bad)
+  except AssertionError:pass
+  else:raise AssertionError('self-consistent wrong technical ledger accepted')
+  f.write_bytes(original);(proof/'receipt.json').write_text(json.dumps(receipt))
+ print('10 exact technical CSS byte/route/ledger negative variants refused (synthetic validator fixtures only).')
  print('13 negative exact current native provenance fixture variants refused (synthetic validator selftest only).')
 def typed_receipt_selftest():
  import copy
- base='http://127.0.0.1:12345';paths=[ORBIT,MODULE_PATH,'/equipment/07-04/echo-cellcyte-gen2.glb','/equipment-prototypes/07-04/current/'];prov={'routes':{},'tamper':TAMPER_PINS}
+ base='http://127.0.0.1:12345';paths=[ORBIT,MODULE_PATH,'/equipment/07-04/echo-cellcyte-gen2.glb','/equipment-prototypes/07-04/current/',TECH_PATH];prov={'routes':{},'tamper':TAMPER_PINS}
  for path in paths:
-  n,h=ROUTE_PINS[path];mime,types=type_rule(path);prov['routes'][path]={'bytes':n,'sha256':h,'contentType':mime,'resourceTypes':types}
+  n,h=TECH_SERVED if path==TECH_PATH else ROUTE_PINS[path];mime,types=type_rule(path);prov['routes'][path]={'bytes':n,'sha256':h,'contentType':mime,'resourceTypes':types}
  def make(path):
   p=prov['routes'][path];return {'url':base+path,'status':200,'cacheControl':'no-store','contentType':p['contentType'],'contentEncoding':None,'contentLength':str(p['bytes']),'conditional':dict.fromkeys(CONDITIONAL_FIELDS),'redirectedFrom':[],'redirectedTo':[],'location':None,'resourceType':p['resourceTypes'][0],'bytes':p['bytes'],'sha256':p['sha256']}
  for path in paths:typed_receipt(base,path,make(path),prov)
  x=make(ORBIT);x.update(bytes=ORBIT_DECODED[0],sha256=ORBIT_DECODED[1]);z={'url':base+ORBIT,'requestedURL':base+ORBIT,'status':200,'contentType':'text/javascript; charset=utf-8','contentLength':str(ORBIT_RAW[0]),'contentEncoding':None,'cacheControl':'no-store','location':None,'conditional':dict.fromkeys(CONDITIONAL_FIELDS),'bytes':ORBIT_RAW[0],'sha256':ORBIT_RAW[1],'leadingBytes':[239,187,191],'scope':'independent direct same-loopback server HTTP raw byte request; not product fetch, browser auto request or substituted module bytes'};x['orbitRawCounterpart']=z;typed_receipt(base,ORBIT,x,prov)
  negatives=[]
+ r=make(TECH_PATH);r.update(bytes=TECH_RAW[0],sha256=TECH_RAW[1],contentLength=str(TECH_RAW[0]));negatives.append((TECH_PATH,r))
  for k,v in [('status',304),('contentType','text/javascript'),('contentType','text/javascript; charset=latin-1'),('contentEncoding','gzip'),('contentLength','2490'),('resourceType','script'),('redirectedFrom',[base+'/old']),('redirectedTo',[base+'/other']),('location',base+'/other'),('cacheControl','max-age=1')]:
   r=make(MODULE_PATH);r[k]=v;negatives.append((MODULE_PATH,r))
  for k in CONDITIONAL_FIELDS:

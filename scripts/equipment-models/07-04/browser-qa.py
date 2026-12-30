@@ -744,6 +744,34 @@ def verify_provenance(base,responses,documents,events,prov,integrity=False,downl
   assert len(documents)==2 and not result
   for path,sha in prov['tamper'].items():assert sum(r['url']==base+path and r['sha256']==sha for r in responses)==1
  return {'documents':len(documents),'matchedModuleBlobs':result,'withheldBeforeModule':withheld,'actualNativeRequests':len(rows),'scope':'strict actual native current document response/finished exact HTTP bytes and source Blob body; download Blob independently paired to actual saved file'}
+TECH_PATH='/styles/technical-publication.css'
+TECH_RAW=(5799,'c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79')
+TECH_PREFIX=(1234,'9e3eb7b94e51fa5e241e5936f4048dc56ae938ac0ae31efbed3601076c4d1811')
+TECH_SERVED=(7033,'11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb')
+THEME_SHA='8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b'
+PUBLISHER_SHA='98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b'
+def exact_technical_publication(source,dist,out):
+ # Independent reproduction of frozen official technical-publication.mjs
+ # lines153–162 with precisely locked PostCSS8.5.6. Read the actual dist and
+ # retain every raw/expected/served/ledger byte before any browser launches.
+ import subprocess
+ raw=(source/TECH_PATH[1:]).read_bytes();served=(dist/TECH_PATH[1:]).read_bytes();ledger=(dist/'technical-publication.json').read_bytes();theme=(source/'styles/theme.css').read_bytes();publisher=pathlib.Path('scripts/technical-publication.mjs').read_bytes()
+ proof=out/'technical-publisher-proof';proof.mkdir(parents=True,exist_ok=True)
+ for n,b in [('raw.css',raw),('served.css',served),('technical-publication.json',ledger),('theme.css',theme)]: (proof/n).write_bytes(b)
+ assert SHA(publisher)==PUBLISHER_SHA and SHA(theme)==THEME_SHA
+ script=r'''const {readFileSync}=require('node:fs'),postcss=require('postcss');if(require('postcss/package.json').version!=='8.5.6')throw Error('Wrong pinned PostCSS');const raw=readFileSync(process.argv[1]),text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(raw);if(!Buffer.from(text).equals(raw))throw Error('Nonexact UTF8 theme');const canonical=postcss.parse(text);const aliases=canonical.nodes.filter(n=>n.type==='rule'&&[':root','html[data-theme="dark"]'].includes(n.selector)).map(n=>{const rule=n.clone();rule.nodes=rule.nodes.filter(d=>d.type==='decl'&&d.prop.startsWith('--'));rule.walkDecls(d=>{d.prop='--bts-site-'+d.prop.slice(2);d.value=d.value.replaceAll('var(--','var(--bts-site-');});return rule.toString()}).join(String.fromCharCode(10));process.stdout.write(aliases+String.fromCharCode(10));'''
+ prefix=subprocess.check_output(['node','-e',script,str((source/'styles/theme.css').resolve())]);(proof/'alias-prefix.css').write_bytes(prefix)
+ expected=prefix+raw;(proof/'expected.css').write_bytes(expected)
+ def receipt(name,b):return {'file':'technical-publisher-proof/'+name,'bytes':len(b),'sha256':SHA(b)}
+ rows={k:receipt(n,b) for k,n,b in [('raw','raw.css',raw),('theme','theme.css',theme),('prefix','alias-prefix.css',prefix),('expected','expected.css',expected),('served','served.css',served),('ledger','technical-publication.json',ledger)]}
+ rows.update({'path':TECH_PATH,'postcssVersion':'8.5.6','publisherSHA':SHA(publisher),'scope':'actual standard built served CSS and exact official alias prefix, not native browser request'})
+ (proof/'receipt.json').write_text(json.dumps(rows,indent=2)+chr(10))
+ # No tolerance or generic transform exception; only one exact CSS path.
+ assert (len(raw),SHA(raw))==TECH_RAW and (len(prefix),SHA(prefix))==TECH_PREFIX and (len(expected),SHA(expected))==TECH_SERVED and (len(served),SHA(served))==TECH_SERVED and served==expected
+ assert all(b.decode('utf-8','strict').encode('utf-8')==b for b in [raw,prefix,served,theme,ledger])
+ j=json.loads(ledger);assert j.get(TECH_PATH)==TECH_SERVED[1]
+ return rows
+
 def http_selftest():
  # Actual loopback TCP response bytes/headers from the same Handler. This is
  # a raw source fixture test only, never native Chrome or standard-dist claim.
@@ -775,9 +803,11 @@ def main():
  assert expectRows[0]['code'].encode()==html and expectRows[1]['code'].encode()==vendor and expectRows[1]['bundled']>0
  coverage=json.loads((args.dist/'viewer-theme-coverage.json').read_text());assert any(x['file']==route for x in coverage['changed']) and any(x['file']=='vendor/three/three.module.js' and x['bundled']>0 for x in coverage['changed'])
  files=['favicon.ico','fonts/bodoni/BodoniMT-Compressed.ttf','fonts/urw-base35/C059-Roman.otf','fonts/urw-base35/URWGothic-Demi.otf','scripts/theme.js','scripts/viewer-theme.js','styles/viewer-theme.css','styles/technical-publication.css','styles/theme.css','vendor/three/three.module.js','vendor/three/three.core.js','vendor/three/OrbitControls.js','equipment/07-04/echo-cellcyte-gen2.glb','equipment/07-04/solver.mjs','equipment/07-04/example-metadata.json','equipment/07-04/interactions.json','simulations/crystal-palace/working-models/07-04.glb.gz']+['equipment-prototypes/07-04/current/'+n for n in ['app.mjs','rig.mjs','session.mjs','state.mjs','station.css']]
- prov={'routes':{},'tamper':{},'published':{'htmlBytes':len(html),'htmlSHA':SHA(html),'htmlSourceSHA':SHA(rawHTML),'vendorBytes':len(vendor),'vendorSHA':SHA(vendor),'vendorSourceSHA':SHA(rawVendor),'coverageSHA':SHA((args.dist/'viewer-theme-coverage.json').read_bytes()),'technicalPublicationSHA':SHA((args.dist/'technical-publication.json').read_bytes()),'scope':'actual exact standard publisher transform and strict UTF8; not raw public'}}
+ technical=exact_technical_publication(source,args.dist,args.out)
+ prov={'routes':{},'tamper':{},'published':{'htmlBytes':len(html),'htmlSHA':SHA(html),'htmlSourceSHA':SHA(rawHTML),'vendorBytes':len(vendor),'vendorSHA':SHA(vendor),'vendorSourceSHA':SHA(rawVendor),'coverageSHA':SHA((args.dist/'viewer-theme-coverage.json').read_bytes()),'technicalPublicationSHA':SHA((args.dist/'technical-publication.json').read_bytes()),'technicalCSS':technical,'scope':'actual exact standard publisher transform and strict UTF8; not raw public'}}
  for n in files:
-  a=(source/n).read_bytes();b=(args.dist/n).read_bytes();assert n=='vendor/three/three.module.js' or a==b,n
+  a=(source/n).read_bytes();b=(args.dist/n).read_bytes();assert n in ['vendor/three/three.module.js',TECH_PATH[1:]] or a==b,n
+  if n==TECH_PATH[1:]:assert (len(a),SHA(a))==TECH_RAW and (len(b),SHA(b))==TECH_SERVED and technical['served']['sha256']==SHA(b)
   if pathlib.Path(n).suffix in ['.mjs','.js','.css','.json']:assert a.decode('utf-8').encode()==a and b.decode('utf-8').encode()==b
   suffix='?v=3' if n=='scripts/theme.js' else '?viewer-theme=1' if n.endswith('/current/app.mjs') else '';prov['routes']['/'+n+suffix]={'bytes':len(b),'sha256':SHA(b),'sourceSHA':SHA(a),'sourceEqual':a==b}
  prov['routes'][ROUTE]={'bytes':len(html),'sha256':SHA(html),'sourceSHA':SHA(rawHTML),'sourceEqual':False}

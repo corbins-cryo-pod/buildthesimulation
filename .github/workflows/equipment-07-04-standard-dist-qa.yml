@@ -1,11 +1,11 @@
-name: 07-04 CellCyte Gen 2 passive documentary and inert raster track standard-dist native evidence V2
+name: 07-04 CellCyte Gen 2 passive documentary and inert raster track standard-dist native evidence V3
 on:
   push:
-    branches: [equipment/qa-07-04-current-v2-typed-native-http]
+    branches: [equipment/qa-07-04-current-v3-exact-technical-publication]
 permissions:
   contents: read
 concurrency:
-  group: equipment-07-04-v2-typed-native-http-${{ github.ref }}
+  group: equipment-07-04-v3-exact-technical-publication-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   capture:
@@ -23,7 +23,7 @@ jobs:
           QA_CASE: ${{ matrix.case }}
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/cellcyte-v2-$QA_CASE"
+          out="$RUNNER_TEMP/cellcyte-v3-$QA_CASE"
           mkdir -p "$out"
           echo "QA_OUT=$out" >> "$GITHUB_ENV"
           python - "$out/runner.json" <<'PY'
@@ -33,7 +33,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - name: Exact first-natural immutable source and QA lineage
         shell: bash
@@ -41,27 +41,33 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-07-04-current-v2-typed-native-http
+          test "$GITHUB_REF" = refs/heads/equipment/qa-07-04-current-v3-exact-technical-publication
           python - <<'PY'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
           assert e['created'] is True and e['forced'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          for rev in HEAD HEAD~1; do
+          for rev in HEAD HEAD~1 HEAD~2; do
             test "$(git rev-list --parents -n 1 "$rev" | awk '{print NF}')" = 2
           done
-          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD~1^{tree})" = 2ff7ffb3a49a522709e673f4cd660595437ed438
-          test "$(git ls-tree -r HEAD~2 | wc -l)" = 9589
-          test "$(git ls-tree -r HEAD~1 | wc -l)" = 9597
+          test "$(git rev-parse HEAD~1)" = 060922c2a25d6700578ba14685cc5d493a20cbe8
+          test "$(git rev-parse HEAD~1^{tree})" = 2583bc53f5b1f3dc29f7eb68ad97a8b60656dbb5
+          test "$(git rev-parse HEAD~2)" = 0381d39add5aa45ecf7b5039861f5e1646d16026
+          test "$(git rev-parse HEAD~2^{tree})" = 2ff7ffb3a49a522709e673f4cd660595437ed438
+          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git ls-tree -r HEAD~3 | wc -l)" = 9589
+          test "$(git ls-tree -r HEAD~2 | wc -l)" = 9597
+          test "$(git ls-tree -r HEAD~1 | wc -l)" = 9601
           test "$(git ls-tree -r HEAD | wc -l)" = 9601
           git rev-list --parents -n 1 HEAD | tee "$QA_OUT/revision.txt"
-          git rev-list --parents -n 1 HEAD~1 | tee "$QA_OUT/product-revision.txt"
-          git diff --name-status HEAD~2 HEAD~1 | tee "$QA_OUT/source-diff.txt"
+          git rev-list --parents -n 1 HEAD~1 | tee "$QA_OUT/actual-red-revision.txt"
+          git rev-list --parents -n 1 HEAD~2 | tee "$QA_OUT/product-revision.txt"
+          git diff --name-status HEAD~3 HEAD~2 | tee "$QA_OUT/source-diff.txt"
+          git diff --name-status HEAD~2 HEAD~1 | tee "$QA_OUT/original-qa-diff.txt"
           git diff --name-status HEAD~1 HEAD | tee "$QA_OUT/qa-diff.txt"
-          git diff --name-status HEAD~2 HEAD | tee "$QA_OUT/cumulative-diff.txt"
+          git diff --name-status HEAD~3 HEAD | tee "$QA_OUT/cumulative-diff.txt"
           cat > "$QA_OUT/expected-source.txt" <<'EOF'
           A	docs/equipment-development/07-04-current-source.md
           A	public/equipment-prototypes/07-04/current/app.mjs
@@ -73,13 +79,26 @@ jobs:
           A	tests/equipment-07-04-current.mjs
           EOF
           diff -u "$QA_OUT/expected-source.txt" "$QA_OUT/source-diff.txt"
-          cat > "$QA_OUT/expected-qa.txt" <<'EOF'
+          cat > "$QA_OUT/expected-original-qa.txt" <<'EOF'
           A	.github/workflows/equipment-07-04-standard-dist-qa.yml
           A	scripts/equipment-models/07-04/browser-qa.py
           A	scripts/equipment-models/07-04/qa-seeds.mjs
           A	scripts/equipment-models/07-04/validate-union.py
           EOF
+          diff -u "$QA_OUT/expected-original-qa.txt" "$QA_OUT/original-qa-diff.txt"
+          cat > "$QA_OUT/expected-qa.txt" <<'EOF'
+          M	.github/workflows/equipment-07-04-standard-dist-qa.yml
+          M	scripts/equipment-models/07-04/browser-qa.py
+          M	scripts/equipment-models/07-04/validate-union.py
+          EOF
           diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
+          cat > "$QA_OUT/actual-red-pins.sha256" <<'EOF'
+          ad0329f43430068f6140255020b388a0a188e28b1ae1916bc2b6008a606139cf  .github/workflows/equipment-07-04-standard-dist-qa.yml
+          74a8b6fc00da686162133f218135257c3f392d3318176d060752ea413c53a3a6  scripts/equipment-models/07-04/browser-qa.py
+          0ee08a75866dc4b56d2b13267c20e00bd7fc3b4e27a5721f3697e661cbe42764  scripts/equipment-models/07-04/qa-seeds.mjs
+          8b3b7c1c0e88d4e5c1fda607e356c81b6091a8cbbc1011cef9d5133eaaf414e0  scripts/equipment-models/07-04/validate-union.py
+          EOF
+          while read -r hash path; do test "$(git show "HEAD~1:$path" | sha256sum | awk '{print $1}')" = "$hash"; done < "$QA_OUT/actual-red-pins.sha256"
           cat > "$QA_OUT/expected-cumulative.txt" <<'EOF'
           A	.github/workflows/equipment-07-04-standard-dist-qa.yml
           A	docs/equipment-development/07-04-current-source.md
@@ -131,9 +150,9 @@ jobs:
           6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48  public/vendor/three/OrbitControls.js
           283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
           d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
-          74a8b6fc00da686162133f218135257c3f392d3318176d060752ea413c53a3a6  scripts/equipment-models/07-04/browser-qa.py
+          838c054a89071a0393e9dc3e9c453f78e9a6b0852a27af9c84ffd6c7b2f497fc  scripts/equipment-models/07-04/browser-qa.py
           0ee08a75866dc4b56d2b13267c20e00bd7fc3b4e27a5721f3697e661cbe42764  scripts/equipment-models/07-04/qa-seeds.mjs
-          8b3b7c1c0e88d4e5c1fda607e356c81b6091a8cbbc1011cef9d5133eaaf414e0  scripts/equipment-models/07-04/validate-union.py
+          94c0f64266dc9c98cec29a08085ef3fac92bd9720f2b3fe2a33c671ff5d06efd  scripts/equipment-models/07-04/validate-union.py
           9a9586a1d625248726099449d736f54ac382769325d6aa0df79ce04f3bcf15d0  scripts/equipment/07-04/browser-check.py
           c767d2d93b9bab9a45d0c7521e40e11f28de78bdb62b0cd1574dad1dadcbcc50  scripts/export-device-models.mjs
           260b9a328051de1449fc611b5e7c9e901a71383713ec32dc48a6efbbd985d9a2  scripts/render-device-previews.mjs
@@ -186,9 +205,9 @@ jobs:
           26fa6c874463439ff90d211fd91d1882af7286fe public/vendor/three/OrbitControls.js
           7116812350e046ca1bdbcd4cfc1db831446980ca public/vendor/three/three.core.js
           08dd84044224ad57e10b3edbe7dcaf3a99c89341 public/vendor/three/three.module.js
-          850aaf91f79ff8e1138e948d0499b4bacec70783 scripts/equipment-models/07-04/browser-qa.py
+          05d1ebb79e9df8e59e22214b818b87f2b4b512e2 scripts/equipment-models/07-04/browser-qa.py
           ba0ff9bd480410b51ff64457aaa1ad321041ab45 scripts/equipment-models/07-04/qa-seeds.mjs
-          96404c829a295bf4654ebdf09419ccdad8f0aebd scripts/equipment-models/07-04/validate-union.py
+          b6f5c8c8e633348aef8581e462b4748d209cde93 scripts/equipment-models/07-04/validate-union.py
           1fe4a037281e88ccadc721763344fb4e3b06bc6d scripts/equipment/07-04/browser-check.py
           ccc6ff5307fa236a1790dff7ea118593e0b636d1 scripts/export-device-models.mjs
           0d019bca15a389a74b9302f34ef9a9b3c9d854c8 scripts/render-device-previews.mjs
@@ -267,8 +286,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cellcyte-v2-${{ matrix.case }}
-          path: ${{ runner.temp }}/cellcyte-v2-${{ matrix.case }}
+          name: cellcyte-v3-${{ matrix.case }}
+          path: ${{ runner.temp }}/cellcyte-v3-${{ matrix.case }}
           if-no-files-found: warn
           retention-days: 14
   union:
@@ -281,8 +300,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/cellcyte-v2-union/cases"
-          echo "QA_UNION=$RUNNER_TEMP/cellcyte-v2-union" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/cellcyte-v3-union/cases"
+          echo "QA_UNION=$RUNNER_TEMP/cellcyte-v3-union" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -291,9 +310,9 @@ jobs:
           python-version: '3.12.12'
       - uses: actions/download-artifact@v4
         with:
-          pattern: cellcyte-v2-*
+          pattern: cellcyte-v3-*
           merge-multiple: false
-          path: ${{ runner.temp }}/cellcyte-v2-union/cases
+          path: ${{ runner.temp }}/cellcyte-v3-union/cases
       - name: Exact current-run exhaustive native evidence union
         shell: bash
         run: |
@@ -305,7 +324,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cellcyte-v2-union
-          path: ${{ runner.temp }}/cellcyte-v2-union
+          name: cellcyte-v3-union
+          path: ${{ runner.temp }}/cellcyte-v3-union
           if-no-files-found: warn
           retention-days: 14
