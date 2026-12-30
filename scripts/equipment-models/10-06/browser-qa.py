@@ -931,8 +931,8 @@ def native_pointer_guard(p,point):
 def actual_pointer_setup(p):
  # Passive source ray receipt for every actual native down/up. Original source
  # geometry and same canvas/camera at event time; never invokes public getter.
- p.evaluate("""async()=>{const {T,firstHit}=await import('/equipment-prototypes/10-06/current/rig.mjs');window.qaPointer=[];window.qaProjectedHit=(x,y)=>{const sc=qaFrame.scene,c=qaFrame.camera,cn=document.querySelector('#instrument'),r=cn.getBoundingClientRect(),g=sc.getObjectByName('Original_P1000_metric_source'),h=sc.getObjectByName('Original_P1000_Palace_dormant_closed_comparator'),rod=sc.getObjectByName('Authored_inert_solid_rod_P1000_INERT_GAUGE_01'),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(2*(x-r.x)/r.width-1,1-2*(y-r.y)/r.height),c);sc.updateMatrixWorld(true);let label=sc.children.find(o=>o.visible&&o.name.startsWith('Authored_title_'))?.name??'';let tag=label.replace('Authored_title_',''),review=['overview','front','gauge','rear'].includes(tag);return {owned:document.elementFromPoint(x,y)===cn,hit:firstHit(ray,{root:g},[h,rod,...sc.children.filter(o=>o.name.startsWith('Authored_')&&o!==rod)],review,g.getObjectByName('Visual_cover_hinge').rotation.x!==0),camera:[c.position.toArray(),c.quaternion.toArray(),c.zoom,c.projectionMatrix.elements.slice()],rect:[r.x,r.y,r.width,r.height]}};
- const take=e=>({kind:e.type,trusted:e.isTrusted,nativeTime:e.timeStamp,observedTime:performance.now(),x:e.clientX,y:e.clientY,target:e.target.id,pointerId:e.pointerId,primary:e.isPrimary,button:e.button,buttons:e.buttons,pointerType:e.pointerType,ray:qaProjectedHit(e.clientX,e.clientY),reads:qaReads,writes:qaWrites,attempts:qaAttempts,raw:qaPeek('bts.instrument.10-06.current.v1')});if(window.qaPointerStop)qaPointerStop.abort();const controller=new AbortController();window.qaPointerStop=controller;for(const kind of ['pointerdown','pointerup','pointermove','pointercancel','lostpointercapture'])document.addEventListener(kind,e=>{if(e.isTrusted&&e.target.id==='instrument')qaPointer.push(take(e))},{capture:true,signal:controller.signal})}""")
+ p.evaluate("""async()=>{const {T,firstHit}=await import('/equipment-prototypes/10-06/current/rig.mjs');window.qaPointer=[];window.qaCaptureEvents=[];window.qaCaptureArmed=false;window.qaProjectedHit=(x,y)=>{const sc=qaFrame.scene,c=qaFrame.camera,cn=document.querySelector('#instrument'),r=cn.getBoundingClientRect(),g=sc.getObjectByName('Original_P1000_metric_source'),h=sc.getObjectByName('Original_P1000_Palace_dormant_closed_comparator'),rod=sc.getObjectByName('Authored_inert_solid_rod_P1000_INERT_GAUGE_01'),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(2*(x-r.x)/r.width-1,1-2*(y-r.y)/r.height),c);sc.updateMatrixWorld(true);let label=sc.children.find(o=>o.visible&&o.name.startsWith('Authored_title_'))?.name??'';let tag=label.replace('Authored_title_',''),review=['overview','front','gauge','rear'].includes(tag);return {owned:document.elementFromPoint(x,y)===cn,hit:firstHit(ray,{root:g},[h,rod,...sc.children.filter(o=>o.name.startsWith('Authored_')&&o!==rod)],review,g.getObjectByName('Visual_cover_hinge').rotation.x!==0),camera:[c.position.toArray(),c.quaternion.toArray(),c.zoom,c.projectionMatrix.elements.slice()],rect:[r.x,r.y,r.width,r.height]}};
+ const take=e=>({kind:e.type,trusted:e.isTrusted,nativeTime:e.timeStamp,observedTime:performance.now(),x:e.clientX,y:e.clientY,target:e.target.id,pointerId:e.pointerId,primary:e.isPrimary,button:e.button,buttons:e.buttons,pointerType:e.pointerType,ray:qaProjectedHit(e.clientX,e.clientY),reads:qaReads,writes:qaWrites,attempts:qaAttempts,raw:qaPeek('bts.instrument.10-06.current.v1')});if(window.qaPointerStop)qaPointerStop.abort();const controller=new AbortController();window.qaPointerStop=controller;for(const kind of ['pointerdown','pointerup','pointermove','pointercancel','gotpointercapture','lostpointercapture'])document.addEventListener(kind,e=>{if(!e.isTrusted)return;const instrument=e.target.id==='instrument';if(!instrument&&!qaCaptureArmed)return;if(kind==='gotpointercapture'&&!qaCaptureArmed)return;const row=take(e);if(instrument&&kind!=='gotpointercapture')qaPointer.push(row);if(qaCaptureArmed)qaCaptureEvents.push({...row,targetNode:e.target.nodeName,currentDocument:e.currentTarget===document,targetInstrument:e.target===document.querySelector('#instrument'),sourceUUID:qaFrame.scene.getObjectByName('Original_P1000_metric_source')?.uuid??null,cameraUUID:qaFrame.camera.uuid,sceneUUID:qaFrame.scene.uuid})},{capture:true,signal:controller.signal})}""")
 def pointer_canvas(p):
  old=p.locator("#instrument").get_attribute("style");vp=p.viewport_size
  p.evaluate("window.scrollTo(0,0)")
@@ -962,12 +962,62 @@ def source_target(p,name,local,expected_node,action,button="left",slow=False,gua
   if execute and action["type"]=="cover":motion(p,name+"-"+str(len(pointers)),b,after)
   p.evaluate("()=>{qaMotionTrack=false;qaLowFps=false;qaPointerStop.abort()}");step("trusted actual original source "+name+" "+button,operation=action,executed=execute)
  finally:pointer_unfix(p,f)
+def capture_phase(p,proof,name,id=None,point=None):
+ # Passive native capture/scene/raw receipt. No station getter or added draw.
+ v=p.evaluate("""async ([id,point,k])=>{const c=document.querySelector('#instrument'),r=c.getBoundingClientRect(),f=qaFrame;const observedTime=performance.now(),native=qaCaptureEvents.slice(),counts={reads:qaReads,writes:qaWrites,attempts:qaAttempts},raw=qaPeek(k),authority=document.querySelector('#authority').textContent,hit=document.querySelector('#source-hit').textContent,scene=qaPassive(),camera=[f.camera.position.toArray(),f.camera.quaternion.toArray(),f.camera.zoom,f.camera.projectionMatrix.elements.slice()],sequence=qaRenderSeq,hasCapture=id===null?null:c.hasPointerCapture(id),ray=point===null?null:qaProjectedHit(...point);const held=(await navigator.locks.query()).held.filter(l=>l.name===k);return{observedTime,native,counts,raw,authority,hit,scene,camera,sequence,hasCapture,ray,held,rect:[r.x,r.y,r.width,r.height],backing:[c.width,c.height]}}""",[id,point,key])
+ proof["phases"].append(dict(name=name,**v));save("native-capture-phases.json",proof);return v
+
+def capture_event_shape(e,scene):
+ # Capture targets need not be hit-tested motion targets. Preserve actual
+ # native coordinates and optional native nearest-hit metadata, not a forced
+ # equality to any movement; phase/source motion rays are proven separately.
+ try:
+  def vector(v,n):return type(v) is list and len(v)==n and all(type(x) in (int,float) and math.isfinite(x) for x in v)
+  r=e["ray"];c=r["camera"];h=r["hit"]
+  if not vector([e["x"],e["y"]],2) or e["targetNode"]!="CANVAS" or any(type(e[k]) is not str or not e[k] or e[k]!=scene[k] for k in ("sourceUUID","cameraUUID","sceneUUID")):return False
+  if type(r["owned"]) is not bool or r["rect"]!=[120,80,800,600] or type(c) is not list or len(c)!=4 or not vector(c[0],3) or not vector(c[1],4) or not vector([c[2]],1) or c[2]<=0 or not vector(c[3],16):return False
+  if h is None:return True
+  return all(type(h[k]) is str and bool(h[k]) for k in ("node","sourceNode")) and vector(h["point"],3) and vector([h["distance"]],1) and h["distance"]>=0 and (h["action"] is None or h["action"] in (dict(type="cover",p=None),dict(type="check",p=None)))
+ except (KeyError,TypeError,ValueError,AttributeError):return False
+
+def exact_capture_phases(proof,q):
+ # Validate the actual native event order and exact passive state receipts.
+ try:
+  phases=proof["phases"];names=["beforeDown","afterDown","afterMove1","beforeRelease","afterRelease","afterMove2","beforeUp","afterUp"]
+  if proof["complete"] is not True or [v["name"] for v in phases]!=names:return False
+  start=proof["start"];expected=[[start[0]+x,start[1]] for x in (0,1,2)]
+  if proof["moves"]!=expected[1:] or q["point"]!=[start,start]:return False
+  d,g,m1,l,m2,u=phases[-1]["native"];native=phases[-1]["native"];pid=d["pointerId"]
+  if [x["kind"] for x in native]!=["pointerdown","gotpointercapture","pointermove","lostpointercapture","pointermove","pointerup"] or not native_event_times(native):return False
+  if not all(type(x["pointerId"]) is int and x["pointerId"]==pid and pid>=0 and x["trusted"] is True and x["primary"] is True and x["pointerType"]=="mouse" and x["target"]=="instrument" and x["currentDocument"] is True and x["targetInstrument"] is True and type(x["button"]) is int and type(x["buttons"]) is int for x in native):return False
+  if [d["button"],d["buttons"],m1["buttons"],m2["buttons"],u["button"],u["buttons"]]!=[0,1,1,1,0,0]:return False
+  f32=lambda x:struct.unpack("<f",struct.pack("<f",x))[0]
+  if [[x["x"],x["y"]] for x in (d,m1,m2,u)]!=[[f32(x),f32(y)] for x,y in [*expected,expected[-1]]]:return False
+  if not all(x["ray"]["owned"] is True and x["ray"]["rect"]==[120,80,800,600] and x["ray"]["hit"]["sourceNode"]=="Cover_handle" and x["ray"]["hit"]["action"]=={"type":"cover","p":None} for x in (d,m1,m2,u)):return False
+  if not (g["observedTime"]<=phases[3]["observedTime"]<=phases[4]["observedTime"]<=l["observedTime"]<=phases[6]["observedTime"]<=u["observedTime"]):return False
+  if [v["hasCapture"] for v in phases]!=[None,True,True,True,False,False,False,False]:return False
+  if [len(v["native"]) for v in phases]!=[0,1,3,3,3,5,5,6] or any(v["native"]!=native[:len(v["native"])] for v in phases):return False
+  base=phases[0];scene=base["scene"];held=base["held"];pr=proof["projection"]
+  if pr["name"]!="Cover_handle" or pr["sourceUUID"]!=scene["sourceUUID"] or pr["nodeUUID"]!=scene["coverParts"]["Cover_handle"]["uuid"] or pr["point"]!=start or pr["rect"]!=[120,80,800,600] or not exact_offset_points(pr["rows"],start,.5):return False
+  if len(held)!=1 or held[0]["mode"]!="exclusive" or held[0]["name"]!="bts.instrument.10-06.current.v1" or type(held[0].get("clientId")) is not str or not held[0]["clientId"] or base["authority"]!="Exclusive writer lease" or scene["canvasHeld"] is not False or scene["canvasVisible"] is not True:return False
+  if not all(capture_event_shape(e,scene) for e in native):return False
+  if not all(v["scene"]==scene and v["raw"]==base["raw"]==q["rawBefore"]==q["rawAfter"] and v["authority"]==base["authority"] and v["hit"]==base["hit"]==q["beforeHit"]==q["afterHit"] and v["held"]==held and v["rect"]==[120,80,800,600] and v["backing"]==[800,600] and v["counts"]["writes"]==base["counts"]["writes"]==q["countsBefore"]["writes"]==q["countsBeforeGetter"]["writes"] and v["counts"]["attempts"]==base["counts"]["attempts"]==q["countsBefore"]["attempts"]==q["countsBeforeGetter"]["attempts"] for v in phases):return False
+  if not all(v["ray"]["camera"]==v["camera"] and v["ray"]["rect"]==v["rect"] and v["ray"]["owned"] is True and v["ray"]["hit"]["sourceNode"]=="Cover_handle" and v["ray"]["hit"]["action"]=={"type":"cover","p":None} for v in phases):return False
+  if not all(type(v["observedTime"]) in (int,float) and math.isfinite(v["observedTime"]) and v["observedTime"]>=0 and type(v["sequence"]) is int and v["sequence"]>=0 and type(v["counts"]["reads"]) is int and v["counts"]["reads"]>=0 for v in phases):return False
+  if any(a["observedTime"]>b["observedTime"] or a["sequence"]>b["sequence"] or a["counts"]["reads"]>b["counts"]["reads"] for a,b in zip(phases,phases[1:])):return False
+  if any(len(v["native"]) and v["native"][-1]["observedTime"]>v["observedTime"] for v in phases):return False
+  if not all(e["raw"]==base["raw"] and e["writes"]==base["counts"]["writes"] and e["attempts"]==base["counts"]["attempts"] for e in native):return False
+  plain=lambda e:{k:v for k,v in e.items() if k not in ("targetNode","currentDocument","targetInstrument","sourceUUID","cameraUUID","sceneUUID")}
+  if [plain(e) for e in native if e["kind"]!="gotpointercapture"]!=q["native"]:return False
+  return q["lostCapture"]["id"]==pid and q["lostCapture"]["event"]==plain(l) and q["body"]["root"]==scene["sourceUUID"] and q["body"]["cover"]==scene["cover"]["uuid"] and q["body"]["rod"]==scene["rod"]["uuid"] and scene["cover"]["angle"]==0
+ except (KeyError,ValueError,TypeError,IndexError,AttributeError):return False
+
 def negative_native_gestures(p):
  # Actual native mouse stream; a movement may genuinely change OrbitControls
  # camera, which is itself a valid retirement. No same-camera assumption.
  rows=[]
  for case in ("passive-active","active-passive","drag-return","resize-ABA","view-reset","lost-capture","mouse-pen"):
-  pose(p,"overview");f=pointer_canvas(p)
+  pose(p,"overview");f=pointer_canvas(p);capture=None;pid=None
   try:
    actual_pointer_setup(p);control=projected_target(p,"Cover_handle",[0,0,0]);point=control["point"];a=[443,365];z=[446,365]
    pre_sem=p.evaluate("a=>a.map(x=>qaProjectedHit(...x))",[a,z]);assert [x["hit"]["sourceNode"] for x in pre_sem]==["Cover_smoked_main","Cover_handle"]
@@ -976,6 +1026,10 @@ def negative_native_gestures(p):
    elif case=="mouse-pen":start=end=a
    else:start=end=point
    p.mouse.move(*start);settle(p);p.evaluate("qaPointer=[]");old=raw(p);bc=counts(p);hit0=p.locator("#source-hit").inner_text();seq0=p.evaluate("qaRenderSeq")
+   capture=None;pid=None
+   if case=="lost-capture":
+    capture=dict(start=start,moves=[[start[0]+1,start[1]],[start[0]+2,start[1]]],projection=control,phases=[],complete=False)
+    p.evaluate("()=>{qaCaptureEvents=[];qaCaptureArmed=true}");capture_phase(p,capture,"beforeDown",point=start)
    p.mouse.down();resizes=[];type_mismatch=None;lost_receipt=None
    if case in ("passive-active","active-passive"):p.mouse.move(*end)
    elif case=="drag-return":p.mouse.move(start[0]+12,start[1]+9);p.mouse.move(*start)
@@ -986,8 +1040,14 @@ def negative_native_gestures(p):
     # Native keyboard on the explicit view button, not a synthetic click.
     p.locator('[data-pose="overview"]').focus();p.keyboard.press("Space");settle(p)
    elif case=="lost-capture":
-    pid=p.evaluate("qaPointer.find(e=>e.kind==='pointerdown').pointerId");before_lost=p.evaluate("id=>document.querySelector('#instrument').hasPointerCapture(id)",pid);assert before_lost
-    p.locator("#instrument").evaluate("(c,id)=>c.releasePointerCapture(id)",pid);p.mouse.move(start[0]+.25,start[1]);p.wait_for_function("id=>qaPointer.some(e=>e.kind==='lostpointercapture'&&e.pointerId===id&&e.trusted)",arg=pid)
+    pid=p.evaluate("qaPointer.find(e=>e.kind==='pointerdown').pointerId");assert capture_phase(p,capture,"afterDown",pid,start)["hasCapture"] is True
+    p.mouse.move(*capture["moves"][0]);capture_phase(p,capture,"afterMove1",pid,capture["moves"][0])
+    p.wait_for_function("id=>qaCaptureEvents.some(e=>e.kind==='gotpointercapture'&&e.pointerId===id&&e.trusted&&e.primary&&e.targetInstrument&&e.pointerType==='mouse')",arg=pid)
+    before=capture_phase(p,capture,"beforeRelease",pid,capture["moves"][0]);before_lost=before["hasCapture"];assert before_lost is True and any(e["kind"]=="gotpointercapture" and e["pointerId"]==pid for e in before["native"])
+    p.locator("#instrument").evaluate("(c,id)=>c.releasePointerCapture(id)",pid);assert capture_phase(p,capture,"afterRelease",pid,capture["moves"][0])["hasCapture"] is False
+    p.mouse.move(*capture["moves"][1]);capture_phase(p,capture,"afterMove2",pid,capture["moves"][1])
+    p.wait_for_function("id=>qaCaptureEvents.some(e=>e.kind==='lostpointercapture'&&e.pointerId===id&&e.trusted&&e.primary&&e.targetInstrument&&e.pointerType==='mouse')",arg=pid)
+    capture_phase(p,capture,"beforeUp",pid,capture["moves"][1])
     lost_receipt=dict(id=pid,beforeCaptured=before_lost,afterCaptured=p.evaluate("id=>document.querySelector('#instrument').hasPointerCapture(id)",pid),event=p.evaluate("id=>qaPointer.find(e=>e.kind==='lostpointercapture'&&e.pointerId===id&&e.trusted)",pid));assert lost_receipt["afterCaptured"] is False and lost_receipt["event"]["pointerType"]=="mouse" and lost_receipt["event"]["target"]=="instrument" and lost_receipt["event"]["primary"] is True and type(lost_receipt["event"]["button"]) is int and type(lost_receipt["event"]["buttons"]) is int
    elif case=="mouse-pen":
     before_type=dict(counts=counts(p),raw=raw(p),hit=p.locator("#source-hit").inner_text(),draws=p.evaluate("qaRenderSeq"))
@@ -997,12 +1057,14 @@ def negative_native_gestures(p):
    pre_release=dict(counts=counts(p),draws=p.evaluate("qaRenderSeq"))
    if case!="mouse-pen":p.mouse.up()
    else:p.mouse.up() # separate genuine mouse cleanup at passive source only
+   if capture is not None:capture_phase(p,capture,"afterUp",pid,capture["moves"][1]);capture["complete"]=True;save("native-capture-phases.json",capture);p.evaluate("qaCaptureArmed=false")
    ac=counts(p);after_release_draws=p.evaluate("qaRenderSeq");native=p.evaluate("qaPointer");after=metric_data(p);q=dict(name=case,typeMismatch=type_mismatch,lostCapture=lost_receipt,preRelease=pre_release,afterReleaseDraws=after_release_draws,preSemantic=pre_sem,point=[start,end],native=native,observedResizes=resizes,rawBefore=old,rawAfter=raw(p),countsBefore=bc,countsBeforeGetter=ac,beforeRender=seq0,afterRender=p.evaluate("qaRenderSeq"),beforeHit=hit0,afterHit=p.locator("#source-hit").inner_text(),body=body_ids(after));rows.append(q);save("native-gesture-negatives.json",rows)
    assert old==q["rawAfter"] and bc["writes"]==ac["writes"] and native_event_times(native) and all(e["trusted"] is True for e in native) and any(e["kind"]=="pointerdown" and e["primary"] is True for e in native),q
    down=next(e for e in native if e["kind"]=="pointerdown");end_event=next((e for e in native if e["kind"]=="pointerup" and e["pointerType"]=="mouse"),None)
    assert down["ray"]["owned"] and down["ray"]["hit"]["sourceNode"]==("Cover_smoked_main" if case in ("passive-active","mouse-pen") else "Cover_handle"),q
    if case!="mouse-pen":assert end_event is not None and end_event["pointerId"]==down["pointerId"] and (q["preRelease"]["draws"]!=q["afterReleaseDraws"] or q["preRelease"]["counts"]["reads"]==q["countsBeforeGetter"]["reads"])
    q["sameObservedCamera"]=bool(end_event and down["ray"]["camera"]==end_event["ray"]["camera"]);q["nativeDown"]=down;q["nativeMouseUp"]=end_event
+   if capture is not None:assert exact_capture_phases(capture,q),capture
    if case in ("passive-active","active-passive") and q["sameObservedCamera"]:assert end_event["ray"]["hit"]["sourceNode"]==("Cover_handle" if case=="passive-active" else "Cover_smoked_main")
    if case=="resize-ABA":assert [v["css"] for v in resizes]==[[840,600],[800,600]] and [v["backing"] for v in resizes]==[[840,600],[800,600]] and resizes[0]["projection"]!=resizes[1]["projection"] and resizes[0]["sequence"]<resizes[1]["sequence"]
    if case=="drag-return":assert any(e["kind"]=="pointermove" and math.dist([e["x"],e["y"]],[down["x"],down["y"]])>5 for e in native)
@@ -1010,6 +1072,12 @@ def negative_native_gestures(p):
    if case!="mouse-pen":assert q["afterHit"]==hit0 or case=="view-reset" and q["afterHit"]=="No current source selection in this view."
    else:assert any(e["pointerType"]=="pen" and e["kind"]=="pointerup" for e in native),q
    p.evaluate("qaPointerStop.abort()")
+  except BaseException as exc:
+   if capture is not None:
+    capture["complete"]=False;capture["failed"]=repr(exc);save("native-capture-phases.json",capture)
+    try:capture_phase(p,capture,"failure",pid)
+    except Exception as receipt_error:capture["failureReceiptError"]=repr(receipt_error);save("native-capture-phases.json",capture)
+   raise
   finally:pointer_unfix(p,f)
  # Actual multi-contact and trusted cancel, starting on passive source. These
  # cannot commit a dry action; a primary touch selecting passive is harmless.

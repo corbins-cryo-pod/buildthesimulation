@@ -44,6 +44,67 @@ def independently_typed_touch(q,mixed):
    elif not (mixed and v["kind"]=="pointerup" and v["button"]==0):return False
    end[pid]=v
  return len(start)==len(end)==total and start.keys()==end.keys()
+def independent_capture_event(e,scene):
+ # Independently check native capture metadata and truthful optional hit
+ # shape; do not equate native got/lost coordinates or masks with motion.
+ try:
+  if e["targetNode"]!="CANVAS" or not valid_css_point([e["x"],e["y"]]):return False
+  for k in ("sceneUUID","cameraUUID","sourceUUID"):
+   if type(e[k]) is not str or not e[k] or scene[k]!=e[k]:return False
+  r=e["ray"]
+  if type(r["owned"]) is not bool or r["rect"]!=[120,80,800,600]:return False
+  a,b,z,c=r["camera"]
+  for v,n in ((a,3),(b,4),([z],1),(c,16)):
+   if type(v) is not list or len(v)!=n or any(type(x) not in (int,float) or not math.isfinite(x) for x in v):return False
+  if z<=0:return False
+  h=r["hit"]
+  if h is None:return True
+  if any(type(h[k]) is not str or not h[k] for k in ("node","sourceNode")):return False
+  point=h["point"];distance=h["distance"]
+  return type(point) is list and len(point)==3 and all(type(x) in (int,float) and math.isfinite(x) for x in point) and type(distance) in (int,float) and math.isfinite(distance) and distance>=0 and (h["action"] is None or h["action"]==dict(type="cover",p=None) or h["action"]==dict(type="check",p=None))
+ except (KeyError,TypeError,ValueError,AttributeError):return False
+
+def independent_capture_proof(proof,case):
+ # Independent reconstruction from the passive native stream and snapshots.
+ try:
+  names="beforeDown afterDown afterMove1 beforeRelease afterRelease afterMove2 beforeUp afterUp".split()
+  snapshots=proof["phases"]
+  if proof["complete"] is not True or [x["name"] for x in snapshots]!=names:return False
+  first,last=snapshots[0],snapshots[-1];ev=last["native"]
+  if [e["kind"] for e in ev]!="pointerdown gotpointercapture pointermove lostpointercapture pointermove pointerup".split() or not independent_event_times(ev):return False
+  if any(type(e["pointerId"]) is not int or e["pointerId"]<0 or e["pointerId"]!=ev[0]["pointerId"] or e["pointerType"]!="mouse" or e["trusted"] is not True or e["primary"] is not True or e["targetInstrument"] is not True or e["currentDocument"] is not True or e["target"]!="instrument" or type(e["button"]) is not int or type(e["buttons"]) is not int for e in ev):return False
+  d,g,a,l,b,u=ev
+  if (d["button"],d["buttons"],a["buttons"],b["buttons"],u["button"],u["buttons"])!=(0,1,1,1,0,0):return False
+  if not valid_css_point(proof["start"]) or case["point"]!=[proof["start"]]*2:return False
+  x,y=proof["start"];moves=[[x+1,y],[x+2,y]]
+  if proof["moves"]!=moves:return False
+  for e,point in zip((d,a,b,u),[[x,y],*moves,moves[-1]]):
+   if [e["x"],e["y"]]!=list(struct.unpack("<2f",struct.pack("<2f",*point))):return False
+   if e["ray"]["owned"] is not True or e["ray"]["rect"]!=[120,80,800,600] or e["ray"]["hit"]["sourceNode"]!="Cover_handle" or e["ray"]["hit"]["action"]!=dict(type="cover",p=None):return False
+  if not (g["observedTime"]<=snapshots[3]["observedTime"]<=snapshots[4]["observedTime"]<=l["observedTime"]<=snapshots[6]["observedTime"]<=u["observedTime"]):return False
+  for row,n,captured in zip(snapshots,[0,1,3,3,3,5,5,6],[None,True,True,True,False,False,False,False]):
+   if row["native"]!=ev[:n] or row["hasCapture"] is not captured:return False
+   if n and row["native"][-1]["observedTime"]>row["observedTime"]:return False
+   if row["rect"]!=[120,80,800,600] or row["backing"]!=[800,600] or row["ray"]["rect"]!=row["rect"] or row["ray"]["camera"]!=row["camera"] or row["ray"]["owned"] is not True or row["ray"]["hit"]["sourceNode"]!="Cover_handle" or row["ray"]["hit"]["action"]!=dict(type="cover",p=None):return False
+   if row["scene"]!=first["scene"] or row["held"]!=first["held"] or row["raw"]!=case["rawBefore"] or row["authority"]!=first["authority"] or row["hit"]!=case["beforeHit"]:return False
+   for k in ("writes","attempts"):
+    if row["counts"][k]!=case["countsBefore"][k] or row["counts"][k]!=case["countsBeforeGetter"][k]:return False
+   if type(row["observedTime"]) not in (int,float) or not math.isfinite(row["observedTime"]) or row["observedTime"]<0 or type(row["sequence"]) is not int or row["sequence"]<0 or type(row["counts"]["reads"]) is not int or row["counts"]["reads"]<0:return False
+  if any(before["observedTime"]>after["observedTime"] or before["sequence"]>after["sequence"] or before["counts"]["reads"]>after["counts"]["reads"] for before,after in zip(snapshots,snapshots[1:])):return False
+  if case["rawBefore"]!=case["rawAfter"] or case["beforeHit"]!=case["afterHit"]:return False
+  if any(e["raw"]!=first["raw"] or e["writes"]!=first["counts"]["writes"] or e["attempts"]!=first["counts"]["attempts"] for e in ev):return False
+  lock,=first["held"]
+  if lock["mode"]!="exclusive" or lock["name"]!="bts.instrument.10-06.current.v1" or type(lock.get("clientId")) is not str or not lock["clientId"] or first["authority"]!="Exclusive writer lease":return False
+  scene=first["scene"];pr=proof["projection"]
+  if not all(independent_capture_event(e,scene) for e in ev):return False
+  if scene["canvasVisible"] is not True or scene["canvasHeld"] is not False or scene["cover"]["angle"]!=0:return False
+  if (case["body"]["root"],case["body"]["cover"],case["body"]["rod"])!=(scene["sourceUUID"],scene["cover"]["uuid"],scene["rod"]["uuid"]):return False
+  if pr["name"]!="Cover_handle" or pr["sourceUUID"]!=scene["sourceUUID"] or pr["nodeUUID"]!=scene["coverParts"]["Cover_handle"]["uuid"] or pr["rect"]!=[120,80,800,600] or not independently_ordered_offsets(pr["rows"],proof["start"],.5):return False
+  world=matrix_point(pr["worldMatrix"],pr["local"]);ndc=matrix_point(pr["projectionMatrix"],matrix_point(pr["viewMatrix"],world))
+  if pr["world"]!=world or pr["ndc"]!=ndc or not all(abs(x)<1 for x in ndc) or pr["point"]!=proof["start"] or proof["start"]!=[120+(ndc[0]+1)*400,80+(1-ndc[1])*300]:return False
+  strip=lambda e:{k:v for k,v in e.items() if k not in ("targetNode","currentDocument","targetInstrument","sourceUUID","cameraUUID","sceneUUID")}
+  return [strip(e) for e in ev if e["kind"]!="gotpointercapture"]==case["native"] and case["lostCapture"]["id"]==d["pointerId"] and case["lostCapture"]["event"]==strip(l)
+ except (KeyError,ValueError,TypeError,IndexError,AttributeError):return False
 def check_png(q):
  p=file(q["name"]+".png");assert sha(p.read_bytes())==q["sha256"]
  im=Image.open(p).convert("RGB");assert im.size==(q["width"],q["height"]);return im
@@ -187,6 +248,7 @@ for q in neg:
   v=q["observedResizes"];assert [r["css"] for r in v]==[[840,600],[800,600]] and [r["backing"] for r in v]==[[840,600],[800,600]] and v[0]["projection"]!=v[1]["projection"] and v[0]["sequence"]<v[1]["sequence"]
  if q["name"]=="drag-return":assert any(e["kind"]=="pointermove" and math.dist([e["x"],e["y"]],[d["x"],d["y"]])>5 for e in q["native"])
  if q["name"]=="lost-capture":
+  assert independent_capture_proof(load("native-capture-phases.json"),q)
   z=q["lostCapture"];assert z["beforeCaptured"] is True and z["afterCaptured"] is False and z["id"]==d["pointerId"] and z["event"] in q["native"] and z["event"]["kind"]=="lostpointercapture" and z["event"]["trusted"] is True and z["event"]["pointerType"]=="mouse" and z["event"]["target"]=="instrument" and z["event"]["primary"] is True and type(z["event"]["button"]) is int and type(z["event"]["buttons"]) is int and q["native"].index(z["event"])<q["native"].index(u)
  if q["name"]=="mouse-pen":
   z=q["typeMismatch"];a,b=z["before"],z["after"];assert a["raw"]==b["raw"] and a["hit"]==b["hit"] and a["counts"]["writes"]==b["counts"]["writes"] and (a["draws"]!=b["draws"] or a["counts"]["reads"]==b["counts"]["reads"]) and any(v["pointerType"]=="pen" and v["kind"]=="pointerup" for v in z["native"])

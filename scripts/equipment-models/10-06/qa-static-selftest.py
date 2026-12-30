@@ -16,8 +16,8 @@ def namespace(file,names,classes=()):
   elif isinstance(n,(ast.FunctionDef,ast.ClassDef)) and n.name in names:found.append(n)
  env=dict(__builtins__=__builtins__,entry="/equipment-prototypes/10-06/current/index.html",base="http://127.0.0.1:13999",SimpleHTTPRequestHandler=SimpleHTTPRequestHandler,HTTPRedirectHandler=HTTPRedirectHandler,hashlib=hashlib,Path=Path,base64=base64,urlsplit=urlsplit,math=math,time=time,json=json,struct=struct,gzip=gzip,lock=threading.Lock(),out=out,prov=lambda x:None,dist=public,fixture_arm=None,fixture_receipts=[],fixture_epochs=[],http_rows=[],http_starts=[])
  exec(compile(ast.Module(body=found,type_ignores=[]),str(file),"exec"),env);return env
-names={"chart_clip","FAVICON","FAVICON_MIME","FAVICON_BYTES","FAVICON_SHA","cdp_auto_icon","match_icon_server","exact_icon_body","cdp_icon_roster","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","cdp_module_roster","verified_initiator_frame","native_source_headers","exact_poison","native_transport_timing","native_extras","native_phase_proof","expected_native_bytes","server_body_match","server_body_candidates","typed_request_fields","icon_server_candidates","completed_server","reserve_http","finish_http","arm_fixture","disarm_fixture","_log_locked","save","server_stream_roster","document_roster","doc_key","expected_preactions","preaction_roster","typed_host_times","finite_pair","exact_roi_rays","exact_offset_points","native_event_times","exact_touch_stream"}
-a=namespace(q/"browser-qa.py",names);b=namespace(q/"evidence-check.py",{"exact_chart_clip","exact_icon_gesture","exact_icon_request_headers","ENTRY","SOLVER","SOLVER_SHA","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","MIMES","exact_host_ns","valid_css_point","independently_ordered_roi","independently_ordered_offsets","independent_event_times","independently_typed_touch"})
+names={"chart_clip","FAVICON","FAVICON_MIME","FAVICON_BYTES","FAVICON_SHA","cdp_auto_icon","match_icon_server","exact_icon_body","cdp_icon_roster","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","cdp_module_roster","verified_initiator_frame","native_source_headers","exact_poison","native_transport_timing","native_extras","native_phase_proof","expected_native_bytes","server_body_match","server_body_candidates","typed_request_fields","icon_server_candidates","completed_server","reserve_http","finish_http","arm_fixture","disarm_fixture","_log_locked","save","server_stream_roster","document_roster","doc_key","expected_preactions","preaction_roster","typed_host_times","finite_pair","exact_roi_rays","exact_offset_points","native_event_times","exact_touch_stream","capture_event_shape","exact_capture_phases"}
+a=namespace(q/"browser-qa.py",names);b=namespace(q/"evidence-check.py",{"exact_chart_clip","exact_icon_gesture","exact_icon_request_headers","ENTRY","SOLVER","SOLVER_SHA","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","MIMES","exact_host_ns","valid_css_point","independently_ordered_roi","independently_ordered_offsets","independent_event_times","independently_typed_touch","matrix_point","independent_capture_event","independent_capture_proof"})
 assert len(a["DEPARTURE_ROUTES"])==24 and len(a["MIMES"])==len(b["MIMES"])==25
 assert {p:(t,a["DEPARTURE_ROUTES"].get(p,"document")) for p,t in a["MIMES"].items()}==b["MIMES"]
 rows=[];negative=0
@@ -356,6 +356,50 @@ z=copy.deepcopy(cl);z["rows"][1]["kind"]="pointerup";z["rows"][1]["button"]=0;as
 # Actual source QA controlled synthetic probes before and during genuine
 # down then single trusted release, no synthetic positive API.
 browser_text=(q/"browser-qa.py").read_text();assert browser_text.count("guard_probe=True")==1 and "c.hasPointerCapture(id)" in browser_text and "fire(document,t,id" in browser_text and "p.mouse.down(button=" in browser_text and "p.mouse.up(button=" in browser_text
+# Controlled prospective native-shaped capture receipt only, NOT an actual
+# browser event. Both independently extracted gates reject altered ownership,
+# ordering/coordinates/phase completeness/current raw/writer/geometry.
+ident=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];point=[520,380];ray=dict(owned=True,rect=[120,80,800,600],camera=[[0,0,1],[0,0,0,1],1,ident],hit=dict(node="Cover_handle",sourceNode="Cover_handle",action=dict(type="cover",p=None),point=[0,0,0],distance=1))
+base_counts=dict(reads=7,writes=0,attempts=0);scene=dict(sourceUUID="s",cameraUUID="cam",sceneUUID="scene",cover=dict(uuid="c",angle=0),rod=dict(uuid="r"),coverParts={"Cover_handle":dict(uuid="h")},canvasHeld=False,canvasVisible=True)
+lock=[dict(name="bts.instrument.10-06.current.v1",mode="exclusive",clientId="actual-shaped-owner")]
+ev=[]
+for i,(kind,dx,btn,buttons) in enumerate((("pointerdown",0,0,1),("gotpointercapture",1,-1,1),("pointermove",1,-1,1),("lostpointercapture",2,-1,1),("pointermove",2,-1,1),("pointerup",2,0,0)),1):
+ ev.append(dict(kind=kind,trusted=True,nativeTime=i*10,observedTime=i*10,x=point[0]+dx,y=point[1],target="instrument",pointerId=1,primary=True,button=btn,buttons=buttons,pointerType="mouse",ray=copy.deepcopy(ray),reads=7,writes=0,attempts=0,raw="same raw",targetNode="CANVAS",currentDocument=True,targetInstrument=True,sourceUUID="s",cameraUUID="cam",sceneUUID="scene"))
+phases=[]
+for name,n,captured,t in zip("beforeDown afterDown afterMove1 beforeRelease afterRelease afterMove2 beforeUp afterUp".split(),[0,1,3,3,3,5,5,6],[None,True,True,True,False,False,False,False],[1,11,31,32,33,51,52,61]):
+ phases.append(dict(name=name,observedTime=t,native=copy.deepcopy(ev[:n]),counts=copy.deepcopy(base_counts),raw="same raw",authority="Exclusive writer lease",hit="unchanged",scene=copy.deepcopy(scene),camera=copy.deepcopy(ray["camera"]),sequence=1,hasCapture=captured,ray=copy.deepcopy(ray),held=copy.deepcopy(lock),rect=[120,80,800,600],backing=[800,600]))
+projection=dict(name="Cover_handle",sourceUUID="s",nodeUUID="h",point=point,rect=[120,80,800,600],local=[0,0,0],world=[0,0,0],ndc=[0,0,0],worldMatrix=ident,projectionMatrix=ident,viewMatrix=ident,rows=[dict(point=[point[0]+dx,point[1]+dy],owned=True) for dx in (-.5,0,.5) for dy in (-.5,0,.5)])
+proof=dict(complete=True,start=point,moves=[[521,380],[522,380]],projection=projection,phases=phases)
+plain=lambda e:{k:v for k,v in e.items() if k not in ("targetNode","currentDocument","targetInstrument","sourceUUID","cameraUUID","sceneUUID")}
+case=dict(point=[point,point],rawBefore="same raw",rawAfter="same raw",countsBefore=base_counts,countsBeforeGetter=base_counts,beforeHit="unchanged",afterHit="unchanged",body=dict(root="s",cover="c",rod="r"),native=[plain(e) for e in ev if e["kind"]!="gotpointercapture"],lostCapture=dict(id=1,event=plain(ev[3])))
+gates=(a["exact_capture_phases"],b["independent_capture_proof"])
+assert all(g(proof,case) for g in gates)
+for path,value in ((["complete"],False),(["moves",0,0],520.25),(["phases",3,"hasCapture"],False),(["phases",4,"hasCapture"],True),(["phases",6,"native",3,"kind"],"pointerup"),(["phases",7,"native",1,"trusted"],False),(["phases",7,"native",1,"pointerId"],9),(["phases",7,"native",3,"targetInstrument"],False),(["phases",7,"native",3,"pointerType"],"pen"),(["phases",7,"native",3,"primary"],False),(["phases",7,"native",2,"x"],520.25),(["phases",7,"native",4,"x"],521),(["phases",7,"native",3,"observedTime"],69),(["phases",3,"observedTime"],19),(["phases",5,"raw"],"changed"),(["phases",5,"counts","attempts"],1),(["phases",5,"counts","writes"],1),(["phases",5,"authority"],"unknown"),(["phases",5,"held",0,"clientId"],"other"),(["phases",5,"scene","rod","uuid"],"other"),(["phases",5,"ray","camera",2],2),(["phases",5,"ray","hit","sourceNode"],"Cover_smoked_main"),(["projection","nodeUUID"],"other"),(["projection","rows",8,"point"],[519.5,379.5])):
+ z=copy.deepcopy(proof);target=z
+ for k in path[:-1]:target=target[k]
+ target[path[-1]]=value;assert not any(g(z,case) for g in gates),path;negative+=1
+for change in (dict(rawAfter="changed"),dict(afterHit="changed"),dict(body=dict(root="different",cover="c",rod="r"))):
+ z=dict(case,**change);assert not any(g(proof,z) for g in gates);negative+=1
+# Same malformed event copied consistently into every retained phase and
+# ordinary stream / lost receipt; equality alone may not certify native data.
+def changed_capture_event(index,edit):
+ z=copy.deepcopy(proof);c=copy.deepcopy(case)
+ for row in z["phases"]:
+  if len(row["native"])>index:edit(row["native"][index])
+ current=z["phases"][-1]["native"];c["native"]=[plain(e) for e in current if e["kind"]!="gotpointercapture"];c["lostCapture"]["event"]=plain(current[3])
+ return z,c
+for index in (1,3):
+ for k,v in (("x","not native"),("y",None),("ray",None),("targetNode","DIV"),("sourceUUID","other"),("cameraUUID","other"),("sceneUUID","other"),("x",True),("y",False)):
+  z,c=changed_capture_event(index,lambda e:e.__setitem__(k,v));assert not any(g(z,c) for g in gates),(index,k);negative+=1
+ for k,v in (("owned","true"),("camera",None),("rect",[0,0,800,600]),("hit",dict(node="x",sourceNode="x",action=None,point=None,distance=1)),("hit",dict(node="x",sourceNode="x",action=None,point=[0,1,2],distance=-1))):
+  z,c=changed_capture_event(index,lambda e:e["ray"].__setitem__(k,v));assert not any(g(z,c) for g in gates),(index,k);negative+=1
+ # Native capture is target ownership, not hit-test. Truthfully typed outside
+ # canvas coordinates and no nearest source hit may differ from motion.
+ z,c=changed_capture_event(index,lambda e:e.update(x=-1,y=-1,buttons=0,ray=dict(e["ray"],owned=False,hit=None)));assert all(g(z,c) for g in gates)
+for field,value in (("authority","No durable state recovered"),("authority","Writer refused"),("held",[dict(name="foreign-key",mode="exclusive",clientId="actual-shaped-owner")]),("held",[dict(name="bts.instrument.10-06.current.v1",mode="exclusive",clientId=123)])):
+ z=copy.deepcopy(proof)
+ for row in z["phases"]:row[field]=value
+ assert not any(g(z,case) for g in gates),(field,value);negative+=1
 # Actual historical narrow-dark rect and PNG size retained; the old width
 # tolerance is not accepted as a substitute for exact enclosing absolute edges.
 for rect,scroll,png,edges in (
@@ -434,4 +478,4 @@ for name in ("browser-qa.py","evidence-check.py"):
   for roster_name in ("pw_requests","nav"):
    writes=[n for n in ast.walk(tree) if isinstance(n,ast.Name) and n.id==roster_name and isinstance(n.ctx,ast.Store)];assert len(writes)==1
   assert sum(isinstance(n,ast.Name) and n.id=="module_nav" and isinstance(n.ctx,ast.Store) for n in ast.walk(tree))==1
-print(json.dumps(dict(scope="actual loopback exact MIME/source fixture and controlled QA validator tests; no actual browser/CDP",routes=rows,automaticIconHTTP=icon_http,negative=negative,cdpAndPoisonProspective=True,realCompletedStreams=len(hr0),realConcurrentSecondOrdinalRefusal=True,modeledExactDocumentReciprocal=True,modeledExactHostActionRoster=len(acts),independentHostBindingAdverse=True,exactCPUOriginalGeometry=dict(poses=len(cpu),meshes=meshes,vertices=verts,exact=True),nativeDiagramClipModeled=True,exactLocalDerivedPostRows=len(actual_post),exactLocalCapReserve=True,orderedNativeRayReceiptModeled=True,pairedNativeTouchReceiptModeled=True,exactOriginalPointerRodProjectionCPU=len(point_cpu)),indent=2))
+print(json.dumps(dict(scope="actual loopback exact MIME/source fixture and controlled QA validator tests; no actual browser/CDP",routes=rows,automaticIconHTTP=icon_http,negative=negative,cdpAndPoisonProspective=True,realCompletedStreams=len(hr0),realConcurrentSecondOrdinalRefusal=True,modeledExactDocumentReciprocal=True,modeledExactHostActionRoster=len(acts),independentHostBindingAdverse=True,exactCPUOriginalGeometry=dict(poses=len(cpu),meshes=meshes,vertices=verts,exact=True),nativeDiagramClipModeled=True,exactLocalDerivedPostRows=len(actual_post),exactLocalCapReserve=True,orderedNativeRayReceiptModeled=True,pairedNativeTouchReceiptModeled=True,exactNativeCapturePhasesModeled=True,exactOriginalPointerRodProjectionCPU=len(point_cpu)),indent=2))
