@@ -114,3 +114,19 @@ test("fixed overall camera contains every original source vertex and conservativ
  for(const d of [newV,newC])assert.ok(x0+1<d.xMin&&d.xMax<x0+W-1&&y0+1<d.yMin&&d.yMax<y0+H-1,JSON.stringify(d));
  assert.ok(newC.yMin>102&&newC.yMax<1399,JSON.stringify(newC))
 });
+test("source screen uses short authored heading at the same original native plane and retains a clear conservative gap from original raised donor lettering",()=>{
+ const script=src("rig.mjs"),a=script.indexOf(" function screenDraw()"),b=script.indexOf("\n function annotations()",a);assert.ok(a>=0&&b>a);
+ const draw=script.slice(a,b),calls=[],dc={fillRect(){},font:"",fillText(text,x,y){calls.push({text,x,y,font:this.font})}},tex={needsUpdate:false};
+ for(const current of [null,{engaged:true},{engaged:false}]){
+  calls.length=0;tex.needsUpdate=false;vm.runInNewContext(draw+";screenDraw()",{dc,tex,current,result:null});assert.deepEqual(calls[0],{text:"IDEAL / BTS",x:24,y:44,font:"bold 28px Arial"});assert.equal(tex.needsUpdate,true);assert.equal(calls.length,current?3:2)
+ }
+ assert.ok(!draw.includes("IDEAL HEIGHT / BTS"));assert.match(script,/new T\.PlaneGeometry\(\.416,\.237\),new T\.MeshBasicMaterial\(\{name:"Authored teaching readout",map:tex,toneMapped:false,side:T\.FrontSide\}\)/);assert.match(script,/overlay\.position\.z=\.0017;p\.screen\.add\(overlay\)/);
+ const g=geometry(),p=sourceParts(g),h=g.get("display_heading"),pos=h.geometry.attributes.position;assert.equal(pos.count,159);assert.equal(h.parent.name,"NSV_RACK");assert.equal(h.material.name,"Screen lettering");g.root.updateMatrixWorld(true);
+ const q=POSES.screen,W=1600,H=1340,c=new T.OrthographicCamera(-q.width/2,q.width/2,q.width*H/(2*W),-q.width*H/(2*W),.0002,40);c.position.fromArray(q.position);c.lookAt(new T.Vector3(...q.target));c.updateMatrixWorld(true);
+ const project=v=>{const n=v.clone().project(c);return[(n.x+1)*W/2,(1-n.y)*H/2]},projected=[],texture=[];
+ for(let i=0;i<pos.count;i++){const w=new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(h.matrixWorld),s=p.screen.worldToLocal(w.clone());projected.push(project(w));texture.push([(s.x/.416+.5)*768,(.5-s.y/.237)*440,s.z])}
+ const minX=Math.min(...texture.map(v=>v[0])),maxX=Math.max(...texture.map(v=>v[0])),minZ=Math.min(...texture.map(v=>v[2]));eq(minX,289.2590888280135,1e-6);eq(maxX,479.68798542022705,1e-6);eq(minZ,.0018999945361113518,1e-10);assert.ok(minZ>.0017); // The original raised donor glyphs remain visible in front of the authored readout plane.
+ // The 200-pixel authored width is a conservative CPU layout bound, not browser glyph measurement; actual composed raster must independently pass.
+ const maxAuthoredX=24+200,o=new T.Object3D();o.position.z=.0017;p.screen.add(o);o.updateMatrixWorld(true);const edge=project(o.localToWorld(new T.Vector3((maxAuthoredX/768-.5)*.416,(.5-44/440)*.237,0))),donorLeft=Math.min(...projected.map(v=>v[0]));
+ assert.ok(minX-maxAuthoredX>65);assert.ok(donorLeft-edge[0]>102);eq(donorLeft,650.711229064248,1e-6)
+});
