@@ -10,7 +10,7 @@ export function intervalLayout(g,width){
 export function renderIntervalDiagram(svg,g,width){const l=intervalLayout(g,width);svg.replaceChildren();if(!l)return false;svg.setAttribute("viewBox","0 0 "+l.width+" "+l.height);svg.setAttribute("height",String(l.height));svg.setAttribute("aria-label","Fictional dry rod and gauge band intervals in millimetres, not physical contact.");
  const add=(tag,attrs,text)=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=text;svg.append(e);return e};
  add("text",{x:8,y:17,class:"diagram-title"},"Dry interval geometry");add("text",{x:l.width-8,y:17,"text-anchor":"end",class:"diagram-text"},"mm");
- for(const t of l.ticks){add("line",{x1:t.x,y1:30,x2:t.x,y2:173,class:"diagram-grid"});add("text",{x:t.x,y:191,"text-anchor":"middle",class:"diagram-text"},String(t.value).replace("-","−"))}
+ for(const t of l.ticks){add("line",{x1:t.x,y1:30,x2:t.x,y2:173,class:"diagram-grid"});add("text",{x:t.x,y:191,"text-anchor":"middle",class:"diagram-text",style:"font-weight:700"},String(t.value).replace("-","−"))}
  add("text",{x:8,y:39,class:"diagram-text"},"Solid drawing");add("rect",{...l.rod,y:49,height:22,class:g.fits?"diagram-rod":"diagram-rod-fail"});
  add("text",{x:8,y:89,class:"diagram-text"},"Fictional bands");for(const r of l.bands)add("rect",{...r,y:96,height:26,class:"diagram-band"});
  add("text",{x:8,y:138,class:"diagram-text"},"Interval overlap");for(const r of l.overlap)if(r.width>0)add("rect",{...r,y:145,height:23,class:"diagram-overlap"});

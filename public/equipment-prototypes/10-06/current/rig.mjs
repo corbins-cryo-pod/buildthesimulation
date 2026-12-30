@@ -77,7 +77,21 @@ export function installTrustedOrbitPointerGate(target){const reject=e=>{if(e.isT
 // The pinned OrbitControls constructor binds original callbacks. Document
 // move/up are attached lazily on genuine down; cancel is already on canvas.
 // Rebind only this instance, retain callback receiver/args and trusted lifecycle.
-export function installOrbitNativeCallbackGate(instance,target){const move=instance._onPointerMove,up=instance._onPointerUp;if(typeof move!=="function"||typeof up!=="function"||instance.domElement!==target)throw Error("Pinned pointer callback binding unavailable");const trusted=fn=>function(...args){if(args[0]?.isTrusted!==true)return;return Reflect.apply(fn,this,args)};instance._onPointerMove=trusted(move);instance._onPointerUp=trusted(up);target.removeEventListener("pointercancel",up);target.addEventListener("pointercancel",instance._onPointerUp);}
+export function installOrbitNativeCallbackGate(instance,target){
+ const down=instance._onPointerDown,move=instance._onPointerMove,up=instance._onPointerUp,tracked=instance._isTrackingPointer,doc=target.ownerDocument,types=new Map();
+ if([down,move,up,tracked].some(fn=>typeof fn!=="function")||instance.domElement!==target||!doc||!Array.isArray(instance._pointers))throw Error("Pinned pointer callback binding unavailable");
+ const native=e=>e?.isTrusted===true&&Number.isInteger(e.pointerId)&&e.pointerId>=0&&["mouse","pen","touch"].includes(e.pointerType)&&instance.domElement===target&&target.ownerDocument===doc;
+ const isTracked=e=>Reflect.apply(tracked,instance,[e]),sameDocument=e=>e.target===target||e.target===doc||e.target?.ownerDocument===doc;
+ const owned=e=>native(e)&&isTracked(e)&&types.get(e.pointerId)===e.pointerType&&((e.type==="pointercancel"&&e.currentTarget===target&&e.target===target)||((e.type==="pointermove"||e.type==="pointerup")&&e.currentTarget===doc&&sameDocument(e)));
+ // The pinned vendor supports a single mouse/pen gesture or a set of touch
+ // pointers; mixing them can leave a tracked ID without a touch position.
+ // Decline only vendor adoption, not the native event or source gesture.
+ const compatible=e=>instance._pointers.length===0||(e.pointerType==="touch"&&instance._pointers.every(id=>types.get(id)==="touch"));
+ instance._onPointerDown=function(...args){const e=args[0];if(!native(e)||e.type!=="pointerdown"||e.target!==target||e.currentTarget!==target||isTracked(e)||!compatible(e))return;const result=Reflect.apply(down,this,args);if(isTracked(e))types.set(e.pointerId,e.pointerType);return result};
+ instance._onPointerMove=function(...args){const e=args[0];if(!owned(e)||e.type!=="pointermove")return;return Reflect.apply(move,this,args)};
+ instance._onPointerUp=function(...args){const e=args[0];if(!owned(e)||(e.type!=="pointerup"&&e.type!=="pointercancel"))return;try{return Reflect.apply(up,this,args)}finally{if(!isTracked(e))types.delete(e.pointerId)}};
+ target.removeEventListener("pointerdown",down);target.addEventListener("pointerdown",instance._onPointerDown);target.removeEventListener("pointercancel",up);target.addEventListener("pointercancel",instance._onPointerUp);
+}
 // Real source gestures; no authority read until trusted exact ownership.
 const pointerType=e=>e?.pointerType==="mouse"||e?.pointerType==="touch"||e?.pointerType==="pen";
 const ownsPointer=(e,canvas)=>!!(e&&e.isTrusted===true&&e.currentTarget===canvas&&e.target===canvas&&e.isPrimary===true&&Number.isInteger(e.pointerId)&&pointerType(e));
