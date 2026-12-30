@@ -107,6 +107,56 @@ def check_png(q):
  p=file(q["name"]+".png");assert sha(p.read_bytes())==q["sha256"]
  encoded=Image.open(p);assert encoded.format=="PNG";im=encoded.convert("RGB");assert im.size==(q["width"],q["height"]);return im
 def codes(s):return None if s is None else list(map(ord,s))
+def independent_plaque_frame_bound(q,row,probe=False):
+ # Bind the existing PNG and separate passive plaque probe to one accepted
+ # native renderer frame; existing metric reads between the two brackets
+ # may advance reads, but neither bracket can perform an app read or draw.
+ try:
+  if set(q)!=({"before","after","probeBefore","probeAfter"} if probe else {"before","after"}):return False
+  phases=[q["before"],q["after"]]+([q["probeBefore"],q["probeAfter"]] if probe else []);a=phases[0];z=a["admitted"];g=row["metric"];cam=g["camera"];png=row["png"];rect=row["rect"];pose=row["name"];lease=a["nativeLease"];held=lease["held"]
+  def vec(v,n):return type(v) is list and len(v)==n and all(type(x) in (int,float) and math.isfinite(x) for x in v)
+  if not z or z["pose"]!=pose or z["sourceUUID"]!=g["sourceRoot"]["uuid"] or z["historyUUID"]!=g["historical"]["body"]["uuid"] or z["sourceVisible"] is not (not pose.startswith("history")) or z["historyVisible"] is not pose.startswith("history") or z["canvasOwner"] is not True or z["canvasVisible"] is not True or z["rect"]!=[rect[k] for k in ("x","y","width","height")] or z["rect"]!=[120,80,1600,1200] or z["backing"]!=[png["width"],png["height"]] or z["backing"]!=[1600,1200] or z["dpr"]!=1 or z["scroll"]!=[0,0] or z["viewport"]!=[1840,1360] or z["theme"]!=row["theme"] or type(z["timeOrigin"]) not in (int,float) or not math.isfinite(z["timeOrigin"]) or z["timeOrigin"]<=0:return False
+  if g["known"] is not True or g["contextReady"] is not True or not vec(z["rect"],4) or not all(type(x) is int for x in z["backing"]+z["viewport"]) or not vec(z["scroll"],2) or type(z["dpr"]) not in (int,float) or type(z["camera"][2]) not in (int,float):return False
+  if probe and row["sourceProjection"]!=dict(view=z["view"],projection=z["projection"]):return False
+  eye,target,width,_=POSES[pose]
+  if cam["pose"]!=pose or cam["width"]!=width or math.dist(cam["target"],target)>=1e-9 or cam["zoom"]!=1 or z["camera"][0]!=cam["position"] or z["camera"][2]!=cam["zoom"] or z["camera"][3]!=z["projection"] or not vec(z["camera"][0],3) or not vec(z["camera"][1],4) or not all(vec(z[k],16) for k in ("cameraWorld","view","projection")) or math.dist(cam["position"],eye)>=1e-7:return False
+  if not all(type(z[k]) is str and z[k] for k in ("sceneUUID","cameraUUID","sourceUUID","historyUUID")) or len(set(z[k] for k in ("sceneUUID","cameraUUID","sourceUUID","historyUUID")))!=4:return False
+  if not closevec(z["cameraWorld"],trs(dict(translation=z["camera"][0],rotation=z["camera"][1])),1e-12) or not closevec(mul(z["view"],z["cameraWorld"]),[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],1e-12):return False
+  if a["authority"]!="Exclusive writer lease" or type(a["raw"]) is not str or lease["pending"]!=[] or len(held)!=1 or held[0]["name"]!="bts.instrument.10-10.current.v1" or held[0]["mode"]!="exclusive" or type(held[0]["clientId"]) is not str or not held[0]["clientId"]:return False
+  shapes=[("Authored_scale_"+pose+"_label",width*.31*.96,width*.105*.55,116),("Authored_title_"+pose,width*.59,width*.065,118)]
+  if type(z["plaques"]) is not list or len(z["plaques"])!=2:return False
+  f32=lambda v:struct.unpack("<f",struct.pack("<f",v))[0]
+  for m,(name,w,h,font) in zip(z["plaques"],shapes):
+   if m["name"]!=name or type(m["uuid"]) is not str or not m["uuid"] or not vec(m["world"],16) or not vec(m["plane"],2) or m["plane"]!=[w,h] or type(m["texture"]) is not list or not all(type(x) is int for x in m["texture"]) or m["texture"]!=[768,184] or m["font"]!="bold "+str(font)+"px Arial" or not vec(m["uv"],8) or m["uv"]!=[0,1,1,1,0,0,1,0] or not vec(m["positions"],12) or m["positions"]!=[f32(v) for v in (-w/2,h/2,0,w/2,h/2,0,-w/2,-h/2,0,w/2,-h/2,0)] or type(m["visible"]) is not bool or not all(type(m[k]) is list and len(m[k])==4 and all(vec(v,3) for v in m[k]) for k in ("outer","inner")):return False
+   def project(x,y):
+    a=matrix_point(m["world"],[x,y,0]);b=matrix_point(z["view"],a);p=matrix_point(z["projection"],b);return [120+(p[0]+1)*800,80+(1-p[1])*600,p[2]]
+   outer=[project(x,y) for x,y in ((-w/2,-h/2),(w/2,-h/2),(w/2,h/2),(-w/2,h/2))]
+   inner=[project(x,y) for x,y in ((-w*.44,-h*.37),(w*.44,-h*.37),(w*.44,h*.37),(-w*.44,h*.37))]
+   if not all(all(abs(a-b)<=1e-8 for a,b in zip(v,expected)) for k,points in (("outer",outer),("inner",inner)) for v,expected in zip(m[k],points)):return False
+  if z["plaques"][0]["uuid"]==z["plaques"][1]["uuid"]:return False
+  for v in phases:
+   if v["admitted"]!=z or v["current"]!=z or type(v["sequence"]) is not int or v["sequence"]<1 or v["sequence"]!=a["sequence"] or type(v["renderSequence"]) is not int or v["renderSequence"]!=a["sequence"] or any(v[k]!=a[k] for k in ("raw","writes","attempts","authority","nativeLease","document")) or not all(type(v[k]) is int and v[k]>=0 for k in ("reads","writes","attempts")):return False
+   d=v["document"];k=d["documentKey"];actual=d["actualPW"];cdp=d["cdpAnchor"]
+   if type(k) is not list or len(k)!=4 or k[3]!=z["url"] or actual["key"]!=k or actual["frameURL"]!=z["url"] or actual["main"] is not True or actual["attached"] is not True or actual["sameActualPage"] is not True or cdp["url"]!=z["url"] or cdp["main"] is not True:return False
+   root=d["frameTree"]["frameTree"]["frame"]
+   if not all(type(cdp[k]) is str and cdp[k] for k in ("frameId","loaderId","url")) or root["id"]!=cdp["frameId"] or root["loaderId"]!=cdp["loaderId"] or root["url"]!=z["url"] or type(d["receipt"]) is not str or type(d["cdpReceipt"]) is not str:return False
+  return phases[0]["reads"]==phases[1]["reads"] and (not probe or phases[1]["reads"]<=phases[2]["reads"]==phases[3]["reads"])
+ except (KeyError,IndexError,TypeError,ValueError,OverflowError,ZeroDivisionError,AssertionError,struct.error):return False
+def independent_plaque_receipt(q,row,im):
+ frame=q["nativeFrame"];assert independent_plaque_frame_bound(frame,row,True) and {k:frame[k] for k in ("before","after")}==row["plaqueFrame"]
+ z=frame["before"]["admitted"];a,b=frame["probeBefore"],frame["probeAfter"]
+ d=a["document"];pw=load(d["receipt"]);cdp=load(d["cdpReceipt"]);assert pw["documentKey"]==d["documentKey"] and pw["requestIds"]==d["pwRequestIds"] and pw["complete"] is True and cdp["complete"] is True and cdp["anchor"]==d["cdpAnchor"] and [v["cdpRequestId"] for v in cdp["pairs"]]==d["cdpRequestIds"]
+ m=next(m for m in z["plaques"] if m["name"]==q["name"]);assert all(q[k]==v for k,v in m.items())
+ assert q["fullPNG"]==row["png"]["name"]+".png" and q["fullSHA"]==row["png"]["sha256"]==sha(content(q["fullPNG"]))
+ assert q["rawBefore"]==a["raw"] and q["rawAfter"]==b["raw"] and q["writesBefore"]==a["writes"] and q["writesAfter"]==b["writes"] and q["nativeSequenceBefore"]==a["sequence"] and q["nativeSequenceAfter"]==b["sequence"] and q["sourceUUIDBefore"]==a["admitted"]["sourceUUID"] and q["sourceUUIDAfter"]==b["admitted"]["sourceUUID"] and q["cameraBefore"]==a["admitted"]["camera"] and q["cameraAfter"]==b["admitted"]["camera"]
+ rays=q["visibleRays"];outer=m["outer"];expected=[]
+ for s in (-.28,0,.28):
+  for t in (-.25,0,.25):
+   u=s+.5;v=t+.5;expected.append([f32((1-u)*(1-v)*outer[0][k]+u*(1-v)*outer[1][k]+u*v*outer[2][k]+(1-u)*v*outer[3][k]) for k in (0,1)])
+ assert len(rays)==9 and all(valid_css_point(r["point"]) and closevec(r["point"],pt,.00015) and r["owned"] is True and r["node"]==m["name"] and r["uuid"]==m["uuid"] and type(r["frameSequence"]) is int and r["frameSequence"]==a["sequence"] and all(r[k]==z[k] for k in ("sceneUUID","cameraUUID","sourceUUID")) for r,pt in zip(rays,expected))
+ assert type(q["bounds"]) is list and len(q["bounds"])==4 and all(type(v) is int for v in q["bounds"]) and q["crop"]==row["png"]["name"]+"-"+q["name"]+"-plaque.png"
+ expected_crop=im.crop(tuple(q["bounds"]));encoded=Image.open(file(q["crop"]));assert encoded.format=="PNG" and encoded.size==expected_crop.size and encoded.convert("RGB").tobytes()==expected_crop.tobytes()
+ return exact_ink(im,q)
 def exact_ink(im,q):
  x0,y0,x1,y1=q["bounds"];assert 0<x0<x1<1600 and 0<y0<y1<1200 and q["visible"]
  crop=im.crop((x0,y0,x1,y1));assert q["crop"] and sha(content(q["crop"]))==q["sha256"] and Image.open(file(q["crop"])).convert("RGB").tobytes()==crop.tobytes()
@@ -290,13 +340,12 @@ for (n,card,t),r in by.items():
  assert len(r["barPixels"])==9
  for v in r["barPixels"]:
   x,y=v["point"];pixels=[list(image.getpixel((xx,yy))) for xx in range(x-1,x+2) for yy in range(y-1,y+2)];assert pixels==v["pixels"] and v["matches"]==sum(max(abs(a-b) for a,b in zip(p,[240,219,176]))<=18 for p in pixels) and v["matches"]>=3
+ assert independent_plaque_frame_bound(r["plaqueFrame"],r) and r["plaqueFrame"]==load(r["png"]["name"]+"-plaque-frame.json")
+ assert r["scalePlaque"]["name"]=="Authored_scale_"+n+"_label" and [q["name"] for q in r["plaques"]]==["Authored_title_"+n]
  for q in [r["scalePlaque"],*r["plaques"]]:
+  assert q==load(r["png"]["name"]+"-"+q["name"]+"-plaque.json") and q["nativeFrame"]==load(r["png"]["name"]+"-"+q["name"]+"-plaque-native-frame.json")
   assert q["texture"]==[768,184] and q["font"]==("bold 116px Arial" if q["name"].startswith("Authored_scale_") else "bold 118px Arial")
-  ink.append(exact_ink(image,q));outer=q["outer"];expected=[]
-  for a in (-.28,0,.28):
-   for b in (-.25,0,.25):
-    u=a+.5;v=b+.5;expected.append([f32((1-u)*(1-v)*outer[0][k]+u*(1-v)*outer[1][k]+u*v*outer[2][k]+(1-u)*v*outer[3][k]) for k in (0,1)])
-  assert len(q["visibleRays"])==9 and all(closevec(z["point"],x,.00015) for z,x in zip(q["visibleRays"],expected))
+  ink.append(independent_plaque_receipt(q,r,image))
  bg=r["background"];assert bg["box"]==[1528,28,1533,33] and bg["scope"]=="fixed source-free ambient" and independently_ordered_roi(bg["rays"],bg["box"],[120,80,1600,1200],None)
  crop=image.crop(tuple(bg["box"]));assert sha(content(bg["png"]))==bg["sha256"] and Image.open(file(bg["png"])).convert("RGB").tobytes()==crop.tobytes() and bg["pixels"]==[list(crop.getpixel((x,y))) for y in range(5) for x in range(5)]
  if n=="historyDisplay":

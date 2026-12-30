@@ -681,4 +681,82 @@ z=copy.deepcopy(resize_red);z["projection"]["projectionMatrix"]=[0]*16;resize_re
 z=copy.deepcopy(resize_red);z["before"]["raw"]=z["after"]["raw"]="different"
 for event0 in z["native"]:event0["raw"]="different"
 resize_refused(z,"all-phase forged raw")
-print(json.dumps(dict(scope="actual local exact HTTP streams and modeled native-shaped adverse controls, original source CPU only; no actual browser",routes=rows,automaticIconHTTP=icon_http,negative=negative,realCompletedStreams=len(hr0),realConcurrentSecondOrdinalRefusal=True,modeledExactDocumentReciprocal=True,modeledExactHostActionRoster=len(acts),exactHistoricalMatrices=143,exactOriginalRayCPU=len(cpu["rows"]),localExactPostRows=len(result),typedSVGBounds=True,exactNativeCaptureModeled=True,sourceSVGModeled=svg_rows,exactFiveHoldCorrectionsModeled=True,actualOriginalTextureCPU={k:texture[k] for k in ("cropBox","sourceSD","nativeSD","correlation","gradientCorrelation","contrastRatio","gradientContrastRatio")},nativeObserverSyntax=js_receipts,secondHoldFourAdversariesModeled=True,thirdHoldSubpixelAliasCases=alias_cases,fullExactHistoricalBranchModeled=True,retainedActualResizeABAExact=True,resizeCapturePhaseAdverse=resize_negatives),indent=2))
+# Full modeled execution of the restored native plaque producer/independent
+# consumer. Real pinned Three geometry/camera/rays under CPU only; modeled
+# same-frame/browser receipt and raster are explicitly not new native pixels.
+plaque_qa_dir=Path(sys.argv[1]);pa=namespace(plaque_qa_dir/"browser-qa.py",{"POSES","sha","save","plaque_frame_receipt","plaque_frame_bound","native_plaque"})
+pb=namespace(plaque_qa_dir/"evidence-check.py",{"POSES","sha","matrix_point","trs","mul","closevec","f32","valid_css_point","independent_plaque_frame_bound","independent_plaque_receipt","exact_ink"})
+pa["key"]="bts.instrument.10-10.current.v1";pa["visual_failures"]=[]
+pb["file"]=lambda n:pa["out"]/n;pb["content"]=lambda n:pb["file"](n).read_bytes();pb["load"]=lambda n:json.loads(pb["content"](n))
+def model_plaque_geometry(pose):
+ js="""import * as R from './public/equipment-prototypes/10-10/current/rig.mjs';import fs from 'node:fs';import zlib from 'node:zlib';const n=process.argv[1],p=R.POSES[n],T=R.T,w=p.width,ratio=4/3,c=new T.OrthographicCamera(-w/2,w/2,w/(2*ratio),-w/(2*ratio),.0002,14),t=new T.Vector3(...p.target);c.position.fromArray(p.eye);c.lookAt(t);c.updateMatrixWorld(true);const scene=new T.Scene(),ab=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),g=R.makeGeometry(ab(fs.readFileSync('public/equipment/10-10/open-ephys-gen3-display.glb'))),h=R.makeGeometry(ab(zlib.gunzipSync(fs.readFileSync('public/simulations/crystal-palace/working-models/10-10.glb.gz'))),true);g.root.visible=!n.startsWith('history');h.root.visible=n.startsWith('history');scene.add(g.root,h.root);const ruler=new T.Group(),l=R.rulerLayout(n,w),scale=new T.Mesh(new T.PlaneGeometry(l.boardWidth*.96,l.height*.55),new T.MeshBasicMaterial({side:T.DoubleSide})),title=new T.Mesh(new T.PlaneGeometry(w*.59,w*.065),new T.MeshBasicMaterial({side:T.DoubleSide}));scale.name='Authored_scale_'+n+'_label';scale.position.set(0,l.height*.28,.002);ruler.add(scale);title.name='Authored_title_'+n;scene.add(ruler,title);R.placeRuler(ruler,c,t,n,w,ratio);R.placeTitle(title,c,t,w,ratio);scene.updateMatrixWorld(true);const project=(o,x,y)=>{const v=new T.Vector3(x,y,0).applyMatrix4(o.matrixWorld).project(c);return [120+(v.x+1)*800,80+(1-v.y)*600,v.z]},visible=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true},plaque=(o,font)=>{const b=o.geometry.parameters;return {name:o.name,uuid:o.uuid,visible:true,world:o.matrixWorld.elements,plane:[b.width,b.height],positions:Array.from(o.geometry.attributes.position.array),uv:Array.from(o.geometry.attributes.uv.array),texture:[768,184],font:'bold '+font+'px Arial',outer:[project(o,-b.width/2,-b.height/2),project(o,b.width/2,-b.height/2),project(o,b.width/2,b.height/2),project(o,-b.width/2,b.height/2)],inner:[project(o,-b.width*.44,-b.height*.37),project(o,b.width*.44,-b.height*.37),project(o,b.width*.44,b.height*.37),project(o,-b.width*.44,b.height*.37)]}},rays=o=>{const b=o.geometry.parameters,rows=[];for(const i of [-.28,0,.28])for(const j of [-.25,0,.25]){const pt=project(o,i*b.width,j*b.height).slice(0,2).map(Math.fround),r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*(pt[0]-120)/1600-1,1-2*(pt[1]-80)/1200),c);const hit=r.intersectObjects(scene.children,true).find(v=>visible(v.object));rows.push({point:pt,owned:true,node:hit?.object.name??null,uuid:hit?.object.uuid??null,frameSequence:10,sceneUUID:scene.uuid,cameraUUID:c.uuid,sourceUUID:g.root.uuid})}return rows};console.log(JSON.stringify({sceneUUID:scene.uuid,cameraUUID:c.uuid,sourceUUID:g.root.uuid,historyUUID:h.root.uuid,camera:[c.position.toArray(),c.quaternion.toArray(),c.zoom,c.projectionMatrix.elements],cameraWorld:c.matrixWorld.elements,view:c.matrixWorldInverse.elements,projection:c.projectionMatrix.elements,plaques:[plaque(scale,116),plaque(title,118)],rays:[rays(scale),rays(title)]}))"""
+ return json.loads(subprocess.check_output(["node","--input-type=module","-e",js,pose],cwd=repo))
+class ModelPlaquePage:
+ def __init__(self,model,phase,doc):self.model=model;self.phase=phase;self.doc=doc;self.calls=[];self.wrongRay=False;self.wrongFrame=False
+ def evaluate(self,script,arg):
+  self.calls.append((script[:24],arg))
+  if script.startswith("async k=>"):
+   assert arg==pa["key"];v=copy.deepcopy(self.phase);v.pop("document")
+   if self.wrongFrame:v["sequence"]+=1
+   return v
+  assert script.startswith("n=>import('/equipment-prototypes/10-10/current/rig.mjs')") and "updateMatrixWorld" not in script and "localToWorld" not in script
+  index=next(i for i,m in enumerate(self.model["plaques"]) if m["name"]==arg);r=copy.deepcopy(self.model["rays"][index])
+  if self.wrongRay:r[0]["uuid"]="different-owner"
+  return r
+pa["binding"]=lambda p:copy.deepcopy(p.doc)
+plaque_cases=[];plaque_negatives=[]
+def plaque_refused(label,fn):
+ refuse(fn);plaque_negatives.append(label)
+for pose0 in ("overview","historyDisplay"):
+ pm=model_plaque_geometry(pose0);eye,target,w,_=pa["POSES"][pose0];url0="http://127.0.0.1:13999/equipment-prototypes/10-10/current/index.html";doc_key=["model","frame",1,url0]
+ doc=dict(documentKey=doc_key,actualPW=dict(key=doc_key,frameURL=url0,main=True,attached=True,sameActualPage=True),cdpAnchor=dict(url=url0,main=True,frameId="modeled-CDP-frame",loaderId="model-loader"),frameTree=dict(frameTree=dict(frame=dict(id="modeled-CDP-frame",loaderId="model-loader",url=url0))),receipt=pose0+"-modeled-pw.json",cdpReceipt=pose0+"-modeled-cdp.json",pwRequestIds=["pw-model"],cdpRequestIds=["cdp-model"])
+ pa["save"](doc["receipt"],dict(documentKey=doc_key,requestIds=doc["pwRequestIds"],complete=True));pa["save"](doc["cdpReceipt"],dict(anchor=doc["cdpAnchor"],pairs=[dict(cdpRequestId="cdp-model")],complete=True))
+ z={k:copy.deepcopy(v) for k,v in pm.items() if k!="rays"};z.update(pose=pose0,sourceVisible=not pose0.startswith("history"),historyVisible=pose0.startswith("history"),rect=[120,80,1600,1200],backing=[1600,1200],canvasOwner=True,canvasVisible=True,scroll=[0,0],dpr=1,viewport=[1840,1360],theme="dark",url=url0,timeOrigin=1.0)
+ phase=dict(sequence=10,renderSequence=10,admitted=z,current=copy.deepcopy(z),raw="model-only",reads=4,writes=0,attempts=0,authority="Exclusive writer lease",nativeLease=dict(held=[dict(name=pa["key"],mode="exclusive",clientId="model-client")],pending=[]),document=doc)
+ shotname="modeled-dark-metric-"+pose0;proof=dict(before=copy.deepcopy(phase),after=copy.deepcopy(phase))
+ im=Image.new("RGB",(1600,1200),(40,35,30));draw=ImageDraw.Draw(im)
+ for m in z["plaques"]:
+  inner=[(v[0]-120,v[1]-80) for v in m["inner"]];xx=[v[0] for v in inner];yy=[v[1] for v in inner]
+  # Explicit modeled ink inside true source-projected native-shaped text area.
+  for i in range(5):
+   lx=min(xx)+(max(xx)-min(xx))*(.1+i*.16);rx=lx+(max(xx)-min(xx))*.09;ly=min(yy)+(max(yy)-min(yy))*.1;ry=max(yy)-(max(yy)-min(yy))*.1;draw.rectangle((lx,ly,rx,ry),fill=(240,219,176))
+ path=pa["out"]/(shotname+".png");im.save(path);row=dict(name=pose0,theme="dark",metric=dict(known=True,contextReady=True,camera=dict(pose=pose0,width=w,target=target,position=eye,zoom=1),sourceRoot=dict(uuid=z["sourceUUID"]),historical=dict(body=dict(uuid=z["historyUUID"]))),png=dict(name=shotname,width=1600,height=1200,sha256=pa["sha"](path.read_bytes())),rect=dict(x=120,y=80,width=1600,height=1200),sourceProjection=dict(view=z["view"],projection=z["projection"]),plaqueFrame=proof)
+ assert pa["plaque_frame_bound"](proof,row) and pb["independent_plaque_frame_bound"](proof,row)
+ probe=copy.deepcopy(phase);probe["reads"]=5;page=ModelPlaquePage(pm,probe,doc)
+ for m in z["plaques"]:
+  n=m["name"];rec=pa["native_plaque"](page,n,im,shotname,14,row);assert rec["complete"] and not rec["failedPredicates"]
+  assert pb["independent_plaque_receipt"](rec,row,im)==rec["perpendicularNativeInkHeightPx"]>=14
+  assert json.loads((pa["out"]/(shotname+"-"+n+"-plaque.json")).read_text())==rec and json.loads((pa["out"]/(shotname+"-"+n+"-plaque-native-frame.json")).read_text())==rec["nativeFrame"]
+  plaque_cases.append(dict(pose=pose0,name=n,height=rec["perpendicularNativeInkHeightPx"],rays=len(rec["visibleRays"])))
+  for key,val in (("uuid","wrong"),("node","wrong"),("owned",False),("frameSequence",11),("sourceUUID","wrong"),("point",rec["visibleRays"][1]["point"])):
+   bad=copy.deepcopy(rec);bad["visibleRays"][0][key]=val;plaque_refused("ray "+key,lambda:pb["independent_plaque_receipt"](bad,row,im))
+  for key,val in (("crop","wrong.png"),("sha256","0"*64),("bounds",[1,2,3,4]),("fullSHA","0"*64),("sourceUUIDAfter","wrong"),("cameraAfter",[])):
+   bad=copy.deepcopy(rec);bad[key]=val;plaque_refused("crop or source "+key,lambda:pb["independent_plaque_receipt"](bad,row,im))
+  f=pa["out"]/rec["crop"];original=f.read_bytes();ci=Image.open(f).convert("RGB");assert ci.width!=ci.height
+  altered=Image.frombytes("RGB",(ci.height,ci.width),ci.tobytes());altered.save(f);bad=copy.deepcopy(rec);bad["sha256"]=pa["sha"](f.read_bytes());plaque_refused("swapped actual encoded crop shape",lambda:pb["independent_plaque_receipt"](bad,row,im));f.write_bytes(original)
+  for phaseName,key,val in (("before","sequence",11),("probeAfter","reads",6),("probeAfter","writes",1),("probeBefore","authority","reader"),("probeAfter","raw","changed"),("after","attempts",1)):
+   bad=copy.deepcopy(rec["nativeFrame"]);bad[phaseName][key]=val;assert not pa["plaque_frame_bound"](bad,row,True) and not pb["independent_plaque_frame_bound"](bad,row,True);negative+=2;plaque_negatives.append("frame "+phaseName+" "+key)
+  bad=copy.deepcopy(rec["nativeFrame"]);bad["probeAfter"]["nativeLease"]["held"][0]["clientId"]="wrong";assert not pa["plaque_frame_bound"](bad,row,True) and not pb["independent_plaque_frame_bound"](bad,row,True);negative+=2;plaque_negatives.append("lease drift")
+  for key,val in (("sourceUUID","wrong"),("cameraUUID","wrong"),("rect",[120,80,1599,1200]),("backing",[1599,1200]),("projection",[0]*16)):
+   bad=copy.deepcopy(rec["nativeFrame"]);bad["probeAfter"]["current"][key]=val;assert not pa["plaque_frame_bound"](bad,row,True) and not pb["independent_plaque_frame_bound"](bad,row,True);negative+=2;plaque_negatives.append("current "+key)
+  for label,change in (("all-phase wrong authority",lambda p:p.update(authority="reader")),("all-phase wrong source",lambda p:[p[k].update(sourceUUID="wrong") for k in ("admitted","current")]),("all-phase nonnumeric dpr",lambda p:[p[k].update(dpr=True) for k in ("admitted","current")]),("all-phase wrong document loader",lambda p:p["document"]["frameTree"]["frameTree"]["frame"].update(loaderId="wrong"))):
+   bad=copy.deepcopy(rec["nativeFrame"])
+   for v in bad.values():change(v)
+   assert not pa["plaque_frame_bound"](bad,row,True) and not pb["independent_plaque_frame_bound"](bad,row,True);negative+=2;plaque_negatives.append(label)
+  receipt_path=pa["out"]/doc["receipt"];receipt_bytes=receipt_path.read_bytes();invalid=json.loads(receipt_bytes);invalid["requestIds"]=["wrong"];pa["save"](doc["receipt"],invalid);plaque_refused("named current-doc actual receipt mismatch",lambda:pb["independent_plaque_receipt"](rec,row,im));receipt_path.write_bytes(receipt_bytes)
+  page.wrongRay=True;bad=pa["native_plaque"](page,n,im,shotname,14,row);assert bad["failedPredicates"]==["nineOwnRays"] and pa["visual_failures"][-1]["failed"]==["nineOwnRays"];plaque_refused("wrong real-shape owner deferred then independent strict red",lambda:pb["independent_plaque_receipt"](bad,row,im));page.wrongRay=False
+  page.wrongFrame=True;plaque_refused("wrong admitted frame immediate",lambda:pa["native_plaque"](page,n,im,shotname,14,row));page.wrongFrame=False
+ assert all("openEphysInspection" not in call[0] for call in page.calls)
+# Actual producer/consumer source AST and both passive JS expressions syntax.
+defs=[v.name for v in bt.body if isinstance(v,ast.FunctionDef)]
+assert defs.count("native_plaque")==1 and defs.count("plaque_frame_receipt")==1 and defs.count("plaque_frame_bound")==1
+mfn=next(v for v in bt.body if isinstance(v,ast.FunctionDef) and v.name=="metric");assert sum(isinstance(v,ast.Call) and isinstance(v.func,ast.Name) and v.func.id=="native_plaque" for v in ast.walk(mfn))==2
+for n in ("native_plaque","plaque_frame_receipt"):
+ node=next(v for v in bt.body if isinstance(v,ast.FunctionDef) and v.name==n)
+ names=[v.func.id for v in ast.walk(node) if isinstance(v,ast.Call) and isinstance(v.func,ast.Name)];assert not set(names)&{"metric_data","raw","writes","shot","settle","pose","snapshot"}
+ for v in ast.walk(node):
+  if isinstance(v,ast.Constant) and isinstance(v.value,str) and (v.value.startswith("async k=>") or v.value.startswith("n=>import(")):
+   assert all(word not in v.value for word in ("openEphysInspection","updateMatrixWorld","localToWorld","requestAnimationFrame","renderer.render("))
+   subprocess.check_call(["node","-e","new Function('return ('+process.argv[1]+')')",v.value])
+assert "independent_plaque_receipt(q,r,image)" in (plaque_qa_dir/"evidence-check.py").read_text() and "plaque-native-frame.json" in (plaque_qa_dir/"evidence-check.py").read_text()
+print(json.dumps(dict(scope="actual local exact HTTP streams and modeled native-shaped adverse controls, original source CPU only; no actual browser",routes=rows,automaticIconHTTP=icon_http,negative=negative,realCompletedStreams=len(hr0),realConcurrentSecondOrdinalRefusal=True,modeledExactDocumentReciprocal=True,modeledExactHostActionRoster=len(acts),exactHistoricalMatrices=143,exactOriginalRayCPU=len(cpu["rows"]),localExactPostRows=len(result),typedSVGBounds=True,exactNativeCaptureModeled=True,sourceSVGModeled=svg_rows,exactFiveHoldCorrectionsModeled=True,actualOriginalTextureCPU={k:texture[k] for k in ("cropBox","sourceSD","nativeSD","correlation","gradientCorrelation","contrastRatio","gradientContrastRatio")},nativeObserverSyntax=js_receipts,secondHoldFourAdversariesModeled=True,thirdHoldSubpixelAliasCases=alias_cases,fullExactHistoricalBranchModeled=True,retainedActualResizeABAExact=True,resizeCapturePhaseAdverse=resize_negatives,restoredPlaqueProducerModeled=plaque_cases,restoredPlaqueAdverse=plaque_negatives),indent=2))
