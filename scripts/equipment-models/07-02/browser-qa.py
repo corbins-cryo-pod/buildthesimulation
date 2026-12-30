@@ -15,7 +15,14 @@ def hs(s):return sha(s.encode()) if s is not None else None
 def save(n,o):(out/n).write_text(json.dumps(o,indent=2,ensure_ascii=True,allow_nan=False)+"\n")
 def prov(o):
  with lock,(out/"responses.jsonl").open("a") as f:f.write(json.dumps(o,ensure_ascii=True,allow_nan=False)+"\n")
+# Evidence-only local server: precisely two pinned UTF-8 Markdown files.
+# Do not let DevTools guess a legacy single-byte charset, or change bytes,
+# source files, product fetch behavior, or any unrelated route MIME type.
+UTF8_MARKDOWN_ROUTES=frozenset(("/equipment/07-02/geometry/model-notes.md","/equipment/07-02/records/evidence.md"))
 class Quiet(SimpleHTTPRequestHandler):
+ def guess_type(self,path):
+  if self.path in UTF8_MARKDOWN_ROUTES:return "text/markdown; charset=utf-8"
+  return super().guess_type(path)
  def end_headers(self):
   self.send_header("Cache-Control","no-store, max-age=0");super().end_headers()
  def log_message(self,*a):pass
@@ -118,7 +125,7 @@ def observe_network(p,label):
  def on_response(r):
   req=r.request;rid=request_ids.get(req);assert rid is not None and rid not in network_responses
   network_responses[rid]=r
-  received("browser-response",req,responseUrl=r.url,status=r.status,method=req.method,cacheControl=r.headers.get("cache-control"),fromServiceWorker=r.from_service_worker)
+  received("browser-response",req,responseUrl=r.url,status=r.status,method=req.method,cacheControl=r.headers.get("cache-control"),fromServiceWorker=r.from_service_worker,contentType=r.headers.get("content-type"),contentEncoding=r.headers.get("content-encoding"),contentLength=r.headers.get("content-length"))
  p.on("request",on_request);p.on("response",on_response)
  p.on("requestfinished",lambda r:received("browser-requestfinished",r))
  p.on("requestfailed",lambda r:received("browser-requestfailed",r,failure=r.failure))
@@ -181,7 +188,9 @@ def departure_network(p,label,expected,receipt_name,gate,want_blob=False,peer_on
   rid=r["requestId"];path=native_request_path(r["url"]);resp=network_responses[rid];b=resp.body()
   original=PEER_BODY if path=="/qa-peer.html" else (dist/urlsplit(path).path.lstrip("/")).read_bytes()
   f=folder/(str(rid)+".bin");assert not f.exists();f.write_bytes(b)
-  q=dict(requestId=rid,url=r["url"],resourceType=r["resourceType"],bodyPath=str(f.relative_to(out)),bytes=len(b),sha256=sha(b),expectedSHA=sha(original),exact=b==original);receipt["bodies"].append(q);save(receipt_name,receipt);assert q["exact"],q
+  q=dict(requestId=rid,url=r["url"],resourceType=r["resourceType"],bodyPath=str(f.relative_to(out)),bytes=len(b),sha256=sha(b),expectedSHA=sha(original),exact=b==original,contentType=resp.headers.get("content-type"),contentEncoding=resp.headers.get("content-encoding"),contentLength=resp.headers.get("content-length"));receipt["bodies"].append(q);save(receipt_name,receipt);assert q["exact"],q
+  response=request_group(rid)[1];assert all(q[k]==response[k] for k in ("contentType","contentEncoding","contentLength")),q
+  if path in UTF8_MARKDOWN_ROUTES:assert q["contentType"]=="text/markdown; charset=utf-8" and q["contentEncoding"] is None and q["contentLength"]==str(len(original)),q
  receipt["complete"]=True;save(receipt_name,receipt);return receipt
 
 def page_new(c,label,ready=True,route=None,native_blob=None):
@@ -684,6 +693,10 @@ try:
  # responses and exact executed solver provenance, independent of label failures.
  traffic=[json.loads(x) for x in (out/"responses.jsonl").read_text().splitlines()];resp=[x for x in traffic if x["kind"]=="browser-response"];server=[x for x in traffic if x["kind"]=="http"];assert server and all(x["status"]==200 for x in server) and all(x["status"]==200 for x in resp) and not [x for x in traffic if x["kind"]=="browser-requestfailed"]
  assert all(x["cacheControl"]=="no-store, max-age=0" and not x["fromServiceWorker"] for x in resp if x["url"].startswith(base+"/"))
+ # The same exact two local UTF-8 declarations are observed in all named
+ # source fetches, not only early departure body cases. No decode exception.
+ for path in UTF8_MARKDOWN_ROUTES:
+  q=[x for x in resp if x["url"]==base+path];expected=(dist/path.lstrip("/")).read_bytes();assert len(q)==25 and expected.decode("utf-8").encode("utf-8")==expected and all(x["resourceType"]=="fetch" and x["contentType"]=="text/markdown; charset=utf-8" and x["contentEncoding"] is None and x["contentLength"]==str(len(expected)) for x in q),(path,q)
  assert [x["requestId"] for x in requests]==list(range(1,len(requests)+1)) and len(network_events)==3*len(requests) and all(exact_lifecycle(x["requestId"]) for x in requests)
  solver_sha=sha((dist/"equipment/07-02/solver.mjs").read_bytes());assert solver_sha=="9873bffd05cf66f05e9edcabe97532ad042b465d97f5f7583fbc4e5c81070c85" and len(blob_pages)==25
  module_urls=[]

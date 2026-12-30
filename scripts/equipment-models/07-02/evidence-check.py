@@ -140,6 +140,11 @@ req=load("requests");http=[json.loads(x) for x in (root/"responses.jsonl").read_
 assert not [x for x in http if x["kind"]=="browser-requestfailed"] and server and all(x["status"]==200 for x in server)
 assert all(x["status"]==200 for x in resps) and all(x["cacheControl"]=="no-store, max-age=0" and not x["fromServiceWorker"] for x in resps if x["url"].startswith("http://127.0.0.1:"))
 assert all(x["url"].startswith(("http://127.0.0.1:","blob:http://127.0.0.1:","data:")) for x in req)
+utf8_markdown={"/equipment/07-02/geometry/model-notes.md","/equipment/07-02/records/evidence.md"}
+for path in utf8_markdown:
+ expected=(dist/path.lstrip("/")).read_bytes();assert expected.decode("utf-8").encode("utf-8")==expected
+ matches=[x for x in resps if x["url"].startswith("http://127.0.0.1:") and urlsplit(x["url"]).path==path and not urlsplit(x["url"]).query]
+ assert len(matches)==25 and all(x["resourceType"]=="fetch" and x["contentType"]=="text/markdown; charset=utf-8" and x["contentEncoding"] is None and x["contentLength"]==str(len(expected)) for x in matches)
 # Independent native Request-event identity and body audit. No URL-only
 # counting, no inference from an unobserved requestfinished/body, no global
 # idle predicate during intentionally held source/font/lock/file promises.
@@ -191,6 +196,8 @@ def audit_departure_network(f,gate,label,origin,expected,blob=False,peerOnly=Fal
   assert b["bodyPath"]=="departure-native-bodies/"+gate+"/"+label+"/"+str(b["requestId"])+".bin"
   actual=(root/b["bodyPath"]).read_bytes()
   assert b["url"]==r["url"] and b["resourceType"]==r["resourceType"] and b["bytes"]==len(actual)==len(original) and b["sha256"]==b["expectedSHA"]==sha(actual)==sha(original) and b["exact"] is True and actual==original
+  response=verify_lifecycle(b["requestId"])[1];assert all(b[k]==response[k] for k in ("contentType","contentEncoding","contentLength"))
+  if relative in utf8_markdown:assert b["contentType"]=="text/markdown; charset=utf-8" and b["contentEncoding"] is None and b["contentLength"]==str(len(original))
  return set(q["requestIds"])
 def verify_held_body(h,origin,stage):
  assert h["url"]==origin+"/equipment/07-02/solver.mjs" and h["status"]==200 and h["cache"]=="no-store, max-age=0" and all(h[k] is True for k in ("nativeResponse","nativeMethod","prototypeUnchanged","returnedSameResponse","receiverSame","bodyUsedAfter","nativeCompleted","nativeArrayBuffer")) and h["invocations"]==1 and h["argsLength"]==0 and h["bodyUsedBefore"] is False
