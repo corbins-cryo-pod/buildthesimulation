@@ -1,0 +1,311 @@
+name: 07-04 CellCyte Gen 2 passive documentary and inert raster track standard-dist native evidence V2
+on:
+  push:
+    branches: [equipment/qa-07-04-current-v2-typed-native-http]
+permissions:
+  contents: read
+concurrency:
+  group: equipment-07-04-v2-typed-native-http-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [normal, math, shared, authority, consent, lifecycle, early, gl, broad, macros, narrow, integrity]
+    steps:
+      - name: Prepare exact evidence path and runner receipt
+        shell: bash
+        env:
+          QA_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/cellcyte-v2-$QA_CASE"
+          mkdir -p "$out"
+          echo "QA_OUT=$out" >> "$GITHUB_ENV"
+          python - "$out/runner.json" <<'PY'
+          import json,os,sys
+          q={'case':os.environ['QA_CASE'],'run':os.environ['GITHUB_RUN_ID'],'attempt':os.environ['GITHUB_RUN_ATTEMPT'],'sha':os.environ['GITHUB_SHA'],'job':os.environ['GITHUB_JOB'],'runnerName':os.environ.get('RUNNER_NAME'),'trackingID':os.environ.get('RUNNER_TRACKING_ID'),'os':os.environ.get('RUNNER_OS'),'arch':os.environ.get('RUNNER_ARCH'),'scope':'official allocated Worker UUID separately corroborated in hosted job log; guest hostname is not a unique physical-host identity'}
+          open(sys.argv[1],'w').write(json.dumps(q,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact first-natural immutable source and QA lineage
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/equipment/qa-07-04-current-v2-typed-native-http
+          python - <<'PY'
+          import json,os
+          e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
+          assert e['created'] is True and e['forced'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
+          PY
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          for rev in HEAD HEAD~1; do
+            test "$(git rev-list --parents -n 1 "$rev" | awk '{print NF}')" = 2
+          done
+          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~1^{tree})" = 2ff7ffb3a49a522709e673f4cd660595437ed438
+          test "$(git ls-tree -r HEAD~2 | wc -l)" = 9589
+          test "$(git ls-tree -r HEAD~1 | wc -l)" = 9597
+          test "$(git ls-tree -r HEAD | wc -l)" = 9601
+          git rev-list --parents -n 1 HEAD | tee "$QA_OUT/revision.txt"
+          git rev-list --parents -n 1 HEAD~1 | tee "$QA_OUT/product-revision.txt"
+          git diff --name-status HEAD~2 HEAD~1 | tee "$QA_OUT/source-diff.txt"
+          git diff --name-status HEAD~1 HEAD | tee "$QA_OUT/qa-diff.txt"
+          git diff --name-status HEAD~2 HEAD | tee "$QA_OUT/cumulative-diff.txt"
+          cat > "$QA_OUT/expected-source.txt" <<'EOF'
+          A	docs/equipment-development/07-04-current-source.md
+          A	public/equipment-prototypes/07-04/current/app.mjs
+          A	public/equipment-prototypes/07-04/current/index.html
+          A	public/equipment-prototypes/07-04/current/rig.mjs
+          A	public/equipment-prototypes/07-04/current/session.mjs
+          A	public/equipment-prototypes/07-04/current/state.mjs
+          A	public/equipment-prototypes/07-04/current/station.css
+          A	tests/equipment-07-04-current.mjs
+          EOF
+          diff -u "$QA_OUT/expected-source.txt" "$QA_OUT/source-diff.txt"
+          cat > "$QA_OUT/expected-qa.txt" <<'EOF'
+          A	.github/workflows/equipment-07-04-standard-dist-qa.yml
+          A	scripts/equipment-models/07-04/browser-qa.py
+          A	scripts/equipment-models/07-04/qa-seeds.mjs
+          A	scripts/equipment-models/07-04/validate-union.py
+          EOF
+          diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
+          cat > "$QA_OUT/expected-cumulative.txt" <<'EOF'
+          A	.github/workflows/equipment-07-04-standard-dist-qa.yml
+          A	docs/equipment-development/07-04-current-source.md
+          A	public/equipment-prototypes/07-04/current/app.mjs
+          A	public/equipment-prototypes/07-04/current/index.html
+          A	public/equipment-prototypes/07-04/current/rig.mjs
+          A	public/equipment-prototypes/07-04/current/session.mjs
+          A	public/equipment-prototypes/07-04/current/state.mjs
+          A	public/equipment-prototypes/07-04/current/station.css
+          A	scripts/equipment-models/07-04/browser-qa.py
+          A	scripts/equipment-models/07-04/qa-seeds.mjs
+          A	scripts/equipment-models/07-04/validate-union.py
+          A	tests/equipment-07-04-current.mjs
+          EOF
+          diff -u "$QA_OUT/expected-cumulative.txt" "$QA_OUT/cumulative-diff.txt"
+          cat > "$QA_OUT/pins.sha256" <<'EOF'
+          cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a  .gitattributes
+          d2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a  astro.config.mjs
+          4e4d3c860a71a419be23a5b445364cb0026071af5737fc24ed294c66314198d1  docs/equipment-development/07-04-current-source.md
+          2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d  package-lock.json
+          541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1  package.json
+          7e446b099d3e83f1ae35d0bfedcdd22f2826bb8a8a84a4f89bd783587256f83a  public/equipment-prototypes/07-04/current/app.mjs
+          d4e79fc7c092a61c39adb2832c3c70aae8e449ec1f0dfccb7242d19c439d1797  public/equipment-prototypes/07-04/current/index.html
+          48411d00de30b7ffc4acadb5700afb2cf2d8fcdb3d1b8d29aecc0a15f317b3e9  public/equipment-prototypes/07-04/current/rig.mjs
+          9b21ef01d0da991a4a4476713b12c277b04388eed25e47d50daf3b2b4335777a  public/equipment-prototypes/07-04/current/session.mjs
+          416d9695afe7c5e0ec36c14b6b864a66ca9bd031174cf5d78dcb62ae12f8382d  public/equipment-prototypes/07-04/current/state.mjs
+          9b2e1cfa1bbb58063449dd3000aebf3f86640daba84f1f99e6fee5a6bd608583  public/equipment-prototypes/07-04/current/station.css
+          65dd3c84803275c56360bec188a7c4c472ef9860330ba7466d0551388adb9172  public/equipment/07-04/echo-cellcyte-gen2.glb
+          049bafd9fbeda9b428c1aaf27cb7d4920abe753aace591b6ac83115872c859ef  public/equipment/07-04/example-metadata.json
+          2409efc3f3cb010fed01b911bbc348c03a85dd7711bcb1e6a8589b0e70126d40  public/equipment/07-04/geometry-source.mjs
+          8130bd3a6c2bea36a87cbeb34ca206ee3b8b2ed92f7e53772325206d4970a63d  public/equipment/07-04/interactions.json
+          36160ccbe0852a1fc1a07e85f0fb892b5c373f7824df503f70b71ac8850fc8b5  public/equipment/07-04/make-model.mjs
+          3dd7178baa8c154eb8db62428ab03a337ce294f2d54afb1e6ed2697ae710c766  public/equipment/07-04/mesh-writer.mjs
+          b8eb6bd3bf175ba8d226d00495c963fc14090edda9dc8060cdba670548797cef  public/equipment/07-04/original-front.svg
+          0257b8ae38ec68e7f71e67b5cf9b6c05147491338110c9aa7a258700252c9abb  public/equipment/07-04/original-work.svg
+          34f3f6444dab6fcccb400ce5eac325b862765deaaa18a9f5b1ea0c51d293e9d2  public/equipment/07-04/reference-plan.json
+          0ebb4a97fe01b8f99eb13580b14cb56c105eddbe17ef349297a636b31f07a8ec  public/equipment/07-04/solver.mjs
+          0b00a60ed28c91f416563008a3954de6353619991f47f400559847a4b7b0eff2  public/equipment/07-04/verification.json
+          6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5  public/favicon.ico
+          0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843  public/fonts/bodoni/BodoniMT-Compressed.ttf
+          e00cc7b88f0cf25ae43f0e48de39d0043fe042b55719a3ac32669ab3369542ec  public/fonts/urw-base35/C059-Roman.otf
+          5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae  public/fonts/urw-base35/URWGothic-Demi.otf
+          fb8bd7a0862e98ba4463983569a948ea9961025adca6ca35637f52ad1495c0e9  public/scripts/theme.js
+          abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6  public/scripts/viewer-theme.js
+          540aad430e6dc1cec14facd2bdd135b7b2838ea1d1fa72b00cac0221d4c85757  public/simulations/crystal-palace/working-models/07-04.glb.gz
+          c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79  public/styles/technical-publication.css
+          8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b  public/styles/theme.css
+          a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61  public/styles/viewer-theme.css
+          6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48  public/vendor/three/OrbitControls.js
+          283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
+          d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
+          74a8b6fc00da686162133f218135257c3f392d3318176d060752ea413c53a3a6  scripts/equipment-models/07-04/browser-qa.py
+          0ee08a75866dc4b56d2b13267c20e00bd7fc3b4e27a5721f3697e661cbe42764  scripts/equipment-models/07-04/qa-seeds.mjs
+          8b3b7c1c0e88d4e5c1fda607e356c81b6091a8cbbc1011cef9d5133eaaf414e0  scripts/equipment-models/07-04/validate-union.py
+          9a9586a1d625248726099449d736f54ac382769325d6aa0df79ce04f3bcf15d0  scripts/equipment/07-04/browser-check.py
+          c767d2d93b9bab9a45d0c7521e40e11f28de78bdb62b0cd1574dad1dadcbcc50  scripts/export-device-models.mjs
+          260b9a328051de1449fc611b5e7c9e901a71383713ec32dc48a6efbbd985d9a2  scripts/render-device-previews.mjs
+          98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b  scripts/technical-publication.mjs
+          390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29  scripts/viewer-publication.mjs
+          7496b2e4b0053749719ba4f80aceb721f8d3b465fd31f7cfd0b24c8fca6ff74d  src/data/equipment-model-history.json
+          1955a012a0be863de4ced78a7ea35aac140b230066376e98dd73f94047f616ab  src/data/equipment-program/ledger.json
+          cb0a28e39af11155f0465824944f4384dcbc2b61ff1b8e34894516df3080e8b0  src/data/equipment/sources.json
+          7291c72f4c808422a97a5c3217ed42f94d95b3693e27bdad3bbcdfa22db989a5  src/data/equipment/zones/07.json
+          e4d2ef1cad62e0a2ad6b59d0b1a37278e0b87f4ed67845c23530d3e51efecbdd  src/lib/equipment/07-04/client.mjs
+          0ebb4a97fe01b8f99eb13580b14cb56c105eddbe17ef349297a636b31f07a8ec  src/lib/equipment/07-04/solver.mjs
+          eb67458e3462922fca7dc2484fcd3c471d104d7d3b0540a7e939995b990e7198  src/pages/simulations/equipment/07-04/simulator.astro
+          bfca85eb3df4107642cc11003ebb4c033802a554fb617c67984ddef579bca3b0  tests/equipment-07-04-current.mjs
+          e4da9157539b01879b2e1a63c7aabc8aac6ae3c0b05b529d8dbd8a67db7c2f06  tests/equipment-07-04.test.mjs
+          EOF
+          sha256sum -c "$QA_OUT/pins.sha256" | tee "$QA_OUT/pins-verified.log"
+          cat > "$QA_OUT/pins.git" <<'EOF'
+          cf8522444938654dc4856c89b7c535624f8e92d1 .gitattributes
+          8cc659952d6fcb86efb788749df697c3abd08407 astro.config.mjs
+          ba5e36b488b19abc3e304faee2ecc8f7f4802c28 docs/equipment-development/07-04-current-source.md
+          9176eed8fefe13dd59f4a1b1bfe38203c57b7641 package-lock.json
+          afb6053b49e73f0967d71c992ec1227e1cabc73d package.json
+          230b50d81689731a3e520cb8c958f90cb320f966 public/equipment-prototypes/07-04/current/app.mjs
+          45040ea181f90909c0b247a0e3bcaa20d24c0d63 public/equipment-prototypes/07-04/current/index.html
+          83194f08dda0f9870a71a05edd8d232804b7b498 public/equipment-prototypes/07-04/current/rig.mjs
+          a255c02a34922450b9fce95337840b64e003f64e public/equipment-prototypes/07-04/current/session.mjs
+          2db4b37fdd677bb4f4f96f1175ee6a653854559f public/equipment-prototypes/07-04/current/state.mjs
+          ccc39eb2fd782e07bf368eb90817435bcb9beccf public/equipment-prototypes/07-04/current/station.css
+          612a1d24d75dd43cad8ec8465268e4b593ef6daf public/equipment/07-04/echo-cellcyte-gen2.glb
+          c6af8cbe01e79a027ddf21811eb991caa263ed05 public/equipment/07-04/example-metadata.json
+          48a7965b622f70ad571e1c57e4cc84c333cfe522 public/equipment/07-04/geometry-source.mjs
+          7612fc86ab3c53434b5755759c4ce26cea8f41ab public/equipment/07-04/interactions.json
+          52906f2ef6bef9b4721d96b93b2b793083275052 public/equipment/07-04/make-model.mjs
+          fc97604176a34e04a92d95cc8705b6a4990e6f82 public/equipment/07-04/mesh-writer.mjs
+          3a4aba8007c6900edc9283e57acd2033b637e321 public/equipment/07-04/original-front.svg
+          31cc6753e110fda564fd43917050ad4e43bf6c4d public/equipment/07-04/original-work.svg
+          244dfbe47369cbba5f2622b1951194c718b1c3fe public/equipment/07-04/reference-plan.json
+          6d58bdc4d9b3ae4dc46983554f5830e6080f3560 public/equipment/07-04/solver.mjs
+          a1f8ada81a78c32cbc72a57f0d1300d6ac8e30ba public/equipment/07-04/verification.json
+          e8da43bf72c3ef25e07126aa67b28fd3f01d99c7 public/favicon.ico
+          2dd7db5253491207e8e65014f3c9f9186b0fc47e public/fonts/bodoni/BodoniMT-Compressed.ttf
+          310713a8e691890a86ea7a99da9c3a58c47fc13d public/fonts/urw-base35/C059-Roman.otf
+          14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e public/fonts/urw-base35/URWGothic-Demi.otf
+          826c0b6fac0d8a86ca46b5ca3541f8dd3d5f00ee public/scripts/theme.js
+          672f4c6c1284474c5ccd99e40e187baecc88e3af public/scripts/viewer-theme.js
+          c82b04e5a34537b51e44f2fcfb1bdc71b6f736fc public/simulations/crystal-palace/working-models/07-04.glb.gz
+          559cd14f138131a66a6ca776ec2c7f21fa0a8123 public/styles/technical-publication.css
+          5b6c8c409e978855ef0c50f532dfeebc162d6d00 public/styles/theme.css
+          7499b77c6046f66c9f8eb7da74b131be8eb7b02b public/styles/viewer-theme.css
+          26fa6c874463439ff90d211fd91d1882af7286fe public/vendor/three/OrbitControls.js
+          7116812350e046ca1bdbcd4cfc1db831446980ca public/vendor/three/three.core.js
+          08dd84044224ad57e10b3edbe7dcaf3a99c89341 public/vendor/three/three.module.js
+          850aaf91f79ff8e1138e948d0499b4bacec70783 scripts/equipment-models/07-04/browser-qa.py
+          ba0ff9bd480410b51ff64457aaa1ad321041ab45 scripts/equipment-models/07-04/qa-seeds.mjs
+          96404c829a295bf4654ebdf09419ccdad8f0aebd scripts/equipment-models/07-04/validate-union.py
+          1fe4a037281e88ccadc721763344fb4e3b06bc6d scripts/equipment/07-04/browser-check.py
+          ccc6ff5307fa236a1790dff7ea118593e0b636d1 scripts/export-device-models.mjs
+          0d019bca15a389a74b9302f34ef9a9b3c9d854c8 scripts/render-device-previews.mjs
+          a6f1f9ac6514352108ad535f9c4e8b0f5beb1f3f scripts/technical-publication.mjs
+          92c5d50cf7681f42f104b8e3082eb6132abdffaf scripts/viewer-publication.mjs
+          89419d90f8382edd9bba5331cb8aa48b71289a71 src/data/equipment-model-history.json
+          27db2fcd83e93d0fe37d27b322540afe13940dc2 src/data/equipment-program/ledger.json
+          86b69dc7c8ce7dab13cfc649d52bc16493ccd796 src/data/equipment/sources.json
+          b2af8b48b9cbd7a9a7794398a4d8fe2e2f4700e6 src/data/equipment/zones/07.json
+          7575b2b930039f23e06db0431dbf7fa5a850e817 src/lib/equipment/07-04/client.mjs
+          6d58bdc4d9b3ae4dc46983554f5830e6080f3560 src/lib/equipment/07-04/solver.mjs
+          18ff9a072c1794a974e14b6478769ad05a44e176 src/pages/simulations/equipment/07-04/simulator.astro
+          ee97776ab7006ef6c4b03a64beb7ac33358114c2 tests/equipment-07-04-current.mjs
+          fc3f265702b106d888086032d33a488c9d8b5f4b tests/equipment-07-04.test.mjs
+          EOF
+          while read -r hash path; do test "$(git rev-parse "HEAD:$path")" = "$hash"; done < "$QA_OUT/pins.git"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Exact original and current Node22 and canonical evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.15.0
+          npm ci 2>&1 | tee "$QA_OUT/npm-ci.log"
+          node --test --test-reporter=tap tests/equipment-07-04-current.mjs tests/equipment-07-04.test.mjs 2>&1 | tee "$QA_OUT/node22-tests.log"
+          node scripts/equipment-models/07-04/qa-seeds.mjs > "$QA_OUT/node22-seeds.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Exact second runtime and complete portable corpus
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.24.0
+          node --test --test-reporter=tap tests/equipment-07-04-current.mjs tests/equipment-07-04.test.mjs 2>&1 | tee "$QA_OUT/node24-tests.log"
+          node scripts/equipment-models/07-04/qa-seeds.mjs > "$QA_OUT/node24-seeds.json"
+          cmp "$QA_OUT/node22-seeds.json" "$QA_OUT/node24-seeds.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - name: Prepare actual runner browser before standard build
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0 2>&1 | tee "$QA_OUT/python-install.log"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome-version.txt"
+          echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          command -v xvfb-run
+          python scripts/equipment-models/07-04/browser-qa.py --http-selftest > "$QA_OUT/actual-http-selftest.json"
+          python scripts/equipment-models/07-04/validate-union.py --selftest | tee "$QA_OUT/validator-selftest.log"
+      - name: Build actual full standard website dist (no raw-public substitute)
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build 2>&1 | tee "$QA_OUT/standard-build.log"
+          test -f dist/technical-publication.json
+          test -f dist/viewer-theme-coverage.json
+          test -f dist/equipment-prototypes/07-04/current/index.html
+      - name: Execute one genuine headful native browser evidence case
+        timeout-minutes: 15
+        shell: bash
+        env:
+          QA_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 2560x1800x24' python scripts/equipment-models/07-04/browser-qa.py --case "$QA_CASE" --dist dist --seeds "$QA_OUT/node22-seeds.json" --out "$QA_OUT/browser" --chrome "$QA_CHROME" --revision "$GITHUB_SHA" 2>&1 | tee "$QA_OUT/browser.log"
+      - name: Retain complete and partial evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cellcyte-v2-${{ matrix.case }}
+          path: ${{ runner.temp }}/cellcyte-v2-${{ matrix.case }}
+          if-no-files-found: warn
+          retention-days: 14
+  union:
+    if: always()
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Prepare exact union location
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cellcyte-v2-union/cases"
+          echo "QA_UNION=$RUNNER_TEMP/cellcyte-v2-union" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cellcyte-v2-*
+          merge-multiple: false
+          path: ${{ runner.temp }}/cellcyte-v2-union/cases
+      - name: Exact current-run exhaustive native evidence union
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install Pillow==12.1.0
+          python scripts/equipment-models/07-04/validate-union.py --selftest
+          python scripts/equipment-models/07-04/validate-union.py --root "$QA_UNION/cases" --run "$GITHUB_RUN_ID" --revision "$GITHUB_SHA" --out "$QA_UNION/union.json" 2>&1 | tee "$QA_UNION/validator.log"
+      - name: Retain complete or partial union
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cellcyte-v2-union
+          path: ${{ runner.temp }}/cellcyte-v2-union
+          if-no-files-found: warn
+          retention-days: 14
