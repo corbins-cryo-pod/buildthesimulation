@@ -54,6 +54,37 @@ for r in files:assert sha((root/r["name"]).read_bytes())==r["fileSHA"] and [e["t
 themes=load("theme-proof");assert {r["name"] for r in themes}=={"healthy-writer","healthy-read-only","stale-controlled-actual-peer"}
 stale=next(r for r in themes if r["name"]=="stale-controlled-actual-peer");assert stale["drift"]["sequence"]==stale["evidence"]["sequence"] and stale["evidence"]["held"]==[] and not stale["evidence"]["passive"]["canvasVisible"] and stale["firstPublicGetters"]["snapshot"] is None
 peers={r["name"]:r for r in load("peers")}
+# Exactly two named healthy explicit refresh paths, with native trigger and
+# passive before-any-own-getter raw/authority/scene/draw evidence. All other
+# stale/lost/current getter paths retain their original strict hidden gates.
+for name,trigger in (("stale-consent","trusted-stale-consent"),("captured-area-denied-accessor","native-captured-area")):
+ z=load(name+"-neutral-receipt");a=z["after"];b=z["before"];d=z["drift"];i=z["initialAfterTrigger"];c=z["afterScreenshotBeforeGetter"];f=z["afterAllScreensBeforeGetter"];g=z["afterGetter"]
+ assert z["name"]==name and z["trigger"]==trigger and z["explicitHealthyRefresh"] and i["raw"]==a["raw"]==c["raw"]==f["raw"]==g["raw"]==peers[name]["peerExactRaw"]!=b["raw"] and all(x["writes"]==x["attempts"]==0 for x in (b,i,a,c,f,g)) and a["held"]==c["held"]==f["held"]==g["held"]==[] and len(b["held"])==1 and not b["nativeLost"]
+ if name=="stale-consent":
+  assert d and d["raw"]==a["raw"] and d["held"]==b["held"] and not d["nativeLost"] and d["writes"]==d["attempts"]==0 and a["confirm"]["trusted"] and a["confirm"]["target"]=="replacement-confirm" and a["confirm"]["raw"]==a["raw"] and a["confirm"]["writes"]==a["confirm"]["attempts"]==0
+  assert any(e["trusted"] and e["relevant"] and e["suppressed"] and e["oldValue"]==b["raw"] and e["newValue"]==a["raw"] for e in d["storage"])
+  anchor=d
+ else:
+  assert d is None and all(x["denialReads"]==0 for x in (b,i,a,c,f,g)) and b["confirm"] is None and a["confirm"] is None and not any(e["relevant"] for e in b["storage"])
+  assert any(e["trusted"] and not e["relevant"] and e["area"]=="session" and e["key"]==b["held"][0] for e in b["storage"]) and any(not e["trusted"] and not e["relevant"] and e["area"]=="local" and e["key"]==b["held"][0] for e in b["storage"])
+  event=[e for e in i["storage"] if e["trusted"] and e["relevant"] and not e["suppressed"] and e["area"]=="local" and e["key"]==b["held"][0]]
+  assert len(event)==1 and event[0]["oldValue"]==b["raw"] and event[0]["newValue"]==a["raw"]
+  anchor=b
+ assert all(x["passive"]["diskVisible"] and x["passive"]["readerVisible"] and x["passive"]["canvasVisible"] for x in (b,anchor))
+ assert b["sourceRest"]["root"] and b["sourceRest"]["body"]
+ for x in (i,a,c,f):
+  q=x["passive"];assert q["sourceVisible"] and q["bodyVisible"] and not any(x["stateNodes"].values()) and q["identity"]==q["custody"]==q["card"]=="Unknown saved state" and q["rawExportDisabled"] and q["resultExportDisabled"] and q["cardExportDisabled"] and q["journalRows"]==0 and x["geometryRows"]==0 and len(x["controls"])==16 and all(y["disabled"] for y in x["controls"])
+  assert q["sourceUUID"]==b["passive"]["sourceUUID"] and q["diskUUID"]==b["passive"]["diskUUID"] and x["sourceRest"]==b["sourceRest"] and "No recovered geometry" in q["geometry"] and "No recovered selection" in q["cardChart"] and "No recovered source selection" in x["sourceHit"]
+ draws=[x for x in a["underlying"] if x["sequence"]>anchor["sequence"]];final_draws=[x for x in f["underlying"] if x["sequence"]>anchor["sequence"]];assert f["passive"]["canvasVisible"]==a["passive"]["canvasVisible"] and f["passive"]["canvasHeld"]==a["passive"]["canvasHeld"]
+ assert all(x["raw"]==a["raw"] and x["sourceVisible"] and x["bodyVisible"] and not x["mathVisible"] and not x["diskVisible"] and not x["readerVisible"] and x["identity"]==x["custody"]=="Unknown saved state" for x in final_draws)
+ q=z["firstPublicGetter"];assert all(q[k] is None for k in ("snapshot","geometry","card","metrics","project","receipt")) and q["frames"]==[] and not q["writable"] and not q["canExport"] and not q["canRepair"]
+ if z["outcome"]=="actual successful visible neutral draw":
+  assert not a["nativeLost"] and a["canvasHeld"]=="clear" and a["passive"]["canvasVisible"] and a["sequence"]>anchor["sequence"] and draws[-1]["sequence"]==a["sequence"] and any(x["returned"] is True and x["after"]["sequence"]==a["sequence"] for x in a["boundary"]) and any(x["returned"] is True and x["after"]["sequence"] in {d["sequence"] for d in draws} and x["before"]["canvasHeld"] and not x["before"]["canvasVisible"] for x in a["boundary"])
+  assert sha((root/(z["canvasScreenshot"]["name"]+".png")).read_bytes())==z["canvasScreenshot"]["sha256"]
+ else:
+  assert z["outcome"]=="honest held graphics; no visible recovered scene" and a["canvasHeld"]=="held" and not a["passive"]["canvasVisible"] and a["canvasInert"] and a["canvasAriaHidden"]=="true" and a["computedVisibility"]=="hidden"
+  if a["nativeLost"]:assert not draws and a["sequence"]==anchor["sequence"]
+ assert sha((root/(z["screenshot"]["name"]+".png")).read_bytes())==z["screenshot"]["sha256"]
 for k in ("font","source"):
  for mode in ("B-A","clear-A"):
   q=peers["early-"+k+"-"+mode]["receipt"];assert q["controller"]=="undefined" and q["draws"]==q["writes"]==0 and q["reads"]==(1 if k=="font" else 0) and q["canvas"]=="held" and not q["held"] and sum(x["trusted"] and x["relevant"] for x in q["events"])>=2

@@ -328,6 +328,65 @@ def unknown(p,held=True,damaged=False):
  a=q["passive"];assert a["identity"]==a["custody"]==a["card"]=="Unknown saved state" and not a["mathVisible"] and not a["diskVisible"] and not a["readerVisible"] and a["resultExportDisabled"] and a["cardExportDisabled"] and a["journalRows"]==0
  if held:assert a["canvasHeld"] and not a["canvasVisible"]
  return q
+def neutral_passive(p):
+ # Capture the actual attached renderer / DOM / lock / original Storage
+ # bytes without calling ANY public station getter after a peer change.
+ return p.evaluate("""async k=>{const c=document.querySelector('#instrument'),scene=qaFrame?.scene,visible=o=>{if(!o)return false;for(;o;o=o.parent)if(!o.visible)return false;return true},stateNodes=['DETACHED_DIMENSION_CARD','Authored_card_screen_readout','Authored_reader_label','Authored_detached_dry_volume_geometry','Authored_same_solid_datum_disk','Authored_volume_witness_label','Authored_section_display_label','Authored_advance_geometry_key','Authored_advance_key_label','Original_Palace_dormant_comparator','Authored_historical_label'];const root=scene?.getObjectByName('Original_NE1000_metric_source'),body=root?.getObjectByName('NE1000_DORMANT_CHASSIS'),model=o=>o?{uuid:o.uuid,matrix:o.matrixWorld.toArray(),children:o.children.length}:null;return {sourceRest:{root:model(root),body:model(body)},denialReads:qaDenialReads,raw:qaPeek(k),writes:qaWrites,attempts:qaAttempts,reads:qaReads,sequence:qaRenderSeq,nativeLost:c.getContext('webgl2').isContextLost(),canvasHeld:c.dataset.unrecoveredGraphics,canvasInert:c.inert,canvasAriaHidden:c.getAttribute('aria-hidden'),computedVisibility:getComputedStyle(c).visibility,passive:qaPassive(),stateNodes:Object.fromEntries(stateNodes.map(n=>[n,visible(scene?.getObjectByName(n))])),identity:document.querySelector('#fixture').textContent,cardResult:document.querySelector('#card-result').textContent,geometryStatus:document.querySelector('#geometry-status').textContent,sourceHit:document.querySelector('#source-hit').textContent,authority:document.querySelector('#authority').textContent,recordStatus:document.querySelector('#record-status').textContent,referenceOnly:!document.querySelector('#reference-only').hidden,geometryRows:document.querySelector('#geometry-report').children.length,controls:[...document.querySelectorAll('#boreUm,#lengthUm,#requestedUm,#shape,#discard,#advance,#finish,#read-A,#read-B,#read-C,#export-card,#export-geometry,#export,#import-btn,#new-btn,#repair-btn')].map(o=>({id:o.id,disabled:o.disabled})),views:[...document.querySelectorAll('[data-pose]')].map(o=>({pose:o.dataset.pose,disabled:o.disabled})),held:(await navigator.locks.query()).held.filter(l=>l.name===k).map(l=>l.name),storage:qaStoreEvents,boundary:qaBoundary,underlying:qaUnderlying,confirm:window.qaNeutralConfirm??null}}""",key)
+def neutral_explicit(p,name,before,drift,external):
+ # Only a known healthy explicit refresh path may use this stricter neutral
+ # receipt. Stale shared callbacks, lost contexts and current getter paths
+ # continue to require hidden canvas through their original unknown() gate.
+ assert name in ("stale-consent","captured-area-denied-accessor")
+ captured=name=="captured-area-denied-accessor";assert (drift is None)==captured
+ anchor=before if captured else drift
+ initialAfterTrigger=neutral_passive(p)
+ evidence=dict(name=name,before=before,drift=drift,initialAfterTrigger=initialAfterTrigger,explicitHealthyRefresh=True,trigger="native-captured-area" if captured else "trusted-stale-consent",firstPublicGetter=None);save(name+"-neutral-receipt.json",evidence)
+ lease_free(p);after=neutral_passive(p);evidence["after"]=after;save(name+"-neutral-receipt.json",evidence)
+ # Native screenshot occurs before the first public station getter. Even if
+ # an assertion fails, retain the complete passive receipts and actual image.
+ image=shot(p,name+"-neutral-desktop")
+ evidence["screenshot"]=image;current=neutral_passive(p);evidence["afterScreenshotBeforeGetter"]=current;save(name+"-neutral-receipt.json",evidence)
+ a=after["passive"];assert a and before["raw"]!=external and initialAfterTrigger["raw"]==after["raw"]==current["raw"]==external and all(z["writes"]==z["attempts"]==0 for z in (before,anchor,initialAfterTrigger,after,current))
+ assert before["held"]==anchor["held"]==[key] and after["held"]==current["held"]==[] and not before["nativeLost"] and not anchor["nativeLost"]
+ assert all(z["passive"]["diskVisible"] and z["passive"]["readerVisible"] and z["passive"]["canvasVisible"] for z in (before,anchor))
+ if captured:
+  assert before["denialReads"]==initialAfterTrigger["denialReads"]==after["denialReads"]==current["denialReads"]==0 and before["confirm"] is None and after["confirm"] is None
+  assert any(x["trusted"] and not x["relevant"] and x["area"]=="session" and x["key"]==key for x in before["storage"])
+  assert any(not x["trusted"] and not x["relevant"] and x["area"]=="local" and x["key"]==key for x in before["storage"])
+  assert not any(x["relevant"] for x in before["storage"])
+  event=[x for x in initialAfterTrigger["storage"] if x["trusted"] and x["relevant"] and not x["suppressed"] and x["area"]=="local" and x["key"]==key];assert len(event)==1 and event[0]["oldValue"]==before["raw"] and event[0]["newValue"]==external
+ else:
+  assert drift["raw"]==external
+  confirmed=after["confirm"];assert confirmed and confirmed["trusted"] and confirmed["target"]=="replacement-confirm" and confirmed["raw"]==external and confirmed["writes"]==confirmed["attempts"]==0
+  assert any(x["trusted"] and x["relevant"] and x["suppressed"] and x["oldValue"]==before["raw"] and x["newValue"]==external for x in drift["storage"])
+ assert before["sourceRest"]["root"] and before["sourceRest"]["body"]
+ for z in (initialAfterTrigger,after,current):
+  d=z["passive"];assert d["identity"]==d["custody"]==d["card"]=="Unknown saved state" and d["sourceVisible"] and d["bodyVisible"] and not d["mathVisible"] and not d["diskVisible"] and not d["readerVisible"] and all(not v for v in z["stateNodes"].values()) and d["rawExportDisabled"] and d["resultExportDisabled"] and d["cardExportDisabled"] and d["journalRows"]==0 and z["geometryRows"]==0
+  assert z["identity"]=="Unknown saved state" and z["referenceOnly"] and "No recovered geometric witness" in z["geometryStatus"] and "No recovered card selection" in z["cardResult"] and "No recovered source selection" in z["sourceHit"] and "Storage hold:" in z["authority"] and "No recovered geometry" in d["geometry"] and "No recovered selection" in d["cardChart"] and "No durable state recovered" in z["recordStatus"] and len(z["controls"])==16 and all(x["disabled"] for x in z["controls"]) and all(x["disabled"] for x in z["views"] if x["pose"] in ("card","witness"))
+  assert d["sourceUUID"]==before["passive"]["sourceUUID"] and d["diskUUID"]==before["passive"]["diskUUID"] and z["sourceRest"]==before["sourceRest"]
+ # Every accepted native draw after the explicit trigger must be neutral;
+ # visible canvas is legal only following an actual accepted native draw.
+ draws=[x for x in after["underlying"] if x["sequence"]>anchor["sequence"]]
+ for d in draws:assert d["raw"]==external and d["sourceVisible"] and d["bodyVisible"] and not d["mathVisible"] and not d["diskVisible"] and not d["readerVisible"] and d["identity"]==d["custody"]=="Unknown saved state"
+ if a["canvasVisible"]:
+  assert not after["nativeLost"] and after["canvasHeld"]=="clear" and not after["canvasInert"] and after["canvasAriaHidden"] is None and after["computedVisibility"]=="visible" and after["sequence"]>anchor["sequence"] and draws and draws[-1]["sequence"]==after["sequence"],evidence
+  accepted=[x for x in after["boundary"] if x["returned"] is True and x["after"]["sequence"] in {d["sequence"] for d in draws}];assert accepted and accepted[-1]["after"]["sequence"]==draws[-1]["sequence"] and any(x["before"]["canvasHeld"] and not x["before"]["canvasVisible"] for x in accepted),evidence
+  evidence["outcome"]="actual successful visible neutral draw"
+  evidence["canvasScreenshot"]=shot(p,name+"-neutral-canvas","#instrument")
+ else:
+  assert a["canvasHeld"] and after["canvasHeld"]=="held" and after["canvasInert"] and after["canvasAriaHidden"]=="true" and after["computedVisibility"]=="hidden",evidence
+  if after["nativeLost"]:assert not draws and after["sequence"]==anchor["sequence"],evidence
+  evidence["outcome"]="honest held graphics; no visible recovered scene"
+ final=neutral_passive(p);evidence["afterAllScreensBeforeGetter"]=final;save(name+"-neutral-receipt.json",evidence)
+ assert final["raw"]==external and final["writes"]==final["attempts"]==0 and final["held"]==[] and final["sourceRest"]==before["sourceRest"] and not any(final["stateNodes"].values()) and final["passive"]["canvasVisible"]==a["canvasVisible"] and final["passive"]["canvasHeld"]==a["canvasHeld"]
+ assert all(d["raw"]==external and d["sourceVisible"] and d["bodyVisible"] and not d["mathVisible"] and not d["diskVisible"] and not d["readerVisible"] and d["identity"]==d["custody"]=="Unknown saved state" for d in final["underlying"] if d["sequence"]>anchor["sequence"])
+ if captured:assert final["denialReads"]==0
+ # The two named explicit refresh cases only, AFTER strict passive proof.
+ # All other held paths remain unchanged and actual lost stays strict.
+ q=unknown(p,held=not a["canvasVisible"])
+ evidence["firstPublicGetter"]=q;evidence["afterGetter"]=neutral_passive(p);save(name+"-neutral-receipt.json",evidence)
+ assert evidence["afterGetter"]["raw"]==external and evidence["afterGetter"]["writes"]==0 and evidence["afterGetter"]["attempts"]==0 and evidence["afterGetter"]["held"]==[]
+ return evidence
 def actual_theme(p):
  return p.evaluate("""async k=>({callbacks:qaCallback,boundary:qaBoundary,underlying:qaUnderlying,sequence:qaRenderSeq,raw:qaPeek(k),writes:qaWrites,reads:qaReads,passive:qaPassive(),held:(await navigator.locks.query()).held.filter(x=>x.name===k).map(x=>x.name),storage:qaStoreEvents})""",key)
 def theme_callback(p,target,read_only=False):
@@ -423,7 +482,12 @@ def run(browser):
  restore(p);assert metric_data(p)["witness"]["disk"]["uuid"]==disk and raw(p)==old and writes(p)==0;record(p,"gl-restored","partialDefault")
  peerpage=peer(c);loss(p);peerpage.evaluate("qaExternalClear()");p.wait_for_function("qaStoreEvents.some(e=>e.trusted&&e.relevant&&e.key===null)");q=unknown(p);assert raw(p) is None and writes(p)==0;shot(p,"native-gl-clear-unknown");restore(p,False);unknown(p,held=False);contexts.append(dict(name="native-loss-restore-clear",synthetic=synthetic,events=p.evaluate("qaGL"),unknown=q));save("contexts.json",contexts);peerpage.close();close_page(p);c.close()
  # Held consent then actual peer raw changed (suppressed notification is explicit):
- c=ctx(browser,stored=fixtures["cardB"]["raw"]);p=page_new(c,"consent-stale");peerpage=peer(c);p.evaluate("qaSuppress=true");upload(p,"fixture-shape.json");wait_consent(p);raw_set(peerpage,fixtures["cardC"]["raw"]);p.wait_for_function("qaStoreEvents.some(e=>e.suppressed&&e.relevant)");assert p.locator("#replacement-consent").is_visible();decide(p,True);lease_free(p);q=unknown(p);assert raw(p)==fixtures["cardC"]["raw"] and writes(p)==0;peers.append(dict(name="stale-consent",unknown=q,raw=raw(p)));save("peers.json",peers);peerpage.close();close_page(p);c.close()
+ c=ctx(browser,stored=fixtures["cardB"]["raw"]);p=page_new(c,"consent-stale");peerpage=peer(c);settle(p);p.evaluate("qaInstallBoundary()");p.evaluate("qaResetTheme()");before=neutral_passive(p);p.evaluate("qaSuppress=true");upload(p,"fixture-shape.json");wait_consent(p)
+ external=fixtures["cardC"]["raw"];raw_set(peerpage,external);p.wait_for_function("qaStoreEvents.some(e=>e.suppressed&&e.relevant)");drift=neutral_passive(p);save("stale-consent-neutral-pre.json",dict(before=before,drift=drift,peerExactRaw=raw(peerpage)));assert p.locator("#replacement-consent").is_visible()
+ p.evaluate("""k=>{window.qaNeutralConfirm=null;document.addEventListener('click',function h(e){if(e.target.id!=='replacement-confirm')return;document.removeEventListener('click',h,true);qaNeutralConfirm={trusted:e.isTrusted,target:e.target.id,raw:qaPeek(k),writes:qaWrites,attempts:qaAttempts,sequence:qaRenderSeq}},true)}""",key)
+ decide(p,True);evidence=neutral_explicit(p,"stale-consent",before,drift,external)
+ confirmed=evidence["after"]["confirm"];assert confirmed and confirmed["trusted"] and confirmed["target"]=="replacement-confirm" and confirmed["raw"]==external and confirmed["writes"]==confirmed["attempts"]==0 and raw(peerpage)==external
+ peers.append(dict(name="stale-consent",unknown=evidence["firstPublicGetter"],raw=raw(p),neutralReceipt="stale-consent-neutral-receipt.json",peerExactRaw=raw(peerpage)));save("peers.json",peers);peerpage.close();close_page(p);c.close()
  # Exact active read denial, quota denial, and native current public-getter drift before notification.
  c=ctx(browser,stored=fixtures["cardB"]["raw"]);p=page_new(c,"active-denied");p.evaluate("qaDeny=true");q=unknown(p);assert raw(p)==fixtures["cardB"]["raw"] and writes(p)==0;lease_free(p);shot(p,"active-denied");close_page(p)
  p=page_new(c,"quota");p.evaluate("qaQuota=true");p.locator("#read-C").click();wait(p);q=unknown(p);assert raw(p)==fixtures["cardB"]["raw"] and writes(p)==0 and counts(p)["attempts"]==1;lease_free(p);shot(p,"quota-denied");close_page(p)
@@ -441,7 +505,11 @@ def run(browser):
  p.wait_for_function("document.querySelector('#native-peer-frame').contentDocument?.readyState==='complete'");p.evaluate("k=>document.querySelector('#native-peer-frame').contentWindow.sessionStorage.setItem(k,'foreign session test')",key)
  p.wait_for_function("qaStoreEvents.some(e=>e.trusted&&e.area==='session'&&e.key=== '"+key+"')")
  p.evaluate("""k=>{window.dispatchEvent(new StorageEvent('storage',{key:k,storageArea:qaNativeLocal,newValue:'synthetic'}));document.querySelector('main').dispatchEvent(new Event('pagehide',{bubbles:true}));qaFontRelease()}""",key)
- wait(p);assert p.evaluate("neInspection.writable()") and raw(p)==fixtures["cardB"]["raw"] and writes(p)==0 and p.evaluate("qaDenialReads")==0;other=peer(c);raw_set(other,fixtures["cardC"]["raw"]);p.wait_for_function("qaStoreEvents.some(e=>e.trusted&&e.relevant)");lease_free(p);q=unknown(p);assert raw(p)==fixtures["cardC"]["raw"] and writes(p)==0 and p.evaluate("qaDenialReads")==0;peers.append(dict(name="captured-area-denied-accessor",events=p.evaluate("qaStoreEvents"),unknown=q));save("peers.json",peers);shot(p,"captured-area-unknown");close_page(other);close_page(p);c.close()
+ wait(p);assert p.evaluate("neInspection.writable()") and raw(p)==fixtures["cardB"]["raw"] and writes(p)==0 and p.evaluate("qaDenialReads")==0
+ other=peer(c);settle(p);p.evaluate("qaInstallBoundary()");p.evaluate("qaResetTheme()");before=neutral_passive(p);external=fixtures["cardC"]["raw"];raw_set(other,external);peerExact=raw(other);assert peerExact==external
+ p.wait_for_function("qaStoreEvents.some(e=>e.trusted&&e.relevant&&!e.suppressed)");save("captured-area-denied-accessor-neutral-pre.json",dict(before=before,peerExactRaw=peerExact));evidence=neutral_explicit(p,"captured-area-denied-accessor",before,None,external)
+ q=evidence["firstPublicGetter"];assert raw(p)==raw(other)==external and writes(p)==0 and p.evaluate("qaDenialReads")==0
+ peers.append(dict(name="captured-area-denied-accessor",events=p.evaluate("qaStoreEvents"),unknown=q,neutralReceipt="captured-area-denied-accessor-neutral-receipt.json",peerExactRaw=peerExact));save("peers.json",peers);close_page(other);close_page(p);c.close()
  # Genuine native page departure during actual pending source/font/lock/file; no synthetic positive.
  for gate in ("source","font","lock","file"):
   c=ctx(browser,stored=fixtures["cardB"]["raw"],source_hold=gate=="source",font=gate=="font",lock_hold=gate=="lock",file_hold=gate=="file");p=page_new(c,"pagehide-"+gate,ready=gate=="file")
