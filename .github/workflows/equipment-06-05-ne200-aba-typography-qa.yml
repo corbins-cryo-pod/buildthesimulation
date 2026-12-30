@@ -1,0 +1,480 @@
+name: 06-05 isolated NE200 controlled native ABA and actual formula typography evidence
+on:
+  push:
+    branches: [equipment/qa-06-05-ne200-aba-typography-f8a9e41]
+    paths:
+      - '.github/workflows/equipment-06-05-ne200-aba-typography-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: equipment-qa-06-05-ne200-aba-typography-f8a9e41
+  cancel-in-progress: false
+jobs:
+  production-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Initialize evidence before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-06-05-ne200-aba-typography-f8a9e41"
+          mkdir -p "$out"
+          printf 'BTS_OUT=%s\n' "$out" >> "$GITHUB_ENV"
+          printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
+          printf '%s\n' 'Exact frozen original sealed NE200 authored source, separate original rectangle and new finite synthetic mathematical axes; no device action, real manufacture, material, physical operation, native Palace or Quest.' > "$out/scope.txt"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Exact isolated first natural ref, held and corrected product trees, source and QA path scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$BTS_OUT/provenance.log") 2>&1
+          base='297db965b87f77216791451dea6f39d837d3f4d6'
+          expected_old='60ebfbb089ee83c0e352013cc4b24c77357bfe08'
+          expected_tree='4974def28de3a7e0fa4439e3ee81f39428832143'
+          expected_typography_pure='773a11d6030808b03b3e042ebb38e0e013ac095f'
+          expected_source_with_prior_qa='a629251d70d295c396e57bb1cdbe5ca4fa9da6d9'
+          workflow='.github/workflows/equipment-06-05-ne200-aba-typography-qa.yml'
+          harness='scripts/equipment-models/06-05/browser-qa.py'
+          cross='scripts/equipment-models/06-05/cross-runtime-qa.mjs'
+          branch='refs/heads/equipment/qa-06-05-ne200-aba-typography-f8a9e41'
+          head="$(git rev-parse HEAD)"
+          test "$GITHUB_REPOSITORY" = 'corbins-cryo-pod/buildthesimulation'
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = "$branch"
+          test "$head" = "$GITHUB_SHA"
+          . /etc/os-release
+          test "$ID" = ubuntu
+          test "$VERSION_ID" = 24.04
+          cat /etc/os-release > "$BTS_OUT/os-release.txt"
+          jq -e --arg ref "$branch" --arg after "$head" --arg repo "$GITHUB_REPOSITORY" '.ref == $ref and .after == $after and .repository.full_name == $repo and .deleted == false and .forced == false and .created == true and .before == "0000000000000000000000000000000000000000"' "$GITHUB_EVENT_PATH" >/dev/null
+          jq '{ref,before,after,created,deleted,forced}' "$GITHUB_EVENT_PATH" > "$BTS_OUT/event.json"
+          source="$(git show -s --format=%P "$head")"
+          test "$(printf '%s' "$source" | wc -w)" -eq 1
+          test "$(git rev-parse "${source}^{tree}")" = "$expected_source_with_prior_qa"
+          second_qa="$(git show -s --format=%P "$source")"
+          test "$second_qa" = '77513f6b5803ccfe051540c11ab1aead900d49c3'
+          test "$(git rev-parse "${second_qa}^{tree}")" = 'f8a9e41336df9733f869a4ec42cb3f2386e0d7fb'
+          first_qa="$(git show -s --format=%P "$second_qa")"
+          test "$first_qa" = 'b416c99810846f8f07cf894da7084935e78299c5'
+          test "$(git rev-parse "${first_qa}^{tree}")" = '8d6915f407c11ff7d67e0e20e58b9f16cc840e4b'
+          product="$(git show -s --format=%P "$first_qa")"
+          test "$product" = '31cec85fe1e4de0e931d9ddfb538a55d58230938'
+          test "$(printf '%s' "$product" | wc -w)" -eq 1
+          previous="$(git show -s --format=%P "$product")"
+          test "$previous" = 'ba75741547cefc29cacd296941c5a6230b53f8d5'
+          test "$(printf '%s' "$previous" | wc -w)" -eq 1
+          test "$(git show -s --format=%P "$previous")" = "$base"
+          test "$(git rev-parse "${product}^{tree}")" = "$expected_tree"
+          test "$(git rev-parse "${previous}^{tree}")" = "$expected_old"
+          test "$(git rev-parse "${base}^{tree}")" = 'a5c44951e5dce7673ced7994381c229e7c9ee720'
+          test "$(git ls-tree -r "$base" | wc -l)" -eq 9589
+          test "$(git ls-tree -r "$previous" | wc -l)" -eq 9602
+          test "$(git ls-tree -r "$product" | wc -l)" -eq 9602
+          test "$(git ls-tree -r "$first_qa" | wc -l)" -eq 9605
+          test "$(git ls-tree -r "$second_qa" | wc -l)" -eq 9606
+          test "$(git ls-tree -r "$source" | wc -l)" -eq 9606
+          test "$(git ls-tree -r "$head" | wc -l)" -eq 9607
+          printf '%s\n' "$base" "$previous" "$product" "$first_qa" "$second_qa" "$source" "$head" > "$BTS_OUT/revision-chain.txt"
+          for rev in "$base" "$previous" "$product" "$first_qa" "$second_qa" "$source" "$head"; do git rev-list --parents -n 1 "$rev"; done > "$BTS_OUT/parent-chain.txt"
+          git rev-parse "${base}^{tree}" "${previous}^{tree}" "${product}^{tree}" "${first_qa}^{tree}" "${second_qa}^{tree}" "${source}^{tree}" "${head}^{tree}" > "$BTS_OUT/tree-ids.txt"
+          cat > "$BTS_OUT/first-qa-expected-paths.txt" <<'PATHS'
+          A	.github/workflows/equipment-06-05-ne200-production-qa.yml
+          A	scripts/equipment-models/06-05/browser-qa.py
+          A	scripts/equipment-models/06-05/cross-runtime-qa.mjs
+          PATHS
+          git diff --name-status --no-renames "$product" "$first_qa" | tee "$BTS_OUT/first-qa-paths.txt"
+          diff -u "$BTS_OUT/first-qa-expected-paths.txt" "$BTS_OUT/first-qa-paths.txt"
+          cat > "$BTS_OUT/second-qa-expected-paths.txt" <<'PATHS'
+          A	.github/workflows/equipment-06-05-ne200-glyph-ray-qa.yml
+          M	scripts/equipment-models/06-05/browser-qa.py
+          PATHS
+          git diff --name-status --no-renames "$first_qa" "$second_qa" | tee "$BTS_OUT/second-qa-paths.txt"
+          diff -u "$BTS_OUT/second-qa-expected-paths.txt" "$BTS_OUT/second-qa-paths.txt"
+          cat > "$BTS_OUT/typography-expected-paths.txt" <<'PATHS'
+          M	public/equipment-prototypes/06-05/current/index.html
+          M	tests/equipment-06-05-ne200-teaching.mjs
+          PATHS
+          git diff --name-status --no-renames "$second_qa" "$source" | tee "$BTS_OUT/typography-paths.txt"
+          diff -u "$BTS_OUT/typography-expected-paths.txt" "$BTS_OUT/typography-paths.txt"
+          cat > "$BTS_OUT/qa-expected-paths.txt" <<'PATHS'
+          A	.github/workflows/equipment-06-05-ne200-aba-typography-qa.yml
+          M	scripts/equipment-models/06-05/browser-qa.py
+          PATHS
+          git diff --name-status --no-renames "$source" "$head" | tee "$BTS_OUT/qa-paths.txt"
+          diff -u "$BTS_OUT/qa-expected-paths.txt" "$BTS_OUT/qa-paths.txt"
+          test "$(git rev-parse "$second_qa:.github/workflows/equipment-06-05-ne200-glyph-ray-qa.yml")" = '3d7837b8ae3fac7a2539717b33280aad8490846b'
+          test "$(git rev-parse "$source:.github/workflows/equipment-06-05-ne200-glyph-ray-qa.yml")" = '3d7837b8ae3fac7a2539717b33280aad8490846b'
+          test "$(git rev-parse "$head:.github/workflows/equipment-06-05-ne200-glyph-ray-qa.yml")" = '3d7837b8ae3fac7a2539717b33280aad8490846b'
+          test "$(git rev-parse "$second_qa:$harness")" = '9cd897f31e797d26d2fea4185920d2d348e079da'
+          test "$(git rev-parse "$source:$harness")" = '9cd897f31e797d26d2fea4185920d2d348e079da'
+          test "$(git rev-parse "$second_qa:$cross")" = 'ee5e784c42271f03c1387a864f1093a5b06996ba'
+          test "$(git rev-parse "$source:$cross")" = 'ee5e784c42271f03c1387a864f1093a5b06996ba'
+          test "$(git rev-parse "$second_qa:public/equipment-prototypes/06-05/current/index.html")" = 'cc84b8dbaae135f99ba2bb256311a720d73ecc6b'
+          test "$(git rev-parse "$second_qa:tests/equipment-06-05-ne200-teaching.mjs")" = '049358ab80c402f3bfae18ffdcf17f736a4caff9'
+          test "$(git rev-parse "$source:public/equipment-prototypes/06-05/current/index.html")" = '7a769b24a186bf69d7af4f29b52c370a2acadf9b'
+          test "$(git rev-parse "$source:tests/equipment-06-05-ne200-teaching.mjs")" = 'a466793bd6756c0dc621d72caf799dc2ae108593'
+          # Reconstruct approved pure product tree for identity only. Actual
+          # standard build below uses the exact current source ancestor
+          # retaining all prior QA files, not this verification-only index.
+          alt_index="$BTS_OUT/pure-product-index"
+          test ! -e "$alt_index"
+          GIT_INDEX_FILE="$alt_index" git read-tree "$product"
+          GIT_INDEX_FILE="$alt_index" git update-index --add --cacheinfo 100644,7a769b24a186bf69d7af4f29b52c370a2acadf9b,public/equipment-prototypes/06-05/current/index.html
+          GIT_INDEX_FILE="$alt_index" git update-index --add --cacheinfo 100644,a466793bd6756c0dc621d72caf799dc2ae108593,tests/equipment-06-05-ne200-teaching.mjs
+          pure="$(GIT_INDEX_FILE="$alt_index" git write-tree)"
+          test "$pure" = "$expected_typography_pure"
+          printf 'verified-pure=%s\nactual-source-with-prior-qa=%s\n' "$pure" "$expected_source_with_prior_qa" > "$BTS_OUT/pure-product-tree.txt"
+          test "$(git rev-parse "$first_qa:.github/workflows/equipment-06-05-ne200-production-qa.yml")" = '1e5ba1b8001c98d36c7186c6e12da971e8f6d4eb'
+          test "$(git rev-parse "$head:.github/workflows/equipment-06-05-ne200-production-qa.yml")" = '1e5ba1b8001c98d36c7186c6e12da971e8f6d4eb'
+          test "$(git rev-parse "$first_qa:$harness")" = '8e1f165632d7b6e982fa359186d63c8015eb63c5'
+          test "$(git rev-parse "$first_qa:$cross")" = 'ee5e784c42271f03c1387a864f1093a5b06996ba'
+          test "$(git rev-parse "$head:$cross")" = 'ee5e784c42271f03c1387a864f1093a5b06996ba'
+          cat > "$BTS_OUT/prior-actual-red-provenance.txt" <<'HISTORY'
+          Prior isolated actual red: equipment/qa-06-05-ne200-production-4974def b416c99810846f8f07cf894da7084935e78299c5 tree8d6915f407c11ff7d67e0e20e58b9f16cc840e4b run52671624817 attempt1 job163004041532 artifact18207647581 ZIP SHA256 554b3ba53ba24ac1eb1f5ca03180768e57118b61eac3d3801d8ed63e9f2495af.
+          Full prior hosted provenance/dual41/11/full build/byte gate passed. Actual 69/70 checks, ten composed PNGs. First failure exact original name glyph source probe null because all ten sparse AABB anchor rays missed disconnected letters. Actual preceding enlarged overall PNG SHA256 59cca0de8eb82fb448650e3c2c4c32e770439402f2fcd91b3ab66ce15f868f09 visibly rendered blue original NE200 name. Actual ordinary camera and exact original source transforms reconstructed offline 57 integer nearest original glyph centers, 19 with all nine quarter-CSS-pixel neighbors; no old pointer occurred. The following glyph-only QA successor added that bounded actual original name geometry probe without source or camera changes, and actually passed it. Prior actual artifact unchanged. All subsequent original gates remain mandatory.
+          Prior second isolated actual red: equipment/qa-06-05-ne200-glyph-ray-8d6915f 77513f6b5803ccfe051540c11ab1aead900d49c3 treef8a9e41336df9733f869a4ec42cb3f2386e0d7fb run52674844561 attempt1 job163014555578 artifact18208969934 ZIP SHA256 e07a070a63da61c425bcebeb5c878085ef54ddb51ea0650cab7dae41c52036fb.
+          Hosted full build/dual41/11/bytes passed. Actual 321/322 checks, 19 composed PNGs/four native charts/ten true native source rays, no errors/warnings/serialization at first failure. Original glyph 231 actual integer scanned/57 matched/19 robust nine subpixel; trusted x415,y495 exact original inert source, no writes. All eleven real browser portable imports/reload, native file/forensic/repair and GL cap/peer stale passed. Actual paired peer B then A events captured live B then A; original source hid and revoked correctly, intended captured B/live A race not observed. This successor both separately observes natural paired events without timing assumption and uses explicitly labeled receiving-document external native original Storage.setItem restore A during the genuine trusted B event before original app listener, requiring unchanged native payload, zero own source reads/writes/draw and lease release before getter. Approved typography-only phrase replaces unsupported CJK angle brackets with supported explicit mean; actual both-theme glyph/font/native composed proof required. No other source changes and no historical retry.
+          HISTORY
+          cat > "$BTS_OUT/held-expected-paths.txt" <<'PATHS'
+          A	docs/equipment-development/06-05-ne200-sealed-teaching.md
+          A	public/equipment-prototypes/06-05/current/app.mjs
+          A	public/equipment-prototypes/06-05/current/controller.mjs
+          A	public/equipment-prototypes/06-05/current/display.mjs
+          A	public/equipment-prototypes/06-05/current/identity.mjs
+          A	public/equipment-prototypes/06-05/current/index.html
+          A	public/equipment-prototypes/06-05/current/labels.mjs
+          A	public/equipment-prototypes/06-05/current/model-manifest.json
+          A	public/equipment-prototypes/06-05/current/rig.mjs
+          A	public/equipment-prototypes/06-05/current/state.mjs
+          A	public/equipment-prototypes/06-05/current/station.css
+          A	scripts/equipment-models/06-05/canonical-fixtures.mjs
+          A	tests/equipment-06-05-ne200-teaching.mjs
+          PATHS
+          git diff --name-status --no-renames "$base" "$previous" | tee "$BTS_OUT/held-paths.txt"
+          diff -u "$BTS_OUT/held-expected-paths.txt" "$BTS_OUT/held-paths.txt"
+          cat > "$BTS_OUT/corrected-expected-paths.txt" <<'PATHS'
+          M	public/equipment-prototypes/06-05/current/app.mjs
+          M	public/equipment-prototypes/06-05/current/controller.mjs
+          M	tests/equipment-06-05-ne200-teaching.mjs
+          PATHS
+          git diff --name-status --no-renames "$previous" "$product" | tee "$BTS_OUT/corrected-paths.txt"
+          diff -u "$BTS_OUT/corrected-expected-paths.txt" "$BTS_OUT/corrected-paths.txt"
+          test "$(git rev-parse "$previous:public/equipment-prototypes/06-05/current/identity.mjs")" = '298e813883a26a7754fa4362d4dffb6c95ff3f78'
+          test "$(git rev-parse "$previous:public/equipment-prototypes/06-05/current/controller.mjs")" = 'd95ad76bbeb1b08fa4c130c6f1b383fdc291a1ec'
+          test "$(git rev-parse "$previous:public/equipment-prototypes/06-05/current/labels.mjs")" = '96df1b3702680967866b963241b6a5229078ea09'
+          test "$(git rev-parse "$previous:public/equipment-prototypes/06-05/current/state.mjs")" = 'c5227ae86373f6798a0a0096702c50bdf3c43df6'
+          test "$(git rev-parse "$previous:public/equipment-prototypes/06-05/current/rig.mjs")" = 'c2f6b8b2b98ae5fe8aba60e2ef276dd1a57e21a9'
+          test "$(git rev-parse "$previous:public/equipment-prototypes/06-05/current/display.mjs")" = '67b0417a5ea6a7518d4c035b1f6db778992f3616'
+          test "$(git rev-parse "$previous:public/equipment-prototypes/06-05/current/app.mjs")" = 'ac26c15db63ce39b141187c5d64af27ee2502bea'
+          test "$(git rev-parse "$previous:public/equipment-prototypes/06-05/current/station.css")" = '91db9e121254617db52168b2d5213bfe015bc4f7'
+          test "$(git rev-parse "$previous:public/equipment-prototypes/06-05/current/index.html")" = 'cc84b8dbaae135f99ba2bb256311a720d73ecc6b'
+          test "$(git rev-parse "$previous:public/equipment-prototypes/06-05/current/model-manifest.json")" = '6f62d74a627679f6b24b9a08a689c906dd215fea'
+          test "$(git rev-parse "$previous:docs/equipment-development/06-05-ne200-sealed-teaching.md")" = 'a326f40b2a644eadad90dcc2984258f23d7bae11'
+          test "$(git rev-parse "$previous:tests/equipment-06-05-ne200-teaching.mjs")" = 'beb74addfe3476bdd7d3b00627e7ae4fe91d9cee'
+          test "$(git rev-parse "$previous:scripts/equipment-models/06-05/canonical-fixtures.mjs")" = 'a2e5730745c9f8c43b60d17cee47a138785a6f1f'
+          test "$(git rev-parse "$product:public/equipment-prototypes/06-05/current/identity.mjs")" = '298e813883a26a7754fa4362d4dffb6c95ff3f78'
+          test "$(git rev-parse "$product:public/equipment-prototypes/06-05/current/controller.mjs")" = 'cea5601ee357636d442312fb082519064811c7d5'
+          test "$(git rev-parse "$product:public/equipment-prototypes/06-05/current/labels.mjs")" = '96df1b3702680967866b963241b6a5229078ea09'
+          test "$(git rev-parse "$product:public/equipment-prototypes/06-05/current/state.mjs")" = 'c5227ae86373f6798a0a0096702c50bdf3c43df6'
+          test "$(git rev-parse "$product:public/equipment-prototypes/06-05/current/rig.mjs")" = 'c2f6b8b2b98ae5fe8aba60e2ef276dd1a57e21a9'
+          test "$(git rev-parse "$product:public/equipment-prototypes/06-05/current/display.mjs")" = '67b0417a5ea6a7518d4c035b1f6db778992f3616'
+          test "$(git rev-parse "$product:public/equipment-prototypes/06-05/current/app.mjs")" = '9d878b43cc3cf25de8b45db6f08d89fe10a42d0f'
+          test "$(git rev-parse "$product:public/equipment-prototypes/06-05/current/station.css")" = '91db9e121254617db52168b2d5213bfe015bc4f7'
+          test "$(git rev-parse "$product:public/equipment-prototypes/06-05/current/index.html")" = 'cc84b8dbaae135f99ba2bb256311a720d73ecc6b'
+          test "$(git rev-parse "$product:public/equipment-prototypes/06-05/current/model-manifest.json")" = '6f62d74a627679f6b24b9a08a689c906dd215fea'
+          test "$(git rev-parse "$product:docs/equipment-development/06-05-ne200-sealed-teaching.md")" = 'a326f40b2a644eadad90dcc2984258f23d7bae11'
+          test "$(git rev-parse "$product:tests/equipment-06-05-ne200-teaching.mjs")" = '049358ab80c402f3bfae18ffdcf17f736a4caff9'
+          test "$(git rev-parse "$product:scripts/equipment-models/06-05/canonical-fixtures.mjs")" = 'a2e5730745c9f8c43b60d17cee47a138785a6f1f'
+          test "$(git rev-parse "$base:astro.config.mjs")" = '8cc659952d6fcb86efb788749df697c3abd08407'
+          test "$(git rev-parse "$base:package-lock.json")" = '9176eed8fefe13dd59f4a1b1bfe38203c57b7641'
+          test "$(git rev-parse "$base:package.json")" = 'afb6053b49e73f0967d71c992ec1227e1cabc73d'
+          test "$(git rev-parse "$base:public/equipment/06-05/build-model.py")" = '58f04ebab150c27f58b16589cd72639397c5f6f1'
+          test "$(git rev-parse "$base:public/equipment/06-05/example-rectangle.json")" = 'eaecc4fc18c2f7045259400f28589e327c5c152e'
+          test "$(git rev-parse "$base:public/equipment/06-05/ne200.glb")" = '5b6b215117db3ce90b0398abd1b95bfa2b4361fb'
+          test "$(git rev-parse "$base:public/equipment/06-05/rear.webp")" = 'e2f7bf8094a1d98091f5edc8b3208f1488469445'
+          test "$(git rev-parse "$base:public/equipment/06-05/rectangle.mjs")" = 'cb4a5a1b1f4c0132787dd84a934a65bc6edfdf82'
+          test "$(git rev-parse "$base:public/equipment/06-05/station.webp")" = '7b60712fcc6d0677957bdcc5bc5103add914cf55'
+          test "$(git rev-parse "$base:public/equipment/06-05/vr.json")" = '0447eade23e55cf97d067c2311e613392b267912'
+          test "$(git rev-parse "$base:public/fonts/bodoni/BodoniMT-Compressed.ttf")" = '2dd7db5253491207e8e65014f3c9f9186b0fc47e'
+          test "$(git rev-parse "$base:public/fonts/tex-gyre-schola/texgyreschola-bold.otf")" = '821fcb84df25b46d8d762cc013a3634a0179440e'
+          test "$(git rev-parse "$base:public/fonts/tex-gyre-schola/texgyreschola-regular.otf")" = '62761b3de40f7fd71c8322a7d7a59577d6556d6f'
+          test "$(git rev-parse "$base:public/fonts/twentieth-century/Twentieth-Century-Bold.ttf")" = 'ce0f287a7dd413999ef7bc5c6a59fca3eaf84f7a'
+          test "$(git rev-parse "$base:public/scripts/theme.js")" = '826c0b6fac0d8a86ca46b5ca3541f8dd3d5f00ee'
+          test "$(git rev-parse "$base:public/scripts/viewer-theme.js")" = '672f4c6c1284474c5ccd99e40e187baecc88e3af'
+          test "$(git rev-parse "$base:public/simulations/crystal-palace/working-models/06-05.glb.gz")" = 'b5322938f48d2f0a7f192a6bbb1615a000c82c39'
+          test "$(git rev-parse "$base:public/vendor/three/OrbitControls.js")" = '26fa6c874463439ff90d211fd91d1882af7286fe'
+          test "$(git rev-parse "$base:public/vendor/three/three.core.js")" = '7116812350e046ca1bdbcd4cfc1db831446980ca'
+          test "$(git rev-parse "$base:public/vendor/three/three.module.js")" = '08dd84044224ad57e10b3edbe7dcaf3a99c89341'
+          test "$(git rev-parse "$base:scripts/equipment/06-05/metric.py")" = 'bfe6f97b406331a9273e5f514956768c7f023587'
+          test "$(git rev-parse "$base:scripts/equipment/06-05/smoke.py")" = '6a3375d1a93c4aa27e6ced77c9f7ce274a901c9a'
+          test "$(git rev-parse "$base:scripts/technical-publication.mjs")" = 'a6f1f9ac6514352108ad535f9c4e8b0f5beb1f3f'
+          test "$(git rev-parse "$base:scripts/viewer-publication.mjs")" = '92c5d50cf7681f42f104b8e3082eb6132abdffaf'
+          test "$(git rev-parse "$base:src/data/equipment-program/ledger.json")" = '27db2fcd83e93d0fe37d27b322540afe13940dc2'
+          test "$(git rev-parse "$base:src/lib/equipment/06-05/client.mjs")" = '4658b4372b76d704ca8068cbeee895284643c4cf'
+          test "$(git rev-parse "$base:src/pages/simulations/equipment/06-05/simulator.astro")" = 'a300130792088b3abc13b6612c7e03e58f0e4a48'
+          test "$(git rev-parse "$base:tests/equipment-06-05-ne200.mjs")" = '0943cdf4151c63ba326040a0ace84d9df95426ca'
+          test "$(git rev-parse "$base:public/styles/theme.css")" = '5b6c8c409e978855ef0c50f532dfeebc162d6d00'
+          test "$(git rev-parse "$base:public/styles/viewer-theme.css")" = '7499b77c6046f66c9f8eb7da74b131be8eb7b02b'
+          test "$(git rev-parse "$product:astro.config.mjs")" = '8cc659952d6fcb86efb788749df697c3abd08407'
+          test "$(git rev-parse "$product:package-lock.json")" = '9176eed8fefe13dd59f4a1b1bfe38203c57b7641'
+          test "$(git rev-parse "$product:package.json")" = 'afb6053b49e73f0967d71c992ec1227e1cabc73d'
+          test "$(git rev-parse "$product:public/equipment/06-05/build-model.py")" = '58f04ebab150c27f58b16589cd72639397c5f6f1'
+          test "$(git rev-parse "$product:public/equipment/06-05/example-rectangle.json")" = 'eaecc4fc18c2f7045259400f28589e327c5c152e'
+          test "$(git rev-parse "$product:public/equipment/06-05/ne200.glb")" = '5b6b215117db3ce90b0398abd1b95bfa2b4361fb'
+          test "$(git rev-parse "$product:public/equipment/06-05/rear.webp")" = 'e2f7bf8094a1d98091f5edc8b3208f1488469445'
+          test "$(git rev-parse "$product:public/equipment/06-05/rectangle.mjs")" = 'cb4a5a1b1f4c0132787dd84a934a65bc6edfdf82'
+          test "$(git rev-parse "$product:public/equipment/06-05/station.webp")" = '7b60712fcc6d0677957bdcc5bc5103add914cf55'
+          test "$(git rev-parse "$product:public/equipment/06-05/vr.json")" = '0447eade23e55cf97d067c2311e613392b267912'
+          test "$(git rev-parse "$product:public/fonts/bodoni/BodoniMT-Compressed.ttf")" = '2dd7db5253491207e8e65014f3c9f9186b0fc47e'
+          test "$(git rev-parse "$product:public/fonts/tex-gyre-schola/texgyreschola-bold.otf")" = '821fcb84df25b46d8d762cc013a3634a0179440e'
+          test "$(git rev-parse "$product:public/fonts/tex-gyre-schola/texgyreschola-regular.otf")" = '62761b3de40f7fd71c8322a7d7a59577d6556d6f'
+          test "$(git rev-parse "$product:public/fonts/twentieth-century/Twentieth-Century-Bold.ttf")" = 'ce0f287a7dd413999ef7bc5c6a59fca3eaf84f7a'
+          test "$(git rev-parse "$product:public/scripts/theme.js")" = '826c0b6fac0d8a86ca46b5ca3541f8dd3d5f00ee'
+          test "$(git rev-parse "$product:public/scripts/viewer-theme.js")" = '672f4c6c1284474c5ccd99e40e187baecc88e3af'
+          test "$(git rev-parse "$product:public/simulations/crystal-palace/working-models/06-05.glb.gz")" = 'b5322938f48d2f0a7f192a6bbb1615a000c82c39'
+          test "$(git rev-parse "$product:public/vendor/three/OrbitControls.js")" = '26fa6c874463439ff90d211fd91d1882af7286fe'
+          test "$(git rev-parse "$product:public/vendor/three/three.core.js")" = '7116812350e046ca1bdbcd4cfc1db831446980ca'
+          test "$(git rev-parse "$product:public/vendor/three/three.module.js")" = '08dd84044224ad57e10b3edbe7dcaf3a99c89341'
+          test "$(git rev-parse "$product:scripts/equipment/06-05/metric.py")" = 'bfe6f97b406331a9273e5f514956768c7f023587'
+          test "$(git rev-parse "$product:scripts/equipment/06-05/smoke.py")" = '6a3375d1a93c4aa27e6ced77c9f7ce274a901c9a'
+          test "$(git rev-parse "$product:scripts/technical-publication.mjs")" = 'a6f1f9ac6514352108ad535f9c4e8b0f5beb1f3f'
+          test "$(git rev-parse "$product:scripts/viewer-publication.mjs")" = '92c5d50cf7681f42f104b8e3082eb6132abdffaf'
+          test "$(git rev-parse "$product:src/data/equipment-program/ledger.json")" = '27db2fcd83e93d0fe37d27b322540afe13940dc2'
+          test "$(git rev-parse "$product:src/lib/equipment/06-05/client.mjs")" = '4658b4372b76d704ca8068cbeee895284643c4cf'
+          test "$(git rev-parse "$product:src/pages/simulations/equipment/06-05/simulator.astro")" = 'a300130792088b3abc13b6612c7e03e58f0e4a48'
+          test "$(git rev-parse "$product:tests/equipment-06-05-ne200.mjs")" = '0943cdf4151c63ba326040a0ace84d9df95426ca'
+          test "$(git rev-parse "$product:public/styles/theme.css")" = '5b6c8c409e978855ef0c50f532dfeebc162d6d00'
+          test "$(git rev-parse "$product:public/styles/viewer-theme.css")" = '7499b77c6046f66c9f8eb7da74b131be8eb7b02b'
+          test "$(git hash-object "$workflow")" = "$(git rev-parse "$head:$workflow")"
+          test "$(git hash-object "$harness")" = 'fbcc3e8e0360c6223641da460d94716dd2194cda'
+          test "$(git hash-object "$cross")" = 'ee5e784c42271f03c1387a864f1093a5b06996ba'
+          printf '%s  %s\n' '27ba975cbe41c14b77583aac678ba31b79e83f85449b1d9332d4658da3a1c03c' "$harness" '194ac0bb064c83d0f2f58dfea6db19625ed7ae6767f0289e06b97ee6ad20b19e' "$cross" | sha256sum --check
+          cp "$workflow" "$BTS_OUT/workflow.yml"
+          cp "$harness" "$BTS_OUT/harness.py"
+          cp "$cross" "$BTS_OUT/cross-runtime-qa.mjs"
+          sha256sum "$BTS_OUT/workflow.yml" "$BTS_OUT/harness.py" "$BTS_OUT/cross-runtime-qa.mjs" > "$BTS_OUT/qa-input-sha256.txt"
+          git checkout --detach "$source"
+          test "$(git rev-parse HEAD^{tree})" = "$expected_source_with_prior_qa"
+          test "$(git hash-object public/equipment-prototypes/06-05/current/index.html)" = '7a769b24a186bf69d7af4f29b52c370a2acadf9b'
+          test "$(git hash-object tests/equipment-06-05-ne200-teaching.mjs)" = 'a466793bd6756c0dc621d72caf799dc2ae108593'
+          git diff --exit-code
+          git diff --cached --exit-code
+          cat > "$BTS_OUT/product-expected-sha256.txt" <<'SHAS'
+          797612599dd626e934d8a4c61c4b936371c13484d8fcb8d53f864c4e73683e1f  tests/equipment-06-05-ne200-teaching.mjs
+          371cee895e58bfa0da4fa56c25f7fd3817629570cf12bd681d35f9c9b189adf3  public/equipment-prototypes/06-05/current/index.html
+          0c07d127b4056f7e3b8d5dc1fc789ec5c9491b3be7bca0adacc538f72602f704  public/equipment-prototypes/06-05/current/station.css
+          0ef8678c12a95fc7b6d19d15ea4a943570e6cd4eed7c0d0c8ce38a799417f187  public/equipment-prototypes/06-05/current/state.mjs
+          0f7adc60b5dd798988dedb2b076e832c3f29d53dc49b1882069ed139ae59377f  public/equipment-prototypes/06-05/current/identity.mjs
+          3a50229e6b69c8302dde0f21ac23518f406d78b344c5f2608483d101fe8d0ad3  public/equipment-prototypes/06-05/current/rig.mjs
+          4fadebf129f93c097d9d5f623dbfeb75a65319da4e6795e0e0cdf36426e05e91  docs/equipment-development/06-05-ne200-sealed-teaching.md
+          7ed24d8de863753a362475ad30e667634cf84de69490ee4549e6c3dbe251a2ec  public/equipment-prototypes/06-05/current/app.mjs
+          aef10b2b7289ac4fb721fe33fdc92bb2d0ba34d39e4cdba09e32138f05e5a098  scripts/equipment-models/06-05/canonical-fixtures.mjs
+          c7d3a3f9388209b211d824423e78fa03ac78737b68c1f7b747b104e68e4018c4  public/equipment-prototypes/06-05/current/model-manifest.json
+          cac2caa38cb38e4cebd8f8a9d9d4dbcfaeb6788f9c1c7a45f07354b3e7e73cba  public/equipment-prototypes/06-05/current/display.mjs
+          e29374f15ecfe99072f6e7ebe4f00a1cdb47eb85594e2b108ebf10b70cb018f1  public/equipment-prototypes/06-05/current/controller.mjs
+          e895ff4afd40accad16bc6284b2764229d5e6f91a933e0b6a2cc01e2e236727e  public/equipment-prototypes/06-05/current/labels.mjs
+          SHAS
+          sha256sum --check "$BTS_OUT/product-expected-sha256.txt"
+          cat > "$BTS_OUT/inherited-git-expected.txt" <<'GITS'
+          8cc659952d6fcb86efb788749df697c3abd08407  astro.config.mjs
+          9176eed8fefe13dd59f4a1b1bfe38203c57b7641  package-lock.json
+          afb6053b49e73f0967d71c992ec1227e1cabc73d  package.json
+          58f04ebab150c27f58b16589cd72639397c5f6f1  public/equipment/06-05/build-model.py
+          eaecc4fc18c2f7045259400f28589e327c5c152e  public/equipment/06-05/example-rectangle.json
+          5b6b215117db3ce90b0398abd1b95bfa2b4361fb  public/equipment/06-05/ne200.glb
+          e2f7bf8094a1d98091f5edc8b3208f1488469445  public/equipment/06-05/rear.webp
+          cb4a5a1b1f4c0132787dd84a934a65bc6edfdf82  public/equipment/06-05/rectangle.mjs
+          7b60712fcc6d0677957bdcc5bc5103add914cf55  public/equipment/06-05/station.webp
+          0447eade23e55cf97d067c2311e613392b267912  public/equipment/06-05/vr.json
+          2dd7db5253491207e8e65014f3c9f9186b0fc47e  public/fonts/bodoni/BodoniMT-Compressed.ttf
+          821fcb84df25b46d8d762cc013a3634a0179440e  public/fonts/tex-gyre-schola/texgyreschola-bold.otf
+          62761b3de40f7fd71c8322a7d7a59577d6556d6f  public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          ce0f287a7dd413999ef7bc5c6a59fca3eaf84f7a  public/fonts/twentieth-century/Twentieth-Century-Bold.ttf
+          826c0b6fac0d8a86ca46b5ca3541f8dd3d5f00ee  public/scripts/theme.js
+          672f4c6c1284474c5ccd99e40e187baecc88e3af  public/scripts/viewer-theme.js
+          b5322938f48d2f0a7f192a6bbb1615a000c82c39  public/simulations/crystal-palace/working-models/06-05.glb.gz
+          26fa6c874463439ff90d211fd91d1882af7286fe  public/vendor/three/OrbitControls.js
+          7116812350e046ca1bdbcd4cfc1db831446980ca  public/vendor/three/three.core.js
+          08dd84044224ad57e10b3edbe7dcaf3a99c89341  public/vendor/three/three.module.js
+          bfe6f97b406331a9273e5f514956768c7f023587  scripts/equipment/06-05/metric.py
+          6a3375d1a93c4aa27e6ced77c9f7ce274a901c9a  scripts/equipment/06-05/smoke.py
+          a6f1f9ac6514352108ad535f9c4e8b0f5beb1f3f  scripts/technical-publication.mjs
+          92c5d50cf7681f42f104b8e3082eb6132abdffaf  scripts/viewer-publication.mjs
+          27db2fcd83e93d0fe37d27b322540afe13940dc2  src/data/equipment-program/ledger.json
+          4658b4372b76d704ca8068cbeee895284643c4cf  src/lib/equipment/06-05/client.mjs
+          a300130792088b3abc13b6612c7e03e58f0e4a48  src/pages/simulations/equipment/06-05/simulator.astro
+          0943cdf4151c63ba326040a0ace84d9df95426ca  tests/equipment-06-05-ne200.mjs
+          5b6c8c409e978855ef0c50f532dfeebc162d6d00  public/styles/theme.css
+          7499b77c6046f66c9f8eb7da74b131be8eb7b02b  public/styles/viewer-theme.css
+          GITS
+          while read -r expected path; do actual="$(git hash-object "$path")"; test "$actual" = "$expected"; printf '%s  %s\n' "$actual" "$path"; done < "$BTS_OUT/inherited-git-expected.txt" > "$BTS_OUT/inherited-git-actual.txt"
+          diff -u "$BTS_OUT/inherited-git-expected.txt" "$BTS_OUT/inherited-git-actual.txt"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.10'
+      - name: Exact Python packages, actual system Chrome and local QA syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0
+          python --version > "$BTS_OUT/python-version.txt"
+          python -m pip freeze > "$BTS_OUT/python-packages.txt"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$BTS_OUT/chrome-version.txt"
+          sha256sum "$(readlink -f "$chrome")" > "$BTS_OUT/chrome-path-sha256.txt"
+          printf 'WORKSHOP_CHROME=%s\n' "$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          command -v xvfb-run
+          command -v xauth
+          python -m py_compile "$BTS_OUT/harness.py"
+          node --check "$BTS_OUT/cross-runtime-qa.mjs"
+      - name: Locked install and original plus corrected actual Node22 tests and canonical generation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.15.0
+          node --version > "$BTS_OUT/node22-version.txt"
+          npm --version > "$BTS_OUT/npm-version.txt"
+          npm ci 2>&1 | tee "$BTS_OUT/npm-ci.log"
+          node --test tests/equipment-06-05-ne200.mjs tests/equipment-06-05-ne200-teaching.mjs 2>&1 | tee "$BTS_OUT/node22-tests.log"
+          grep -Fx '# tests 42' "$BTS_OUT/node22-tests.log"
+          grep -Fx '# pass 42' "$BTS_OUT/node22-tests.log"
+          node scripts/equipment-models/06-05/canonical-fixtures.mjs > "$BTS_OUT/runtime-node22.json"
+          printf '%s  %s\n' '50e32c88f78e9ff3852ab4a5d50df7743232d1a2d01033186bd85dfcf3a1e72d' "$BTS_OUT/runtime-node22.json" | sha256sum --check
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.24.0'
+      - name: Actual Node24 original plus source-corrected tests and exact canonical replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.24.0
+          node --version > "$BTS_OUT/node24-version.txt"
+          node --test tests/equipment-06-05-ne200.mjs tests/equipment-06-05-ne200-teaching.mjs 2>&1 | tee "$BTS_OUT/node24-tests.log"
+          grep -Fx 'ℹ tests 42' "$BTS_OUT/node24-tests.log"
+          grep -Fx 'ℹ pass 42' "$BTS_OUT/node24-tests.log"
+          node scripts/equipment-models/06-05/canonical-fixtures.mjs "$BTS_OUT/runtime-node22.json" > "$BTS_OUT/runtime-node24.json"
+          cmp "$BTS_OUT/runtime-node22.json" "$BTS_OUT/runtime-node24.json"
+          sha256sum "$BTS_OUT/runtime-node22.json" "$BTS_OUT/runtime-node24.json" | tee "$BTS_OUT/canonical-generation-sha256.txt"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.15.0'
+      - name: Actual standard full site build no bypass on exact detached product
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.15.0
+          sha256sum --check "$BTS_OUT/product-expected-sha256.txt"
+          npm run build 2>&1 | tee "$BTS_OUT/standard-build.log"
+          test "$(git rev-parse HEAD^{tree})" = 'a629251d70d295c396e57bb1cdbe5ca4fa9da6d9'
+          git diff --exit-code
+          git diff --cached --exit-code
+          printf 'standard-build-exit=0\nactual-source-with-prior-qa-tree=%s\nverified-pure-typography-tree=773a11d6030808b03b3e042ebb38e0e013ac095f\n' "$(git rev-parse HEAD^{tree})" > "$BTS_OUT/standard-build-complete.txt"
+      - name: Predict exact publication transforms using pinned publisher and preserve actual dist byte gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {adaptStaticDocument,adaptStaticScript} from './scripts/viewer-publication.mjs';
+          const entry='equipment-prototypes/06-05/current/index.html',vendor='vendor/three/three.module.js',out=process.env.BTS_OUT,sha=b=>createHash('sha256').update(b).digest('hex');
+          const html=readFileSync('public/'+entry,'utf8'),js=readFileSync('public/'+vendor,'utf8'),e=adaptStaticDocument(html,entry),v=adaptStaticScript(js,vendor);
+          if(e.bundled!==0||e.adapted!==0||v.bundled!==1)throw Error('Unexpected exact publisher transform');
+          writeFileSync(out+'/expected-entry.html',e.code);writeFileSync(out+'/expected-vendor.mjs',v.code);writeFileSync(out+'/publisher-derived.json',JSON.stringify({entry:{raw:sha(html),predicted:sha(e.code)},vendor:{raw:sha(js),predicted:sha(v.code)}},null,2)+'\n');
+          JS
+          python - <<'PY'
+          import pathlib,hashlib,json,os,struct
+          root=pathlib.Path('.');out=pathlib.Path(os.environ['BTS_OUT']);sha=lambda b:hashlib.sha256(b).hexdigest()
+          entry='equipment-prototypes/06-05/current/index.html';vendor='vendor/three/three.module.js'
+          paths=["equipment-prototypes/06-05/current/identity.mjs","equipment-prototypes/06-05/current/controller.mjs","equipment-prototypes/06-05/current/labels.mjs","equipment-prototypes/06-05/current/state.mjs","equipment-prototypes/06-05/current/rig.mjs","equipment-prototypes/06-05/current/display.mjs","equipment-prototypes/06-05/current/app.mjs","equipment-prototypes/06-05/current/station.css","equipment-prototypes/06-05/current/index.html","equipment-prototypes/06-05/current/model-manifest.json","equipment/06-05/build-model.py","equipment/06-05/example-rectangle.json","equipment/06-05/ne200.glb","equipment/06-05/rear.webp","equipment/06-05/rectangle.mjs","equipment/06-05/station.webp","equipment/06-05/vr.json","fonts/bodoni/BodoniMT-Compressed.ttf","fonts/tex-gyre-schola/texgyreschola-bold.otf","fonts/tex-gyre-schola/texgyreschola-regular.otf","fonts/twentieth-century/Twentieth-Century-Bold.ttf","scripts/theme.js","scripts/viewer-theme.js","simulations/crystal-palace/working-models/06-05.glb.gz","vendor/three/OrbitControls.js","vendor/three/three.core.js","vendor/three/three.module.js","styles/theme.css","styles/viewer-theme.css"]
+          result={'paths':{},'missing':[],'expectedExact':[]}
+          for rel in paths:
+              a=root/'public'/rel;b=root/'dist'/rel
+              if not a.is_file() or not b.is_file():result['missing'].append(rel);continue
+              raw=a.read_bytes();pub=b.read_bytes();row={'raw':{'bytes':len(raw),'sha256':sha(raw)},'published':{'bytes':len(pub),'sha256':sha(pub)},'equal':raw==pub};result['paths'][rel]=row
+              for kind,contents in [('raw',raw),('published',pub)]:
+                  f=out/'byte-artifacts'/kind/rel;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(contents)
+              if rel not in [entry,vendor]:result['expectedExact'].append(rel)
+          ledger=json.loads((root/'dist/technical-publication.json').read_text());coverage=json.loads((root/'dist/viewer-theme-coverage.json').read_text())
+          (out/'technical-publication.json').write_bytes((root/'dist/technical-publication.json').read_bytes());(out/'viewer-theme-coverage.json').write_bytes((root/'dist/viewer-theme-coverage.json').read_bytes())
+          raw=(root/'public'/entry).read_bytes();published=(root/'dist'/entry).read_bytes();hook=b'<link rel="stylesheet" href="/styles/viewer-theme.css"><script src="/scripts/viewer-theme.js"></script>'
+          head=b'<head>';app=b'src="./app.mjs"';query=b'src="./app.mjs?viewer-theme=1"';theme=b'src="/scripts/theme.js"';themequery=b'src="/scripts/theme.js?viewer-theme=1"'
+          expected=raw.replace(head,head+hook,1).replace(app,query,1).replace(theme,themequery,1)
+          vra=(root/'public'/vendor).read_bytes();vpu=(root/'dist'/vendor).read_bytes();insert=b';globalThis.BTSViewer?.attach(this);';offset=626785;vex=vra[:offset]+insert+vra[offset:]
+          result['entryTransform']={'rawSHA':sha(raw),'rawBytes':len(raw),'publishedBytes':len(published),'predictedSHA':sha(expected),'actualPublishedSHA':sha(published),'headCount':raw.count(head),'appCount':raw.count(app),'themeCount':raw.count(theme),'actualMatchesDerived':published==(out/'expected-entry.html').read_bytes(),'exactReverse':published.replace(head+hook,head,1).replace(query,app,1).replace(themequery,theme,1)==raw,'exactExpected':published==expected,'coverage':[x for x in coverage['changed'] if x['file']==entry],'technicalLedgerRow':ledger.get('/'+entry)}
+          result['vendorTransform']={'rawSHA':sha(vra),'publishedSHA':sha(vpu),'rawBytes':len(vra),'publishedBytes':len(vpu),'exactExpected':vpu==vex,'exactReverse':vpu[:offset]+vpu[offset+len(insert):]==vra,'actualMatchesDerived':vpu==(out/'expected-vendor.mjs').read_bytes(),'coverage':[x for x in coverage['changed'] if x['file']==vendor],'technicalLedgerRow':ledger.get('/'+vendor)}
+          glb='equipment/06-05/ne200.glb';graw=(root/'public'/glb).read_bytes();gpub=(root/'dist'/glb).read_bytes()
+          def embedded(b):
+              assert b[:4]==b'glTF' and struct.unpack_from('<I',b,8)[0]==len(b)
+              n=struct.unpack_from('<I',b,12)[0];assert n==47368 and b[16:20]==b'JSON' and b[24+n:28+n]==b'BIN\x00'
+              j=json.loads(b[20:20+n]);bin=b[28+n:];assert len(bin)==struct.unpack_from('<I',b,20+n)[0]
+              return {'bytes':len(b),'SHA':sha(b),'binaryBytes':len(bin),'binarySHA':sha(bin),'nodes':len(j['nodes']),'meshes':len(j['meshes']),'materials':len(j['materials'])}
+          result['embeddedOriginal']={'raw':embedded(graw),'published':embedded(gpub),'exact':graw==gpub}
+          (out/'production-byte-gate.json').write_text(json.dumps(result,indent=2)+'\n')
+          assert not result['missing'],result['missing'];assert all(result['paths'][r]['equal'] for r in result['expectedExact'])
+          e,v=result['entryTransform'],result['vendorTransform']
+          assert e['rawSHA']=='371cee895e58bfa0da4fa56c25f7fd3817629570cf12bd681d35f9c9b189adf3' and e['rawBytes']==9222 and e['publishedBytes']==9355 and e['predictedSHA']==e['actualPublishedSHA']=='f65b7cb39e62a1ad41c1b1e304931de58fe4c10fc392057d394a36ad8d92fa74' and e['headCount']==e['appCount']==e['themeCount']==1 and e['actualMatchesDerived'] and e['exactReverse'] and e['exactExpected'] and e['coverage']==[{'file':entry,'bundled':0}] and e['technicalLedgerRow'] is None,e
+          assert v['rawSHA']=='d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f' and v['publishedSHA']=='5808864a9b3b341b971e12018c2df30ffeb3ade38e78c3f34e9e6ee31a8eaa79' and v['rawBytes']==631039 and v['publishedBytes']==631075 and v['exactExpected'] and v['exactReverse'] and v['actualMatchesDerived'] and v['coverage']==[{'file':vendor,'bundled':1}] and v['technicalLedgerRow'] is None,v
+          expect={'bytes':505552,'SHA':'96baa8bc8b985d6a61f1b211a5c05e1d1cc2cd3440a7eb9869bcb8422fe14dcb','binaryBytes':458156,'binarySHA':'dcafd751d6ce63c7c5b91efd50acb5d8f67e412ad6b1da5e6148822379beeaa8','nodes':53,'meshes':53,'materials':12}
+          assert result['embeddedOriginal']=={'raw':expect,'published':expect,'exact':True},result['embeddedOriginal']
+          historical=root/'dist/simulations/equipment/06-05/simulator/index.html'
+          assert historical.is_file(),'Historical reader dist entry absent'
+          (out/'actual-historical-entry.html').write_bytes(historical.read_bytes())
+          print('Exact actual standard production-dist byte gate passed: original historical and teaching sources unchanged.')
+          PY
+      - name: One real headful Chromium source, authority, native pixels and portability evidence pass
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s "-screen 0 1920x1440x24" python "$BTS_OUT/harness.py" --public "$GITHUB_WORKSPACE/dist" --out "$BTS_OUT/browser" --runtime22 "$BTS_OUT/runtime-node22.json" --runtime24 "$BTS_OUT/runtime-node24.json" --chrome "$WORKSHOP_CHROME" --headful 2>&1 | tee "$BTS_OUT/browser.log"
+      - name: Actual pinned Node22 independently validates every exact Chromium canonical and report output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.15.0
+          node scripts/equipment-models/06-05/canonical-fixtures.mjs "$BTS_OUT/browser/runtime-browser.json" > "$BTS_OUT/node22-post-fixtures.json"
+          cmp "$BTS_OUT/runtime-node22.json" "$BTS_OUT/node22-post-fixtures.json"
+          node "$BTS_OUT/cross-runtime-qa.mjs" v22.15.0 "$BTS_OUT/runtime-node22.json" "$BTS_OUT/runtime-node24.json" "$BTS_OUT/browser" "$BTS_OUT/node22-post.json" | tee "$BTS_OUT/node22-post.log"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.24.0'
+      - name: Actual pinned Node24 independently validates every exact Chromium canonical and report output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.24.0
+          node scripts/equipment-models/06-05/canonical-fixtures.mjs "$BTS_OUT/browser/runtime-browser.json" > "$BTS_OUT/node24-post-fixtures.json"
+          cmp "$BTS_OUT/runtime-node24.json" "$BTS_OUT/node24-post-fixtures.json"
+          node "$BTS_OUT/cross-runtime-qa.mjs" v24.24.0 "$BTS_OUT/runtime-node24.json" "$BTS_OUT/runtime-node22.json" "$BTS_OUT/browser" "$BTS_OUT/node24-post.json" | tee "$BTS_OUT/node24-post.log"
+      - name: Always retain complete or partial actual evidence and exact inventory
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/bts-06-05-ne200-aba-typography-f8a9e41"
+          mkdir -p "$out"
+          printf 'job-status=%s\nrun=%s\nref=%s\nsha=%s\n' '${{ job.status }}' "$GITHUB_RUN_ID" "$GITHUB_REF" "$GITHUB_SHA" > "$out/final-status.txt"
+          if [ ! -f "$out/production-byte-gate.json" ] && [ -d dist ]; then
+            for rel in equipment-prototypes/06-05/current/identity.mjs equipment-prototypes/06-05/current/controller.mjs equipment-prototypes/06-05/current/labels.mjs equipment-prototypes/06-05/current/state.mjs equipment-prototypes/06-05/current/rig.mjs equipment-prototypes/06-05/current/display.mjs equipment-prototypes/06-05/current/app.mjs equipment-prototypes/06-05/current/station.css equipment-prototypes/06-05/current/index.html equipment-prototypes/06-05/current/model-manifest.json equipment/06-05/build-model.py equipment/06-05/example-rectangle.json equipment/06-05/ne200.glb equipment/06-05/rear.webp equipment/06-05/rectangle.mjs equipment/06-05/station.webp equipment/06-05/vr.json fonts/bodoni/BodoniMT-Compressed.ttf fonts/tex-gyre-schola/texgyreschola-bold.otf fonts/tex-gyre-schola/texgyreschola-regular.otf fonts/twentieth-century/Twentieth-Century-Bold.ttf scripts/theme.js scripts/viewer-theme.js simulations/crystal-palace/working-models/06-05.glb.gz vendor/three/OrbitControls.js vendor/three/three.core.js vendor/three/three.module.js styles/theme.css styles/viewer-theme.css technical-publication.json viewer-theme-coverage.json; do
+              if [ -f "dist/$rel" ]; then mkdir -p "$out/partial-published/$(dirname "$rel")"; cp "dist/$rel" "$out/partial-published/$rel"; fi
+            done
+          fi
+          (cd "$out" && find . -type f ! -name artifact-inventory.txt -print0 | sort -z | xargs -0 -r sha256sum) > "$out/artifact-inventory.txt"
+      - name: Always upload actual full or partial exact evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: equipment-06-05-ne200-aba-typography-f8a9e41-evidence
+          path: ${{ runner.temp }}/bts-06-05-ne200-aba-typography-f8a9e41
+          if-no-files-found: error
+          retention-days: 14
