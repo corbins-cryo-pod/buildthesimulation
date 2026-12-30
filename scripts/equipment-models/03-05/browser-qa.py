@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""Actual standard-dist browser QA only. No product hooks or source patches."""
+import argparse, hashlib, http.server, json, math, os, pathlib, sys, threading, time, traceback, urllib.request
+from playwright.sync_api import sync_playwright, expect
+from PIL import Image
+KEY='bts.instrument.03-05.current.v1'
+ROUTE='/equipment-prototypes/03-05/current/'
+CASES=['normal','ideal','shared','authority','consent','gl','broad','macros','narrow','integrity']
+SHA=lambda b:hashlib.sha256(b).hexdigest()
+FIXTURE_SHA='aeb354ecedec5e2858fd328ef3c6d04ce2910b784d9eb6dc1cd32fa1d9b51e12'
+# Passive instrumentation, except the explicitly adversarial peer/stall/fault fixtures.
+# On a genuine scheduled shared callback, its original body is invoked once by the real
+# browser RAF; no product getter before it. Same-origin iframe has distinct Document.
+INSTRUMENT=r'''({key,seed,units,denyStartup})=>{
+ if(window!==top||location.origin==='null')return;
+ const get=Storage.prototype.getItem,set=Storage.prototype.setItem,remove=Storage.prototype.removeItem;
+ if(!sessionStorage.getItem('qa-seeded')){if(units!==null)set.call(localStorage,key,String.fromCharCode(...units));else if(seed!==null)set.call(localStorage,key,seed);else remove.call(localStorage,key);sessionStorage.setItem('qa-seeded','1')}
+ const q=window.__qa={reads:0,writes:[],events:[],frames:[],deferred:[],storageEvents:[],draws:0,observeFrames:false,stallNext:false,denyRead:denyStartup,denyWrite:false,arm:null,gl:null};
+ const exact=()=>get.call(localStorage,key);q.raw=exact;q.units=()=>{let x=exact();return x===null?null:Array.from({length:x.length},(_,i)=>x.charCodeAt(i))};
+ Storage.prototype.getItem=function(k){if(this===localStorage&&k===key){q.reads++;if(q.denyRead)throw new DOMException('deliberate QA saved-read denial','SecurityError')}return get.call(this,k)};
+ Storage.prototype.setItem=function(k,v){if(this===localStorage&&k===key){q.writes.push({raw:String(v),fault:q.denyWrite,at:performance.now()});if(q.denyWrite)throw new DOMException('deliberate QA targeted write fault','QuotaExceededError')}return set.call(this,k,v)};
+ const getContext=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(...args){const gl=getContext.apply(this,args);if(this.id==='instrument'&&args[0]==='webgl2'&&gl)q.gl=gl;return gl};
+ for(const name of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements']){const orig=WebGL2RenderingContext.prototype[name];if(typeof orig==='function')WebGL2RenderingContext.prototype[name]=function(...args){if(this===q.gl)q.draws++;return orig.apply(this,args)}}
+ for(const type of ['click','pointerdown','pointerup','change','webglcontextlost','webglcontextrestored'])addEventListener(type,e=>q.events.push({type,isTrusted:e.isTrusted,id:e.target.id||null,tag:e.target.tagName||null,act:e.target.dataset?.act||null,mode:e.target.dataset?.mode||null,view:e.target.dataset?.view||null,x:e.clientX??null,y:e.clientY??null,at:performance.now(),nativeLost:q.gl?.isContextLost()??null}),true);
+ addEventListener('storage',e=>q.storageEvents.push({key:e.key,isTrusted:e.isTrusted,at:performance.now()}),true);
+ const raf=requestAnimationFrame.bind(window);const dom=()=>({visibility:getComputedStyle(document.getElementById('instrument')).visibility,unknown:!document.getElementById('scene-unavailable').hidden,body:document.getElementById('body-state').textContent,fitChildren:document.getElementById('fit-plot').childElementCount,idealChildren:document.getElementById('ideal-plot').childElementCount,fitConfig:document.getElementById('fit-plot').dataset.config??null,idealConfig:document.getElementById('ideal-plot').dataset.config??null,authority:document.getElementById('authority').textContent,exportDisabled:document.getElementById('export').disabled});q.dom=dom;
+ q.peer=raw=>{const f=document.querySelector('#qa-peer');if(!f)throw Error('separate peer document absent');const p=f.contentWindow;const distinct=p.document!==document&&p!==window;const a=p.localStorage.getItem(key);if(raw===null)p.localStorage.removeItem(key);else p.localStorage.setItem(key,raw);const b=p.localStorage.getItem(key);return {distinct,before:a,after:b,at:performance.now()}};
+ window.requestAnimationFrame=function(cb){const src=Function.prototype.toString.call(cb),shared=src.includes('renderer.render(...last)')&&src.includes('active && last && canvas.isConnected'),station=src.startsWith('function frame(ts)');return raf(ts=>{
+  if(shared){let peer=null;const arm=q.arm;if(arm){q.arm=null;peer=q.peer(arm.raw)}const before={reads:q.reads,writes:q.writes.length,draws:q.draws,raw:exact(),storageEvents:q.storageEvents.length,dom:dom(),at:performance.now()};let error=null;try{cb(ts)}catch(e){error=String(e);throw e}finally{q.deferred.push({src,ts,peer,before,after:{reads:q.reads,writes:q.writes.length,draws:q.draws,raw:exact(),storageEvents:q.storageEvents.length,dom:dom(),at:performance.now()},error})}return}
+  cb(ts);
+  if(station&&q.observeFrames&&window.savannahInspection){const f=window.savannahInspection.lastFrame();if(f)q.frames.push({actualRaf:ts,observedAt:performance.now(),frame:f})}
+  if(station&&q.stallNext){q.stallNext=false;const t=performance.now();while(performance.now()-t<1100){}q.stall={start:t,end:performance.now(),sourceRaf:ts}}
+ })};
+}'''
+class Handler(http.server.SimpleHTTPRequestHandler):
+ def log_message(self,*a):pass
+class QA:
+ def __init__(self,browser,base,out,seeds,dist):
+  self.browser,self.base,self.out,self.seeds,self.dist=browser,base,out,seeds,dist;self.counters=[];self.contexts=[];self.results=[];self.responses=[];self.errors=[];self.console=[];self.downloads=[];self.rendererReceipts=[];self.out.mkdir(parents=True,exist_ok=True)
+ def save(self,name,obj):
+  p=self.out/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(obj,ensure_ascii=True,indent=2)+'\n');return obj
+ def group(self,name,**data):
+  self.results.append({'group':name,**data});self.save('groups.json',self.results)
+ def open(self,seed='initial',size=(1440,1000),units=None,tamper=None,denyStartup=False):
+  c=self.browser.new_context(viewport={'width':size[0],'height':size[1]},device_scale_factor=1,accept_downloads=True,color_scheme='light');self.contexts.append(c)
+  raw=self.seeds['records'][seed]['raw'] if seed else None
+  c.add_init_script(script='('+INSTRUMENT+')('+json.dumps({'key':KEY,'seed':raw,'units':units,'denyStartup':denyStartup})+')')
+  p=c.new_page();p.on('download',lambda d:self.downloads.append(d.suggested_filename));p.on('pageerror',lambda e:self.errors.append(str(e)));p.on('console',lambda m:self.console.append({'type':m.type,'text':m.text}));p.on('response',lambda r:self.responses.append({'url':r.url,'status':r.status}));p.on('requestfailed',lambda r:self.responses.append({'url':r.url,'failure':r.failure}))
+  if tamper:
+   def change(route):
+    res=route.fetch();data=res.body();headers={k:v for k,v in res.headers.items() if k.lower() not in ['content-length','content-encoding']};route.fulfill(status=res.status,headers=headers,body=data+b'\nQA TAMPER')
+   p.route('**'+tamper,change)
+  p.goto(self.base+ROUTE,wait_until='domcontentloaded');return p
+ def ready(self,p,writable=True):
+  p.wait_for_function('window.savannahInspection!==undefined');p.wait_for_function('(v)=>window.savannahInspection.writable()===v',arg=writable)
+  a=self.audit(p)
+  if a['scene'] and a['scene']['renderer']:self.rendererReceipts.append(a['scene']['renderer'])
+  return a
+ def raw(self,p):return p.evaluate('window.__qa.raw()')
+ def audit(self,p):
+  return p.evaluate('''()=>{const a=window.savannahInspection,q=window.__qa;return {raw:q.raw(),writes:q.writes,reads:q.reads,draws:q.draws,events:q.events,storageEvents:q.storageEvents,dom:q.dom(),writable:a?.writable()??false,lease:a?.leaseHeld()??false,unknown:a?.unknownSaved()??true,corrupt:a?.corrupt()??false,repair:a?.canRepair()??false,checkpoint:a?.checkpoint()??null,metrics:a?.metrics()??null,scene:a?.scene()??null,lastFrame:a?.lastFrame()??null,lastInput:a?.lastInput()??null,diagnostic:a?.diagnostic()??null,knownArchive:a?.knownArchive()??null,busy:a?.busy()??false}}''')
+ def settle(self,p):p.wait_for_function('!window.savannahInspection.busy()');return self.audit(p)
+ def click(self,p,selector):
+  loc=p.locator(selector);expect(loc).to_be_enabled();loc.click()
+ def act(self,p,selector,event,settle=True):
+  before=self.raw(p);n=len(json.loads(before)['journal']);self.click(p,selector)
+  p.wait_for_function('([n,event])=>{const x=JSON.parse(window.__qa.raw());return x.journal.length>=n+1&&x.journal[n].type===event}',arg=[n,event]);a=self.settle(p) if settle else self.audit(p);return before,a
+ def shot(self,p,name,full=False):
+  s=self.out/(name+'.png');s.parent.mkdir(parents=True,exist_ok=True);p.screenshot(path=str(s),full_page=full);return {'file':str(s.relative_to(self.out)),'sha256':SHA(s.read_bytes()),'size':Image.open(s).size}
+ def download(self,p,selector,name):
+  with p.expect_download() as d:self.click(p,selector)
+  path=self.out/name;path.parent.mkdir(parents=True,exist_ok=True);d.value.save_as(str(path));return path.read_bytes()
+ def close(self,p):p.context.close()
+ def add_peer(self,p):p.evaluate("()=>{const f=document.createElement('iframe');f.id='qa-peer';f.src='about:blank';f.style.display='none';document.body.append(f)}");p.wait_for_function("document.querySelector('#qa-peer')?.contentDocument!==null")
+ def ray(self,p,name,view):
+  self.click(p,'button[data-view="'+view+'"]');p.locator('#instrument').scroll_into_view_if_needed();p.evaluate('window.scrollBy(0,document.getElementById("instrument").getBoundingClientRect().top-8)');
+  # Real native pointer coordinates rounded to float32; robust visible original nearest-hit only.
+  hit=p.evaluate('''n=>{const a=window.savannahInspection,q=a.project(n);if(!q)return null;const f=Math.fround;const tries=[[0,0]];for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++)if(dx||dy)tries.push([dx,dy]);tries.sort((i,j)=>i[0]*i[0]+i[1]*i[1]-j[0]*j[0]-j[1]*j[1]);for(const [dx,dy] of tries){const x=f(q.x+dx),y=f(q.y+dy),samples=[];for(const oy of [-.35,0,.35])for(const ox of [-.35,0,.35]){const h=a.firstHit(f(x+ox),f(y+oy));samples.push({x:f(x+ox),y:f(y+oy),hit:h,own:document.elementFromPoint(f(x+ox),f(y+oy))===document.getElementById('instrument')})}if(samples.every(s=>s.own&&s.hit?.name===n&&s.hit.source))return {target:q,x,y,dx,dy,samples}}return {target:q,failed:true,center:a.firstHit(f(q.x),f(q.y))}}''',name)
+  self.save('rays/'+name+'-'+view+'-'+str(len(self.results))+'.json',hit)
+  assert hit and not hit.get('failed'),(name,view,hit)
+  p.mouse.click(hit['x'],hit['y']);actual=p.evaluate('()=>({event:window.__qa.events.filter(e=>e.type==="pointerup").at(-1),input:window.savannahInspection.lastInput()})');hit['actual']=actual;self.save('rays/'+name+'-'+view+'-'+str(len(self.results))+'-actual.json',hit);assert actual['event']['isTrusted'] and actual['event']['id']=='instrument' and actual['input']['trusted'] and actual['input']['hit']['name']==name,(name,hit);return hit
+ def motion(self,p,seq,identity,kind='handling',stall=False):
+  p.wait_for_function('([seq,k])=>window.__qa.frames.some(x=>x.frame.sequence===seq&&x.frame.kind===k&&x.frame.fraction===1)',arg=[seq,kind]);a=self.settle(p)
+  rows=p.evaluate('([seq,k])=>window.__qa.frames.filter(x=>x.frame.sequence===seq&&x.frame.kind===k)',[seq,kind]);self.save('motion-'+str(seq)+'.json',rows)
+  source=[]
+  for row in rows:
+   f=row['frame'];assert f['dummyUUID']==identity['dummyUUID'] and f['meshes']==identity['meshes']
+   # Same terminal record may be observed again, but never treat it as new motion.
+   if source and f['timestamp']==source[-1]['timestamp']:
+    assert f==source[-1];continue
+   assert not source or f['timestamp']>source[-1]['timestamp'];assert row['actualRaf']==f['timestamp'];source.append(f)
+  phases=[.125,.25,.5,.75,.875,1] if kind=='handling' else [.25,.5,.75,1]
+  assert all(any(x['fraction']==v for x in source) for v in phases),[x['fraction'] for x in source]
+  if stall:assert any(b['timestamp']-a['timestamp']>=1000 for a,b in zip(source,source[1:])),source
+  assert a['metrics']['dummyUUID']==identity['dummyUUID'] and a['metrics']['meshes']==identity['meshes'];return a,source
+ def normal(self):
+  p=self.open();a=self.ready(p);ident=a['metrics'];assert ident['bodyId']=='03-05/source-dummy' and ident['dummyLocal']==[.365,.747,-.032] and len(ident['meshes'])>0
+  p.evaluate("()=>{window.__qa.observeFrames=true;document.getElementById('instrument').addEventListener('pointerup',e=>{if(e.isTrusted)window.__qa.stallNext=true},{capture:true,once:true})}");r=self.ray(p,'dry_gauge','gauge-top');p.wait_for_function("JSON.parse(window.__qa.raw()).journal.length===1");a,frames=self.motion(p,1,ident,stall=True);assert a['metrics']['positioned'] and a['metrics']['dummyLocal']==[.424,.788,.138];assert json.loads(a['raw'])['journal']==[{'seq':1,'type':'place','payload':None}];assert a['lastInput']['trusted'] and a['lastInput']['hit']['name']=='dry_gauge';self.group('physical-placement',ray=r,audit=a,frames=frames,image=self.shot(p,'normal-positioned'))
+  r=self.ray(p,'dummy','gauge-top');p.wait_for_function("JSON.parse(window.__qa.raw()).journal.length===2");a=self.settle(p);assert a['lastInput']['hit']['name']=='dummy' and a['lastInput']['hit']['action']=='check' and a['diagnostic']['fit']['result']['marginMm']==1 and a['knownArchive'];b=self.download(p,'#export-known','downloads/default-original.json');assert SHA(b)==FIXTURE_SHA and len(b)==576;self.group('source-dummy-default',ray=r,audit=a,archivedSHA=SHA(b),image=self.shot(p,'normal-default'))
+  _,a=self.act(p,'#offset','offset',False);a,frames=self.motion(p,3,ident);assert a['metrics']['dummyLocal']==[.427,.788,.14200000000000002];assert a['diagnostic']['fit'] is None
+  r=self.ray(p,'inspect_button','button');p.wait_for_function("JSON.parse(window.__qa.raw()).journal.length===4");a=self.settle(p);assert a['lastInput']['hit']['name']=='inspect_button' and a['diagnostic']['fit']['result']['marginMm']==-4 and not a['knownArchive'];d=self.download(p,'#export-fit','downloads/misaligned-diagnostic.json');assert json.loads(d)['result']['marginMm']==-4 and json.loads(d)['authoritative'] is False;self.group('source-button-misaligned',ray=r,audit=a,frames=frames,image=self.shot(p,'normal-refusal'))
+  for name,v in [('fixed_handle','door'),('chamber_witness','guard')]:
+   old=self.raw(p);r=self.ray(p,name,v);a=self.audit(p);assert old==a['raw'] and not a['lastInput']['hit']['action'];self.group('passive-'+name,ray=r,audit=a)
+  r=self.ray(p,'dry_gauge','gauge-top');p.wait_for_function("JSON.parse(window.__qa.raw()).journal.length===5");a,frames=self.motion(p,5,ident);assert a['metrics']['dummyLocal']==[.365,.747,-.032] and not a['checkpoint']['positioned'];self.group('physical-removal',ray=r,audit=a,frames=frames,image=self.shot(p,'normal-parked'))
+  for id,val in [('diameter','112'),('offset-x','0'),('offset-z','0')]:p.locator('#'+id).fill(val)
+  self.act(p,'#apply-fit','set');self.act(p,'#place','place');_,a=self.act(p,'#check','check');assert a['diagnostic']['fit']['result']['marginMm']==0 and a['diagnostic']['fit']['result']['fits'] is True;self.group('tangent-source',audit=a,image=self.shot(p,'normal-tangent'))
+  self.act(p,'#place','place');before=self.raw(p);b=self.download(p,'#export','downloads/current-session.json');assert b.decode()==before;p.reload(wait_until='domcontentloaded');a=self.ready(p);assert a['raw']==before and a['metrics']['bodyId']==ident['bodyId'];self.group('exact-reload-export',audit=a,sha=SHA(b));self.close(p)
+ def ideal(self):
+  p=self.open('known');a=self.ready(p);ident=a['metrics'];dry=json.loads(a['raw'])['state'];p.evaluate('window.__qa.observeFrames=true');p.locator('#initial-pm').fill('2400');self.act(p,'#ideal-apply','ideal-set');self.act(p,'#ideal-zero','ideal-set');prior,a=self.act(p,'[data-act="ideal-run"]','ideal-run',False);seq=len(json.loads(prior)['journal'])+1;a,frames=self.motion(p,seq,ident,'ideal');d=a['diagnostic']['ideal'];assert d['addedPm']==0 and d['totalPm']==2400 and d['authoritative'] is False and a['metrics']['dummyLocal']==ident['dummyLocal'];assert p.locator('#ideal-plot path.trace').count()==0;self.group('ideal-zero',audit=a,frames=frames,image=self.shot(p,'ideal-zero'))
+  self.act(p,'[data-act="ideal-ack"]','ideal-ack');p.locator('#cycles').fill('100');self.act(p,'#ideal-apply','ideal-set');prior,a=self.act(p,'[data-act="ideal-run"]','ideal-run',False);seq=len(json.loads(prior)['journal'])+1;a,frames=self.motion(p,seq,ident,'ideal');assert a['diagnostic']['ideal']['addedPm']==10000;self.group('ideal-hundred',audit=a,frames=frames)
+  self.act(p,'[data-act="ideal-ack"]','ideal-ack');self.act(p,'#ideal-double','ideal-set');prior,a=self.act(p,'[data-act="ideal-run"]','ideal-run',False);seq=len(json.loads(prior)['journal'])+1;a,frames=self.motion(p,seq,ident,'ideal');d=a['diagnostic']['ideal'];assert d['addedPm']==20000 and d['totalPm']==22400 and d['physicalMeasurement'] is False;assert all(json.loads(a['raw'])['state'][k]==dry[k] for k in ['bodyId','configuration','positioned','revision','receipt']);b=self.download(p,'#export-ideal','downloads/ideal-arithmetic.json');assert json.loads(b)['addedPm']==20000;self.group('ideal-double-no-dry-mutation',audit=a,frames=frames,image=self.shot(p,'ideal-double'))
+  self.act(p,'[data-act="ideal-ack"]','ideal-ack');
+  for action,after in [('ideal-hold','ideal-recover'),('ideal-stop','ideal-ack')]:
+   run=p.locator('[data-act="ideal-run"]');target=p.locator('[data-act="'+action+'"]');run.scroll_into_view_if_needed();rb=run.bounding_box();tb=target.bounding_box();assert rb and tb;before=self.raw(p);n=len(json.loads(before)['journal']);p.mouse.click(rb['x']+rb['width']/2,rb['y']+rb['height']/2);p.mouse.click(tb['x']+tb['width']/2,tb['y']+tb['height']/2);p.wait_for_function('([n,k])=>JSON.parse(window.__qa.raw()).journal[n+1]?.type===k',arg=[n,action]);a=self.settle(p);assert a['diagnostic']['ideal'] is None and a['checkpoint']['phase']==('held' if action.endswith('hold') else 'stopped');self.group(action,audit=a,before=before);self.act(p,'[data-act="'+after+'"]',after)
+  self.close(p);p=self.open('cap');a=self.ready(p);assert len(json.loads(a['raw'])['journal'])==189 and a['checkpoint']['phase']=='running';self.act(p,'[data-act="ideal-hold"]','ideal-hold');self.act(p,'[data-act="ideal-recover"]','ideal-recover');_,a=self.act(p,'#place','place');assert len(json.loads(a['raw'])['journal'])==192 and not a['checkpoint']['positioned'];before=a['raw'];self.click(p,'#place');a=self.audit(p);assert a['raw']==before and any(x in p.locator('#event').inner_text().lower() for x in ['reserve','full']);self.group('cap-safe-cleanup',audit=a,image=self.shot(p,'ideal-cap'));self.close(p)
+ def shared(self):
+  p=self.open('both');a=self.ready(p);assert a['scene'] and a['writable'];self.add_peer(p);p.wait_for_function('window.__qa.draws>0')
+  before=p.evaluate('window.__qa.deferred.length');self.click(p,'#theme');p.wait_for_function('n=>window.__qa.deferred.length>n',arg=before);rows=p.evaluate('window.__qa.deferred');healthy=[x for x in rows[before:] if not x['peer'] and x['after']['draws']>x['before']['draws']];assert healthy,rows;h=healthy[-1];assert h['after']['reads']==h['before']['reads']+1 and h['before']['raw']==h['after']['raw'] and h['after']['writes']==h['before']['writes'] and h['after']['dom']['visibility']=='visible';self.group('published-healthy-native-shared-callback',row=h,image=self.shot(p,'shared-healthy'))
+  target=self.seeds['records']['parked']['raw'];p.evaluate('b=>window.__qa.arm={raw:b}',target);self.click(p,'#theme');p.wait_for_function('window.__qa.deferred.some(x=>x.peer!==null)');row=p.evaluate('window.__qa.deferred.find(x=>x.peer!==null)');self.save('shared-peer-raw.json',row);assert row['peer']['distinct'] and row['peer']['after']==target and row['before']['raw']==target and row['after']['raw']==target;assert row['after']['draws']==row['before']['draws'] and row['after']['writes']==row['before']['writes'] and row['after']['reads']==row['before']['reads']+1 and row['after']['storageEvents']==row['before']['storageEvents'];assert row['after']['dom']['visibility']=='hidden' and row['after']['dom']['unknown'] and row['after']['dom']['body']=='Unavailable' and row['after']['dom']['fitChildren']==0 and row['after']['dom']['idealChildren']==0 and row['after']['dom']['exportDisabled']
+  p.wait_for_function('async()=>!(await navigator.locks.query()).held.some(x=>x.name==="'+KEY+'")');locks=p.evaluate('async()=>navigator.locks.query()');a=self.audit(p);assert a['unknown'] and not a['lease'] and not a['writable'] and a['metrics'] is None and a['scene'] is None and a['diagnostic'] is None;self.group('published-stale-native-shared-callback',row=row,locks=locks,audit=a,image=self.shot(p,'shared-stale'));self.close(p)
+ def authority(self):
+  getters={'writable':False,'leaseHeld':False,'unknownSaved':True,'corrupt':False,'canRepair':False,'busy':False,'snapshot':None,'checkpoint':None,'diagnostic':None,'knownArchive':None,'scene':None,'metrics':None,'lastFrame':None,'lastInput':None}
+  # Fresh actual pages, one nominated first getter and no intervening getter or storage event.
+  for drift in ['change','clear','denial']:
+   for k,expected in getters.items():
+    p=self.open('both');self.ready(p);self.add_peer(p);target=self.seeds['records']['parked']['raw']
+    r=p.evaluate('''({drift,k,target})=>{const q=window.__qa,a=window.savannahInspection,prior=q.raw(),events=q.storageEvents.length,writes=q.writes.length;let peer=null;if(drift==='change')peer=q.peer(target);if(drift==='clear')peer=q.peer(null);if(drift==='denial')q.denyRead=true;const first=a[k](),after={raw:q.raw(),writes:q.writes.length,storageEvents:q.storageEvents.length,dom:q.dom()};return {first,prior,events,writes,peer,after}}''',{'drift':drift,'k':k,'target':target});self.save('getter-'+drift+'-'+k+'.json',r);assert r['first']==expected and r['writes']==r['after']['writes'] and r['events']==r['after']['storageEvents'];assert r['after']['dom']['visibility']=='hidden' and r['after']['dom']['body']=='Unavailable' and r['after']['dom']['fitChildren']==0 and r['after']['dom']['idealChildren']==0 and r['after']['dom']['exportDisabled'];assert r['after']['raw']==(target if drift=='change' else None if drift=='clear' else r['prior']);a=self.audit(p);assert a['unknown'] and not a['writable'] and not a['lease'];self.group('first-getter-'+drift+'-'+k,first=r,audit=a);self.close(p)
+  p=self.open('known',denyStartup=True);a=self.ready(p,False);assert a['raw']==self.seeds['records']['known']['raw'] and a['unknown'] and not a['writable'] and not a['lease'] and a['scene'] is None and a['metrics'] is None and a['dom']['exportDisabled'] and not a['writes'];self.group('denied-startup-no-default',audit=a,image=self.shot(p,'authority-denied-startup'));self.close(p)
+  # A real trusted click injects denial in capture before product handler (distinct from proactive disable).
+  p=self.open('known');self.ready(p);p.evaluate('''()=>document.getElementById('export').addEventListener('click',e=>{if(e.isTrusted)window.__qa.denyRead=true},{once:true,capture:true})''');before=self.raw(p);self.click(p,'#export');a=self.audit(p);assert a['raw']==before and a['unknown'] and a['dom']['exportDisabled'] and not a['writes'] and not self.downloads;self.group('trusted-export-denied',audit=a,image=self.shot(p,'authority-export'));self.close(p)
+  p=self.open('initial');self.ready(p);before=self.raw(p);quota=p.evaluate('''()=>{let i=0;for(;i<32;i++){try{localStorage.setItem('qa-fill-'+i,'x'.repeat(262144))}catch(e){if(e.name!=='QuotaExceededError')throw e;break}}if(i===32)throw Error('native storage quota not observed');let lo=0,hi=262144;while(lo<hi){const mid=Math.ceil((lo+hi)/2);try{localStorage.setItem('qa-tail','x'.repeat(mid));lo=mid}catch(e){if(e.name!=='QuotaExceededError')throw e;hi=mid-1}}return {blocks:i,tail:lo,observedNativeQuota:true}}''');self.click(p,'#place');p.wait_for_function('!window.savannahInspection.writable()');a=self.audit(p);assert a['raw']==before and not a['writable'] and a['writes'] and a['writes'][-1]['fault'] is False;self.group('actual-native-growing-quota',quota=quota,audit=a,image=self.shot(p,'authority-native-quota'));self.close(p)
+ def choose(self,p,selector,data,name='session.json'):
+  with p.expect_file_chooser() as ch:self.click(p,selector)
+  ch.value.set_files({'name':name,'mimeType':'application/json','buffer':data});return ch.value
+ def consent(self):
+  p=self.open('parked');self.ready(p);before=self.raw(p);valid=self.seeds['records']['both']['raw'].encode();self.choose(p,'#import-btn',b' '+valid);p.wait_for_function("document.getElementById('event').textContent.includes('refused')||document.getElementById('event').textContent.includes('Refused')");assert not p.locator('#consent-dialog').evaluate('(d)=>d.open');assert self.raw(p)==before;self.group('malformed-import-before-consent',audit=self.audit(p))
+  self.choose(p,'#import-btn',valid);expect(p.locator('#consent-dialog')).to_be_visible();self.click(p,'#consent-cancel');assert self.raw(p)==before;self.group('trusted-cancel-no-write',audit=self.audit(p))
+  self.choose(p,'#import-btn',valid);expect(p.locator('#consent-dialog')).to_be_visible();self.click(p,'#consent-accept');p.wait_for_function('v=>window.__qa.raw()===v',arg=valid.decode());a=self.audit(p);assert a['raw']==valid.decode() and len(a['writes'])==1;self.group('trusted-whole-import-exact',audit=a);self.close(p)
+  # The actual modal stays open; peer is distinct, product observes write before affirmative.
+  for kind in ['valid','damaged']:
+   units=[65,0,55296,66,56320,13,10] if kind=='damaged' else None;p=self.open('parked',units=units);a=self.ready(p,writable=kind=='valid');self.add_peer(p);target=self.seeds['records']['known']['raw'];
+   if units:
+    p.wait_for_function('window.savannahInspection.canRepair()');assert p.evaluate('window.__qa.units()')==units;blob=self.download(p,'#export','downloads/damaged-original.utf16le.bin');assert blob==b''.join(x.to_bytes(2,'little') for x in units);self.group('damaged-exact-utf16-forensic',units=units,sha=SHA(blob),audit=self.audit(p))
+   self.choose(p,'#repair-btn' if units else '#import-btn',valid);expect(p.locator('#consent-dialog')).to_be_visible();peer=p.evaluate('x=>window.__qa.peer(x)',target);assert peer['distinct'] and peer['after']==target;p.wait_for_function('window.savannahInspection.unknownSaved()&&!window.savannahInspection.writable()');pre=self.audit(p);assert not pre['writable'] and not pre['lease'];self.click(p,'#consent-accept');p.wait_for_function('!document.getElementById("consent-dialog").open');a=self.audit(p);assert a['raw']==target and not a['writes'] and a['unknown'];self.group('peer-before-affirmative-'+kind,peer=peer,pre=pre,audit=a);self.close(p)
+  p=self.open('parked',units=[65,0,55296,66,56320,13,10]);self.ready(p,False);p.wait_for_function('window.savannahInspection.canRepair()');self.choose(p,'#repair-btn',valid);expect(p.locator('#consent-dialog')).to_be_visible();self.click(p,'#consent-accept');p.wait_for_function('v=>window.__qa.raw()===v',arg=valid.decode());a=self.audit(p);assert a['writable'] and len(a['writes'])==1 and a['raw']==valid.decode();self.group('explicit-corrupt-repair',audit=a,image=self.shot(p,'consent-repaired'));self.close(p)
+ def gl(self):
+  # Explicit source-owned native context loss. No synthetic event accepted as real.
+  for kind in ['healthy','hold','failed-hold','peer-restore','dry-transfer']:
+   p=self.open('running' if kind in ['hold','failed-hold'] else 'known' if kind in ['healthy','peer-restore'] else 'initial');a=self.ready(p);ident=a['metrics'];initial=a['raw'];p.wait_for_function('window.__qa.gl!==null');self.add_peer(p)
+   if kind=='healthy':
+    n=p.evaluate('window.__qa.draws');p.locator('#instrument').scroll_into_view_if_needed();before=self.raw(p);p.evaluate('''()=>{const c=document.getElementById('instrument');c.dispatchEvent(new Event('webglcontextlost',{bubbles:true,cancelable:true}));c.dispatchEvent(new Event('webglcontextrestored',{bubbles:true}))}''');a=self.audit(p);assert a['raw']==before and a['writable'] and a['metrics']['dummyUUID']==ident['dummyUUID'] and not p.evaluate('window.__qa.gl.isContextLost()');self.group('synthetic-gl-refused',audit=a)
+   if kind=='dry-transfer':
+    # Real trusted placement transition followed by actual native context loss before motion settles.
+    p.evaluate('window.__qa.observeFrames=true');self.click(p,'#place');p.wait_for_function('window.savannahInspection.busy()');initial=self.raw(p);assert json.loads(initial)['state']['positioned']
+   if kind=='failed-hold':p.evaluate('window.__qa.denyWrite=true')
+   p.evaluate('''()=>{const q=window.__qa;q.lossExt=q.gl.getExtension('WEBGL_lose_context');if(!q.lossExt)throw Error('actual native loss extension unavailable');q.lossExt.loseContext()}''');p.wait_for_function("window.__qa.events.some(x=>x.type==='webglcontextlost'&&x.isTrusted&&x.nativeLost===true)");p.wait_for_function("getComputedStyle(document.getElementById('instrument')).visibility==='hidden'");lost=self.audit(p);self.save('gl-'+kind+'-lost.json',lost)
+   assert not lost['writable'] and lost['scene'] is None and lost['diagnostic'] is None and lost['dom']['fitChildren']==0 and lost['dom']['idealChildren']==0
+   if kind=='hold':assert json.loads(lost['raw'])['state']['ideal']['phase']=='held' and len(json.loads(lost['raw'])['journal'])==len(json.loads(initial)['journal'])+1 and lost['writes'][-1]['fault'] is False
+   else:assert lost['raw']==initial
+   if kind=='failed-hold':assert lost['writes'][-1]['fault'] is True;p.evaluate('window.__qa.denyWrite=false')
+   if kind=='peer-restore':target=self.seeds['records']['parked']['raw'];peer=p.evaluate('v=>window.__qa.peer(v)',target);assert peer['distinct'] and peer['after']==target
+   else:target=lost['raw'];peer=None
+   p.evaluate('window.__qa.lossExt.restoreContext()');p.wait_for_function("window.__qa.events.some(x=>x.type==='webglcontextrestored'&&x.isTrusted&&x.nativeLost===false)");p.wait_for_function('!window.__qa.gl.isContextLost()');
+   if kind in ['healthy','hold','dry-transfer']:p.wait_for_function('window.savannahInspection.writable()&&window.savannahInspection.scene()!==null')
+   else:p.wait_for_function('!window.savannahInspection.writable()')
+   end=self.audit(p);assert end['raw']==target
+   if kind in ['healthy','hold','dry-transfer']:
+    assert end['metrics']['dummyUUID']==ident['dummyUUID'] and end['metrics']['meshes']==ident['meshes'] and end['dom']['visibility']=='visible';assert end['metrics']['dummyLocal']==([.424,.788,.138] if kind=='dry-transfer' else ident['dummyLocal'])
+   if kind=='peer-restore':assert end['unknown'] and not end['lease'] and end['scene'] is None
+   if kind=='failed-hold':assert not end['writable'] and json.loads(end['raw'])['state']['ideal']['phase']=='running'
+   self.group('native-gl-'+kind,initial=initial,lost=lost,end=end,peer=peer,image=self.shot(p,'gl-'+kind));self.close(p)
+ def integrity(self):
+  for path in ['/equipment/03-05/savannah-s100.glb','/equipment/03-05/solver.mjs']:
+   p=self.open('known',tamper=path);p.wait_for_function("document.getElementById('authority').textContent.includes('Source verification refused')");a=self.audit(p);assert a['raw']==self.seeds['records']['known']['raw'] and not a['writes'] and not a['writable'] and a['scene'] is None and a['dom']['exportDisabled'];assert p.evaluate('window.savannahInspection===undefined');assert a['dom']['visibility']=='hidden';self.group('digest-refusal-'+path.split('/')[-1],audit=a,image=self.shot(p,'integrity-'+path.split('/')[-1]))
+   # Independent same-origin HTTP server provenance; not an attributed browser-auto request.
+   opener=urllib.request.build_opener(urllib.request.ProxyHandler({}));with_url=self.base+'/favicon.ico'
+   with opener.open(with_url,timeout=10) as res:data=res.read();receipt={'url':res.url,'status':res.status,'bytes':len(data),'sha256':SHA(data),'kind':'explicit separate localhost server probe, not browser-auto/page fetch'}
+   assert receipt['status']==200 and len(data)==2630 and SHA(data)=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5';self.group('independent-icon-'+path.split('/')[-1],receipt=receipt);self.close(p)
+ def metric_fixture(self,p):
+  p.set_viewport_size({'width':2000,'height':1480});return p.add_style_tag(content='main.wrap{max-width:none!important;width:1800px!important}.workbench{grid-template-columns:1fr!important}#instrument{width:1600px!important;height:1200px!important;border:0!important;max-width:none!important;margin:0 auto!important;position:relative!important;left:0;top:0}')
+ def metric(self,p,mode,view,theme):
+  self.click(p,'button[data-mode="'+mode+'"]');self.click(p,'button[data-view="'+view+'"]');p.wait_for_function('([m,v])=>{let s=window.savannahInspection.scene();return s?.mode===m&&s?.view===v&&s.drawingBuffer[0]===1600&&s.drawingBuffer[1]===1200}',arg=[mode,view]);
+  p.evaluate('''()=>{const c=document.getElementById('instrument');c.style.left='0px';c.style.top='0px';let r=c.getBoundingClientRect();c.style.left=(Math.round(r.left+scrollX)-(r.left+scrollX))+'px';c.style.top=(Math.round(r.top+scrollY)-(r.top+scrollY))+'px';r=c.getBoundingClientRect();scrollTo(0,Math.round(r.top+scrollY)-100)}''');p.wait_for_function('document.getElementById("instrument").getBoundingClientRect().top>=0');
+  # Two genuine browser animation frames after fixed view selection; no manual render.
+  p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+  metric=p.evaluate('''()=>{let c=document.getElementById('instrument'),r=c.getBoundingClientRect(),o=document.querySelector('.workbench>article:nth-child(2)').getBoundingClientRect(),s=window.savannahInspection.scene(),m=window.savannahInspection.metrics();let css=getComputedStyle(c);return {rect:[r.left,r.top,r.right,r.bottom],docRect:[r.left+scrollX,r.top+scrollY,r.right+scrollX,r.bottom+scrollY],operator:[o.left,o.top,o.right,o.bottom],viewport:[innerWidth,innerHeight],backing:[c.width,c.height],client:[c.clientWidth,c.clientHeight],computed:[css.width,css.height,css.borderTopWidth],dpr:devicePixelRatio,hits:[.1,.5,.9].flatMap(x=>[.1,.5,.9].map(y=>document.elementFromPoint(r.left+x*r.width,r.top+y*r.height)===c)),scene:s,metrics:m,raw:window.__qa.raw(),theme:document.documentElement.dataset.theme}}''')
+  l,t,r,b=metric['rect'];ol,ot,orr,ob=metric['operator'];dl,dt,dr,db=metric['docRect'];assert metric['backing']==metric['client']==[1600,1200] and metric['dpr']==1 and metric['computed']==['1600px','1200px','0px'];assert r-l==dr-dl==1600 and b-t==db-dt==1200 and all(x==int(x) for x in metric['docRect']);assert 0<=l<r<=metric['viewport'][0] and 0<=t<b<=metric['viewport'][1] and all(metric['hits']);assert r<=ol or orr<=l or b<=ot or ob<=t;assert metric['theme']==theme
+  a=metric['scene'];assert a['drawingBuffer']==[1600,1200] and a['zoom']==1;assert abs((a['right']-a['left'])/(a['top']-a['bottom'])-4/3)<1e-12
+  path=self.out/'metric'/f'{theme}-{view}-{mode}.png';path.parent.mkdir(exist_ok=True);p.locator('#instrument').screenshot(path=str(path));assert Image.open(path).size==(1600,1200);metric['image']={'file':str(path.relative_to(self.out)),'sha256':SHA(path.read_bytes()),'size':[1600,1200]};metric['cornersRGBA']=[Image.open(path).convert('RGBA').getpixel(x) for x in [(2,2),(1597,2),(2,1197),(1597,1197)]];metric['mode']=mode;metric['view']=view
+  # Real authored bounds projection, not per-model auto fit. Record clip honestly.
+  M=metric['scene']['projection'];W=metric['scene']['worldInverse'];box=metric['metrics'][{'source':'sourceBox','prior':'historicalBox','refined':'refinedBox'}[mode]]
+  def mul(mat,v):return [sum(mat[i+j*4]*v[j] for j in range(4)) for i in range(4)]
+  corners=[mul(M,mul(W,[x,y,z,1])) for x in [box['min'][0],box['max'][0]] for y in [box['min'][1],box['max'][1]] for z in [box['min'][2],box['max'][2]]];n=[[x[i]/x[3] for i in range(3)] for x in corners];metric['boxNdc']={'min':[min(x[i] for x in n) for i in range(3)],'max':[max(x[i] for x in n) for i in range(3)]};metric['wholeBoxClipped']=any(abs(x)>1 for x in metric['boxNdc']['min']+metric['boxNdc']['max'])
+  self.save('metric/'+path.stem+'.json',metric);return metric
+ def match(self,p,view,theme,modes):
+  rows=[self.metric(p,m,view,theme) for m in modes];fields=['zoom','left','right','top','bottom','position','target','projection','worldInverse','drawingBuffer'];ref=rows[-1]['scene'];assert all(all(r['scene'][k]==ref[k] for k in fields) and r['raw']==rows[-1]['raw'] for r in rows);self.group('matched-'+theme+'-'+view,rows=rows,pairs=len(rows)-1)
+  if rows[-1]['mode']=='refined':
+   names={'body':'cabinet identity','door':'cabinet identity','gauge':'dry gauge front','button':'dry read button','park':'park reference'}
+   if view in names:
+    label=next(x for x in ref['labels'] if names[view] in x['name']);assert label['visible'] and label['inside'] and label['inkHeightCSS']>=12,(view,label)
+  return rows
+ def broad(self):
+  p=self.open('known',size=(2000,1480));self.ready(p);style=self.metric_fixture(p);light=self.match(p,'whole','light',['source','prior','refined'])
+  for v in ['front','rear','side','top']:self.match(p,v,'light',['source','prior','refined'])
+  style.evaluate('(s)=>s.remove()');self.click(p,'#theme');p.wait_for_function("document.documentElement.dataset.theme==='dark'");self.metric_fixture(p);dark=self.match(p,'whole','dark',['source','prior','refined']);assert all(a['image']['sha256']!=b['image']['sha256'] and a['cornersRGBA']!=b['cornersRGBA'] and a['raw']==b['raw'] for a,b in zip(light,dark));self.close(p)
+ def macros(self):
+  p=self.open('known',size=(2000,1480));self.ready(p);self.metric_fixture(p)
+  for v in ['body','guard','door']:self.match(p,v,'light',['source','prior','refined'])
+  for v in ['gauge','gauge-top','button']:self.match(p,v,'light',['source','refined'])
+  self.close(p);p=self.open('parked',size=(2000,1480));self.ready(p);self.metric_fixture(p);self.match(p,'park','light',['source','refined']);self.close(p)
+ def narrow(self):
+  p=self.open('both',size=(1440,900));a=self.ready(p);before=a['raw']
+  for theme in ['light','dark']:
+   if theme=='dark':self.click(p,'#theme');p.wait_for_function("document.documentElement.dataset.theme==='dark'")
+   for w,h in [(390,844),(430,932),(1000,844),(1440,900)]:
+    p.set_viewport_size({'width':w,'height':h});p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+    q=p.evaluate('''()=>{const root=document.documentElement;let charts={};for(const id of ['fit-plot','ideal-plot']){const s=document.getElementById(id),rect=s.getBoundingClientRect(),texts=[...s.querySelectorAll('text')].map(t=>{const r=t.getBoundingClientRect();return {text:t.textContent,rect:[r.left,r.top,r.right,r.bottom],height:r.height,width:r.width,font:getComputedStyle(t).fontSize,transform:t.getAttribute('transform'),family:getComputedStyle(t).fontFamily}});charts[id]={rect:[rect.left,rect.top,rect.right,rect.bottom],presentation:s.dataset.chartPresentation,viewBox:s.getAttribute('viewBox'),config:s.dataset.config,added:s.dataset.addedPm??null,total:s.dataset.totalPm??null,texts,trace:s.querySelector('path.trace')?.getAttribute('d')??null,ref:s.querySelector('circle.ref-circle')?.getAttribute('data-radius-mm')??null,dummy:s.querySelector('circle.dummy-circle')?.getAttribute('data-diameter-mm')??null}}return {root:[root.scrollWidth,root.clientWidth],body:document.body.scrollWidth,inner:innerWidth,theme:root.dataset.theme,charts,raw:window.__qa.raw(),state:window.savannahInspection.diagnostic()}}''');self.save(f'narrow-{theme}-{w}.json',q);assert q['root'][0]==q['root'][1] and q['body']<=q['root'][1] and q['raw']==before and q['theme']==theme
+    for id,c in q['charts'].items():
+     assert c['texts'] and all('BTS Gothic' in t['family'] and (t['width'] if t['transform'] else t['height'])>=9 for t in c['texts']);l,t,r,b=c['rect'];assert all(x['rect'][0]>=l-.01 and x['rect'][2]<=r+.01 and x['rect'][1]>=t-.01 and x['rect'][3]<=b+.01 for x in c['texts']);
+     for i,x in enumerate(c['texts']):
+      for y in c['texts'][i+1:]:
+       a,b=x['rect'],y['rect'];assert min(a[2],b[2])-max(a[0],b[0])<=.5 or min(a[3],b[3])-max(a[1],b[1])<=.5,(id,x,y)
+     if id=='fit-plot':assert c['ref']=='56' and c['dummy']=='100' and json.loads(c['config'])['offsetXmm']==3
+     else:assert c['added']=='16851' and c['total']=='17406' and c['trace']
+     path=self.out/f'chart-{theme}-{w}-{id}.png';p.locator('#'+id).screenshot(path=str(path));c['image']={'file':path.name,'sha256':SHA(path.read_bytes()),'size':Image.open(path).size}
+    self.group(f'native-charts-{theme}-{w}',metric=q)
+  self.close(p)
+
+def main():
+ parser=argparse.ArgumentParser();parser.add_argument('--case',choices=CASES,required=True);parser.add_argument('--dist',type=pathlib.Path,required=True);parser.add_argument('--seeds',type=pathlib.Path,required=True);parser.add_argument('--out',type=pathlib.Path,required=True);parser.add_argument('--chrome',required=True);parser.add_argument('--revision',required=True);args=parser.parse_args();args.dist=args.dist.resolve();args.out=args.out.resolve();args.out.mkdir(parents=True,exist_ok=True)
+ source=pathlib.Path('public');pins=['equipment/03-05/savannah-s100.glb','equipment/03-05/solver.mjs','equipment/03-05/example-fit.json','equipment/03-05/interactions.json','equipment/03-05/reference-plan.json','equipment/03-05/verification.json','simulations/crystal-palace/working-models/03-05.glb.gz','scripts/viewer-theme.js','equipment-prototypes/03-05/current/app.mjs','equipment-prototypes/03-05/current/rig.mjs','equipment-prototypes/03-05/current/session.mjs','equipment-prototypes/03-05/current/state.mjs'];prov={}
+ for n in pins:
+  a=(source/n).read_bytes();b=(args.dist/n).read_bytes();assert a==b,n;prov[n]={'bytes':len(b),'sha256':SHA(b),'sourceEqual':True}
+ html=(args.dist/ROUTE.strip('/')/'index.html').read_bytes();vendor=(args.dist/'vendor/three/three.module.js').read_bytes();assert b'/scripts/viewer-theme.js' in html and b'/styles/viewer-theme.css' in html and b'globalThis.BTSViewer?.attach(this);' in vendor;coverage=json.loads((args.dist/'viewer-theme-coverage.json').read_text());assert any(x['file']=='equipment-prototypes/03-05/current/index.html' for x in coverage['changed']) and any(x['file']=='vendor/three/three.module.js' and x['bundled']>0 for x in coverage['changed']);prov['published']={'htmlSHA':SHA(html),'vendorSHA':SHA(vendor),'htmlSourceSHA':SHA((source/ROUTE.strip('/')/'index.html').read_bytes()),'vendorSourceSHA':SHA((source/'vendor/three/three.module.js').read_bytes()),'coverageSHA':SHA((args.dist/'viewer-theme-coverage.json').read_bytes()),'technicalPublicationSHA':SHA((args.dist/'technical-publication.json').read_bytes()),'count':coverage['counts'],'scope':'actual standard npm build dist, not raw public'};(args.out/'provenance.json').write_text(json.dumps(prov,indent=2)+'\n')
+ import functools
+ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(args.dist)));threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}';seeds=json.loads(args.seeds.read_text());assert seeds['canonicalSha256']=='9a8a475e897435a7969c9b65cb51b70831d5bc3aa7501fdd05fa101ba963496d';start=time.monotonic();q=None;err=None
+ with sync_playwright() as pw:
+  browser=pw.chromium.launch(executable_path=args.chrome,headless=False,args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);version=browser.version;q=QA(browser,base,args.out,seeds,args.dist)
+  try:
+   getattr(q,args.case)();assert not q.errors,q.errors
+   unexpected=[x for x in q.console if x['type'] in ['error','warning'] and not (args.case=='integrity' and x['type']=='error' and 'digest mismatch' in x['text'].lower()) and not (args.case=='gl' and ('context lost' in x['text'].lower() or 'context restored' in x['text'].lower()) and 'delete' not in x['text'].lower())];assert not unexpected,unexpected
+   assert all(x['url'].startswith(base+'/') for x in q.responses),q.responses
+  except BaseException as e:
+   err=traceback.format_exc();print(err,file=sys.stderr)
+   for i,c in enumerate(q.contexts):
+    try:
+     for j,p in enumerate(c.pages):
+      try:q.save(f'failure-{i}-{j}-passive.json',p.evaluate('()=>({raw:window.__qa?.raw(),dom:window.__qa?.dom(),events:window.__qa?.events,frames:window.__qa?.frames,deferred:window.__qa?.deferred,writes:window.__qa?.writes})'));q.shot(p,f'failure-{i}-{j}')
+      except Exception:pass
+    except Exception:pass
+  finally:
+   q.save('groups.json',q.results);q.save('responses.json',q.responses);q.save('console.json',q.console);q.save('page-errors.json',q.errors);q.save('downloads.json',q.downloads);q.save('case-result.json',{'case':args.case,'revision':args.revision,'pass':err is None,'error':err,'seconds':time.monotonic()-start,'browser':version,'rendererReceipts':q.rendererReceipts,'url':base+ROUTE,'rawSourceOnly':False,'nativePhysical':False,'actualHardware':False,'actualProcess':False,'physicalQuest':False,'groups':[r['group'] for r in q.results]});browser.close();server.shutdown()
+ if err:raise SystemExit(1)
+if __name__=='__main__':main()
