@@ -1,0 +1,42 @@
+#nc-custody{--nc-accent:#6b5035;--nc-outline:#b8a483;--nc-matte:#e4d9c4;max-width:1260px;margin:1.3rem auto;min-width:0;scroll-margin-top:1rem}
+html[data-theme="dark"] #nc-custody{--nc-accent:#dcc395;--nc-outline:#73634e;--nc-matte:#2e2b26}
+#nc-custody :is(h2,h3,p,dt,dd){text-align:left}
+#nc-custody h2{font-family:var(--bts-heading,var(--font-heading,inherit));font-size:clamp(1.9rem,4vw,2.8rem)!important;line-height:1.1!important}
+#nc-custody .nc-deck{max-width:88ch;margin:.55rem 0 1rem}
+#nc-custody .nc-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1rem}
+#nc-custody .nc-panel{min-width:0;border:1px solid var(--nc-outline);background:var(--panel)}
+#nc-custody .nc-panel h3{margin:0;padding:.65rem .8rem;border-bottom:1px solid var(--nc-outline);font-size:1.08rem}
+#nc-custody .nc-camera{width:100%;min-width:0;height:clamp(295px,38vw,510px);position:relative;overflow:hidden;background:var(--nc-matte)}
+#nc-custody #nc-model{display:block;width:100%;height:100%;touch-action:none}
+#nc-custody [hidden]{display:none!important}
+#nc-custody .nc-tools{display:flex;flex-wrap:wrap;gap:.45rem;padding:.65rem;min-width:0}
+#nc-custody :is(button,input,select){box-sizing:border-box;font:.9rem var(--font-label,Arial,sans-serif);min-height:2.4rem;max-width:100%;min-width:0;background:var(--panel);color:var(--text);border:1px solid var(--nc-outline);padding:.4rem .55rem;overflow-wrap:anywhere}
+#nc-custody button[aria-pressed="true"]{border-color:var(--nc-accent);font-weight:bold}
+#nc-custody button:not(:disabled):hover{border-color:var(--nc-accent)}
+#nc-custody button:disabled{color:var(--muted);opacity:1}
+#nc-custody .nc-sub{margin:.4rem .8rem 0;font:.9rem var(--font-label,Arial,sans-serif);color:var(--nc-accent)}
+#nc-custody .nc-note,#nc-custody .nc-result{margin:.5rem .8rem .8rem;overflow-wrap:anywhere}
+#nc-custody .nc-rail{display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem;padding:.7rem .8rem;border-top:1px solid var(--nc-outline);font:.88rem var(--font-label,Arial,sans-serif);color:var(--nc-accent);overflow-wrap:anywhere}
+#nc-custody .nc-state{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem .8rem;margin:0;padding:.8rem}
+#nc-custody .nc-state div,#nc-custody .nc-fields label{min-width:0}
+#nc-custody .nc-state dt{font:.8rem var(--font-label,Arial,sans-serif);text-transform:uppercase;letter-spacing:.035em;color:var(--nc-accent)}
+#nc-custody .nc-state dd{margin:.12rem 0 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#nc-custody .nc-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;padding:.75rem .8rem}
+#nc-custody .nc-fields label{display:flex;flex-direction:column;gap:.25rem;font:.88rem var(--font-label,Arial,sans-serif);overflow-wrap:anywhere}
+#nc-custody .nc-fields label:first-child{grid-column:1/-1}
+#nc-custody .nc-plot{margin:1rem 0}
+#nc-custody #nc-chart{display:block;width:100%;height:auto;max-width:700px;margin:auto;overflow:visible;color:var(--text)}
+#nc-custody .nc-gridline{stroke:var(--nc-outline);stroke-width:1;vector-effect:non-scaling-stroke}
+#nc-custody .nc-axis{stroke:currentColor;stroke-width:1.1;vector-effect:non-scaling-stroke}
+#nc-custody .nc-tick,#nc-custody .nc-chart-label{fill:currentColor;font:bold 14px var(--font-label,Arial,sans-serif);font-variant-numeric:tabular-nums}
+#nc-custody .nc-trace{stroke:var(--nc-accent);stroke-width:2.4;vector-effect:non-scaling-stroke}
+#nc-custody .nc-file{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;min-width:0;padding:.6rem .8rem}
+#nc-custody .nc-file label{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#nc-custody .nc-file input{display:block;width:min(100%,24rem);max-width:100%}
+#nc-custody #nc-consent{box-sizing:border-box;max-width:min(90vw,34rem);padding:1.2rem;border:1px solid var(--nc-outline);background:var(--panel);color:var(--text)}
+#nc-custody #nc-consent::backdrop{background:rgba(20,18,15,.55)}
+#nc-custody #nc-status{margin:.9rem .8rem;color:var(--nc-accent);overflow-wrap:anywhere}
+#nc-custody .nc-footer{font:.88rem var(--font-label,Arial,sans-serif);max-width:100%;overflow-wrap:anywhere;margin:.6rem 0}
+#nc-original{max-width:1260px;min-width:0;margin:1.4rem auto}#nc-original>summary{cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:900px){#nc-custody .nc-grid{grid-template-columns:1fr}#nc-custody .nc-camera{height:350px}}
+@media(max-width:480px){#nc-custody .nc-camera{height:300px}#nc-custody .nc-state{grid-template-columns:minmax(0,1fr)}#nc-custody :is(button,input,select){min-height:44px}}

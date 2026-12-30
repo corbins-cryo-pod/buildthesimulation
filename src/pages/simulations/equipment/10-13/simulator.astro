@@ -1,5 +1,6 @@
 ---
 import Layout from '../../../../layouts/Layout.astro';
+import '../../../../lib/equipment/10-13/passive.css';
 import checks from '../../../../../public/equipment/10-13/verification.json';
 const p='/equipment/10-13/';
 const root='/models/neuropixels-engineering/';
@@ -8,6 +9,33 @@ const official='https://www.neuropixels.org/probe1-0';
 const hardware='https://billkarsh.github.io/SpikeGLX/help/imroTables/';
 ---
 <Layout pageTitle="Neuropixels 1.0 synthetic site replay" description="Probe geometry inspection and synthetic contact-index replay from the pinned BuildTheSimulation engineering model." wide={true}>
+<section id="nc-custody" aria-label="Original Neuropixels 1.0 passive site review" data-phase="loading" data-authority="false" data-graphics="false">
+<nav><a href="/simulations/equipment/10-13/">← Equipment 10-13</a> · <a href="/simulations/equipment/">Equipment register</a> · <a href="#nc-original">Original replay and references</a></nav>
+<header><small>10-13 · NEUROPIXELS 1.0 · ORIGINAL ENGINEERING GEOMETRY</small><h2>Metric site inspection</h2><p class="nc-deck">Inspect the original 1.0 source relief at its documented metric scale. Select one geometric site, change a virtual index group, and evaluate the immutable synthetic depth-gradient and tone archive. No device operation, tissue, stimulation, electrical channel routing or measurements.</p></header>
+<div class="nc-grid">
+<section class="nc-panel"><h3>Original source model</h3>
+<p class="nc-sub">Separate original assets</p><div class="nc-tools"><button data-nc-asset="shank" disabled>Shank</button><button data-nc-asset="assembly" disabled>Reference assembly</button><button data-nc-asset="history" disabled>Installed history</button></div>
+<p class="nc-sub">Fixed metric views</p><div class="nc-tools"><button data-nc-view="whole" disabled>Whole model</button><button data-nc-view="site" disabled>Selected site</button><button data-nc-view="tip" disabled>Distal tip</button><button data-nc-view="side" disabled>Side view</button></div>
+<div id="nc-host" class="nc-camera"><canvas id="nc-model" hidden aria-hidden="true" aria-label="Original metric source geometry. Select an exposed source site or orbit."></canvas></div>
+<div class="nc-rail"><span id="nc-source">—</span><span id="nc-field">—</span></div>
+<p class="nc-note">The 960 original relief meshes retain their original material and transforms, batched into one native instance draw using the native Float32 representation of each original local matrix. The gold marker is an explicitly nonphysical selection cue. The historical installed exhibit is a separate original model with no selectable site IDs. It retains its original fixed placement and is not merged with the engineering assembly.</p>
+</section>
+<section class="nc-panel"><h3>Virtual site review</h3>
+<dl class="nc-state"><div><dt>Fixed archive</dt><dd id="nc-fixture">—</dd></div><div><dt>Journal</dt><dd id="nc-revision">—</dd></div><div><dt>Index group</dt><dd id="nc-bank-label">—</dd></div><div><dt>Geometric site</dt><dd id="nc-site-label">—</dd></div><div><dt>Local XYZ</dt><dd id="nc-local">—</dd></div><div><dt>Display XYZ</dt><dd id="nc-world">—</dd></div><div><dt>Custody</dt><dd id="nc-lease-label">—</dd></div></dl>
+<div class="nc-fields"><label>Virtual index group<select id="nc-bank" data-nc-action="bank" disabled><option value="0">Group 0 · sites 0–383</option><option value="1">Group 1 · sites 384–767</option><option value="2">Group 2 · sites 768–959</option></select></label>
+<label>Virtual index<input id="nc-channel" data-nc-action="channel" type="number" min="0" max="383" step="1" disabled/></label>
+<label>Display-only axial shift (µm)<input id="nc-shift" data-nc-action="shift" type="number" min="-5000" max="5000" step="1" disabled/></label></div>
+<div class="nc-tools"><button id="nc-run" data-nc-action="run" disabled>Evaluate fixed archive</button><button id="nc-seal" data-nc-action="seal" disabled>Seal virtual journal</button></div>
+<p class="nc-note">Choose an original exposed site in the enlarged view, or type a virtual index. The three software-only groups list geometric IDs; they are not IMRO, actual hardware channels or electrical switching maps. Shifting the display changes world coordinates only, not the archived mathematical signal.</p>
+<div class="nc-tools"><button id="nc-download" disabled>Export exact journal</button><button id="nc-report" disabled>Export synthetic JSON</button><button id="nc-csv" disabled>Export synthetic CSV</button></div>
+<div class="nc-file"><label>Import exact virtual journal<input id="nc-file" type="file" accept=".utf16le,application/octet-stream" disabled/></label><button id="nc-repair" disabled>Repair readable journal</button></div>
+<p id="nc-status" role="status" aria-live="polite">Verifying original source assets…</p></section>
+</div>
+<section class="nc-panel nc-plot"><h3>Fixed synthetic trace</h3><p id="nc-result" class="nc-result" aria-live="polite">—</p><svg id="nc-chart" hidden aria-hidden="true" role="img"></svg></section>
+<p class="nc-footer">Commercial Neuropixels 1.0 geometry: <a href="https://www.neuropixels.org/probe1-0">manufacturer product reference</a> describes 960 nominal 12 µm sites on a 10 mm, 70 × 24 µm shank and 384 hardware recording channels. The earlier <a href="https://doi.org/10.1038/nature24636">2017 research publication</a> reports a 70 × 20 µm prototype; it is not substituted for the pinned commercial reconstruction. Site numbering, distal offset and pore detail are engineering reconstructions, not metrology. No Neuropixels 2.0 map is generated. <a href="/models/neuropixels-engineering/neuropixels-3d-viewer.html">Unchanged original full engineering viewer</a> · <a href="/models/neuropixels-engineering/README.md">Original package provenance</a>.</p>
+<dialog id="nc-consent"><p id="nc-consent-text"></p><div class="nc-tools"><button id="nc-affirm" disabled>Replace virtual journal</button><button id="nc-cancel" disabled>Cancel</button></div></dialog>
+</section>
+<details id="nc-original"><summary>Original Neuropixels site replay and full references (unchanged legacy exhibit)</summary>
 <article id="npx-passive">
 <nav><a href="/simulations/equipment/10-13/">← Equipment 10-13</a> · <a href="/simulations/equipment/">Equipment register</a> · <a href="#np-evidence">References and checks</a></nav>
 <header><small>10-13 · METRIC PROBE GEOMETRY · SYNTHETIC DATA ONLY</small><h2>Neuropixels 1.0 site replay</h2><p>Pick an original engineering contact, change virtual banks, and compare a synthetic voltage keyed to that site's axial position. This is passive data replay on a coordinate map, not a device operation or recording simulation.</p></header>
@@ -56,8 +84,11 @@ const hardware='https://billkarsh.github.io/SpikeGLX/help/imroTables/';
 <p>{checks.scope}</p>
 <div class="scroll"><table><thead><tr><th>Check</th><th>Expected</th><th>Actual</th><th>Unit</th><th>Tolerance</th><th>Outcome</th></tr></thead><tbody>{checks.rows.map(x=><tr><td>{x.id}</td><td>{x.expected}</td><td>{x.actual}</td><td>{x.unit}</td><td>{x.tol}</td><td>{x.pass?'Pass':'Fail'}</td></tr>)}</tbody></table></div>
 </section>
-</article></Layout>
-<script>import '../../../../lib/equipment/10-13/client.mjs';</script>
+</article></details></Layout>
+<script>
+const legacy=document.getElementById('nc-original');let opened=false;legacy?.addEventListener('toggle',()=>{if(legacy.open&&!opened){opened=true;void import('../../../../lib/equipment/10-13/client.mjs');}});
+</script>
+<script>import {startPassive} from '../../../../lib/equipment/10-13/passive-client.mjs';startPassive();</script>
 <style>
 #npx-passive{max-width:1260px;margin:auto}
 #npx-passive header{margin:1.37rem 0 1rem}#npx-passive header p{max-width:78ch}
