@@ -2,6 +2,7 @@
 import Layout from '../../../../layouts/Layout.astro';
 import '../../../../styles/equipment.css';
 import '../../../../lib/equipment/07-03/style.css';
+import '../../../../lib/equipment/07-03/micrometer.css';
 import research from '../../../../../public/equipment/07-03/research.json';
 import geometry from '../../../../../public/equipment/07-03/geometry-verification.json';
 import verification from '../../../../../public/equipment/07-03/verification.json';
@@ -10,7 +11,7 @@ const fmt = (value) => typeof value === 'number' ? Number(value.toFixed(5)).toSt
 ---
 <Layout pageTitle="Inverted microscope laboratory" subtitle="" description="Operate a 3D Nikon ECLIPSE Ts2-FL and measure a stage micrometer at two magnifications.">
 <article class="equipment ts2">
-  <nav class="eq-nav" aria-label="Microscope navigation"><a href="/simulations/equipment/07-03/">← Equipment 07-03</a><a href="#references">Instrument references</a><a href="#verification">Verification</a></nav>
+  <nav class="eq-nav" aria-label="Microscope navigation"><a href="/simulations/equipment/07-03/">← Equipment 07-03</a><a href="#mm-custody">Source micrometer controls</a><a href="#references">Instrument references</a><a href="#verification">Verification</a></nav>
   <header class="ts-mast"><div><p class="ts-label">Routine inverted microscope</p><h2>Nikon ECLIPSE Ts2-FL</h2></div><p>How far apart are two marks on the slide? Capture the micrometer at 10×, rotate the nosepiece to 20×, and compare the two measurements.</p></header>
   <div class="ts-desk">
     <section class="ts-bay" aria-label="3D instrument">
@@ -61,6 +62,41 @@ const fmt = (value) => typeof value === 'number' ? Number(value.toFixed(5)).toSt
     <details class="ts-handoff"><summary>Transfer an observed sample to the incubator</summary><p>Capture the neurite slide or an imported image. Save the reservation, then import it under <b>Import samples or a cabinet session</b> at station 07-02. Shelf 1 is reserved for the first 60 seconds of a new chamber clock. You can edit these values in the incubator. The reservation carries the sample identity, revision and acquisition history.</p>
     <div class="ts-tools"><button id="ts-handoff" disabled>Save 07-02 reservation</button><a href="/simulations/equipment/07-02/simulator/">Open incubator 07-02 →</a></div></details>
   </section>
+  <section id="mm-custody" aria-label="Source-owned virtual micrometer custody" data-phase="loading" data-authority="false" data-graphics="false">
+    <h2>Micrometer · physical controls</h2>
+    <p class="mm-deck">The original metric Ts2-FL reconstruction and its indexed objective carrier are used here without changing the optical model. Move one inert, etched virtual slide from the separate teaching tray onto the source slide holder, then compare the same 10 µm divisions at 10× and 20×. These are simulated fields and nominal sampling values, not a physical microscope calibration.</p>
+    <div class="mm-grid">
+      <div class="mm-pane"><h3>Original source instrument</h3>
+        <div class="mm-camera"><canvas id="mm-model" aria-label="Interactive original Nikon Ts2-FL and inert slide tray" hidden aria-hidden="true"></canvas></div>
+        <div class="mm-controls">{[['whole','Full instrument'],['holder','Slide holder'],['turret','Indexed turret'],['focus','Fine focus'],['stage','Stage dial'],['camera','DS-Fi3 camera'],['tray','Inert tray']].map(([key,label])=><button type="button" data-mm-view={key} disabled>{label}</button>)}</div>
+        <p class="mm-note">Click the original turret grip, fine-focus knob, combined stage dial, or source slide holder/slide. The nearest real surface must be visible. The paired step buttons are accessible virtual input increments, not claims about individual OEM knob directions. The separate pedestal and travel path are an inferred inert teaching accessory, not Nikon hardware.</p>
+      </div>
+      <div class="mm-pane"><h3>Nominal camera field · 384 × 256 pixels</h3>
+        <div class="mm-raster"><canvas id="mm-field" width="384" height="256" hidden aria-hidden="true" aria-label="Current simulated phase-contrast micrometer field"></canvas></div>
+        <div id="mm-scale-live" class="mm-scale">—</div><p class="mm-note" id="mm-live-meta">—</p>
+        <dl class="mm-state"><div><dt>Inert specimen ID</dt><dd id="mm-sample">—</dd></div><div><dt>Custody position</dt><dd id="mm-location">—</dd></div><div><dt>Objective</dt><dd id="mm-objective">—</dd></div><div><dt>Focus offset</dt><dd id="mm-focus">—</dd></div><div><dt>Field X / Y</dt><dd id="mm-stage">—</dd></div><div><dt>Journal revision</dt><dd id="mm-revision">—</dd></div><div><dt>Source control</dt><dd id="mm-selection">—</dd></div></dl>
+      </div>
+    </div>
+    <div class="mm-pane" style="margin-top:1rem">
+      <h3>Inert slide and source mechanism</h3>
+      <div class="mm-controls-group"><p>Slide &amp; objective</p><div class="mm-controls">
+        <button type="button" data-mm-action="seat" disabled>Seat micrometer</button><button type="button" data-mm-action="return" disabled>Return to tray</button><button type="button" data-mm-action="index" disabled>Index 10× / 20×</button><button type="button" data-mm-action="capture" disabled>Capture virtual field</button>
+      </div></div>
+      <div class="mm-controls-group"><p>Fine focus &amp; field location · teaching steps within the original optical model's range</p><div class="mm-controls">
+        <button type="button" data-mm-action="focus" data-mm-value="-1" disabled>Focus −0.5 µm</button><button type="button" data-mm-action="focus" data-mm-value="1" disabled>Focus +0.5 µm</button>
+        <button type="button" data-mm-action="stageX" data-mm-value="-10" disabled>Field X −10 µm</button><button type="button" data-mm-action="stageX" data-mm-value="10" disabled>Field X +10 µm</button><button type="button" data-mm-action="stageY" data-mm-value="-10" disabled>Field Y −10 µm</button><button type="button" data-mm-action="stageY" data-mm-value="10" disabled>Field Y +10 µm</button>
+      </div></div>
+    </div>
+    <div class="mm-pair">
+      <div class="mm-pane"><h3>10× · ADL 10XF</h3><div class="mm-raster"><canvas id="mm-ten" width="384" height="256" hidden aria-hidden="true" aria-label="Captured 10× simulated micrometer field"></canvas></div><div id="mm-scale10" class="mm-scale">—</div><p class="mm-measure" id="mm-pitch10">—</p><p class="mm-note" id="mm-capture10">—</p></div>
+      <div class="mm-pane"><h3>20× · LWD ADL 20XF</h3><div class="mm-raster"><canvas id="mm-twenty" width="384" height="256" hidden aria-hidden="true" aria-label="Captured 20× simulated micrometer field"></canvas></div><div id="mm-scale20" class="mm-scale">—</div><p class="mm-measure" id="mm-pitch20">—</p><p class="mm-note" id="mm-capture20">—</p></div>
+    </div>
+    <p id="mm-comparison" class="mm-note">—</p>
+    <p>Nominal object-plane pitch = 2.4 µm / (0.63 × magnification). The existing solver extracts spacing from actual simulated image pixels. A matched field comparison, report or virtual acquisition never establishes real optical or biological accuracy.</p>
+    <div class="mm-file"><button type="button" id="mm-download" disabled>Download exact journal</button><button type="button" id="mm-report" disabled>Download nominal acquisition report</button><label>Import a virtual journal (.utf16le)<input type="file" id="mm-file" accept=".utf16le,application/octet-stream" disabled /></label><button type="button" id="mm-repair" disabled>Repair readable corrupt journal</button></div>
+    <p id="mm-status" role="status" aria-live="polite">Verifying exact original source…</p>
+    <dialog id="mm-consent" aria-label="Confirm virtual custody replacement"><h3>Replace virtual custody?</h3><p id="mm-consent-text"></p><div class="mm-controls"><button type="button" id="mm-cancel" disabled>Cancel</button><button type="button" id="mm-affirm" disabled>Confirm replacement</button></div></dialog>
+  </section>
   <section id="references"><h2>Illustrated reference sheet</h2><p>{research.configuration}</p>
     <div class="ts-plates">{research.views.map(v=><figure><a href={base+v.file}><img loading="lazy" src={base+v.file} alt={v.title+' · original labeled reconstruction'} /></a><figcaption><strong>{v.title}</strong>{v.caption} <a href={v.sourceUrl}>{v.sourceLabel}</a>{v.additionalSources?.map(s=><> · <a href={s.url}>{s.label || s.title}</a></>)}</figcaption></figure>)}</div>
     <p class="ts-links"><a href={base+'model-source.py'} download>Editable model source</a><a href={base+'microscope.glb'} download>Download 3D instrument (GLB)</a><a href={base+'research.json'}>Research dossier</a></p>
@@ -90,4 +126,6 @@ const fmt = (value) => typeof value === 'number' ? Number(value.toFixed(5)).toSt
 <script>
 import {start} from '../../../../lib/equipment/07-03/client.js';
 start().catch(error => {document.getElementById('ts-status').textContent = 'Unable to start the experiment. ' + error.message;});
+import {startMicrometer} from '../../../../lib/equipment/07-03/micrometer-client.mjs';
+startMicrometer().catch(error=>{document.getElementById('mm-status').textContent='Virtual micrometer unavailable: '+error.message;});
 </script>

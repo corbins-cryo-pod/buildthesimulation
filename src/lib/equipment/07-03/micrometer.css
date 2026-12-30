@@ -1,0 +1,37 @@
+/* Isolated source-owned micrometer exercise. Existing Ts2 styling is untouched. */
+#mm-custody {--mm-accent:#5f472d;--mm-outline:#b8a483;--mm-matte:#e2d6c0;min-width:0;scroll-margin-top:1rem}
+html[data-theme="dark"] #mm-custody {--mm-accent:#d8bd8e;--mm-outline:#655946;--mm-matte:#2e2c28}
+#mm-custody :is(h2,h3,p,dt,dd) {text-align:left}
+#mm-custody h2 {font-family:var(--bts-heading,var(--font-heading,inherit));font-size:clamp(1.9rem,3vw,2.8rem)!important;line-height:1.1!important}
+#mm-custody .mm-deck {max-width:87ch;margin:.5rem 0 1rem}
+#mm-custody .mm-grid {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:1rem}
+#mm-custody .mm-pane {min-width:0;border:1px solid var(--mm-outline);background:var(--panel)}
+#mm-custody .mm-pane h3 {margin:0;padding:.65rem .8rem;border-bottom:1px solid var(--mm-outline);font-size:1.08rem}
+#mm-custody .mm-camera {position:relative;min-width:0;width:100%;height:clamp(260px,37vw,510px);background:var(--mm-matte);overflow:hidden}
+#mm-custody #mm-model {width:100%;height:100%;display:block;touch-action:none}
+#mm-custody canvas[hidden] {display:none!important}
+#mm-custody .mm-controls {display:flex;gap:.45rem;flex-wrap:wrap;padding:.6rem}
+#mm-custody .mm-controls button {font-family:var(--font-label,Arial,sans-serif);font-size:.9rem;min-height:2.25rem;flex:0 1 auto}
+#mm-custody button:not(:disabled):hover {border-color:var(--mm-accent)}
+#mm-custody .mm-note {font-size:.88rem;margin:.35rem .8rem .75rem;overflow-wrap:anywhere}
+#mm-custody .mm-raster {min-height:160px;background:var(--mm-matte);display:grid;place-items:center;padding:6px;min-width:0}
+#mm-custody .mm-raster canvas {display:block;max-width:100%;width:min(100%,384px);height:auto;aspect-ratio:3/2;image-rendering:auto}
+#mm-custody dl.mm-state {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem .8rem;padding:.7rem;margin:0}
+#mm-custody dl.mm-state div {min-width:0}
+#mm-custody dl.mm-state dt {font: .78rem var(--font-label,Arial,sans-serif);text-transform:uppercase;letter-spacing:.045em;color:var(--mm-accent)}
+#mm-custody dl.mm-state dd {margin:.15rem 0 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#mm-custody .mm-controls-group {border-top:1px solid var(--mm-outline);padding:.3rem .65rem}
+#mm-custody .mm-controls-group p {font:.88rem var(--font-label,Arial,sans-serif);margin:.4rem .1rem 0}
+#mm-custody .mm-controls-group .mm-controls {padding:.45rem .1rem}
+#mm-custody .mm-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+#mm-custody .mm-scale {width:min(calc(100% - 12px),384px);margin:.4rem auto;display:flex;align-items:center;gap:.55rem;font:.84rem var(--font-label,Arial,sans-serif);color:var(--text);min-height:1rem}
+#mm-custody .mm-scale-rule {display:block;flex:0 0 auto;height:4px;border-block-end:2px solid currentColor;border-inline:1px solid currentColor}
+#mm-custody .mm-measure {font-variant-numeric:tabular-nums;font-size:1.22rem;color:var(--mm-accent);margin:.5rem .8rem}
+#mm-custody .mm-file {display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;min-width:0;margin-top:.8rem}
+#mm-custody .mm-file label {min-width:0;max-width:100%;overflow-wrap:anywhere}
+#mm-custody .mm-file input {display:block;max-width:100%;width:min(100%,23rem)}
+#mm-custody #mm-consent {max-width:min(92vw,33rem);padding:1.2rem;border:1px solid var(--mm-outline);background:var(--panel);color:var(--text)}
+#mm-custody #mm-consent::backdrop {background:rgba(20,18,15,.55)}
+#mm-custody #mm-status {margin:.85rem 0;color:var(--mm-accent);overflow-wrap:anywhere}
+@media(max-width:760px) {#mm-custody .mm-grid {grid-template-columns:1fr}#mm-custody .mm-camera {height:clamp(260px,67vw,430px)}}
+@media(max-width:520px) {#mm-custody .mm-pair {grid-template-columns:1fr}#mm-custody .mm-controls button {font-size:.92rem;min-height:2.6rem}#mm-custody .mm-file {display:grid;grid-template-columns:minmax(0,1fr)}}
