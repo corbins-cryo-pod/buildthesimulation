@@ -1,13 +1,13 @@
 name: 07-01 isolated original cabinet fixed archived replay production evidence
 on:
   push:
-    branches: [equipment/qa-07-01-cabinet-theme-notification-e7e2b29]
+    branches: [equipment/qa-07-01-cabinet-native-zoom-body-6c1ec39]
     paths:
       - '.github/workflows/equipment-07-01-cabinet-production-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-qa-07-01-cabinet-theme-notification-e7e2b29
+  group: equipment-qa-07-01-cabinet-native-zoom-body-6c1ec39
   cancel-in-progress: false
 jobs:
   production-qa:
@@ -18,14 +18,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-07-01-cabinet-theme-notification-e7e2b29"
+          out="$RUNNER_TEMP/bts-07-01-cabinet-native-zoom-body-6c1ec39"
           mkdir -p "$out"
           printf 'BTS_OUT=%s\n' "$out" >> "$GITHUB_ENV"
           printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
           printf '%s\n' 'Fixed frozen original documentary cabinet position and archived synthetic token presence only. No operation, real biology, containment, airflow, sterility, process, safety, physical or native Palace claim.' > "$out/scope.txt"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 10
+          fetch-depth: 12
           persist-credentials: false
       - name: Exact isolated first natural ref, immutable product trees, strict paths and all source pins
         shell: bash
@@ -34,12 +34,12 @@ jobs:
           exec > >(tee "$BTS_OUT/provenance.log") 2>&1
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = 'refs/heads/equipment/qa-07-01-cabinet-theme-notification-e7e2b29'
+          test "$GITHUB_REF" = 'refs/heads/equipment/qa-07-01-cabinet-native-zoom-body-6c1ec39'
           python3 - <<'PY_EVENT'
           import json, os, pathlib, re
           event_path=pathlib.Path(os.environ['GITHUB_EVENT_PATH'])
           source=event_path.read_bytes(); event=json.loads(source)
-          ref='refs/heads/equipment/qa-07-01-cabinet-theme-notification-e7e2b29'
+          ref='refs/heads/equipment/qa-07-01-cabinet-native-zoom-body-6c1ec39'
           sha=os.environ['GITHUB_SHA']
           keys=['ref','before','after','created','forced','deleted']
           receipt={k:event.get(k) for k in keys}
@@ -54,7 +54,11 @@ jobs:
           assert event.get('ref')==os.environ['GITHUB_REF']==ref
           PY_EVENT
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          newsource="$(git rev-parse HEAD^)"
+          previousqa="$(git rev-parse HEAD^)"
+          newsource="$(git rev-parse "$previousqa^")"
+          test "$previousqa" = '0864f3bcc9b5accec353ff473acd87fad12de75d'
+          test "$newsource" = '474dc101c1e0b025b4a2174a6373b970105058cf'
+          test "$(git rev-parse "$previousqa^{tree}")" = '6c1ec391d6bbc08fde2e541e1966361bfb8bde8f' 
           priorqa="$(git rev-parse "$newsource^")"
           secondqa="$(git rev-parse "$priorqa^")"
           source="$(git rev-parse "$secondqa^")"
@@ -69,7 +73,7 @@ jobs:
           test "$product" = '1763c0a4c9dbb2fee6ee275d5e1046f329c45775'
           test "$held" = '36345ea7ab27808470c190a03ff56b0c130833a6'
           test "$(git rev-parse "$held^")" = "$base"
-          for c in HEAD "$newsource" "$priorqa" "$secondqa" "$source" "$oldqa" "$product" "$held"; do test "$(git rev-list --parents -n1 "$c" | wc -w)" = 2; done
+          for c in HEAD "$previousqa" "$newsource" "$priorqa" "$secondqa" "$source" "$oldqa" "$product" "$held"; do test "$(git rev-list --parents -n1 "$c" | wc -w)" = 2; done
           test "$(git rev-parse "$base^{tree}")" = 'a5c44951e5dce7673ced7994381c229e7c9ee720'
           test "$(git rev-parse "$held^{tree}")" = 'b3c79579b0f4d397f0541a3cfd3f39b24e015bff'
           test "$(git rev-parse "$product^{tree}")" = '5935ba04997dae95bb572af7672de66442e0ad14'
@@ -81,9 +85,9 @@ jobs:
           test "$(git ls-tree -r --name-only "$base" | wc -l)" = 9589
           test "$(git ls-tree -r --name-only "$held" | wc -l)" = 9602
           test "$(git ls-tree -r --name-only "$product" | wc -l)" = 9602
-          for c in "$oldqa" "$source" "$secondqa" "$priorqa" "$newsource" HEAD; do test "$(git ls-tree -r --name-only "$c" | wc -l)" = 9606; done
-          git rev-list --parents -n9 HEAD > "$BTS_OUT/actual-lineage.txt"
-          for c in HEAD "$newsource" "$priorqa" "$secondqa" "$source" "$oldqa" "$product" "$held" "$base"; do printf '%s %s\n' "$(git rev-parse "$c")" "$(git rev-parse "$c^{tree}")"; done > "$BTS_OUT/actual-trees.txt"
+          for c in "$oldqa" "$source" "$secondqa" "$priorqa" "$newsource" "$previousqa" HEAD; do test "$(git ls-tree -r --name-only "$c" | wc -l)" = 9606; done
+          git rev-list --parents -n10 HEAD > "$BTS_OUT/actual-lineage.txt"
+          for c in HEAD "$previousqa" "$newsource" "$priorqa" "$secondqa" "$source" "$oldqa" "$product" "$held" "$base"; do printf '%s %s\n' "$(git rev-parse "$c")" "$(git rev-parse "$c^{tree}")"; done > "$BTS_OUT/actual-trees.txt"
           # Derive the pure approved source tree independently, in a temporary
           # index only; the actual checked-out build uses source-in-history.
           export GIT_INDEX_FILE="$BTS_OUT/pure-product.index"
@@ -106,7 +110,8 @@ jobs:
           git diff --name-status "$source" "$secondqa" | LC_ALL=C sort > "$BTS_OUT/prior-chart-qa-paths.txt"
           git diff --name-status "$secondqa" "$priorqa" | LC_ALL=C sort > "$BTS_OUT/prior-chronology-qa-paths.txt"
           git diff --name-status "$priorqa" "$newsource" | LC_ALL=C sort > "$BTS_OUT/theme-notification-source-paths.txt"
-          git diff --name-status "$newsource" HEAD | LC_ALL=C sort > "$BTS_OUT/qa-paths.txt"
+          git diff --name-status "$newsource" "$previousqa" | LC_ALL=C sort > "$BTS_OUT/prior-theme-notification-qa-paths.txt"
+          git diff --name-status "$previousqa" HEAD | LC_ALL=C sort > "$BTS_OUT/qa-paths.txt"
           cat > "$BTS_OUT/expected-held-paths.txt" <<'EOF'
           A	docs/equipment-development/07-01-fixed-archived-replay.md
           A	public/equipment-prototypes/07-01/current/app.mjs
@@ -158,9 +163,10 @@ jobs:
           M	tests/equipment-07-01-fixed-replay.mjs
           EOF
           diff -u "$BTS_OUT/expected-theme-notification-source-paths.txt" "$BTS_OUT/theme-notification-source-paths.txt"
+          diff -u "$BTS_OUT/expected-qa-paths.txt" "$BTS_OUT/prior-theme-notification-qa-paths.txt"
           diff -u "$BTS_OUT/expected-qa-paths.txt" "$BTS_OUT/qa-paths.txt"
           cat > "$BTS_OUT/qa-expected-sha256.txt" <<'EOF'
-          b234f639b893afdda286f400857a702a43a8a4614328de7c42b4d1df5ba88435  scripts/equipment-models/07-01/browser-qa.py
+          8c7bf29f1a5e5c26acad2009bac258f277370b711c2d18ee364ef3b09024f5a7  scripts/equipment-models/07-01/browser-qa.py
           ba3d77ce1afa56014ff90ca1b8ef3e8f9799cfec675b66ad4816ac4482e76fee  scripts/equipment-models/07-01/cross-runtime-qa.mjs
           47d37b49d07c5251591b8080a870244a3a0b9ead76be006fc33488375bdda903  scripts/equipment-models/07-01/production-gate.py
           EOF
@@ -466,7 +472,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-07-01-cabinet-theme-notification-e7e2b29"
+          out="$RUNNER_TEMP/bts-07-01-cabinet-native-zoom-body-6c1ec39"
           mkdir -p "$out"
           printf 'job-status=%s\nrun=%s\nref=%s\nsha=%s\n' '${{ job.status }}' "$GITHUB_RUN_ID" "$GITHUB_REF" "$GITHUB_SHA" > "$out/final-status.txt"
           if [ ! -f "$out/production-byte-gate.json" ] && [ -d dist ]; then
@@ -479,7 +485,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: equipment-07-01-cabinet-theme-notification-e7e2b29-evidence
-          path: ${{ runner.temp }}/bts-07-01-cabinet-theme-notification-e7e2b29
+          name: equipment-07-01-cabinet-native-zoom-body-6c1ec39-evidence
+          path: ${{ runner.temp }}/bts-07-01-cabinet-native-zoom-body-6c1ec39
           if-no-files-found: error
           retention-days: 14

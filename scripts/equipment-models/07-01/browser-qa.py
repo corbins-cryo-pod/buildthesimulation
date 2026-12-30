@@ -146,18 +146,43 @@ def session_raw(page):
  return raw
 def counts(page):return safe_eval(page,'()=>({reads:window.__qaReads,writes:window.__qaWrites,attempts:window.__qaAttempts,events:window.__qaEvents})')
 def snapshot(page):return diag(page)['authority']['session']['snapshot']
+source_request_ids={};source_page_ids={};source_frame_ids={};source_request_records={};source_response_objects={}
+def source_request_row(page,r,create=False):
+ if not (r.resource_type=='fetch' and r.url in [origin+SOURCES['session'][0],origin+SOURCES['geometry'][0]]):return None
+ if create:
+  assert r not in source_request_ids
+  rid=len(source_request_ids)+1;source_request_ids[r]=rid
+  if page not in source_page_ids:source_page_ids[page]=len(source_page_ids)+1
+  frame=r.frame
+  if frame not in source_frame_ids:source_frame_ids[frame]=len(source_frame_ids)+1
+  row={'requestId':rid,'pageId':source_page_ids[page],'frameId':source_frame_ids[frame],'requestURL':r.url,'requestMethod':r.method,'resourceType':r.resource_type,'frameAtStart':frame.url,'pageAtStart':page.url,'events':[{'kind':'request','monotonicNs':time.monotonic_ns()}]}
+  source_request_records[r]=row;result.setdefault('sourceRequestChronology',[]).append(row);return row
+ assert r in source_request_ids,'Unpaired actual named source fetch event'
+ return source_request_records[r]
 def monitor(page):
  def response(r):
   result['requests'].append({'status':r.status,'url':r.url,'page':str(page.url),'method':r.request.method,'resourceType':r.request.resource_type,'cacheControl':r.headers.get('cache-control')})
   if r.url.startswith(origin+'/'):response_objects.setdefault((page,r.url),[]).append(r)
+  q=source_request_row(page,r.request)
+  if q is not None:
+   source_response_objects[r.request]=r;q['events'].append({'kind':'response','monotonicNs':time.monotonic_ns(),'status':r.status,'url':r.url,'cacheControl':r.headers.get('cache-control'),'contentLength':r.headers.get('content-length'),'frameURL':r.request.frame.url,'sameRequest':r.request in source_request_ids})
  def got_download(d):
   row={'url':d.url,'suggestedName':d.suggested_filename};result['downloads'].append(row);download_objects.setdefault(page,[]).append(row)
  def request_start(r):
   if r.url.startswith(('http://','https://')):
    result['requestStarts'].append({'url':r.url,'method':r.method,'resourceType':r.resource_type});
    if not r.url.startswith(origin+'/'):result['externalRequests'].append(r.url)
- page.on('download',got_download);page.on('response',response);page.on('request',request_start);page.on('requestfinished',lambda r:result['requestFinished'].append({'url':r.url,'method':r.method,'resourceType':r.resource_type}) if r.url.startswith(('http://','https://')) else None)
- page.on('requestfailed',lambda r:result['requestFailures'].append({'url':r.url,'failure':r.failure,'method':r.method,'resourceType':r.resource_type}));page.on('pageerror',lambda e:result['errors'].append(str(e)));page.on('console',lambda e:result['warnings'].append({'type':e.type,'text':e.text,'location':e.location}) if e.type in ('error','warning') else None)
+   source_request_row(page,r,True)
+ def request_finished(r):
+  if r.url.startswith(('http://','https://')):result['requestFinished'].append({'url':r.url,'method':r.method,'resourceType':r.resource_type})
+  q=source_request_row(page,r)
+  if q is not None:q['events'].append({'kind':'requestfinished','monotonicNs':time.monotonic_ns(),'frameURL':r.frame.url})
+ def request_failed(r):
+  result['requestFailures'].append({'url':r.url,'failure':r.failure,'method':r.method,'resourceType':r.resource_type})
+  q=source_request_row(page,r)
+  if q is not None:q['events'].append({'kind':'requestfailed','monotonicNs':time.monotonic_ns(),'failure':r.failure,'frameURL':r.frame.url})
+ page.on('download',got_download);page.on('response',response);page.on('request',request_start);page.on('requestfinished',request_finished)
+ page.on('requestfailed',request_failed);page.on('pageerror',lambda e:result['errors'].append(str(e)));page.on('console',lambda e:result['warnings'].append({'type':e.type,'text':e.text,'location':e.location}) if e.type in ('error','warning') else None)
 def context(browser,viewport=None,deny_start=False,gate_lease=False,no_locks=False,source_gate=None,deny_accessor_start=False):
  c=browser.new_context(viewport=viewport or {'width':1600,'height':1200},device_scale_factor=1,color_scheme='light',accept_downloads=True)
  c.add_init_script("""(()=>{
@@ -251,9 +276,28 @@ def context(browser,viewport=None,deny_start=False,gate_lease=False,no_locks=Fal
   byPhase.set(phase,observed);return observed
  }
  window.removeEventListener=function(type,fn,opts){const byPhase=type==='storage'&&typeof fn==='function'?storageListenerWrappers.get(fn):null,registered=byPhase?.get(captureFlag(opts))??fn;return nativeRemove(type,registered,opts)};
- window.addEventListener=function(type,fn,opts){const isSource=type==='storage'&&typeof fn==='function'&&fn.name==='handleStorage',registered=isSource?observedStorageListener(fn,opts):fn;const ret=nativeAdd(type,registered,opts);if(isSource)nativeAdd(type,passiveStorage);if(type==='pagehide'&&fn?.name==='handlePageHide'){window.__qaPagehideRegistered=true;nativeAdd(type,e=>{const native=e.isTrusted&&e.currentTarget===window&&(e.target===window||e.target===document);if(native)window.__qaDepartedObserved=true;const diagnostic=window.__cabinet0701Inspection?.();lifePost('pagehide-after-source',{trusted:e.isTrusted,currentTargetWindow:e.currentTarget===window,targetWindow:e.target===window,targetDocument:e.target===document,persisted:e.persisted,ready:diagnostic?.ready??false,closed:diagnostic?.authority?.closed??null,writer:diagnostic?.authority?.writer??null,lease:diagnostic?.authority?.lease??null,unknown:diagnostic?.authority?.session?.unknown??null});if(native){for(const release of window.__qaLeaseCallbacks.splice(0))release();for(const release of window.__qaSourceGates.splice(0))release()}})}return ret};
- window.__qaSourceGates=[];const nativeFetch=window.fetch.bind(window),gatePath=SOURCE_GATE_TOKEN;
- if(gatePath)window.fetch=async function(input,options){const u=new URL(typeof input==='string'?input:input.url,location.href),r=await nativeFetch(input,options);if(u.pathname===gatePath){lifePost('exact-source-response-gated',{path:u.pathname,status:r.status});await new Promise(resolve=>window.__qaSourceGates.push(resolve));lifePost('source-gate-released',{path:u.pathname})}return r};
+ window.addEventListener=function(type,fn,opts){const isSource=type==='storage'&&typeof fn==='function'&&fn.name==='handleStorage',registered=isSource?observedStorageListener(fn,opts):fn;const ret=nativeAdd(type,registered,opts);if(isSource)nativeAdd(type,passiveStorage);if(type==='pagehide'&&fn?.name==='handlePageHide'){window.__qaPagehideRegistered=true;nativeAdd(type,e=>{const native=e.isTrusted&&e.currentTarget===window&&(e.target===window||e.target===document);if(native)window.__qaDepartedObserved=true;const diagnostic=window.__cabinet0701Inspection?.();lifePost('pagehide-after-source',{trusted:e.isTrusted,currentTargetWindow:e.currentTarget===window,targetWindow:e.target===window,targetDocument:e.target===document,persisted:e.persisted,exactSourceGate:window.__qaExactSourceGateSnapshot?.()??null,ready:diagnostic?.ready??false,closed:diagnostic?.authority?.closed??null,writer:diagnostic?.authority?.writer??null,lease:diagnostic?.authority?.lease??null,unknown:diagnostic?.authority?.session?.unknown??null});if(native){for(const release of window.__qaLeaseCallbacks.splice(0))release();for(const release of window.__qaSourceGates.splice(0))release()}})}return ret};
+ // Only the exact native Response from the one named original source fetch
+ // is marked. Return that same Response to the source. Hold the original
+ // native arrayBuffer result AFTER body completion, before fetchExact can
+ // receive/digest it. No clone, replacement Response, duplicate fetch or
+ // byte substitution; separate QA digest calls original native method.
+ window.__qaSourceGates=[];const gatePath=SOURCE_GATE_TOKEN,nativeFetch=window.fetch,nativeBody=Response.prototype.arrayBuffer,nativeDigest=SubtleCrypto.prototype.digest;
+ const gatedResponses=new WeakMap(),gatedBuffers=new WeakMap();let gateInfo=null;
+ const snapshotGate=()=>gateInfo?{...gateInfo,appDigests:gateInfo.appDigests.map(q=>({...q}))}:null;window.__qaExactSourceGateSnapshot=snapshotGate;
+ const hexDigest=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
+ if(gatePath){
+  window.fetch=function(input,options){const u=new URL(typeof input==='string'?input:input.url,location.href),pending=Reflect.apply(nativeFetch,this,arguments);if(u.origin!==location.origin||u.pathname!==gatePath||u.search)return pending;
+   return Promise.prototype.then.call(pending,r=>{if(gateInfo)throw Error('Unexpected second named native source Response');gateInfo={path:u.pathname,requestedURL:u.href,responseURL:r.url,status:r.status,ok:r.ok,cacheControl:r.headers.get('cache-control'),requestNoStore:options?.cache==='no-store',responseIdentity:'exact native Response WeakMap',nativeFetchSource:Function.prototype.toString.call(nativeFetch),nativeBodySource:Function.prototype.toString.call(nativeBody),nativeDigestSource:Function.prototype.toString.call(nativeDigest),bodyCalls:0,appDigests:[],releaseRequested:false,released:false};gatedResponses.set(r,gateInfo);return r})
+  };
+  Response.prototype.arrayBuffer=function(...args){const q=gatedResponses.get(this);if(!q)return Reflect.apply(nativeBody,this,args);q.bodyCalls++;q.bodyReceiverSame=gatedResponses.get(this)===q;q.bodyArgumentCount=args.length;q.bodyStack=chronologyStack();if(q.bodyCalls!==1)throw Error('Unexpected second native Response.arrayBuffer call');const output=Reflect.apply(nativeBody,this,args),response=this;
+   return Promise.prototype.then.call(output,async buffer=>{q.bufferID='native-original-arraybuffer-1';q.bufferType=buffer instanceof ArrayBuffer;q.bytes=buffer.byteLength;q.bodyUsed=response.bodyUsed;q.nativeBodyFulfilled=true;gatedBuffers.set(buffer,q);q.sha256=hexDigest(await Reflect.apply(nativeDigest,crypto.subtle,['SHA-256',buffer]));
+    await new Promise(resolve=>{window.__qaSourceGates.push(()=>{q.releaseRequested=true;lifePost('source-gate-release-requested',{path:q.path,exactSourceGate:snapshotGate()});resolve()});lifePost('exact-source-response-gated',{path:q.path,status:q.status,exactSourceGate:snapshotGate()})});q.released=true;lifePost('source-gate-released',{path:q.path,exactSourceGate:snapshotGate()});return buffer
+   })
+  };
+  SubtleCrypto.prototype.digest=function(algorithm,buffer){const q=gatedBuffers.get(buffer);if(!q)return Reflect.apply(nativeDigest,this,arguments);const d={order:q.appDigests.length+1,algorithm,receiverIsSubtle:this===crypto.subtle,argumentCount:arguments.length,sameOriginalBuffer:gatedBuffers.get(buffer)===q,bytes:buffer.byteLength,afterRelease:q.released,stack:chronologyStack(),returned:false,sha256:null};q.appDigests.push(d);lifePost('source-app-digest-enter',{path:q.path,digest:{...d}});const pending=Reflect.apply(nativeDigest,this,arguments);return Promise.prototype.then.call(pending,result=>{d.returned=true;d.sha256=hexDigest(result);lifePost('source-app-digest-return',{path:q.path,digest:{...d}});return result})
+  }
+ }
  const nativeRAF=window.requestAnimationFrame.bind(window);
  window.requestAnimationFrame=fn=>{const source=Function.prototype.toString.call(fn);
  const theme=window.__qaTrackRenderWitness&&source.includes('renderer.render(...last)')&&source.includes('canvas.isConnected')&&source.includes('getScissorTest'),w=theme?{id:++window.__qaThemeCallbackID,source,scheduledSequence:window.__qaRenderSequence,ran:false}:null;if(w)window.__qaThemeRAF.push(w);
@@ -500,8 +544,8 @@ def metric(p,name,k,prepare=True):
  label_proof(p,name,required)
  return r
 
-def ray_probe(p,kind):
- return safe_eval(p,"""async k=>{const d=window.__cabinet0701Inspection(),a=d.targets[k]??null,T=await import('/vendor/three/three.module.js'),f=window.__qaActualFrame,s=f.scene.getObjectByName('Original Thermo Scientific 1305 cabinet 07-01'),c=document.querySelector('#model'),rect=c.getBoundingClientRect(),mesh=s?.getObjectByName(k),cam=f.camera,ray=new T.Raycaster(),v=new T.Vector3();if(!d.actual||d.actual.sourceUUID!==s?.uuid||!mesh?.isMesh||!s.visible||c.hidden||!cam.isOrthographicCamera||cam.zoom!==1||!(mesh.geometry.attributes.position.array instanceof Float32Array))throw Error('Exact current visible source ray contract absent');
+def ray_probe(p,kind,zoom=1):
+ return safe_eval(p,"""async a0=>{const k=a0.kind,expectedZoom=a0.zoom,d=window.__cabinet0701Inspection(),a=d.targets[k]??null,T=await import('/vendor/three/three.module.js'),f=window.__qaActualFrame,s=f.scene.getObjectByName('Original Thermo Scientific 1305 cabinet 07-01'),c=document.querySelector('#model'),rect=c.getBoundingClientRect(),mesh=s?.getObjectByName(k),cam=f.camera,ray=new T.Raycaster(),v=new T.Vector3();if(!d.actual||d.actual.sourceUUID!==s?.uuid||!mesh?.isMesh||!s.visible||c.hidden||!cam.isOrthographicCamera||cam.zoom!==expectedZoom||!(mesh.geometry.attributes.position.array instanceof Float32Array))throw Error('Exact current visible source ray contract absent');
  const visible=o=>{for(let n=o;n;n=n.parent)if(!n.visible)return false;return true};if(!visible(mesh))throw Error('Requested actual source mesh hidden');
  const rows=[],matches=[],robust=[],seen=new Set(),sample=(x,y)=>{const owned=x>=rect.left&&x<rect.right&&y>=rect.top&&y<rect.bottom&&document.elementFromPoint(x,y)===c;if(!owned)return {x,y,owned,sourceName:null,uuid:null};ray.setFromCamera(new T.Vector2(2*(x-rect.left)/rect.width-1,1-2*(y-rect.top)/rect.height),cam);const h=ray.intersectObject(s,true).find(h=>visible(h.object));return {x,y,owned,sourceName:h?.object.name??null,uuid:h?.object.uuid??null,original:!!h?.object.userData.original,copy:!!h?.object.userData.sourceGeometryCopy,tokenId:h?.object.userData.tokenId??null,point:h?.point.toArray()??null}};
  const same=q=>q.owned&&q.sourceName===k&&q.uuid===mesh.uuid;const scan=(x,y)=>{const id=x+':'+y;if(seen.has(id))return;seen.add(id);const center=sample(x,y);rows.push(center);if(!same(center))return;const neighbors=[];for(const dx of [-.25,0,.25])for(const dy of [-.25,0,.25])neighbors.push({dx,dy,...sample(x+dx,y+dy)});const q={...center,neighbors};matches.push(q);if(neighbors.length===9&&neighbors.every(same))robust.push(q)};
@@ -509,7 +553,7 @@ def ray_probe(p,kind):
  let bounds=null;if(!robust.length){const vertices=[];for(let i=0;i<mesh.geometry.attributes.position.count;i++){v.fromBufferAttribute(mesh.geometry.attributes.position,i).applyMatrix4(mesh.matrixWorld).project(cam);if(Number.isFinite(v.x+v.y+v.z)&&Math.abs(v.z)<=1)vertices.push({x:rect.left+(v.x+1)*rect.width/2,y:rect.top+(1-v.y)*rect.height/2})}
  bounds={left:Math.max(Math.ceil(rect.left),Math.ceil(Math.min(...vertices.map(q=>q.x)))),right:Math.min(Math.ceil(rect.right)-1,Math.floor(Math.max(...vertices.map(q=>q.x)))),top:Math.max(Math.ceil(rect.top),Math.ceil(Math.min(...vertices.map(q=>q.y)))),bottom:Math.min(Math.ceil(rect.bottom)-1,Math.floor(Math.max(...vertices.map(q=>q.y))))};const cells=(bounds.right-bounds.left+1)*(bounds.bottom-bounds.top+1);if(!vertices.length||bounds.right<bounds.left||bounds.bottom<bounds.top||cells>8192)throw Error('Bounded exact source projected candidate scan invalid');
  for(let x=bounds.left;x<=bounds.right;x++)for(let y=bounds.top;y<=bounds.bottom;y++)scan(x,y)}
- return {anchor:a,method:bounds?'actual-bounded-source-vertex-interior':'actual-source-anchor-interior',bounds,sourceUUID:s.uuid,meshUUID:mesh.uuid,meshVertices:mesh.geometry.attributes.position.count,sceneUUID:f.scene.uuid,cameraUUID:cam.uuid,camera:d.camera,scanned:rows.length,matched:matches.length,robust:robust.length,rows,matches,chosen:robust[0]??null}}""",kind)
+ return {anchor:a,method:bounds?'actual-bounded-source-vertex-interior':'actual-source-anchor-interior',bounds,sourceUUID:s.uuid,meshUUID:mesh.uuid,meshVertices:mesh.geometry.attributes.position.count,sceneUUID:f.scene.uuid,cameraUUID:cam.uuid,camera:d.camera,scanned:rows.length,matched:matches.length,robust:robust.length,rows,matches,chosen:robust[0]??null}}""",{'kind':kind,'zoom':zoom})
 
 def source_ray(p,kind,view,name,event=None):
  set_view(p,view);safe_locator_eval(p.locator('#model'),"e=>e.scrollIntoView({block:'center',behavior:'instant'})");settle(p);before=diag(p);raw=session_raw(p);n=counts(p)['writes'];probe=ray_probe(p,kind)
@@ -573,10 +617,26 @@ def chart_capture(p,name,mid):
   ck('actual native summary bars use exact source durations '+name,[b['value'] for b in proof['bars']]==wanted and proof['summary']==r['summary'] and all(any(z['x']==b['x'] and z['y']==b['y'] and z['w']==b['width'] and z['h']==b['height'] for z in f['rects']) for b in proof['bars']))
  return native
 
-def label_off_pair(p,name):
- set_view(p,'deck');on=capture(p,name+'-labels-on.png');d=diag(p);labels_on=label_proof(p,name+'-on',['Sealed witness lid','SEALED-B witness lid'])
+def native_token_detail_zoom(p,name):
+ # Existing fixed deck scale remains independently captured by metric().
+ # Deliberately separate genuine user inspection zoom, no camera fit/resize.
+ set_view(p,'deck');safe_locator_eval(p.locator('#model'),"e=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})");settle(p)
+ d=diag(p);l=layout(p);raw=session_raw(p);writes=counts(p)['writes'];view=d['camera'];predicted=safe_eval(p,"""async a=>{const T=await import('/vendor/three/three.module.js'),actual=window.__qaActualFrame.camera,target=new T.Vector3(...a.target),offset=actual.position.clone().sub(target),spherical=new T.Spherical().setFromVector3(offset);spherical.makeSafe();const expectedPosition=offset.setFromSpherical(spherical).add(target).toArray(),copy=new T.OrthographicCamera();copy.up.copy(actual.up);copy.position.fromArray(expectedPosition);copy.lookAt(target);return {zoom:1/Math.pow(.95,6),beforePosition:actual.position.toArray(),beforeQuaternion:actual.quaternion.toArray(),up:actual.up.toArray(),position:expectedPosition,quaternion:copy.quaternion.toArray(),target:target.toArray()}}""",view);safe_eval(p,'()=>{window.__qaTrackEntryWheel=true;window.__qaWheelEvents=[]}')
+ x=math.floor(l['canvas']['x']+l['canvas']['width']/2);y=math.floor(l['canvas']['y']+l['canvas']['height']/2);owned=safe_eval(p,'a=>document.elementFromPoint(a[0],a[1])===document.querySelector("#model")',[x,y]);p.mouse.move(x,y);p.mouse.wheel(0,-600);settle(p)
+ after=diag(p);L=layout(p);events=safe_eval(p,'()=>window.__qaWheelEvents');actualOrientation=safe_eval(p,'()=>({quaternion:window.__qaActualFrame.camera.quaternion.toArray(),up:window.__qaActualFrame.camera.up.toArray()})');row={'name':name,'scope':'Actual user orthographic detail zoom, not matched fixed deck metric','fixed':{'camera':view,'actual':d['actual'],'layout':l,'raw':raw,'writes':writes,'labelLayout':d['labelLayout']},'mouse':[x,y],'ownedBefore':owned,'predictedByPinnedOrbitControls':predicted,'actualAfterOrientation':actualOrientation,'events':events,'zoom':{'camera':after['camera'],'actual':after['actual'],'layout':L,'raw':session_raw(p),'writes':counts(p)['writes'],'labelLayout':after['labelLayout']},'rays':[]};result.setdefault('nativeTokenDetailZoom',[]).append(row);save()
+ zoom=after['camera']['zoom'];ck('actual trusted model-owned native wheel minus600 only changes orthographic detail scale '+name,owned and len(events)==1 and events[0]['trusted'] and events[0]['targetOnModel'] and events[0]['focus'] and events[0]['deltaX']==0 and events[0]['deltaY']==-600 and events[0]['deltaMode']==0 and events[0]['x']==x and events[0]['y']==y and view['horizontalWidthM']==1.42 and view['zoom']==1 and view['view']==after['camera']['view']=='deck' and view['position']==predicted['beforePosition'] and predicted['up']==actualOrientation['up']==[0,1,0] and after['camera']['position']==predicted['position'] and actualOrientation['quaternion']==predicted['quaternion'] and view['target']==after['camera']['target']==predicted['target'] and after['camera']['orthographic'] and zoom==predicted['zoom']>1 and after['camera']['horizontalWidthM']==1.42/zoom and abs(L['barWidth']-.10/after['camera']['horizontalWidthM']*L['canvas']['width'])<=1 and l['canvas']==L['canvas'] and l['viewport']==L['viewport'] and l['focus']==L['focus']==True and l['scrollY']==L['scrollY'] and d['actual']==after['actual'] and after['authority']['writer'] and row['zoom']['raw']==raw and row['zoom']['writes']==writes)
+ for kind in ['Sealed witness lid','SEALED-B witness lid']:
+  probe=ray_probe(p,kind,zoom);cand=probe['chosen'];rayrow={'kind':kind,'probe':probe};row['rays'].append(rayrow);save()
+  ck('actual native zoomed token detailed closest source and nine robust interior rays '+name+' '+kind,probe and cand and 0<probe['robust']<=probe['matched']<=probe['scanned']<=8217 and probe['sourceUUID']==d['actual']['sourceUUID'] and probe['camera']==after['camera'] and cand['owned'] and cand['uuid']==probe['meshUUID'] and cand['sourceName']==kind and (cand['original'] or cand['copy']) and len(cand['neighbors'])==9 and {(v['dx'],v['dy']) for v in cand['neighbors']}=={(a,b) for a in [-.25,0,.25] for b in [-.25,0,.25]} and all(v['owned'] and v['sourceName']==kind and v['uuid']==cand['uuid'] for v in cand['neighbors']))
+  e0=safe_eval(p,'window.__qaOperatorEvents.length');p.mouse.click(cand['x'],cand['y']);settle(p);z=diag(p);ev=safe_eval(p,'n=>window.__qaOperatorEvents.slice(n)',e0);rayrow.update(events=ev,actualHit=z['lastRay'],cameraAfter=z['camera'],rawAfter=session_raw(p),writesAfter=counts(p)['writes']);save()
+  hit=z['lastRay'];ck('actual native zoomed token inspection inert original surface '+name+' '+kind,hit is not None and hit['hit']['sourceName']==kind and hit['hit']['uuid']==cand['uuid'] and hit['hit']['tokenId']==cand['tokenId'] and hit['hit']['original']==cand['original'] and hit['hit']['sourceGeometryCopy']==cand['copy'] and hit['accepted'] is False and hit['action'] is None and any(q['type']=='pointerup' and q['trusted'] and q['id']=='model' and q['x']==cand['x'] and q['y']==cand['y'] for q in ev) and z['camera']==after['camera'] and z['actual']==after['actual'] and z['authority']['writer'] and rayrow['rawAfter']==raw and rayrow['writesAfter']==writes)
+ return row
+def label_off_pair(p,name,detail=False):
+ zoomed=native_token_detail_zoom(p,name) if detail else None
+ if not detail:set_view(p,'deck')
+ on=capture(p,name+'-labels-on.png');d=diag(p);labels_on=label_proof(p,name+'-on',['Sealed witness lid','SEALED-B witness lid'])
  click(p,'#show-labels');settle(p);off=capture(p,name+'-labels-off.png');after=diag(p)
- row={'name':name,'on':on['file'],'off':off['file'],'before':d['actual'],'after':after['actual'],'nativeLabels':labels_on,'regions':d['labelLayout']['protectedRects'],'crops':[]}
+ row={'name':name,'on':on['file'],'off':off['file'],'before':d['actual'],'after':after['actual'],'nativeLabels':labels_on,'regions':d['labelLayout']['protectedRects'],'crops':[],'offLabelLayout':after['labelLayout'],'scope':'actual changed-scale user token detail' if detail else 'actual original fixed deck metric','onCamera':on['cameraAfter'],'offCamera':off['cameraAfter'],'onRaw':on['rawAfter'],'offRaw':off['rawAfter'],'onWrites':on['writesAfter'],'offWrites':off['writesAfter'],'onScaleBarCSS':on['layout']['barWidth'],'offScaleBarCSS':off['layout']['barWidth']}
  with Image.open(args.out/on['file']) as a,Image.open(args.out/off['file']) as b:
   for i,q in enumerate(row['regions']):
    c=on['layout']['canvas'];box=[math.floor(c['x']+q['left']),math.floor(c['y']+q['top']),math.ceil(c['x']+q['right']),math.ceil(c['y']+q['bottom'])];pair=[]
@@ -585,6 +645,10 @@ def label_off_pair(p,name):
    row['crops'].append(pair)
  result.setdefault('featureLabelPairs',[]).append(row);save();ck('actual paired label-on/off native visible same token feature and no model/state mutation '+name,len(row['regions'])==2 and all(q['width']>5 and q['height']>5 and q['distinctColors']>8 for pair in row['crops'] for q in pair) and row['before']==row['after'] and on['rawAfter']==off['rawAfter'] and on['cameraAfter']==off['cameraAfter'] and after['labelLayout'] is None)
  click(p,'#show-labels');settle(p)
+ if detail:
+  ck('actual zoomed feature pair camera and metric bar unchanged at explicit inspection scale '+name,row['onCamera']==row['offCamera']==zoomed['zoom']['camera'] and row['onScaleBarCSS']==row['offScaleBarCSS'] and abs(row['onScaleBarCSS']-.10/row['onCamera']['horizontalWidthM']*on['layout']['canvas']['width'])<=1 and row['offLabelLayout'] is None and row['onRaw']==row['offRaw']==zoomed['fixed']['raw'] and row['onWrites']==row['offWrites']==zoomed['fixed']['writes'])
+  set_view(p,'deck');restored=diag(p);rl=layout(p);zoomed['restored']={'camera':restored['camera'],'actual':restored['actual'],'layout':rl,'raw':session_raw(p),'writes':counts(p)['writes'],'labelLayout':restored['labelLayout']};save()
+  ck('actual explicit trusted return to original fixed 1.42m deck metric and same exact source '+name,restored['camera']==zoomed['fixed']['camera'] and restored['actual']==zoomed['fixed']['actual'] and restored['authority']['writer'] and abs(rl['barWidth']-.10/1.42*rl['canvas']['width'])<=1 and zoomed['restored']['raw']==zoomed['fixed']['raw'] and zoomed['restored']['writes']==zoomed['fixed']['writes'])
 
 def source_materials(p):
  glb=(args.public/'equipment/07-01/cabinet.glb').read_bytes();g=json.loads(glb[20:20+int.from_bytes(glb[12:16],'little')]);actual=safe_eval(p,"""()=>{const f=window.__qaActualFrame,s=f.scene.getObjectByName('Original Thermo Scientific 1305 cabinet 07-01'),meshes=[];s.traverse(o=>{if(o.isMesh&&o.userData.original){const m=o.material;meshes.push({name:o.name,material:m.name,color:m.color.toArray(),opacity:m.opacity,metalness:m.metalness,roughness:m.roughness,side:m.side,transparent:m.transparent,depthWrite:m.depthWrite,emissive:m.emissive.toArray(),emissiveIntensity:m.emissiveIntensity,texture:!!m.map})}});return {meshes,lights:f.scene.children.filter(o=>o.isLight).map(o=>({type:o.type,intensity:o.intensity,color:o.color.toArray()}))}}""")
@@ -632,6 +696,27 @@ def controlled_storage_chronology(row):
  checks['allObservedDeltasAccounted']=all(v['readDelta']==len(v['getEntries']) and v['sequenceDelta']==len(v['drawResults']) for v in report['intervals'].values())
  report['complete']=all(checks.values());return report
 
+def source_gate_spec(path):
+ key='session' if path==SOURCES['session'][0] else 'geometry' if path==SOURCES['geometry'][0] else None
+ assert key is not None
+ return SOURCES[key],1 if key=='session' else 2
+def source_gate_body_valid(q,path,released=False):
+ spec,n=source_gate_spec(path);digests=q['appDigests'];good=(q['path']==path and q['requestedURL']==q['responseURL']==origin+path and q['status']==200 and q['ok'] is True and q['cacheControl']=='no-store' and q['requestNoStore'] is True and q['responseIdentity']=='exact native Response WeakMap' and all('[native code]' in q[k] for k in ['nativeFetchSource','nativeBodySource','nativeDigestSource']) and q['bodyCalls']==1 and q['bodyReceiverSame'] is True and q['bodyArgumentCount']==0 and 'fetchExact' in q['bodyStack'] and CURRENT+'identity.mjs' in q['bodyStack'] and q['bufferID']=='native-original-arraybuffer-1' and q['bufferType'] is True and q['bytes']==spec[1] and q['bodyUsed'] is True and q['nativeBodyFulfilled'] is True and q['sha256']==spec[2] and q['releaseRequested'] is released and q['released'] is released)
+ if not released:return good and digests==[]
+ return good and len(digests)==n and all(d['order']==i+1 and d['algorithm']=='SHA-256' and d['receiverIsSubtle'] is True and d['argumentCount']==2 and d['sameOriginalBuffer'] is True and d['bytes']==spec[1] and d['afterRelease'] is True and d['returned'] is True and d['sha256']==spec[2] and 'verifyBytes' in d['stack'] and CURRENT+'identity.mjs' in d['stack'] and ('fetchExact' in d['stack'] if i==0 else 'decodeOriginal' in d['stack']) for i,d in enumerate(digests))
+def original_body_gate_receipt(page,target,frame,path):
+ # Exact Playwright Request object and original Frame; wait for the real
+ # requestfinished event (not a sleep or status-only inference), then
+ # independently inspect the actual response body once via the driver.
+ matches=[(r,q) for r,q in source_request_records.items() if q['pageId']==source_page_ids[page] and q['requestURL']==origin+path and r.frame is frame];assert len(matches)==1,[(q['requestId'],q['frameId']) for _,q in matches]
+ req,net=matches[0]
+ if not any(e['kind']=='requestfinished' for e in net['events']):page.wait_for_event('requestfinished',predicate=lambda r:r is req,timeout=15000)
+ body=safe_eval(target,'()=>({held:window.__qaSourceGates.length,receipt:window.__qaExactSourceGateSnapshot()})')
+ resp=source_response_objects[req];bytes_=resp.body();spec,n=source_gate_spec(path);row={'request':json.loads(json.dumps(net)),'sameActualRequest':resp.request is req,'nativeResponseBytes':len(bytes_),'nativeResponseSHA256':sha(bytes_),'nativeResponseURL':resp.url,'nativeResponseStatus':resp.status,'bodyGate':body,'expectedPostReleaseAppDigests':n};result.setdefault('originalBodyGateReceipts',[]).append(row);save()
+ return row
+def original_body_gate_valid(row,path):
+ spec,n=source_gate_spec(path);r=row['request'];events=r['events']
+ return type(r['requestId']) is int and type(r['pageId']) is int and type(r['frameId']) is int and r['requestURL']==origin+path and r['requestMethod']=='GET' and r['resourceType']=='fetch' and '/equipment-prototypes/07-01/current/index.html' in r['frameAtStart'] and [q['kind'] for q in events]==['request','response','requestfinished'] and events[0]['monotonicNs']<=events[1]['monotonicNs']<=events[2]['monotonicNs'] and events[1]['status']==200 and events[1]['url']==origin+path and events[1]['cacheControl']=='no-store' and events[1]['contentLength']==str(spec[1]) and events[1]['sameRequest'] is True and row['sameActualRequest'] is True and row['nativeResponseBytes']==spec[1] and row['nativeResponseSHA256']==spec[2] and row['nativeResponseURL']==origin+path and row['nativeResponseStatus']==200 and row['bodyGate']['held']==1 and row['expectedPostReleaseAppDigests']==n and source_gate_body_valid(row['bodyGate']['receipt'],path)
 def exact_controlled_storage_case(browser,phase,kind,font_gate=False,changed_theme=False):
  gate={'teaching':SOURCES['session'][0],'geometry':SOURCES['geometry'][0]}.get(phase);pending=phase=='pending';c=context(browser,gate_lease=pending,source_gate=gate)
  peer=page_new(c);peer.goto(origin+'/qa-lifecycle-host');A=FIXTURE['original-2000'];B=FIXTURE['original-14000'];safe_eval(peer,'x=>window.__qaExternalSet(x[0],x[1])',[KEY,A])
@@ -640,7 +725,8 @@ def exact_controlled_storage_case(browser,phase,kind,font_gate=False,changed_the
  font='/fonts/tex-gyre-schola/texgyreschola-bold.otf'
  if font_gate:p.route(origin+font,lambda route:font_routes.append(route))
  p.goto(origin+ENTRY,wait_until='domcontentloaded',timeout=60000)
- if gate:safe_wait(p,'()=>window.__qaSourceGates.length===1',timeout=45000)
+ if gate:
+  safe_wait(p,'()=>window.__qaSourceGates.length===1',timeout=45000);body_receipt=original_body_gate_receipt(p,p,p.main_frame,gate);ck('actual exact original native body and RequestFinished before controlled peer gate '+case,original_body_gate_valid(body_receipt,gate))
  else:safe_wait(p,'()=>window.__qaLeaseCallbacks.length===1',timeout=45000)
  if changed_theme:
   safe_eval(p,'async()=>{await document.fonts.ready;return true}');settle(p)
@@ -672,7 +758,9 @@ def exact_controlled_storage_case(browser,phase,kind,font_gate=False,changed_the
  row['peerActualRestoreEvent']=safe_eval(peer,'window.__qaEvents');save()
  if gate:
   safe_eval(p,'()=>{for(const fn of window.__qaSourceGates.splice(0))fn()}')
-  safe_wait(p,'()=>window.__qaLifecycle.some(x=>x.kind==="source-gate-released")',timeout=15000);p.wait_for_load_state('networkidle',timeout=15000)
+  safe_wait(p,'()=>window.__qaLifecycle.some(x=>x.kind==="source-gate-released")',timeout=15000);spec,n=source_gate_spec(gate);safe_wait(p,'n=>window.__qaExactSourceGateSnapshot().appDigests.filter(d=>d.returned).length===n',arg=n,timeout=15000);p.wait_for_load_state('networkidle',timeout=15000)
+  released=safe_eval(p,'()=>({receipt:window.__qaExactSourceGateSnapshot(),life:window.__qaLifecycle})');row['originalBodyAfterRelease']=released;save()
+  ck('actual surviving original buffer same-identity app digest count and exact bytes after release '+case,source_gate_body_valid(released['receipt'],gate,True) and [x['kind'] for x in released['life'] if x['kind'] in ['exact-source-response-gated','source-gate-release-requested','source-gate-released','source-app-digest-enter','source-app-digest-return']]==['exact-source-response-gated','source-gate-release-requested','source-gate-released']+['source-app-digest-enter','source-app-digest-return']*n)
  else:
   safe_eval(p,'()=>{window.__qaReportPendingLock=true;for(const fn of window.__qaLeaseCallbacks.splice(0))fn()}')
   safe_wait(p,'()=>window.__qaLifecycle.some(x=>x.kind==="late-lock-callback-enter")&&window.__qaLifecycle.some(x=>x.kind==="late-lock-callback-return")',timeout=15000);unlock(p)
@@ -687,7 +775,8 @@ def exact_controlled_storage_case(browser,phase,kind,font_gate=False,changed_the
 def lifecycle_case(browser,kind):
  source_gate={'before-teaching':SOURCES['session'][0],'before-geometry':SOURCES['geometry'][0]}.get(kind)
  c=context(browser,gate_lease=kind=='pending',source_gate=source_gate);host=page_new(c);host.goto(origin+'/qa-lifecycle-host');safe_eval(host,"u=>{const f=document.createElement('iframe');f.name='station';f.id='station';f.style.cssText='width:1440px;height:1000px';f.src=u;document.body.append(f)}",origin+ENTRY);safe_wait(host,"()=>!!document.querySelector('#station').contentWindow.__qaPagehideRegistered",timeout=45000);fr=host.frame(name='station');assert fr
- if source_gate:safe_wait(host,"()=>receipts.some(r=>r.kind==='exact-source-response-gated')",timeout=45000);safe_wait(fr,"()=>window.__qaSourceGates.length===1",timeout=15000)
+ if source_gate:
+  safe_wait(host,"()=>receipts.some(r=>r.kind==='exact-source-response-gated')",timeout=45000);safe_wait(fr,"()=>window.__qaSourceGates.length===1",timeout=15000);body_receipt=original_body_gate_receipt(host,fr,fr,source_gate);ck('actual exact original native body and RequestFinished before genuine pagehide '+kind,original_body_gate_valid(body_receipt,source_gate))
  elif kind=='pending':safe_wait(host,"()=>receipts.some(r=>r.kind==='native-lock-offered')",timeout=45000);safe_wait(fr,"()=>window.__qaLeaseCallbacks.length===1",timeout=15000)
  else:
   safe_wait(fr,"()=>window.__cabinet0701Inspection?.()?.authority?.writer===true",timeout=45000);fr.locator('#next').click();safe_wait(fr,"k=>window.__qaPeek(k)!==null",arg=KEY)
@@ -698,6 +787,9 @@ def lifecycle_case(browser,kind):
  safe_wait(host,"()=>receipts.some(r=>r.kind==='pagehide-after-source'&&r.trusted)",timeout=20000);safe_wait(host,"()=>document.querySelector('#station').contentWindow.location.pathname==='/qa-lifecycle-host'",timeout=20000)
  safe_wait(host,"async k=>!(await navigator.locks.query()).held.some(q=>q.name===k)",arg=KEY,timeout=20000);receipts=safe_eval(host,'receipts');native=[r for r in receipts if r['kind']=='pagehide-after-source' and r['trusted']];final=safe_eval(host,"k=>window.__qaPeek(k)",KEY);row={'kind':kind,'before':before,'receipts':receipts,'native':native,'afterRaw':final,'lateCallbackObserved':any(r['kind']=='late-lock-callback-enter' for r in receipts)};result.setdefault('lifecycleEvidence',[]).append(row);save()
  ck('actual genuine native pagehide source withdrawal '+kind,len(native)==1 and native[0]['currentTargetWindow'] and (native[0]['targetWindow'] or native[0]['targetDocument']) and native[0]['canvasHidden'] and native[0]['labelsHidden'] and native[0]['timelineHidden'] and native[0]['summaryHidden'] and native[0]['raw']==before['raw']==final and native[0]['writes']==before['writes'] and native[0]['writer'] in [False,None] and native[0]['lease'] in [False,None] and (native[0]['closed'] is None if source_gate else native[0]['closed'] is True))
+ if source_gate:
+  releases=[q for q in receipts if q['kind']=='source-gate-release-requested'];observed=[q for q in receipts if q['kind'].startswith('source-app-digest-')];row['originalBodyDeparture']={'before':body_receipt,'releaseRequests':releases,'observedBeforeReplacementContinuations':observed,'destroyedDocumentContinuation':'not observed after replacement'};save()
+  ck('actual genuine pagehide before original buffer delivery with zero app digest and exactly one existing release '+kind,len(native)==len(releases)==1 and source_gate_body_valid(native[0]['exactSourceGate'],source_gate) and receipts.index(native[0])<receipts.index(releases[0]) and releases[0]['exactSourceGate']['releaseRequested'] is True and releases[0]['exactSourceGate']['released'] is False and releases[0]['exactSourceGate']['appDigests']==[] and releases[0]['exactSourceGate']['bufferID']==native[0]['exactSourceGate']['bufferID'])
  if kind=='pending':
   callbacks=[r for r in receipts if r['kind'].startswith('late-lock-callback')]
   ck('actual late native offered lock callback entered and returned without adoption or write',len(callbacks)==2 and [r['kind'] for r in callbacks]==['late-lock-callback-enter','late-lock-callback-return'] and all(r['raw']==before['raw'] and r['writes']==before['writes'] for r in callbacks))
@@ -897,7 +989,7 @@ try:
    rr=capture(pp,'narrow-ordinary-'+theme+'.png',prepare=True);ck('actual ordinary narrow strictly full canvas at unchanged source metric '+theme,not rr['layout']['focus'] and rr['layout']['scrollY']>0 and rr['cameraAfter']['horizontalWidthM']==3.20 and rr['cameraAfter']['zoom']==1)
    click(pp,'#focus');settle(pp)
    for k in ['overall','sash','deck']:metric(pp,'narrow-focus-'+theme+'-'+k+'.png',k)
-   label_off_pair(pp,'narrow-'+theme+'-token-pair');click(pp,'#focus');settle(pp)
+   label_off_pair(pp,'narrow-'+theme+'-token-pair',detail=True);click(pp,'#focus');settle(pp)
    # Explicit actual native imports, not a hidden test-only cursor mutation.
    import_bytes(pp,'narrow-'+theme+'-complete',FIXTURE['original-30000'].encode());chart_capture(pp,'narrow-'+theme+'-timeline','timeline-map');chart_capture(pp,'narrow-'+theme+'-summary','summary-map')
    import_bytes(pp,'narrow-'+theme+'-restored',raw.encode());n+=2;ck('actual narrow exact source restored after explicit real archive imports '+theme,session_raw(pp)==raw and counts(pp)['writes']==n)
