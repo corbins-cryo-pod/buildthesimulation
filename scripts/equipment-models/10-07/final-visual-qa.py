@@ -3,7 +3,7 @@ from PIL import Image
 from texture_proof import compare_texture
 out=pathlib.Path(os.environ['BTS_OUT']);browser=out/'browser';r=json.loads((browser/'result.json').read_bytes())
 chart_names=[t+'-'+m for t in ['desktop-light','desktop-dark','narrow-light','narrow-dark'] for m in ['timeline','summary']]
-expected=[x for n in chart_names for x in ['actual native composed '+n+'.png','actual source native chart backing and glyph ink '+n]]
+expected_chart_check_names=tuple(x for n in chart_names for x in ['actual native composed '+n+'.png','actual source native chart backing and glyph ink '+n])
 receipt={'scope':'Independent exact materialized PNG/crop/TextMetrics visual replay of original predicates; zero visual failures required after both canonical material validators','materialComplete':r.get('materialComplete'),'rederived':[],'rows':[],'visualFailures':None,'status':'incomplete'}
 def retain():
  (out/'final-independent-chart-visual-gate.json').write_text(json.dumps(receipt,indent=2,allow_nan=False)+'\n')
@@ -164,9 +164,9 @@ for name in chart_names:
 for name in ['neutral-dark-timeline','neutral-dark-summary']:
  s=one(r['screens'],'file',name+'.png');d=one(r['displayProofs'],'name',name);assert d['diagnostic']['fixtureId'] is None and d['sourceProof']['neutral'] is True and d['sourceProof']['series']==[]
  q=rederive_chart(s,d);receipt['rows'].append({'name':name,**q});retain();assert q['composedPass'] and q['glyphPass']
-assert [x['name'] for x in receipt['rederived']]==expected
+assert tuple(x['name'] for x in receipt['rederived'])==expected_chart_check_names
 assert r['visualChecks']==receipt['rederived'] and [q for q in r['checks'] if 'deferredVisual' in q]==receipt['rederived']
-assert all(q['pass'] is True for q in r['checks'] if 'deferredVisual' not in q) and all(sum(q['name']==n for q in r['checks'])==1 for n in expected)
+assert all(q['pass'] is True for q in r['checks'] if 'deferredVisual' not in q) and all(sum(q['name']==n for q in r['checks'])==1 for n in expected_chart_check_names)
 failures=[x['name'] for x in receipt['rederived'] if not x['pass']];assert r['visualFailures']==failures and r['visualGatePassed'] is (not failures)
 posts=[]
 for version,file in [('v22.15.0','node22-post.json'),('v24.24.0','node24-post.json')]:

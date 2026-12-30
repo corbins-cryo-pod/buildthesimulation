@@ -268,3 +268,41 @@ except AssertionError:negative.append('unregistered request')
 else:raise AssertionError('unregistered native request admitted')
 assert len(negative)==9
 print(json.dumps({'scope':'Exact official second RED retained native starts/held body with modeled local locator only, no new browser or peer action','actualNativeHistoryCount':len(history),'oldMatched':len(old_ids),'newMatched':len(new_ids),'oldActualFailedPW1984LocatorEmpty':True,'modeledCorrectedOwnFrameLookup':True,'actualHeldNativeOriginalBodyPredicate':True,'negativePathQueryTypeForeignFramePageRequestRejected':len(negative),'actualIndependentDriverBodyCapturePreviouslyReached':False,'actualPeerOrDriftPreviouslyReached':False},indent=2))
+
+# Exact third official actual RED checkpoint; only local replay of retained
+# native evidence. No new browser, physical experiment or official post claim.
+third_path=pathlib.Path(__file__).with_name('target-chart-third-actual.json');third_bytes=third_path.read_bytes();assert SHA(third_bytes)=='ff2972d9b6ff0e175d7b34a844cefdef302dc793cd64f04aa1b4bb9abd199882'
+third=json.loads(third_bytes)
+assert third['source']=={'run':52832087354,'job':163544093032,'head':'368a121436ca2aa3b645a422508dd9fcbd7fb9cc','artifact':18278548688,'artifactSHA256':'75db827b8305c4d66320ae0f977e4be17982ab25e6de011e4d67b3d91ca5a09c','resultSHA256':'531391d9ce623f30ef83ca4b2bb0dc8c5f44a5b4b95c3eff2584d1ed38a1e6fc','oldGeometrySHA256':'e5f98d5967aca2989f2cd6a874ab396f106c1b8aaa4fe422fb6ff65b3d72ae76','oldFinalVisualSHA256':'ee2b20ce340ce271a34cf1363f24a6d43b3c847ba3ddc68ceb8727bc3211c030'}
+assert third['name']=='inert-original-controller' and third['actualProbe']['camera']['target']==[-.055,.075,.024999999999999998] and third['actualCheckCount']==833 and third['officialNode22Failure'] is third['officialNode24Skipped'] is third['officialFinalVisualSkipped'] is True
+geo=pathlib.Path(__file__).with_name('geometry-proof.mjs')
+js=r"""import {readFileSync}from 'node:fs';import {pathToFileURL}from 'node:url';import assert from 'node:assert/strict';import {createHash}from 'node:crypto';const [root,geo,fixture]=process.argv.slice(1),u=p=>pathToFileURL(root+p).href,read=p=>readFileSync(root+p),{ORIGINAL}=await import(u('/equipment-prototypes/10-07/current/identity.mjs')),{createModel}=await import(u('/equipment-prototypes/10-07/current/state.mjs')),solver=await import(u('/equipment/10-07/solver.mjs')),raw=Object.fromEntries(['archive','reference','verification','interactions'].map(k=>[k,read(ORIGINAL[k].path).toString()])),model=createModel({solver,raw,...Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,JSON.parse(v)]))}),third=JSON.parse(readFileSync(fixture)),p=third.actualProbe,now=await import(pathToFileURL(geo).href),src=readFileSync(geo,'utf8'),from='target:ctx.camera.userData.independentTarget,zoom:c.zoom});',to='target:v.t,zoom:c.zoom});';assert.equal(src.split(from).length,2);const prior=await import('data:text/javascript;base64,'+Buffer.from(src.replace(from,to)).toString('base64'));let old=null;try{await prior.verifyDirectProbe(root,model,p,third.kind)}catch(e){assert.equal(e.code,'ERR_ASSERTION');old={actual:e.actual.target,expected:e.expected.target}}assert.deepEqual(old,{actual:[-.055,.075,.024999999999999998],expected:[-.055,.075,.025]});let actual=await now.verifyDirectProbe(root,model,p,third.kind);assert.equal(actual.rays,25);assert.equal(actual.robust,25);assert.equal(actual.exactDirectOriginalGLB,true);assert.deepEqual(actual.chosen,p.chosen);
+const {OrbitControls}=await import(u('/vendor/three/OrbitControls.js'));const T=await import(u('/vendor/three/three.module.js'));const c=new T.OrthographicCamera(-.45,.45,.3,-.3,.001,6),o=new OrbitControls(c,null);c.position.fromArray([-.055,.075,.83]);o.target.fromArray([-.055,.075,.025]);o.update();assert.deepEqual(o.target.toArray(),p.camera.target);assert.equal(createHash('sha256').update(read('/vendor/three/OrbitControls.js')).digest('hex'),'6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48');let bads=0;for(const v of [[-.055,.075,.025],[-.055,.075,.024999999999999994],[-.055,.074,.024999999999999998]]){let bad=structuredClone(p);bad.camera.target=v;await assert.rejects(now.verifyDirectProbe(root,model,bad,third.kind),{code:'ERR_ASSERTION'});bads++}
+console.log(JSON.stringify({runtime:process.version,actualPriorFailureReproduced:old,exactDerivedUpdatedOrbitTarget:o.target.toArray(),actualRetainedProbePass:true,actualRetainedRays:actual.rays,adversarialTargetsRejected:bads,scope:'Offline replay of prior actual native probe only; no new actual browser/post claim'}));"""
+cp=subprocess.run([args.node,'--input-type=module','-e',js,str(root.resolve()),str(geo.resolve()),str(third_path.resolve())],capture_output=True,text=True);assert cp.returncode==0,cp.stderr;print(cp.stdout.strip())
+# Independently execute the actual corrected visual roster AST against the
+# retained exact native 16-row evidence after the actual 54 source-buffer
+# rows would shadow the former 'expected' binding. No image/threshold gate
+# replaced; the complete final rederive remains a separate actual CI step.
+visual=pathlib.Path(__file__).with_name('final-visual-qa.py');vt=ast.parse(visual.read_text())
+assign=[x for x in vt.body if isinstance(x,ast.Assign)and any(isinstance(t,ast.Name) and t.id in ('chart_names','expected_chart_check_names') for t in x.targets)];assert len(assign)==2
+checks=[x for x in vt.body if isinstance(x,ast.Assert) and 'expected_chart_check_names'in ast.unparse(x)];assert len(checks)==2
+joins=[x for x in vt.body if isinstance(x,ast.Assert) and "r['visualChecks'] == receipt['rederived']" in ast.unparse(x)];assert len(joins)==1
+actual=third['actualVisualChecks'];shadow=third['actualShadowedSourceRows'];assert len(actual)==16 and all(q['pass']is True and q['deferredVisual'] is True for q in actual) and len(shadow)==54 and all(isinstance(q,dict) for q in shadow)
+env={};exec(compile(ast.Module(body=assign,type_ignores=[]),str(visual),'exec'),env);assert isinstance(env['expected_chart_check_names'],tuple) and len(set(env['expected_chart_check_names']))==16
+env.update(expected=shadow,receipt={'rederived':actual},r={'visualChecks':actual,'checks':actual})
+try:exec("assert [x['name'] for x in receipt['rederived']]==expected",env)
+except AssertionError:pass
+else:raise AssertionError('Actual original roster shadow did not reproduce')
+strict=compile(ast.Module(body=[checks[0],joins[0],checks[1]],type_ignores=[]),str(visual),'exec');exec(strict,env)
+roster_negatives=[]
+for name,mutate in [('missing',lambda q:q.pop()),('duplicate',lambda q:q.insert(1,copy.deepcopy(q[0]))),('reordered',lambda q:q.reverse()),('wrong name',lambda q:q[0].update(name='unrelated chart'))]:
+ bad=copy.deepcopy(actual);mutate(bad);q=env.copy();q.update(receipt={'rederived':bad},r={'visualChecks':bad,'checks':bad})
+ try:exec(strict,q)
+ except AssertionError:roster_negatives.append(name)
+ else:raise AssertionError('incorrect chart roster accepted '+name)
+bad=copy.deepcopy(actual);bad.append(copy.deepcopy(actual[0]));q=env.copy();q.update(r={'visualChecks':actual,'checks':bad})
+try:exec(strict,q)
+except AssertionError:roster_negatives.append('duplicate retained actual check')
+else:raise AssertionError('duplicate original check accepted')
+print(json.dumps({'scope':'Actual retained prior chart roster local AST replay; no native image/official post claim','oldGlobalShadowFailureReproduced':True,'oldShadowRows':len(shadow),'independentImmutableChartNames':len(env['expected_chart_check_names']),'exactOriginalJoinsPreserved':True,'adversariesRejected':roster_negatives},indent=2))
