@@ -1,11 +1,11 @@
-name: 06-07 MFCS-EZ isolated standard-dist native evidence V1
+name: 06-07 MFCS-EZ isolated standard-dist native evidence V2
 on:
   push:
-    branches: [equipment/qa-06-07-current-v1-standard-dist]
+    branches: [equipment/qa-06-07-current-v2-visible-drawing-overlay]
 permissions:
   contents: read
 concurrency:
-  group: equipment-06-07-v1-standard-dist-${{ github.ref }}
+  group: equipment-06-07-v2-visible-drawing-overlay-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   capture:
@@ -23,7 +23,7 @@ jobs:
           QA_CASE: ${{ matrix.case }}
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/mfcs-v1-$QA_CASE"
+          out="$RUNNER_TEMP/mfcs-v2-$QA_CASE"
           mkdir -p "$out"
           echo "QA_OUT=$out" >> "$GITHUB_ENV"
           python - "$out/runner.json" <<'PY'
@@ -33,7 +33,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - name: Exact first-natural immutable source and QA lineage
         shell: bash
@@ -41,27 +41,32 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-06-07-current-v1-standard-dist
+          test "$GITHUB_REF" = refs/heads/equipment/qa-06-07-current-v2-visible-drawing-overlay
           python - <<'PY'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
           assert e['created'] is True and e['forced'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          for rev in HEAD HEAD~1; do
+          for rev in HEAD HEAD~1 HEAD~2; do
             test "$(git rev-list --parents -n 1 "$rev" | awk '{print NF}')" = 2
           done
-          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~2)" = 4ad1f51a27f2fead12cdd270ffa8784dad224bd8
+          test "$(git rev-parse HEAD~1)" = da571f4ea178210ae8f06f98e9492788d7813342
           test "$(git rev-parse HEAD^{tree} | wc -c)" = 41
-          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD~1^{tree})" = 71b9db8156e925a4f2271b3142a9886b330f995b
-          test "$(git ls-tree -r HEAD~2 | wc -l)" = 9589
-          test "$(git ls-tree -r HEAD~1 | wc -l)" = 9597
+          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~2^{tree})" = 71b9db8156e925a4f2271b3142a9886b330f995b
+          test "$(git rev-parse HEAD~1^{tree})" = 4a776b5917a1078e18f329ca87b76c27e72ce06b
+          test "$(git ls-tree -r HEAD~3 | wc -l)" = 9589
+          test "$(git ls-tree -r HEAD~2 | wc -l)" = 9597
+          test "$(git ls-tree -r HEAD~1 | wc -l)" = 9601
           test "$(git ls-tree -r HEAD | wc -l)" = 9601
-          git log -3 --format="%H %T %P" > "$QA_OUT/lineage.txt"
-          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/product-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~2 HEAD > "$QA_OUT/cumulative-diff.txt"
+          git log -4 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          git diff-tree -r --no-renames --name-status HEAD~3 HEAD~2 > "$QA_OUT/product-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/qa-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/successor-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~3 HEAD > "$QA_OUT/cumulative-diff.txt"
           cat > "$QA_OUT/expected-product.txt" <<'EOF'
           A	docs/equipment-development/06-07-current-source.md
           A	public/equipment-prototypes/06-07/current/app.mjs
@@ -95,6 +100,22 @@ jobs:
           diff -u "$QA_OUT/expected-product.txt" "$QA_OUT/product-diff.txt"
           diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
           diff -u "$QA_OUT/expected-cumulative.txt" "$QA_OUT/cumulative-diff.txt"
+          cat > "$QA_OUT/expected-successor.txt" <<'EOF'
+          M	.github/workflows/equipment-06-07-standard-dist-qa.yml
+          M	scripts/equipment-models/06-07/browser-qa.py
+          M	scripts/equipment-models/06-07/validate-union.py
+          EOF
+          diff -u "$QA_OUT/expected-successor.txt" "$QA_OUT/successor-diff.txt"
+          cat > "$QA_OUT/old-qa-pins.sha256" <<'EOF'
+          5bd28ee522326c28827a168112df4fc3f6510fe2f9144bf295f917bb63dadf34  .github/workflows/equipment-06-07-standard-dist-qa.yml
+          538f2d3414a57bb9387adfe86bb593dca0435f29d051cc2f6621a8cfdf7f1a01  scripts/equipment-models/06-07/browser-qa.py
+          5eef215e878ac4b992817dbe920007cedb68f7df28e3387af7d892b431d12a68  scripts/equipment-models/06-07/qa-seeds.mjs
+          add7dfcd212e88da542f85599503ce2ef935a2fd980e9619ced9d5cf92391e02  scripts/equipment-models/06-07/validate-union.py
+          EOF
+          while read -r hash path; do
+            test "$(git show "HEAD~1:$path" | sha256sum | awk '{print $1}')" = "$hash"
+          done < "$QA_OUT/old-qa-pins.sha256"
+          echo 'Exact previous QA byte pins verified' > "$QA_OUT/old-qa-pins-verified.log"
           cat > "$QA_OUT/pins.sha256" <<'EOF'
           cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a  .gitattributes
           d2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a  astro.config.mjs
@@ -145,9 +166,9 @@ jobs:
           c767d2d93b9bab9a45d0c7521e40e11f28de78bdb62b0cd1574dad1dadcbcc50  scripts/export-device-models.mjs
           260b9a328051de1449fc611b5e7c9e901a71383713ec32dc48a6efbbd985d9a2  scripts/render-device-previews.mjs
           6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5  public/favicon.ico
-          538f2d3414a57bb9387adfe86bb593dca0435f29d051cc2f6621a8cfdf7f1a01  scripts/equipment-models/06-07/browser-qa.py
+          6556d219c2fe8e22e44a683125c863921de1fc10d8176a9fe8db93ac1633322f  scripts/equipment-models/06-07/browser-qa.py
           5eef215e878ac4b992817dbe920007cedb68f7df28e3387af7d892b431d12a68  scripts/equipment-models/06-07/qa-seeds.mjs
-          add7dfcd212e88da542f85599503ce2ef935a2fd980e9619ced9d5cf92391e02  scripts/equipment-models/06-07/validate-union.py
+          d80db9025e9dc79732f083681adeac2656976b7aa300ffdb936f8e07c8bb1290  scripts/equipment-models/06-07/validate-union.py
           EOF
           sha256sum -c "$QA_OUT/pins.sha256" | tee "$QA_OUT/pins-verified.log"
       - uses: actions/setup-node@v4
@@ -210,8 +231,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mfcs-v1-${{ matrix.case }}
-          path: ${{ runner.temp }}/mfcs-v1-${{ matrix.case }}
+          name: mfcs-v2-${{ matrix.case }}
+          path: ${{ runner.temp }}/mfcs-v2-${{ matrix.case }}
           if-no-files-found: warn
           retention-days: 14
   union:
@@ -224,8 +245,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/mfcs-v1-union/cases"
-          echo "QA_UNION=$RUNNER_TEMP/mfcs-v1-union" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/mfcs-v2-union/cases"
+          echo "QA_UNION=$RUNNER_TEMP/mfcs-v2-union" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -234,9 +255,9 @@ jobs:
           python-version: '3.12.12'
       - uses: actions/download-artifact@v4
         with:
-          pattern: mfcs-v1-*
+          pattern: mfcs-v2-*
           merge-multiple: false
-          path: ${{ runner.temp }}/mfcs-v1-union/cases
+          path: ${{ runner.temp }}/mfcs-v2-union/cases
       - name: Exact current-run exhaustive native evidence union
         shell: bash
         run: |
@@ -248,7 +269,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mfcs-v1-union
-          path: ${{ runner.temp }}/mfcs-v1-union
+          name: mfcs-v2-union
+          path: ${{ runner.temp }}/mfcs-v2-union
           if-no-files-found: warn
           retention-days: 14

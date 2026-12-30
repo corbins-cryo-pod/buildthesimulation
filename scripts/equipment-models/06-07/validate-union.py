@@ -102,6 +102,10 @@ def native_ray(g,source,name,action,value=None,event=None):
  if source:demand(a['hit']['source'] and a['hit']['value'] is None and a['hit']['name']==name,'wrong original detached source target')
  else:demand(a['hit']['authored'] and not a['hit']['source'] and a['hit']['name'].startswith(name),'misrepresented authored control')
  before=raw(r['beforeRaw']);after=raw(a['raw']);n=len(before['journal']);demand(len(after['journal'])==n+1 and after['journal'][:n]==before['journal'] and after['journal'][n]=={'seq':n+1,'type':event,'payload':value},'actual one exact durable action sequence')
+def passive_ray(ray,a,name,origin):
+ actual=ray['actual'];h=actual['hit'];before=ray['hit'];event=actual['event'];ups=[e for e in actual['events'] if e['type']=='pointerup']
+ demand(ray['own'] and actual['own'] and event['isTrusted'] and event['id']=='instrument' and ups==[event] and before['name']==h['name']==name and before['origin']==h['origin']==origin and all(x['action'] is None and not x['source'] and not x['authored'] for x in [before,h]) and actual['raw']==ray['beforeRaw']==a['raw'] and actual['writes']==ray['beforeWrites']==a['writes'],'actual exact visible passive nearest surface, one trusted native pointer and no durable mutation')
+ l,t,r,b=ray['rect'];w,h=ray['viewport'];demand(l<=ray['x']<r and t<=ray['y']<b and l<=event['x']<r and t<=event['y']<b and 0<=event['x']<w and 0<=event['y']<h and ray['scene']['view'] in ['fascia','rear-fascia','panel'],'actual same visible viewer coordinate ownership')
 def exact_network(a,case):
  from fractions import Fraction
  d=a['diagnostic']['evaluated'];demand(d and d['request']['caseId']==d['result']['caseId']==case and d['result']['authoritative'] is False,'exact authored request-only result')
@@ -113,7 +117,7 @@ def exact_network(a,case):
 def validate(root,run,revision):
  metrics=pairs=charts=0;allimages=set();summary={};worker_receipts=[]
  for case in EXPECTED:
-  p=root/f'mfcs-v1-{case}';demand(p.is_dir(),f'missing case {case}');rec=read(p/'runner.json');res=read(p/'browser/case-result.json')
+  p=root/f'mfcs-v2-{case}';demand(p.is_dir(),f'missing case {case}');rec=read(p/'runner.json');res=read(p/'browser/case-result.json')
   demand(rec['run']==run and rec['attempt']=='1' and rec['sha']==revision and rec['case']==case and rec['job']=='capture','wrong current-run case provenance')
   demand(res['case']==case and res['revision']==revision and res['pass'] and res['rawSourceOnly'] is False and res['actualHardware'] is False and res['actualProcess'] is False and res['physicalQuest'] is False,'not exact standard-dist current pass')
   demand(rec['runnerName'] and 'trackingID' in rec,'runner receipt absent');worker_receipts.append(rec)
@@ -134,8 +138,10 @@ def validate(root,run,revision):
    for name,expected in [('source-native-pair',('BC',False,30,30)),('source-native-mirror',('BC',True,-30,30)),('source-AD',('AD',True,-90,90)),('source-AA',('AA',True,0,0)),('source-reset-original',('AB',False,30,30))]:
     b=g[name]['audit'];x=b['diagnostic']['sourcePanel']['result']['inspection'];demand((x['pair'],x['mirrored'],x['deltaMm'],x['distanceMm'])==expected and [v['sourceXMm'] for v in x['markers']]==[30,60,90,120] and all(a['metrics'][k]==b['metrics'][k] for k in ['bodyId','boardUUID','panelUUID','sourceKeyUUIDs']),'actual exact source geometry/dot/mirror identity')
    demand(g['source-reset-original']['audit']['knownArchive'],'reset retains archive');demand((d/'downloads/drawing-session.json').read_text()==g['exact-drawing-reload-export']['audit']['raw'] and not g['exact-drawing-reload-export']['audit']['writes'],'exact source drawing portable reload')
-   for n,name in zip([f'passive-front-{i}' for i in range(1,7)]+['passive-rear','passive-drawing'],[f'Exterior_Boss_{i}_solid_white_cap' for i in range(1,5)]+['Smoked_static_opaque_display','Static_lower_fascia_round_mark_1','Rear_dormant_plate_no_nameplate_settings','Plaque_face']):
-    ray=g[n]['ray'];actual=ray['actual'];h=actual['hit'];demand(ray['own'] and actual['own'] and actual['event']['isTrusted'] and actual['event']['id']=='instrument' and ray['hit']['name']==h['name']==name and not h['action'] and not h['source'] and not h['authored'] and actual['raw']==ray['beforeRaw']==g[n]['audit']['raw'],'actual exact passive nearest cap/face and no event')
+   for n,name in zip([f'passive-front-{i}' for i in range(1,7)]+['passive-rear','passive-drawing'],[f'Exterior_Boss_{i}_solid_white_cap' for i in range(1,5)]+['Smoked_static_opaque_display','Static_lower_fascia_round_mark_1','Rear_dormant_plate_no_nameplate_settings','original detached drawing display']):
+    ray=g[n]['ray'];actual=ray['actual'];h=actual['hit'];origin='source-panel-overlay' if n=='passive-drawing' else 'historical-closed-exterior'
+    pre=read(d/'rays'/f'{n}-pre.json');post=read(d/'rays'/f'{n}-actual.json');demand(pre=={k:v for k,v in ray.items() if k!='actual'} and post=={'ray':ray,'audit':g[n]['audit']},'retained exact pre/post native nearest/raw/write evidence')
+    passive_ray(ray,g[n]['audit'],name,origin)
   if case=='math':
    selected=g['abstract-selected-no-receipt']['audit'];demand(selected['checkpoint']['receipt'] is None and selected['metrics']['branchVisible']=={'A':False,'B':False},'selected math no receipt')
    for k in ['equal','unequal','zero']:
@@ -235,7 +241,7 @@ def validate(root,run,revision):
    for n in ['mfcs-ez-dormant.glb','panel.mjs']:
     x=g['same-length-digest-refusal-'+n]['audit'];neutral(x);r=g['independent-icon-'+n]['receipt'];demand(not x['writes'] and r['status']==200 and r['bytes']==2630 and r['sha256']=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','same-length tamper refusal, separate HTTP icon')
   demand({str(x.resolve()) for x in d.rglob('*.png')}<={str(x) for x in allimages},'unreferenced actual PNG evidence');summary[case]={'groups':len(groups),'browser':res['browser'],'seconds':res['seconds'],'runner':rec,'provenance':prov['published']}
- demand(set(x.name for x in root.glob('mfcs-v1-*'))=={f'mfcs-v1-{x}' for x in EXPECTED},'wrong current-run artifact union')
+ demand(set(x.name for x in root.glob('mfcs-v2-*'))=={f'mfcs-v2-{x}' for x in EXPECTED},'wrong current-run artifact union')
  demand((metrics,pairs,charts)==(32,19,48) and sum(len(EXPECTED[x]) for x in EXPECTED)==148,'complete matched metric/pair/chart and group union')
  return {'pass':True,'run':run,'revision':revision,'cases':summary,'workerReceipts':worker_receipts,'workerIdentity':'official allocated Runner Worker UUIDs independently verified from job log; guest hostname not physical isolation','metrics':metrics,'pairs':pairs,'charts':charts,'uniquePngs':len(allimages),'scope':'Actual standalone standard build, documentary closed exterior and separate mathematical inert witnesses only; no physical Quest, native Palace, cells, material or actual process'}
 
@@ -299,6 +305,21 @@ def selftest():
    try:captured_accessor(td,v,'roundtrip')
    except AssertionError:pass
    else:raise AssertionError('unsafe fabricated accessor receipt accepted '+kind)
+ # Synthetic validator fixture only: the exact visible overlay is not the buried face.
+ h={'name':'original detached drawing display','origin':'source-panel-overlay','action':None,'source':False,'authored':False};event={'type':'pointerup','isTrusted':True,'id':'instrument','x':10,'y':10};q={'own':True,'x':10,'y':10,'rect':[0,0,100,100],'viewport':[100,100],'scene':{'view':'panel'},'hit':h,'beforeRaw':'A','beforeWrites':[{'raw':'A'}],'actual':{'own':True,'event':event,'events':[event],'hit':h,'raw':'A','writes':[{'raw':'A'}]}};a={'raw':'A','writes':[{'raw':'A'}]};passive_ray(q,a,h['name'],h['origin'])
+ for kind in ['buried-face','wrong-origin','active','untrusted','wrong-own','write','raw','duplicate']:
+  z=copy.deepcopy(q)
+  if kind=='buried-face':z['actual']['hit']['name']='Plaque_face'
+  if kind=='wrong-origin':z['actual']['hit']['origin']='source'
+  if kind=='active':z['actual']['hit']['action']='cycle'
+  if kind=='untrusted':z['actual']['event']['isTrusted']=False
+  if kind=='wrong-own':z['actual']['own']=False
+  if kind=='write':z['actual']['writes'].append({'raw':'B'})
+  if kind=='raw':z['actual']['raw']='B'
+  if kind=='duplicate':z['actual']['events'].append(z['actual']['event'])
+  try:passive_ray(z,a,h['name'],h['origin'])
+  except AssertionError:pass
+  else:raise AssertionError('unsafe passive native fixture accepted '+kind)
  # Synthetic validator fixture only: arithmetic and truthfulness negatives.
  flags={k:False for k in ['actualDeviceControl','actualConnection','actualFluid','actualPressureCommand','physicalMeasurement','biologicalSample','chemicalProcess','calibrated','qualifiedProcess']};rat=lambda n,d=1:{'n':n,'d':d}
  for case,dp,R,Q,T,total,S in [('equal',120,[6,6],[20,20],[5,5],40,[rat(1,2),rat(1,2)]),('unequal',120,[6,12],[20,10],[5,10],30,[rat(2,3),rat(1,3)]),('zero',0,[6,6],[0,0],[None,None],0,[None,None])]:
@@ -316,7 +337,7 @@ def selftest():
    try:exact_network(y,case)
    except AssertionError:pass
    else:raise AssertionError('unsafe illustrative arithmetic/claim accepted '+kind)
- print('strict missing/duplicate/order/nonmatching-camera, nine unsafe Blob, three actual source HTTP provenance, ten captured accessor and twenty-one abstract arithmetic/claim validator negatives passed')
+ print('strict missing/duplicate/order/nonmatching-camera, nine unsafe Blob, three actual source HTTP provenance, ten captured accessor and eight passive native evidence and twenty-one abstract arithmetic/claim validator negatives passed')
 if __name__=='__main__':
  a=argparse.ArgumentParser();a.add_argument('--selftest',action='store_true');a.add_argument('--root',type=pathlib.Path);a.add_argument('--run');a.add_argument('--revision');a.add_argument('--out',type=pathlib.Path);args=a.parse_args()
  if args.selftest:selftest()
