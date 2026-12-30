@@ -573,33 +573,90 @@ def display_proof(p,name):
  want=[{'type':'move','x':X(a[0]),'y':Z(a[1])} for a in points]
  ck('actual equal x/z nm scientific axes and original profile native paths '+name,axes['pxPerNm']==[scale,scale] and scale>0 and axes['x'][0]==-axes['x'][1] and axes['z'][0]<0 and data['profile']==points and data['remainingMaskNm']==o['remainingMaskNm'] and data['flag']==d['diagnostic']['result']['flag'] and len(paths)==len(points)-1 and all(a['path']==[want[j],dict(want[j+1],type='line')] for j,a in enumerate(paths)) and any(t['text']=='z (nm)' for t in frame['texts']) and any(t['text']=='x (nm) · equal scale' for t in frame['texts']) and any(t['text'].startswith('−') for t in frame['texts']))
  ck('actual original profile/material native pixels '+name,all(x['actualRGB']==x['expectedRGB'] for x in pixels) and len(pixels)==(4 if o['remainingMaskNm']>0 else 3));return row
+# The actual texture uses sRGB storage, LinearFilter, no mipmaps and an
+# untone-mapped source plane, rendered to sRGB. Decode before bilinear
+# interpolation, then encode; sample the physical projected texel location
+# at each observed viewport pixel center, with no fitted shift or nearest
+# search. Modest one-pixel compositor/raster phase can affect edge colors,
+# so require entire registered glyph masks AND tonal contrast correlation
+# AND a substantial fraction of the original RGB<=35 color matches.
+def screen_rgb_distance(a,b):return max(abs(x-y) for x,y in zip(a,b))
+SCREEN_SRGB_LINEAR=tuple((x/255)/12.92 if x/255<=.04045 else ((x/255+.055)/1.055)**2.4 for x in range(256))
+def screen_linear_encode(x):return round(255*(12.92*x if x<=.0031308 else 1.055*x**(1/2.4)-.055))
+def screen_sample_linear(im,x,y):
+ ix=math.floor(x);iy=math.floor(y);fx=x-ix;fy=y-iy;rows=[(im.getpixel((max(0,min(im.width-1,ix+dx)),max(0,min(im.height-1,iy+dy)))),(fx if dx else 1-fx)*(fy if dy else 1-fy)) for dy in (0,1) for dx in (0,1)]
+ return [screen_linear_encode(sum(SCREEN_SRGB_LINEAR[p[k]]*f for p,f in rows)) for k in range(3)]
+def screen_patch_metrics(expected,observed,bg,fg):
+ if len(expected)!=len(observed) or not expected:raise ValueError('Nonempty registered RGB raster pair required')
+ N=len(expected);E=[screen_rgb_distance(p,bg) for p in expected];O=[screen_rgb_distance(p,bg) for p in observed];diff=[screen_rgb_distance(a,b) for a,b in zip(expected,observed)];threshold=screen_rgb_distance(fg,bg)/2
+ em=[v>threshold for v in E];om=[v>threshold for v in O];ec=sum(em);oc=sum(om);tp=sum(e and o for e,o in zip(em,om));fp=oc-tp;fn=ec-tp
+ ae=sum(E)/N;ao=sum(O)/N;se=math.sqrt(sum((x-ae)**2 for x in E));so=math.sqrt(sum((x-ao)**2 for x in O));correlation=sum((x-ae)*(y-ao) for x,y in zip(E,O))/(se*so) if se and so else None
+ # Register at least three quarters of the foreground (F1), correlate
+ # actual contrast (>=.88), retain the original <=35 feature-color test on
+ # at least half the predicted ink and four fifths of all projected pixels,
+ # with overall mean maximum-channel difference <=25. This is not an
+ # existential dark-pixel or a coordinate-search acceptance. Require
+ # genuine native foreground and actual foreground.
+ out={'pixels':N,'halfNativeContrast':threshold,'expectedInk':ec,'observedInk':oc,'truePositive':tp,'falsePositive':fp,'falseNegative':fn,'f1':2*tp/(ec+oc) if ec+oc else None,'contrastCorrelation':correlation,'meanMaxRGB':sum(diff)/N,'rgbWithin35':sum(x<=35 for x in diff),'inkRGBWithin35':sum(e and x<=35 for e,x in zip(em,diff))}
+ out['pass']=threshold>0 and ec>=3 and oc>=3 and out['f1'] is not None and out['f1']>=.75 and correlation is not None and correlation>=.88 and out['meanMaxRGB']<=25 and out['rgbWithin35']*5>=4*N and out['inkRGBWithin35']*2>=ec
+ return out
+def registered_monitor_patch(native,composed,corners,ink,wrong_ink,bg):
+ w,h=native.size;a,b,c,d=corners;X=lambda x:a[0]+(b[0]-a[0])*x/w;Y=lambda y:a[1]+(c[1]-a[1])*y/h
+ box=ink['bounds'];bounds=[math.ceil(X(box[0])),math.ceil(Y(box[1])),math.floor(X(box[2])),math.floor(Y(box[3]))]
+ # The previous red used saturated five-pixel plus neighborhoods. Preserve
+ # the historical test as an explicit diagnostic count, not a thickness
+ # requirement unrelated to genuine, normally antialiased glyphs.
+ color=ink['inkRGB'];old_cross=0
+ for y in range(max(box[1]+1,1),min(box[3]-1,h-1)):
+  for x in range(max(box[0]+1,1),min(box[2]-1,w-1)):
+   if all(screen_rgb_distance(native.getpixel((x+dx,y+dy)),color)<=20 for dx,dy in [(0,0),(-1,0),(1,0),(0,-1),(0,1)]):old_cross+=1
+ expected=[];observed=[];shiftx=[];shifty=[];wrong=[];wrongdx=wrong_ink['bounds'][0]-box[0];wrongdy=wrong_ink['bounds'][1]-box[1]
+ for y in range(bounds[1],bounds[3]):
+  for x in range(bounds[0],bounds[2]):
+   sx=(x+.5-a[0])/(b[0]-a[0])*w-.5;sy=(y+.5-a[1])/(c[1]-a[1])*h-.5
+   expected.append(screen_sample_linear(native,sx,sy));observed.append(rgb_values(composed.getpixel((x,y))))
+   shiftx.append(rgb_values(composed.getpixel((x+2,y))));shifty.append(rgb_values(composed.getpixel((x,y+2))))
+   # Same real captured native Canvas2D but a deliberately different
+   # glyph row at this fixed physical location. This is an offline
+   # negative test of the verifier, not a mutated product or display.
+   wrong.append(screen_sample_linear(native,sx+wrongdx,sy+wrongdy))
+ metrics=screen_patch_metrics(expected,observed,bg,color);blank=[bg]*len(expected)
+ negatives={'shifted2pxX':screen_patch_metrics(expected,shiftx,bg,color),'shifted2pxY':screen_patch_metrics(expected,shifty,bg,color),'blankObserved':screen_patch_metrics(expected,blank,bg,color),'wrongSourceGlyph':screen_patch_metrics(wrong,observed,bg,color),'noGlyphExpected':screen_patch_metrics(blank,observed,bg,color)}
+ return {'text':ink['text'],'nativeBounds':box,'viewportBounds':bounds,'pixelsOrder':'row-major actual viewport pixel centers; no geometric fit','nativeInkRGB':color,'nativeBackgroundRGB':bg,'nativeNearInkPixels':ink['nearInkPixels'],'priorFivePixelCross20Count':old_cross,'wrongSourceText':wrong_ink['text'],'wrongSourceNativeOffset':[wrongdx,wrongdy],'expectedRGB':expected,'actualComposedRGB':observed,'negativeRGB':{'shifted2pxXObserved':shiftx,'shifted2pxYObserved':shifty,'wrongSourceExpected':wrong},'metrics':metrics,'negativeVerifierControls':negatives}
 def linked_monitor(p,name):
  before=session_raw(p);n=counts(p)['writes'];set_view(p,'console');p.locator('#model').evaluate("e=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})");file='linked-'+name+'-console.png';shot(p,file,preserve_scroll=True);metric_proof(p,result['screens'][-1],False)
- actual=p.evaluate("""()=>{const f=window.__qaActualFrame,src=f.scene.getObjectByName('Original Oxford PlasmaLab System 100 ICP180 04-02'),o=src.getObjectByName('Authored teaching display'),m=o.material.map.image,r=document.querySelector('#model').getBoundingClientRect(),w=m.width,h=m.height,size=[.324,.212],loc=(x,y)=>{const p=o.position.clone().set((x/w-.5)*size[0],(.5-y/h)*size[1],0);o.localToWorld(p);p.project(f.camera);return [r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2]};return {source:src.uuid,sourceVisible:src.visible,screen:o.uuid,exactObservedCanvas:m===window.__qaMonitorCanvas,textureSize:[w,h],frame:f.sequence,corners:[[0,0],[w,0],[0,h],[w,h]].map(z=>loc(...z)),nativeFrame:window.__qaMonitorFrames['teaching-monitor'],png:m.toDataURL('image/png').split(',')[1]}}""")
+ actual=p.evaluate("""()=>{const f=window.__qaActualFrame,src=f.scene.getObjectByName('Original Oxford PlasmaLab System 100 ICP180 04-02'),o=src.getObjectByName('Authored teaching display'),t=o.material.map,m=t.image,canvas=document.querySelector('#model'),r=canvas.getBoundingClientRect(),renderer=window.__qaAttachedRenderer,w=m.width,h=m.height,size=[o.geometry.parameters.width,o.geometry.parameters.height],loc=(x,y)=>{const p=o.position.clone().set((x/w-.5)*size[0],(.5-y/h)*size[1],0);o.localToWorld(p);p.project(f.camera);return [r.left+(p.x+1)*r.width/2,r.top+(1-p.y)*r.height/2]};return {source:src.uuid,sourceVisible:src.visible,screen:o.uuid,screenVisible:o.visible,screenMatrix:o.matrixWorld.toArray(),exactObservedCanvas:m===window.__qaMonitorCanvas,textureSize:[w,h],sourceGeometry:size,texture:{colorSpace:t.colorSpace,minFilter:t.minFilter,magFilter:t.magFilter,generateMipmaps:t.generateMipmaps,toneMapped:o.material.toneMapped},renderer:{outputColorSpace:renderer.outputColorSpace,canvasIdentity:renderer.domElement===canvas},frame:f.sequence,camera:{position:f.camera.position.toArray(),orthographic:f.camera.isOrthographicCamera,width:(f.camera.right-f.camera.left)/f.camera.zoom,zoom:f.camera.zoom},domRect:[r.left,r.top,r.width,r.height],client:[canvas.clientWidth,canvas.clientHeight],corners:[[0,0],[w,0],[0,h],[w,h]].map(z=>loc(...z)),nativeFrame:window.__qaMonitorFrames['teaching-monitor'],png:m.toDataURL('image/png').split(',')[1]}}""")
  native=base64.b64decode(actual.pop('png'));nativefile='native-'+name+'-monitor.png';(args.out/nativefile).write_bytes(native)
  frame=actual['nativeFrame'];w,h=frame['logical'];boxes,inks=glyph_evidence(frame,args.out/nativefile)
- samples=[[10,10],[w-10,12],[10,h-12]]
- with Image.open(args.out/nativefile) as im:
-  im=im.convert('RGB')
-  for idx in [0,2,4]:
-   box=inks[idx]['bounds'];color=inks[idx]['inkRGB'];candidates=[]
-   for y in range(max(box[1]+1,1),min(box[3]-1,h-1)):
-    for x in range(max(box[0]+1,1),min(box[2]-1,w-1)):
-     if all(max(abs(v-u) for v,u in zip(im.getpixel((x+dx,y+dy)),color))<=20 for dx,dy in [(0,0),(-1,0),(1,0),(0,-1),(0,1)]):candidates.append([x,y])
-   assert candidates,inks[idx];samples.append(candidates[len(candidates)//2])
- # Actual orthographic frontal screen coordinates, calculated from measured
- # original plane projected corners; exact texture identity checked above.
+ # Actual orthographic frontal source-plane corners, no image fitting.
  c=actual['corners'];bounds=[math.ceil(min(x[0] for x in c)),math.ceil(min(x[1] for x in c)),math.floor(max(x[0] for x in c)),math.floor(max(x[1] for x in c))]
- pairs=[];cropfile='source-crop-'+name+'-console.png'
+ pairs=[];cropfile='source-crop-'+name+'-console.png';arrayfile='registered-'+name+'-monitor-glyph-pixels.json'
+ d=diag(p);row={'file':file,'crop':cropfile,'nativeFile':nativefile,'nativeSHA':sha(native),'actual':actual,'bounds':bounds,'glyphBoxes':boxes,'nativeGlyphInk':inks,'samples':pairs,'rawBefore':before,'rawAfter':session_raw(p),'writes':[n,counts(p)['writes']],'nearestSource':d['targets'].get('Authored teaching display'),'glyphPixelArrays':arrayfile};result.setdefault('linkedScreenProofs',[]).append(row);save()
  with Image.open(args.out/file) as composed,Image.open(args.out/nativefile) as im:
   composed=composed.convert('RGB');im=im.convert('RGB');assert 0<=bounds[0]<bounds[2]<=composed.width and 0<=bounds[1]<bounds[3]<=composed.height
-  crop=composed.crop(tuple(bounds));crop.save(args.out/cropfile);distinct=len(crop.getcolors(maxcolors=crop.width*crop.height))
-  for j,(x,y) in enumerate(samples):
+  crop=composed.crop(tuple(bounds));crop.save(args.out/cropfile);row['sha256']=sha((args.out/cropfile).read_bytes());row['distinctRGB']=len(crop.getcolors(maxcolors=crop.width*crop.height));save()
+  # Preserve original exact geometric background sample mapping and its
+  # RGB<=25 requirement. Glyph correspondence is whole-patch linear-light,
+  # not an existential nearest darker pixel in a 5x5 search.
+  for x,y in [[10,10],[w-10,12],[10,h-12]]:
    X=c[0][0]+(c[1][0]-c[0][0])*x/w;Y=c[0][1]+(c[2][1]-c[0][1])*y/h;i,k=round(X),round(Y);expected=rgb_values(im.getpixel((x,y)));observed=rgb_values(composed.getpixel((i,k)))
-   best=min(max(abs(v-u) for v,u in zip(expected,composed.getpixel((px,py)))) for px in range(max(bounds[0],i-2),min(bounds[2],i+3)) for py in range(max(bounds[1],k-2),min(bounds[3],k+3)))
-   pairs.append({'feature':j>=3,'nativePixel':[x,y],'viewportPixel':[i,k],'nativeRGB':expected,'composedRGB':observed,'maxDifference':max(abs(v-u) for v,u in zip(expected,observed)),'nearDifference':best})
- d=diag(p);row={'file':file,'crop':cropfile,'sha256':sha((args.out/cropfile).read_bytes()),'nativeFile':nativefile,'nativeSHA':sha(native),'actual':actual,'bounds':bounds,'glyphBoxes':boxes,'nativeGlyphInk':inks,'samples':pairs,'distinctRGB':distinct,'rawBefore':before,'rawAfter':session_raw(p),'writes':[n,counts(p)['writes']],'nearestSource':d['targets'].get('Authored teaching display')};result.setdefault('linkedScreenProofs',[]).append(row);save()
- ck('actual physically linked authored teaching monitor native texture and source pixels '+name,actual['sourceVisible'] and actual['screen']==d['actual']['monitorUUID'] and actual['source']==d['actual']['sourceUUID'] and actual['exactObservedCanvas'] and actual['textureSize']==[648,424] and frame['backing']==[648,424] and frame['matrix']==[1,0,0,1,0,0] and row['nearestSource'] and row['nearestSource']['firstHit']['authoredTexture'] and row['rawBefore']==row['rawAfter'] and n==counts(p)['writes'] and distinct>12 and all(x['maxDifference']<=25 for x in pairs[:3]) and all(x['nearDifference']<=35 for x in pairs[3:]) and all(x['nearInkPixels']>=3 for x in inks))
+   pairs.append({'feature':False,'nativePixel':[x,y],'viewportPixel':[i,k],'nativeRGB':expected,'composedRGB':observed,'maxDifference':screen_rgb_distance(expected,observed)})
+  background=rgb_values(im.getpixel((10,10)));selected=[(0,2),(2,4),(4,6),(6,7),(7,4),(8,0)];patches=[]
+  for idx,wrongidx in selected:
+   proof=registered_monitor_patch(im,composed,c,inks[idx],inks[wrongidx],background);proof['textIndex']=idx
+   nf='native-'+name+'-glyph-'+str(idx)+'.png';cf='composed-'+name+'-glyph-'+str(idx)+'.png';im.crop(tuple(proof['nativeBounds'])).save(args.out/nf);composed.crop(tuple(proof['viewportBounds'])).save(args.out/cf)
+   proof.update(nativeCrop=nf,composedCrop=cf,nativeCropSHA=sha((args.out/nf).read_bytes()),composedCropSHA=sha((args.out/cf).read_bytes()));patches.append(proof)
+   # Retain exact expected/actual raster arrays and all numerical negative
+   # controls before any evidentiary assertion. These are derived crops of
+   # an existing viewport/native capture, not additional scene renders.
+   (args.out/arrayfile).write_text(json.dumps(patches,ensure_ascii=False,separators=(',',':'))+'\\n');row['glyphPixelArraysSHA']=sha((args.out/arrayfile).read_bytes());row['registeredGlyphs']=[{k:v for k,v in z.items() if k not in ['expectedRGB','actualComposedRGB','negativeRGB']} for z in patches];save()
+ row['rawAfter']=session_raw(p);row['writes']=[n,counts(p)['writes']]
+ captured=result['screens'][-1];vr=actual['domRect'];client=actual['client'];cx=vr[0]+vr[2]/2;cy=vr[1]+vr[3]/2;dx=actual['sourceGeometry'][0]*vr[2]/actual['camera']['width']/2;dy=actual['sourceGeometry'][1]*vr[3]/(actual['camera']['width']*client[1]/client[0])/2
+ independentCorners=[[cx-dx,cy-dy],[cx+dx,cy-dy],[cx-dx,cy+dy],[cx+dx,cy+dy]];row['independentMetricCorners']=independentCorners;row['cornerResidualCSSPx']=[[x-y for x,y in zip(a,b)] for a,b in zip(c,independentCorners)];row['capturedViewport']=captured['layout'];row['capturedClient']=[captured['canvas']['clientWidth'],captured['canvas']['clientHeight']];save()
+ words=[t['text'] for t in frame['texts']];snap=d['authority']['session']['snapshot'];output=d['diagnostic']['result']['output'];wantSource='legacy summary' if snap['calibration']=='legacy-summary' else 'synthetic table'
+ ck('actual linked monitor exact visible source geometry, sRGB linear filter and genuine source raw '+name,actual['sourceVisible'] and actual['screenVisible'] and actual['screen']==d['actual']['monitorUUID'] and actual['source']==d['actual']['sourceUUID'] and actual['exactObservedCanvas'] and actual['textureSize']==[648,424] and actual['sourceGeometry']==[.324,.212] and actual['screenMatrix']==[1,0,0,0,0,1,0,0,0,0,1,0,.57,1.32,-.0045,1] and actual['domRect']==[captured['layout']['canvas'][k] for k in ['x','y','width','height']] and actual['client']==row['capturedClient'] and all(abs(z)<1e-8 for a in row['cornerResidualCSSPx'] for z in a) and actual['texture']=={'colorSpace':'srgb','minFilter':1006,'magFilter':1006,'generateMipmaps':False,'toneMapped':False} and actual['renderer']=={'outputColorSpace':'srgb','canvasIdentity':True} and actual['camera']['orthographic'] and actual['camera']['width']==.42 and actual['camera']['zoom']==1 and actual['camera']['position']==d['camera']['position'] and frame['backing']==[648,424] and frame['matrix']==[1,0,0,1,0,0] and c[0][0]==c[2][0] and c[1][0]==c[3][0] and c[0][1]==c[1][1] and c[2][1]==c[3][1] and c[0][0]<c[1][0] and c[0][1]<c[2][1] and row['nearestSource'] and row['nearestSource']['firstHit']['authoredTexture'] and row['rawBefore']==row['rawAfter'] and n==counts(p)['writes'] and row['distinctRGB']>12)
+ ck('actual full native linked monitor source and scientific text preserved '+name,len(words)==10 and words[0]=='PLASMALAB · 04-02' and words[2]=='SOI-04-02-001 · R'+str(snap['sampleRevision']) and words[4]=='Source: '+wantSource and words[6]=='Depth '+format(output['totalDepthNm'],'.3f')+' nm' and words[7]=='Mask '+format(output['remainingMaskNm'],'.3f')+' nm' and words[8]=='No measured output / holdout' and all(x['nearInkPixels']>=3 for x in inks) and all(x['maxDifference']<=25 for x in pairs))
+ ck('actual physically linked authored teaching monitor native texture and source pixels '+name,len(row['registeredGlyphs'])==6 and all(z['metrics']['pass'] and len(z['negativeVerifierControls'])==5 and not any(v['pass'] for v in z['negativeVerifierControls'].values()) for z in row['registeredGlyphs']) and sha((args.out/arrayfile).read_bytes())==row['glyphPixelArraysSHA'] and all(sha((args.out/z['nativeCrop']).read_bytes())==z['nativeCropSHA'] and sha((args.out/z['composedCrop']).read_bytes())==z['composedCropSHA'] for z in row['registeredGlyphs']))
 def verify_screens():
  names=[x['file'] for x in result['screens']]
  ck('all mandatory composed actual viewport images captured',sorted(names)==sorted(REQUIRED) and not result['captureFailures'])
