@@ -153,7 +153,7 @@ def auto_icon_real_server_static(root):
    q.save('native-favicon-server.json',rows);q.save('native-favicon-server-terminal.json',{'active':0,'count':len(rows)});q.save('native-favicon-receipts.json',receipt);reject(verify);neg+=1
   return {'actualHTTP':True,'actualPinnedBytes':len(raw),'actualSHA256':sha(raw),'modeledCDPOnly':True,'negativeUniqueServerOwnerRefusals':neg,'noBrowserClaim':True}
 def main():
- a=argparse.ArgumentParser();a.add_argument('--source',type=pathlib.Path,required=True);root=a.parse_args().source.resolve();proof={}
+ a=argparse.ArgumentParser();a.add_argument('--source',type=pathlib.Path,required=True);a.add_argument('--minifier-evidence',type=pathlib.Path,required=True);a.add_argument('--astro-tar',type=pathlib.Path,required=True);args=a.parse_args();root=args.source.resolve();proof={}
  # Every named source path, exact bytes, typed MIME independently matched.
  for path,(n,h,mime) in C.SOURCES.items():
   raw=(root/'public'/path[1:]).read_bytes();assert len(raw)==n and sha(raw)==h and V.SOURCES[path]==(n,h,mime)
@@ -231,25 +231,62 @@ def main():
     except urllib.error.HTTPError as e:assert e.code in (400,405,409)
    srv.model.idle();assert f.read_bytes()==model and srv.model.reservedPoison==2 and srv.model.active==0;proof['realLoopbackFixture']={'ordinary':1,'poison':2,'negative':4,'distUnchanged':True}
   finally:srv.shutdown();srv.server_close()
- # Exact package-lock minifier probe, not a real standard site build.
- import base64
+ # Exact package-lock minifier probes, not a standard site build. Two
+ # separately pinned transforms: explicit empty tsconfig and the exact
+ # inherited repository/Astro configuration. No fallback or alternate hash.
+ import base64,tarfile
+ evidence=args.minifier_evidence.resolve();evidence.mkdir(parents=True,exist_ok=True)
  lock=json.loads((root/'package-lock.json').read_text())['packages'];expectedSRI='sha512-uqZMTLr/zR/ed4jIGnwSLkaHmPjOjJvnm6TVVitAa08SLS9Z0VM8wIRx7gWbJB5/J54YuIMInDquWyYvQLZkgw=='
+ astroSRI='sha512-oD3tlxTaVWGq/Wfbqk6gxzVRz98xa/rYlpe+gU2jXJMSD01k6sEDL01ZlT8mVSYB/rMgnvIOfiQQ3BbLdN237A=='
+ astroURL='https://registry.npmjs.org/astro/-/astro-5.17.1.tgz'
  assert lock['node_modules/esbuild']['version']=='0.25.12'and lock['node_modules/@esbuild/linux-x64']['version']=='0.25.12'and lock['node_modules/@esbuild/linux-x64']['integrity']==expectedSRI and lock['node_modules/@esbuild/linux-x64']['resolved']=='https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.25.12.tgz'
+ assert all(lock['node_modules/astro'][k]==v for k,v in {'version':'5.17.1','resolved':astroURL,'integrity':astroSRI}.items())
  binary=root/'node_modules/@esbuild/linux-x64/bin/esbuild';binarySHA=sha(binary.read_bytes());assert binarySHA=='bab29b2ca7a9e89b67cf720b77b2d743f9f31f5cf0d5bd74ee8c8de30ced7014' and subprocess.check_output([str(binary),'--version'],text=True).strip()=='0.25.12'
+ tarbytes=args.astro_tar.read_bytes();tarReceipt={'url':astroURL,'version':'5.17.1','bytes':len(tarbytes),'sha256':sha(tarbytes),'sha512':hashlib.sha512(tarbytes).hexdigest(),'sri':'sha512-'+base64.b64encode(hashlib.sha512(tarbytes).digest()).decode('ascii')}
+ (evidence/'astro-tar-receipt.json').write_text(json.dumps(tarReceipt,indent=2)+'\n')
+ assert tarReceipt=={'url':astroURL,'version':'5.17.1','bytes':628873,'sha256':'2d830e0a08a1a5279de187558ae7ed02ce10eeff50952263fbab07fa8bbcf3cc','sha512':'a03ded9714da5561aafd67dbaa4ea0c73551cfdf316bfad89697be814da35c93120f4d64eac1032f4d59953f26552601feb3209ef20e7e2410dc16cb74ddb7ec','sri':astroSRI}
+ assert args.astro_tar.resolve()==evidence/'astro-5.17.1.tgz'
+ tsconfig=(root/'tsconfig.json').read_bytes();(evidence/'repository-tsconfig.json').write_bytes(tsconfig)
+ assert len(tsconfig)==109 and sha(tsconfig)=='b5b0a5b04a14cddd7713c5e1c82e86c79c17c2f86b170e26e9b170b3d5e01cd9' and hashlib.sha1(b'blob '+str(len(tsconfig)).encode()+b'\0'+tsconfig).hexdigest()=='8bf91d3bb997dfb0ea4a592b849545656f0fcebe'
+ expectedConfigs={'package.json':(7616,'56bd2f405852be8fe78c2ac737a28f050e1378657e1f8c36e52320877854dadb'),'tsconfigs/base.json':(1618,'ebf359cd308507804b7bcf1cdd79a80928a12cbb3b1830f6f87eab16f7b88b8c'),'tsconfigs/strict.json':(260,'897756360c33c8dcdeae3b2741316e5eefe24e883f5988656bdef3089dc388d1')}
+ configReceipts={}
+ with tarfile.open(args.astro_tar,'r:gz')as tar:
+  for name,(size,digest) in expectedConfigs.items():
+   members=[x for x in tar.getmembers()if x.name=='package/'+name];assert len(members)==1 and members[0].isfile()
+   raw=tar.extractfile(members[0]).read();installed=(root/'node_modules/astro'/name).read_bytes();outname='astro-'+name.replace('/','-');(evidence/outname).write_bytes(installed)
+   assert raw==installed and len(installed)==size and sha(installed)==digest
+   configReceipts[name]={'artifact':outname,'tarMember':'package/'+name,'bytes':size,'sha256':digest}
+ (evidence/'config-receipt.json').write_text(json.dumps({'repository':{'artifact':'repository-tsconfig.json','bytes':len(tsconfig),'sha256':sha(tsconfig),'git':'8bf91d3bb997dfb0ea4a592b849545656f0fcebe'},'astro':configReceipts},indent=2)+'\n')
  with tempfile.TemporaryDirectory()as td:
   out=pathlib.Path(td);(out/'_astro').mkdir();source=root/'src/lib/equipment/10-02/passive-client.mjs';f=out/'_astro/passive.js';locator=pathlib.Path(__file__).with_name('locate-source.mjs')
   original=source.read_bytes();assert sha(original)=='8ed8bcdfef1560d728edad04b6252a37f9f0e89aa048c6f2a3a95d83fbeeda23';f.write_bytes(original)
   invoke=lambda:subprocess.run(['node',str(locator),str(out)],cwd=root,text=True,capture_output=True)
-  r=invoke();assert r.returncode==0,r.stderr;direct=json.loads(r.stdout);assert direct['sha256']==sha(original)and direct['rig']=='rig'and direct['ray']=='ray'and direct['camera']=='camera'and direct['hitLoc']['text']=='rig.firstHit(ray)'and direct['view']['loc']['text']=='draw()'and direct['returnForm']=='direct'
-  subprocess.run([str(binary),'src/lib/equipment/10-02/passive-client.mjs','--minify','--format=esm','--outfile='+str(f)],cwd=root,check=True)
-  minified=f.read_bytes();assert sha(minified)=='aa7c5f776929461f12dd9d517d367f403cfea0cdae591f9f6ceac070f67558af'
-  r=invoke();assert r.returncode==0,r.stderr;small=json.loads(r.stdout);assert small['sha256']==sha(minified)and (small['rig'],small['ray'],small['camera'],small['rayCtor'])==('R','t','V','M.Raycaster')and small['returnForm']=='returned-two-operand-sequence'and small['raySetLoc']['line']==small['hitLoc']['line']and small['raySetLoc']['column']<small['hitLoc']['column']
-  setcall,hit=small['raySetLoc']['text'],small['hitLoc']['text'];exact='return '+setcall+','+hit;sm=minified.decode();assert sm.count(exact)==1
-  wrongs={'wrong-return-order':'return '+hit+','+setcall,'extra-firstHit':'return '+setcall+','+hit+','+hit,'extra-intervening-call':'return '+setcall+',Number(0),'+hit,'nested-sequence':'return '+setcall+',(0,'+hit+')','wrong-source-receiver':'return '+setcall+',otherRig.firstHit(t)','wrong-camera':'return '+setcall[:-2]+'otherCamera),'+hit,'wrong-ray':'return '+setcall+',R.firstHit(otherRay)','wrong-setFromCamera-receiver':'return otherRay'+setcall[1:]+','+hit,'duplicate-setFromCamera':'return '+setcall+','+setcall+','+hit}
-  negatives=[]
-  for name,val in wrongs.items():
-   changed=sm.replace(exact,val);assert changed!=sm;f.write_text(changed);r=invoke();assert r.returncode!=0 and 'Error:'in r.stderr and not r.stdout;negatives.append({'case':name,'sha256':sha(changed.encode()),'error':next(x.strip()for x in r.stderr.splitlines()if x.startswith('Error:'))})
-  orig=original.decode();needle='  return rig.firstHit(ray);';assert orig.count(needle)==1;changed=orig.replace(needle,'  Number(0);\n'+needle);f.write_text(changed);r=invoke();assert r.returncode!=0 and 'Direct return must immediately follow exact setFromCamera statement'in r.stderr;negatives.append({'case':'direct-intervening-call','sha256':sha(changed.encode()),'error':'Direct return must immediately follow exact setFromCamera statement'})
-  proof['exactUnminifiedLocator']=direct;proof['exactMinifiedLocator']=small;proof['minifier']={'version':'0.25.12','packageIntegrity':expectedSRI,'binarySHA256':binarySHA,'sourceSHA256':sha(original),'minifiedSHA256':sha(minified),'scope':'exact original source esbuild transform only, not compiled Astro output'};proof['locatorNegativeCases']=negatives
+  r=invoke();(evidence/'direct-locator.stdout').write_text(r.stdout);(evidence/'direct-locator.stderr').write_text(r.stderr);assert r.returncode==0,r.stderr;direct=json.loads(r.stdout);assert direct['sha256']==sha(original)and direct['rig']=='rig'and direct['ray']=='ray'and direct['camera']=='camera'and direct['hitLoc']['text']=='rig.firstHit(ray)'and direct['view']['loc']['text']=='draw()'and direct['returnForm']=='direct'
+  modes={'explicit-empty':({'bytes':18103,'sha256':'aa7c5f776929461f12dd9d517d367f403cfea0cdae591f9f6ceac070f67558af'},['--tsconfig-raw={}']),'repository-configured':({'bytes':18113,'sha256':'cb2723a2a06dc91c15c915b09507e9f65cff1311aac584c9ba9430c6cda6097d'},[])}
+  emitted={};receipts={}
+  for mode,(expected,options)in modes.items():
+   # Preserve the original emitted bytes before any expected SHA/AST gate.
+   artifact=evidence/(mode+'.js');cmd=[str(binary),'src/lib/equipment/10-02/passive-client.mjs','--minify','--format=esm',*options,'--outfile='+str(artifact)]
+   proc=subprocess.run(cmd,cwd=root,text=True,capture_output=True);(evidence/(mode+'.esbuild.stdout')).write_text(proc.stdout);(evidence/(mode+'.esbuild.stderr')).write_text(proc.stderr)
+   payload=artifact.read_bytes()if artifact.is_file()else None
+   receipt={'mode':mode,'arguments':['src/lib/equipment/10-02/passive-client.mjs','--minify','--format=esm',*options],'returnCode':proc.returncode,'artifact':artifact.name,'bytes':len(payload)if payload is not None else None,'sha256':sha(payload)if payload is not None else None,'expected':expected}
+   receipts[mode]=receipt;emitted[mode]=payload;(evidence/(mode+'.emission.json')).write_text(json.dumps(receipt,indent=2)+'\n')
+  for mode,(expected,options)in modes.items():
+   assert receipts[mode]['returnCode']==0 and {k:receipts[mode][k]for k in ['bytes','sha256']}==expected,receipts[mode]
+  assert emitted['explicit-empty']!=emitted['repository-configured']
+  locators={};negativeByMode={}
+  for mode,minified in emitted.items():
+   f.write_bytes(minified);r=invoke();(evidence/(mode+'.locator.stdout')).write_text(r.stdout);(evidence/(mode+'.locator.stderr')).write_text(r.stderr);assert r.returncode==0,r.stderr;small=json.loads(r.stdout)
+   assert small['sha256']==sha(minified)and (small['rig'],small['ray'],small['camera'],small['rayCtor'])==('R','t','V','M.Raycaster')and small['returnForm']=='returned-two-operand-sequence'and small['raySetLoc']['line']==small['hitLoc']['line']and small['raySetLoc']['column']<small['hitLoc']['column']
+   setcall,hit=small['raySetLoc']['text'],small['hitLoc']['text'];exact='return '+setcall+','+hit;sm=minified.decode();assert sm.count(exact)==1
+   wrongs={'wrong-return-order':'return '+hit+','+setcall,'extra-firstHit':'return '+setcall+','+hit+','+hit,'extra-intervening-call':'return '+setcall+',Number(0),'+hit,'nested-sequence':'return '+setcall+',(0,'+hit+')','wrong-source-receiver':'return '+setcall+',otherRig.firstHit(t)','wrong-camera':'return '+setcall[:-2]+'otherCamera),'+hit,'wrong-ray':'return '+setcall+',R.firstHit(otherRay)','wrong-setFromCamera-receiver':'return otherRay'+setcall[1:]+','+hit,'duplicate-setFromCamera':'return '+setcall+','+setcall+','+hit}
+   negatives=[]
+   for name,val in wrongs.items():
+    changed=sm.replace(exact,val);assert changed!=sm;f.write_text(changed);r=invoke();assert r.returncode!=0 and 'Error:'in r.stderr and not r.stdout;negatives.append({'case':name,'sha256':sha(changed.encode()),'error':next(x.strip()for x in r.stderr.splitlines()if x.startswith('Error:'))})
+   negativeByMode[mode]=negatives;locators[mode]=small
+  orig=original.decode();needle='  return rig.firstHit(ray);';assert orig.count(needle)==1;changed=orig.replace(needle,'  Number(0);\n'+needle);f.write_text(changed);r=invoke();assert r.returncode!=0 and 'Direct return must immediately follow exact setFromCamera statement'in r.stderr;directNegative={'case':'direct-intervening-call','sha256':sha(changed.encode()),'error':'Direct return must immediately follow exact setFromCamera statement'}
+  proof['exactUnminifiedLocator']=direct;proof['exactMinifiedLocator']=locators['explicit-empty'];proof['exactConfiguredLocator']=locators['repository-configured']
+  proof['minifier']={'version':'0.25.12','packageIntegrity':expectedSRI,'binarySHA256':binarySHA,'sourceSHA256':sha(original),'minifiedSHA256':sha(emitted['explicit-empty']),'configuredSHA256':sha(emitted['repository-configured']),'scope':'two exact original source esbuild transforms only, not compiled Astro output','emissions':receipts,'astroPackage':tarReceipt,'configReceipts':configReceipts}
+  proof['locatorNegativeCases']=negativeByMode['explicit-empty']+[directNegative];proof['configuredLocatorNegativeCases']=negativeByMode['repository-configured']+[directNegative]
  print(json.dumps({'scope':'pure adversarial and genuine local HTTP fixture only, no browser or physical operation','proof':proof},indent=2))
 if __name__=='__main__':main()

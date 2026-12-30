@@ -1,7 +1,7 @@
 name: 10-02 Digidata 1550B base without ANC inert standard-dist evidence
 on:
   push:
-    branches: [equipment/qa-10-02-digidata-235baa4-standard-dist]
+    branches: [equipment/qa-10-02-digidata-repo-minifier-ede4736]
 permissions:
   contents: read
 concurrency:
@@ -34,7 +34,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - name: Exact first-created sole parents, immutable source and complete scope
         shell: bash
@@ -42,20 +42,30 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-10-02-digidata-235baa4-standard-dist
+          test "$GITHUB_REF" = refs/heads/equipment/qa-10-02-digidata-repo-minifier-ede4736
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python - <<'PY'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
           assert e['created'] is True and e['forced'] is False and e['deleted'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY
-          for c in HEAD HEAD~1; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
-          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD~1^{tree})" = 235baa49db7a7373f84f526f0b070aac022f1368
-          git log -3 --format="%H %T %P" > "$QA_OUT/lineage.txt"
-          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/product-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-diff.txt"
+          for c in HEAD HEAD~1 HEAD~2; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~2)" = 2733c85c4086b310b12bae8253f18909f91685ca
+          test "$(git rev-parse HEAD~2^{tree})" = 235baa49db7a7373f84f526f0b070aac022f1368
+          test "$(git rev-parse HEAD~1)" = ede4736968b4d36aef39295910f3f40edc6f5bbf
+          test "$(git rev-parse HEAD~1^{tree})" = 12f70b41a7d2bbf16a392888ee2678973e17d3c3
+          git log -4 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          git diff-tree -r --no-renames --name-status HEAD~3 HEAD~2 > "$QA_OUT/product-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~2 HEAD > "$QA_OUT/qa-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-minifier-delta.txt"
+          cat > "$QA_OUT/expected-minifier-delta.txt" <<'EOF_MINIFIER'
+          M	.github/workflows/equipment-10-02-digidata-standard-dist-qa.yml
+          M	scripts/equipment-models/10-02/qa-static.py
+          M	scripts/equipment-models/10-02/validate-union.py
+          EOF_MINIFIER
+          diff -u "$QA_OUT/expected-minifier-delta.txt" "$QA_OUT/qa-minifier-delta.txt"
           cat > "$QA_OUT/expected-product.txt" <<'EOF_PRODUCT'
           A	docs/equipment-development/10-02-passive-custody.md
           A	public/equipment/10-02/passive-session.mjs
@@ -89,8 +99,9 @@ jobs:
             if row:
              info,path=row.split(bytes([9]),1);path=path.decode();assert path not in out;out[path]=info.decode()
            return out
-          base,product,qa=map(leaf,['HEAD~2','HEAD~1','HEAD'])
-          assert len(base)==9589 and len(product)==9600 and len(qa)==9607
+          base,product,oldqa,qa=map(leaf,['HEAD~3','HEAD~2','HEAD~1','HEAD'])
+          assert len(base)==9589 and len(product)==9600 and len(oldqa)==len(qa)==9607
+          assert set(oldqa)==set(qa) and {k for k in oldqa if oldqa[k]!=qa[k]}=={'.github/workflows/equipment-10-02-digidata-standard-dist-qa.yml','scripts/equipment-models/10-02/qa-static.py','scripts/equipment-models/10-02/validate-union.py'} and all(qa[k].startswith('100644 blob ')for k in qa if oldqa[k]!=qa[k])
           assert set(base)<=set(product)<=set(qa) and {k for k in base if base[k]!=product[k]}=={'src/pages/simulations/equipment/10-02/simulator.astro'}
           assert len(set(product)-set(base))==11 and all(product[k]==qa[k]for k in product)
           assert len(set(qa)-set(product))==7 and all(qa[k].startswith('100644 blob ')for k in set(qa)-set(product))
@@ -150,12 +161,13 @@ jobs:
           c9b6a42edda9f834ed7c7649f9ec4a39673584b8f1ac3818a5ca481639974192  tests/equipment-10-02-passive-rig.mjs
           383e91fe8c78e9ec29f93dc1417ac8df792c01d23407713b4761d49914b343e2  tests/equipment-10-02-passive-session.mjs
           1661b31b55d20464b53daf318b61813c81dd2e7123f11754431043ebf4859763  tests/equipment-10-02.mjs
+          b5b0a5b04a14cddd7713c5e1c82e86c79c17c2f86b170e26e9b170b3d5e01cd9  tsconfig.json
           eaf598aba25cf3999b477440eb91517ca09771099682b88e621471a76543bf19  scripts/equipment-models/10-02/browser-qa.py
           efb79cc329e57e1f3c22e2c1dc217d0d88bec5f5fdca7914f7fe6110d34f6a8f  scripts/equipment-models/10-02/locate-source.mjs
           7380802d149d9439a8610f3d3a9d57557bae96fa79ab354fa9b29c94359776aa  scripts/equipment-models/10-02/qa-runtime.js
-          72a2db6499c8d6ed61273d7bdaa69915a3454893b4ba2075ddf4f07e1b7cb1a1  scripts/equipment-models/10-02/qa-static.py
+          c8ebd870dc346a27298b7079a3a335719bca38291e66c17435085660117b8339  scripts/equipment-models/10-02/qa-static.py
           08a11d3b197346b3c1c7043fcce9867a02ffae9d6b81ec52d58cb9eb196b33a9  scripts/equipment-models/10-02/qa_geometry.py
-          6b7b6b616d1b076323e8e6cf64b778b7c0c312e141a922c7f3d4a79971deb530  scripts/equipment-models/10-02/validate-union.py
+          38dbc399a56cf5357002ab9c7df0c46aff28e468114496fc57c1787e6f267f10  scripts/equipment-models/10-02/validate-union.py
           EOF_PINS
           sha256sum -c "$QA_OUT/pins.sha256" | tee "$QA_OUT/pins-verified.log"
       - uses: actions/setup-node@v4
@@ -211,7 +223,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python scripts/equipment-models/10-02/qa-static.py --source . | tee "$QA_OUT/qa-static.json"
+          mkdir -p "$QA_OUT/minifier"
+          curl --fail --silent --show-error --location --max-time 60 'https://registry.npmjs.org/astro/-/astro-5.17.1.tgz' -o "$QA_OUT/minifier/astro-5.17.1.tgz"
+          sha256sum "$QA_OUT/minifier/astro-5.17.1.tgz" | tee "$QA_OUT/minifier/astro-tar-actual-sha256.txt"
+          printf '%s  %s\n' 2d830e0a08a1a5279de187558ae7ed02ce10eeff50952263fbab07fa8bbcf3cc "$QA_OUT/minifier/astro-5.17.1.tgz" | sha256sum -c -
+          python scripts/equipment-models/10-02/qa-static.py --source . --minifier-evidence "$QA_OUT/minifier" --astro-tar "$QA_OUT/minifier/astro-5.17.1.tgz" | tee "$QA_OUT/qa-static.json"
       - name: Full ordinary standard website publisher and immutable original source bytes
         shell: bash
         run: |

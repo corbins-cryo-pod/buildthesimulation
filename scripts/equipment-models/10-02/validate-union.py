@@ -3,7 +3,7 @@
 import argparse,base64,collections,csv,hashlib,io,json,math,os,pathlib,re,struct,urllib.parse
 from PIL import Image
 CASES=['normal','early','authority','shared','consent','gl','visual','pointer','narrow','integrity','lifecycle']
-BRANCH='refs/heads/equipment/qa-10-02-digidata-235baa4-standard-dist';MODEL='/equipment/10-02/digidata-1550b.glb';SOLVER='/equipment/10-02/adc.mjs';ROUTE='/simulations/equipment/10-02/simulator/'
+BRANCH='refs/heads/equipment/qa-10-02-digidata-repo-minifier-ede4736';MODEL='/equipment/10-02/digidata-1550b.glb';SOLVER='/equipment/10-02/adc.mjs';ROUTE='/simulations/equipment/10-02/simulator/'
 MODEL_SHA='2a81038a193f9124c35a0254f526cac42728baaf76d57bbd85a4b7b8c1015588';POISON_SHA='03925f459bf3266a173cfe7c91fbad68879726d504a12ba77401d3a05386c966';TECH_PATH='/styles/technical-publication.css';TECH_SHA='11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb';SOLVER_SHA='73ca0620eea55905ee539cdf764f7f88d1965ac140a725480c1704fad38e9114';KEY='bts.equipment.10-02.passive-custody.v1';UNITS=[65,0,13,10,55296,55357,56832,56320,90];MARKER={'encoding':'UTF16LE-code-units','units':UNITS}
 MANIFEST='/equipment/10-02/xr-manifest.json';ARCHIVE='/equipment/10-02/multiclamp-input.json'
 SOURCES={MODEL:(644092,MODEL_SHA,'model/gltf-binary'),SOLVER:(5133,SOLVER_SHA,'text/javascript; charset=utf-8'),MANIFEST:(3584,'375c58639acab5614ebba9b92b36bde8678528bca2ead9d077b3f823389e2f7a','application/json; charset=utf-8'),ARCHIVE:(4617,'29976a1ddf9ab740e8a5d95ed4f441ee0293601d9f455d3410cfc04a2a4ee4a5','application/json; charset=utf-8')}
@@ -30,6 +30,36 @@ def verify_inventory(p,case,ext):
  got={str(x.relative_to(p)):{'bytes':x.stat().st_size,'sha256':SHA(x.read_bytes())}for x in p.rglob('*')if x.is_file()and x!=p/'inventory.json'};assert got==m['files']and all(not x.is_symlink()for x in p.rglob('*'))
  assert read(p/'runner.json')['GITHUB_SHA']==ext['GITHUB_SHA'];assert read(p/'runner.json')['QA_CASE']==case
  return len(got)
+def verify_minifier_artifact(p):
+ # Independent retained-byte replay. The two specifically defined fixtures
+ # must BOTH pass; neither provides an alternate accepted hash for the other.
+ import tarfile
+ d=p/'minifier';proof=read(p/'qa-static.json')['proof'];m=proof['minifier'];tar=d/'astro-5.17.1.tgz';raw=tar.read_bytes()
+ astro={'url':'https://registry.npmjs.org/astro/-/astro-5.17.1.tgz','version':'5.17.1','bytes':628873,'sha256':'2d830e0a08a1a5279de187558ae7ed02ce10eeff50952263fbab07fa8bbcf3cc','sha512':'a03ded9714da5561aafd67dbaa4ea0c73551cfdf316bfad89697be814da35c93120f4d64eac1032f4d59953f26552601feb3209ef20e7e2410dc16cb74ddb7ec','sri':'sha512-oD3tlxTaVWGq/Wfbqk6gxzVRz98xa/rYlpe+gU2jXJMSD01k6sEDL01ZlT8mVSYB/rMgnvIOfiQQ3BbLdN237A=='}
+ assert len(raw)==astro['bytes']and SHA(raw)==astro['sha256']and hashlib.sha512(raw).hexdigest()==astro['sha512']and 'sha512-'+base64.b64encode(hashlib.sha512(raw).digest()).decode()==astro['sri']and read(d/'astro-tar-receipt.json')==m['astroPackage']==astro
+ ts={'artifact':'repository-tsconfig.json','bytes':109,'sha256':'b5b0a5b04a14cddd7713c5e1c82e86c79c17c2f86b170e26e9b170b3d5e01cd9','git':'8bf91d3bb997dfb0ea4a592b849545656f0fcebe'};raw=(d/ts['artifact']).read_bytes();assert len(raw)==ts['bytes']and SHA(raw)==ts['sha256']and hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()==ts['git']
+ configs={'package.json':(7616,'56bd2f405852be8fe78c2ac737a28f050e1378657e1f8c36e52320877854dadb'),'tsconfigs/base.json':(1618,'ebf359cd308507804b7bcf1cdd79a80928a12cbb3b1830f6f87eab16f7b88b8c'),'tsconfigs/strict.json':(260,'897756360c33c8dcdeae3b2741316e5eefe24e883f5988656bdef3089dc388d1')};receipts={}
+ with tarfile.open(tar,'r:gz')as archive:
+  for name,(n,h)in configs.items():
+   member='package/'+name;names=[x for x in archive.getmembers()if x.name==member];assert len(names)==1 and names[0].isfile();body=archive.extractfile(names[0]).read();artifact='astro-'+name.replace('/','-');actual=(d/artifact).read_bytes();assert actual==body and len(actual)==n and SHA(actual)==h
+   receipts[name]={'artifact':artifact,'tarMember':member,'bytes':n,'sha256':h}
+ assert read(d/'config-receipt.json')=={'repository':ts,'astro':receipts}and m['configReceipts']==receipts
+ assert m['version']=='0.25.12'and m['packageIntegrity']=='sha512-uqZMTLr/zR/ed4jIGnwSLkaHmPjOjJvnm6TVVitAa08SLS9Z0VM8wIRx7gWbJB5/J54YuIMInDquWyYvQLZkgw=='and m['binarySHA256']=='bab29b2ca7a9e89b67cf720b77b2d743f9f31f5cf0d5bd74ee8c8de30ced7014' and m['sourceSHA256']=='8ed8bcdfef1560d728edad04b6252a37f9f0e89aa048c6f2a3a95d83fbeeda23'
+ direct=read(d/'direct-locator.stdout');assert direct==proof['exactUnminifiedLocator']and direct['sha256']==m['sourceSHA256']and (direct['rig'],direct['ray'],direct['camera'],direct['returnForm'])==('rig','ray','camera','direct')and direct['hitLoc']['text']=='rig.firstHit(ray)'and direct['view']['loc']['text']=='draw()'and not (d/'direct-locator.stderr').read_bytes()
+ modes={'explicit-empty':(18103,'aa7c5f776929461f12dd9d517d367f403cfea0cdae591f9f6ceac070f67558af',['--tsconfig-raw={}'],'exactMinifiedLocator','locatorNegativeCases'),'repository-configured':(18113,'cb2723a2a06dc91c15c915b09507e9f65cff1311aac584c9ba9430c6cda6097d',[],'exactConfiguredLocator','configuredLocatorNegativeCases')}
+ assert set(m['emissions'])==set(modes)and m['minifiedSHA256']==modes['explicit-empty'][1]and m['configuredSHA256']==modes['repository-configured'][1];oldDirect=None
+ for mode,(n,h,flags,locatorKey,negativeKey)in modes.items():
+  artifact=mode+'.js';body=(d/artifact).read_bytes();assert len(body)==n and SHA(body)==h
+  expected={'mode':mode,'arguments':['src/lib/equipment/10-02/passive-client.mjs','--minify','--format=esm',*flags],'returnCode':0,'artifact':artifact,'bytes':n,'sha256':h,'expected':{'bytes':n,'sha256':h}}
+  assert read(d/(mode+'.emission.json'))==m['emissions'][mode]==expected and (d/(mode+'.esbuild.stderr')).is_file()and (d/(mode+'.esbuild.stdout')).is_file()
+  loc=read(d/(mode+'.locator.stdout'));assert loc==proof[locatorKey]and loc['sha256']==h and (loc['rig'],loc['ray'],loc['camera'],loc['rayCtor'],loc['returnForm'])==('R','t','V','M.Raycaster','returned-two-operand-sequence')and not (d/(mode+'.locator.stderr')).read_bytes()
+  a,b=loc['raySetLoc'],loc['hitLoc'];assert a['line']==b['line']and a['column']<b['column']and b['text']=='R.firstHit(t)'and a['text'].startswith('t.setFromCamera(')and a['text'].endswith(',V)');line=body.decode().splitlines()[a['line']];assert line[a['column']:a['column']+len(a['text'])]==a['text']and line[b['column']:b['column']+len(b['text'])]==b['text']
+  setcall,hit=a['text'],b['text'];pattern='return '+setcall+','+hit;src=body.decode();assert src.count(pattern)==1
+  bad={'wrong-return-order':'return '+hit+','+setcall,'extra-firstHit':'return '+setcall+','+hit+','+hit,'extra-intervening-call':'return '+setcall+',Number(0),'+hit,'nested-sequence':'return '+setcall+',(0,'+hit+')','wrong-source-receiver':'return '+setcall+',otherRig.firstHit(t)','wrong-camera':'return '+setcall[:-2]+'otherCamera),'+hit,'wrong-ray':'return '+setcall+',R.firstHit(otherRay)','wrong-setFromCamera-receiver':'return otherRay'+setcall[1:]+','+hit,'duplicate-setFromCamera':'return '+setcall+','+setcall+','+hit}
+  neg=proof[negativeKey];assert len(neg)==10 and [x['case']for x in neg]==[*bad,'direct-intervening-call']
+  for row,(name,replacement)in zip(neg,bad.items()):assert set(row)=={'case','sha256','error'}and row['sha256']==SHA(src.replace(pattern,replacement).encode())and row['error'].startswith('Error:')
+  assert neg[-1]=={'case':'direct-intervening-call','sha256':'a46d9d983dc30e553175433a139afb3c490b8f29496a3c52812de681b157da58','error':'Direct return must immediately follow exact setFromCamera statement'}
+ return True
 def assert_neutral(a):
  d=a['dom'];assert d['authority']==d['graphics']==d['motion']=='false'and d['phase']=='unknown'and d['profile']is None and not d['dialog']and d['chartChildren']==0 and not d['samples']
  for k in ['canvas','chart']:assert d[k]['hidden']and d[k]['display']=='none'and d[k]['aria']=='true'and d[k]['ready']is None
@@ -797,7 +827,7 @@ def main():
  ap=argparse.ArgumentParser();ap.add_argument('root',type=pathlib.Path);ap.add_argument('--run',required=True);ap.add_argument('--head',required=True);ap.add_argument('--ref',default=BRANCH);a=ap.parse_args();assert re.fullmatch('[0-9a-f]{40}',a.head)and a.ref==BRANCH and a.run.isdigit();external={'GITHUB_RUN_ID':a.run,'GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':a.head,'GITHUB_REF':a.ref};expected={f'digidata-1002-{c}'for c in CASES};assert {x.name for x in a.root.iterdir()if x.is_dir()}==expected
  result={};total=0
  for case in CASES:
-  p=a.root/f'digidata-1002-{case}';b=p/'browser';inv=verify_inventory(p,case,external);r=read(b/'result.json');assert r['case']==case and r['verified']is True and r['error']is None and not r['visualFailures']and not read(b/'visual-failures.json')
+  p=a.root/f'digidata-1002-{case}';b=p/'browser';inv=verify_inventory(p,case,external);assert verify_minifier_artifact(p);r=read(b/'result.json');assert r['case']==case and r['verified']is True and r['error']is None and not r['visualFailures']and not read(b/'visual-failures.json')
   groups=read(b/'groups.json');assert [x['group']for x in groups]==r['groups'];G=group_roster(groups,case,read(p/'actual-compiled-locator.json')['path']);direct_reference(p,b,G)
   n,receipts,blobs=body_proof(p,b,case);raw,seed=raw_proof(p,b);assert raw==r['raws']and n==r['requests']==r['responses']==r['finished']
   images=read(b/'images.json');assert len(images)==r['images'];assert len({x['path']for x in images})==len(images)
