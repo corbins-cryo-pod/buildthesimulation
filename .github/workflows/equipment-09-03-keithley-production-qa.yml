@@ -1,13 +1,13 @@
 name: 09-03 isolated original documentary exterior and fixed passive archive evidence
 on:
   push:
-    branches: [equipment/qa-09-03-keithley-iframe-commit-f626ae2]
+    branches: [equipment/qa-09-03-keithley-favicon-unique-ec5fbf4]
     paths:
       - '.github/workflows/equipment-09-03-keithley-production-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-qa-09-03-keithley-iframe-commit-f626ae2
+  group: equipment-qa-09-03-keithley-favicon-unique-ec5fbf4
   cancel-in-progress: false
 jobs:
   production-qa:
@@ -18,14 +18,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-09-03-keithley-iframe-commit-f626ae2"
+          out="$RUNNER_TEMP/bts-09-03-keithley-favicon-unique-ec5fbf4"
           mkdir -p "$out"
           printf 'BTS_OUT=%s\n' "$out" >> "$GITHUB_ENV"
           printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
           printf '%s\n' 'Frozen source documentary exterior and fixed synthetic arithmetic only. No real device, output, wiring, calibration, measured data, biological operation, physical headset or native Palace claim.' > "$out/scope.txt"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          fetch-depth: 5
+          fetch-depth: 6
           persist-credentials: false
       - name: Exact isolated first natural ref, immutable trees/parents and complete source pins
         shell: bash
@@ -34,10 +34,10 @@ jobs:
           exec > >(tee "$BTS_OUT/provenance.log") 2>&1
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-09-03-keithley-iframe-commit-f626ae2
+          test "$GITHUB_REF" = refs/heads/equipment/qa-09-03-keithley-favicon-unique-ec5fbf4
           python3 - <<'PY_EVENT'
           import json,os,pathlib,re
-          event=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_bytes());sha=os.environ['GITHUB_SHA'];ref='refs/heads/equipment/qa-09-03-keithley-iframe-commit-f626ae2'
+          event=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_bytes());sha=os.environ['GITHUB_SHA'];ref='refs/heads/equipment/qa-09-03-keithley-favicon-unique-ec5fbf4'
           receipt={k:event.get(k) for k in ['ref','before','after','created','forced','deleted']};receipt.update(expectedRef=ref,expectedSHA=sha,actualEnvironmentRef=os.environ['GITHUB_REF'],eventName=os.environ['GITHUB_EVENT_NAME'],runAttempt=os.environ['GITHUB_RUN_ATTEMPT'])
           (pathlib.Path(os.environ['BTS_OUT'])/'strict-new-ref-event.json').write_text(json.dumps(receipt,indent=2)+'\n')
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1'
@@ -46,7 +46,10 @@ jobs:
           PY_EVENT
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           qa="$(git rev-parse HEAD)"
-          prior="$(git rev-parse HEAD^)"
+          prior_second="$(git rev-parse HEAD^)"
+          test "$prior_second" = a852324e52edcd8229eb4e704fa00ec70527c784
+          test "$(git rev-parse "$prior_second^{tree}")" = ec5fbf4276e7240888bf345774a7feeef91ae4a1
+          prior="$(git rev-parse "$prior_second^")"
           test "$prior" = bdea39bd12d1f207f4e632fc5829d631d5124f02
           test "$(git rev-parse "$prior^{tree}")" = f626ae2cffd066d222ebed8e97f85af433072f59
           corrected="$(git rev-parse "$prior^")"
@@ -58,15 +61,17 @@ jobs:
           test "$(git rev-parse "$base^{tree}")" = a5c44951e5dce7673ced7994381c229e7c9ee720
           test "$(git rev-parse "$held^{tree}")" = 995e7474eb6a71501ab1efeb76f3767359929e89
           test "$(git rev-parse "$corrected^{tree}")" = 5afa2a61ba80a7ab1e85364f92199c2046551c1c
-          test "$(git rev-list --parents -1 "$qa")" = "$qa $prior"
+          test "$(git rev-list --parents -1 "$qa")" = "$qa $prior_second"
+          test "$(git rev-list --parents -1 "$prior_second")" = "$prior_second $prior"
           test "$(git rev-list --parents -1 "$prior")" = "$prior $corrected"
           test "$(git rev-list --parents -1 "$corrected")" = "$corrected $held"
           test "$(git rev-list --parents -1 "$held")" = "$held $base"
-          for r in "$base" "$held" "$corrected" "$prior" "$qa"; do git rev-list --parents -1 "$r"; git rev-parse "$r^{tree}"; git ls-tree -r "$r" | wc -l; done | tee "$BTS_OUT/actual-lineage.txt"
+          for r in "$base" "$held" "$corrected" "$prior" "$prior_second" "$qa"; do git rev-list --parents -1 "$r"; git rev-parse "$r^{tree}"; git ls-tree -r "$r" | wc -l; done | tee "$BTS_OUT/actual-lineage.txt"
           test "$(git ls-tree -r "$base" | wc -l)" = 9589
           test "$(git ls-tree -r "$held" | wc -l)" = 9602
           test "$(git ls-tree -r "$corrected" | wc -l)" = 9602
           test "$(git ls-tree -r "$prior" | wc -l)" = 9608
+          test "$(git ls-tree -r "$prior_second" | wc -l)" = 9608
           test "$(git ls-tree -r "$qa" | wc -l)" = 9608
           cat > "$BTS_OUT/expected-held-paths.txt" <<'PATHS'
           A	docs/equipment-development/09-03-fixed-passive-archive.md
@@ -103,8 +108,10 @@ jobs:
           M	.github/workflows/equipment-09-03-keithley-production-qa.yml
           M	scripts/equipment-models/09-03/native_network_qa.py
           PATHS
-          git diff --name-status "$prior" "$qa" | tee "$BTS_OUT/iframe-successor-paths.txt"
+          git diff --name-status "$prior" "$prior_second" | tee "$BTS_OUT/iframe-successor-paths.txt"
           diff -u "$BTS_OUT/expected-iframe-successor-paths.txt" "$BTS_OUT/iframe-successor-paths.txt"
+          git diff --name-status "$prior_second" "$qa" | tee "$BTS_OUT/favicon-successor-paths.txt"
+          diff -u "$BTS_OUT/expected-iframe-successor-paths.txt" "$BTS_OUT/favicon-successor-paths.txt"
           diff -u "$BTS_OUT/expected-held-paths.txt" "$BTS_OUT/held-paths.txt"
           diff -u "$BTS_OUT/expected-corrected-paths.txt" "$BTS_OUT/corrected-paths.txt"
           diff -u "$BTS_OUT/expected-qa-paths.txt" "$BTS_OUT/qa-paths.txt"
@@ -228,13 +235,15 @@ jobs:
           33caa251ad39da5399db3bc4ab6dc8928f2e12dd1c8aa88c10abdd8f6105f78d  scripts/equipment-models/09-03/browser-qa.py
           add18c5299c410b8c232fc63c5176b576651ea3104630b357d90c1c084f9c45a  scripts/equipment-models/09-03/cross-runtime-qa.mjs
           8db02dbf6eb378420dd0c06ba5308d105b1c991d6b9ffe3848624ce5d2bc9e88  scripts/equipment-models/09-03/final-visual-qa.py
-          7c6fdcffc38e7f7c522fe6477edf953cf2f50d9bccbd09023b5f989aee456a5a  scripts/equipment-models/09-03/native_network_qa.py
+          9f1541844f5b82abef05794b9c0c000ea5ede874e57b2467d9145e2e76655e0c  scripts/equipment-models/09-03/native_network_qa.py
           0c69409d8700e853d25d1a35a25501aa925d66927a26229975ec8e83acfc3967  scripts/equipment-models/09-03/production-gate.py
           PINS
           sha256sum --check "$BTS_OUT/product-expected-sha256.txt"
           sha256sum --check "$BTS_OUT/qa-expected-sha256.txt"
           test "$(git rev-parse "$prior:scripts/equipment-models/09-03/native_network_qa.py")" = dc430ab8f50ab9aaf4e0b966376d8c592a5271fc
           test "$(git rev-parse "$prior:.github/workflows/equipment-09-03-keithley-production-qa.yml")" = 1d57b6d218d07a351635199a0a3b98b567526532
+          test "$(git rev-parse "$prior_second:scripts/equipment-models/09-03/native_network_qa.py")" = 5d955019417a5a3636db7f593d578c9944ad12ce
+          test "$(git rev-parse "$prior_second:.github/workflows/equipment-09-03-keithley-production-qa.yml")" = c0a6f3da15fb3079f8d011563740d0cabff0f02e
           while read -r hash path; do test "$(git hash-object "$path")" = "$hash"; test "$(git rev-parse "$corrected:$path")" = "$hash"; done < "$BTS_OUT/product-expected-git.txt"
           cp scripts/equipment-models/09-03/browser-qa.py "$BTS_OUT/harness.py"
           cp scripts/equipment-models/09-03/production-gate.py "$BTS_OUT/production-gate.py"
@@ -363,7 +372,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-09-03-keithley-iframe-commit-f626ae2"
+          out="$RUNNER_TEMP/bts-09-03-keithley-favicon-unique-ec5fbf4"
           mkdir -p "$out"
           printf 'job-status=%s\nrun=%s\nref=%s\nsha=%s\n' '${{ job.status }}' "$GITHUB_RUN_ID" "$GITHUB_REF" "$GITHUB_SHA" > "$out/final-status.txt"
           if [ ! -f "$out/production-byte-gate.json" ] && [ -d dist ]; then
@@ -376,7 +385,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: equipment-09-03-keithley-iframe-commit-f626ae2-evidence
-          path: ${{ runner.temp }}/bts-09-03-keithley-iframe-commit-f626ae2
+          name: equipment-09-03-keithley-favicon-unique-ec5fbf4-evidence
+          path: ${{ runner.temp }}/bts-09-03-keithley-favicon-unique-ec5fbf4
           if-no-files-found: error
           retention-days: 14

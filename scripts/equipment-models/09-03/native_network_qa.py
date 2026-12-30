@@ -25,6 +25,7 @@ FONT_GATE_PATH='/fonts/tex-gyre-schola/texgyreschola-bold.otf'
 FONT_GATE_SIZE=208840
 FONT_GATE_SHA='d15c819163f73e502c3b57e077e23a39d41215e80d8432daada6e1cf009713bb'
 FAVICON='/favicon.ico'
+FAVICON_FETCH_METADATA={'sec-fetch-dest':'image','sec-fetch-mode':'no-cors','sec-fetch-site':'same-origin'}
 FAVICON_SIZE=2630
 FAVICON_SHA='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5'
 ORBIT='/vendor/three/OrbitControls.js'
@@ -34,6 +35,13 @@ ALLOWED={ENTRY,HOST,HOST+'?replacement=1',CURRENT+'app.mjs?viewer-theme=1',*[CUR
 SHA=lambda b:hashlib.sha256(b).hexdigest()
 def write_json(p,v):p.write_text(json.dumps(v,indent=2,allow_nan=False,ensure_ascii=True)+'\n')
 def lower_headers(h):return {str(k).lower():str(v) for k,v in h.items()}
+def unique_native_header(raw,name):
+ # Inspect selected raw CDP fields before case-folded normalization can
+ # collapse conflicting or identical aliases. Never coerce a field value.
+ assert type(raw)is dict and type(name)is str and name==name.lower()
+ values=[v for k,v in raw.items() if type(k)is str and k.lower()==name]
+ assert len(values)==1 and type(values[0])is str,(name,values)
+ return values[0]
 def request_path(origin,url):
  assert url.startswith(origin+'/') and not url.startswith(origin+'//'),url
  p=urlsplit(url);assert p.scheme=='http' and not p.fragment and p.username is None and p.password is None
@@ -601,9 +609,11 @@ def favicon_server_proof(result,published,origin,native_icons):
   assert len(x['responseHeaders'])==len(headers) and len(x['requestHeaders'])==len(request_headers)
   rr={'method':'GET','url':origin+FAVICON,'postData':None,'headers':request_headers,'redirectedFrom':None,'redirectedTo':None};zz={'url':origin+FAVICON,'status':x['status'],'headers':headers,'fromServiceWorker':False}
   typed_headers(rr,zz,FAVICON_SIZE,content_type(FAVICON))
-  server[(request_headers.get('referer'),headers['content-type'],headers['content-length'],headers['cache-control'],x['bodySHA256'])]+=1
+  fetch_metadata={k:request_headers.get(k) for k in FAVICON_FETCH_METADATA};assert fetch_metadata==FAVICON_FETCH_METADATA
+  server[(request_headers.get('referer'),tuple(fetch_metadata.items()),headers['content-type'],headers['content-length'],headers['cache-control'],x['bodySHA256'])]+=1
  for x in native_icons:
-  native[(x['referer'],x['contentType'],x['contentLength'],x['cacheControl'],x['sha256'])]+=1
+  assert x['extraReferer']==x['referer']==x['documentURL'] and x['fetchMetadata']==FAVICON_FETCH_METADATA
+  native[(x['referer'],tuple((k,x['fetchMetadata'][k]) for k in FAVICON_FETCH_METADATA),x['contentType'],x['contentLength'],x['cacheControl'],x['sha256'])]+=1
  assert server==native,(server-native,native-server)
  return len(rows)
 
@@ -616,7 +626,7 @@ def verify_full_union(pw_all,cdp_all,icon_candidates,published,result,origin,nat
  for key,count in excess.items():
   rows=icon_candidates.get(key,[])
   assert count==1 and len(rows)==1 and cdp_all[key]==1 and pw_all[key]==0,(key,count,rows)
-  x=rows[0];assert x['resourceType']=='Other' and x['initiatorType']=='other' and x['hasUserGesture'] is False and x['url']==origin+FAVICON and x['mainFrame'] is True and x['referer']==x['documentURL'] and x['sha256']==FAVICON_SHA and x['bytes']==FAVICON_SIZE
+  x=rows[0];assert x['resourceType']=='Other' and x['initiatorType']=='other' and type(x['hasUserGesture']) is bool and x['extraReferer']==x['referer']==x['documentURL'] and x['fetchMetadata']==FAVICON_FETCH_METADATA and x['url']==origin+FAVICON and x['mainFrame'] is True and x['referer']==x['documentURL'] and x['sha256']==FAVICON_SHA and x['bytes']==FAVICON_SIZE
   optional.append(x)
  assert len({(x['page'],x['documentURL'],x['nativeFrameId'],x['nativeLoaderId']) for x in optional})==len(optional)
  assert favicon_server_proof(result,published,origin,native_icons)==len(native_icons)
@@ -737,7 +747,16 @@ def validate(root,published,ledger,result):
      cdp_named[tuple_row(d,u,typ,req['method'],b,res['headers'])]+=1
     if path==FAVICON:
      assert u==origin+FAVICON and len(b)==FAVICON_SIZE and SHA(b)==FAVICON_SHA and b==original
-     row={'page':pid,'nativeRequestId':i,'nativeFrameId':d['frameId'],'nativeLoaderId':d['loaderId'],'documentURL':d['url'],'mainFrame':d['mainFrame'],'resourceType':s['type'],'initiatorType':s.get('initiator',{}).get('type'),'hasUserGesture':s.get('hasUserGesture'),'url':u,'referer':req['headers'].get('referer'),'status':res['status'],'contentType':res['headers']['content-type'],'contentLength':res['headers']['content-length'],'cacheControl':res['headers']['cache-control'],'sha256':SHA(b),'bytes':len(b)}
+     # The raw native gesture flag is observed Boolean metadata, not a
+     # criterion for the browser's image transfer cause. No fabricated PW
+     # event and no broader HTTP exception. Require actual ExtraInfo image
+     # fetch provenance and same committed document in both native records.
+     assert q['response']['hasExtraInfo'] is True and q['requestExtra']['requestId']==i
+     raw_start=s['request']['headers'];raw_extra=q['requestExtra']['headers']
+     start_referer=unique_native_header(raw_start,'referer');extra_referer=unique_native_header(raw_extra,'referer')
+     fetch_metadata={k:unique_native_header(raw_extra,k) for k in FAVICON_FETCH_METADATA}
+     assert fetch_metadata==FAVICON_FETCH_METADATA and extra_referer==start_referer==req['headers'].get('referer')==d['url']
+     row={'page':pid,'nativeRequestId':i,'nativeFrameId':d['frameId'],'nativeLoaderId':d['loaderId'],'documentURL':d['url'],'mainFrame':d['mainFrame'],'resourceType':s['type'],'initiatorType':s.get('initiator',{}).get('type'),'hasUserGesture':s['hasUserGesture'],'url':u,'referer':req['headers'].get('referer'),'extraReferer':extra_referer,'fetchMetadata':fetch_metadata,'status':res['status'],'contentType':res['headers']['content-type'],'contentLength':res['headers']['content-length'],'cacheControl':res['headers']['cache-control'],'sha256':SHA(b),'bytes':len(b)}
      native_icons.append(row);icon_candidates[tuple_row(d,u,typ,req['method'],canonical,res['headers'])].append(row)
    native_timing_receipts.append({'page':pid,'nativeRequestId':i,'url':u,'documentURL':d['url'],'nativeFrameId':d['frameId'],'nativeLoaderId':d['loaderId'],'timing':timing})
    cdp_all[tuple_row(d,u,typ,req['method'],canonical,res['headers'])]+=1
