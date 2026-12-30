@@ -78,7 +78,7 @@ export function buildWitness(labelFactory=plaque){
  const key=box("Authored_advance_geometry_key",.074,.018,.008,[0,.029,.064],rimMat,root);
  const base=labelFactory("Authored_volume_witness_label","DRY VOLUME GEOMETRY",.21,.039);base.position.set(0,.119,-.013);root.add(base);
  const keylabel=labelFactory("Authored_advance_key_label","ADVANCE GEOMETRY",.066,.013);keylabel.position.set(0,.029,.0682);root.add(keylabel);
- const scale=labelFactory("Authored_section_display_label","4× DISPLAY · NO FLUID",.16,.024);scale.position.set(0,.087,-.026);root.add(scale);
+ const scale=labelFactory("Authored_section_display_label","4× DISPLAY · NO FLUID",.16,.024);scale.position.set(0,.156,-.026);root.add(scale);
  function apply(s,travel=s.travelUm){
   const d=displayGeometry(s,travel),Y=.068,R=d.radiusM,L=d.sceneLengthM;
   shell.scale.set(R,L,R);shell.position.set(0,Y,0);
@@ -93,6 +93,14 @@ export function buildWitness(labelFactory=plaque){
  return {root,disk,shell,left,right,swept,remaining,key,keylabel,apply};
 }
 export const rulerLayout=(n,width)=>({boardWidth:width*(n==="card"?.18:.30),height:width*(n==="card"?.08:.105),xFraction:n==="card"?.395:-.31,yFraction:-.39});
+// View-facing teaching scale: move only along the orthographic view axis,
+// in front of the floor/source. Its metric length and projected XY do not change.
+export function placeRuler(r,camera,target,n,width,ratio){
+ const dir=new T.Vector3();camera.getWorldDirection(dir);const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion);
+ const vh=width/Math.max(.25,ratio)/camera.zoom,layout=rulerLayout(n,width),targetDepth=target.clone().sub(camera.position).dot(dir);
+ r.quaternion.copy(camera.quaternion);r.position.copy(target).addScaledVector(right,width/camera.zoom*layout.xFraction).addScaledVector(up,vh*layout.yFraction).addScaledVector(dir,.05-targetDepth);
+}
+
 function ruler(n,amount,scale,width){
  const name="Authored_scale_"+n,physicalM=amount*scale/1000,g=new T.Group();g.name=name;
  const layout=rulerLayout(n,width),h=layout.height,w=layout.boardWidth;
@@ -134,7 +142,7 @@ export function createRig(canvas,model,historical,onInput,onFault=()=>{},beforeD
   if(!known&&(mode==="card"||mode==="witness")){configure("overall");return visibility()}
   for(const [n,o] of Object.entries(rulers))o.visible=n===active;
  }
- function annotations(){const r=rulers[active],dir=new T.Vector3();camera.getWorldDirection(dir);const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(camera.quaternion);const b=canvas.getBoundingClientRect(),vh=width/Math.max(.25,b.width/b.height)/camera.zoom,layout=rulerLayout(active,width);r.quaternion.copy(camera.quaternion);r.position.copy(orbit.target).addScaledVector(right,width/camera.zoom*layout.xFraction).addScaledVector(up,vh*layout.yFraction).addScaledVector(dir,-.008)}
+ function annotations(){const b=canvas.getBoundingClientRect();placeRuler(rulers[active],camera,orbit.target,active,width,b.width/b.height)}
  function render(){if(!ready()||beforeDraw(current)!==true)return false;annotations();return renderer.render(scene,camera)===true&&ready()}
  function requireDraw(){if(!render())throw Error("Rendering context unavailable")}
  function resize(){const b=canvas.getBoundingClientRect();renderer.setSize(b.width,b.height,false);projection();return render()}

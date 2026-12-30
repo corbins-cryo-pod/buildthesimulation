@@ -8,7 +8,7 @@ import * as M from "../public/equipment/06-09/card.mjs";
 import {SOURCE,FLAGS,FIXTURE,DEFAULTS,DISPLAY_SCALE,JOURNAL_MAX,RAW_MAX,geometry,makeStation,terminal,recoveryCost,verifyReference} from "../public/equipment-prototypes/06-09/current/state.mjs";
 import {KEY,storeSession,forensicBytes,verifiedModule,isLocalStorageMutation,installContextGate,createContextLifecycle,createLeaseSlot,canRevealHeldCanvas} from "../public/equipment-prototypes/06-09/current/session.mjs";
 import {createReplacementConsent} from "../public/equipment-prototypes/06-09/current/consent.mjs";
-import {T,ROOT,HISTORY,WITNESS,POSES,makeGeometry,sourceCheck,triangleCount,bounds,displayGeometry,rulerLayout,firstHit,projectVisible,buildWitness,motionProgress,createFrameMotion,installFinalRenderGuard} from "../public/equipment-prototypes/06-09/current/rig.mjs";
+import {T,ROOT,HISTORY,WITNESS,POSES,makeGeometry,sourceCheck,triangleCount,bounds,displayGeometry,rulerLayout,placeRuler,firstHit,projectVisible,buildWitness,motionProgress,createFrameMotion,installFinalRenderGuard} from "../public/equipment-prototypes/06-09/current/rig.mjs";
 import {cardChart,geometryChart,tickVolume} from "../public/equipment-prototypes/06-09/current/charts.mjs";
 const orig=n=>fs.readFileSync(new URL("../public/equipment/06-09/"+n,import.meta.url)),src=n=>fs.readFileSync(new URL("../public/equipment-prototypes/06-09/current/"+n,import.meta.url),"utf8"),hash=b=>crypto.createHash("sha256").update(b).digest("hex"),git=b=>crypto.createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex"),ab=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);
 const historic=fs.readFileSync(new URL("../public/simulations/crystal-palace/working-models/06-09.glb.gz",import.meta.url)),historicDecoded=zlib.gunzipSync(historic);
@@ -176,4 +176,45 @@ test("actual boot complete then pending file read pagehide: no replacement/conse
  assert.equal(q.consentRequests,0);assert.equal(q.localMemory.writes,0);assert.equal(q.localMemory.raw,before);assert.equal(q.win.neInspection.writable(),false);assert.equal(q.win.neInspection.snapshot(),null);assert.equal(q.win.neInspection.canExport(),false);
  q.native("webglcontextlost",true);q.native("webglcontextrestored",false);await q.tick();assert.equal(q.restores,0);assert.equal(q.lockRequests,1);assert.equal(q.draws,draws);assert.equal(q.$("instrument").dataset.unrecoveredGraphics,"held");
  }finally{q.close()}
+});
+
+test("all 10 actual-size metric ruler poses: original floor obstruction, new exact orthographic scale and no nearer floor/source",()=>{
+ const {g,h,p,w}=pair(),scene=new T.Scene(),floor=new T.Mesh(new T.PlaneGeometry(6,6),new T.MeshBasicMaterial());
+ floor.rotation.x=-Math.PI/2;floor.position.y=-.013;scene.add(g.root,h.root,w.root,floor);w.apply({...shape(a(),16000,50000).state,travelUm:25000});let samples=0,maxDelta=0;const oldFloor={};
+ const isVisible=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+ for(const [n,q] of Object.entries(POSES)){
+  const c=cam(n),target=new T.Vector3(...q.target),dir=c.getWorldDirection(new T.Vector3()),right=new T.Vector3(1,0,0).applyQuaternion(c.quaternion),up=new T.Vector3(0,1,0).applyQuaternion(c.quaternion),ratio=1600/1340,l=rulerLayout(n,q.width),vh=q.width/ratio,bar=q.ruler[0]*q.ruler[1]/1000;
+  const old=new T.Group();old.quaternion.copy(c.quaternion);old.position.copy(target).addScaledVector(right,q.width*l.xFraction).addScaledVector(up,vh*l.yFraction).addScaledVector(dir,-.008);
+  const now=new T.Group();placeRuler(now,c,target,n,q.width,ratio);old.updateMatrixWorld(true);now.updateMatrixWorld(true);
+  assert.deepEqual(now.quaternion.toArray(),old.quaternion.toArray());eq(now.position.clone().sub(c.position).dot(dir),.05,1e-12);
+  g.root.visible=q.mode==="all"||q.mode==="source"||q.mode==="card";p.body.visible=q.mode==="all"||q.mode==="source";p.reader.visible=q.mode==="all"||q.mode==="card";h.root.visible=q.mode==="history";w.root.visible=q.mode==="all"||q.mode==="witness";scene.updateMatrixWorld(true);
+  const pts=[[0,l.height*.28,.002],[-l.boardWidth*.96/2,l.height*.28+l.height*.55/2,.002],[l.boardWidth*.96/2,l.height*.28-l.height*.55/2,.002],[-bar/2,-l.height*.16,.0026],[bar/2,-l.height*.16,.0026]];oldFloor[n]=0;const ends=[];
+  for(const [i,v] of pts.entries()){
+   const start=old.localToWorld(new T.Vector3(...v)),end=now.localToWorld(new T.Vector3(...v)),a=start.clone().project(c),b=end.clone().project(c);const delta=Math.hypot(a.x-b.x,a.y-b.y);maxDelta=Math.max(maxDelta,delta);
+   assert.ok(delta<1e-12&&Math.abs(b.x)<1&&Math.abs(b.y)<1&&Math.abs(b.z)<1,[n,i,a.toArray(),b.toArray()].join(" "));eq(end.clone().sub(c.position).dot(dir),i<3?.048:.0474,1e-12);
+   const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(b.x,b.y),c);const depthOld=start.clone().sub(ray.ray.origin).dot(ray.ray.direction),depthNew=end.clone().sub(ray.ray.origin).dot(ray.ray.direction),hits=ray.intersectObjects([floor,g.root,h.root,w.root],true).filter(x=>isVisible(x.object));
+   if(hits.some(x=>x.object===floor&&x.distance<depthOld-1e-8))oldFloor[n]++;
+   assert.ok(hits.every(x=>x.distance>=depthNew-1e-8),[n,i,depthNew,hits[0]?.distance,hits[0]?.object.name].join(" "));
+   if(i>=3)ends.push(b);samples++;
+  }
+  eq(Math.hypot((ends[0].x-ends[1].x)*800,(ends[0].y-ends[1].y)*670),bar*1600/q.width,1e-9);
+  if(n==="overall"){eq(bar*1600/q.width,170.2127659574468,1e-9);eq(old.localToWorld(new T.Vector3(...pts[0])).y,-.18505914068839002,1e-9);eq(now.localToWorld(new T.Vector3(...pts[0])).y,.07847623129447509,1e-9)}
+ }
+ assert.equal(samples,50);assert.ok(maxDelta<1e-12);for(const n of ["overall","three","historical","witness"])assert.equal(oldFloor[n],5,n)
+});
+
+test("raised independent no-fluid plaque is disjoint from title and all projected authored solid geometry at max 16×50 mm, true nearest old/new nine rays",()=>{
+ const {g,p,w}=pair(),scene=new T.Scene(),scale=w.root.getObjectByName("Authored_section_display_label"),title=w.root.getObjectByName("Authored_volume_witness_label");scene.add(g.root,w.root);w.apply({...shape(a(),16000,50000).state,travelUm:25000});assert.deepEqual(scale.position.toArray(),[0,.156,-.026]);assert.deepEqual(title.position.toArray(),[0,.119,-.013]);
+ // Convex hull and separating-axis test use actual projected source vertices.
+ const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+ function hull(points){const a=points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]),lo=[],hi=[];for(const v of a){while(lo.length>=2&&cross(lo.at(-2),lo.at(-1),v)<=1e-12)lo.pop();lo.push(v)}for(const v of a.slice().reverse()){while(hi.length>=2&&cross(hi.at(-2),hi.at(-1),v)<=1e-12)hi.pop();hi.push(v)}return lo.slice(0,-1).concat(hi.slice(0,-1))}
+ function sep(a,b){for(const poly of [a,b])for(let i=0;i<poly.length;i++){const x=poly[i],y=poly[(i+1)%poly.length],axis=[-(y[1]-x[1]),y[0]-x[0]],d=x=>x[0]*axis[0]+x[1]*axis[1],u=a.map(d),v=b.map(d);if(Math.max(...u)<Math.min(...v)-1e-12||Math.max(...v)<Math.min(...u)-1e-12)return true}return false}
+ const isVisible=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+ function projectMesh(o,c){const a=o.geometry.attributes.position,pts=[];for(let i=0;i<a.count;i++){const v=new T.Vector3().fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).project(c);pts.push([v.x,v.y])}return hull(pts)}
+ for(const n of ["overall","witness"]){
+  const c=cam(n);g.root.visible=n==="overall";p.body.visible=p.reader.visible=g.root.visible;
+  function inspect(y){scale.position.y=y;scene.updateMatrixWorld(true);const quad=projectMesh(scale,c),overlaps=[];assert.equal(quad.length,4);assert.ok(quad.every(v=>Math.abs(v[0])<1&&Math.abs(v[1])<1));w.root.traverse(o=>{if(o===scale||!o.isMesh||!isVisible(o))return;const b=projectMesh(o,c);if(b.length>=3&&!sep(quad,b))overlaps.push(o.name)});if(g.root.visible)g.root.traverse(o=>{if(!o.isMesh||!isVisible(o))return;const b=projectMesh(o,c);if(b.length>=3&&!sep(quad,b))overlaps.push(o.name)});
+   const rays=[];for(const x of [-.4,0,.4])for(const z of [-.4,0,.4]){const t=scale.localToWorld(new T.Vector3(x*.16,z*.024,0)).project(c);const px=Math.fround((t.x+1)*800),py=Math.fround((1-t.y)*670),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(px/800-1,1-py/670),c);const h=firstHit(ray,g,w.root);rays.push(h?.node??null)}return {quad,overlaps,rays}}
+  const old=inspect(.087),now=inspect(.156);assert.ok(old.overlaps.length>0&&old.rays.some(x=>x!==scale.name),[n,old].join(" "));assert.deepEqual(now.overlaps,[],[n,now.overlaps].join(" "));assert.deepEqual(now.rays,Array(9).fill(scale.name),[n,now.rays].join(" "))
+ }
 });
