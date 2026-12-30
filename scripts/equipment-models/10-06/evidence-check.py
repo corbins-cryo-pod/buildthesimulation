@@ -105,6 +105,17 @@ def independent_capture_proof(proof,case):
   strip=lambda e:{k:v for k,v in e.items() if k not in ("targetNode","currentDocument","targetInstrument","sourceUUID","cameraUUID","sceneUUID")}
   return [strip(e) for e in ev if e["kind"]!="gotpointercapture"]==case["native"] and case["lostCapture"]["id"]==d["pointerId"] and case["lostCapture"]["event"]==strip(l)
  except (KeyError,ValueError,TypeError,IndexError,AttributeError):return False
+def independently_visible_svg(row,visible):
+ # Reconstruct actual native SVG visibility from typed retained evidence.
+ try:
+  hidden,display,n,text,box=(row[k] for k in ("chartHidden","chartDisplay","chartChildren","chartText","chartBox"))
+  if type(hidden) is not bool or type(display) is not str or not display or type(n) is not int or type(text) is not list:return False
+  if not valid_css_point(box):return False
+  w,h=box
+  if visible:
+   return not hidden and display=="block" and w>0 and h>0 and n==21 and text==["Dry interval geometry","mm","−80","−40","0","40","80","Solid drawing","Fictional bands","Interval overlap"]
+  return hidden and display=="none" and w==h==0 and n==0 and text==[]
+ except (KeyError,TypeError):return False
 def check_png(q):
  p=file(q["name"]+".png");assert sha(p.read_bytes())==q["sha256"]
  im=Image.open(p).convert("RGB");assert im.size==(q["width"],q["height"]);return im
@@ -285,9 +296,9 @@ for q in chart_rows:
  expected=[rr(a,b,49,22,"diagram-rod" if g["fits"] else "diagram-rod-fail")]+[rr(l,h,96,26,"diagram-band") for l,h in g["bandIntervalsMm"]]+[rr(max(l,a),min(h,b),145,23,"diagram-overlap") for l,h in g["bandIntervalsMm"] if min(h,b)>max(l,a)]
  assert len(q["rectangles"])==len(expected) and all(r["cls"]==s["cls"] and all(abs(r[k]-s[k])<1e-8 for k in ("x","y","width","height")) for r,s in zip(q["rectangles"],expected))
  rows=q["text"];assert [v["text"] for v in rows]==["Dry interval geometry","mm","−80","−40","0","40","80","Solid drawing","Fictional bands","Interval overlap"] and [v["x"] for v in rows[2:7]]==[x(i) for i in (-80,-40,0,40,80)]
- for v in rows:
+ for idx,v in enumerate(rows):
   x0,y0,w,h=v["screen"];sx,sy=q["captureBefore"]["scroll"];edges=q["absoluteClipEdges"];box=[math.floor(x0+sx-edges[0]),math.floor(y0+sy-edges[1]),math.ceil(x0+w+sx-edges[0]),math.ceil(y0+h+sy-edges[1])]
-  assert box==v["inkBox"] and 0<=box[0]<box[2]<=im.width and 0<=box[1]<box[3]<=im.height and v["font"]=="14px"
+  assert box==v["inkBox"] and 0<=box[0]<box[2]<=im.width and 0<=box[1]<box[3]<=im.height and v["font"]=="14px" and v["weight"]==("700" if 2<=idx<=6 else "400")
   crop=im.crop(box);rgb=[int(a) for a in __import__("re").findall(r"\d+",v["fill"])[:3]];hits=[(i,j) for j in range(crop.height) for i in range(crop.width) if max(abs(a-b) for a,b in zip(crop.getpixel((i,j)),rgb))<=30];assert len(hits)==v["inkCount"] and max(j for i,j in hits)-min(j for i,j in hits)+1==v["inkHeight"]>=7
  for seq in (rows[:2],rows[2:7]):assert all(a["screen"][0]+a["screen"][2]<b["screen"][0] for a,b in zip(seq,seq[1:]))
 
@@ -314,10 +325,11 @@ for q in load("exports.json"):
  else:assert q["kind"]=="canonical input" and content(q["file"])==content("fixture-nominal.json")
 theme=load("theme-proof.json");assert len(theme)==3
 for q in theme[:2]:
- e=q["evidence"];assert e["callbacks"] and e["held"] and e["passive"]["rodVisible"]
+ e=q["evidence"];assert e["callbacks"] and e["held"] and e["passive"]["rodVisible"] and independently_visible_svg(e["passive"],True)
  for cb in e["callbacks"]:
-  b=[x for x in e["boundary"] if x["callbackId"]==cb["id"]];u=[x for x in e["underlying"] if x["callbackId"]==cb["id"]];assert len(b)==len(u)==1 and b[0]["returned"] is True and cb["sequenceAfter"]==cb["sequenceBefore"]+1 and b[0]["after"]["reads"]==b[0]["before"]["reads"]+1
-q=theme[2];d=q["drift"];e=q["evidence"];assert q["name"]=="stale-controlled-actual-peer" and d["sequence"]==e["sequence"] and e["held"]==[] and not [x for x in e["underlying"] if x["callbackId"] is not None] and d["passive"]["rodVisible"] and e["passive"]["canvasHeld"] and not e["passive"]["rodVisible"] and q["firstPublicGetters"]["snapshot"] is None
+  b=[x for x in e["boundary"] if x["callbackId"]==cb["id"]];u=[x for x in e["underlying"] if x["callbackId"]==cb["id"]];assert len(b)==len(u)==1 and b[0]["returned"] is True and cb["sequenceAfter"]==cb["sequenceBefore"]+1 and b[0]["after"]["reads"]==b[0]["before"]["reads"]+1 and independently_visible_svg(b[0]["before"],True) and independently_visible_svg(b[0]["after"],True) and independently_visible_svg(u[0],True)
+q=theme[2];d=q["drift"];e=q["evidence"];assert q["name"]=="stale-controlled-actual-peer" and d["sequence"]==e["sequence"] and e["held"]==[] and not [x for x in e["underlying"] if x["callbackId"] is not None] and d["passive"]["rodVisible"] and e["passive"]["canvasHeld"] and not e["passive"]["rodVisible"] and q["firstPublicGetters"]["snapshot"] is None and independently_visible_svg(q["pre"]["passive"],True) and independently_visible_svg(d["passive"],True) and independently_visible_svg(e["passive"],False) and independently_visible_svg(q["firstPublicGetters"]["passive"],False)
+cb=e["callbacks"][0];b=next(x for x in e["boundary"] if x["callbackId"]==cb["id"]);assert independently_visible_svg(b["before"],True) and independently_visible_svg(b["after"],False)
 peers=load("peers.json");names={q["name"] for q in peers};assert {"stale-consent","getter-before-notification","active-denied","captured-area","stale-file","quota-refusal","denied-read","denied-accessor","poison-first","same-native-buffer-positive","early-no-notify",*["early-"+g+"-"+k for g in ("source","font") for k in ("B-A","clear-A","remove-A")]}<=names
 for q in peers:
  if q["name"] in ("denied-read","denied-accessor"):a=q["after"];assert a["sourceAttempts"]==[] and a["sourceFetches"]==a["blobs"]==a["draws"]==a["writes"]==a["attempts"]==0 and not a["held"] and a["controller"]=="undefined"
@@ -334,14 +346,18 @@ assert source_headers(q) and q["ordinal"]==1 and q["poisoned"] and all(v[k] is T
 fixtures_server=load("server-fixtures.json");fixture_epochs=load("server-fixture-epochs.json");assert [(x["label"],x["ordinal"],x["observed"],x["issued"]) for x in fixtures_server]==[("poison-first",1,1,1),("poison-second",2,1,0)]
 departures=load("departures.json");assert {q["gate"] for q in departures}=={"source","font","lock","file"} and all(q["complete"] and q["lateContinuationClaim"] is False for q in departures)
 for q in departures:
- a=q["nativeAfter"];assert a["trusted"] and a["correct"] and a["currentWindow"] and a["canvas"]=="held" and not a["visible"] and a["writes"]==a["attempts"]==0 and q["peerAfter"]["available"] and q["peerAfter"]["navigationAvailable"] and q["peerAfter"]["raw"]==q["before"]["raw"] and a["identity"]=="Unknown saved state" and a["journalRows"]==0 and a["chartHidden"] and a["exportDisabled"] and a["resultDisabled"]
+ a=q["nativeAfter"];assert a["trusted"] and a["correct"] and a["currentWindow"] and a["canvas"]=="held" and not a["visible"] and a["writes"]==a["attempts"]==0 and q["peerAfter"]["available"] and q["peerAfter"]["navigationAvailable"] and q["peerAfter"]["raw"]==q["before"]["raw"] and a["identity"]=="Unknown saved state" and a["journalRows"]==0 and independently_visible_svg(a,False) and a["exportDisabled"] and a["resultDisabled"]
  # Exact native phase observation; no destroyed-document late continuation asserted.
  assert q["nativeCapture"]["trusted"] and q["nativeCapture"]["raw"]==a["raw"] and a["draws"]==q["before"]["draws"]
+ if a["scene"] is not None:assert independently_visible_svg(a["scene"],False)
+ if q["microtaskReceipt"] is not None:assert independently_visible_svg(q["microtaskReceipt"],False)
 for q in load("contexts.json"):
  assert [e["type"] for e in q["events"]]==["webglcontextlost","webglcontextrestored"] and all(e["trusted"] for e in q["events"]) and q["events"][0]["lost"] and not q["events"][1]["lost"]
+ if q["name"]=="native genuine loss/restore":assert independently_visible_svg(q["before"]["scene"],True) and independently_visible_svg(q["after"]["scene"],True)
+ elif q["name"]=="native loss plus peer clear":assert independently_visible_svg(q["before"]["scene"],False) and independently_visible_svg(q["after"]["scene"],False) and independently_visible_svg(q["firstGetter"]["passive"],False)
 for q in peers:
  if q["name"] in ("stale-consent","captured-area","stale-file","quota-refusal","active-denied","getter-before-notification"):
-  a=q["after"];z=a["scene"];assert not a["held"] and a["writes"]==0 and a["attempts"]==int(q["name"]=="quota-refusal") and z["identity"]==z["mark"]==z["custody"]=="Unknown saved state" and not z["rodVisible"] and z["cover"]["angle"]==0 and not z["historyVisible"] and z["chartHidden"] and z["reportRows"]==z["journalRows"]==0
+  a=q["after"];z=a["scene"];assert not a["held"] and a["writes"]==0 and a["attempts"]==int(q["name"]=="quota-refusal") and z["identity"]==z["mark"]==z["custody"]=="Unknown saved state" and not z["rodVisible"] and z["cover"]["angle"]==0 and not z["historyVisible"] and independently_visible_svg(z,False) and z["reportRows"]==z["journalRows"]==0
   if q["name"] in ("stale-consent","captured-area"):
    pre=q["before"] if q["name"]=="stale-consent" else q["inert"];assert a["draws"]==pre["draws"]+int(not z["canvasHeld"]) and z["sourceVisible"]
   if q["name"] in ("quota-refusal","active-denied","getter-before-notification"):assert z["canvasHeld"] and not z["canvasVisible"]

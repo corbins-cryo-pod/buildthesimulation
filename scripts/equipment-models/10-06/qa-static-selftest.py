@@ -16,8 +16,8 @@ def namespace(file,names,classes=()):
   elif isinstance(n,(ast.FunctionDef,ast.ClassDef)) and n.name in names:found.append(n)
  env=dict(__builtins__=__builtins__,entry="/equipment-prototypes/10-06/current/index.html",base="http://127.0.0.1:13999",SimpleHTTPRequestHandler=SimpleHTTPRequestHandler,HTTPRedirectHandler=HTTPRedirectHandler,hashlib=hashlib,Path=Path,base64=base64,urlsplit=urlsplit,math=math,time=time,json=json,struct=struct,gzip=gzip,lock=threading.Lock(),out=out,prov=lambda x:None,dist=public,fixture_arm=None,fixture_receipts=[],fixture_epochs=[],http_rows=[],http_starts=[])
  exec(compile(ast.Module(body=found,type_ignores=[]),str(file),"exec"),env);return env
-names={"chart_clip","FAVICON","FAVICON_MIME","FAVICON_BYTES","FAVICON_SHA","cdp_auto_icon","match_icon_server","exact_icon_body","cdp_icon_roster","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","cdp_module_roster","verified_initiator_frame","native_source_headers","exact_poison","native_transport_timing","native_extras","native_phase_proof","expected_native_bytes","server_body_match","server_body_candidates","typed_request_fields","icon_server_candidates","completed_server","reserve_http","finish_http","arm_fixture","disarm_fixture","_log_locked","save","server_stream_roster","document_roster","doc_key","expected_preactions","preaction_roster","typed_host_times","finite_pair","exact_roi_rays","exact_offset_points","native_event_times","exact_touch_stream","capture_event_shape","exact_capture_phases"}
-a=namespace(q/"browser-qa.py",names);b=namespace(q/"evidence-check.py",{"exact_chart_clip","exact_icon_gesture","exact_icon_request_headers","ENTRY","SOLVER","SOLVER_SHA","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","MIMES","exact_host_ns","valid_css_point","independently_ordered_roi","independently_ordered_offsets","independent_event_times","independently_typed_touch","matrix_point","independent_capture_event","independent_capture_proof"})
+names={"chart_clip","FAVICON","FAVICON_MIME","FAVICON_BYTES","FAVICON_SHA","cdp_auto_icon","match_icon_server","exact_icon_body","cdp_icon_roster","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","cdp_module_roster","verified_initiator_frame","native_source_headers","exact_poison","native_transport_timing","native_extras","native_phase_proof","expected_native_bytes","server_body_match","server_body_candidates","typed_request_fields","icon_server_candidates","completed_server","reserve_http","finish_http","arm_fixture","disarm_fixture","_log_locked","save","server_stream_roster","document_roster","doc_key","expected_preactions","preaction_roster","typed_host_times","finite_pair","exact_roi_rays","exact_offset_points","native_event_times","exact_touch_stream","capture_event_shape","exact_capture_phases","exact_svg_visibility"}
+a=namespace(q/"browser-qa.py",names);b=namespace(q/"evidence-check.py",{"exact_chart_clip","exact_icon_gesture","exact_icon_request_headers","ENTRY","SOLVER","SOLVER_SHA","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","MIMES","exact_host_ns","valid_css_point","independently_ordered_roi","independently_ordered_offsets","independent_event_times","independently_typed_touch","matrix_point","independent_capture_event","independent_capture_proof","independently_visible_svg"})
 assert len(a["DEPARTURE_ROUTES"])==24 and len(a["MIMES"])==len(b["MIMES"])==25
 assert {p:(t,a["DEPARTURE_ROUTES"].get(p,"document")) for p,t in a["MIMES"].items()}==b["MIMES"]
 rows=[];negative=0
@@ -400,6 +400,35 @@ for field,value in (("authority","No durable state recovered"),("authority","Wri
  z=copy.deepcopy(proof)
  for row in z["phases"]:row[field]=value
  assert not any(g(z,case) for g in gates),(field,value);negative+=1
+# SVG property differs from HTML hidden. Check exact actual-observer expressions
+# and typed visible/hidden receipts in both extracted independent validators.
+bt=(q/"browser-qa.py").read_text()
+assert bt.count("chartHidden:id('#interval-diagram').hasAttribute('hidden')")==1 and bt.count("chartHidden:document.querySelector('#interval-diagram').hasAttribute('hidden')")==1 and "chartHidden:id('#interval-diagram').hidden" not in bt and "chartHidden:document.querySelector('#interval-diagram').hidden" not in bt
+assert bt.count("chartChildren:")==2 and bt.count("chartDisplay:")==2 and bt.count("chartBox:")==2 and bt.count("chartText:")==2 and "weight:style.fontWeight" in bt
+svg_hidden=dict(chartHidden=True,chartDisplay="none",chartChildren=0,chartBox=[0,0],chartText=[])
+svg_visible=dict(chartHidden=False,chartDisplay="block",chartChildren=21,chartBox=[627.3125,205.09375],chartText=["Dry interval geometry","mm","−80","−40","0","40","80","Solid drawing","Fictional bands","Interval overlap"])
+svg_gates=(a["exact_svg_visibility"],b["independently_visible_svg"])
+assert all(g(svg_hidden,False) and g(svg_visible,True) and not g(svg_hidden,True) and not g(svg_visible,False) for g in svg_gates)
+for witness,visible in ((svg_hidden,False),(svg_visible,True)):
+ for field,value in (("chartHidden",None),("chartHidden",1),("chartHidden","true"),("chartChildren",False),("chartChildren","0"),("chartDisplay",None),("chartDisplay",""),("chartText",None),("chartText",""),("chartHidden",not witness["chartHidden"]),("chartDisplay","none" if visible else "inline"),("chartChildren",20 if visible else 1),("chartText",["wrong visible data"])):
+  z=dict(witness,**{field:value});assert not any(g(z,visible) for g in svg_gates),(visible,field,value);negative+=1
+ for field in witness:
+  z=dict(witness);del z[field];assert not any(g(z,visible) for g in svg_gates);negative+=1
+# The exact original station stylesheet specifies svg display:block and
+# global [hidden] display:none!important. A visible string alone is not proof.
+css=(public/"equipment-prototypes/10-06/current/station.css").read_text();assert "svg{display:block;width:100%" in css and "[hidden]{display:none!important}" in css
+for witness,visible in ((svg_hidden,False),(svg_visible,True)):
+ for value in ("garbage"," ","hidden","inline","contents","block " if visible else "none ",True,[],1):
+  z=dict(witness,chartDisplay=value);assert not any(g(z,visible) for g in svg_gates);negative+=1
+ for value in (None,[],[0],[1,2,3],["0",0],[True,False],[float("nan"),0],[0,float("inf")],[-1,1]):
+  z=dict(witness,chartBox=value);assert not any(g(z,visible) for g in svg_gates);negative+=1
+ for value in ([[0,0],[1,0],[0,1],[-1,205]] if visible else [[1,0],[0,1],[1,1],[0,-1]]):
+  z=dict(witness,chartBox=value);assert not any(g(z,visible) for g in svg_gates);negative+=1
+assert all(g(dict(svg_visible,chartBox=[1e-3,1e-3]),True) and g(dict(svg_hidden,chartBox=[0.0,-0.0]),False) for g in svg_gates)
+# Actual original source renderer (modeled DOM, not native browser) exactly
+# provides the nominal21 children and source text, only 5 bold style attrs.
+svgjs="""import {pathToFileURL} from 'node:url';import fs from 'node:fs';const root=process.argv[1],{renderIntervalDiagram}=await import(pathToFileURL(root+'/equipment-prototypes/10-06/current/diagram.mjs'));class SVG{constructor(tag){this.tag=tag;this.attributes={};this.children=[];this.textContent=''}setAttribute(k,v){this.attributes[k]=v}append(e){this.children.push(e)}replaceChildren(){this.children=[]}};globalThis.document={createElementNS:(ns,tag)=>new SVG(tag)};const svg=new SVG('svg'),archive=JSON.parse(fs.readFileSync(root+'/equipment/10-06/example-fit.json'));if(!renderIntervalDiagram(svg,archive.geometry,627))throw Error('render');console.log(JSON.stringify({n:svg.children.length,text:svg.children.filter(e=>e.tag==='text').map(e=>e.textContent),bold:svg.children.filter(e=>e.attributes.style==='font-weight:700').map(e=>e.textContent)}))"""
+svg_model=json.loads(subprocess.check_output(["node","--input-type=module","-e",svgjs,str(public.resolve())]));assert svg_model==dict(n=21,text=svg_visible["chartText"],bold=["−80","−40","0","40","80"])
 # Actual historical narrow-dark rect and PNG size retained; the old width
 # tolerance is not accepted as a substitute for exact enclosing absolute edges.
 for rect,scroll,png,edges in (
@@ -478,4 +507,4 @@ for name in ("browser-qa.py","evidence-check.py"):
   for roster_name in ("pw_requests","nav"):
    writes=[n for n in ast.walk(tree) if isinstance(n,ast.Name) and n.id==roster_name and isinstance(n.ctx,ast.Store)];assert len(writes)==1
   assert sum(isinstance(n,ast.Name) and n.id=="module_nav" and isinstance(n.ctx,ast.Store) for n in ast.walk(tree))==1
-print(json.dumps(dict(scope="actual loopback exact MIME/source fixture and controlled QA validator tests; no actual browser/CDP",routes=rows,automaticIconHTTP=icon_http,negative=negative,cdpAndPoisonProspective=True,realCompletedStreams=len(hr0),realConcurrentSecondOrdinalRefusal=True,modeledExactDocumentReciprocal=True,modeledExactHostActionRoster=len(acts),independentHostBindingAdverse=True,exactCPUOriginalGeometry=dict(poses=len(cpu),meshes=meshes,vertices=verts,exact=True),nativeDiagramClipModeled=True,exactLocalDerivedPostRows=len(actual_post),exactLocalCapReserve=True,orderedNativeRayReceiptModeled=True,pairedNativeTouchReceiptModeled=True,exactNativeCapturePhasesModeled=True,exactOriginalPointerRodProjectionCPU=len(point_cpu)),indent=2))
+print(json.dumps(dict(scope="actual loopback exact MIME/source fixture and controlled QA validator tests; no actual browser/CDP",routes=rows,automaticIconHTTP=icon_http,negative=negative,cdpAndPoisonProspective=True,realCompletedStreams=len(hr0),realConcurrentSecondOrdinalRefusal=True,modeledExactDocumentReciprocal=True,modeledExactHostActionRoster=len(acts),independentHostBindingAdverse=True,exactCPUOriginalGeometry=dict(poses=len(cpu),meshes=meshes,vertices=verts,exact=True),nativeDiagramClipModeled=True,exactLocalDerivedPostRows=len(actual_post),exactLocalCapReserve=True,orderedNativeRayReceiptModeled=True,pairedNativeTouchReceiptModeled=True,exactNativeCapturePhasesModeled=True,exactSVGTypedVisibilityModeled=True,exactSVGNominalSourceChildren=svg_model["n"],exactOriginalPointerRodProjectionCPU=len(point_cpu)),indent=2))

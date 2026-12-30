@@ -1,7 +1,7 @@
 name: 10-06 P-1000 documentary fictional interval arithmetic standard-dist evidence
 on:
   push:
-    branches: [equipment/qa-10-06-capture-eec9f]
+    branches: [equipment/qa-10-06-svg-9474f]
 permissions:
   contents: read
 concurrency:
@@ -27,7 +27,7 @@ jobs:
           PY_RUNNER
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 6
           persist-credentials: false
       - name: Verify first natural push and entire immutable source to QA lineage
         shell: bash
@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-10-06-capture-eec9f
+          test "$GITHUB_REF" = refs/heads/equipment/qa-10-06-svg-9474f
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python - <<'PY_EVENT'
           import json,os
@@ -43,21 +43,25 @@ jobs:
           assert e['created'] is True and e['forced'] is False and e['deleted'] is False
           assert e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY_EVENT
-          for c in HEAD HEAD~1 HEAD~2; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
-          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD~2^{tree})" = 0cd05f210b6bb9a1b75430b08c624c21f962924e
-          test "$(git rev-parse HEAD~2)" = 318626767d49823d2e5410b8ece444fb1c7b5669
-          test "$(git rev-parse HEAD~1)" = eec9f27356c7bf0441b8572214acafeecb2facb9
-          test "$(git rev-parse HEAD~1^{tree})" = f7f24986ce4abd80f8520ae5e01330a47aafbaff
-          git log -4 --format="%H %T %P" > "$QA_OUT/lineage.txt"
-          test "$(git ls-tree -r --name-only HEAD~3 | wc -l)" = 9589
-          test "$(git ls-tree -r --name-only HEAD~2 | wc -l)" = 9600
-          test "$(git ls-tree -r --name-only HEAD~1 | wc -l)" = 9605
-          test "$(git ls-tree -r --name-only HEAD | wc -l)" = 9605
-          git diff --name-status HEAD~3 HEAD~2 | tee "$QA_OUT/product-diff.txt"
-          git diff --name-status HEAD~2 HEAD~1 | tee "$QA_OUT/qa-diff.txt"
-          git diff --name-status HEAD~1 HEAD | tee "$QA_OUT/capture-qa-diff.txt"
+          for c in HEAD HEAD~1 HEAD~2 HEAD~3 HEAD~4; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~5)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~5^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~4^{tree})" = 0cd05f210b6bb9a1b75430b08c624c21f962924e
+          test "$(git rev-parse HEAD~4)" = 318626767d49823d2e5410b8ece444fb1c7b5669
+          test "$(git rev-parse HEAD~3)" = eec9f27356c7bf0441b8572214acafeecb2facb9
+          test "$(git rev-parse HEAD~3^{tree})" = f7f24986ce4abd80f8520ae5e01330a47aafbaff
+          test "$(git rev-parse HEAD~2)" = 9474f1e223265c271952c0f650e95824bb1899cb
+          test "$(git rev-parse HEAD~2^{tree})" = 039b8d6ac0873a433fb162ef9090bf4ca78a911f
+          test "$(git rev-parse HEAD~1^{tree})" = 853fb863e59c38ab4d4d74d0d3a3e025c83220ea
+          git log -6 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          test "$(git ls-tree -r --name-only HEAD~5 | wc -l)" = 9589
+          test "$(git ls-tree -r --name-only HEAD~4 | wc -l)" = 9600
+          for c in HEAD HEAD~1 HEAD~2 HEAD~3; do test "$(git ls-tree -r --name-only "$c" | wc -l)" = 9605; done
+          git diff --name-status HEAD~5 HEAD~4 | tee "$QA_OUT/product-diff.txt"
+          git diff --name-status HEAD~4 HEAD~3 | tee "$QA_OUT/qa-diff.txt"
+          git diff --name-status HEAD~3 HEAD~2 | tee "$QA_OUT/capture-qa-diff.txt"
+          git diff --name-status HEAD~2 HEAD~1 | tee "$QA_OUT/guard-bold-source-diff.txt"
+          git diff --name-status HEAD~1 HEAD | tee "$QA_OUT/svg-qa-diff.txt"
           cat > "$QA_OUT/expected-product.txt" <<'EOF_PRODUCT'
           A	public/equipment-prototypes/10-06/current/README.md
           A	public/equipment-prototypes/10-06/current/app.mjs
@@ -87,6 +91,13 @@ jobs:
           M	scripts/equipment-models/10-06/qa-static-selftest.py
           EOF_CAPTURE_QA
           diff -u "$QA_OUT/expected-capture-qa.txt" "$QA_OUT/capture-qa-diff.txt"
+          cat > "$QA_OUT/expected-guard-bold-source.txt" <<'EOF_SOURCE_FIX'
+          M	public/equipment-prototypes/10-06/current/diagram.mjs
+          M	public/equipment-prototypes/10-06/current/rig.mjs
+          M	tests/equipment-10-06-current.mjs
+          EOF_SOURCE_FIX
+          diff -u "$QA_OUT/expected-guard-bold-source.txt" "$QA_OUT/guard-bold-source-diff.txt"
+          diff -u "$QA_OUT/expected-capture-qa.txt" "$QA_OUT/svg-qa-diff.txt"
           cat > "$QA_OUT/pins.sha256" <<'EOF_PINS'
           d2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a  astro.config.mjs
           2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d  package-lock.json
@@ -94,9 +105,9 @@ jobs:
           e742b4ff10572d15318c4ac85dee8a862ea7e34e83b03dc751c61e5326550426  public/equipment-prototypes/10-06/current/README.md
           3c6d2e90ad495df075ba40b1cfc8df5ecd0ec9fb5a709e8750b55e9a8c45b31f  public/equipment-prototypes/10-06/current/app.mjs
           db642c0652f6be90b108a587ed016c5862f9470f353a2788de01ec2f636d6fb3  public/equipment-prototypes/10-06/current/consent.mjs
-          d750fb584005300a6e18b8a16e82298a11a7d03cf3b9c3beb215fa5b5367741a  public/equipment-prototypes/10-06/current/diagram.mjs
+          f3f97036503252dc4566b813767e403b900558f3a5b40c2d181c171cda4cfc58  public/equipment-prototypes/10-06/current/diagram.mjs
           52bacfa53460d385029644dd91dccdcad6b9e3c82a0ed3c676e33d63d9c8e948  public/equipment-prototypes/10-06/current/index.html
-          6d797e2db152f143368c9b7801c33390b034716dc096c7223ce94c566d52e0ca  public/equipment-prototypes/10-06/current/rig.mjs
+          dd28ce363905ba34b18754b0f59d322048715497c2d4be3e16c8e09037465907  public/equipment-prototypes/10-06/current/rig.mjs
           42ecf4e02c53cee54e382ff36dd37ee2c81cbc525d1d5cdb2160648de1bdee30  public/equipment-prototypes/10-06/current/session.mjs
           f4b80b5c21df07cb9ab3ccd0da1ac3d069925bfc82f0b26e8ec3149b967fe1a2  public/equipment-prototypes/10-06/current/state.mjs
           bf5592f0948bd7419ee6a33dbd1ead520957fc8887fea8978dc819b579ac7377  public/equipment-prototypes/10-06/current/station.css
@@ -120,11 +131,11 @@ jobs:
           6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48  public/vendor/three/OrbitControls.js
           283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
           d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
-          21ee28e48cedb54a2f8a77df292ddb697686ed290a97e1e989fb2bb7ccb6cf38  scripts/equipment-models/10-06/browser-qa.py
+          3b5e257f13dc1df0aedabf1ee5708f8e8a75a798942554a7317db3c7146a5bad  scripts/equipment-models/10-06/browser-qa.py
           33bae98394e0289a94e5719592dbbc7928765be11e79707fe17193d5ac44177e  scripts/equipment-models/10-06/canonical-current.mjs
-          090e88111fd2b55ce86a9fdfd9f66ab460ee5f6113680cb694a4aba71da4fa74  scripts/equipment-models/10-06/evidence-check.py
+          107d83392bd9dc36c488c167cf41fc7541b09c12df41ec80638db771856c2690  scripts/equipment-models/10-06/evidence-check.py
           636c0ab7e1d656684ce4f0c6fa86a98c8003d54e426ede3c226259deaf168f55  scripts/equipment-models/10-06/post-replay.mjs
-          6012b07696c3a7a1f3b1eb9ab732faf48bf9d7ca8c534c31cd9ae78a0ec9b3c8  scripts/equipment-models/10-06/qa-static-selftest.py
+          dd7b84c795a66e6ee01826d01248ed0ca646ac2fbe13c2d96dc7c22e65ce0264  scripts/equipment-models/10-06/qa-static-selftest.py
           88331198eec4cddf949826b28e502720904d88949ff71ed1fa428dcffa0fde2f  scripts/equipment/10-06/metric.py
           ca9760f84006de60f9cb244c61f0e7ba2f35c0f0b40b9519f483eee096b14fa4  scripts/equipment/10-06/smoke.py
           98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b  scripts/technical-publication.mjs
@@ -134,7 +145,7 @@ jobs:
           9f4c4a54508e66c923243186924a0427cb9e98f3e15c52fd71b88fddd43d583a  src/data/equipment/zones/10.json
           91c398d24c00259f742eea4f4d71c9a3f66d15df39c58b38b3c285bb5b43b62f  src/lib/equipment/10-06/client.mjs
           2c72f2f0099e2a479d59e76b20b8ba8c899a28d6f23ac1a1af51947e3e20eefe  src/pages/simulations/equipment/10-06/simulator.astro
-          a409d82c88ea192f6fcd43e7f5dfa05763798faf55b6c57c9d79bb044a980ca1  tests/equipment-10-06-current.mjs
+          3457c0026f6c375df364e75681bba1c5dcc3d6c8e4e97253b1428b65abc6dbb9  tests/equipment-10-06-current.mjs
           71aefcde931178df6c6fdcc0bf6191c1554da611aa19aa6ef616094361aa3fd0  tests/equipment-10-06-sutter.mjs
           EOF_PINS
           test "$(wc -l < "$QA_OUT/pins.sha256")" = 48
@@ -148,8 +159,8 @@ jobs:
           set -euo pipefail
           node --version | tee "$QA_OUT/node22-version.txt"
           node --test --test-reporter=tap tests/equipment-10-06-sutter.mjs tests/equipment-10-06-current.mjs | tee "$QA_OUT/node22-tests.log"
-          grep -Fx '# tests 41' "$QA_OUT/node22-tests.log"
-          grep -Fx '# pass 41' "$QA_OUT/node22-tests.log"
+          grep -Fx '# tests 45' "$QA_OUT/node22-tests.log"
+          grep -Fx '# pass 45' "$QA_OUT/node22-tests.log"
           grep -Fx '# fail 0' "$QA_OUT/node22-tests.log"
           node scripts/equipment-models/10-06/canonical-current.mjs > "$QA_OUT/browser/node22-canonical.json"
           echo '6ea202f2068287097b2a01ee648992e8f62ead212255fbc6350360b2d8698512  '"$QA_OUT/browser/node22-canonical.json" | sha256sum -c -
@@ -162,8 +173,8 @@ jobs:
           set -euo pipefail
           node --version | tee "$QA_OUT/node24-version.txt"
           node --test --test-reporter=tap tests/equipment-10-06-sutter.mjs tests/equipment-10-06-current.mjs | tee "$QA_OUT/node24-tests.log"
-          grep -Fx '# tests 41' "$QA_OUT/node24-tests.log"
-          grep -Fx '# pass 41' "$QA_OUT/node24-tests.log"
+          grep -Fx '# tests 45' "$QA_OUT/node24-tests.log"
+          grep -Fx '# pass 45' "$QA_OUT/node24-tests.log"
           grep -Fx '# fail 0' "$QA_OUT/node24-tests.log"
           node scripts/equipment-models/10-06/canonical-current.mjs > "$QA_OUT/browser/node24-canonical.json"
           node scripts/equipment-models/10-06/canonical-current.mjs verify "$QA_OUT/browser/node22-canonical.json" | tee "$QA_OUT/24-replay-22.txt"
