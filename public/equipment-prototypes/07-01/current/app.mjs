@@ -9,7 +9,7 @@ import {layoutLabels,projectFeatureGroup} from './labels.mjs';
 const $=id=>document.getElementById(id),q=sel=>[...document.querySelectorAll(sel)],text=(id,s)=>{$(id).textContent=s},theme=()=>document.documentElement.dataset.theme==='dark'?'dark':'light';
 const canvas=$('model'),panel=$('model-panel'),labels=$('labels'),timelineCanvas=$('timeline-map'),summaryCanvas=$('summary-map');
 q('[data-authority]').forEach(b=>b.disabled=true);
-let ctrl,model,rig,renderer,scene,camera,orbit,grid,sourceReady=false,departed=false,lastRay=null,lastAction=null,viewName='overall',importConsent=null,forensicSaved=null,consentedGeneration=null,capturedStorageArea=null,observedGraphicsLoss=false,press=null,labelLayout=null,displayProof=null;
+let ctrl,model,rig,renderer,scene,camera,orbit,grid,sourceReady=false,departed=false,lastRay=null,lastAction=null,viewName='overall',importConsent=null,forensicSaved=null,consentedGeneration=null,capturedStorageArea=null,capturedSessionArea=null,preInitStorageFault=null,observedGraphicsLoss=false,press=null,labelLayout=null,displayProof=null;
 const viewDefs={
  overall:{p:[2.6,1.65,3.6],t:[0,.79,0],width:3.20,bar:.25,label:'Overall original cabinet'},
  front:{p:[0,.785,3.2],t:[0,.785,0],width:3.20,bar:.25,label:'Front'},
@@ -31,7 +31,7 @@ function refreshCharts(s){
  const d=model.inspect(s),p=PALETTE[theme()],a=prepare(timelineCanvas,'timeline'),b=prepare(summaryCanvas,'summary');rig.pose(d);displayProof={timeline:drawTimeline(a.ctx,a.width,a.height,d,p),summary:drawSummary(b.ctx,b.width,b.height,d,p),revision:s.revision};return currentForDisplay()&&s===known()
 }
 function setTheme(){text('theme',theme()==='dark'?'Light':'Dark');if(!scene)return;scene.background=new T.Color(getComputedStyle(document.documentElement).getPropertyValue('--model').trim());grid.material.color.set(theme()==='dark'?0x514939:0xb8ad96);const s=known();if(s&&refreshCharts(s))render()}
-$('theme').onclick=e=>{if(!e.isTrusted)return;const next=theme()==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('bts_theme',next)}catch{}setTheme()};
+$('theme').onclick=e=>{if(!e.isTrusted)return;const next=theme()==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{capturedStorageArea?.setItem('bts_theme',next)}catch{}setTheme()};
 window.addEventListener('bts:themechange',setTheme);window.addEventListener('bts:viewer-theme',setTheme);new MutationObserver(setTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 function scaleView(){if(!renderer||!camera)return;const w=Math.max(1,panel.clientWidth),h=Math.max(1,panel.clientHeight),v=viewDefs[viewName],width=v.width,height=width*h/w;renderer.setPixelRatio(dpr());renderer.setSize(w,h,false);camera.left=-width/2;camera.right=width/2;camera.top=height/2;camera.bottom=-height/2;camera.updateProjectionMatrix();$('metric-bar').querySelector('i').style.width=(v.bar/(width/camera.zoom)*w)+'px';text('bar-label',(v.bar*1000).toFixed(0)+' mm');text('view-caption',v.label+' · '+(width/camera.zoom).toFixed(3)+' m width');render()}
 
@@ -125,13 +125,34 @@ $('import-file').addEventListener('change',async e=>{const t=importConsent,f=e.t
 $('import-file').addEventListener('cancel',()=>{ctrl?.cancelConsent();importConsent=null;$('replace-confirm').checked=false;if(ctrl)sync(ctrl.view())});
 trusted('new-session',()=>replace(model.serialize([]),token()));
 
-function handleStorage(e){
- if(departed||!ctrl||!e?.isTrusted||(e.key!==KEY&&e.key!==null))return;
- if(capturedStorageArea&&e.storageArea&&e.storageArea!==capturedStorageArea)return;
- let area;try{area=window.localStorage}catch{ctrl.storageUnavailable('Local storage getter denied during relevant event; current state unknown. Reload.');return}
- if(!area||capturedStorageArea&&area!==capturedStorageArea){ctrl.storageUnavailable('Local storage area changed; current state unknown. Reload.');return}
- capturedStorageArea=area;if(localStorageEvent(e,area))ctrl.observeStorage(e)
+function latchStorageUnavailable(reason){
+ if(ctrl){ctrl.storageUnavailable(reason);return}
+ if(preInitStorageFault!==null)return;
+ preInitStorageFault=String(reason);sourceReady=false;clearProjection();
+ text('store-status','Storage unknown before initialization; reload required.');
+ text('authority','Fault · reload required');text('source-status','No current verified source or session.');
+ text('action-status',preInitStorageFault);
+ for(const id of ['export-raw','export-forensic','report-json','replace-confirm','choose-import','new-session','lease'])$(id).disabled=true;
 }
+function captureStorageAreas(){
+ let reason=null;
+ try{capturedStorageArea=window.localStorage;if(!capturedStorageArea||typeof capturedStorageArea.getItem!=='function'||typeof capturedStorageArea.setItem!=='function')throw Error('Local Storage instance unavailable.')}catch{capturedStorageArea=null;reason='Local storage unavailable before initialization; current state unknown. Reload.'}
+ try{capturedSessionArea=window.sessionStorage}catch{capturedSessionArea=null}
+ if(reason)latchStorageUnavailable(reason)
+}
+function handleStorage(e){
+ if(departed||!e?.isTrusted||(e.key!==KEY&&e.key!==null))return;
+ // Use the actual Storage identities captured synchronously; never
+ // re-read a global accessor to decide which event is authoritative.
+ const area=e.storageArea;
+ if(area&&capturedSessionArea&&area===capturedSessionArea&&area!==capturedStorageArea)return;
+ if(area&&capturedStorageArea&&area!==capturedStorageArea)return;
+ if(!area||!capturedStorageArea){latchStorageUnavailable('Relevant storage event has unknown area; current state unknown. Reload.');return}
+ if(!localStorageEvent(e,capturedStorageArea))return;
+ if(!ctrl){latchStorageUnavailable('Relevant local storage event before initialization; current state unknown. Reload.');return}
+ ctrl.observeStorage(e)
+}
+captureStorageAreas();
 window.addEventListener('storage',handleStorage);
 function handlePageHide(e){
  if(departed||!e?.isTrusted||e.currentTarget!==window||(e.target!==window&&e.target!==document))return;
@@ -152,17 +173,16 @@ function onGraphicsRestored(e){if(!acceptedLossEvents.has(e)||!observedGraphicsL
 
 
 async function start(){
- if(departed)return;
- try{const teaching=await loadTeaching();if(departed)return;const root=await loadOriginal(T);if(departed)return;model=createModel(teaching);rig=createRig(T,root);root.visible=false;canvas.hidden=true;timelineCanvas.hidden=true;summaryCanvas.hidden=true;labels.hidden=true;if(departed)return;
+ if(departed||preInitStorageFault!==null)return;
+ try{const teaching=await loadTeaching();if(departed||preInitStorageFault!==null)return;const root=await loadOriginal(T);if(departed||preInitStorageFault!==null)return;model=createModel(teaching);rig=createRig(T,root);root.visible=false;canvas.hidden=true;timelineCanvas.hidden=true;summaryCanvas.hidden=true;labels.hidden=true;if(departed||preInitStorageFault!==null)return;
  canvas.addEventListener('webglcontextlost',guardGraphicsEvent,true);canvas.addEventListener('webglcontextrestored',guardGraphicsEvent,true);
  renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(dpr());scene=new T.Scene();scene.add(root);scene.background=new T.Color(getComputedStyle(document.documentElement).getPropertyValue('--model').trim());scene.add(new T.HemisphereLight(0xffffff,0x888073,2.5));const light=new T.DirectionalLight(0xfff9eb,3);light.position.set(2,3,3);scene.add(light);const fill=new T.DirectionalLight(0xc2d5dc,1.15);fill.position.set(-2,1,-2);scene.add(fill);grid=new T.GridHelper(4,40,0x9f9176,0xb8ad96);grid.position.y=-.006;grid.material.transparent=true;grid.material.opacity=.24;scene.add(grid);
  camera=new T.OrthographicCamera(-1,1,1,-1,.001,15);orbit=new OrbitControls(camera,canvas);orbit.minZoom=.3;orbit.maxZoom=12;orbit.enableDamping=false;orbit.addEventListener('change',scaleView);installProjectionRenderBoundary(renderer);
- if(departed)return;sourceReady=true;text('source-status','Original cabinet GLB + binary + discrete replay + archives verified');
- try{capturedStorageArea=window.localStorage}catch{}
- if(departed)return;ctrl=createController({model,storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},locks:navigator.locks,probe:graphicsOK,notify:sync});
+ if(departed||preInitStorageFault!==null)return;sourceReady=true;text('source-status','Original cabinet GLB + binary + discrete replay + archives verified');
+ if(departed||preInitStorageFault!==null)return;ctrl=createController({model,storage:{getItem:k=>capturedStorageArea.getItem(k),setItem:(k,v)=>capturedStorageArea.setItem(k,v)},locks:navigator.locks,probe:graphicsOK,notify:sync});
  canvas.addEventListener('webglcontextlost',onGraphicsLost);canvas.addEventListener('webglcontextrestored',onGraphicsRestored);
  canvas.addEventListener('pointerdown',e=>{if(e.isTrusted&&e.isPrimary&&e.button===0)press={x:e.clientX,y:e.clientY,id:e.pointerId}});canvas.addEventListener('pointercancel',()=>press=null);canvas.addEventListener('pointerup',e=>{if(!e.isTrusted||!press||e.pointerId!==press.id||Math.hypot(e.clientX-press.x,e.clientY-press.y)>5||!known()||!graphicsOK()||!currentForDisplay()){press=null;return}press=null;const hit=rayAt(e.clientX,e.clientY),a=rig.command(hit);if(!a){lastRay={hit,accepted:false,action:null};text('ray-status','First surface: '+(hit?.sourceName??'none')+(hit?.tokenId?' · '+hit.tokenId:'')+'; no cabinet operation.');return}const r=dispatch(a);if(!known()||!graphicsOK())return;lastRay={hit,action:a,accepted:!!r?.ok};text('ray-status',hit.sourceName+' → archived '+a.type+' · '+(r?.ok?'recorded':'refused'))});
- new ResizeObserver(scaleView).observe(panel);const obs=new ResizeObserver(()=>{const s=known();if(s&&refreshCharts(s))render()});obs.observe(timelineCanvas);obs.observe(summaryCanvas);document.fonts?.ready.then(()=>{if(currentForDisplay())drawLabels()});snapView('overall');setTheme();sync(ctrl.view());if(departed)return;await ctrl.rendered();if(departed)return;if(!ctrl.view().session.unknown)text('action-status',ctrl.view().writer?'Ready. Fixed original archived synthetic replay.':'Inspection only until exclusive writer available.')
- }catch(e){if(departed)return;sourceReady=false;clearProjection();q('[data-authority]').forEach(b=>b.disabled=true);text('source-status','Source or graphics unavailable: '+e.message);text('model-empty','Source verification or graphics failure; no writer or projected state.');text('action-status','No storage mutation or fallback.');if(ctrl)ctrl.fail(e.message)}
+ new ResizeObserver(scaleView).observe(panel);const obs=new ResizeObserver(()=>{const s=known();if(s&&refreshCharts(s))render()});obs.observe(timelineCanvas);obs.observe(summaryCanvas);document.fonts?.ready.then(()=>{if(currentForDisplay())drawLabels()});snapView('overall');setTheme();sync(ctrl.view());if(departed||preInitStorageFault!==null)return;await ctrl.rendered();if(departed||preInitStorageFault!==null)return;if(!ctrl.view().session.unknown)text('action-status',ctrl.view().writer?'Ready. Fixed original archived synthetic replay.':'Inspection only until exclusive writer available.')
+ }catch(e){if(departed||preInitStorageFault!==null)return;sourceReady=false;clearProjection();q('[data-authority]').forEach(b=>b.disabled=true);text('source-status','Source or graphics unavailable: '+e.message);text('model-empty','Source verification or graphics failure; no writer or projected state.');text('action-status','No storage mutation or fallback.');if(ctrl)ctrl.fail(e.message)}
 }
 Object.defineProperty(globalThis,'__cabinet0701Inspection',{value:()=>{if(ctrl?.view().session.rawKnown)ctrl.verifyCurrentForProjection();const s=known();return {ready:sourceReady&&!!ctrl,authority:ctrl?.view()??null,poseVisible:!!rig?.root.visible&&!canvas.hidden,theme:theme(),lastRay,lastAction,actual:s&&rig?.root.visible&&!canvas.hidden?rig.inspect():null,diagnostic:s&&rig?.root.visible?model.inspect(s):null,displayProof,targets:projectedAnchors(),labelLayout:labels.hidden?null:labelLayout,camera:camera?{view:viewName,orthographic:camera.isOrthographicCamera,horizontalWidthM:(camera.right-camera.left)/camera.zoom,position:camera.position.toArray(),target:orbit.target.toArray(),zoom:camera.zoom}:null,canvas:{width:canvas.width,height:canvas.height,clientWidth:canvas.clientWidth,clientHeight:canvas.clientHeight,visible:!canvas.hidden},maps:{visible:!timelineCanvas.hidden&&!summaryCanvas.hidden,timeline:[timelineCanvas.width,timelineCanvas.height],summary:[summaryCanvas.width,summaryCanvas.height]}}},writable:false});start();
