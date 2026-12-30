@@ -2,7 +2,7 @@
 """Actual standard-dist browser QA only. No product hooks or source patches."""
 import argparse, hashlib, http.server, json, math, os, pathlib, statistics, sys, threading, time, traceback, urllib.request
 from playwright.sync_api import sync_playwright, expect
-from PIL import Image
+from PIL import Image, ImageDraw
 KEY='bts.instrument.06-10.current.v1'
 ROUTE='/equipment-prototypes/06-10/current/'
 CASES=['normal','math','shared','authority','consent','lifecycle','early','gl','broad','macros','narrow','integrity']
@@ -101,6 +101,8 @@ def put_raw(obj,key,value):
 def exact_damaged(value,units):
  assert value=={'raw':None,'rawMalformedUTF16':{'encoding':'malformed UTF-16 code units','units':units}},value
 class Handler(http.server.SimpleHTTPRequestHandler):
+ def end_headers(self):
+  self.send_header('Cache-Control','no-store');super().end_headers()
  def log_message(self,*a):pass
 class QA:
  def __init__(self,browser,base,out,seeds,dist):
@@ -142,7 +144,13 @@ class QA:
  def response(self,r,page_id):
   row={'page':page_id,'url':r.url,'status':r.status,'resourceType':r.request.resource_type}
   self.responses.append(row)
-  if r.url in (self.base+MODULE_PATH,self.base+'/equipment/06-10/dry-table.glb',self.base+'/equipment/06-10/example-footprint.json',self.base+'/equipment/06-10/vr.json',self.base+'/simulations/crystal-palace/working-models/06-10.glb.gz'):
+  if r.url.startswith(self.base+'/'):
+   # Actual native headers, not a claim about the old unobserved conditional
+   # fetch. Only public local fixture metadata, never browser identity data.
+   try:
+    h=r.all_headers();req=r.request.all_headers();row['cacheControl']=h.get('cache-control');row['lastModified']=h.get('last-modified');row['etag']=h.get('etag');row['conditional']={k:req.get(k) for k in ['if-modified-since','if-none-match']}
+   except Exception as e:row['headerError']=str(e)
+  if r.url in (self.base+MODULE_PATH,self.base+'/equipment/06-10/dry-table.glb',self.base+'/equipment/06-10/example-footprint.json',self.base+'/equipment/06-10/vr.json',self.base+'/simulations/crystal-palace/working-models/06-10.glb.gz',self.base+ROUTE,self.base+'/vendor/three/three.module.js',self.base+'/scripts/viewer-theme.js'):
    # Actual served HTTP bytes, including the deliberate tampered response.
    try:b=r.body();row.update(bytes=len(b),sha256=SHA(b))
    except Exception as e:row['bodyError']=str(e)
@@ -334,7 +342,7 @@ class QA:
    # may be released by browser document departure, or by the late app callback;
    # observe which events actually occur, not infer a callback ran.
    transport_eval(p,'''()=>window.addEventListener('pagehide',e=>{const q=window.__qa,a=window.dryGeometryInspection;const receipt={trusted:e.isTrusted,target:e.target===window?'window':e.target===document?'document':'other',current:e.currentTarget===window,raw:q.raw(),writes:q.writes,lease:a.leaseHeld,writable:a.writable,unknown:a.unknownSaved,dom:q.dom(),lockEvents:q.leaseEvents};sessionStorage.setItem('qa-pagehide-receipt',JSON.stringify(receipt));q.pagehideObserved=e.isTrusted;if(q.leaseGate)q.leaseGate()},{once:true})''')
-   self.collect_blobs(p);sink=self.base+'/qa-lifecycle-sink.html';p.route(sink,lambda route:route.fulfill(status=200,content_type='text/html',body='<!doctype html><title>Local QA navigation destination</title><p>Independent local QA destination</p>'));p.goto(sink,wait_until='domcontentloaded')
+   self.collect_blobs(p);sink=self.base+'/qa-lifecycle-sink.html';p.route(sink,lambda route:route.fulfill(status=200,content_type='text/html',headers={'Cache-Control':'no-store'},body='<!doctype html><title>Local QA navigation destination</title><p>Independent local QA destination</p>'));p.goto(sink,wait_until='domcontentloaded')
    receipt=transport_eval(p,"JSON.parse(sessionStorage.getItem('qa-pagehide-receipt'))");self.save('lifecycle-departure-'+str(delayed)+'.json',receipt);assert receipt and receipt['trusted'] and receipt['target'] in ['window','document'] and receipt['current'] and receipt['raw']==before and not receipt['writes'] and not receipt['lease'] and not receipt['writable'] and receipt['unknown'] and receipt['dom']['visibility']=='hidden' and receipt['dom']['panelChildren']==receipt['dom']['networkChildren']==0
    p.wait_for_function('async key=>!(await navigator.locks.query()).held.some(x=>x.name===key)',arg=KEY)
    successor=transport_eval(p,'''async key=>{const before=await navigator.locks.query(),raw=localStorage.getItem(key),offer=await navigator.locks.request(key,{ifAvailable:true,mode:'exclusive'},lock=>({name:lock?.name??null,mode:lock?.mode??null}));return {before,raw,offer,after:await navigator.locks.query(),lateAppEvents:JSON.parse(sessionStorage.getItem('qa-late-lease-events')||'null')}}''',KEY);assert successor['raw']==before and successor['offer']=={'name':KEY,'mode':'exclusive'} and not any(x['name']==KEY for x in successor['after']['held'])
@@ -347,18 +355,49 @@ class QA:
    else:assert late is None
    self.save('lifecycle-successor-'+str(delayed)+'.json',{'successor':successor,'classification':classification});self.group('genuine-pagehide-'+('delayed-native-offer' if delayed else 'established-writer'),receipt=receipt,successor=successor,classification=classification)
    p.context.close()
+ def early_inert_stages(self,p,stage,initial,target):
+  receipts=[];cases=[('synthetic-current',KEY,initial,target,False,True,False),('trusted-unrelated-local','qa-irrelevant',None,'independent-inert-local',True,True,False),('trusted-same-top-session',KEY,None,target,True,False,True)]
+  for name,key,old,new,trust,local,session in cases:
+   action=transport_eval(p,'''({name,key,old,new:nextValue,initial,target})=>{const q=window.__qa,peer=document.getElementById("qa-peer").contentWindow,info=q.captureAccessorEvent,start=q.capturedStorageAfter.length,nativeStart=q.storageEvents.length,before=info();let oldRead,newRead,dispatch=null;
+    if(name==="synthetic-current"){oldRead=q.raw();dispatch=window.dispatchEvent(new StorageEvent("storage",{key,oldValue:old,newValue:nextValue,storageArea:window.localStorage}));newRead=q.raw()}
+    else if(name==="trusted-unrelated-local"){oldRead=peer.localStorage.getItem(key);peer.localStorage.setItem(key,nextValue);newRead=peer.localStorage.getItem(key)}
+    else{oldRead=peer.sessionStorage.getItem(key);peer.sessionStorage.setItem(key,nextValue);newRead=peer.sessionStorage.getItem(key)}
+    return {name,key,old,new:nextValue,oldRead,newRead,dispatch,distinct:peer!==window&&peer.document!==document,sameTop:peer.top===window,documentId:q.documentId,start,nativeStart,before,afterAction:info(),capturedAfterAction:q.capturedStorageAfter.length,nativeAfterAction:q.storageEvents.length}}''',{'name':name,'key':key,'old':old,'new':new,'initial':initial,'target':target})
+   self.save(f'early-{stage}-inert-{name}-action.json',action)
+   p.wait_for_function('n=>window.__qa.capturedStorageAfter.length>n',arg=action['start'])
+   current=transport_eval(p,'()=>({rows:window.__qa.capturedStorageAfter,events:window.__qa.storageEvents,after:window.__qa.captureAccessorEvent()})')
+   self.save(f'early-{stage}-inert-{name}-observed.json',current)
+   assert action['distinct'] and action['sameTop'] and action['name']==name and action['key']==key and action['old']==old and action['new']==new
+   assert len(current['rows'])==action['start']+1 and len(current['events'])==action['nativeStart']+1
+   row=current['rows'][action['start']];e=row['event'];assert e==current['events'][action['nativeStart']]
+   assert row['sameTrusted'] and row['sameKey'] and e['key']==key and e['oldValue']==old and e['newValue']==new and e['isTrusted'] is trust and e['local'] is local and e['session'] is session,(name,row)
+   if name=='synthetic-current':
+    assert action['dispatch'] is True and action['oldRead']==action['newRead']==initial and action['capturedAfterAction']==action['start']+1 and action['nativeAfterAction']==action['nativeStart']+1
+   else:
+    assert action['dispatch'] is None and action['oldRead']==old and action['newRead']==new and action['capturedAfterAction']==action['start'] and action['nativeAfterAction']==action['nativeStart']
+   for b in [action['before'],action['afterAction'],e['before'],row['after'],current['after']]:
+    assert b['raw']==initial and b['reads']==b['writes']==b['draws']==b['boot']['leaseRequests']==0 and not b['gl'] and b['dom']['visibility']=='hidden' and b['dom']['panelChildren']==b['dom']['networkChildren']==0 and b['dom']['exportDisabled'] and 'during initialization' not in b['dom']['authority']
+   receipts.append({'action':action,'observed':current});self.save(f'early-{stage}-inert-stages.json',receipts)
+  readback=transport_eval(p,'''key=>{const q=window.__qa,peer=document.getElementById("qa-peer").contentWindow;return {readback:[peer.localStorage.getItem(key),peer.sessionStorage.getItem(key)],afterPeer:q.captureAccessorEvent(),rows:q.capturedStorageAfter}}''',KEY)
+  self.save(f'early-{stage}-inert-all-before-assert.json',readback)
+  assert readback['readback']==[initial,target] and len(readback['rows'])==3
+  return receipts,readback
  def early(self):
   # Actual native peer Storage events while real source/font promise held.
   # No app inspection getter prior to passive receipt.
   for stage in ['source','font-load','font-ready']:
    for kind in ['roundtrip','clear','clear-then-restore','inert']:
     p=self.open('aligned',bootStage=stage);p.wait_for_function('window.__qa.boot.reached&&typeof window.dryGeometryInspection==="object"');p.wait_for_load_state('networkidle');self.add_peer(p)
-    initial=self.raw(p);target=self.seeds['records']['reverse']['raw'];r=transport_eval(p,'''({kind,target,key})=>{const q=window.__qa,peer=document.getElementById('qa-peer').contentWindow,initial=q.raw();const info=()=>({raw:q.raw(),reads:q.reads,writes:q.writes.length,draws:q.draws,gl:q.gl!==null,boot:JSON.parse(JSON.stringify(q.boot)),dom:q.dom()});q.captureAccessorEvent=info;window.addEventListener('storage',e=>{const captured=q.storageEvents.at(-1);q.capturedStorageAfter.push({event:captured,after:info(),sameTrusted:e.isTrusted===captured.isTrusted,sameKey:e.key===captured.key})});const before=info(),eventStart=q.storageEvents.length,nativeFault=kind==='inert'?null:q.denyGlobalAccessor();let readback;if(kind==='roundtrip'){peer.localStorage.setItem(key,target);const b=peer.localStorage.getItem(key);peer.localStorage.setItem(key,initial);readback=[b,peer.localStorage.getItem(key)]}else if(kind==='inert'){window.dispatchEvent(new StorageEvent('storage',{key,newValue:target,storageArea:peer.localStorage}));peer.localStorage.setItem('qa-irrelevant','1');peer.sessionStorage.setItem(key,target);readback=[peer.localStorage.getItem(key),peer.sessionStorage.getItem(key)]}else{peer.localStorage.clear();readback=[peer.localStorage.getItem(key)];if(kind==='clear-then-restore'){peer.localStorage.setItem(key,initial);readback.push(peer.localStorage.getItem(key))}}return{kind,target,initial,distinct:peer.document!==document,nativeFault,before,eventStart,readback,afterPeer:info(),documentId:q.documentId}}''',{'kind':kind,'target':target,'key':KEY});self.save(f'early-{stage}-{kind}-peer.json',r)
+    initial=self.raw(p);target=self.seeds['records']['reverse']['raw'];r=transport_eval(p,'''({kind,target,key})=>{const q=window.__qa,peer=document.getElementById('qa-peer').contentWindow,initial=q.raw();const info=()=>({raw:q.raw(),reads:q.reads,writes:q.writes.length,draws:q.draws,gl:q.gl!==null,boot:JSON.parse(JSON.stringify(q.boot)),dom:q.dom()});q.captureAccessorEvent=info;window.addEventListener('storage',e=>{const captured=q.storageEvents.at(-1);q.capturedStorageAfter.push({event:captured,after:info(),sameTrusted:e.isTrusted===captured.isTrusted,sameKey:e.key===captured.key})});const before=info(),eventStart=q.storageEvents.length,nativeFault=kind==='inert'?null:q.denyGlobalAccessor();let readback;if(kind==='roundtrip'){peer.localStorage.setItem(key,target);const b=peer.localStorage.getItem(key);peer.localStorage.setItem(key,initial);readback=[b,peer.localStorage.getItem(key)]}else if(kind==='inert'){readback=null}else{peer.localStorage.clear();readback=[peer.localStorage.getItem(key)];if(kind==='clear-then-restore'){peer.localStorage.setItem(key,initial);readback.push(peer.localStorage.getItem(key))}}return{kind,target,initial,distinct:peer.document!==document,nativeFault,before,eventStart,readback,afterPeer:info(),documentId:q.documentId}}''',{'kind':kind,'target':target,'key':KEY});self.save(f'early-{stage}-{kind}-peer.json',r)
     assert r['distinct'] and r['initial']==initial and r['before']['reads']==r['before']['writes']==r['before']['draws']==r['before']['boot']['leaseRequests']==0 and not r['before']['gl'] and r['before']['dom']['visibility']=='hidden' and r['before']['dom']['panelChildren']==r['before']['dom']['networkChildren']==0
-    expect_count=3 if kind=='inert' else 1 if kind=='clear' else 2;p.wait_for_function('n=>window.__qa.capturedStorageAfter.length>=n',arg=expect_count)
-    rows=transport_eval(p,'window.__qa.capturedStorageAfter');assert len(rows)==expect_count;final=None if kind=='clear' else initial
     if kind=='inert':
-     assert not rows[0]['event']['isTrusted'] and rows[1]['event']['isTrusted'] and rows[1]['event']['key']=='qa-irrelevant' and rows[1]['event']['local'] and rows[2]['event']['isTrusted'] and rows[2]['event']['session'] and not rows[2]['event']['local'] and r['readback']==[initial,target] and all('during initialization' not in x['after']['dom']['authority'] for x in rows)
+     stages,observed=self.early_inert_stages(p,stage,initial,target);r.update(inertStages=stages,readback=observed['readback'],afterPeer=observed['afterPeer']);rows=observed['rows'];expect_count=3;self.save(f'early-{stage}-{kind}-peer.json',r)
+    else:
+     expect_count=1 if kind=='clear' else 2;p.wait_for_function('n=>window.__qa.capturedStorageAfter.length>=n',arg=expect_count);rows=transport_eval(p,'window.__qa.capturedStorageAfter')
+    # Actual native rows retained before assertions, also on failed case.
+    self.save(f'early-{stage}-{kind}-events.json',rows);assert len(rows)==expect_count;final=None if kind=='clear' else initial
+    if kind=='inert':
+     assert r['readback']==[initial,target] and len(r['inertStages'])==3 and all('during initialization' not in x['after']['dom']['authority'] for x in rows)
     else:
      want=[(KEY,initial,target),(KEY,target,initial)] if kind=='roundtrip' else [(None,None,None)]+([(KEY,None,initial)] if kind=='clear-then-restore' else [])
      assert [(x['event']['key'],x['event']['oldValue'],x['event']['newValue']) for x in rows]==want and all(x['sameTrusted'] and x['sameKey'] and x['event']['isTrusted'] and x['event']['local'] and not x['event']['session'] for x in rows)
@@ -376,7 +415,7 @@ class QA:
   # Native departure before session/renderer. Successor real lock; no claim
   # of old app return if unobserved.
   p=self.open('aligned',bootStage='source');p.wait_for_function('window.__qa.boot.reached&&typeof window.dryGeometryInspection==="object"');p.wait_for_load_state('networkidle');before=self.raw(p)
-  transport_eval(p,'''()=>{const q=window.__qa;window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));window.addEventListener("pagehide",e=>{const out={documentId:q.documentId,trusted:e.isTrusted,target:e.target===window?"window":e.target===document?"document":"other",current:e.currentTarget===window,raw:q.raw(),reads:q.reads,writes:q.writes,draws:q.draws,gl:q.gl!==null,boot:q.boot,dom:q.dom(),synthetic:q.events.some(x=>x.type==="pagehide"&&!x.isTrusted)};sessionStorage.setItem("qa-early-pagehide",JSON.stringify(out));if(q.bootGate)q.bootGate()},{once:true})}''');self.collect_blobs(p);sink=self.base+'/qa-lifecycle-sink.html';p.route(sink,lambda route:route.fulfill(status=200,content_type='text/html',body='<!doctype html><title>Local QA navigation destination</title>'));p.goto(sink,wait_until='domcontentloaded')
+  transport_eval(p,'''()=>{const q=window.__qa;window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));window.addEventListener("pagehide",e=>{const out={documentId:q.documentId,trusted:e.isTrusted,target:e.target===window?"window":e.target===document?"document":"other",current:e.currentTarget===window,raw:q.raw(),reads:q.reads,writes:q.writes,draws:q.draws,gl:q.gl!==null,boot:q.boot,dom:q.dom(),synthetic:q.events.some(x=>x.type==="pagehide"&&!x.isTrusted)};sessionStorage.setItem("qa-early-pagehide",JSON.stringify(out));if(q.bootGate)q.bootGate()},{once:true})}''');self.collect_blobs(p);sink=self.base+'/qa-lifecycle-sink.html';p.route(sink,lambda route:route.fulfill(status=200,content_type='text/html',headers={'Cache-Control':'no-store'},body='<!doctype html><title>Local QA navigation destination</title>'));p.goto(sink,wait_until='domcontentloaded')
   receipt=transport_eval(p,'JSON.parse(sessionStorage.getItem("qa-early-pagehide"))');successor=transport_eval(p,'''async key=>{const raw=localStorage.getItem(key),offer=await navigator.locks.request(key,{ifAvailable:true,mode:'exclusive'},lock=>({name:lock?.name??null,mode:lock?.mode??null}));return {raw,offer,after:await navigator.locks.query()}}''',KEY)
   assert receipt['trusted'] and receipt['synthetic'] and receipt['target'] in ['window','document'] and receipt['current'] and receipt['raw']==successor['raw']==before and receipt['reads']==receipt['draws']==receipt['boot']['leaseRequests']==0 and not receipt['writes'] and not receipt['gl'] and receipt['dom']['visibility']=='hidden' and 'Page departed' in receipt['dom']['authority'] and successor['offer']=={'name':KEY,'mode':'exclusive'} and not any(x['name']==KEY for x in successor['after']['held']);self.group('early-genuine-pagehide',receipt=receipt,successor=successor,classification='actual native early departure and successor; old app continuation not observed, no cancellation claim');p.context.close()
  def gl(self):
@@ -402,10 +441,33 @@ class QA:
   for path in ['/equipment/06-10/dry-table.glb','/equipment/06-10/plan-view.mjs']:
    p=self.open('aligned',tamper=path);p.wait_for_function("document.getElementById('authority').textContent.includes('Source digest mismatch')");p.wait_for_load_state('networkidle');a=self.audit(p);self.neutral(a);assert a['raw']==self.seeds['records']['aligned']['raw'] and not a['writes'] and transport_eval(p,'window.__qa.gl===null');self.group('same-length-digest-refusal-'+path.split('/')[-1],audit=a,image=self.shot(p,'integrity-'+path.split('/')[-1]))
    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}));with_url=self.base+'/favicon.ico'
-   with opener.open(with_url,timeout=10) as res:data=res.read();receipt={'url':res.url,'status':res.status,'bytes':len(data),'sha256':SHA(data),'kind':'explicit separate localhost server probe, not browser-auto/page fetch'}
-   assert receipt['status']==200 and len(data)==2630 and SHA(data)=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5';self.group('independent-icon-'+path.split('/')[-1],receipt=receipt);self.close(p)
+   with opener.open(with_url,timeout=10) as res:data=res.read();receipt={'url':res.url,'status':res.status,'bytes':len(data),'sha256':SHA(data),'cacheControl':res.headers.get('Cache-Control'),'kind':'explicit separate localhost server probe, not browser-auto/page fetch'}
+   assert receipt['status']==200 and receipt['cacheControl']=='no-store' and len(data)==2630 and SHA(data)=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5';self.group('independent-icon-'+path.split('/')[-1],receipt=receipt);self.close(p)
  def metric_fixture(self,p):
   p.set_viewport_size({'width':2000,'height':1480});return p.add_style_tag(content='main{max-width:none!important;width:1800px!important}.workspace{grid-template-columns:1fr!important}#viewport{width:1600px!important;height:1200px!important;max-width:none!important;border:0!important;margin:0 auto!important;overflow:visible!important}#instrument{width:1600px!important;height:1200px!important;border:0!important;max-width:none!important;position:relative!important;left:0;top:0}')
+ def native_legend_evidence(self,p,metric,path):
+  # Exact V3 authored labels' physical planes, same actual native camera,
+  # target visibility via the public nearest-hit path and unscaled native crops.
+  result=transport_eval(p,'''()=>{const q=window.__qa,a=window.dryGeometryInspection,s=a.scene(),c=document.getElementById("instrument"),r=c.getBoundingClientRect(),mul=(m,v)=>[0,1,2,3].map(i=>[0,1,2,3].reduce((sum,j)=>sum+m[i+4*j]*v[j],0)),project=w=>{const p=mul(s.projection,mul(s.worldInverse,[...w,1])),ndc=p.slice(0,3).map(v=>v/p[3]),px=(ndc[0]+1)*r.width/2,py=(1-ndc[1])*r.height/2;return{world:w,ndc,pixel:[px,py],x:Math.fround(r.left+px),y:Math.fround(r.top+py)}};const before={raw:q.raw(),writes:q.writes.length};const out=[];
+   for(const [name,cx] of [["positive legend",-1.635],["negative legend",-1.145]]){const world=(x,y)=>[cx+x,.8766,-.062-y],corners=[[-.17,-.02],[.17,-.02],[.17,.02],[-.17,.02]].map(([x,y])=>project(world(x,y))),samples=[];for(const x of [-.12,0,.12])for(const y of [-.015,0,.015]){const v=project(world(x,y));samples.push({...v,owned:document.elementFromPoint(v.x,v.y)===c,hit:a.hit(v.x,v.y)})}out.push({name,center:[cx,.8766,-.062],corners,samples,label:s.labels.find(v=>v.name===name)})}
+   return{scene:s,rect:[r.left,r.top,r.right,r.bottom],before,after:{raw:q.raw(),writes:q.writes.length},labels:out}}''')
+  self.save('metric/'+path.stem+'-native-label-rays.json',result)
+  assert result['scene']==metric['scene'] and result['rect']==metric['rect'] and result['before']==result['after'] and result['before']['raw']==metric['raw']
+  im=Image.open(path).convert('RGB')
+  for x in result['labels']:
+   corners=[v['pixel'] for v in x['corners']];rect=[math.floor(min(v[0] for v in corners))-2,math.floor(min(v[1] for v in corners))-2,math.ceil(max(v[0] for v in corners))+2,math.ceil(max(v[1] for v in corners))+2]
+   assert 0<=rect[0]<rect[2]<=1600 and 0<=rect[1]<rect[3]<=1200 and all(all(abs(y)<1 for y in v['ndc']) for v in x['corners'])
+   crop=im.crop(tuple(rect));pout=self.out/'metric'/(path.stem+'-'+x['name'].replace(' ','-')+'-native-crop.png');crop.save(pout)
+   mask=Image.new('1',crop.size);ImageDraw.Draw(mask).polygon([(v[0]-rect[0],v[1]-rect[1]) for v in corners],fill=1)
+   luma=[.2126*r+.7152*g+.0722*b for (r,g,b),m in zip(crop.getdata(),mask.getdata()) if m];assert luma
+   x['raster']={'rect':rect,'file':str(pout.relative_to(self.out)),'sha256':SHA(pout.read_bytes()),'size':list(crop.size),'pixels':len(luma),'minLuma':min(luma),'maxLuma':max(luma),'scope':'unscaled exact native screenshot crop, polygon luminance descriptive only; inspect text visually'}
+  self.save('metric/'+path.stem+'-native-label-rays.json',result)
+  for x in result['labels']:
+   threshold=9 if metric['view']=='abstract' else 12
+   label=x['label'];assert label and label['visible'] and label['inkHeightCSS']>=threshold and all(abs(v)<1 for v in label['ndc']),(metric['view'],label)
+   assert len(x['samples'])==9 and all(v['owned'] and v['hit'] and v['hit']['name']==x['name'] and v['hit']['origin']=='authored-abstract-label' and v['hit']['action'] is None and not v['hit']['source'] and not v['hit']['authored'] for v in x['samples']),x
+   assert x['raster']['minLuma']<x['raster']['maxLuma']
+  return result
  def metric(self,p,mode,view,theme):
   native_before=transport_eval(p,'()=>({draws:window.__qa.draws,flatDraws:window.__qa.flatDraws})')
   self.click(p,'button[data-mode="'+mode+'"]');self.click(p,'button[data-view="'+view+'"]');p.wait_for_function('([m,v])=>{let s=window.dryGeometryInspection.scene();return s?.mode===m&&s?.view===v&&s.drawingBuffer[0]===1600&&s.drawingBuffer[1]===1200}',arg=[mode,view])
@@ -425,7 +487,10 @@ class QA:
    for point in [[-.45,.9144,0],[0,.9144,0],[.45,.9144,0]]:
     z=mul(M,mul(W,[*point,1]));x=round((z[0]/z[3]+1)*800);y=round((1-z[1]/z[3])*600);rect=[x-3,y-3,x+4,y+4];pixels=list(im.crop(tuple(rect)).getdata());luma=[.2126*rr+.7152*gg+.0722*bb for rr,gg,bb in pixels];rgb=[statistics.median(v[k] for v in pixels) for k in range(3)];bg=metric['cornersRGBA'][0][:3];patches.append({'world':point,'rect':rect,'count':len(pixels),'medianLuma':statistics.median(luma),'medianRGB':rgb,'nonBlackFraction':sum(q>25 for q in luma)/len(luma),'backgroundDifference':sum(abs(a-b) for a,b in zip(rgb,bg))})
    metric['litFurniturePixels']={'patches':patches,'scope':'fixed world points converted through actual common camera, actual native empty furniture top raster; not calibrated material color'}
-  self.save('metric/'+path.stem+'.json',metric);assert native_after['draws']>native_before['draws'],'no actual native drawing'
+  self.save('metric/'+path.stem+'.json',metric)
+  if mode=='refined' and view in ['abstract','abstract-top','relief']:
+   metric['nativeLegendProof']=self.native_legend_evidence(p,metric,path);self.save('metric/'+path.stem+'.json',metric)
+  assert native_after['draws']>native_before['draws'],'no actual native drawing'
   assert native_after['flatDraws']==native_before['flatDraws'] and not native_after['flatShaders'],'unexpected flat derivative normals in supplied-normal station'
   if 'litFurniturePixels' in metric:assert all(x['medianLuma']>=32 and x['nonBlackFraction']>=.95 and x['backgroundDifference']>=15 for x in metric['litFurniturePixels']['patches']),metric['litFurniturePixels']
   return metric
@@ -491,7 +556,7 @@ def verified_blob_provenance(base,responses,documents,integrity=False):
  for i,r in enumerate(responses):
   u=r['url']
   if u.startswith(base+'/'):
-   assert r.get('status')==200 and 'failure' not in r,('actual local HTTP error/request failure',r)
+   assert r.get('status')==200 and 'failure' not in r and 'headerError' not in r and r.get('cacheControl')=='no-store' and set(r.get('conditional',{}))=={'if-modified-since','if-none-match'},('actual local HTTP error/request failure or missing no-store/native header receipt',r)
    continue
   assert u.startswith('blob:'+base+'/') and u in source_objects and r.get('status')==200 and r.get('resourceType')=='script',('unexpected non-HTTP or unmatched actual Blob response',r)
   o=source_objects[u];assert u not in used and o['page']==r['page'];eligible=[(j,s) for j,s in source_rows if j<i and s['page']==r['page'] and s['sha256']==MODULE_SHA and s['bytes']==MODULE_BYTES and j not in {x['httpIndex'] for x in matched}];assert eligible,('unpaired actual panel body',r)
@@ -514,12 +579,22 @@ def exact_http_provenance(base,responses,docs,integrity=False):
   out[path]=rows
  return out
 
+def published_http(base,responses,documents,prov):
+ expected={ROUTE:(prov['published']['htmlBytes'],prov['published']['htmlSHA']),'/vendor/three/three.module.js':(prov['published']['vendorBytes'],prov['published']['vendorSHA']),'/scripts/viewer-theme.js':(prov['scripts/viewer-theme.js']['bytes'],prov['scripts/viewer-theme.js']['sha256'])}
+ out={}
+ for path,pin in expected.items():
+  rows=[r for r in responses if r['url']==base+path]
+  assert len(rows)==len(documents) and all(r.get('status')==200 and r.get('cacheControl')=='no-store' and not r.get('failure') and 'bodyError' not in r and 'headerError' not in r and (r.get('bytes'),r.get('sha256'))==pin for r in rows),(path,rows,pin,len(documents))
+  assert sorted(r['page'] for r in rows)==sorted(d['page'] for d in documents),(path,'actual document/page provenance')
+  out[path]=rows
+ return out
+
 def main():
  parser=argparse.ArgumentParser();parser.add_argument('--case',choices=CASES,required=True);parser.add_argument('--dist',type=pathlib.Path,required=True);parser.add_argument('--seeds',type=pathlib.Path,required=True);parser.add_argument('--out',type=pathlib.Path,required=True);parser.add_argument('--chrome',required=True);parser.add_argument('--revision',required=True);args=parser.parse_args();args.dist=args.dist.resolve();args.out=args.out.resolve();args.out.mkdir(parents=True,exist_ok=True)
  source=pathlib.Path('public');pins=['equipment/06-10/dry-table.glb','equipment/06-10/plan-view.mjs','equipment/06-10/example-footprint.json','equipment/06-10/vr.json','simulations/crystal-palace/working-models/06-10.glb.gz','scripts/viewer-theme.js','equipment-prototypes/06-10/current/app.mjs','equipment-prototypes/06-10/current/rig.mjs','equipment-prototypes/06-10/current/session.mjs','equipment-prototypes/06-10/current/state.mjs','equipment-prototypes/06-10/current/station.css'];prov={}
  for n in pins:
   a=(source/n).read_bytes();b=(args.dist/n).read_bytes();assert a==b,n;prov[n]={'bytes':len(b),'sha256':SHA(b),'sourceEqual':True}
- html=(args.dist/ROUTE.strip('/')/'index.html').read_bytes();vendor=(args.dist/'vendor/three/three.module.js').read_bytes();assert b'/scripts/viewer-theme.js' in html and b'/styles/viewer-theme.css' in html and b'globalThis.BTSViewer?.attach(this);' in vendor;coverage=json.loads((args.dist/'viewer-theme-coverage.json').read_text());assert any(x['file']=='equipment-prototypes/06-10/current/index.html' for x in coverage['changed']) and any(x['file']=='vendor/three/three.module.js' and x['bundled']>0 for x in coverage['changed']);prov['published']={'htmlSHA':SHA(html),'vendorSHA':SHA(vendor),'htmlSourceSHA':SHA((source/ROUTE.strip('/')/'index.html').read_bytes()),'vendorSourceSHA':SHA((source/'vendor/three/three.module.js').read_bytes()),'coverageSHA':SHA((args.dist/'viewer-theme-coverage.json').read_bytes()),'technicalPublicationSHA':SHA((args.dist/'technical-publication.json').read_bytes()),'count':coverage['counts'],'scope':'actual standard npm build dist, not raw public'};(args.out/'provenance.json').write_text(json.dumps(prov,indent=2)+'\n')
+ html=(args.dist/ROUTE.strip('/')/'index.html').read_bytes();vendor=(args.dist/'vendor/three/three.module.js').read_bytes();assert b'/scripts/viewer-theme.js' in html and b'/styles/viewer-theme.css' in html and b'globalThis.BTSViewer?.attach(this);' in vendor;coverage=json.loads((args.dist/'viewer-theme-coverage.json').read_text());assert any(x['file']=='equipment-prototypes/06-10/current/index.html' for x in coverage['changed']) and any(x['file']=='vendor/three/three.module.js' and x['bundled']>0 for x in coverage['changed']);prov['published']={'htmlSHA':SHA(html),'vendorSHA':SHA(vendor),'htmlBytes':len(html),'vendorBytes':len(vendor),'htmlSourceSHA':SHA((source/ROUTE.strip('/')/'index.html').read_bytes()),'vendorSourceSHA':SHA((source/'vendor/three/three.module.js').read_bytes()),'coverageSHA':SHA((args.dist/'viewer-theme-coverage.json').read_bytes()),'technicalPublicationSHA':SHA((args.dist/'technical-publication.json').read_bytes()),'count':coverage['counts'],'scope':'actual standard npm build dist, not raw public'};(args.out/'provenance.json').write_text(json.dumps(prov,indent=2)+'\n')
  import functools
  server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(args.dist)));threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}';seeds=json.loads(args.seeds.read_text());assert seeds['canonicalSha256']=='6fc2f8fc09afcecf1c2b8af5d76015262422daf5ccb2a23c432a33937b42c09d';start=time.monotonic();q=None;err=None
  with sync_playwright() as pw:
@@ -527,7 +602,7 @@ def main():
   try:
    getattr(q,args.case)();assert not q.errors,q.errors
    unexpected=[x for x in q.console if x['type'] in ['error','warning'] and not (args.case=='integrity' and x['type']=='error' and 'digest mismatch' in x['text'].lower()) and not (args.case=='gl' and ('context lost' in x['text'].lower() or 'context restored' in x['text'].lower()) and 'delete' not in x['text'].lower())];assert not unexpected,unexpected
-   q.save('verified-panel-provenance.json',verified_blob_provenance(base,q.responses,q.blobReceipts,args.case=='integrity'));q.save('verified-source-http.json',exact_http_provenance(base,q.responses,q.blobReceipts,args.case=='integrity'))
+   q.save('verified-panel-provenance.json',verified_blob_provenance(base,q.responses,q.blobReceipts,args.case=='integrity'));q.save('verified-source-http.json',exact_http_provenance(base,q.responses,q.blobReceipts,args.case=='integrity'));q.save('verified-published-http.json',published_http(base,q.responses,q.blobReceipts,prov))
   except BaseException as e:
    err=traceback.format_exc();print(err[:6000],file=sys.stderr)  # complete raw exception remains in case-result.json
    for i,c in enumerate(q.contexts):
@@ -535,7 +610,7 @@ def main():
      for j,p in enumerate(c.pages):
       try:q.collect_blobs(p)
       except Exception as x:q.save(f'failure-{i}-{j}-blob-collection-error.json',{'error':str(x)})
-      try:q.save(f'failure-{i}-{j}-passive.json',transport_eval(p,'()=>({raw:window.__qa?.raw(),dom:window.__qa?.dom(),events:window.__qa?.events,deferred:window.__qa?.deferred,writes:window.__qa?.writes,blobs:window.__qa?.blobs})'));q.shot(p,f'failure-{i}-{j}')
+      try:q.save(f'failure-{i}-{j}-passive.json',transport_eval(p,'()=>({raw:window.__qa?.raw(),dom:window.__qa?.dom(),events:window.__qa?.events,storageEvents:window.__qa?.storageEvents,capturedStorageAfter:window.__qa?.capturedStorageAfter,boot:window.__qa?.boot,rawReads:window.__qa?.reads,draws:window.__qa?.draws,gl:window.__qa?.gl!=null,deferred:window.__qa?.deferred,writes:window.__qa?.writes,blobs:window.__qa?.blobs})'));q.shot(p,f'failure-{i}-{j}')
       except Exception:pass
     except Exception:pass
   finally:

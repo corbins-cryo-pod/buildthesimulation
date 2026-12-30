@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent current-run union checks; no acceptance for missing or partial cases."""
 import argparse,hashlib,json,math,pathlib,statistics,sys
-from PIL import Image
+from PIL import Image,ImageDraw
 SHA=lambda b:hashlib.sha256(b).hexdigest()
 GETTERS=['writable','leaseHeld','unknownSaved','corrupt','canRepair','busy','snapshot','checkpoint','diagnostic','knownArchive','scene','metrics','lastInput','target','hit']
 EXPECTED={
@@ -56,7 +56,7 @@ def independent_blob_gate(base,responses,documents,integrity,withheld=()):
  for i,r in enumerate(responses):
   u=r['url']
   if u.startswith(base+'/'):
-   demand(r.get('status')==200 and 'failure' not in r,'actual local HTTP error/request failure: '+u)
+   demand(r.get('status')==200 and 'failure' not in r and 'headerError' not in r and r.get('cacheControl')=='no-store' and set(r.get('conditional',{}))=={'if-modified-since','if-none-match'},'actual local HTTP error/request failure/missing no-store/native-header receipt: '+u)
    continue
   demand(u.startswith('blob:'+base+'/') and u in objects and r.get('status')==200 and r.get('resourceType')=='script','external/unexpected/unmatched Blob response');d,o=objects[u];demand(u not in used and d['page']==r['page'],'duplicate or foreign-page panel Blob')
   candidates=[j for j,h in http.items() if j<i and h['page']==r['page'] and (h['bytes'],h['sha256'])==(1301,MODULE_SHA) and j not in {m['httpIndex'] for m in matched}];demand(candidates,'no exact preceding native source HTTP body');j=candidates[-1];used.add(u);matched.append({'blobURL':u,'page':r['page'],'documentId':d['documentId'],'httpIndex':j,'blobIndex':i,'http':http[j],'blob':o,'response':r})
@@ -100,6 +100,14 @@ def damaged(value,units=DAMAGED_UNITS):
 def check_damaged_event(a,target):
  e=[v for v in a['storageEvents'] if v['isTrusted'] and v['key']=='bts.instrument.06-10.current.v1' and v['newValue']==target]
  demand(len(e)==1,'actual one trusted damaged-record peer transition');damaged(raw_field(e[0],'oldValue'))
+def independent_published_http(base,responses,documents,prov):
+ pins={'/equipment-prototypes/06-10/current/':(prov['published']['htmlBytes'],prov['published']['htmlSHA']),'/vendor/three/three.module.js':(prov['published']['vendorBytes'],prov['published']['vendorSHA']),'/scripts/viewer-theme.js':(prov['scripts/viewer-theme.js']['bytes'],prov['scripts/viewer-theme.js']['sha256'])}
+ result={}
+ for path,pin in pins.items():
+  rows=[r for r in responses if r['url']==base+path]
+  demand(len(rows)==len(documents) and all(r.get('status')==200 and r.get('cacheControl')=='no-store' and 'failure' not in r and 'headerError' not in r and 'bodyError' not in r and (r.get('bytes'),r.get('sha256'))==pin for r in rows),'actual exact built HTTP byte proof '+path)
+  demand(sorted(x['page'] for x in rows)==sorted(x['page'] for x in documents),'actual native document/page provenance '+path);result[path]=rows
+ return result
 def file_receipt(d,g,native):
  x=g['file'];p=(d/x['fixture']).resolve();demand(p.is_relative_to(d.resolve()) and p.is_file(),'missing exact native fixture bytes');b=p.read_bytes()
  demand(len(b)==x['expectedBytes'] and SHA(b)==x['expectedSHA'] and raw_field(x,'beforeRaw')==raw_field(x,'afterRaw'),'expected exact chosen bytes/raw')
@@ -153,12 +161,24 @@ def exact_network(a,case):
  m=a['metrics'];demand(m['overlapVisible']=={'A':bool(w),'B':bool(w)} and abs(m['overlayOffsetM']-dx*.003)<1e-12 and all(abs(x-y)<1e-7 for x,y in zip(m['reliefBox']['size'],[.3,.024,.084])) and abs(m['negativeBox']['max'][1]-m['recessFloorBox']['max'][1]-.024)<1e-7,'actual complementary solid/recess and fixed overlay position')
  for k in 'AB':demand(abs(m['overlapBox'][k]['size'][0]-w*.003)<1e-7 and abs(m['overlapBox'][k]['size'][2]-.036)<1e-7 if w else m['overlapBox'][k] is None,'actual same overlap rectangle or absent zero')
  exact_footprint(a,'aligned')
+def early_inert_stages(x,stage):
+ r=x['peer'];rows=x['rows'];a=r['initial'];b=r['target'];key='bts.instrument.06-10.current.v1';cases=[('synthetic-current',key,a,b,False,True,False),('trusted-unrelated-local','qa-irrelevant',None,'independent-inert-local',True,True,False),('trusted-same-top-session',key,None,b,True,False,True)]
+ demand(len(r['inertStages'])==len(rows)==3 and r['readback']==[a,b],'all three sequential native event stages and exact final peer readback')
+ for i,(name,k,old,new,trust,local,session) in enumerate(cases):
+  s=r['inertStages'][i];q=s['action'];obs=s['observed'];row=rows[i];e=row['event']
+  demand(q['distinct'] and q['sameTop'] and q['documentId']==r['documentId'] and (q['name'],q['key'],q['old'],q['new'])==(name,k,old,new),'exact staged native peer documents and payload')
+  demand(q['start']==i and q['nativeStart']==i and obs['rows']==rows[:i+1] and len(obs['events'])==i+1 and obs['events'][i]==e,'actual event captured before next independently staged event')
+  demand(row['sameTrusted'] and row['sameKey'] and (e['key'],e['oldValue'],e['newValue'],e['isTrusted'],e['local'],e['session'])==(k,old,new,trust,local,session),'actual synthetic current or true unrelated local/session correct captured identity')
+  if not trust:demand(q['dispatch'] is True and q['oldRead']==q['newRead']==a and q['capturedAfterAction']==i+1 and q['nativeAfterAction']==i+1,'actual synchronous synthetic event on current native area, no mutation')
+  else:demand(q['dispatch'] is None and q['oldRead']==old and q['newRead']==new and q['capturedAfterAction']==i and q['nativeAfterAction']==i,'actual separate native peer storage write/readback before trusted event delivery')
+  for v in [q['before'],q['afterAction'],e['before'],row['after'],obs['after']]:
+   z=v['dom'];demand(v['raw']==a and v['reads']==v['writes']==v['draws']==v['boot']['leaseRequests']==0 and not v['gl'] and not v['boot']['released'] and z['visibility']=='hidden' and z['panelChildren']==z['networkChildren']==0 and z['exportDisabled'] and 'during initialization' not in z['authority'],'no early writer/read/render/withdrawal latch on benign event')
 def early_receipt(x,stage,kind):
  r=x['peer'];rows=x['rows'];p=x['passive'];key='bts.instrument.06-10.current.v1';a=r['initial'];b=r['target'];final=None if kind=='clear' else a
  demand(r['distinct'] and r['before']['boot']['stage']==stage and r['before']['boot']['reached'] and not r['before']['boot']['released'] and r['before']['reads']==r['before']['writes']==r['before']['draws']==r['before']['boot']['leaseRequests']==0 and not r['before']['gl'],'actual paused before session/renderer/lease and separate peer')
  demand(p['boot']['stage']==stage and p['boot']['returned'] and p['boot']['released'] and [v['kind'] for v in p['boot']['events']]==['native-promise-resolved','controlled-release','native-result-returned'] and all(v['name']==stage for v in p['boot']['events']) and p['boot']['events'][0]['at']<=p['boot']['events'][1]['at']<=p['boot']['events'][2]['at'],'actual native source/font promise and controlled release')
  if kind=='inert':
-  demand(len(rows)==3 and not rows[0]['event']['isTrusted'] and rows[1]['event']['isTrusted'] and rows[1]['event']['key']=='qa-irrelevant' and rows[1]['event']['local'] and rows[2]['event']['isTrusted'] and rows[2]['event']['session'] and not rows[2]['event']['local'] and r['readback']==[a,b],'synthetic/irrelevant/other native storage area inert')
+  early_inert_stages(x,stage)
  else:
   expected=[(key,a,b),(key,b,a)] if kind=='roundtrip' else [(None,None,None)]+([(key,None,a)] if kind=='clear-then-restore' else [])
   demand(r['nativeFault']['configured'] and r['nativeFault']['probe']['name']=='SecurityError' and r['readback']==([b,a] if kind=='roundtrip' else [None,a] if kind=='clear-then-restore' else [None]) and [(v['event']['key'],v['event']['oldValue'],v['event']['newValue']) for v in rows]==expected and all(v['sameTrusted'] and v['sameKey'] and v['event']['isTrusted'] and v['event']['local'] and not v['event']['session'] for v in rows),'actual exact captured local events despite denied fresh accessor')
@@ -177,10 +197,32 @@ def early_cover(d,p):
   im=raw_image.convert('RGB');demand(list(im.size)==q['image']['size'] and im.width>0 and im.height>0,'exact retained native cover dimensions')
   coverage=sum(v==rgb for v in im.getdata())/(im.width*im.height)
  demand(coverage==q['coverage'] and coverage>=.9 and q['raw']==p['raw'] and q['reads']==q['writes']==q['draws']==0 and q['opacity']=='1' and q['visibility']=='visible' and q['center']=='scene-unavailable','independently rederived actual native early opaque pixel fraction and no late read/write/draw before own getter')
+def native_legend_proof(d,metric):
+ q=metric['nativeLegendProof'];s=metric['scene'];demand(q['scene']==s and q['rect']==metric['rect'] and q['before']==q['after'] and q['before']['raw']==metric['raw'],'actual unchanged camera/raw/write state during native legend proof')
+ names=[('positive legend',-1.635),('negative legend',-1.145)];demand([x['name'] for x in q['labels']]==[v[0] for v in names],'both actual label proofs')
+ M,W=s['projection'],s['worldInverse'];mul=lambda m,v:[sum(m[j*4+i]*v[j] for j in range(4)) for i in range(4)]
+ l,t,r,b=q['rect'];width=r-l;height=b-t;demand(width==1600 and height==1200,'actual common backing and CSS dimensions')
+ def point(x,w):
+  demand(all(abs(a-b)<1e-10 for a,b in zip(x['world'],w)),'canonical exact label plane point')
+  z=mul(M,mul(W,[*w,1]));nd=[z[i]/z[3] for i in range(3)];pix=[(nd[0]+1)*800,(1-nd[1])*600]
+  demand(all(abs(a-b)<1e-7 for a,b in zip(nd,x['ndc'])) and all(abs(a-b)<1e-6 for a,b in zip(pix,x['pixel'])) and all(abs(a)<1 for a in nd),'actual independent same-camera projection fully inside frame')
+ im=Image.open(d/metric['image']['file']).convert('RGB')
+ for (name,cx),x in zip(names,q['labels']):
+  label=next(v for v in s['labels'] if v['name']==name);threshold=9 if metric['view']=='abstract' else 12
+  demand(x['label']==label and label['visible'] and label['inkHeightCSS']>=threshold and all(abs(v)<1 for v in label['ndc']) and x['center']==[cx,.8766,-.062],'actual glyph and exact source plane')
+  for v,(a,b) in zip(x['corners'],[(-.17,-.02),(.17,-.02),(.17,.02),(-.17,.02)]):point(v,[cx+a,.8766,-.062-b])
+  demand(len(x['corners'])==4 and len(x['samples'])==9,'exact corner count and nine actual native rays')
+  for v,(a,b) in zip(x['samples'],[(a,b) for a in [-.12,0,.12] for b in [-.015,0,.015]]):
+   w=[cx+a,.8766,-.062-b];point(v,w);h=v['hit'];demand(v['owned'] and abs(v['x']-(l+v['pixel'][0]))<.001 and abs(v['y']-(t+v['pixel'][1]))<.001 and h and h['name']==name and h['origin']=='authored-abstract-label' and h['action'] is None and not h['source'] and not h['authored'] and all(abs(a-b)<1e-6 for a,b in zip(h['worldPoint'],w)),'actual visible first native own passive label ray, not intervening solid')
+  corners=[v['pixel'] for v in x['corners']];rect=[math.floor(min(v[0] for v in corners))-2,math.floor(min(v[1] for v in corners))-2,math.ceil(max(v[0] for v in corners))+2,math.ceil(max(v[1] for v in corners))+2];c=x['raster']
+  demand(c['rect']==rect and 0<=rect[0]<rect[2]<=1600 and 0<=rect[1]<rect[3]<=1200,'exact projected native crop rectangle')
+  crop=im.crop(tuple(rect));f=(d/c['file']).resolve();demand(f.is_relative_to(d.resolve()) and f.name.endswith('-'+name.replace(' ','-')+'-native-crop.png') and f.is_file() and SHA(f.read_bytes())==c['sha256'],'exact named native crop file/digest');actual=Image.open(f).convert('RGB');demand(actual.size==crop.size and crop.tobytes()==actual.tobytes() and list(actual.size)==c['size'],'actual unscaled crop pixels match original full native metric')
+  mask=Image.new('1',crop.size);ImageDraw.Draw(mask).polygon([(v[0]-rect[0],v[1]-rect[1]) for v in corners],fill=1);values=[.2126*r+.7152*g+.0722*b for (r,g,b),m in zip(crop.getdata(),mask.getdata()) if m]
+  demand(values and len(values)==c['pixels'] and min(values)==c['minLuma'] and max(values)==c['maxLuma'] and min(values)<max(values),'actual native descriptive contrast pixels, manual text inspection remains')
 def validate(root,run,revision):
  metrics=pairs=charts=0;allimages=set();summary={};worker_receipts=[]
  for case in EXPECTED:
-  p=root/f'pdms-v2-{case}';demand(p.is_dir(),f'missing case {case}');rec=read(p/'runner.json');res=read(p/'browser/case-result.json')
+  p=root/f'pdms-v3-{case}';demand(p.is_dir(),f'missing case {case}');rec=read(p/'runner.json');res=read(p/'browser/case-result.json')
   demand(rec['run']==run and rec['attempt']=='1' and rec['sha']==revision and rec['case']==case and rec['job']=='capture','wrong current-run case provenance')
   demand(res['case']==case and res['revision']==revision and res['pass'] and res['rawSourceOnly'] is False and res['actualHardware'] is False and res['actualProcess'] is False and res['physicalQuest'] is False,'not exact standard-dist current pass')
   demand(rec['runnerName'] and 'trackingID' in rec,'runner receipt absent');worker_receipts.append(rec)
@@ -188,12 +230,12 @@ def validate(root,run,revision):
   d=p/'browser';groups=read(d/'groups.json');scalar_tree(groups);g=check_groups(case,groups);demand(not read(d/'page-errors.json'),'actual page errors');images(groups,d,allimages)
   prov=read(d/'provenance.json');demand(prov['published']['scope']=='actual standard npm build dist, not raw public' and prov['published']['htmlSHA']!=prov['published']['htmlSourceSHA'] and prov['published']['vendorSHA']!=prov['published']['vendorSourceSHA'] and all(v['sourceEqual'] for k,v in prov.items() if k!='published'),'not actual standard build source provenance')
   responses=read(d/'responses.json');base=res['url'].split('/equipment-prototypes/')[0];docs=read(d/'blob-provenance.json');withheld=[g['early-source-'+k]['peer']['documentId'] for k in ['roundtrip','clear','clear-then-restore']]+[g['early-genuine-pagehide']['receipt']['documentId']] if case=='early' else [];actual=independent_blob_gate(base,responses,docs,case=='integrity',withheld);claimed=read(d/'verified-panel-provenance.json');demand(claimed['origin']==base and claimed['matchedPanelBlobs']==actual and set(claimed['withheldBeforeModule'])==set(withheld),'independent verified source Blob mismatch')
-  demand(independent_http(base,responses,docs,case=='integrity')==read(d/'verified-source-http.json'),'actual HTTP source receipt mismatch')
+  demand(independent_http(base,responses,docs,case=='integrity')==read(d/'verified-source-http.json'),'actual HTTP source receipt mismatch');demand(independent_published_http(base,responses,docs,prov)==read(d/'verified-published-http.json'),'actual published exact body/headers proof mismatch')
   demand(any(x.get('status')==200 and '/scripts/viewer-theme.js' in x['url'] for x in responses) and any(x.get('status')==200 and '/vendor/three/three.module.js' in x['url'] for x in responses),'actual standard shared publication not loaded')
   console=read(d/'console.json');demand(not [x for x in console if x['type'] in ['error','warning'] and not(case=='integrity' and x['type']=='error' and 'digest mismatch' in x['text'].lower()) and not(case=='gl' and ('context lost' in x['text'].lower() or 'context restored' in x['text'].lower()) and 'delete' not in x['text'].lower())],'unexpected browser warning/error')
   for runtime in ['node22','node24']:
    z=read(p/f'{runtime}-seeds.json');demand(z['canonicalSha256']==CANONICAL and SHA(z['canonical'].encode())==CANONICAL and len(z['canonical'].encode())==30055 and len(json.loads(z['canonical']))==14 and len(z['records'])==14 and z['records']==json.loads(z['canonical']),'exact dual canonical corpus and capacity record')
-   log=(p/f'{runtime}-tests.log').read_text();demand('# pass 73' in log and '# fail 0' in log and 'actual native File byte handler rejects UTF-8 BOM' in log and 'genuine departure before delayed native-style lock callback' in log and 'final renderer instance wrapper extracted' in log and 'actual captured local Storage event withdraws before getter' in log and 'storage event after native-style callback acquisition' in log and 'actual pending boot rejects captured transition' in log,'exact corrected dual source tests')
+   log=(p/f'{runtime}-tests.log').read_text();demand('# pass 74' in log and '# fail 0' in log and 'actual native File byte handler rejects UTF-8 BOM' in log and 'genuine departure before delayed native-style lock callback' in log and 'final renderer instance wrapper extracted' in log and 'actual captured local Storage event withdraws before getter' in log and 'storage event after native-style callback acquisition' in log and 'actual pending boot rejects captured transition' in log and 'actual-shaped relief label correction' in log,'exact corrected dual source tests')
   demand((p/'node22-seeds.json').read_bytes()==(p/'node24-seeds.json').read_bytes(),'dual exact full seeds')
   if case=='normal':
    a=g['source-aligned']['audit'];m=a['metrics'];demand(not a['knownArchive'] and m['standVisible'] and m['boardVisible'] and m['priorFurnitureVisible'] and not m['sourceFurnitureVisible'],'original footprint separate and one historic empty bench');exact_footprint(a,'aligned')
@@ -274,6 +316,12 @@ def validate(root,run,revision):
    for stage in ['source','font-load','font-ready']:
     for kind in ['roundtrip','clear','clear-then-restore','inert']:
      x=g[f'early-{stage}-{kind}'];early_receipt(x,stage,kind)
+     demand(read(d/f'early-{stage}-{kind}-events.json')==x['rows'],'actual preassertion native event rows preserved')
+     if kind=='inert':
+      r=x['peer'];demand(read(d/f'early-{stage}-inert-stages.json')==r['inertStages'],'exact staged native action and observed records')
+      for q in r['inertStages']:
+       name=q['action']['name'];demand(read(d/f'early-{stage}-inert-{name}-action.json')==q['action'] and read(d/f'early-{stage}-inert-{name}-observed.json')==q['observed'],'exact native stage action/observation saved before assertion')
+      allrows=read(d/f'early-{stage}-inert-all-before-assert.json');demand(allrows['rows']==x['rows'] and allrows['readback']==r['readback'],'native readback and all three prior rows')
      if kind!='inert':
       early_cover(d,x['passive'])
    x=g['early-genuine-pagehide'];r=x['receipt'];q=x['successor'];key='bts.instrument.06-10.current.v1';demand(r['trusted'] and r['synthetic'] and r['target'] in ['window','document'] and r['current'] and r['raw']==q['raw'] and r['reads']==r['draws']==r['boot']['leaseRequests']==0 and not r['writes'] and not r['gl'] and r['dom']['visibility']=='hidden' and 'Page departed' in r['dom']['authority'] and q['offer']=={'name':key,'mode':'exclusive'} and not any(v['name']==key for v in q['after']['held']) and 'not observed' in x['classification'],'actual native early departure and successor, no inferred cancellation')
@@ -295,6 +343,8 @@ def validate(root,run,revision):
      names={'abstract':'external teaching plaque','abstract-top':'equal dimensions legend','relief':'positive legend','ports':'port condition legend','footprint':'footprint legend'}
      if row['mode']=='refined' and row['view'] in names:
       label=next(x for x in row['scene']['labels'] if x['name']==names[row['view']]);demand(label['visible'] and all(abs(q)<1 for q in label['ndc']) and label['inkHeightCSS']>=12,'actual macro glyph projection evidence')
+     if row['mode']=='refined' and row['view'] in ['abstract','abstract-top','relief']:
+      native_legend_proof(d,row);demand(read(d/'metric'/f"{row['theme']}-{row['view']}-{row['mode']}-native-label-rays.json")==row['nativeLegendProof'],'exact actual native label ray/crop receipt')
      if row['view']=='top' and row['theme']=='light':
       pixels=row['litFurniturePixels'];M=row['scene']['projection'];W=row['scene']['worldInverse'];mul=lambda m,v:[sum(m[j*4+i]*v[j] for j in range(4)) for i in range(4)]
       im=Image.open(d/row['image']['file']).convert('RGB');bg=row['cornersRGBA'][0][:3];world=[[-.45,.9144,0],[0,.9144,0],[.45,.9144,0]];demand([x['world'] for x in pixels['patches']]==world,'fixed source face patch world points')
@@ -320,9 +370,9 @@ def validate(root,run,revision):
     demand(q['table']==[[k,str(overlap),str(12*overlap),'Positive overlap' if overlap else 'No edge'] for k in 'AB'] and q['drop']==str(dx)+' u*','exact visible abstract overlap/units')
   if case=='integrity':
    for n in ['dry-table.glb','plan-view.mjs']:
-    x=g['same-length-digest-refusal-'+n]['audit'];neutral(x);r=g['independent-icon-'+n]['receipt'];demand(not x['writes'] and r['status']==200 and r['bytes']==2630 and r['sha256']=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','same-length tamper refusal, separate HTTP icon')
+    x=g['same-length-digest-refusal-'+n]['audit'];neutral(x);r=g['independent-icon-'+n]['receipt'];demand(not x['writes'] and r['status']==200 and r['cacheControl']=='no-store' and r['bytes']==2630 and r['sha256']=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','same-length tamper refusal, separate HTTP icon')
   demand({str(x.resolve()) for x in d.rglob('*.png')}<={str(x) for x in allimages},'unreferenced actual PNG evidence');summary[case]={'groups':len(groups),'browser':res['browser'],'seconds':res['seconds'],'runner':rec,'provenance':prov['published']}
- demand(set(x.name for x in root.glob('pdms-v2-*'))=={f'pdms-v2-{x}' for x in EXPECTED},'wrong current-run artifact union')
+ demand(set(x.name for x in root.glob('pdms-v3-*'))=={f'pdms-v3-{x}' for x in EXPECTED},'wrong current-run artifact union')
  demand((metrics,pairs,charts)==(33,19,64) and sum(len(EXPECTED[x]) for x in EXPECTED)==170,'complete matched metric/pair/chart and group union')
  return {'pass':True,'run':run,'revision':revision,'cases':summary,'workerReceipts':worker_receipts,'workerIdentity':'official allocated Runner Worker UUIDs independently verified from job log; guest hostname not physical isolation','metrics':metrics,'pairs':pairs,'charts':charts,'uniquePngs':len(allimages),'scope':'Actual standalone standard build, exact empty dry furniture/original detached footprint and separate abstract geometric witnesses only; no physical Quest, native Palace, material or process'}
 
@@ -339,7 +389,7 @@ def selftest():
  except AssertionError:pass
  else:raise AssertionError('mismatched camera accepted')
  import copy
- local='http://127.0.0.1:8123';u='blob:'+local+'/1234';h={'url':local+MODULE_PATH,'page':'p1','status':200,'bytes':1301,'sha256':MODULE_SHA};rr={'url':u,'page':'p1','status':200,'resourceType':'script'};obj={'url':u,'type':'text/javascript','size':1301,'observedBytes':1301,'sha256':MODULE_SHA,'origin':local,'createdAt':1,'revokedAt':2,'stack':'/equipment-prototypes/06-10/current/app.mjs?viewer-theme=1'};doc={'documentId':'doc1','origin':local,'page':'p1','objects':[obj]};assert len(independent_blob_gate(local,[h,rr],[doc],False))==1
+ local='http://127.0.0.1:8123';u='blob:'+local+'/1234';h={'url':local+MODULE_PATH,'page':'p1','status':200,'bytes':1301,'sha256':MODULE_SHA,'cacheControl':'no-store','conditional':{'if-modified-since':None,'if-none-match':None}};rr={'url':u,'page':'p1','status':200,'resourceType':'script'};obj={'url':u,'type':'text/javascript','size':1301,'observedBytes':1301,'sha256':MODULE_SHA,'origin':local,'createdAt':1,'revokedAt':2,'stack':'/equipment-prototypes/06-10/current/app.mjs?viewer-theme=1'};doc={'documentId':'doc1','origin':local,'page':'p1','objects':[obj]};assert len(independent_blob_gate(local,[h,rr],[doc],False))==1
  for kind in ['foreign','arbitrary','digest','no-revoke','wrong-page','no-http','duplicate','unobserved','wrong-type']:
   res,docs=copy.deepcopy(([h,rr],[doc]));
   if kind=='foreign':res[1]['url']='blob:http://127.0.0.1:8124/1234'
@@ -356,12 +406,22 @@ def selftest():
   else:raise AssertionError('unsafe Blob provenance accepted '+kind)
  # Same-origin prefix is never enough. Only an actual HTTP 200 response
  # can pass the normal-local gate, including unrelated requested assets.
- good={'url':local+'/style.css','status':200,'page':'p1','resourceType':'stylesheet'}
+ good={'url':local+'/style.css','status':200,'page':'p1','resourceType':'stylesheet','cacheControl':'no-store','conditional':{'if-modified-since':None,'if-none-match':None}}
  assert len(independent_blob_gate(local,[h,good,rr],[doc],False))==1
- for row in [{**good,'url':local+'/missing.js','status':404},{'url':local+'/failed.js','page':'p1','failure':'net::ERR_FAILED'},{**good,'status':304},{**good,'status':200,'failure':'net::ERR_FAILED'},{'url':local+'/no-status','page':'p1'}]:
+ for row in [{**good,'url':local+'/missing.js','status':404},{'url':local+'/failed.js','page':'p1','failure':'net::ERR_FAILED'},{**good,'status':304},{**good,'status':200,'failure':'net::ERR_FAILED'},{'url':local+'/no-status','page':'p1'},{**good,'cacheControl':None},{**good,'cacheControl':'max-age=3600'},{**good,'conditional':{}},{**good,'headerError':'missing native headers'}]:
   try:independent_blob_gate(local,[h,row,rr],[doc],False)
   except AssertionError:pass
   else:raise AssertionError('unsafe local HTTP provenance accepted')
+ # Exact built body and native no-store header receipts cannot be replaced
+ # by the source raw bytes, cached status or a different page.
+ pub={'published':{'htmlBytes':100,'htmlSHA':'a'*64,'vendorBytes':631075,'vendorSHA':'b'*64},'scripts/viewer-theme.js':{'bytes':4093,'sha256':'c'*64}}
+ pins=[('/equipment-prototypes/06-10/current/',100,'a'*64),('/vendor/three/three.module.js',631075,'b'*64),('/scripts/viewer-theme.js',4093,'c'*64)]
+ served=[{'url':local+path,'page':'p1','status':200,'cacheControl':'no-store','bytes':n,'sha256':digest} for path,n,digest in pins]
+ assert len(independent_published_http(local,served,[doc],pub))==3
+ for z in [served[1:],served+[served[0]],[served[0],{**served[1],'status':304},served[2]],[served[0],{**served[1],'sha256':'0'*64},served[2]],[served[0],{**served[1],'bytes':631039},served[2]],[served[0],{**served[1],'page':'other'},served[2]],[served[0],{**served[1],'cacheControl':'max-age=3600'},served[2]],[served[0],{**served[1],'bodyError':'no actual native body'},served[2]]]:
+  try:independent_published_http(local,z,[doc],pub)
+  except AssertionError:pass
+  else:raise AssertionError('wrong actual published provenance accepted')
  # Verified HTTP without Blob is permitted only for independently nominated
  # early-source document, not arbitrary skip/exemption.
  held={**doc,'objects':[],'boot':{'stage':'source','reached':True,'leaseRequests':0}}
@@ -485,6 +545,65 @@ def selftest():
   try:early_receipt(z,stage,'roundtrip')
   except AssertionError:pass
   else:raise AssertionError('unsafe early native receipt accepted '+k)
+ # Artificial staged receipt for the independent validator only. No claim
+ # actual browser evidence here. Each real stage has a separate native receipt.
+ stage='source';a='A';b='B';key='bts.instrument.06-10.current.v1';dom={'visibility':'hidden','panelChildren':0,'networkChildren':0,'exportDisabled':True,'authority':'Loading verified source…'}
+ before={'raw':a,'reads':0,'writes':0,'draws':0,'gl':False,'boot':{'released':False,'leaseRequests':0},'dom':dom};rows=[];events=[];stages=[]
+ for i,(name,k,old,new,trust,local,sess) in enumerate([('synthetic-current',key,a,b,False,True,False),('trusted-unrelated-local','qa-irrelevant',None,'independent-inert-local',True,True,False),('trusted-same-top-session',key,None,b,True,False,True)]):
+  e={'key':k,'oldValue':old,'newValue':new,'isTrusted':trust,'local':local,'session':sess,'before':before};row={'sameTrusted':True,'sameKey':True,'event':e,'after':before};rows.append(row);events.append(e)
+  q={'name':name,'key':k,'old':old,'new':new,'distinct':True,'sameTop':True,'documentId':'pdoc','start':i,'nativeStart':i,'dispatch':None if trust else True,'oldRead':old if trust else a,'newRead':new if trust else a,'capturedAfterAction':i if trust else i+1,'nativeAfterAction':i if trust else i+1,'before':before,'afterAction':before}
+  stages.append({'action':q,'observed':{'rows':list(rows),'events':list(events),'after':before}})
+ x={'peer':{'initial':a,'target':b,'readback':[a,b],'documentId':'pdoc','inertStages':stages},'rows':rows};early_inert_stages(x,stage)
+ for kind in ['wrong-synthetic-trust','wrong-native-area','wrong-readback','wrong-stage-order','wrong-document','early-release','early-read','early-write','wrong-event-payload','missing-observed']:
+  z=copy.deepcopy(x);q=z['peer']['inertStages'];r=z['rows']
+  if kind=='wrong-synthetic-trust':r[0]['event']['isTrusted']=True
+  if kind=='wrong-native-area':r[2]['event']['session']=False
+  if kind=='wrong-readback':q[1]['action']['newRead']='wrong'
+  if kind=='wrong-stage-order':q[2]['action']['start']=1
+  if kind=='wrong-document':q[1]['action']['documentId']='other'
+  if kind=='early-release':q[1]['action']['afterAction']['boot']['released']=True
+  if kind=='early-read':q[1]['action']['before']['reads']=1
+  if kind=='early-write':q[1]['action']['before']['writes']=1
+  if kind=='wrong-event-payload':r[1]['event']['newValue']='wrong'
+  if kind=='missing-observed':q[1]['observed']['rows'].pop()
+  try:early_inert_stages(z,stage)
+  except AssertionError:pass
+  else:raise AssertionError('unsafe staged early event receipt '+kind)
+ # Deliberately artificial matrix/raster fixture for independent label
+ # validator. Actual native browser rays and actual PNG still required.
+ with tempfile.TemporaryDirectory() as temp:
+  td=pathlib.Path(temp);im=Image.new('RGB',(1600,1200),(240,230,210));paint=ImageDraw.Draw(im)
+  M=[.5,0,0,0, 0,1,0,0, 0,0,.5,0, 0,0,0,1];W=[1,0,0,0, 0,0,1,0, 0,1,0,0, 0,0,0,1];s={'projection':M,'worldInverse':W,'labels':[]};labels=[]
+  def point(cx,x,y):
+   w=[cx+x,.8766,-.062-y];nd=[w[0]*.5,w[2],w[1]*.5];pix=[(nd[0]+1)*800,(1-nd[1])*600];return {'world':w,'ndc':nd,'pixel':pix,'x':pix[0],'y':pix[1]}
+  for name,cx in [('positive legend',-1.635),('negative legend',-1.145)]:
+   corners=[point(cx,a,b) for a,b in [(-.17,-.02),(.17,-.02),(.17,.02),(-.17,.02)]];samples=[]
+   for a in [-.12,0,.12]:
+    for b in [-.015,0,.015]:
+     v=point(cx,a,b);samples.append({**v,'owned':True,'hit':{'name':name,'origin':'authored-abstract-label','action':None,'source':False,'authored':False,'worldPoint':v['world']}})
+   label={'name':name,'visible':True,'inkHeightCSS':14.5,'ndc':point(cx,0,0)['ndc']};s['labels'].append(label)
+   xy=[v['pixel'] for v in corners];rect=[math.floor(min(v[0] for v in xy))-2,math.floor(min(v[1] for v in xy))-2,math.ceil(max(v[0] for v in xy))+2,math.ceil(max(v[1] for v in xy))+2]
+   paint.rectangle([rect[0]+20,rect[1]+15,rect[2]-20,rect[1]+20],fill=(40,40,40) if name=='positive legend' else (55,35,35));labels.append({'name':name,'center':[cx,.8766,-.062],'corners':corners,'samples':samples,'label':label,'raster':{'rect':rect}})
+  im.save(td/'full.png')
+  for x in labels:
+   rect=x['raster']['rect'];crop=im.crop(tuple(rect));f=td/('fixture-'+x['name'].replace(' ','-')+'-native-crop.png');crop.save(f);xy=[v['pixel'] for v in x['corners']];mask=Image.new('1',crop.size);ImageDraw.Draw(mask).polygon([(a[0]-rect[0],a[1]-rect[1]) for a in xy],fill=1);values=[.2126*r+.7152*g+.0722*b for (r,g,b),m in zip(crop.getdata(),mask.getdata()) if m]
+   x['raster'].update(file=f.name,size=list(crop.size),sha256=SHA(f.read_bytes()),pixels=len(values),minLuma=min(values),maxLuma=max(values))
+  proof={'scene':s,'rect':[0,0,1600,1200],'before':{'raw':'A','writes':0},'after':{'raw':'A','writes':0},'labels':labels};metric={'scene':s,'rect':proof['rect'],'raw':'A','view':'relief','image':{'file':'full.png'},'nativeLegendProof':proof};native_legend_proof(td,metric)
+  for kind in ['occluded','wrong-origin','active-label','unowned','missing-ray','wrong-world','wrong-projection','below-threshold','raw-mutation','wrong-crop']:
+   z=copy.deepcopy(metric);p=z['nativeLegendProof'];x=p['labels'][0];h=x['samples'][0]['hit']
+   if kind=='occluded':h['name']='abstract rectangular raised relief'
+   if kind=='wrong-origin':h['origin']='source'
+   if kind=='active-label':h['action']='next'
+   if kind=='unowned':x['samples'][0]['owned']=False
+   if kind=='missing-ray':x['samples'].pop()
+   if kind=='wrong-world':x['samples'][0]['world'][0]+=.01
+   if kind=='wrong-projection':x['samples'][0]['ndc'][0]+=.01
+   if kind=='below-threshold':x['label']['inkHeightCSS']=11.65
+   if kind=='raw-mutation':p['after']['raw']='B'
+   if kind=='wrong-crop':x['raster']['file']=p['labels'][1]['raster']['file']
+   try:native_legend_proof(td,z)
+   except AssertionError:pass
+   else:raise AssertionError('unsafe native label proof accepted '+kind)
  print('strict missing/duplicate/order/nonmatching camera, source provenance, native authority and mathematical geometry adversarial validator selftest passed')
 if __name__=='__main__':
  a=argparse.ArgumentParser();a.add_argument('--selftest',action='store_true');a.add_argument('--root',type=pathlib.Path);a.add_argument('--run');a.add_argument('--revision');a.add_argument('--out',type=pathlib.Path);args=a.parse_args()
