@@ -1,6 +1,7 @@
 """Independent retained actual evidence invariants: original dry VIOS geometry and independent archival data only."""
 from pathlib import Path
 import json,hashlib,sys,math
+from urllib.parse import urlsplit
 from PIL import Image,ImageDraw
 root=Path(sys.argv[1]);dist=Path(sys.argv[2]);sha=lambda b:hashlib.sha256(b).hexdigest();load=lambda n:json.loads((root/(n+".json")).read_text())
 s=load("summary");assert s["materialComplete"] is True and not s["errors"] and not s["dialogs"] and s["browser"],("Actual material evidence incomplete",s)
@@ -12,7 +13,7 @@ expected_closed={"overview","front","rear","side","three","grip","archivedFront"
 plaque_count=0;derived_failures=[]
 def check_plaque(x):
  global plaque_count
- assert x["complete"] and x["texture"]==[768,184] and x["font"]=="bold 68px Arial" and x["rawBefore"]==x["rawAfter"] and x["writesBefore"]==x["writesAfter"] and x["nativeSequenceBefore"]==x["nativeSequenceAfter"] and x["sourceUUIDBefore"]==x["sourceUUIDAfter"] and x["cameraBefore"]==x["cameraAfter"]
+ assert x["complete"] and x["texture"]==[768,184] and x["font"]=="bold "+("96" if x["name"]=="Authored_source_title" else "128" if x["name"]=="Authored_staging_label" or x["name"] in ("VIOS-A_identity","VIOS-B_identity") else "68")+"px Arial" and x["rawBefore"]==x["rawAfter"] and x["writesBefore"]==x["writesAfter"] and x["nativeSequenceBefore"]==x["nativeSequenceAfter"] and x["sourceUUIDBefore"]==x["sourceUUIDAfter"] and x["cameraBefore"]==x["cameraAfter"]
  full=root/x["fullPNG"];assert sha(full.read_bytes())==x["fullSHA"];im=Image.open(full).convert("RGB");assert im.size==(1600,1340)
  pts=[(v[0]-120,v[1]-80) for v in x["outer"]];x0=math.floor(min(a for a,b in pts));x1=math.ceil(max(a for a,b in pts));y0=math.floor(min(b for a,b in pts));y1=math.ceil(max(b for a,b in pts));assert x["bounds"]==[x0,y0,x1,y1]
  in_frame=0<x0<x1<1600 and 0<y0<y1<1340;ink=[];height=0
@@ -120,6 +121,83 @@ req=load("requests");http=[json.loads(x) for x in (root/"responses.jsonl").read_
 assert not [x for x in http if x["kind"]=="browser-requestfailed"] and server and all(x["status"]==200 for x in server)
 assert all(x["status"]==200 for x in resps) and all(x["cacheControl"]=="no-store, max-age=0" and not x["fromServiceWorker"] for x in resps if x["url"].startswith("http://127.0.0.1:"))
 assert all(x["url"].startswith(("http://127.0.0.1:","blob:http://127.0.0.1:","data:")) for x in req)
+# Independent native Request-event identity and body audit. No URL-only
+# counting, no inference from an unobserved requestfinished/body, no global
+# idle predicate during intentionally held source/font/lock/file promises.
+life=load("request-lifecycle")
+assert life==[x for x in http if x["kind"] in ("browser-request","browser-response","browser-requestfinished","browser-requestfailed")]
+assert [x["sequence"] for x in life]==list(range(1,len(life)+1)) and [x["monotonicNs"] for x in life]==sorted(x["monotonicNs"] for x in life)
+assert [x["requestId"] for x in req]==list(range(1,len(req)+1)) and len(life)==3*len(req)==s["requestLifecycleEvents"] and s["pendingRequestIds"]==[]
+byid={x["requestId"]:x for x in req}
+assert len(byid)==len(req)
+def verify_lifecycle(rid):
+ r=byid[rid];q=[x for x in life if x["requestId"]==rid]
+ assert [x["kind"] for x in q]==["browser-request","browser-response","browser-requestfinished"]
+ assert all((x["page"],x["url"],x["resourceType"])==(r["page"],r["url"],r["resourceType"]) for x in q)
+ assert q[1]["responseUrl"]==r["url"] and q[1]["status"]==200 and q[1]["method"]=="GET" and not q[1]["fromServiceWorker"]
+ if r["url"].startswith("http://127.0.0.1:"):assert q[1]["cacheControl"]=="no-store, max-age=0"
+ return q
+for rid in byid:verify_lifecycle(rid)
+assert {x["requestId"] for x in life}==set(byid)
+required={
+ "/equipment-prototypes/07-02/current/index.html":"document","/scripts/theme.js?v=3":"script","/styles/viewer-theme.css":"stylesheet","/scripts/viewer-theme.js":"script",
+ "/equipment-prototypes/07-02/current/station.css":"stylesheet","/equipment/07-02/geometry/front.webp":"image","/equipment/07-02/geometry/chamber.webp":"image","/equipment-prototypes/07-02/current/app.mjs?viewer-theme=1":"script",
+ **{"/equipment-prototypes/07-02/current/"+n:"script" for n in ("state.mjs","session.mjs","rig.mjs","charts.mjs","consent.mjs")},
+ **{"/fonts/"+n:"font" for n in ("urw-base35/URWGothic-Demi.otf","bodoni/BodoniMT-Compressed.ttf","tex-gyre-schola/texgyreschola-regular.otf")},
+ **{"/vendor/three/"+n:"script" for n in ("three.module.js","OrbitControls.js","three.core.js")},
+ **{"/equipment/07-02/"+n:"fetch" for n in ("geometry/heracell-vios-160i.glb","solver.mjs","records/tc180-co2.csv","records/center-temperature.csv","example-result.json","example-samples.json","verification.json","geometry/model-notes.md","records/evidence.md")},
+ "/simulations/crystal-palace/working-models/07-02.glb.gz":"fetch"}
+assert len(required)==29
+def relurl(u,origin):
+ if u.startswith(origin+"/"):return u[len(origin):]
+ assert u.startswith("blob:"+origin+"/")
+ return u
+def audit_departure_network(f,gate,label,origin,expected,blob=False,peerOnly=False):
+ q=json.loads((root/f).read_text());assert q["complete"] and q["gate"]==gate and q["label"]==label and q["expected"]==expected and q["wantBlob"]==blob and q["peerOnly"]==peerOnly and not q["pendingIds"]
+ rows=[byid[r] for r in q["requestIds"]];assert len({r["requestId"] for r in rows})==len(rows)==len(expected)+int(blob)
+ assert all(r["page"]==label for r in rows)
+ assert q["events"]==[x for x in life if x["requestId"] in q["requestIds"]]
+ assert all(verify_lifecycle(r["requestId"]) for r in rows)
+ # Page-scope pre snapshot must preserve exact event prefix through native
+ # finish; later one real peer navigation is checked separately by ID.
+ page_life=[x for x in life if x["page"]==label]
+ assert q["allPageEvents"]==page_life[:len(q["allPageEvents"])] and all(x in q["allPageEvents"] for x in q["events"])
+ relatives=[(relurl(r["url"],origin),r["resourceType"]) for r in rows]
+ assert sorted(x for x in relatives if not x[0].startswith("blob:"))==sorted(expected.items()) and len([x for x in relatives if x[0].startswith("blob:") and x[1]=="script"])==int(blob)
+ body_ids={r["requestId"] for r in rows if r["resourceType"]=="fetch" or relurl(r["url"],origin) in ("/qa-peer.html","/equipment-prototypes/07-02/current/index.html","/equipment-prototypes/07-02/current/app.mjs?viewer-theme=1","/equipment-prototypes/07-02/current/rig.mjs","/scripts/viewer-theme.js","/vendor/three/three.module.js")}
+ assert len(body_ids)==(1 if peerOnly else 15) and len(q["bodyRequiredIds"])==len(q["bodies"])==len(body_ids) and set(q["bodyRequiredIds"])=={b["requestId"] for b in q["bodies"]}==body_ids
+ for b in q["bodies"]:
+  r=byid[b["requestId"]];relative=relurl(r["url"],origin)
+  original=b"<!doctype html><title>QA independent origin peer</title>" if relative=="/qa-peer.html" else (dist/urlsplit(relative).path.lstrip("/")).read_bytes()
+  assert b["bodyPath"]=="departure-native-bodies/"+gate+"/"+label+"/"+str(b["requestId"])+".bin"
+  actual=(root/b["bodyPath"]).read_bytes()
+  assert b["url"]==r["url"] and b["resourceType"]==r["resourceType"] and b["bytes"]==len(actual)==len(original) and b["sha256"]==b["expectedSHA"]==sha(actual)==sha(original) and b["exact"] is True and actual==original
+ return set(q["requestIds"])
+departures=load("departures");assert [x["gate"] for x in departures]==["source","font","lock","file"] and s["departureCases"]==4
+original_raw=next(x["raw"] for x in load("node22-canonical") if x["name"]=="A-departs")
+departure_ids=set()
+for d in departures:
+ gate=d["gate"];b=d["before"];p=d["peerBefore"];n=d["nativeBefore"];a=d["nativeAfter"];m=d["microtask"];z=d["peerAfter"];origin=b["origin"]
+ assert origin.startswith("http://127.0.0.1:") and b["url"]==origin+"/equipment-prototypes/07-02/current/index.html" and d["namedReady"] is True and d["complete"] is True
+ assert b["raw"]==p["raw"]==n["raw"]==a["raw"]==d["postRaw"]==z["raw"]==original_raw and b["writes"]==b["attempts"]==p["writes"]==n["writes"]==n["attempts"]==a["writes"]==a["attempts"]==d["postWrites"]==z["writes"]==0
+ assert p["origin"]==z["origin"]==origin and b["held"]==p["held"] and len(b["held"])==int(gate in ("lock","file")) and p["available"]==(gate in ("source","font")) and z["available"] and z["navigationAvailable"]
+ assert all(x["name"]=="bts.instrument.07-02.current.v1" and x["mode"]=="exclusive" for x in b["held"])
+ assert b["canvas"]==n["canvas"]==("clear" if gate=="file" else "held")
+ if gate=="source":assert b["sourceWait"] and b["sourceResume"]=="function" and b["controller"]=="undefined" and b["reads"]==b["draws"]==0 and b["scene"] is None and a["sourceWait"]
+ elif gate=="font":assert b["fontWait"] and not b["fontReleased"] and b["controller"]=="undefined" and b["reads"]==1 and b["draws"]==0 and b["scene"] is None and a["fontWait"]
+ elif gate=="lock":assert b["lockEntered"]==a["lockEntered"]==1 and b["lockPassed"]==a["lockPassed"]==0 and b["lockResume"]=="function" and b["controller"]=="undefined"
+ else:assert b["fileWaiting"]==a["fileWaiting"]==1 and b["fileResume"]=="function" and b["controller"]=="object" and b["scene"]["sourceVisible"] and b["scene"]["indicatorsVisible"]
+ assert n["trusted"] and n["correct"] and a["trusted"] and a["correct"] and n["gate"]==a["gate"]==gate and n["draws"]==a["draws"] and a["canvas"]=="held" and not a["visible"] and a["identity"]=="Unknown saved state" and "Page departed" in a["authority"] and a["journalRows"]==0 and "No recovered archive selection" in a["chart"] and a["exportDisabled"] and a["resultDisabled"]
+ if a["scene"] is not None:assert not a["scene"]["indicatorsVisible"] and not a["scene"]["canvasVisible"] and a["scene"]["sourceUUID"]==n["scene"]["sourceUUID"]
+ if m is not None:assert m["raw"]==original_raw and m["writes"]==m["attempts"]==0 and m["canvas"]=="held" and m["draws"]==a["draws"]
+ station=audit_departure_network(d["preNetwork"],gate,"pagehide-"+gate,origin,required,blob=gate!="source")
+ prepeer=audit_departure_network(d["peerNetwork"],gate,"departure-peer-"+gate,origin,{"/qa-peer.html":"document"},peerOnly=True)
+ postpeer=audit_departure_network(d["postNetwork"],gate,"pagehide-"+gate,origin,{"/qa-peer.html":"document"},peerOnly=True)
+ assert not station&prepeer and not station&postpeer and not prepeer&postpeer and max(station)<min(postpeer) and not departure_ids&(station|prepeer|postpeer)
+ departure_ids|=station|prepeer|postpeer
+ assert peers["genuine-native-pagehide-"+gate]["receipt"]==a and peers["genuine-native-pagehide-"+gate]["microtask"]==m
+assert len(departure_ids)==4*29+3+8
+
 modules=[];blobs=load("blob-pages");all_urls={b["url"] for p in blobs for b in p["all"]}
 original=dist/"equipment/07-02/solver.mjs";h=sha(original.read_bytes());assert original.stat().st_size==10576 and h=="9873bffd05cf66f05e9edcabe97532ad042b465d97f5f7583fbc4e5c81070c85"
 for p in blobs:

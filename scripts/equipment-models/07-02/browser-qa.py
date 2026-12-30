@@ -25,7 +25,7 @@ class Quiet(SimpleHTTPRequestHandler):
   return super().do_GET()
  def log_request(self,code="-",size="-"):prov(dict(kind="http",url="http://"+str(self.headers.get("Host"))+self.path,method=self.command,status=int(code) if str(code).isdigit() else str(code)))
 srv=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(dist)));Thread(target=srv.serve_forever,daemon=True).start();base=f"http://127.0.0.1:{srv.server_port}";url=base+entry
-blob_pages=[];page_labels={};events=[];screens=[];crops=[];errors=[];requests=[];console=[];dialogs=[];metrics_rows=[];pointers=[];motions=[];raw_rows=[];files=[];replacements=[];contexts=[];startup=[];peers=[];layouts=[];charts=[];exports=[];science=[];theme_proofs=[];screen_headings=[];authority_cases=[];visual_failures=[]
+blob_pages=[];page_labels={};events=[];screens=[];crops=[];errors=[];requests=[];console=[];dialogs=[];metrics_rows=[];pointers=[];motions=[];raw_rows=[];files=[];replacements=[];contexts=[];startup=[];peers=[];layouts=[];charts=[];exports=[];science=[];theme_proofs=[];screen_headings=[];authority_cases=[];visual_failures=[];network_events=[];request_ids={};network_responses={};departures=[]
 def step(title,**v):
  events.append(dict(step=title,**v));save("events.json",events);print(title,flush=True)
 def snapshot(p):return p.evaluate("viosInspection.snapshot()")
@@ -92,6 +92,85 @@ def ctx(browser,viewport=None,deny=False,stored=None,font=False,lock_hold=False,
  c=browser.new_context(viewport=viewport or {"width":1440,"height":1080},device_scale_factor=1,color_scheme="dark",accept_downloads=True,**opts)
  script=INIT.replace("DENY","true" if deny else "false").replace("HOLD_FONT","true" if font else "false").replace("HOLD_LOCK","true" if lock_hold else "false").replace("HOLD_FILE","true" if file_hold else "false").replace("HOLD_SOURCE","true" if source_hold else "false").replace("POISON_FIRST","true" if poison else "false").replace("POISON_SECOND","true" if poison_second else "false");c.add_init_script(script)
  return c
+def observe_network(p,label):
+ # Native lifecycle identities only: track public Playwright Request objects,
+ # not guessed URL equivalence. No body reads inside event callbacks.
+ def received(kind,r,**extra):
+  q=dict(kind=kind,requestId=request_ids.get(r),page=label,url=r.url,resourceType=r.resource_type,sequence=len(network_events)+1,monotonicNs=time.monotonic_ns(),**extra);network_events.append(q);prov(q)
+ def on_request(r):
+  assert r not in request_ids
+  rid=len(requests)+1;request_ids[r]=rid
+  requests.append(dict(page=label,url=r.url,resourceType=r.resource_type,requestId=rid))
+  received("browser-request",r)
+ def on_response(r):
+  req=r.request;rid=request_ids.get(req);assert rid is not None and rid not in network_responses
+  network_responses[rid]=r
+  received("browser-response",req,responseUrl=r.url,status=r.status,method=req.method,cacheControl=r.headers.get("cache-control"),fromServiceWorker=r.from_service_worker)
+ p.on("request",on_request);p.on("response",on_response)
+ p.on("requestfinished",lambda r:received("browser-requestfinished",r))
+ p.on("requestfailed",lambda r:received("browser-requestfailed",r,failure=r.failure))
+
+# Exact named request contract from the immutable previous actual pagehide-source
+# entry. Local script query strings are retained, not discarded for matching.
+DEPARTURE_ROUTES={
+ "/equipment-prototypes/07-02/current/index.html":"document",
+ "/scripts/theme.js?v=3":"script","/styles/viewer-theme.css":"stylesheet","/scripts/viewer-theme.js":"script",
+ "/equipment-prototypes/07-02/current/station.css":"stylesheet",
+ "/equipment/07-02/geometry/front.webp":"image","/equipment/07-02/geometry/chamber.webp":"image",
+ "/equipment-prototypes/07-02/current/app.mjs?viewer-theme=1":"script",
+ **{"/equipment-prototypes/07-02/current/"+n:"script" for n in ("state.mjs","session.mjs","rig.mjs","charts.mjs","consent.mjs")},
+ **{"/fonts/"+n:"font" for n in ("urw-base35/URWGothic-Demi.otf","bodoni/BodoniMT-Compressed.ttf","tex-gyre-schola/texgyreschola-regular.otf")},
+ **{"/vendor/three/"+n:"script" for n in ("three.module.js","OrbitControls.js","three.core.js")},
+ **{"/equipment/07-02/"+n:"fetch" for n in ("geometry/heracell-vios-160i.glb","solver.mjs","records/tc180-co2.csv","records/center-temperature.csv","example-result.json","example-samples.json","verification.json","geometry/model-notes.md","records/evidence.md")},
+ "/simulations/crystal-palace/working-models/07-02.glb.gz":"fetch",
+}
+assert len(DEPARTURE_ROUTES)==29
+PEER_BODY=b"<!doctype html><title>QA independent origin peer</title>"
+def native_request_path(u):
+ if u.startswith(base+"/"):return u[len(base):]
+ if u.startswith("blob:"+base+"/"):return u
+ return None
+def lifecycle_rows(label=None):
+ return [x for x in network_events if label is None or x["page"]==label]
+def request_group(rid):
+ return [x for x in network_events if x["requestId"]==rid]
+def exact_lifecycle(rid):
+ q=request_group(rid)
+ return [x["kind"] for x in q]==["browser-request","browser-response","browser-requestfinished"] and all(x["requestId"]==rid and x["page"]==q[0]["page"] and x["url"]==q[0]["url"] and x["resourceType"]==q[0]["resourceType"] for x in q) and q[1]["responseUrl"]==q[0]["url"] and q[1]["status"]==200 and q[1]["method"]=="GET" and not q[1]["fromServiceWorker"] and (not q[0]["url"].startswith(base+"/") or q[1]["cacheControl"]=="no-store, max-age=0")
+def departure_network(p,label,expected,receipt_name,gate,want_blob=False,peer_only=False):
+ # Bounded named condition; not global network-idle with a deliberately held
+ # JS promise. Require actual requestfinished before public Response.body().
+ # Existing 30 s limit retained. Save incomplete actual lifecycle before fail.
+ deadline=time.monotonic()+30
+ def current():
+  rows=[x for x in requests if x["page"]==label and (not peer_only or native_request_path(x["url"])=="/qa-peer.html")]
+  return rows
+ def result(rows):
+  paths=[(native_request_path(r["url"]),r["resourceType"]) for r in rows]
+  ordinary=[x for x in paths if x[0] is not None and not x[0].startswith("blob:")]
+  modules=[x for x in paths if x[0] is not None and x[0].startswith("blob:")]
+  return len(paths)==len(expected)+int(want_blob) and sorted(ordinary)==sorted(expected.items()) and len(modules)==int(want_blob) and all(x[1]=="script" for x in modules) and all(exact_lifecycle(r["requestId"]) for r in rows)
+ rows=current()
+ while not result(rows) and time.monotonic()<deadline:
+  p.wait_for_timeout(40);rows=current()
+ receipt=dict(gate=gate,label=label,expected=expected,wantBlob=want_blob,peerOnly=peer_only,requestIds=[r["requestId"] for r in rows],events=[x for x in lifecycle_rows(label) if any(x["requestId"]==r["requestId"] for r in rows)],allPageEvents=lifecycle_rows(label),pendingIds=[r["requestId"] for r in rows if not any(x["kind"] in ("browser-requestfinished","browser-requestfailed") for x in request_group(r["requestId"]))],bodies=[],complete=False)
+ save(receipt_name,receipt)
+ assert result(rows),receipt
+ # Exact necessary original source bodies (all ten boot fetches, native
+ # entry, current app and rig, shared viewer and Three), plus real peer.
+ # Blob remains subject to the original exact create/hash/revoke and native
+ # request/response gates plus requestfinished; no new body assumption on
+ # a now-revoked module URL. Read outside callbacks, after actual finish.
+ body_rows=[r for r in rows if r["resourceType"]=="fetch" or native_request_path(r["url"]) in ("/qa-peer.html",entry,"/equipment-prototypes/07-02/current/app.mjs?viewer-theme=1","/equipment-prototypes/07-02/current/rig.mjs","/scripts/viewer-theme.js","/vendor/three/three.module.js")]
+ receipt["bodyRequiredIds"]=[r["requestId"] for r in body_rows];save(receipt_name,receipt);assert len(body_rows)==(1 if peer_only else 15)
+ folder=out/"departure-native-bodies"/gate/label;folder.mkdir(parents=True,exist_ok=True)
+ for r in body_rows:
+  rid=r["requestId"];path=native_request_path(r["url"]);resp=network_responses[rid];b=resp.body()
+  original=PEER_BODY if path=="/qa-peer.html" else (dist/urlsplit(path).path.lstrip("/")).read_bytes()
+  f=folder/(str(rid)+".bin");assert not f.exists();f.write_bytes(b)
+  q=dict(requestId=rid,url=r["url"],resourceType=r["resourceType"],bodyPath=str(f.relative_to(out)),bytes=len(b),sha256=sha(b),expectedSHA=sha(original),exact=b==original);receipt["bodies"].append(q);save(receipt_name,receipt);assert q["exact"],q
+ receipt["complete"]=True;save(receipt_name,receipt);return receipt
+
 def page_new(c,label,ready=True,route=None,native_blob=None):
  p=c.new_page();page_labels[p]=label
  def page_error(e):
@@ -99,9 +178,7 @@ def page_new(c,label,ready=True,route=None,native_blob=None):
   # no event suppression. Retain absent stack/name as null rather than inventing.
   q=dict(page=label,text=str(e),name=getattr(e,"name",None),message=getattr(e,"message",None),stack=getattr(e,"stack",None),url=p.url,receivedUnixNs=time.time_ns(),receivedMonotonicNs=time.monotonic_ns(),lastRecordedStep=events[-1]["step"] if events else None,sourceReceipt="pageerror-source.json")
   errors.append(q);save("errors.json",errors);prov(dict(kind="pageerror",**q))
- p.on("pageerror",page_error);p.on("request",lambda r:requests.append(dict(page=label,url=r.url,resourceType=r.resource_type)))
- p.on("response",lambda r:prov(dict(kind="browser-response",page=label,url=r.url,status=r.status,method=r.request.method,resourceType=r.request.resource_type,cacheControl=r.headers.get("cache-control"),fromServiceWorker=r.from_service_worker)))
- p.on("requestfailed",lambda r:prov(dict(kind="browser-requestfailed",page=label,url=r.url,failure=r.failure,resourceType=r.resource_type)))
+ p.on("pageerror",page_error);observe_network(p,label)
  def log(m):
   q=dict(kind="console",page=label,type=m.type,text=m.text,location=m.location);console.append(q);prov(q)
  p.on("console",log)
@@ -162,8 +239,12 @@ def capture_blobs(p,tag=None):
 def close_page(p):
  if p in page_labels and p.url==url:capture_blobs(p,"close")
  p.close()
-def peer(c):
- p=c.new_page();p.goto(base+"/qa-peer.html");return p
+def peer(c,label=None):
+ p=c.new_page()
+ if label is None:p.goto(base+"/qa-peer.html")
+ else:
+  observe_network(p,label);p.goto(base+"/qa-peer.html",wait_until="domcontentloaded")
+ return p
 def raw_set(p,v):p.evaluate("([k,v])=>{qaExternalSet(k,v)}",[key,v]);assert raw(p)==v
 def settle(p):p.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
 
@@ -254,7 +335,7 @@ def native_plaque(p,n,im,name,min_height):
  # Source authenticity, current authority, unchanged geometry and read-only
  # native receipt are not part of the deferred visual relaxation.
  assert q["rawBefore"]==q["rawAfter"] and q["writesBefore"]==q["writesAfter"] and q["nativeSequenceBefore"]==q["nativeSequenceAfter"] and q["sourceUUIDBefore"]==q["sourceUUIDAfter"] and q["cameraBefore"]==q["cameraAfter"],q
- assert q["texture"]==[768,184] and q["font"]=="bold 68px Arial",q
+ assert q["texture"]==[768,184] and q["font"]=="bold "+("96" if n=="Authored_source_title" else "128" if n=="Authored_staging_label" or n in ("VIOS-A_identity","VIOS-B_identity") else "68")+"px Arial",q
  predicates=dict(visible=q["visible"],inFrame=bounds_ok,ink=bool(ink),height=height>=min_height,nineOwnRays=len(rays)==9 and all(x["owned"] and x["node"]==n for x in rays))
  q["predicates"]=predicates;q["failedPredicates"]=[k for k,v in predicates.items() if not v];q["complete"]=True
  save(name+"-"+n+"-plaque.json",q)
@@ -399,17 +480,36 @@ def early(p,peerpage,kind,gate):
  receipt=p.evaluate("""async k=>({raw:qaPeek(k),writes:qaWrites,reads:qaReads,events:qaStoreEvents,draws:qaRenderSeq,controller:typeof viosInspection,canvas:document.querySelector('#instrument').dataset.unrecoveredGraphics,identity:document.querySelector('#fixture').textContent,held:(await navigator.locks.query()).held.filter(l=>l.name===k)})""",key)
  assert receipt["raw"]==old and receipt["writes"]==0 and receipt["draws"]==0 and receipt["controller"]=="undefined" and receipt["canvas"]=="held" and receipt["identity"]=="Unknown saved state" and not receipt["held"] and len([e for e in receipt["events"] if e["relevant"] and e["trusted"]])>=2 and receipt["reads"]==(1 if gate=="font" else 0),receipt
  peers.append(dict(name="early-"+gate+"-"+kind,receipt=receipt));save("peers.json",peers);shot(p,"early-"+gate+"-"+kind);step("real early captured native storage "+gate+" "+kind)
+def departure_state(p,gate):
+ return p.evaluate("""async ([k,gate])=>({gate,origin:location.origin,url:location.href,raw:qaPeek(k),writes:qaWrites,attempts:qaAttempts,reads:qaReads,draws:qaRenderSeq,controller:typeof viosInspection,sourceWait:qaSourceWait,sourceResume:typeof qaSourceResume,fontWait:qaFontWait,fontReleased:qaFontReleased,lockEntered:qaLockEntered,lockPassed:qaLockPassed,lockResume:typeof qaLockResume,fileWaiting:qaFileWaiting,fileResume:typeof qaFileResume,canvas:document.querySelector('#instrument').dataset.unrecoveredGraphics,visible:getComputedStyle(document.querySelector('#instrument')).visibility==='visible',authority:document.querySelector('#authority').textContent,identity:document.querySelector('#fixture').textContent,scene:qaPassive(),held:(await navigator.locks.query()).held.filter(l=>l.name===k).map(l=>({name:l.name,mode:l.mode}))})""",[key,gate])
 def depart(p,gate):
- # Native navigation triggers genuine pagehide, not dispatchEvent. The passive
- # same-origin session receipt is captured after product listener, then a real
- # pending promise is returned. A destroyed page cannot prove resumption.
- p.evaluate("""([k,gate])=>{window.addEventListener('pagehide',e=>{const take=()=>({trusted:e.isTrusted,correct:e.target===window||e.target===document,persisted:e.persisted,gate,raw:qaPeek(k),writes:qaWrites,reads:qaReads,draws:qaRenderSeq,controller:typeof viosInspection,sourceWait:qaSourceWait,fontWait:qaFontWait,lockEntered:qaLockEntered,lockPassed:qaLockPassed,fileWaiting:qaFileWaiting,canvas:document.querySelector('#instrument').dataset.unrecoveredGraphics,authority:document.querySelector('#authority').textContent,identity:document.querySelector('#fixture').textContent});qaNativeSession.setItem('qa-depart',JSON.stringify(take()));if(gate==='font')qaFontRelease();if(gate==='source')qaSourceResume();if(gate==='lock')qaLockResume();if(gate==='file')qaFileResume();queueMicrotask(()=>qaNativeSession.setItem('qa-depart-microtask',JSON.stringify(take())));},{once:true})}""",[key,gate])
- p.wait_for_load_state("networkidle");old=raw(p);w=writes(p);capture_blobs(p,"before-pagehide");p.goto(base+"/qa-peer.html",wait_until="domcontentloaded");r=p.evaluate("JSON.parse(qaNativeSession.getItem('qa-depart'))");micro=p.evaluate("JSON.parse(qaNativeSession.getItem('qa-depart-microtask'))")
- assert r and r["trusted"] and r["correct"] and r["raw"]==old and r["writes"]==w and r["canvas"]=="held" and r["identity"]=="Unknown saved state" and "Page departed" in r["authority"] and raw(p)==old
+ # Genuine navigation with a deliberately pending named *application* gate.
+ # No global idle, timeout relaxation, product getter, or forced release.
+ label=page_labels[p];other=peer(p.context,"departure-peer-"+gate)
+ peerNet=departure_network(other,"departure-peer-"+gate,{"/qa-peer.html":"document"},"departure-"+gate+"-peer-network.json",gate,peer_only=True)
+ preNet=departure_network(p,label,DEPARTURE_ROUTES,"departure-"+gate+"-station-network.json",gate,want_blob=gate!="source")
+ before=departure_state(p,gate)
+ readyCheck={"source":before["sourceWait"] and before["sourceResume"]=="function" and before["controller"]=="undefined" and before["reads"]==0 and before["draws"]==0 and before["scene"] is None,"font":before["fontWait"] and not before["fontReleased"] and before["controller"]=="undefined" and before["reads"]==1 and before["draws"]==0 and before["scene"] is None,"lock":before["lockEntered"]==1 and before["lockPassed"]==0 and before["lockResume"]=="function" and before["controller"]=="undefined","file":before["fileWaiting"]==1 and before["fileResume"]=="function" and before["controller"]=="object" and before["scene"] is not None and before["scene"]["sourceVisible"] and before["scene"]["indicatorsVisible"]}[gate]
+ otherBefore=dict(origin=other.evaluate("location.origin"),raw=raw(other),writes=writes(other),held=other.evaluate("async k=>(await navigator.locks.query()).held.filter(l=>l.name===k).map(l=>({name:l.name,mode:l.mode}))",key),available=probe(other))
+ old=before["raw"];w=before["writes"];rr=dict(gate=gate,before=before,peerBefore=otherBefore,namedReady=readyCheck,preNetwork="departure-"+gate+"-station-network.json",peerNetwork="departure-"+gate+"-peer-network.json",complete=False);departures.append(rr);save("departures.json",departures)
+ assert readyCheck and old==fixtures["A-departs"]["raw"] and w==before["attempts"]==otherBefore["writes"]==0 and otherBefore["raw"]==old and before["origin"]==otherBefore["origin"]==base and before["url"]==url and before["held"]==otherBefore["held"] and len(before["held"])==int(gate in ("lock","file")) and otherBefore["available"]==(gate in ("source","font")),rr
+ assert before["canvas"]==("clear" if gate=="file" else "held"),rr
+ # Native capture before source's registered non-capture listener, then
+ # later receipt after product withdrawal; release only matching held promise.
+ p.evaluate("""([k,gate])=>{const take=e=>({trusted:e.isTrusted,correct:e.target===window||e.target===document,persisted:e.persisted,gate,raw:qaPeek(k),writes:qaWrites,attempts:qaAttempts,reads:qaReads,draws:qaRenderSeq,controller:typeof viosInspection,sourceWait:qaSourceWait,fontWait:qaFontWait,lockEntered:qaLockEntered,lockPassed:qaLockPassed,fileWaiting:qaFileWaiting,canvas:document.querySelector('#instrument').dataset.unrecoveredGraphics,visible:getComputedStyle(document.querySelector('#instrument')).visibility==='visible',authority:document.querySelector('#authority').textContent,identity:document.querySelector('#fixture').textContent,scene:qaPassive(),journalRows:document.querySelector('#journal').children.length,chart:document.querySelector('#geometry-chart').textContent,exportDisabled:document.querySelector('#export').disabled,resultDisabled:document.querySelector('#export-diagnostic').disabled});window.addEventListener('pagehide',e=>qaNativeSession.setItem('qa-depart-before',JSON.stringify(take(e))),{capture:true,once:true});window.addEventListener('pagehide',e=>{qaNativeSession.setItem('qa-depart',JSON.stringify(take(e)));if(gate==='font')qaFontRelease();if(gate==='source')qaSourceResume();if(gate==='lock')qaLockResume();if(gate==='file')qaFileResume();queueMicrotask(()=>qaNativeSession.setItem('qa-depart-microtask',JSON.stringify(take(e))));},{once:true})}""",[key,gate])
+ capture_blobs(p,"before-pagehide")
+ p.goto(base+"/qa-peer.html",wait_until="domcontentloaded")
+ pre=p.evaluate("JSON.parse(qaNativeSession.getItem('qa-depart-before'))");r=p.evaluate("JSON.parse(qaNativeSession.getItem('qa-depart'))");micro=p.evaluate("JSON.parse(qaNativeSession.getItem('qa-depart-microtask'))")
+ rr.update(nativeBefore=pre,nativeAfter=r,microtask=micro,postRaw=raw(p),postWrites=writes(p));save("departures.json",departures)
+ assert pre and r and pre["trusted"] and pre["correct"] and r["trusted"] and r["correct"] and r["raw"]==pre["raw"]==old and r["writes"]==pre["writes"]==w and r["attempts"]==pre["attempts"]==0 and r["draws"]==pre["draws"] and r["canvas"]=="held" and not r["visible"] and r["identity"]=="Unknown saved state" and "Page departed" in r["authority"] and r["journalRows"]==0 and "No recovered archive selection" in r["chart"] and r["exportDisabled"] and r["resultDisabled"] and raw(p)==old,rr
  assert {"source":r["sourceWait"],"font":r["fontWait"],"lock":r["lockEntered"]==1 and r["lockPassed"]==0,"file":r["fileWaiting"]==1}[gate]
- if micro:assert micro["raw"]==old and micro["writes"]==w and micro["canvas"]=="held" and micro["draws"]==r["draws"]
- lease_free(p);assert probe(p)
- peers.append(dict(name="genuine-native-pagehide-"+gate,receipt=r,microtask=micro,lateContinuationClaim=False,explanation="Actual pending callback released at native pagehide. Destroyed document cannot establish later resumed execution; separate exact dual-runtime extracted app test proves late return guard."));save("peers.json",peers);step("native pagehide "+gate)
+ if r["scene"] is not None:assert not r["scene"]["indicatorsVisible"] and not r["scene"]["canvasVisible"] and r["scene"]["sourceUUID"]==pre["scene"]["sourceUUID"]
+ if micro:assert micro["raw"]==old and micro["writes"]==w and micro["attempts"]==0 and micro["canvas"]=="held" and micro["draws"]==r["draws"]
+ postNet=departure_network(p,label,{"/qa-peer.html":"document"},"departure-"+gate+"-post-network.json",gate,peer_only=True)
+ lease_free(p);lease_free(other);post=dict(raw=raw(other),writes=writes(other),available=probe(other),navigationAvailable=probe(p),origin=other.evaluate("location.origin"));rr.update(postNetwork="departure-"+gate+"-post-network.json",peerAfter=post);save("departures.json",departures)
+ assert post["raw"]==old and post["writes"]==0 and post["available"] and post["navigationAvailable"] and post["origin"]==base
+ rr["complete"]=True;save("departures.json",departures);close_page(other)
+ peers.append(dict(name="genuine-native-pagehide-"+gate,receipt=r,microtask=micro,departure="departure-"+gate+"-station-network.json",lateContinuationClaim=False,explanation="Actual pending callback released at native pagehide. The departed document is not observed later; persisted flag retained, no claim of later resumed execution. Separate exact dual-runtime extracted app test proves late return guard."));save("peers.json",peers);step("native pagehide "+gate)
 
 def select_key(p,id,keyname,expected):
  loc=p.locator("#"+id);loc.focus();p.keyboard.press(keyname);p.keyboard.press("Tab");assert loc.input_value()==expected,(id,loc.input_value(),expected)
@@ -535,10 +635,12 @@ try:
  assert len(layouts)==8 and len(charts)==8 and len(theme_proofs)==3 and len(contexts)==2 and len(peers)==11
  assert {x["name"] for x in peers}=={"stale-consent","getter-before-notification","captured-area-denied-accessor",*["early-"+g+"-"+k for g in ("source","font") for k in ("B-A","clear-A")],*["genuine-native-pagehide-"+g for g in ("source","font","lock","file")]}
  assert len(raw_rows)==22 and len({x["name"] for x in raw_rows})==22 and len(replacements)==3 and len(files)==10 and len(authority_cases)==4
+ assert [x["gate"] for x in departures]==["source","font","lock","file"] and all(x["complete"] for x in departures)
  # Material-completion gate includes all observed ordinary local network
  # responses and exact executed solver provenance, independent of label failures.
  traffic=[json.loads(x) for x in (out/"responses.jsonl").read_text().splitlines()];resp=[x for x in traffic if x["kind"]=="browser-response"];server=[x for x in traffic if x["kind"]=="http"];assert server and all(x["status"]==200 for x in server) and all(x["status"]==200 for x in resp) and not [x for x in traffic if x["kind"]=="browser-requestfailed"]
  assert all(x["cacheControl"]=="no-store, max-age=0" and not x["fromServiceWorker"] for x in resp if x["url"].startswith(base+"/"))
+ assert [x["requestId"] for x in requests]==list(range(1,len(requests)+1)) and len(network_events)==3*len(requests) and all(exact_lifecycle(x["requestId"]) for x in requests)
  solver_sha=sha((dist/"equipment/07-02/solver.mjs").read_bytes());assert solver_sha=="9873bffd05cf66f05e9edcabe97532ad042b465d97f5f7583fbc4e5c81070c85" and len(blob_pages)==25
  module_urls=[]
  for page in blob_pages:
@@ -549,5 +651,5 @@ try:
  assert len(module_urls)==len(set(module_urls))==21 and len([x for x in requests if x["url"].endswith("/equipment/07-02/solver.mjs")])==len([x for x in resp if x["url"].endswith("/equipment/07-02/solver.mjs")])==25
  material_complete=True;save("visual-failures.json",visual_failures);assert not visual_failures,("Strict final visual-only gate",visual_failures);passed=True
 finally:
- for n,v in (("events",events),("screens",screens),("errors",errors),("requests",requests),("console",console),("dialogs",dialogs),("metrics",metrics_rows),("pointers",pointers),("motions",motions),("browser-raw-rows",raw_rows),("native-files",files),("replacements",replacements),("contexts",contexts),("startup",startup),("peers",peers),("layouts",layouts),("charts",charts),("theme-proof",theme_proofs),("blob-pages",blob_pages),("unknown-cases",authority_cases),("visual-failures",visual_failures)):save(n+".json",v)
- save("summary.json",dict(passQA=passed,materialComplete=material_complete,visualFailures=len(visual_failures),scope="Actual standard dist documentary VIOS original dry source and independent archived chamber graph analysis only; no actual equipment operation, biological process, gas/control/calibration, specimen temperature, physical/XR or production release.",events=len(events),screens=len(screens),metrics=len(metrics_rows),pointers=len(pointers),motions=len(motions),nativeFiles=len(files),replacements=len(replacements),contexts=len(contexts),peers=len(peers),layouts=len(layouts),charts=len(charts),rawRows=len(raw_rows),themeProofs=len(theme_proofs),blobPages=len(blob_pages),unknownCases=len(authority_cases),errors=errors,dialogs=dialogs,consoleTypes=sorted({x["type"] for x in console}),consoleCount=len(console),browser=browser_version,flags=FLAGS));srv.shutdown()
+ for n,v in (("events",events),("screens",screens),("errors",errors),("requests",requests),("console",console),("dialogs",dialogs),("metrics",metrics_rows),("pointers",pointers),("motions",motions),("browser-raw-rows",raw_rows),("native-files",files),("replacements",replacements),("contexts",contexts),("startup",startup),("peers",peers),("layouts",layouts),("charts",charts),("theme-proof",theme_proofs),("blob-pages",blob_pages),("unknown-cases",authority_cases),("visual-failures",visual_failures),("request-lifecycle",network_events),("departures",departures)):save(n+".json",v)
+ save("summary.json",dict(passQA=passed,materialComplete=material_complete,visualFailures=len(visual_failures),departureCases=sum(x["complete"] for x in departures),requestLifecycleEvents=len(network_events),pendingRequestIds=[r["requestId"] for r in requests if not any(x["kind"] in ("browser-requestfinished","browser-requestfailed") for x in request_group(r["requestId"]))],scope="Actual standard dist documentary VIOS original dry source and independent archived chamber graph analysis only; no actual equipment operation, biological process, gas/control/calibration, specimen temperature, physical/XR or production release.",events=len(events),screens=len(screens),metrics=len(metrics_rows),pointers=len(pointers),motions=len(motions),nativeFiles=len(files),replacements=len(replacements),contexts=len(contexts),peers=len(peers),layouts=len(layouts),charts=len(charts),rawRows=len(raw_rows),themeProofs=len(theme_proofs),blobPages=len(blob_pages),unknownCases=len(authority_cases),errors=errors,dialogs=dialogs,consoleTypes=sorted({x["type"] for x in console}),consoleCount=len(console),browser=browser_version,flags=FLAGS));srv.shutdown()
