@@ -595,7 +595,10 @@ try:
 
   prior=actual_source(p)
   provenance=p.locator('.records').inner_text();result['actualProvenanceText']=provenance;save()
-  ck('actual visible scientific provenance distinguishes typical values, assumptions, inconsistent oxide and no holdout',all(x in provenance for x in ['95 nm/min','72 nm/min','87–90°','*88.5°*','*1.9 nm/min*','95/50','conflicts','not a corrected measured datum','No independent held-out measured depth','not measured','no measurements']))
+  required_provenance=['95 nm/min','72 nm/min','87–90°','*88.5°*','*1.9 nm/min*','95/50','conflicts','not a corrected measured datum','No independent held-out measured depth','This remains an unchanged analytical example, not a measured trench.','no measurements']
+  provenance_operands=[{'exactRequiredText':x,'observed':x in provenance} for x in required_provenance]
+  result['actualProvenanceOperands']={'required':provenance_operands,'previousIncorrectLiteralNotMeasuredPresent':'not measured' in provenance,'previousFailureRun':52641916801,'scope':'Exact actual original DOM phrase; no product/scientific wording change.'};save()
+  ck('actual visible scientific provenance distinguishes typical values, assumptions, inconsistent oxide and no holdout',all(x['observed'] for x in provenance_operands))
   stage('actual common source metric views and initial original component macros')
   click(p,'#focus');p.wait_for_function('()=>document.body.dataset.modelFocus==="true"')
   for n in ['front','rear','left','right','overall']:
