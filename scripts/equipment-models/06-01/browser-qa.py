@@ -42,7 +42,7 @@ class QA:
    except Exception as e:row['bodyError']=str(e)
  def open(self,seed='A',size=(1440,1000),units=None,deny=False,delay=False,tamper=False,geometry=False):
   c=self.browser.new_context(viewport={'width':size[0],'height':size[1]},device_scale_factor=1,accept_downloads=True,color_scheme='light');self.contexts.append(c)
-  c.add_init_script(script='('+self.instrument+')('+json.dumps({'key':KEY,'seed':self.seed(seed) if seed else None,'units':units,'denyStartup':deny,'delayLease':delay,'traceStorageReads':self.case=='authority'})+')')
+  c.add_init_script(script='('+self.instrument+')('+json.dumps({'key':KEY,'seed':self.seed(seed) if seed else None,'units':units,'denyStartup':deny,'delayLease':delay,'traceStorageReads':self.case=='authority','deferredTimer':self.locator['deferredTimer'] if self.case=='authority' else None})+')')
   p=c.new_page();pid='page-'+str(len(self.pages)+1);self.pages.append((p,pid))
   p.on('console',lambda m:self.console.append({'page':pid,'type':m.type,'text':m.text,'location':m.location}))
   p.on('pageerror',lambda e:self.errors.append({'page':pid,'error':str(e)}))
@@ -55,7 +55,7 @@ class QA:
   if geometry:self.debug_geometry(p)
   p.goto(self.base+ROUTE,wait_until='domcontentloaded');return p
  def audit(self,p):
-  return p.evaluate('''()=>{const q=window.__qa;return q.safe({raw:q.raw(),units:q.units(),reads:q.reads,writes:q.writes,draws:q.draws,dom:q.dom(),events:q.events,storageEvents:q.storageEvents,storageAfter:q.storageAfter,readTrace:q.readTrace,storageOrder:q.storageOrder,storageTraceInstalled:q.storageTraceInstalled,callbacks:q.callbacks,accessorFaults:q.accessorFaults,modalOpens:q.modalOpens,leaseEvents:q.leaseEvents,clear:q.clear,rays:q.actualRays??[]})}''')
+  return p.evaluate('''()=>{const q=window.__qa;return q.safe({raw:q.raw(),units:q.units(),reads:q.reads,writes:q.writes,draws:q.draws,dom:q.dom(),events:q.events,storageEvents:q.storageEvents,storageAfter:q.storageAfter,readTrace:q.readTrace,storageOrder:q.storageOrder,storageTraceInstalled:q.storageTraceInstalled,themeTimers:q.themeTimers,themeTimerOverflow:q.themeTimerOverflow,callbacks:q.callbacks,accessorFaults:q.accessorFaults,modalOpens:q.modalOpens,leaseEvents:q.leaseEvents,clear:q.clear,rays:q.actualRays??[]})}''')
  def evidence(self,p,name):
   r=p.evaluate('async()=>window.__qa.safe(await window.__qa.evidence())');self.receipts.append({'name':name,**r});self.save('runtime-provenance.json',self.receipts);return r
  def ready(self,p,authority=True):
@@ -175,10 +175,57 @@ class QA:
   p=self.open();self.ready(p);self.add_peer(p);p.locator(CANVAS).scroll_into_view_if_needed();ordinal=self.healthy_shared(p);p.locator(CANVAS).scroll_into_view_if_needed();before=self.shot(p,'shared-known-before','.voxel-camera')
   B=self.seed('B');r=self.arm_shared(p,ordinal,[{'raw':B}]);self.shared_refusal(r);assert r['adversary']['peer']['distinct'] and r['adversary']['peer']['rows'][0]['after']==B
   a=self.audit(p);self.neutral(a);assert self.lease(p)['acquired'];self.record('shared-peer-B',a['raw']);self.group('actual-original-shared-stale-before-getter',callback=r,audit=a,pixels=self.neutral_pixels(p,'shared-neutral-after',before));self.close(p,'shared')
+ def healthy_deferred(self,p):
+  # Genuine trusted theme toggles in both directions, no forced draw/tick.
+  # Keep the last healthy page dark so the actual peer clear visibly changes
+  # the global palette to its light fallback before source withdrawal.
+  receipts=[];colors={}
+  for wanted in ['dark','light','dark']:
+   p.locator(CANVAS).scroll_into_view_if_needed();p.wait_for_function('()=>window.__qa.themeTimers.filter(x=>x.sourceMatch).every(x=>x.after!==null||x.cancel!==null)');before=self.audit(p);assert before['dom']['theme']!=wanted
+   n=len(before['themeTimers']);baseDraw=before['draws']['gt2-voxel-canvas']
+   mode=self.theme(p);assert mode==wanted
+   p.wait_for_function("([n,d])=>window.__qa.themeTimers.slice(n).some(x=>x.sourceMatch&&x.deliveries===1&&x.after!==null)&&window.__qa.draws['gt2-voxel-canvas']>d",arg=[n,baseDraw],timeout=90000)
+   p.locator(CANVAS).scroll_into_view_if_needed();image=self.shot(p,'healthy-deferred-'+str(len(receipts))+'-'+wanted,CANVAS);backdrop=self.backdrop(p,image);after=self.audit(p)
+   rows=after['themeTimers'][n:];actual=[x for x in rows if x['sourceMatch']]
+   receipt={'wanted':wanted,'before':before,'after':after,'timers':rows,'image':image,'backdrop':backdrop}
+   receipts.append(receipt);self.save('healthy-deferred-theme-preassert.json',{'source':self.locator['deferredTimer'],'observations':receipts})
+   assert not after['themeTimerOverflow'] and actual
+   # Distinct genuine mutation tasks may produce distinct timeouts. Do
+   # not assert a specific coalescing count not measured by the browser.
+   assert all(x['after'] is not None and x['deliveries']==1 and x['cancel'] is None and x['error'] is None for x in actual)
+   t=actual[-1];assert t['delay']==0 and t['extraArgs']==0 and t['id'] is not None and t['callback'] and t['cancel'] is None and t['deliveries']==1 and t['error'] is None
+   assert t['scheduled']['at']<=t['before']['at']<=t['after']['at'] and t['scheduled']['theme']==t['before']['theme']==t['after']['theme']==wanted
+   assert t['before']['authority']==t['after']['authority']=='true' and t['after']['reads']>t['before']['reads'] and t['after']['writes']==t['before']['writes']
+   assert before['raw']==after['raw'] and before['writes']==after['writes'] and after['dom']['authority']=='true' and after['dom']['display']!='none' and after['dom']['theme']==wanted
+   assert any(e['type']=='click' and e['isTrusted'] and e['themeToggle'] and e['at']<=t['scheduled']['at'] for e in after['events'][len(before['events']):])
+   colors[wanted]=backdrop
+  delta=self.backdrop_compare(colors['light'],colors['dark']);self.group('actual-native-deferred-healthy-latest',observations=receipts,backdropDelta=delta)
+ def retired_deferred(self,p,receipt,priorSource):
+  # Source withdrawal must cancel the actual scheduled old theme task.
+  # Native trusted post-withdraw toggle tests retirement (no rearm), not
+  # re-admission. Two ordinary timer turns observe the completed UI event.
+  pre,mid,end=receipt['orderedEvent'];before=receipt['final'];n=len(before['themeTimers'])
+  new=self.theme(p)
+  p.evaluate("()=>new Promise(resolve=>setTimeout(()=>setTimeout(resolve,0),0))")
+  p.locator('.voxel-camera').scroll_into_view_if_needed();pixels=self.neutral_pixels(p,'retired-deferred-after-toggle',priorSource)
+  after=self.audit(p);rows=[x for x in before['themeTimers'] if x['sourceMatch'] and x['scheduled']['storageSequence']==pre['sequence']]
+  evidence={'source':self.locator['deferredTimer'],'oldEvent':pre,'orderedEvent':receipt['orderedEvent'],'pendingDuringClear':rows,'beforeRetiredToggle':before,'latestGlobalTheme':new,'afterRetiredToggle':after,'postRetireTimers':after['themeTimers'][n:],'pixels':pixels}
+  self.save('retired-deferred-theme-preassert.json',evidence)
+  assert not before['themeTimerOverflow'] and not after['themeTimerOverflow'] and len(rows)==1,'Actual storage-event observer timer not observed'
+  t=rows[0];c=t['cancel'];assert t['delay']==0 and t['extraArgs']==0 and t['id'] is not None and t['callback'] and c and c['sourceMatch'] and t['deliveries']==0 and t['before'] is None and t['after'] is None and t['error'] is None
+  assert pre['at']<=t['scheduled']['at']<=c['at']<=mid['at']<=end['at'] and t['scheduled']['storageSequence']==c['storageSequence']==pre['sequence']
+  assert t['scheduled']['theme']=='light' and t['scheduled']['authority']=='true' and t['scheduled']['reads']==c['reads']==pre['reads'] and t['scheduled']['writes']==c['writes']==0 and t['scheduled']['draws']==c['draws']==pre['draws']
+  self.neutral(after);assert before['dom']['theme']=='light' and new==after['dom']['theme']=='dark'
+  assert before['raw']==after['raw'] and before['writes']==after['writes']==[] and after['reads']==before['reads']==pre['reads'] and len(after['readTrace'])==len(before['readTrace'])
+  assert after['draws']['gt2-voxel-canvas']==before['draws']['gt2-voxel-canvas']==pre['draws'] and after['themeTimers']==before['themeTimers']
+  assert any(e['type']=='click' and e['isTrusted'] and e['themeToggle'] for e in after['events'][len(before['events']):])
+  self.group('actual-native-deferred-cancel-retired',receipt=evidence)
  def authority(self):
   A,B=self.seed('A'),self.seed('B')
   for kind in ['B-to-A','clear-to-A']:
-   p=self.open();self.ready(p);self.add_peer(p);p.locator(CANVAS).scroll_into_view_if_needed();before=self.shot(p,kind+'-before','.voxel-camera')
+   p=self.open();self.ready(p);self.add_peer(p)
+   if kind=='clear-to-A':self.healthy_deferred(p)
+   p.locator(CANVAS).scroll_into_view_if_needed();before=self.shot(p,kind+'-before','.voxel-camera')
    p.evaluate("()=>window.__qa.installStorageTraceTail()")
    denial=p.evaluate("()=>window.__qa.denyFreshAccessor()");assert denial['name']=='SecurityError'
    ops=[{'raw':B},{'raw':A}] if kind=='B-to-A' else [{'clear':True},{'raw':A}]
@@ -190,7 +237,8 @@ class QA:
    # the read-count assertion even on a subsequent provenance failure.
    lease=self.lease(p);self.save('captured-'+kind+'-receipt.json',{'beforeEvent':ev,'orderedEvent':sameEvent,'after':a,'peer':peer,'lease':lease,'denial':denial,'sourceBundle':self.base+self.locator['path']})
    self.neutral(a);pixels=self.neutral_pixels(p,kind+'-after',before);final=self.audit(p)
-   self.save('captured-'+kind+'-final-receipt.json',{'beforeEvent':ev,'orderedEvent':sameEvent,'after':a,'final':final,'peer':peer,'lease':lease,'pixels':pixels,'denial':denial})
+   receipt={'beforeEvent':ev,'orderedEvent':sameEvent,'after':a,'final':final,'peer':peer,'lease':lease,'pixels':pixels,'denial':denial}
+   self.save('captured-'+kind+'-final-receipt.json',receipt)
    assert a['storageTraceInstalled'] and [x['phase'] for x in sameEvent]==['capture-before-source','capture-after-source','noncapture-after-theme']
    pre,mid,end=sameEvent;assert pre==ev and all(x['isTrusted'] and x['eventPhase']==2 and x['targetIsWindow'] and x['currentTargetIsWindow'] and x['area']=='local' and x['key']==ev['key'] and x['newValue']==ev['newValue'] and x['origin']==self.base and x['raw']==A for x in sameEvent)
    assert pre['at']<=mid['at']<=end['at'] and pre['dom']['authority']=='true' and pre['dom']['display']!='none'
@@ -200,7 +248,9 @@ class QA:
    assert len(a['readTrace'])==len(final['readTrace'])==pre['traceLength']==pre['reads'] and all(x['traceLength']==pre['traceLength'] for x in sameEvent)
    assert [x['ordinal'] for x in final['readTrace']]==list(range(1,pre['reads']+1)) and all(x['key']==KEY and x['area']=='bound-localStorage' and x['origin']==self.base and x['stack'] for x in final['readTrace'])
    assert any(self.base+self.locator['path'] in x['stack'] for x in final['readTrace']),'No actual compiled station getter provenance'
-   self.record(kind+'-A',a['raw']);self.group('captured-'+kind,peer=peer,delivery=ev,denial=denial,audit=final,pixels=pixels,orderedEvent=sameEvent,lease=lease);self.close(p,kind)
+   self.record(kind+'-A',a['raw']);self.group('captured-'+kind,peer=peer,delivery=ev,denial=denial,audit=final,pixels=pixels,orderedEvent=sameEvent,lease=lease)
+   if kind=='clear-to-A':self.retired_deferred(p,receipt,before)
+   self.close(p,kind)
   p=self.open();self.ready(p);self.add_peer(p);base=self.audit(p)
   p.evaluate("({key,B})=>{window.__qa.peerOps([{area:'session',raw:B},{key:'qa-unrelated',raw:'foreign'}]);window.dispatchEvent(new StorageEvent('storage',{key,newValue:B,storageArea:localStorage}));}",{'key':KEY,'B':B})
   p.wait_for_function("(k)=>window.__qa.storageEvents.some(e=>e.isTrusted&&e.area==='session'&&e.key===k)&&window.__qa.storageEvents.some(e=>e.isTrusted&&e.key==='qa-unrelated')",arg=KEY)
@@ -454,6 +504,11 @@ def main():
    assert q.http(DONOR)['sha256']==DONOR_SHA and q.http(VIEWER)['sha256']==VIEWER_SHA
    getattr(q,a.case)()
    assert q.raws and not q.errors and all(x.get('status',200)<400 and 'failure' not in x and 'bodyError' not in x for x in q.responses)
+   localReq=[x for x in q.requests if x['url'].startswith(base+'/')];localRes=[x for x in q.responses if x['url'].startswith(base+'/')]
+   localNeed=collections.Counter((x['requestID'],x['page'],x['url']) for x in localReq);localReceived=collections.Counter((x['requestID'],x['page'],x['url']) for x in localRes)
+   q.save('local-http-status-preassert.json',{'base':base,'requests':localReq,'responses':localRes})
+   assert localNeed==localReceived and len(localReq)==len(localRes)==len(localNeed) and all(x['requestID'] is not None for x in localRes)
+   assert all(x.get('status')==200 and 'failure' not in x and 'bodyError' not in x for x in localRes)
    # Actual browser-served standard route and compiled/source viewer bytes,
    # not merely a separate HTTP lookup or raw public fallback.
    for path in [ROUTE,VIEWER,q.locator['path']]:assert any(r.get('url')==base+path and r.get('sameDist') is True for r in q.responses),path

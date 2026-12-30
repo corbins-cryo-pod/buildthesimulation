@@ -1,10 +1,10 @@
 // QA-only init. No product hooks. Native callbacks invoked once with original timestamp.
-({key,seed,units,denyStartup=false,delayLease=false,traceStorageReads=false})=>{
+({key,seed,units,denyStartup=false,delayLease=false,traceStorageReads=false,deferredTimer=null})=>{
  if(window!==top||location.origin==='null')return;
  const local=window.localStorage,session=window.sessionStorage,get=Storage.prototype.getItem,set=Storage.prototype.setItem,remove=Storage.prototype.removeItem;
  const exact=()=>get.call(local,key),route='/simulations/equipment/06-01/simulator/';
  if(location.pathname===route&&!get.call(session,'qa-seeded')){if(units!==null)set.call(local,key,String.fromCharCode(...units));else if(seed!==null)set.call(local,key,seed);else remove.call(local,key);set.call(session,'qa-seeded','1')}
- const q=window.__qa={reads:0,writes:[],events:[],storageEvents:[],storageAfter:[],draws:{},clear:{},contexts:{},callbacks:[],themeNumber:0,ordinal:0,arm:null,denyRead:denyStartup,nativeFile:[],fileTasks:[],appFile:[],fileGate:null,deferFile:false,blobs:[],blobTasks:[],fetches:[],fetchTasks:[],leaseEvents:[],leaseGate:null,accessorFaults:[],modalOpens:[],nativePagehide:[],readTrace:[],storageOrder:[],storageTraceInstalled:false};
+ const q=window.__qa={reads:0,writes:[],events:[],storageEvents:[],storageAfter:[],draws:{},clear:{},contexts:{},callbacks:[],themeNumber:0,ordinal:0,arm:null,denyRead:denyStartup,nativeFile:[],fileTasks:[],appFile:[],fileGate:null,deferFile:false,blobs:[],blobTasks:[],fetches:[],fetchTasks:[],leaseEvents:[],leaseGate:null,accessorFaults:[],modalOpens:[],nativePagehide:[],readTrace:[],storageOrder:[],storageTraceInstalled:false,themeTimers:[],themeTimerOverflow:false};
  const codeUnits=r=>Array.from({length:r.length},(_,i)=>r.charCodeAt(i));
  // Preserve malformed UTF-16 before every driver-facing payload, including
  // nested storage/callback receipts. Canonical strings are unchanged.
@@ -23,6 +23,40 @@
  Storage.prototype.getItem=function(k){if(this===local&&k===key){q.reads++;if(traceStorageReads&&q.readTrace.length<10000)q.readTrace.push({ordinal:q.reads,at:performance.now(),origin:location.origin,area:'bound-localStorage',key:k,storageSequence:currentStorageSequence,stack:new Error('actual station-key read').stack});if(q.denyRead)throw new DOMException('QA exact saved-read denial','SecurityError')}return get.call(this,k)};
  Storage.prototype.setItem=function(k,v){if(this!==local||k!==key)return set.call(this,k,v);const row={raw:String(v),at:performance.now(),error:null};q.writes.push(row);try{return set.call(this,k,v)}catch(e){row.error=e.name;throw e}};
  q.denyFreshAccessor=()=>{const d=Object.getOwnPropertyDescriptor(window,'localStorage');if(!d?.configurable)throw Error('Native accessor not configurable');Object.defineProperty(window,'localStorage',{configurable:true,enumerable:d.enumerable,get(){q.accessorFaults.push({at:performance.now()});throw new DOMException('QA fresh accessor denial','SecurityError')}});try{void window.localStorage;return null}catch(e){return{name:e.name,message:e.message}}};
+ // Exact built bundle callsite binds native observer task scheduling and
+ // cancellation. No synthetic callback, mutation, render or timer delivery:
+ // original native functions receive original delay/arguments, and callback
+ // receives native receiver/arguments once. Record unrelated candidates as
+ // diagnostic only. No station getter is called by these observations.
+ if(traceStorageReads){
+  if(!deferredTimer||location.pathname!==route)throw Error('Exact deferred source locator missing');
+  const bundle=new URL(deferredTimer.path,location.origin).href;
+  const nativeSet=window.setTimeout,nativeClear=window.clearTimeout,scheduled=new Map();
+  const siteMatch=(stack,site)=>stack.split('\n').some(line=>{
+   const j=line.indexOf(bundle+':');if(j<0)return false;
+   const m=line.slice(j+bundle.length+1).match(/^(\d+):(\d+)/);
+   return !!m&&+m[1]===site.line&&+m[2]>=site.columnStart&&+m[2]<=site.columnEnd;
+  });
+  const snap=()=>({at:performance.now(),theme:document.documentElement.dataset.theme,storageSequence:currentStorageSequence,reads:q.reads,writes:q.writes.length,draws:q.draws['gt2-voxel-canvas']??0,clearCount:q.clear['gt2-voxel-canvas']?.length??0,authority:$('gt2-voxel')?.dataset.authority??null,phase:$('gt2-voxel')?.dataset.phase??null});
+  const add=row=>{if(q.themeTimers.length>=3000){q.themeTimerOverflow=true;return false}q.themeTimers.push(row);return true};
+  window.setTimeout=function(cb,...args){
+   if(typeof cb!=='function'||args[0]!==0)return nativeSet.apply(this,[cb,...args]);
+   const stack=new Error('native timer schedule').stack,sourceMatch=siteMatch(stack,deferredTimer.schedule);
+   if(!sourceMatch){
+    if(stack.includes(bundle)&&stack.includes('MutationObserver'))add({sourceMatch:false,stack,scheduled:snap()});
+    return nativeSet.apply(this,[cb,...args]);
+   }
+   const row={sourceMatch,stack,callback:typeof cb==='function'?Function.prototype.toString.call(cb):null,delay:args[0]??null,extraArgs:args.length-1,scheduled:snap(),id:null,cancel:null,deliveries:0,before:null,after:null,error:null};
+   if(typeof cb!=='function'||!add(row))return nativeSet.apply(this,[cb,...args]);
+   const wrapped=function(...nativeArgs){row.deliveries++;row.before=snap();try{return cb.apply(this,nativeArgs)}catch(e){row.error=String(e);throw e}finally{row.after=snap();scheduled.delete(row.id)}};
+   const id=nativeSet.apply(this,[wrapped,...args]);row.id=id;scheduled.set(id,row);return id;
+  };
+  window.clearTimeout=function(id,...args){const row=scheduled.get(id),stack=row?new Error('native timer cancellation').stack:null;
+   const ret=nativeClear.apply(this,[id,...args]);
+   if(row){row.cancel={...snap(),stack,sourceMatch:siteMatch(stack,deferredTimer.cancel)};scheduled.delete(id)}
+   return ret;
+  };
+ }
  const originalFetch=window.fetch;
  window.fetch=function(input,...args){const url=typeof input==='string'?new URL(input,location.href).href:input?.url??null,relevant=url?.endsWith('/equipment/06-01/gt2-documentary.glb');const row=relevant?{url,kind:typeof input==='string'?'explicit-string':'request-object',stack:new Error().stack,at:performance.now()}:null;if(row)q.fetches.push(row);const p=originalFetch.call(this,input,...args);if(row)q.fetchTasks.push(p.then(res=>{row.status=res.status;return res.clone().arrayBuffer()}).then(async b=>{row.bytes=b.byteLength;row.sha256=await digest(b)},e=>row.error=String(e)));return p};
  const create=URL.createObjectURL,revoke=URL.revokeObjectURL,blobRead=Blob.prototype.arrayBuffer,fileRead=File.prototype.arrayBuffer;
@@ -33,7 +67,7 @@
  const ctx=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(...args){const c=ctx.apply(this,args);if(['gt2-voxel-canvas','gt2-model'].includes(this.id)&&args[0]==='webgl2'&&c){q.contexts[this.id]=c;q.draws[this.id]??=0;q.clear[this.id]??=[]}return c};
  for(const name of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements']){const o=WebGL2RenderingContext.prototype[name];if(typeof o==='function')WebGL2RenderingContext.prototype[name]=function(...args){const id=this.canvas?.id;if(q.contexts[id]===this)q.draws[id]++;return o.apply(this,args)}}
  const clear=WebGL2RenderingContext.prototype.clearColor;WebGL2RenderingContext.prototype.clearColor=function(...args){const id=this.canvas?.id;if(q.contexts[id]===this&&q.clear[id].length<10000)q.clear[id].push(args);return clear.apply(this,args)};
- for(const type of ['click','pointerdown','pointerup','keydown','input','change','webglcontextlost','webglcontextrestored','pagehide'])addEventListener(type,e=>{const target=e.target,id=target?.id??null,row={type,id,isTrusted:e.isTrusted,act:target?.dataset?.gt2Act??null,view:target?.dataset?.gt2View??null,x:e.clientX??null,y:e.clientY??null,key:e.key??null,at:performance.now(),nativeLost:q.contexts['gt2-voxel-canvas']?.isContextLost()??null};if(q.events.length<10000)q.events.push(row);
+ for(const type of ['click','pointerdown','pointerup','keydown','input','change','webglcontextlost','webglcontextrestored','pagehide'])addEventListener(type,e=>{const target=e.target,id=target?.id??null,row={type,id,isTrusted:e.isTrusted,act:target?.dataset?.gt2Act??null,view:target?.dataset?.gt2View??null,themeToggle:target instanceof Element&&!!target.closest('[data-theme-toggle]'),x:e.clientX??null,y:e.clientY??null,key:e.key??null,at:performance.now(),nativeLost:q.contexts['gt2-voxel-canvas']?.isContextLost()??null};if(q.events.length<10000)q.events.push(row);
  if((type==='input'||type==='change')&&id==='gt2-voxel-import'&&target.files?.length===1){const f=target.files[0],fr={type,trusted:e.isTrusted,name:f.name,size:f.size,at:performance.now()};q.nativeFile.push(fr);q.fileTasks.push(fileRead.call(f).then(async b=>{fr.bytes=b.byteLength;fr.sha256=await digest(b);fr.prefix=[...new Uint8Array(b).slice(0,8)]}))}
  if(type==='pagehide'){q.nativePagehide.push({...row,raw:exact(),writes:q.writes.length,lease:q.leaseEvents});try{set.call(session,'qa-pagehide',JSON.stringify(q.safe(q.nativePagehide)))}catch{}}},true);
  const show=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(...args){const r=show.apply(this,args);if(this.id==='gt2-voxel-consent')q.modalOpens.push({at:performance.now(),open:this.open});return r};
