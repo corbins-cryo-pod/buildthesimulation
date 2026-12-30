@@ -358,4 +358,49 @@ for f in [g.same_retained_draw,u.same_retained_draw]:
  def forged_same_receipt(f=f):
   z,_=matte_shape();z['lastDraw']={'owner':'exact source'};z['nativeMatte']['drawOrdinal']=1;copy0=copy.deepcopy(z);copy0['nativeMatte']['drawOrdinal']=True;f(z,copy0)
  bad('same ordinal Bool cannot substitute native sample count '+f.__module__,forged_same_receipt)
+# The second official normal job emitted all 42 exact original modeled
+# fixtures, including one additional positive and eight negatives. Prove the
+# independent aggregate roster, typed disposition and file binding only here;
+# these small adversarial fixtures are not source geometry or native evidence.
+static_expected=['shank-whole', 'shank-side', 'shank-site', 'shank-tip', 'assembly-whole', 'assembly-side', 'assembly-site', 'history-whole', 'visual-shape-shank-whole', 'visual-shape-shank-side', 'visual-shape-shank-site', 'visual-shape-shank-tip', 'visual-shape-assembly-whole', 'visual-shape-assembly-side', 'visual-shape-assembly-site', 'visual-shape-history-whole', 'subpixel-side-no-source-centre', 'no-current-draw', 'wrong-canvas-owner', 'wrong-last-camera', 'wrong-original-instance', 'wrong-historical-signed-matrix', 'wrong-source-identity', 'wrong-material', 'wrong-source-array', 'wrong-match-parent', 'wrong-field', 'shifted-fixed-camera', 'scaled-root', 'wrong-normal-array', 'wrong-texture-coordinate-array', 'split-original-material-identity', 'collapsed-original-texture-identity', 'native-zero-clock-ties-valid', 'native-negative-ordered-clocks', 'native-bool-fractional-counters', 'native-negative-draw-before', 'native-bool-admitted-ordinal', 'native-fractional-admitted-ordinal', 'native-negative-sample-clock', 'native-bool-sample-ordinal', 'native-post-unobserved-draw-gap']
+static_positive=set(static_expected[:16])|{'native-zero-clock-ties-valid'}
+def aggregate_shape(folder,n):
+ entries=[]
+ for name in static_expected:
+  data=('modeled aggregate shape '+name).encode();(folder/(name+'.json')).write_bytes(data);entry={'name':name,'fixtureSHA256':hashlib.sha256(data).hexdigest()}
+  if name in static_positive:entry.update(verified=True,sourceVertices=48949,nativeShapedSourceRays=8)
+  else:entry.update(rejected=True,reason='AssertionError [ERR_ASSERTION]')
+  entries.append(entry)
+ return {'runtime':'v22.15.0'if n==22 else'v24.24.0','three':'182','rows':entries,'seam':{'originalCalls':4,'observationCalls':2,'originalReturnPreserved':True,'originalThrowPreserved':True,'observerThrowRetiredReceiptOnly':True,'noDrawNoObservation':True,'nativeMatteModeledFirstDrawOnly':True,'foreignContextNoSample':True,'originalDrawReturned':True},'pagehide':[{'target':k,'ownerDocument':False,'targetTag':None,'currentWindow':True,'trusted':True,'retained':True}for k in ['Document','Window']]}
+def aggregate_gate(n,alter=lambda m,p:None):
+ with tempfile.TemporaryDirectory()as d:
+  p=pathlib.Path(d);m=aggregate_shape(p,n);alter(m,p);u.static_geometry_roster(m,p,n)
+for n in [22,24]:good('complete exact 42 aggregate geometry names, 17 positive and 25 negative Node'+str(n),lambda n=n:aggregate_gate(n))
+def short_old(m,p):
+ del m['rows'][33:]
+ for name in static_expected[33:]:(p/(name+'.json')).unlink()
+bad('old 33 aggregate roster refuses',lambda:aggregate_gate(22,short_old))
+bad('duplicate old geometry name refuses',lambda:aggregate_gate(22,lambda m,p:m['rows'][34].update(name=m['rows'][33]['name'])))
+bad('wrong geometry order refuses',lambda:aggregate_gate(22,lambda m,p:m['rows'].__setitem__(slice(33,35),list(reversed(m['rows'][33:35])))))
+bad('extra modeled geometry file refuses',lambda:aggregate_gate(22,lambda m,p:(p/'foreign.json').write_text('foreign')))
+bad('missing modeled geometry file refuses',lambda:aggregate_gate(22,lambda m,p:(p/(static_expected[33]+'.json')).unlink()))
+bad('tampered exact modeled geometry file refuses',lambda:aggregate_gate(22,lambda m,p:(p/(static_expected[33]+'.json')).write_text('changed')))
+bad('modeled clock positive typed Bool not integer',lambda:aggregate_gate(22,lambda m,p:m['rows'][33].update(verified=1)))
+bad('modeled clock negative typed Bool not integer',lambda:aggregate_gate(22,lambda m,p:m['rows'][34].update(rejected=1)))
+bad('modeled old positive dual disposition refuses',lambda:aggregate_gate(22,lambda m,p:m['rows'][0].update(rejected=True)))
+bad('modeled new negative dual disposition refuses',lambda:aggregate_gate(22,lambda m,p:m['rows'][34].update(verified=True)))
+bad('wrong geometry positive replaced by negative',lambda:aggregate_gate(22,lambda m,p:(m['rows'][33].pop('verified'),m['rows'][33].update(rejected=True,reason='AssertionError [ERR_ASSERTION]'))))
+bad('wrong geometry negative reason refuses',lambda:aggregate_gate(22,lambda m,p:m['rows'][34].update(reason='other')))
+for flag in ['nativeMatteModeledFirstDrawOnly','foreignContextNoSample','originalDrawReturned']:
+ bad('missing prior native seam flag '+flag,lambda flag=flag:aggregate_gate(22,lambda m,p:m['seam'].pop(flag)))
+ bad('non-Boolean native seam flag '+flag,lambda flag=flag:aggregate_gate(22,lambda m,p:m['seam'].update({flag:1})))
+bad('fractional-seeming seam count refuses',lambda:aggregate_gate(22,lambda m,p:m['seam'].update(originalCalls=4.0)))
+source_tap='TAP version 13\n# tests 34\n# pass 34\n# fail 0\n'
+good('exact unique current source 34-test TAP summary',lambda:u.source_test_log(source_tap))
+for changed in ['32','33','35','34.0','true','34 ']:
+ bad('wrong exact source count '+changed,lambda changed=changed:u.source_test_log(source_tap.replace('# tests 34','# tests '+changed)))
+bad('old pass33 source count refuses',lambda:u.source_test_log(source_tap.replace('# pass 34','# pass 33')))
+bad('duplicate summary count refuses',lambda:u.source_test_log(source_tap+'# tests 34\n'))
+bad('duplicate malformed summary count refuses',lambda:u.source_test_log(source_tap+'# pass true\n'))
+bad('source failure count refuses',lambda:u.source_test_log(source_tap.replace('# fail 0','# fail 1')))
 print(json.dumps({'scope':'local QA modeled and genuine isolated HTTP fixture only; no browser/build','rows':rows},indent=2))

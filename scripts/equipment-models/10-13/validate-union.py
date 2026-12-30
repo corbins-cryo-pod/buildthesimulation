@@ -3,7 +3,7 @@
 import argparse,base64,collections,csv,hashlib,io,json,math,os,pathlib,re,struct,urllib.parse
 from PIL import Image
 CASES=['normal','early','authority','shared','consent','gl','visual','pointer','narrow','integrity','lifecycle']
-BRANCH='refs/heads/equipment/qa-10-13-neuropixels-dark-matte-5b4bab0';ROUTE='/simulations/equipment/10-13/simulator/'
+BRANCH='refs/heads/equipment/qa-10-13-neuropixels-native-order-hover-feecaba';ROUTE='/simulations/equipment/10-13/simulator/'
 MODEL='/models/neuropixels-engineering/models/neuropixels-shank.glb';MODEL_SHA='cece4752789eef49aaab1cf4937417740678ea08d40744828283ae74beaa23ca'
 POISON_SHA='d1a6f7290a52ad34904096d2ca7f77b388837eb1e99a78320c93e339ff1ac83a'
 TECH_PATH='/styles/technical-publication.css';TECH_SHA='11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb'
@@ -523,6 +523,11 @@ def technical_publisher(root):
 def direct_reference(root,b,G):
  technical_publisher(root)
  sourcePins={TECH_PATH:(7033,TECH_SHA),**{p:(v[0],v[1])for p,v in SOURCES.items()},'/scripts/viewer-theme.js':(4093, 'abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6'),'/equipment/10-13/passive-session.mjs':(11747, '7492bbe92f57e9d76fbbeb793a6e82d6d465b2ae329c31f6c1cd39669b499535'),'/equipment/10-13/example-summary.json':(1433, '2c7953e1b612762a2d80f6ada9375713751cf5ae9c94d44f6ab5f1c406a09dcd'),}
+def source_test_log(text):
+ # Exact unique TAP summaries from the current approved 34-test source; do
+ # not let a stale, duplicate, Boolean or fractional count stand in.
+ for label,expected in [('tests',34),('pass',34),('fail',0)]:
+  assert re.findall(r'^# '+label+r' (.*)$',text,re.M)==[str(expected)]
 def raw_proof(p,b):
  raw=read(b/'raws.json');a=p/'actual-node22.json';z=p/'actual-node24.json';assert a.read_bytes()==z.read_bytes();v=read(a);assert len(v)==len(raw)>0
  for x,y in zip(raw,v):
@@ -533,7 +538,7 @@ def raw_proof(p,b):
    if y['raw']is not None:assert SHA(y['raw'].encode())==y['sha256']and base64.b64decode(y['utf16LE'])==y['raw'].encode('utf-16-le')and json.loads(y['raw'])['checkpoint']==y['state']
  seed=p/'node22-seeds.json';assert seed.read_bytes()==(p/'node24-seeds.json').read_bytes() and SHA(seed.read_bytes())=='208c1edd302388d5c0e7bf2a0e4aebec74e1b8e308c95cd1ac965df605734589'
  for n in ['node22-tests.log','node24-tests.log']:
-  t=(p/n).read_text();assert '\n# tests 32\n' in t and '\n# pass 32\n'in t and '\n# fail 0\n'in t
+  source_test_log((p/n).read_text())
  for k in ['node22-nominal-runtime.json','node24-nominal-runtime.json']:assert set(read(p/k)['reports'])=={'defaultReplay','highReplay','repeat','sealed'}
  return len(raw),read(seed)
 
@@ -965,17 +970,28 @@ def normal(b,G,seed,nominal):
  g=G['exact-default-reload'];assert g['before']['raw']==g['after']['raw']==a['raw'] and not g['after']['writes']
  g=G['virtual-index-only-and-display-shift'];action_event(g['bank'],'bank',1);action_event(g['shifted'],'shift',2000);action_event(g['audit'],'run',None);v=read(digest_file(b,g['report'],key='file'));assert v['selected']['siteId']==391 and v['selected']['worldUm'][1]-v['selected']['yUm']==2000 and len(v['trace']['timeS'])==1001 and len(g['audit']['writes'])==3
  return 1001
+# Original exact 33 source controls retained in order, followed by the nine
+# already approved and actually emitted native-clock/current-draw controls.
+STATIC_GEOMETRY_NAMES=['shank-whole', 'shank-side', 'shank-site', 'shank-tip', 'assembly-whole', 'assembly-side', 'assembly-site', 'history-whole', 'visual-shape-shank-whole', 'visual-shape-shank-side', 'visual-shape-shank-site', 'visual-shape-shank-tip', 'visual-shape-assembly-whole', 'visual-shape-assembly-side', 'visual-shape-assembly-site', 'visual-shape-history-whole', 'subpixel-side-no-source-centre', 'no-current-draw', 'wrong-canvas-owner', 'wrong-last-camera', 'wrong-original-instance', 'wrong-historical-signed-matrix', 'wrong-source-identity', 'wrong-material', 'wrong-source-array', 'wrong-match-parent', 'wrong-field', 'shifted-fixed-camera', 'scaled-root', 'wrong-normal-array', 'wrong-texture-coordinate-array', 'split-original-material-identity', 'collapsed-original-texture-identity', 'native-zero-clock-ties-valid', 'native-negative-ordered-clocks', 'native-bool-fractional-counters', 'native-negative-draw-before', 'native-bool-admitted-ordinal', 'native-fractional-admitted-ordinal', 'native-negative-sample-clock', 'native-bool-sample-ordinal', 'native-post-unobserved-draw-gap']
+STATIC_GEOMETRY_POSITIVE=set(STATIC_GEOMETRY_NAMES[:16])|{'native-zero-clock-ties-valid'}
+STATIC_SEAM_FLAGS=('originalReturnPreserved','originalThrowPreserved','observerThrowRetiredReceiptOnly','noDrawNoObservation','nativeMatteModeledFirstDrawOnly','foreignContextNoSample','originalDrawReturned')
+def static_geometry_roster(m,folder,n):
+ assert m['runtime']==('v22.15.0'if n==22 else'v24.24.0')and m['three']=='182'
+ assert m['pagehide']==[{'target':k,'ownerDocument':False,'targetTag':None,'currentWindow':True,'trusted':True,'retained':True}for k in ['Document','Window']]
+ seam=m['seam'];assert type(seam['originalCalls'])is int and seam['originalCalls']==4 and type(seam['observationCalls'])is int and seam['observationCalls']==2 and all(seam[k]is True for k in STATIC_SEAM_FLAGS)
+ a=m['rows'];assert [x['name']for x in a]==STATIC_GEOMETRY_NAMES and len(a)==42 and len(STATIC_GEOMETRY_POSITIVE)==17
+ assert {x.name for x in folder.iterdir()}=={name+'.json'for name in STATIC_GEOMETRY_NAMES}
+ for x in a:
+  f=folder/(x['name']+'.json');assert f.is_file()and not f.is_symlink()and SHA(f.read_bytes())==x['fixtureSHA256']
+  if x['name']in STATIC_GEOMETRY_POSITIVE:assert x.get('verified')is True and 'rejected'not in x and 'reason'not in x
+  else:assert x.get('rejected')is True and 'verified'not in x and 'AssertionError [ERR_ASSERTION]'in x['reason']
+ assert a[7]['sourceVertices']==a[15]['sourceVertices']==48949 and all(type(x['nativeShapedSourceRays'])is int and x['nativeShapedSourceRays']>=8 for x in a[8:16])
 def verify_static(p,case):
  x=read(p/'qa-static-python.json');rows=x['rows'];assert len({r['name']for r in rows})==len(rows) and all((r.get('passed')is True) != (r.get('rejected')is True)for r in rows)
  assert any(r['name'].startswith('genuine local HTTP originals')and r['passed']is True for r in rows)
  for n in [22,24]:
   if case!='normal':assert not (p/f'qa-static{n}.json').exists();continue
-  m=read(p/f'qa-static{n}.json');assert m['runtime']==('v22.15.0'if n==22 else'v24.24.0')and m['three']=='182'
-  assert m['pagehide']==[{'target':k,'ownerDocument':False,'targetTag':None,'currentWindow':True,'trusted':True,'retained':True}for k in ['Document','Window']]
-  assert m['seam']['originalCalls']==4 and m['seam']['observationCalls']==2 and all(m['seam'][k]is True for k in ['originalReturnPreserved','originalThrowPreserved','observerThrowRetiredReceiptOnly','noDrawNoObservation']);a=m['rows'];assert [x['name']for x in a]==['shank-whole','shank-side','shank-site','shank-tip','assembly-whole','assembly-side','assembly-site','history-whole','visual-shape-shank-whole','visual-shape-shank-side','visual-shape-shank-site','visual-shape-shank-tip','visual-shape-assembly-whole','visual-shape-assembly-side','visual-shape-assembly-site','visual-shape-history-whole','subpixel-side-no-source-centre','no-current-draw','wrong-canvas-owner','wrong-last-camera','wrong-original-instance','wrong-historical-signed-matrix','wrong-source-identity','wrong-material','wrong-source-array','wrong-match-parent','wrong-field','shifted-fixed-camera','scaled-root','wrong-normal-array','wrong-texture-coordinate-array','split-original-material-identity','collapsed-original-texture-identity']
-  for i,x in enumerate(a):
-   f=p/f'geometry-model{n}'/(x['name']+'.json');assert SHA(f.read_bytes())==x['fixtureSHA256'] and (x.get('verified')is True if i<16 else x.get('rejected')is True and 'AssertionError [ERR_ASSERTION]'in x['reason'])
-  assert a[7]['sourceVertices']==a[15]['sourceVertices']==48949 and all(type(x['nativeShapedSourceRays'])is int and x['nativeShapedSourceRays']>=8 for x in a[8:16])
+  static_geometry_roster(read(p/f'qa-static{n}.json'),p/f'geometry-model{n}',n)
 def main():
  ap=argparse.ArgumentParser();ap.add_argument('root',type=pathlib.Path);ap.add_argument('--run',required=True);ap.add_argument('--head',required=True);ap.add_argument('--ref',default=BRANCH);a=ap.parse_args();assert re.fullmatch('[0-9a-f]{40}',a.head)and a.ref==BRANCH and a.run.isdigit()
  external={'GITHUB_RUN_ID':a.run,'GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':a.head,'GITHUB_REF':a.ref};expected={f'neuropixels-1013-{c}'for c in CASES};assert {x.name for x in a.root.iterdir()if x.is_dir()}==expected

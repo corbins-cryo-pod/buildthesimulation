@@ -1,7 +1,7 @@
 name: 10-13 Neuropixels 1.0 original inert source standard-dist evidence
 on:
   push:
-    branches: [equipment/qa-10-13-neuropixels-dark-matte-5b4bab0]
+    branches: [equipment/qa-10-13-neuropixels-native-order-hover-feecaba]
 permissions:
   contents: read
 concurrency:
@@ -34,7 +34,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 6
+          fetch-depth: 8
           persist-credentials: false
       - name: Exact first-created sole parents and immutable prior actual red plus source-only correction
         shell: bash
@@ -42,37 +42,36 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-10-13-neuropixels-dark-matte-5b4bab0
+          test "$GITHUB_REF" = refs/heads/equipment/qa-10-13-neuropixels-native-order-hover-feecaba
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python - <<'PY2'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
           assert e['created'] is True and e['forced'] is False and e['deleted'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY2
-          for c in HEAD HEAD~1 HEAD~2 HEAD~3; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
-          test "$(git rev-parse HEAD~4)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~4^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD~3)" = f5cb3746f4f512292b4083a00da93bbcd547ca79
-          test "$(git rev-parse HEAD~3^{tree})" = be838a240993fb5939a493f789778b89a938b0b2
-          test "$(git rev-parse HEAD~2)" = 5b4bab0327889bcb5ef8551a530c65de79ce9e89
-          test "$(git rev-parse HEAD~2^{tree})" = a9841acc173b3b24590adc6950ea429a7afa2623
-          test "$(git rev-parse HEAD~1^{tree})" = 7435ace9fb2bb20146600344d8277a841e878ab1
-          git log -5 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          for c in HEAD HEAD~1 HEAD~2 HEAD~3 HEAD~4 HEAD~5; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~6)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~6^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~5)" = f5cb3746f4f512292b4083a00da93bbcd547ca79
+          test "$(git rev-parse HEAD~5^{tree})" = be838a240993fb5939a493f789778b89a938b0b2
+          test "$(git rev-parse HEAD~4)" = 5b4bab0327889bcb5ef8551a530c65de79ce9e89
+          test "$(git rev-parse HEAD~4^{tree})" = a9841acc173b3b24590adc6950ea429a7afa2623
+          test "$(git rev-parse HEAD~3)" = 516ab5f9f4561757ded4932372daa898626ff565
+          test "$(git rev-parse HEAD~3^{tree})" = 7435ace9fb2bb20146600344d8277a841e878ab1
+          test "$(git rev-parse HEAD~2)" = feecaba69f56d659610f415c211e3dd4a06f2920
+          test "$(git rev-parse HEAD~2^{tree})" = a0a8cd9b6e94d0f89d4e865d4178f516bf33c65c
+          test "$(git rev-parse HEAD~1^{tree})" = 09214c0154c27796f689f559db16afd026265d52
+          git log -7 --format="%H %T %P" > "$QA_OUT/lineage.txt"
           git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/product-diff.txt"
           git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-diff.txt"
           cat > "$QA_OUT/expected-product.txt" <<'EOF_PRODUCT'
+          M	src/lib/equipment/10-13/passive-boundary.mjs
           M	src/lib/equipment/10-13/passive-client.mjs
-          M	src/lib/equipment/10-13/passive.css
           M	tests/equipment-10-13-passive-authority.mjs
           EOF_PRODUCT
           cat > "$QA_OUT/expected-qa.txt" <<'EOF_QA'
           M	.github/workflows/equipment-10-13-neuropixels-standard-dist-qa.yml
-          M	scripts/equipment-models/10-13/qa-geometry-check.mjs
-          M	scripts/equipment-models/10-13/qa-runtime.js
-          M	scripts/equipment-models/10-13/qa-static.mjs
           M	scripts/equipment-models/10-13/qa-static.py
-          M	scripts/equipment-models/10-13/qa_geometry.py
-          M	scripts/equipment-models/10-13/qa_narrow.py
           M	scripts/equipment-models/10-13/validate-union.py
           EOF_QA
           diff -u "$QA_OUT/expected-product.txt" "$QA_OUT/product-diff.txt"
@@ -85,14 +84,17 @@ jobs:
             if r:
              i,p=r.split(bytes([9]),1);p=p.decode();assert p not in out;out[p]=i.decode()
            return out
-          b,o,r,p,q=map(leaves,['HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD'])
-          assert [len(x)for x in (b,o,r,p,q)]==[9589,9599,9609,9609,9609] and set(b)<=set(o)<=set(r)==set(p)==set(q)
-          assert {k for k in b if b[k]!=o[k]}=={'src/pages/simulations/equipment/10-13/simulator.astro'} and all(o[k]==r[k]for k in o)
-          assert len(set(o)-set(b))==len(set(r)-set(o))==10 and all(r[k].startswith('100644 blob ')for k in set(r)-set(o))
-          assert {k for k in r if r[k]!=p[k]}=={'tests/equipment-10-13-passive-authority.mjs', 'src/lib/equipment/10-13/passive-client.mjs', 'src/lib/equipment/10-13/passive.css'}
-          assert {k for k in p if p[k]!=q[k]}=={'scripts/equipment-models/10-13/validate-union.py', 'scripts/equipment-models/10-13/qa-static.py', '.github/workflows/equipment-10-13-neuropixels-standard-dist-qa.yml', 'scripts/equipment-models/10-13/qa-runtime.js', 'scripts/equipment-models/10-13/qa-geometry-check.mjs', 'scripts/equipment-models/10-13/qa_narrow.py', 'scripts/equipment-models/10-13/qa_geometry.py', 'scripts/equipment-models/10-13/qa-static.mjs'}
-          assert all(p[k].startswith('100644 blob ')for k in r if r[k]!=p[k]) and all(q[k].startswith('100644 blob ')for k in p if p[k]!=q[k])
-          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(b),'oldProductLeaves':len(o),'oldActualRedLeaves':len(r),'sourceInHistoryLeaves':len(p),'qaLeaves':len(q),'oldActualRedInheritedExact':9606,'sourceInHistoryInheritedExact':9601,'sourceModified':sorted(k for k in r if r[k]!=p[k]),'qaModified':sorted(k for k in p if p[k]!=q[k])},indent=2)+chr(10))
+          b,o,r1,p1,r,p,q=map(leaves,['HEAD~6','HEAD~5','HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD'])
+          assert [len(x)for x in (b,o,r1,p1,r,p,q)]==[9589,9599,9609,9609,9609,9609,9609] and set(b)<=set(o)<=set(r1)==set(p1)==set(r)==set(p)==set(q)
+          assert {k for k in b if b[k]!=o[k]}=={'src/pages/simulations/equipment/10-13/simulator.astro'} and all(o[k]==r1[k]for k in o)
+          assert len(set(o)-set(b))==len(set(r1)-set(o))==10 and all(r1[k].startswith('100644 blob ')for k in set(r1)-set(o))
+          oldSource={'tests/equipment-10-13-passive-authority.mjs','src/lib/equipment/10-13/passive-client.mjs','src/lib/equipment/10-13/passive.css'}
+          oldQA={'scripts/equipment-models/10-13/validate-union.py','scripts/equipment-models/10-13/qa-static.py','.github/workflows/equipment-10-13-neuropixels-standard-dist-qa.yml','scripts/equipment-models/10-13/qa-runtime.js','scripts/equipment-models/10-13/qa-geometry-check.mjs','scripts/equipment-models/10-13/qa_narrow.py','scripts/equipment-models/10-13/qa_geometry.py','scripts/equipment-models/10-13/qa-static.mjs'}
+          source={'src/lib/equipment/10-13/passive-boundary.mjs','src/lib/equipment/10-13/passive-client.mjs','tests/equipment-10-13-passive-authority.mjs'}
+          qa={'.github/workflows/equipment-10-13-neuropixels-standard-dist-qa.yml','scripts/equipment-models/10-13/qa-static.py','scripts/equipment-models/10-13/validate-union.py'}
+          for before,after,changed in [(r1,p1,oldSource),(p1,r,oldQA),(r,p,source),(p,q,qa)]:
+           assert {k for k in before if before[k]!=after[k]}==changed and all(before[k].startswith('100644 blob ')and after[k].startswith('100644 blob ')for k in changed)
+          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(b),'oldProductLeaves':len(o),'firstActualRedLeaves':len(r1),'priorSourceInHistoryLeaves':len(p1),'oldActualRedLeaves':len(r),'sourceInHistoryLeaves':len(p),'qaLeaves':len(q),'oldActualRedInheritedExact':len(r)-len(source),'sourceInHistoryInheritedExact':len(p)-len(qa),'oldSourceModified':sorted(oldSource),'oldQAModified':sorted(oldQA),'sourceModified':sorted(source),'qaModified':sorted(qa)},indent=2)+chr(10))
           PY2
           cat > "$QA_OUT/pins.sha256" <<'EOF_PINS'
           cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a  .gitattributes
@@ -130,18 +132,18 @@ jobs:
           373a3d86493440a2558409f48c77372dd7c5d19ca9ad13cb6dc0f2f15e1be02a  scripts/equipment-models/10-13/qa-geometry-check.mjs
           09e587ca66458bad5b7db46b1865bf12bc1790c1fc6eb46d536fc378efac987c  scripts/equipment-models/10-13/qa-runtime.js
           7b3eef866ce622dd7a4afe627f6dbc2e8ce054437942fa5221c1559c3ac85a2a  scripts/equipment-models/10-13/qa-static.mjs
-          108579cc89174160dde4b50408fc656fabfbc6239553562bb46c99222e7937d2  scripts/equipment-models/10-13/qa-static.py
+          dc283df5e51eba60a7ac611c4bc9b6e231e8c610a9631f3da2450c8fcc771473  scripts/equipment-models/10-13/qa-static.py
           0016ca9537136dd47d1665583398245310564ae31e760eb756b9c8f7e88c7334  scripts/equipment-models/10-13/qa_geometry.py
           e58e812247a98ac9d04b0c063bc13f3c3528d69b5352431658b2d0b52a84f8a0  scripts/equipment-models/10-13/qa_narrow.py
-          d856508abb8f35fa866ef46ca31fa2e1f275caafdcc2b5f3f8013061a4f1d9d5  scripts/equipment-models/10-13/validate-union.py
+          abd2585e542fbe139e5bffbc8a730ca8b33ec9ec209215d7771f633d2aa3a202  scripts/equipment-models/10-13/validate-union.py
           98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b  scripts/technical-publication.mjs
           390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29  scripts/viewer-publication.mjs
           1955a012a0be863de4ced78a7ea35aac140b230066376e98dd73f94047f616ab  src/data/equipment-program/ledger.json
           9f4c4a54508e66c923243186924a0427cb9e98f3e15c52fd71b88fddd43d583a  src/data/equipment/zones/10.json
           ef3304cf7db973fd7e6a1dca0b59257ca9f9e963053dd3ba72f16ea0e75e7a69  src/layouts/Layout.astro
           01287341d7fb58b5393d046b34673c7494e095ce3dab36f2450e90214aa3baf2  src/lib/equipment/10-13/client.mjs
-          4ef8adf1fefae8334a618fd141ae8d42cfbdb32dab5907557c11069d9606ab5d  src/lib/equipment/10-13/passive-boundary.mjs
-          a954c9de941536e51d4581c1d83b0608f8805af313cabd006e89e747a85acc67  src/lib/equipment/10-13/passive-client.mjs
+          d053e51da3538178beae851696c8d63441332f9b69ee45a0007a1f1aeb269f06  src/lib/equipment/10-13/passive-boundary.mjs
+          e1524750a7d192ea2b4fb4a7940a6aedff98cfe0f33367973ecfb1c9702f076b  src/lib/equipment/10-13/passive-client.mjs
           f813d2c7764457930b9f183363bad340c1f4cc9f9e3f9679c0d8b71a0f08b353  src/lib/equipment/10-13/passive-plot.mjs
           3bf00b66b6f6b5d25e2ede0f15fa3edb0b8251d889e8aa25e0f35bb9255933cd  src/lib/equipment/10-13/passive-rig.mjs
           172610483a15aea4747d89fd52bbcacdd27d7d129578f13e201197e3f5e00cf9  src/lib/equipment/10-13/passive.css
@@ -150,7 +152,7 @@ jobs:
           06c47ec9a278b7de6c27247a5e1ef8069e8fb8ef8ddf749ce862780796655746  src/styles/site.css
           5d273fcd01d613dca3eadedf532ab032bcdc8a52ef15fea02a8a9888603f6ee0  src/styles/title-typography.css
           194c51fefd638de0356e0213339d6c39d9be70f5a99115355154bef2d009c48a  tests/equipment-10-13-npx1.mjs
-          6b5ae440157225cf80e810bd05b2070a02e3e06aabafe3f182dde967bdc89f58  tests/equipment-10-13-passive-authority.mjs
+          cfec8ac7b6d50244d71db6388a58cf6fc231faf0dfd2d43b7c60ba8d4551b4bc  tests/equipment-10-13-passive-authority.mjs
           f5fadcdac38086d82b0c0da79600490d2486f1910c3394da89018e3338de97d0  tests/equipment-10-13-passive.mjs
           b5b0a5b04a14cddd7713c5e1c82e86c79c17c2f86b170e26e9b170b3d5e01cd9  tsconfig.json
           EOF_PINS
@@ -196,7 +198,7 @@ jobs:
           printf '%s  %s\n' 208c1edd302388d5c0e7bf2a0e4aebec74e1b8e308c95cd1ac965df605734589 "$QA_OUT/node22-seeds.json" | sha256sum -c -
           printf '%s  %s\n' 1a86302de21bb2d5a899c1fa1167a49116652665420b1d548602013321569ec9 "$QA_OUT/node22-reciprocal.json" | sha256sum -c -
           printf '%s  %s\n' 8cff43b253d4693f9f069b79f59c99de755d49e2c7c26d77ffae5803dc94c5a9 "$QA_OUT/node22-nominal-runtime.json" | sha256sum -c -
-          for n in 22 24; do grep -F '# tests 33' "$QA_OUT/node$n-tests.log"; grep -F '# pass 33' "$QA_OUT/node$n-tests.log"; done
+          for n in 22 24; do grep -Fx '# tests 34' "$QA_OUT/node$n-tests.log"; grep -Fx '# pass 34' "$QA_OUT/node$n-tests.log"; grep -Fx '# fail 0' "$QA_OUT/node$n-tests.log"; done
       - name: Pure original CPU geometry controls on Node24 (normal matrix case only)
         if: matrix.case == 'normal'
         shell: bash
