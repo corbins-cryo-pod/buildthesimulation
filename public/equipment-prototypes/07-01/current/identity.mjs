@@ -44,9 +44,15 @@ export const FIXTURES=freeze(['original','no-excursion-comparator']),CURSORS=fre
 const req=(a,m)=>{if(!a)throw Error(m)};
 export async function verifyBytes(buffer,source){req(buffer instanceof ArrayBuffer&&buffer.byteLength===source.bytes,'Unexpected exact source byte length: '+source.path);const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),v=>v.toString(16).padStart(2,'0')).join('');req(actual===source.sha256,'Original source digest mismatch: '+source.path);return buffer}
 export async function fetchExact(source,fetcher=fetch){const r=await fetcher(source.path,{cache:'no-store'});req(r.ok,'Original source HTTP '+r.status+': '+source.path);return verifyBytes(await r.arrayBuffer(),source)}
-export async function loadTeaching(fetcher=fetch){
+export async function loadTeaching(fetcher=fetch,canContinue=()=>true){
  const keys=['session','input','archive','verification','geometryEvidence'],buffers=await Promise.all(keys.map(k=>fetchExact(ORIGINAL[k],fetcher)));
+ // All original exact source reads and digest checks above still complete. A
+ // retired station must not start a new module request in a departing document.
+ if(!canContinue())return null;
  const u=URL.createObjectURL(new Blob([buffers[0]],{type:'text/javascript'}));let solver;try{solver=await import(u)}finally{URL.revokeObjectURL(u)}
+ // A retirement during an already-started import still revokes the original
+ // object URL exactly once, then stops before decoding or publishing teaching.
+ if(!canContinue())return null;
  const raw=Object.fromEntries(keys.slice(1).map((k,i)=>[k,new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(buffers[i+1])]));
  const data=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,freeze(JSON.parse(v))]));return Object.freeze({solver,...data,raw:freeze(raw)})
 }
