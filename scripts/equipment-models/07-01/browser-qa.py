@@ -44,6 +44,36 @@ browser_index={'fixtureSHA256':FIXTURE_SHA,'portable':[],'peers':[],'imports':[]
 def sha(data):return hashlib.sha256(data).hexdigest()
 def strict_local_http(row):
  return row['url'].startswith(origin+'/') and row['status']==200 and row['cacheControl']=='no-store'
+def blob_network_diagnosis(records,requests,failures,anomalies,frame_navigations):
+ # Exact URL correlation, never infer a missing create/hash/departure or
+ # classify a real failure as benign or exempt. Keep unmatched evidence.
+ byurl={};bydoc={};observer_errors=[]
+ for row in records:
+  q=row['receipt'];bydoc.setdefault((row['pageId'],q['documentId']),[]).append(row)
+  if q['event'] in ['blob-observer-error','blob-hash-error']:observer_errors.append(row)
+  if isinstance(q.get('url'),str):byurl.setdefault(q['url'],[]).append(row)
+ rows=[]
+ for native in requests:
+  u=native['url'];related=byurl.get(u,[]);creates=[x for x in related if x['receipt']['event']=='blob-create'];hashes=[x for x in related if x['receipt']['event']=='blob-hash'];revokes=[x for x in related if x['receipt']['event']=='blob-revoke'];starts=[x for x in native['events'] if x['kind']=='request'];terms=[x for x in native['events'] if x['kind'] in ['requestfinished','requestfailed']]
+  match=None;document=[];same=False;hash_match=False;create_valid=False;doc_chronology=False;candidate_document=None
+  if len(creates)==len(starts)==1:
+   candidate=creates[0];c=candidate['receipt'];f=starts[0]['frame'];same=(candidate['pageId']==native['pageId'] and f['frameId'] is not None and f['frameURL']==c['documentURL'] and f['frameName']==c['frameName'] and f['isMainFrame'] is c['topWindow'])
+   candidate_document=c['documentId'];document=bydoc.get((candidate['pageId'],c['documentId']),[])
+   inits=[x['receipt'] for x in document if x['receipt']['event']=='document-init']
+   doc_chronology=(len(inits)==1 and inits[0]['documentURL']==c['documentURL'] and inits[0]['frameName']==c['frameName'] and inits[0]['topWindow'] is c['topWindow'] and all(x['receipt']['timeOrigin']==c['timeOrigin'] for x in document) and all(x['receipt']['index']<y['receipt']['index'] and x['receipt']['atMs']<=y['receipt']['atMs'] for x,y in zip(document,document[1:])))
+   if same:match=candidate
+   create_valid=(same and doc_chronology and c['originalBlobIdentity'] is True and type(c['blobId']) is int and c['blobId']>0 and c['receiverIsURL'] is True and c['argumentCount']==1 and c['returnedType']=='string' and '[native code]' in c['nativeFunction'])
+   if len(hashes)==1:
+    hh=hashes[0];h=hh['receipt'];hash_match=(same and hh['pageId']==candidate['pageId'] and h['documentId']==c['documentId'] and h['blobId']==c['blobId'] and h['originalBlobIdentity'] is True and h['bodyBytes']==c['bytes'] and h['blobType']==c['blobType'] and isinstance(h['sha256'],str) and len(h['sha256'])==64 and all(z in '0123456789abcdef' for z in h['sha256']) and '[native code]' in h['nativeRead'] and '[native code]' in h['nativeDigest'])
+  script=native['resourceType']=='script';actual_matching_failure=[x for x in failures if x['url']==u and x['method']==native['method'] and x['resourceType']==native['resourceType']];source_hash=None
+  if match and hash_match and 'loadTeaching' in match['receipt']['stack'] and CURRENT+'identity.mjs' in match['receipt']['stack']:
+   source_hash=(match['receipt']['blobType']=='text/javascript' and match['receipt']['bytes']==SOURCES['session'][1] and hashes[0]['receipt']['sha256']==SOURCES['session'][2])
+  rows.append({'nativeRequest':native,'creations':creates,'hashes':hashes,'revocations':revokes,'matchedCreate':match,'exactURLUniqueCreate':len(creates)==1,'candidateDocumentIdFromExactURL':candidate_document,'uniqueExactPageFrameDocumentURLMatch':same,'documentChronologyValid':doc_chronology,'createIdentityValid':create_valid,'hashMatch':hash_match,'originalTeachingSolverHashMatches':source_hash,'documentLifecycle':[x for x in document if x['receipt']['event']=='lifecycle'],'frameNavigations':[x for x in frame_navigations if x['pageId']==native['pageId'] and len(starts)==1 and x['frameId']==starts[0]['frame']['frameId']],'sameURLFailures':actual_matching_failure,'terminalEvents':terms,'script':script})
+ failure_rows=[{'failure':f,'exactRequestCandidates':[x for x in rows if x['nativeRequest']['url']==f['url'] and x['nativeRequest']['method']==f['method'] and x['nativeRequest']['resourceType']==f['resourceType'] and any(e['kind']=='requestfailed' and e.get('failure')==f['failure'] for e in x['terminalEvents'])]} for f in failures if f['url'].startswith('blob:')]
+ scripts=[x for x in rows if x['script']]
+ complete=bool(scripts) and not anomalies and not observer_errors and all(x['createIdentityValid'] and x['hashMatch'] and x['originalTeachingSolverHashMatches'] in [True,None] and [e['kind'] for e in x['nativeRequest']['events']]==['request','response','requestfinished'] and x['nativeRequest']['events'][1]['status']==200 and x['nativeRequest']['events'][1]['responseURL']==x['nativeRequest']['url'] and x['nativeRequest']['events'][1]['sameRequest'] is True for x in scripts)
+ return {'scope':'Passive exact observed original Blob native lifecycle and request identity; missing evidence remains explicit, no failed request waiver','requestCount':len(rows),'scriptCount':len(scripts),'scriptCoverageCompleteForSuccessfulRun':complete,'allRequests':rows,'failedBlobRequests':failure_rows,'anomalies':anomalies,'observerErrors':observer_errors}
+
 def evidence_value(value,location='root'):
  if value is None or isinstance(value,(bool,int)):return value
  if isinstance(value,str):
@@ -147,6 +177,40 @@ def session_raw(page):
 def counts(page):return safe_eval(page,'()=>({reads:window.__qaReads,writes:window.__qaWrites,attempts:window.__qaAttempts,events:window.__qaEvents})')
 def snapshot(page):return diag(page)['authority']['session']['snapshot']
 source_request_ids={};source_page_ids={};source_frame_ids={};source_request_records={};source_response_objects={}
+blob_request_ids={};blob_request_records={}
+BLOB_DIAGNOSTIC_PREFIX='__BTS0701_QA_BLOB__:'
+def actual_page_id(page):
+ if page not in source_page_ids:source_page_ids[page]=len(source_page_ids)+1
+ return source_page_ids[page]
+def actual_frame_info(page,frame):
+ if frame not in source_frame_ids:source_frame_ids[frame]=len(source_frame_ids)+1
+ return {'frameId':source_frame_ids[frame],'frameName':frame.name,'frameURL':frame.url,'isMainFrame':frame is page.main_frame}
+def request_frame_info(page,r):
+ # Blob service-worker requests may not expose a Frame. Preserve actual
+ # absence/errors rather than attach a guessed page/frame/document owner.
+ try:return actual_frame_info(page,r.frame)
+ except Exception as e:return {'frameId':None,'frameName':None,'frameURL':None,'isMainFrame':None,'frameUnverified':str(e)}
+def observed_blob_request(page,r,kind,**extra):
+ if not r.url.startswith('blob:'):return
+ page_id=actual_page_id(page);frame=request_frame_info(page,r);event={'kind':kind,'monotonicNs':time.monotonic_ns(),'pageURL':page.url,'frame':frame,**extra}
+ if kind=='request':
+  if r in blob_request_ids:result.setdefault('blobDiagnosticAnomalies',[]).append({'kind':'duplicate native request','url':r.url,'pageId':page_id,'event':event});return
+  rid=len(blob_request_ids)+1;blob_request_ids[r]=rid;row={'requestId':rid,'pageId':page_id,'url':r.url,'method':r.method,'resourceType':r.resource_type,'events':[event]};blob_request_records[r]=row;result.setdefault('blobNativeRequests',[]).append(row);return
+ if r not in blob_request_ids:
+  result.setdefault('blobDiagnosticAnomalies',[]).append({'kind':'unmatched native request phase','url':r.url,'pageId':page_id,'event':event});return
+ row=blob_request_records[r];row['events'].append(event)
+def observed_console(page,e):
+ if e.type in ('error','warning'):
+  result['warnings'].append({'type':e.type,'text':e.text,'location':e.location});return
+ if e.type!='debug' or not e.text.startswith(BLOB_DIAGNOSTIC_PREFIX):return
+ try:
+  row=json.loads(e.text[len(BLOB_DIAGNOSTIC_PREFIX):])
+  if not isinstance(row,dict) or not isinstance(row.get('documentId'),str):raise ValueError('Malformed Blob observer envelope')
+  result.setdefault('blobDocumentReceipts',[]).append({'pageId':actual_page_id(page),'observedPageURL':page.url,'monotonicNs':time.monotonic_ns(),'consoleLocation':e.location,'receipt':row})
+ except Exception as err:result.setdefault('blobDiagnosticAnomalies',[]).append({'kind':'native console receipt decode failed','pageId':actual_page_id(page),'era':e.type,'text':e.text,'error':str(err)})
+def observed_frame_navigation(page,frame):
+ result.setdefault('blobFrameNavigations',[]).append({'pageId':actual_page_id(page),'pageURL':page.url,'monotonicNs':time.monotonic_ns(),**actual_frame_info(page,frame)})
+
 def source_request_row(page,r,create=False):
  if not (r.resource_type=='fetch' and r.url in [origin+SOURCES['session'][0],origin+SOURCES['geometry'][0]]):return None
  if create:
@@ -163,6 +227,7 @@ def monitor(page):
  def response(r):
   result['requests'].append({'status':r.status,'url':r.url,'page':str(page.url),'method':r.request.method,'resourceType':r.request.resource_type,'cacheControl':r.headers.get('cache-control')})
   if r.url.startswith(origin+'/'):response_objects.setdefault((page,r.url),[]).append(r)
+  observed_blob_request(page,r.request,'response',status=r.status,responseURL=r.url,contentType=r.headers.get('content-type'),contentLength=r.headers.get('content-length'),sameRequest=r.request in blob_request_ids)
   q=source_request_row(page,r.request)
   if q is not None:
    source_response_objects[r.request]=r;q['events'].append({'kind':'response','monotonicNs':time.monotonic_ns(),'status':r.status,'url':r.url,'cacheControl':r.headers.get('cache-control'),'contentLength':r.headers.get('content-length'),'frameURL':r.request.frame.url,'sameRequest':r.request in source_request_ids})
@@ -173,19 +238,28 @@ def monitor(page):
    result['requestStarts'].append({'url':r.url,'method':r.method,'resourceType':r.resource_type});
    if not r.url.startswith(origin+'/'):result['externalRequests'].append(r.url)
    source_request_row(page,r,True)
+  observed_blob_request(page,r,'request')
  def request_finished(r):
+  observed_blob_request(page,r,'requestfinished')
   if r.url.startswith(('http://','https://')):result['requestFinished'].append({'url':r.url,'method':r.method,'resourceType':r.resource_type})
   q=source_request_row(page,r)
   if q is not None:q['events'].append({'kind':'requestfinished','monotonicNs':time.monotonic_ns(),'frameURL':r.frame.url})
  def request_failed(r):
+  observed_blob_request(page,r,'requestfailed',failure=r.failure)
   result['requestFailures'].append({'url':r.url,'failure':r.failure,'method':r.method,'resourceType':r.resource_type})
   q=source_request_row(page,r)
   if q is not None:q['events'].append({'kind':'requestfailed','monotonicNs':time.monotonic_ns(),'failure':r.failure,'frameURL':r.frame.url})
  page.on('download',got_download);page.on('response',response);page.on('request',request_start);page.on('requestfinished',request_finished)
- page.on('requestfailed',request_failed);page.on('pageerror',lambda e:result['errors'].append(str(e)));page.on('console',lambda e:result['warnings'].append({'type':e.type,'text':e.text,'location':e.location}) if e.type in ('error','warning') else None)
+ page.on('requestfailed',request_failed);page.on('pageerror',lambda e:result['errors'].append(str(e)));page.on('console',lambda e:observed_console(page,e));page.on('framenavigated',lambda fr:observed_frame_navigation(page,fr))
 def context(browser,viewport=None,deny_start=False,gate_lease=False,no_locks=False,source_gate=None,deny_accessor_start=False):
  c=browser.new_context(viewport=viewport or {'width':1600,'height':1200},device_scale_factor=1,color_scheme='light',accept_downloads=True)
  c.add_init_script("""(()=>{
+ // Native debug-only observer transport has no awaited continuation and
+ // carries no raw session text. Console error/warning gate is unchanged.
+ const qaDocumentId=crypto.randomUUID(),qaTimeOrigin=performance.timeOrigin,qaDebug=console.debug;
+ let qaBlobEventIndex=0;
+ const blobObserve=(event,detail={})=>{try{const row={event,documentId:qaDocumentId,documentURL:location.href,documentOrigin:location.origin,frameName:window.name,topWindow:window.parent===window,timeOrigin:qaTimeOrigin,index:++qaBlobEventIndex,atMs:performance.now(),...detail};Reflect.apply(qaDebug,console,['__BTS0701_QA_BLOB__:'+JSON.stringify(row)]);return row}catch{return null}};
+ blobObserve('document-init');
  const K='bts.instrument.07-01.fixed-sash-replay.v1',area=window.localStorage,origGet=Storage.prototype.getItem,origSet=Storage.prototype.setItem,origClear=Storage.prototype.clear;
  const safeRaw=raw=>raw===String.fromCharCode(120,0,55296,13,10)?{raw:null,rawTransportOmittedForExactNumericWitness:true,forensicUnits:Array.from({length:raw.length},(_,i)=>raw.charCodeAt(i))}:raw;
  // Passive chronology is armed only for the existing controlled native
@@ -259,7 +333,25 @@ def context(browser,viewport=None,deny_start=False,gate_lease=False,no_locks=Fal
   if(suppressed)e.stopImmediatePropagation()
  },true);
  for(const type of ['webglcontextlost','webglcontextrestored'])document.addEventListener(type,e=>{if(e.target.id==='model')window.__qaGLEvents.push({type,trusted:e.isTrusted,actualLost:e.target.getContext('webgl2').isContextLost()})},true);
- const nativeCreate=URL.createObjectURL.bind(URL);URL.createObjectURL=blob=>{const u=nativeCreate(blob);if(blob.type==='text/javascript'){const event={url:u,size:blob.size,type:blob.type};window.__qaBlobModules.push(event);blob.arrayBuffer().then(b=>crypto.subtle.digest('SHA-256',b)).then(b=>event.sha256=Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join(''))}return u};const nativeRevoke=URL.revokeObjectURL.bind(URL);URL.revokeObjectURL=u=>{const x=window.__qaBlobModules.find(q=>q.url===u);if(x)x.revoked=true;return nativeRevoke(u)};
+ // Exact existing native URL calls, same receiver, argument list, return
+ // and native order. Track original Blob identity by WeakMap and actual
+ // returned URL; asynchronous source-byte hash observer is not awaited by
+ // product, uses original native Blob read/digest, and also supplies the
+ // original earlier __qaBlobModules hash receipt without duplicate read.
+ const nativeCreate=URL.createObjectURL,nativeRevoke=URL.revokeObjectURL,nativeBlobRead=Blob.prototype.arrayBuffer,nativeBlobDigest=SubtleCrypto.prototype.digest,blobIDs=new WeakMap(),blobURLs=new Map();let blobIdentityIndex=0;
+ const blobNativeSource=fn=>Function.prototype.toString.call(fn);
+ URL.createObjectURL=function(...args){const u=Reflect.apply(nativeCreate,this,args);try{const blob=args[0],isBlob=blob instanceof Blob;let id=null;if(blob&&(typeof blob==='object'||typeof blob==='function')){if(!blobIDs.has(blob))blobIDs.set(blob,++blobIdentityIndex);id=blobIDs.get(blob)}
+  const meta={url:u,blobId:id,originalBlobIdentity:isBlob&&blobIDs.get(blob)===id,blobType:isBlob?blob.type:null,bytes:isBlob?blob.size:null,receiverIsURL:this===URL,argumentCount:args.length,nativeFunction:blobNativeSource(nativeCreate),returnedType:typeof u,stack:chronologyStack()},event={url:u,size:meta.bytes,type:meta.blobType};
+  blobURLs.set(u,meta);if(isBlob&&blob.type==='text/javascript')window.__qaBlobModules.push(event);
+  blobObserve('blob-create',meta);
+  if(isBlob){const read=Reflect.apply(nativeBlobRead,blob,[]);Promise.prototype.then.call(read,buffer=>{const size=buffer.byteLength;return Promise.prototype.then.call(Reflect.apply(nativeBlobDigest,crypto.subtle,['SHA-256',buffer]),digest=>{event.sha256=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');blobObserve('blob-hash',{url:u,blobId:id,originalBlobIdentity:blobIDs.get(blob)===id,bodyBytes:size,sha256:event.sha256,blobType:blob.type,nativeRead:blobNativeSource(nativeBlobRead),nativeDigest:blobNativeSource(nativeBlobDigest)})})}).catch(err=>blobObserve('blob-hash-error',{url:u,blobId:id,error:String(err)}))}
+  }catch(err){blobObserve('blob-observer-error',{url:u,phase:'create/hash observation setup',error:String(err)})}
+  return u
+ };
+ URL.revokeObjectURL=function(...args){const u=args[0];let ret;try{ret=Reflect.apply(nativeRevoke,this,args)}catch(err){blobObserve('blob-revoke-throw',{url:typeof u==='string'?u:null,error:String(err),stack:chronologyStack()});throw err}
+  try{const known=typeof u==='string'?blobURLs.get(u):null,x=window.__qaBlobModules.find(q=>q.url===u);if(x)x.revoked=true;blobObserve('blob-revoke',{url:typeof u==='string'?u:null,blobId:known?.blobId??null,receiverIsURL:this===URL,argumentCount:args.length,nativeFunction:blobNativeSource(nativeRevoke),returnedType:typeof ret,stack:chronologyStack()})}catch(err){blobObserve('blob-observer-error',{url:typeof u==='string'?u:null,phase:'revoke observation',error:String(err)})}
+  return ret
+ };
  if(NO_LOCKS_TOKEN)Object.defineProperty(navigator,'locks',{configurable:true,value:undefined});window.__qaGateLease=GATE_LEASE_TOKEN;window.__qaLeaseCallbacks=[];window.__qaReportPendingLock=false;const lockRequest=LockManager.prototype.request;
  LockManager.prototype.request=function(name,opts,fn){return lockRequest.call(this,name,opts,async lock=>{if(name===K&&lock&&window.__qaGateLease){lifePost('native-lock-offered');await new Promise(resolve=>window.__qaLeaseCallbacks.push(resolve));lifePost('late-lock-callback-enter')}try{return await fn(lock)}finally{if(name===K&&lock&&(window.__qaDepartedObserved||window.__qaReportPendingLock))lifePost('late-lock-callback-return')}})};
  // Actual native dispatch and the original source callback remain intact.
@@ -267,7 +359,9 @@ def context(browser,viewport=None,deny_start=False,gate_lease=False,no_locks=Fal
  // registration wrapper; no source invocation outside real dispatch and no
  // extra async boundary, and retain the existing separate passive witness.
  window.__qaStorageAfter=[];window.__qaLifecycle=[];window.__qaDepartedObserved=false;
- const nativeAdd=window.addEventListener.bind(window),lifePost=(kind,extra={})=>{const row={qaCABINET0701:true,kind,path:location.pathname,raw:safeRaw(origGet.call(area,K)),writes:window.__qaWrites,attempts:window.__qaAttempts,canvasHidden:document.querySelector('#model')?.hidden??null,labelsHidden:document.querySelector('#labels')?.hidden??null,timelineHidden:document.querySelector('#timeline-map')?.hidden??null,summaryHidden:document.querySelector('#summary-map')?.hidden??null,sourceStatus:document.querySelector('#source-status')?.textContent??null,authorityText:document.querySelector('#authority')?.textContent??null,...extra};window.__qaLifecycle.push(row);if(window.parent!==window)window.parent.postMessage(row,location.origin);return row};
+ const nativeAdd=window.addEventListener.bind(window),lifePost=(kind,extra={})=>{const row={qaCABINET0701:true,kind,path:location.pathname,documentId:qaDocumentId,documentURL:location.href,atMs:performance.now(),timeOrigin:qaTimeOrigin,raw:safeRaw(origGet.call(area,K)),writes:window.__qaWrites,attempts:window.__qaAttempts,canvasHidden:document.querySelector('#model')?.hidden??null,labelsHidden:document.querySelector('#labels')?.hidden??null,timelineHidden:document.querySelector('#timeline-map')?.hidden??null,summaryHidden:document.querySelector('#summary-map')?.hidden??null,sourceStatus:document.querySelector('#source-status')?.textContent??null,authorityText:document.querySelector('#authority')?.textContent??null,...extra};window.__qaLifecycle.push(row);if(window.parent!==window)window.parent.postMessage(row,location.origin);
+  if(['exact-source-response-gated','source-gate-release-requested','source-gate-released','source-app-digest-enter','source-app-digest-return','pagehide-after-source'].includes(kind))blobObserve('lifecycle',{kind,sourcePath:extra.path??null,gate:extra.exactSourceGate??null,digest:extra.digest??null,trusted:extra.trusted??null,targetWindow:extra.targetWindow??null,targetDocument:extra.targetDocument??null,currentTargetWindow:extra.currentTargetWindow??null,ready:extra.ready??null,closed:extra.closed??null,sourceAuthority:row.authorityText,writes:row.writes,attempts:row.attempts});
+  return row};
  const passiveStorage=e=>{if(e.isTrusted&&e.storageArea===area&&(e.key===K||e.key===null)){const q=window.__qaCaptureStorageState();window.__qaStorageAfter.push({key:e.key,newRaw:safeRaw(e.newValue),oldRaw:safeRaw(e.oldValue),actualRaw:q.raw,writes:q.writes,canvasHidden:q.canvasHidden,chartsHidden:q.chartsHidden,authorityText:q.authorityText,payload:capturedPayload(e),state:q});chronology('passive-after-source-listener',{event:chronologyEvent(e,e.currentTarget),state:q})}};
  const nativeRemove=window.removeEventListener.bind(window),storageListenerWrappers=new WeakMap();
  const captureFlag=opts=>typeof opts==='boolean'?opts:!!opts?.capture;
@@ -1002,9 +1096,11 @@ try:
   ck('actual all 25 portable imports/roundtrips, 50 independent exact peer/reloads, and all operator histories',len(browser_index['portable'])==len(browser_index['imports'])==25 and len(browser_index['peers'])==50 and len(browser_index['operator'])>=16 and len(browser_index['reports'])==27 and len(browser_index['actualRaws'])>=116)
   required=['ordinary-desktop-light.png']+['metric-light-'+k+'.png' for k in METRIC+MACROS]+['metric-dark-'+k+'.png' for k in ['overall','panel','sash','counter']]+['narrow-'+x+'-'+t+'.png' for t in ['light','dark'] for x in ['top','ordinary']]+['narrow-focus-'+t+'-'+k+'.png' for t in ['light','dark'] for k in ['overall','sash','deck']]+[t+'-'+m+'.png' for t in ['desktop-light','desktop-dark','narrow-light','narrow-dark'] for m in ['timeline','summary']]+[pair+'-labels-'+v+'.png' for pair in ['desktop-light-token-pair','narrow-light-token-pair','narrow-dark-token-pair'] for v in ['on','off']]
   ck('all mandatory native composed screenshots, eight native charts and three actual feature label pairs retained',len(result['screens'])==len(required) and len({x['file'] for x in result['screens']})==len(required) and {x['file'] for x in result['screens']}==set(required) and len(result['displayProofs'])==8 and len(result.get('featureLabelPairs',[]))==3 and not result['captureFailures'] and all((args.out/q['file']).is_file() and sha((args.out/q['file']).read_bytes())==q['sha256'] for q in result['screens']+result['displayProofs']))
+  result['blobNetworkDiagnosis']=blob_network_diagnosis(result.get('blobDocumentReceipts',[]),result.get('blobNativeRequests',[]),result['requestFailures'],result.get('blobDiagnosticAnomalies',[]),result.get('blobFrameNavigations',[]));save()
   result['httpFailures']=[x for x in result['requests'] if x['url'].startswith(('http://','https://')) and not strict_local_http(x)];start_counts=collections.Counter((x['url'],x['method']) for x in result['requestStarts']);finished_counts=collections.Counter((x['url'],x['method']) for x in result['requestFinished']);response_counts=collections.Counter((x['url'],x['method']) for x in result['requests'] if x['url'].startswith(('http://','https://')));result['networkSummary']={'started':sum(start_counts.values()),'finished':sum(finished_counts.values()),'responses':sum(response_counts.values()),'unmatchedStarted':[{'url':k[0],'method':k[1],'count':n} for k,n in (start_counts-finished_counts).items()],'unmatchedResponse':[{'url':k[0],'method':k[1],'count':n} for k,n in (start_counts-response_counts).items()]};save()
   ck('actual all HTTP(S) local request statuses and completions, no failed request or browser console warning/error',not result['errors'] and not result['warnings'] and not result['requestFailures'] and not result['externalRequests'] and not result['httpFailures'] and not (start_counts-finished_counts) and not (start_counts-response_counts))
   ck('all exactly sixteen allowlisted chart visual checks observed once and no deferred nonvisual failures',len(result['visualChecks'])==len(CHART_VISUAL_NAMES) and {q['name'] for q in result['visualChecks']}==CHART_VISUAL_NAMES and all(sum(q['name']==n for q in result['checks'])==1 for n in CHART_VISUAL_NAMES) and result['visualFailures']==[q['name'] for q in result['visualChecks'] if q['pass'] is False] and all(q['pass'] is True or q in result['visualChecks'] for q in result['checks']))
+  ck('actual passive original Blob script request identity and exact originating document coverage for successful zero-failure run',result['blobNetworkDiagnosis']['scriptCoverageCompleteForSuccessfulRun'])
   ck('strict finite typed evidence serialization',not result['serializationAnomalies']);browser.close();result['materialComplete']=True;result['visualGatePassed']=not result['visualFailures'];stage('complete');save()
   print('MATERIAL COMPLETE; '+('ALL CHART VISUAL CHECKS PASS' if result['visualGatePassed'] else 'DEFERRED CHART VISUAL HOLD: '+', '.join(result['visualFailures'])),flush=True)
 except Exception as e:
