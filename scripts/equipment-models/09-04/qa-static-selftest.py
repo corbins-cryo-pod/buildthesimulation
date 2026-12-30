@@ -15,7 +15,7 @@ def namespace(file,names,classes=()):
   elif isinstance(n,(ast.FunctionDef,ast.ClassDef)) and n.name in names:found.append(n)
  env=dict(__builtins__=__builtins__,entry="/equipment-prototypes/09-04/current/index.html",base="http://127.0.0.1:13999",SimpleHTTPRequestHandler=SimpleHTTPRequestHandler,HTTPRedirectHandler=HTTPRedirectHandler,hashlib=hashlib,Path=Path,base64=base64,urlsplit=urlsplit,prov=lambda x:None)
  exec(compile(ast.Module(body=found,type_ignores=[]),str(file),"exec"),env);return env
-names={"ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","cdp_module_roster","verified_initiator_frame","native_source_headers","POISON_SHA","exact_poison"}
+names={"FAVICON","FAVICON_MIME","FAVICON_BYTES","FAVICON_SHA","cdp_auto_icon","match_icon_server","exact_icon_body","cdp_icon_roster","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","cdp_module_roster","verified_initiator_frame","native_source_headers","POISON_SHA","exact_poison"}
 a=namespace(q/"browser-qa.py",names);b=namespace(q/"evidence-check.py",{"ENTRY","SOLVER","SOLVER_SHA","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","MIMES"})
 assert len(a["DEPARTURE_ROUTES"])==27 and len(a["MIMES"])==len(b["MIMES"])==28
 assert {p:(t,a["DEPARTURE_ROUTES"].get(p,"document")) for p,t in a["MIMES"].items()}==b["MIMES"]
@@ -39,6 +39,12 @@ try:
    if body:
     assert not a["typed_native"](r,body,body+b"x") and not a["typed_native"](r,body,bytes([body[0]^1])+body[1:]);negative+=2
    rows.append(dict(path=path,type=t,bytes=len(body),sha256=hashlib.sha256(body).hexdigest()))
+ # The icon is a distinct exact actual local HTTP route, not part of the
+ # unchanged named-browser-PW source contract.
+ icon_source=(public/"favicon.ico").read_bytes()
+ with build_opener(ProxyHandler({})).open(Request(actual_base+a["FAVICON"]),timeout=10) as resp:
+  ib=resp.read();ih={k.lower():v for k,v in resp.headers.items()};assert resp.status==200 and ih["content-type"]==a["FAVICON_MIME"] and ih["content-length"]==str(a["FAVICON_BYTES"]) and ih["cache-control"]=="no-store, max-age=0" and a["exact_icon_body"](ib,icon_source)
+  icon_http=dict(path=a["FAVICON"],type=ih["content-type"],bytes=len(ib),sha256=hashlib.sha256(ib).hexdigest())
 finally:server.shutdown()
 solver=(public/a["SOLVER_PATH"].lstrip("/")).read_bytes();u="blob:"+actual_base+"/qa-local-static";headers={"content-type":"text/javascript","content-length":str(len(solver))};r=reflect(u,solver,headers,"script");r["url"]=r["responseURL"]=u;r["cacheControl"]=None;assert a["typed_native"](r,solver,solver)
 for k,v in (("resourceType","fetch"),("contentType","application/json"),("contentLength","1"),("representation","pinned-native-BOM-stripped"),("fromServiceWorker",True)):
@@ -65,6 +71,40 @@ for k,value in (("status",206),("url",source_url+"?wrong"),("fromDiskCache",True
  z=copy.deepcopy(events);z[1]["record"]["response"][k]=value;refuse(lambda:a["cdp_pair"](z,frame,loader,document,pw))
 for z in (events[:-1],events+[events[0]],events+[event("Network.loadingFailed",{"requestId":"r1"},4)]):refuse(lambda:a["cdp_pair"](z,frame,loader,document,pw))
 refuse(lambda:a["cdp_pair"](events,frame,loader,document,pw+pw))
+# Exact prior actual browser-only icon class, this is a controlled prospective
+# native-shaped fixture, not a second observed Chromium or native transfer.
+iu=actual_base+a["FAVICON"];ih={"Content-Type":a["FAVICON_MIME"],"Content-Length":str(a["FAVICON_BYTES"]),"Cache-Control":"no-store, max-age=0"}
+ir=event("Network.requestWillBeSent",dict(requestId="icon1",frameId=frame,loaderId=loader,documentURL=document,type="Other",initiator={"type":"other"},hasUserGesture=False,wallTime=1000.0,request=dict(url=iu,method="GET",headers={"Referer":document})),4)
+ix=event("Network.requestWillBeSentExtraInfo",dict(requestId="icon1",headers={"Referer":document,"Sec-Fetch-Dest":"image","Sec-Fetch-Mode":"no-cors","Sec-Fetch-Site":"same-origin"}),5)
+iy=event("Network.responseReceivedExtraInfo",dict(requestId="icon1",headers=ih,statusCode=200),6)
+io=event("Network.responseReceived",dict(requestId="icon1",frameId=frame,loaderId=loader,type="Other",response=dict(url=iu,status=200,responseTime=1000005.0,headers=ih)),7)
+iok=event("Network.loadingFinished",dict(requestId="icon1",encodedBodyLength=2630),8);icon_events=[ir,ix,iy,io,iok]
+def icon_test(z):return a["cdp_auto_icon"](z,frame,loader,document,pw)
+valid=icon_test(icon_events);assert valid["cdpRequestId"]=="icon1" and a["cdp_pair"](events+icon_events,frame,loader,document,pw)[0]["pwRequestId"]==99 and icon_test([]) is None
+for i,k,v in [(0,"type","Script"),(0,"initiator",{"type":"script"}),(0,"documentURL",document+"?old"),(0,"hasUserGesture",True),(0,"redirectResponse",{}),(2,"statusCode",404),(3,"type","Script"),(3,"frameId","wrong"),(3,"loaderId","wrong"),(4,"encodedBodyLength",2631)]:
+ z=copy.deepcopy(icon_events);z[i]["record"][k]=v;refuse(lambda:icon_test(z))
+for k,v in (("method","POST"),("headers",{"Referer":"http://foreign.invalid"}),("headers",{"Referer":document,"If-None-Match":"bad"})):
+ z=copy.deepcopy(icon_events);z[0]["record"]["request"][k]=v;refuse(lambda:icon_test(z))
+for k,v in (("Sec-Fetch-Dest","script"),("Sec-Fetch-Mode","cors"),("Sec-Fetch-Site","cross-site"),("Referer","http://foreign.invalid"),("Range","bytes=0-1")):
+ z=copy.deepcopy(icon_events);z[1]["record"]["headers"][k]=v;refuse(lambda:icon_test(z))
+for k,v in (("status",404),("url",iu+"?wrong"),("fromDiskCache",True),("fromServiceWorker",True),("headers",{"Content-Type":"text/html"}),("headers",{"Content-Type":a["FAVICON_MIME"],"Content-Length":"2631","Cache-Control":"no-store, max-age=0"})):
+ z=copy.deepcopy(icon_events);z[3]["record"]["response"][k]=v;refuse(lambda:icon_test(z))
+for z in (icon_events[:-1],icon_events+[ir],icon_events+[ix],icon_events+[iy],[ir,io,iok]):refuse(lambda:icon_test(z))
+refuse(lambda:a["cdp_auto_icon"](icon_events,frame,loader,document,[*pw,{"url":iu}]))
+# Other same-origin traffic remains fatal; wrong current frame/loader icon
+# cannot be silently assigned and exact final aggregate catches unmatched IDs.
+z=copy.deepcopy(icon_events);z[0]["record"]["request"]["url"]=actual_base+"/other.ico";refuse(lambda:a["cdp_pair"](events+z,frame,loader,document,pw))
+server_record=dict(httpOrdinal=44,url=iu,method="GET",status=200,referer=document,fetchDest="image",fetchMode="no-cors",fetchSite="same-origin",qaCounterpart=None,conditional=dict.fromkeys(a["CONDITIONAL"]),receivedUnixNs=1000002000000)
+assert a["match_icon_server"](valid,[server_record],set())==server_record
+for k,v in (("referer",document+"?bad"),("fetchDest","script"),("fetchMode","cors"),("fetchSite","cross-site"),("status",304),("receivedUnixNs",999000000000),("receivedUnixNs",1001000000000),("conditional",{"range":"bytes=0-1"})):
+ z={**server_record,k:v};refuse(lambda:a["match_icon_server"](valid,[z],set()))
+refuse(lambda:a["match_icon_server"](valid,[server_record,{**server_record,"httpOrdinal":45}],set()))
+refuse(lambda:a["match_icon_server"](valid,[server_record],{44}))
+assert a["exact_icon_body"](icon_source,icon_source) and not a["exact_icon_body"](icon_source[:-1],icon_source) and not a["exact_icon_body"](bytes([icon_source[0]^1])+icon_source[1:],icon_source);negative+=2
+proof=dict(valid,serverReceipt=server_record)
+assert a["cdp_icon_roster"](icon_events,[server_record],{("static","icon1"):proof},actual_base)
+for rr,ss,mm in ((icon_events,[],{("static","icon1"):proof}),(icon_events,[server_record],{}),(icon_events[:-2],[server_record],{("static","icon1"):proof}),(icon_events,[server_record,{**server_record,"httpOrdinal":45}],{("static","icon1"):proof})):
+ assert not a["cdp_icon_roster"](rr,ss,mm,actual_base);negative+=1
 bu="blob:"+actual_base+"/static-exact";blobpw=dict(url=bu,requestId=100)
 nav=event("Page.frameNavigated",{"frame":dict(id=frame,loaderId=loader,url=document)},1)
 ctx=event("Runtime.executionContextCreated",{"context":{"id":7,"uniqueId":"native-context-7","origin":actual_base,"auxData":{"frameId":frame,"isDefault":True}}},2)
@@ -129,4 +169,4 @@ root=ast.parse((q/"browser-qa.py").read_text());init=next(v.value.value for v in
 code="""const assert=(v)=>{if(!v)throw Error('observer modified native invocation')};let calls=[],resolveNative;const promise=new Promise(r=>resolveNative=r);globalThis.window=globalThis;globalThis.createImageBitmap=(...a)=>{calls.push('native');return promise};globalThis.Blob=class{constructor(){this.size=4;this.type='image/png'}arrayBuffer(){calls.push('hash-read');return new Promise(()=>{})}};"""+snippet+"""const b=new Blob();let returned=createImageBitmap(b);assert(returned===promise&&calls.join(',')==='native,hash-read');resolveNative({width:1024,height:576});await returned;assert(qaBitmaps[0].width===1024&&qaBitmaps[0].height===576);"""
 subprocess.run(["node","--input-type=module","-e",code],check=True)
 assert len(rows)==28 and len({v["path"] for v in rows})==28
-print(json.dumps(dict(scope="actual loopback MIME and controlled QA validator tests only; no actual browser/CDP",routes=rows,negative=negative,cdpAndPoisonProspective=True,bitmapImmediateNativePromise=True),indent=2))
+print(json.dumps(dict(scope="actual loopback MIME and controlled QA validator tests only; no actual browser/CDP",routes=rows,automaticIconHTTP=icon_http,negative=negative,cdpAndPoisonProspective=True,bitmapImmediateNativePromise=True),indent=2))

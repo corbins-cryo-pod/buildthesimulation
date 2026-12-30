@@ -31,6 +31,10 @@ def exact_ink(im,q):
 ENTRY="/equipment-prototypes/09-04/current/index.html"
 SOLVER="/equipment/09-04/solver.mjs"
 SOLVER_SHA="b4041a4c96314cbd153846c75cc26f4eef76e4551ef4f0ed653bd14db5ab3816"
+FAVICON="/favicon.ico"
+FAVICON_MIME="image/vnd.microsoft.icon"
+FAVICON_BYTES=2630
+FAVICON_SHA="6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5"
 ORBIT="/vendor/three/OrbitControls.js"
 ORBIT_RAW=(38797,"6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48")
 ORBIT_STRIPPED=(38794,"a5844d3cda630c78ea4f6c55ee11a0bd2172ba9a79cafec6e3fa35ccb3157991")
@@ -222,13 +226,36 @@ crecs=load("cdp-receipts.json");assert len(crecs)==summary["cdpReceipts"]==52 an
 headers=("content-type","content-length","content-encoding","cache-control","location")
 def hdr(d,k):return {a.lower():str(v) for a,v in d.items()}.get(k)
 def frames(n):return [n["frame"]]+[f for child in n.get("childFrames",[]) for f in frames(child)]
-paired=set();modules=set();absent_modules=set();solver_docs=set();expected_parsed=[];expected_script_network=[]
+paired=set();modules=set();absent_modules=set();solver_docs=set();expected_parsed=[];expected_script_network=[];icons={}
 for item in crecs:
  z=load(item["name"]);pw=load(z["pwReceipt"]);assert item["complete"] and z["complete"] and pw["cdpReceipt"]==item["name"] and item["label"]==pw["label"]==z["label"]
  anchor=z["anchor"];actual_frames=frames(z["frameTree"]["frameTree"]);main=actual_frames[0];same=[f for f in actual_frames if f["id"]==anchor["frameId"] and f["loaderId"]==anchor["loaderId"] and f["url"]==anchor["url"]];assert len(same)==1 and bool(anchor["main"])==(main["id"]==anchor["frameId"])
  target=base+("/qa-peer.html" if pw["peerOnly"] else ENTRY);assert anchor["url"]==target and anchor["loaderId"] and anchor["main"]==(not(pw["peerOnly"] and pw["label"]=="area-identities"))
  rows=[v for v in cdp if v["page"]==z["label"]]
  sources=[v for v in rows if v["event"]=="Network.requestWillBeSent" and v["record"].get("frameId")==anchor["frameId"] and v["record"].get("loaderId")==anchor["loaderId"] and v["record"]["request"]["url"].startswith(base+"/")]
+ # Independent exact CDP-only browser icon proof from actual event stream,
+ # current document anchor, native CDP bytes and one real server receipt.
+ iconstarts=[x for x in sources if x["record"]["request"]["url"]==base+FAVICON];assert len(iconstarts)<=1
+ icon=z["autoIcon"]
+ if not iconstarts:assert icon is None
+ else:
+  assert icon is not None and not any(b["url"]==base+FAVICON for b in pw["bodies"])
+  start=iconstarts[0];a=start["record"];rid=a["requestId"];req=a["request"];evs=[x for x in rows if x["record"].get("requestId")==rid]
+  ev=[x for x in evs if x["event"] in ("Network.requestWillBeSent","Network.responseReceived","Network.loadingFinished","Network.loadingFailed","Network.requestServedFromCache")];assert [x["event"] for x in ev]==["Network.requestWillBeSent","Network.responseReceived","Network.loadingFinished"]
+  b=ev[1]["record"];r=b["response"];f=ev[2]["record"];ex=[x for x in evs if x["event"]=="Network.requestWillBeSentExtraInfo"];exr=[x for x in evs if x["event"]=="Network.responseReceivedExtraInfo"];assert len(ex)==len(exr)==1
+  x=ex[0]["record"]["headers"];y=exr[0]["record"]
+  assert a["type"]=="Other" and a["initiator"]["type"]=="other" and a["documentURL"]==anchor["url"] and a["hasUserGesture"] is False and a.get("redirectResponse") is None and req["method"]=="GET" and hdr(req["headers"],"referer")==hdr(x,"referer")==anchor["url"] and [hdr(x,k) for k in ("sec-fetch-dest","sec-fetch-mode","sec-fetch-site")]==["image","no-cors","same-origin"] and all(hdr(h,k) is None for h in (req["headers"],x) for k in CONDITIONAL)
+  assert b["frameId"]==anchor["frameId"] and b["loaderId"]==anchor["loaderId"] and b["type"]=="Other" and r["status"]==y["statusCode"]==200 and r["url"]==base+FAVICON and not any(r.get(k,False) for k in ("fromDiskCache","fromServiceWorker","fromPrefetchCache")) and f.get("encodedBodyLength") in (None,FAVICON_BYTES)
+  expected_headers=[FAVICON_MIME,str(FAVICON_BYTES),None,"no-store, max-age=0",None];assert [hdr(r["headers"],k) for k in headers]==[hdr(y["headers"],k) for k in headers]==expected_headers
+  exact=dict(url=base+FAVICON,cdpRequestId=rid,frameId=anchor["frameId"],loaderId=anchor["loaderId"],documentURL=anchor["url"],events=[x["sequence"] for x in ev],requestExtraEvent=ex[0]["sequence"],responseExtraEvent=exr[0]["sequence"],requestWallTime=a["wallTime"],responseWallTimeMs=r["responseTime"],type="Other",initiator="other",responseHeaders=r["headers"],scope="actual browser automatic CDP-only favicon; no Playwright request attributed")
+  assert all(icon[k]==v for k,v in exact.items()) and icon["bytes"]==FAVICON_BYTES and icon["sha256"]==FAVICON_SHA and isinstance(icon["base64Encoded"],bool) and content(icon["bodyPath"])==(dist/FAVICON.lstrip("/")).read_bytes() and sha(content(icon["bodyPath"]))==FAVICON_SHA
+  srv=icon["serverReceipt"];lower=a["wallTime"]*1e9-1e6;upper=r["responseTime"]*1e6+1e6
+  matches=[v for v in server if v["url"]==base+FAVICON and v["method"]=="GET" and v["status"]==200 and v["referer"]==anchor["url"] and (v["fetchDest"],v["fetchMode"],v["fetchSite"])==("image","no-cors","same-origin") and v["qaCounterpart"] is None and v["conditional"]==dict.fromkeys(CONDITIONAL) and lower<=v["receivedUnixNs"]<=upper]
+  assert len(matches)==1 and matches[0]==srv
+  key=(z["label"],rid)
+  if key in icons:assert icons[key]==icon
+  else:assert srv["httpOrdinal"] not in {v["serverReceipt"]["httpOrdinal"] for v in icons.values()};icons[key]=icon
+  sources=[v for v in sources if v["record"]["requestId"]!=rid]
  expected={b["url"]:b for b in pw["bodies"] if not b["path"].startswith("blob:")}
  assert len(sources)==len(expected)==len(z["pairs"]) and {v["record"]["request"]["url"] for v in sources}==set(expected)
  for a in sources:
@@ -270,6 +297,9 @@ for item in crecs:
  else:
   assert m["networkObserved"] is False and m["network"] is None;absent_modules.add(url)
  modules.add(url)
+actual_icon_starts={(x["page"],x["record"]["requestId"]) for x in cdp if x["event"]=="Network.requestWillBeSent" and x["record"]["request"]["url"]==base+FAVICON};actual_icon_responses={(x["page"],x["record"]["requestId"]) for x in cdp if x["event"]=="Network.responseReceived" and x["record"]["response"]["url"]==base+FAVICON}
+assert actual_icon_starts==actual_icon_responses==set(icons) and {x["httpOrdinal"] for x in server if x["url"]==base+FAVICON}=={x["serverReceipt"]["httpOrdinal"] for x in icons.values()} and len(icons)==summary["autoFaviconReceipts"]
+assert load("cdp-auto-icons.json")==[dict(page=k[0],**v) for k,v in icons.items()]
 assert paired=={b["requestId"] for b in request if not b["url"].startswith("blob:")} and len(solver_docs)==26 and len(modules)==20
 blobs=load("blob-pages.json");doc_ids=set();urls=set()
 for q in blobs:
@@ -295,4 +325,4 @@ downloads={(q["page"],x["url"]) for q in blobs for x in q["all"] if x["type"]!="
 assert sorted(actual_script_network)==sorted(expected_script_network) and len(expected_script_network)==len(set(expected_script_network)) and all((x["page"],x["url"]) in downloads for x in other_blob)
 roster=load("cdp-module-roster.json");assert roster==dict(actualScriptParsed=[list(x) for x in actual_parsed],expectedScriptParsed=[list(x) for x in expected_parsed],actualScriptNetwork=[list(x) for x in actual_script_network],expectedScriptNetwork=[list(x) for x in expected_script_network],nonScriptDownloadEvents=other_blob)
 assert doc_ids==set(solvers) and len(solvers)==26 and urls==set(blobbody)==modules and len(urls)==20
-print(json.dumps({"pass":True,"actualPNGs":len(screens),"metrics":len(metrics),"nativePlaques":len(ink),"minInkPx":min(ink),"sourcePointers":len(pointers),"motions":len(motions),"rawRows":len(raws),"nativeRequestBodies":len(set(seen)),"nativeModuleBodies":len(blobbody),"actualCDPDocumentReceipts":len(crecs),"actualCDPModuleNetworkAbsent":len(absent_modules),"scope":"standalone documentary source and ideal single-channel generated mathematical record only"},indent=2))
+print(json.dumps({"pass":True,"actualPNGs":len(screens),"metrics":len(metrics),"nativePlaques":len(ink),"minInkPx":min(ink),"sourcePointers":len(pointers),"motions":len(motions),"rawRows":len(raws),"nativeRequestBodies":len(set(seen)),"nativeModuleBodies":len(blobbody),"actualCDPDocumentReceipts":len(crecs),"actualCDPModuleNetworkAbsent":len(absent_modules),"actualAutomaticCDPOnlyFavicons":len(icons),"scope":"standalone documentary source and ideal single-channel generated mathematical record only"},indent=2))

@@ -1,7 +1,7 @@
 name: 09-04 MSO64B documentary synthetic scope standard-dist evidence
 on:
   push:
-    branches: [equipment/qa-09-04-production-297db9]
+    branches: [equipment/qa-09-04-favicon-edd9f]
 permissions:
   contents: read
 concurrency:
@@ -27,7 +27,7 @@ jobs:
           PY_RUNNER
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - name: Verify first natural push and entire immutable source to QA lineage
         shell: bash
@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-09-04-production-297db9
+          test "$GITHUB_REF" = refs/heads/equipment/qa-09-04-favicon-edd9f
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python - <<'PY_EVENT'
           import json,os
@@ -43,16 +43,21 @@ jobs:
           assert e['created'] is True and e['forced'] is False and e['deleted'] is False
           assert e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY_EVENT
-          for c in HEAD HEAD~1; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
-          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD~1^{tree})" = baeb4a3c080195cf20b092ab5593c2e5608a1258
-          git log -3 --format="%H %T %P" > "$QA_OUT/lineage.txt"
-          test "$(git ls-tree -r --name-only HEAD~2 | wc -l)" = 9589
-          test "$(git ls-tree -r --name-only HEAD~1 | wc -l)" = 9600
+          for c in HEAD HEAD~1 HEAD~2; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~2)" = b2e754a4a2cb750b6479796d74520f081d6fc533
+          test "$(git rev-parse HEAD~2^{tree})" = baeb4a3c080195cf20b092ab5593c2e5608a1258
+          test "$(git rev-parse HEAD~1)" = edd9f76684a37560a47072ee0d4afcf28e366454
+          test "$(git rev-parse HEAD~1^{tree})" = 395d1b93d2922d589a53eb218fc19e197487f677
+          git log -4 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          test "$(git ls-tree -r --name-only HEAD~3 | wc -l)" = 9589
+          test "$(git ls-tree -r --name-only HEAD~2 | wc -l)" = 9600
+          test "$(git ls-tree -r --name-only HEAD~1 | wc -l)" = 9605
           test "$(git ls-tree -r --name-only HEAD | wc -l)" = 9605
-          git diff --name-status HEAD~2 HEAD~1 | tee "$QA_OUT/product-diff.txt"
-          git diff --name-status HEAD~1 HEAD | tee "$QA_OUT/qa-diff.txt"
+          git diff --name-status HEAD~3 HEAD~2 | tee "$QA_OUT/product-diff.txt"
+          git diff --name-status HEAD~2 HEAD~1 | tee "$QA_OUT/qa-diff.txt"
+          git diff --name-status HEAD~1 HEAD | tee "$QA_OUT/icon-correction-diff.txt"
           cat > "$QA_OUT/expected-product.txt" <<'EOF_PRODUCT'
           A	public/equipment-prototypes/09-04/current/README.md
           A	public/equipment-prototypes/09-04/current/app.mjs
@@ -75,6 +80,13 @@ jobs:
           EOF_QA
           diff -u "$QA_OUT/expected-product.txt" "$QA_OUT/product-diff.txt"
           diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
+          cat > "$QA_OUT/expected-icon-correction.txt" <<'EOF_ICON'
+          M	.github/workflows/equipment-09-04-mso64b-standard-dist-qa.yml
+          M	scripts/equipment-models/09-04/browser-qa.py
+          M	scripts/equipment-models/09-04/evidence-check.py
+          M	scripts/equipment-models/09-04/qa-static-selftest.py
+          EOF_ICON
+          diff -u "$QA_OUT/expected-icon-correction.txt" "$QA_OUT/icon-correction-diff.txt"
           cat > "$QA_OUT/pins.sha256" <<'EOF_PINS'
           6e627da1676eda3043ef9f3cc03df26b0503d6f58115ff3dbf288089f25bdcd2  .github/workflows/equipment-09-04.yml
           d2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a  astro.config.mjs
@@ -119,11 +131,11 @@ jobs:
           6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48  public/vendor/three/OrbitControls.js
           283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
           d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
-          790dc9fe78ba9173b8831f5abaf9d7698ec0608900d9e4fa85126c01862066b5  scripts/equipment-models/09-04/browser-qa.py
+          8da574a1f302167cc2b54d7c81ab6405dc4b62c862bade1bb06e2db6c48bed2c  scripts/equipment-models/09-04/browser-qa.py
           912e0e4d63a8645d63abf22cd59f5ecdc5a76f5166c3e056f849ac7e42d4e652  scripts/equipment-models/09-04/canonical-current.mjs
-          47acb24809d7f99ffad90f08435a7336ac128295b4198a5da0e9b69e21ab7cef  scripts/equipment-models/09-04/evidence-check.py
+          53d64f362a2c7889c65a14f8abdf0609d9a9ecde01e0558d3c3d33cd4d487e35  scripts/equipment-models/09-04/evidence-check.py
           5363c595895e6205059af784706a302f69e4018bf9ed5698c04424eff6ec6075  scripts/equipment-models/09-04/post-replay.mjs
-          6e52c71d23090f8a99007505e1609dd793a1b9b44e14eeba1d5c6ea4b930147c  scripts/equipment-models/09-04/qa-static-selftest.py
+          23c74e231e60d3c83dc6b92bb7c7987810831fda871b67ad0b14bbd20e28d94d  scripts/equipment-models/09-04/qa-static-selftest.py
           307a4b2ee9f4748d1267d734c4f41789f2871bc80c48d32fa60d77a63a5827c5  scripts/equipment/09-04/smoke.py
           98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b  scripts/technical-publication.mjs
           390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29  scripts/viewer-publication.mjs
@@ -134,8 +146,9 @@ jobs:
           dcc6675a0c318452c7a4e562c35770f2247be7bc5ecdff5d1a522c3688c882e9  src/pages/simulations/equipment/09-04/simulator.astro
           b5404a9517253d6b046ca3fc13f7aa1e02f71408d1c075fe25be803e8e7dc936  tests/equipment-09-04-current.mjs
           00972a10308b9690317209a6afff30e80adf0c262ed88760a3abe3b7e68a405f  tests/equipment-09-04-scope.mjs
+          6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5  public/favicon.ico
           EOF_PINS
-          test "$(wc -l < "$QA_OUT/pins.sha256")" = 58
+          test "$(wc -l < "$QA_OUT/pins.sha256")" = 59
           sha256sum -c "$QA_OUT/pins.sha256" | tee "$QA_OUT/source-pins.log"
       - uses: actions/setup-node@v4
         with:
@@ -191,7 +204,7 @@ jobs:
           from pathlib import Path
           import json,hashlib,sys
           root=Path(sys.argv[1]);raw=Path('public');served=Path('dist');out=[]
-          paths=['equipment-prototypes/09-04/current/README.md', 'equipment-prototypes/09-04/current/app.mjs', 'equipment-prototypes/09-04/current/consent.mjs', 'equipment-prototypes/09-04/current/index.html', 'equipment-prototypes/09-04/current/plot.mjs', 'equipment-prototypes/09-04/current/rig.mjs', 'equipment-prototypes/09-04/current/session.mjs', 'equipment-prototypes/09-04/current/state.mjs', 'equipment-prototypes/09-04/current/station.css', 'equipment/09-04/controls.png', 'equipment/09-04/example-capture.csv', 'equipment/09-04/front.png', 'equipment/09-04/mso64b.glb', 'equipment/09-04/ports.png', 'equipment/09-04/rear.png', 'equipment/09-04/solver.mjs', 'equipment/09-04/verification.json', 'equipment/09-04/vr-manifest.json', 'fonts/bodoni/BodoniMT-Compressed.ttf', 'fonts/tex-gyre-schola/texgyreschola-regular.otf', 'fonts/urw-base35/URWGothic-Demi.otf', 'scripts/theme.js', 'scripts/viewer-theme.js', 'simulations/crystal-palace/working-models/09-04.glb.gz', 'styles/viewer-theme.css', 'vendor/three/OrbitControls.js', 'vendor/three/three.core.js', 'vendor/three/three.module.js']
+          paths=['favicon.ico', 'equipment-prototypes/09-04/current/README.md', 'equipment-prototypes/09-04/current/app.mjs', 'equipment-prototypes/09-04/current/consent.mjs', 'equipment-prototypes/09-04/current/index.html', 'equipment-prototypes/09-04/current/plot.mjs', 'equipment-prototypes/09-04/current/rig.mjs', 'equipment-prototypes/09-04/current/session.mjs', 'equipment-prototypes/09-04/current/state.mjs', 'equipment-prototypes/09-04/current/station.css', 'equipment/09-04/controls.png', 'equipment/09-04/example-capture.csv', 'equipment/09-04/front.png', 'equipment/09-04/mso64b.glb', 'equipment/09-04/ports.png', 'equipment/09-04/rear.png', 'equipment/09-04/solver.mjs', 'equipment/09-04/verification.json', 'equipment/09-04/vr-manifest.json', 'fonts/bodoni/BodoniMT-Compressed.ttf', 'fonts/tex-gyre-schola/texgyreschola-regular.otf', 'fonts/urw-base35/URWGothic-Demi.otf', 'scripts/theme.js', 'scripts/viewer-theme.js', 'simulations/crystal-palace/working-models/09-04.glb.gz', 'styles/viewer-theme.css', 'vendor/three/OrbitControls.js', 'vendor/three/three.core.js', 'vendor/three/three.module.js']
           def sha(b):return hashlib.sha256(b).hexdigest()
           for rel in paths:
            a=(raw/rel).read_bytes();b=(served/rel).read_bytes()

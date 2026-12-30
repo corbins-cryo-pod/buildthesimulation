@@ -14,11 +14,19 @@ FLAGS=["--no-sandbox","--disable-dev-shm-usage","--enable-webgl","--use-gl=angle
 def sha(b):return hashlib.sha256(b).hexdigest()
 def hs(s):return sha(s.encode()) if s is not None else None
 def save(n,o):(out/n).write_text(json.dumps(o,indent=2,ensure_ascii=True,allow_nan=False)+"\n")
+http_rows=[]
 def prov(o):
- with lock,(out/"responses.jsonl").open("a") as f:f.write(json.dumps(o,ensure_ascii=True,allow_nan=False)+"\n")
+ with lock,(out/"responses.jsonl").open("a") as f:
+  if o["kind"]=="http":
+   o["httpOrdinal"]=len(http_rows)+1;o["receivedUnixNs"]=time.time_ns();http_rows.append(o.copy())
+  f.write(json.dumps(o,ensure_ascii=True,allow_nan=False)+"\n")
 # Evidence-only server: exact known UTF-8 source routes; raw bytes are unchanged.
 # Do not let DevTools guess a legacy single-byte charset, or change bytes,
 # source files, product fetch behavior, or any unrelated route MIME type.
+FAVICON="/favicon.ico"
+FAVICON_MIME="image/vnd.microsoft.icon"
+FAVICON_BYTES=2630
+FAVICON_SHA="6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5"
 ORBIT="/vendor/three/OrbitControls.js"
 ORBIT_RAW=(38797,"6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48")
 ORBIT_STRIPPED=(38794,"a5844d3cda630c78ea4f6c55ee11a0bd2172ba9a79cafec6e3fa35ccb3157991")
@@ -48,6 +56,7 @@ BINARY_MIMES={
 MIMES={**UTF8_TEXT_ROUTES,**BINARY_MIMES}
 class Quiet(SimpleHTTPRequestHandler):
  def guess_type(self,path):
+  if self.path==FAVICON:return FAVICON_MIME
   if self.path in MIMES:return MIMES[self.path]
   return super().guess_type(path)
  def end_headers(self):
@@ -57,7 +66,7 @@ class Quiet(SimpleHTTPRequestHandler):
   if self.path=="/qa-peer.html":
    b=b"<!doctype html><title>QA independent origin peer</title>";self.send_response(200);self.send_header("Content-Type",UTF8_TEXT_ROUTES[self.path]);self.send_header("Content-Length",str(len(b)));self.end_headers();self.wfile.write(b);return
   return super().do_GET()
- def log_request(self,code="-",size="-"):prov(dict(kind="http",url="http://"+str(self.headers.get("Host"))+self.path,method=self.command,status=int(code) if str(code).isdigit() else str(code),qaCounterpart=self.headers.get("X-BTS-QA-Counterpart"),conditional={k:self.headers.get(k) for k in CONDITIONAL}))
+ def log_request(self,code="-",size="-"):prov(dict(kind="http",url="http://"+str(self.headers.get("Host"))+self.path,method=self.command,status=int(code) if str(code).isdigit() else str(code),qaCounterpart=self.headers.get("X-BTS-QA-Counterpart"),referer=self.headers.get("Referer"),fetchDest=self.headers.get("Sec-Fetch-Dest"),fetchMode=self.headers.get("Sec-Fetch-Mode"),fetchSite=self.headers.get("Sec-Fetch-Site"),conditional={k:self.headers.get(k) for k in CONDITIONAL}))
 srv=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(dist)));Thread(target=srv.serve_forever,daemon=True).start();base=f"http://127.0.0.1:{srv.server_port}";url=base+entry
 blob_pages=[];page_labels={};events=[];screens=[];crops=[];errors=[];requests=[];console=[];dialogs=[];metrics_rows=[];pointers=[];motions=[];raw_rows=[];files=[];replacements=[];contexts=[];startup=[];peers=[];layouts=[];charts=[];exports=[];science=[];theme_proofs=[];screen_headings=[];authority_cases=[];visual_failures=[];network_events=[];request_ids={};network_responses={};departures=[]
 def step(title,**v):
@@ -161,7 +170,7 @@ def ctx(browser,viewport=None,deny=False,deny_accessor=False,touch=False,stored=
 # Independent actual native CDP transport observer. Keep CDP identities distinct
 # from Playwright frame/request IDs; the current document anchor is actual
 # Page.getFrameTree and exact named HTTP tuples are correlated, not invented IDs.
-cdp_sessions={};cdp_events=[];cdp_receipts=[]
+cdp_sessions={};cdp_events=[];cdp_receipts=[];cdp_icons={}
 def observe_cdp(p,label):
  c=p.context.new_cdp_session(p);cdp_sessions[label]=c
  def keep(kind,value):
@@ -176,13 +185,49 @@ def cdp_frame_nodes(root):
 def cdp_header(h,k):
  return {a.lower():str(v) for a,v in h.items()}.get(k)
 CDP_HEADERS=("content-type","content-length","content-encoding","cache-control","location")
+def cdp_auto_icon(rows,frame,loader,document,pw):
+ # Only the exact real Chromium automatic CDP-only icon discovered in the
+ # first actual red. This is a distinct native transport class, never a
+ # Playwright source response or a blanket Other/URL exception.
+ origin=urlsplit(document).scheme+"://"+urlsplit(document).netloc;url=origin+FAVICON
+ if any(x["url"]==url for x in pw):raise AssertionError("Automatic icon unexpectedly in named PW source roster")
+ starts=[q for q in rows if q["event"]=="Network.requestWillBeSent" and q["record"].get("frameId")==frame and q["record"].get("loaderId")==loader and q["record"]["request"]["url"]==url]
+ if not starts:return None
+ if len(starts)!=1:raise AssertionError("Duplicate automatic native favicon request in current document")
+ start=starts[0];a=start["record"];rid=a["requestId"];req=a["request"];all_events=[x for x in rows if x["record"].get("requestId")==rid]
+ ev=[x for x in all_events if x["event"] in ("Network.requestWillBeSent","Network.responseReceived","Network.loadingFinished","Network.loadingFailed","Network.requestServedFromCache")]
+ if [x["event"] for x in ev]!=["Network.requestWillBeSent","Network.responseReceived","Network.loadingFinished"]:raise AssertionError("Missing/ambiguous native favicon lifecycle")
+ b=ev[1]["record"];r=b["response"];f=ev[2]["record"]
+ extra=[x for x in all_events if x["event"]=="Network.requestWillBeSentExtraInfo"];extra_response=[x for x in all_events if x["event"]=="Network.responseReceivedExtraInfo"]
+ if len(extra)!=1 or len(extra_response)!=1:raise AssertionError("Missing/ambiguous native favicon extra header receipt")
+ x=extra[0]["record"]["headers"];y=extra_response[0]["record"]
+ if a.get("type")!="Other" or a.get("initiator",{}).get("type")!="other" or a.get("documentURL")!=document or a.get("hasUserGesture") is not False or a.get("redirectResponse") is not None or req["method"]!="GET" or cdp_header(req.get("headers",{}),"referer")!=document or cdp_header(x,"referer")!=document or [cdp_header(x,k) for k in ("sec-fetch-dest","sec-fetch-mode","sec-fetch-site")]!=["image","no-cors","same-origin"] or any(cdp_header(h,k) is not None for h in (req.get("headers",{}),x) for k in CONDITIONAL):raise AssertionError("Not the exact automatic native favicon request class")
+ if b.get("frameId")!=frame or b.get("loaderId")!=loader or b.get("type")!="Other" or r["status"]!=200 or r["url"]!=url or r.get("fromDiskCache",False) or r.get("fromServiceWorker",False) or r.get("fromPrefetchCache",False) or f.get("encodedBodyLength") not in (None,FAVICON_BYTES):raise AssertionError("Wrong native favicon response frame/type/status/body length")
+ expected=[FAVICON_MIME,str(FAVICON_BYTES),None,"no-store, max-age=0",None]
+ if [cdp_header(r["headers"],k) for k in CDP_HEADERS]!=expected or [cdp_header(y["headers"],k) for k in CDP_HEADERS]!=expected or y["statusCode"]!=200:raise AssertionError("Wrong native favicon response type/length/cache")
+ return dict(url=url,cdpRequestId=rid,frameId=frame,loaderId=loader,documentURL=document,events=[x["sequence"] for x in ev],requestExtraEvent=extra[0]["sequence"],responseExtraEvent=extra_response[0]["sequence"],requestWallTime=a["wallTime"],responseWallTimeMs=r["responseTime"],type="Other",initiator="other",responseHeaders=r["headers"],scope="actual browser automatic CDP-only favicon; no Playwright request attributed")
+def match_icon_server(icon,server,used):
+ low=icon["requestWallTime"]*1e9-1e6;high=icon["responseWallTimeMs"]*1e6+1e6
+ # Two actual wall clocks from the same runner; 1ms accounts only for
+ # recorded epoch float/millisecond precision. Exact referer and typed
+ # browser request must match one unique actual server receipt.
+ matches=[x for x in server if x["httpOrdinal"] not in used and x["url"]==icon["url"] and x["method"]=="GET" and x["status"]==200 and x["referer"]==icon["documentURL"] and (x["fetchDest"],x["fetchMode"],x["fetchSite"])==("image","no-cors","same-origin") and x["qaCounterpart"] is None and x["conditional"]==dict.fromkeys(CONDITIONAL) and low<=x["receivedUnixNs"]<=high]
+ if len(matches)!=1:raise AssertionError("Missing/ambiguous same-document native favicon server receipt")
+ return matches[0]
+def exact_icon_body(body,source):
+ return len(body)==len(source)==FAVICON_BYTES and sha(body)==sha(source)==FAVICON_SHA and body==source
+def cdp_icon_roster(rows,server,icons,origin):
+ starts={(x["page"],x["record"]["requestId"]) for x in rows if x["event"]=="Network.requestWillBeSent" and x["record"]["request"]["url"]==origin+FAVICON}
+ responses={(x["page"],x["record"]["requestId"]) for x in rows if x["event"]=="Network.responseReceived" and x["record"]["response"]["url"]==origin+FAVICON}
+ return starts==responses==set(icons) and {x["httpOrdinal"] for x in server if x["url"]==origin+FAVICON}=={x["serverReceipt"]["httpOrdinal"] for x in icons.values()} and len({x["serverReceipt"]["httpOrdinal"] for x in icons.values()})==len(icons)
 def cdp_pair(rows,frame,loader,document,pw):
  # Real raw CDP lifecycle events, exact current-frame+loader ordinary
  # request starts, method/type/status/headers compared to independent PW.
  wanted={x["url"]:x for x in pw if not x["path"].startswith("blob:")}
  if len(wanted)!=len([x for x in pw if not x["path"].startswith("blob:")]):raise AssertionError("Ambiguous named Playwright document URL")
  starts=[q for q in rows if q["event"]=="Network.requestWillBeSent" and q["record"].get("frameId")==frame and q["record"].get("loaderId")==loader and not q["record"]["request"]["url"].startswith("blob:")]
- actual=[x for x in starts if x["record"]["request"]["url"].startswith(urlsplit(document).scheme+"://"+urlsplit(document).netloc+"/")]
+ actual=[x for x in starts if x["record"]["request"]["url"].startswith(urlsplit(document).scheme+"://"+urlsplit(document).netloc+"/")];icon=cdp_auto_icon(rows,frame,loader,document,pw)
+ if icon is not None:actual=[x for x in actual if x["record"]["requestId"]!=icon["cdpRequestId"]]
  if len(actual)!=len(wanted) or {x["record"]["request"]["url"] for x in actual}!=set(wanted):raise AssertionError("CDP named HTTP tuple count/current document differs")
  pairs=[]
  for start in actual:
@@ -260,7 +305,7 @@ def collect_cdp(p,q):
  if q["peerOnly"] and q["label"]=="area-identities":frames=[x for x in cdp_frame_nodes(root) if x["url"]==expected_url and x["id"]!=main["id"]]
  else:frames=[main] if main["url"]==expected_url else []
  assert len(frames)==1,("Actual CDP current document anchor",q["label"],frames);f=frames[0];anchor=dict(frameId=f["id"],loaderId=f["loaderId"],url=f["url"],main=f["id"]==main["id"]);assert anchor["loaderId"]
- name=q["receiptName"].replace(".json","-cdp.json");rec=dict(name=name,label=q["label"],pwReceipt=q["receiptName"],anchor=anchor,frameTree=tree,complete=False,pairs=[],module=None,solver=None);save(name,rec)
+ name=q["receiptName"].replace(".json","-cdp.json");rec=dict(name=name,label=q["label"],pwReceipt=q["receiptName"],anchor=anchor,frameTree=tree,complete=False,pairs=[],module=None,solver=None,autoIcon=None);save(name,rec)
  # Only wait on named expected native events, never global networkidle.
  deadline=time.monotonic()+30;problem=None
  while True:
@@ -273,7 +318,18 @@ def collect_cdp(p,q):
    problem=str(err)
    if time.monotonic()>=deadline:rec["problem"]=problem;save(name,rec);raise
    p.wait_for_timeout(40)
- rec["pairs"]=pairs;rec["module"]=module;save(name,rec)
+ rec["pairs"]=pairs;rec["module"]=module;icon=cdp_auto_icon(rows,anchor["frameId"],anchor["loaderId"],anchor["url"],q["bodies"]);rec["autoIcon"]=icon;save(name,rec)
+ if icon is not None:
+  key=(q["label"],icon["cdpRequestId"]);prior=cdp_icons.get(key)
+  if prior is None:
+   server=match_icon_server(icon,http_rows,{x["serverReceipt"]["httpOrdinal"] for x in cdp_icons.values()})
+   body=c.send("Network.getResponseBody",{"requestId":icon["cdpRequestId"]});b=base64.b64decode(body["body"],validate=True) if body["base64Encoded"] else body["body"].encode("utf-8")
+   fp=out/(name.replace(".json","-favicon.bin"));fp.write_bytes(b)
+   icon.update(serverReceipt=server,bodyPath=fp.name,base64Encoded=body["base64Encoded"],bytes=len(b),sha256=sha(b));save(name,rec)
+   assert exact_icon_body(b,(dist/FAVICON.lstrip("/")).read_bytes());cdp_icons[key]=dict(icon)
+  else:
+   assert all(prior[k]==v for k,v in icon.items());rec["autoIcon"]=prior;save(name,rec)
+
  # Native CDP body for original named solver after genuine loadingFinished,
  # not an additional request. Raw DevTools representation retained verbatim.
  solver=[x for x in pairs if x["url"]==base+SOLVER_PATH];assert len(solver)==int(SOLVER_PATH in q["expected"])
@@ -957,6 +1013,8 @@ try:
  for q in network_receipts:
   body=json.loads((out/q["name"]).read_text());assert body["complete"];covered.update(body["requestIds"])
  assert covered=={x["requestId"] for x in requests}
+ assert cdp_icon_roster(cdp_events,http_rows,cdp_icons,base)
+ save("cdp-auto-icons.json",[dict(page=k[0],**v) for k,v in cdp_icons.items()])
  named=[json.loads((out/q["name"]).read_text()) for q in cdp_receipts];roster=cdp_module_roster(cdp_events,named,blob_pages);save("cdp-module-roster.json",roster);assert len(roster["actualScriptParsed"])==20
  assert all(len(q["module"])<=1 for q in blob_pages) and all(x["sha256"]==SOLVER_SHA and x["bytes"]==SOLVER_BYTES and x["url"] in q["revokes"] for q in blob_pages for x in q["module"])
  material_complete=True;save("visual-failures.json",visual_failures);assert not visual_failures,("Strict final visual-only gate",visual_failures);passed=True
@@ -964,4 +1022,4 @@ except Exception as error:
  save("failure.json",dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc(),lastRecordedStep=events[-1]["step"] if events else None));raise
 finally:
  for n,v in (("events",events),("screens",screens),("errors",errors),("requests",requests),("console",console),("dialogs",dialogs),("metrics",metrics_rows),("pointers",pointers),("motions",motions),("browser-raw-rows",raw_rows),("native-files",files),("replacements",replacements),("contexts",contexts),("startup",startup),("peers",peers),("layouts",layouts),("charts",charts),("theme-proof",theme_proofs),("blob-pages",blob_pages),("visual-failures",visual_failures),("request-lifecycle",network_events),("departures",departures),("network-receipts",network_receipts),("cdp-receipts",cdp_receipts),("exports",exports)):save(n+".json",v)
- save("summary.json",dict(passQA=passed,materialComplete=material_complete,visualFailures=len(visual_failures),departureCases=sum(x["complete"] for x in departures),requestLifecycleEvents=len(network_events),pendingRequestIds=[r["requestId"] for r in requests if not any(x["kind"] in ("browser-requestfinished","browser-requestfailed") for x in request_group(r["requestId"]))],scope="Actual standard published source candidate, MSO64B documentary source and bounded original ideal single-channel synthetic numerical witness; no actual instrument operation, measurement, calibration, cross-device transfer, native Palace or physical Quest, no production integration.",events=len(events),screens=len(screens),metrics=len(metrics_rows),pointers=len(pointers),motions=len(motions),nativeFiles=len(files),replacements=len(replacements),contexts=len(contexts),peers=len(peers),layouts=len(layouts),charts=len(charts),rawRows=len(raw_rows),themeProofs=len(theme_proofs),blobPages=len(blob_pages),networkReceipts=len(network_receipts),cdpReceipts=len(cdp_receipts),cdpEventCount=len(cdp_events),errors=errors,dialogs=dialogs,consoleTypes=sorted({x["type"] for x in console}),consoleCount=len(console),browser=browser_version,flags=FLAGS));srv.shutdown()
+ save("summary.json",dict(passQA=passed,materialComplete=material_complete,visualFailures=len(visual_failures),departureCases=sum(x["complete"] for x in departures),requestLifecycleEvents=len(network_events),pendingRequestIds=[r["requestId"] for r in requests if not any(x["kind"] in ("browser-requestfinished","browser-requestfailed") for x in request_group(r["requestId"]))],scope="Actual standard published source candidate, MSO64B documentary source and bounded original ideal single-channel synthetic numerical witness; no actual instrument operation, measurement, calibration, cross-device transfer, native Palace or physical Quest, no production integration.",events=len(events),screens=len(screens),metrics=len(metrics_rows),pointers=len(pointers),motions=len(motions),nativeFiles=len(files),replacements=len(replacements),contexts=len(contexts),peers=len(peers),layouts=len(layouts),charts=len(charts),rawRows=len(raw_rows),themeProofs=len(theme_proofs),blobPages=len(blob_pages),networkReceipts=len(network_receipts),cdpReceipts=len(cdp_receipts),cdpEventCount=len(cdp_events),autoFaviconReceipts=len(cdp_icons),errors=errors,dialogs=dialogs,consoleTypes=sorted({x["type"] for x in console}),consoleCount=len(console),browser=browser_version,flags=FLAGS));srv.shutdown()
