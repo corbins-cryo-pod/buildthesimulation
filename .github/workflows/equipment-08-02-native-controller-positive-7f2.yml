@@ -1,7 +1,7 @@
-name: Isolated frozen7f2 installed-owner IWER positive evidence · native Web Locks runtime
+name: Isolated frozen7f2 installed-owner IWER positive evidence · actual published donor parity
 on:
   push:
-    branches: [equipment/qa-08-02-native-controller-positive-node24-7f2]
+    branches: [equipment/qa-08-02-native-controller-positive-published-donor-7f2]
     paths:
       - 'scripts/equipment-models/08-02/native-controller-positive-7f2/**'
       - '.github/workflows/equipment-08-02-native-controller-positive-7f2.yml'
@@ -24,7 +24,7 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/controller-positive-7f2-evidence/head-sha.txt"
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -37,9 +37,10 @@ jobs:
         run: |
           set -euo pipefail
           base=7f2b0e034d6d07bc640d8a1397847e7ef7a4bb18
-          parent=d47dac36c1e62dcf9371c4a79b57655a3f3aee34
+          firstred=d47dac36c1e62dcf9371c4a79b57655a3f3aee34
+          parent=51671afd23ea76f6fce2009a528a951d8dcfc754
           qa=scripts/equipment-models/08-02/native-controller-positive-7f2
-          test "$GITHUB_REF" = refs/heads/equipment/qa-08-02-native-controller-positive-node24-7f2
+          test "$GITHUB_REF" = refs/heads/equipment/qa-08-02-native-controller-positive-published-donor-7f2
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
           python - <<'PY'
@@ -54,9 +55,12 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $parent"
           test "$(git rev-parse "$base^{tree}")" = 156e27f384a2de900cb7fe9037165d055ab94f33
-          test "$(git rev-parse "$parent^{tree}")" = e9259650ff3e73ee7ff3b799c2e15728d7178626
-          test "$(git rev-list --parents -n 1 "$parent")" = "$parent $base"
-          test "$(git rev-parse "$parent:.github/workflows/equipment-08-02-native-controller-positive-7f2.yml")" = ca2d2deaeb8037b2c60600ca247c86fcbb7d3c06
+          test "$(git rev-parse "$parent^{tree}")" = 8503696b21ae856df4c5fb3106a815b0f2831777
+          test "$(git rev-list --parents -n 1 "$parent")" = "$parent $firstred"
+          test "$(git rev-parse "$firstred^{tree}")" = e9259650ff3e73ee7ff3b799c2e15728d7178626
+          test "$(git rev-list --parents -n 1 "$firstred")" = "$firstred $base"
+          test "$(git rev-parse "$firstred:.github/workflows/equipment-08-02-native-controller-positive-7f2.yml")" = ca2d2deaeb8037b2c60600ca247c86fcbb7d3c06
+          test "$(git rev-parse "$parent:.github/workflows/equipment-08-02-native-controller-positive-7f2.yml")" = f27ad04d7bdbeced15b8228c93b49fb614610a6f
           git diff --name-status --no-renames "$parent" HEAD | tee "$BTS_QA_OUT/prior-qa-diff.txt"
           printf 'M\t%s\n' .github/workflows/equipment-08-02-native-controller-positive-7f2.yml > "$BTS_QA_OUT/prior-qa-expected-diff.txt"
           cmp "$BTS_QA_OUT/prior-qa-expected-diff.txt" "$BTS_QA_OUT/prior-qa-diff.txt"
@@ -169,6 +173,8 @@ jobs:
           Prior exact frozen7f2 default Balanced diagnostic 52639232713 desktop and telemetry context loss actual red; narrow actual green but visual polish/performance limited. No rerun, quality/timeout or scope substitution.
           Actual first positive-only prerequisite red 52644524347/job162914319193/artifact18197091414 SHA256 366373551d8661b2f6fe4db66f2538506dccbeaffb55aa9c7db039b9a6a0d82a. Node22.15.0 stock pure gate 82/85, three exact lease.held() assertions fail because that runtime lacks native Web Locks. No browser/build or projection attempted.
           Proven unchanged frozen7f2 original source job162204246285/run52435147549, artifact18109211989, actual Node24.24.0, all three same named tests passed. Use exact native LockManager, no test skips or mocked service.
+          Second actual prerequisite red 52646493417/job162920944975/artifact18197214740 SHA256 5f735256a4087196d775416d3b272db3b4e4572103711b3c79ac24e13aafdeca. Native Node24 all85+4, real lock, exact source basis passed; actual Node22 projected build1303 pages completed and source exact restoration. Incorrect raw-vs-built donor cmp differed byte23 line2; no actual IWER/browser attempted.
+          Prior actual same frozen7f2 52631459552/artifact18193525778 stock standard dist, projected standard dist, actual browser and independent refetch wrapper all 4487385 bytes SHA f3abd9ea3dc398fdbee868c84f78e7a206911cee0240db92684f5a02b85c0517 with exact embedded source GLB2761576 bytes SHA50d55a0d6a59382dd917b6f90023e96ac0855a16f25b65e5dfe8b337fe1ab10c. Raw pinned donor4485813 bytes SHA0e4ad197ce8a6947157f2dee0d537376cdf7ceedd8522eafaa3ff1a966224316 intentionally differs after standard site publisher. These prior hashes bind expected provenance, never stand in for new actual build or response.
           This separate Fast installed-owner route is one positive emulated controller operation only; not a physical Quest or scientific calibration.
           PRIOR
       - name: Exact stock source and all frozen pure tests on native Node24 Web Locks
@@ -206,13 +212,60 @@ jobs:
         with:
           node-version: '22.15.0'
           cache: npm
-      - name: Restore exact original Node22 built-product and disposable projection runtime
+      - name: Restore exact original Node22 and build genuine unprojected stock publication
         run: |
           set -euo pipefail
           node --version | tee "$BTS_QA_OUT/node-build-version.txt"
           test "$(node --version)" = v22.15.0
           npm ci 2>&1 | tee "$BTS_QA_OUT/npm-ci-build.log"
-          cp public/equipment-prototypes/08-02/index.html "$BTS_QA_OUT/stock-donor.html"
+          # Exact frozen publisher/build/input bytes additional to the unchanged86 source pins.
+          python - <<'PY'
+          import base64,hashlib,json,os,pathlib,re,subprocess
+          pins={'astro.config.mjs':'8cc659952d6fcb86efb788749df697c3abd08407','package-lock.json':'f09f076f9778c7792deb19a8e391138474a8f319',
+            'package.json':'c3109483c0897da0f2bc01db2f3a02d8dbb5a10b','public/equipment-prototypes/08-02/index.html':'a2273421493e34ba4908aa6e127fc2ae82efc091',
+            'public/scripts/theme.js':'826c0b6fac0d8a86ca46b5ca3541f8dd3d5f00ee','public/scripts/viewer-theme.js':'672f4c6c1284474c5ccd99e40e187baecc88e3af',
+            'public/styles/technical-publication.css':'559cd14f138131a66a6ca776ec2c7f21fa0a8123','public/styles/theme.css':'5b6c8c409e978855ef0c50f532dfeebc162d6d00',
+            'public/styles/viewer-theme.css':'7499b77c6046f66c9f8eb7da74b131be8eb7b02b','scripts/equipment-08-02-archive-publication.mjs':'a983bb9584dbbfc86b62a06a42069ece53977fbf',
+            'scripts/equipment-08-02-revised-publication.mjs':'411b3b93c59222bb96e855db9a3923692e30607b','scripts/technical-publication.mjs':'bfdf72c0c8eb0caf0a78fb2a58e14974e866e3b8',
+            'scripts/viewer-publication.mjs':'92c5d50cf7681f42f104b8e3082eb6132abdffaf','src/data/equipment-prototypes-2026-11-27.json':'4356ab6b0c9c524a3a13dbcbb419d290b3dbbf7e',
+            'src/lib/crystal-palace/foundry/masmanidis-publication.mjs':'4eb889a2d5f0117ddf1b084f94ef0adc6fdf2380'}
+          for name,oid in pins.items():assert subprocess.check_output(['git','hash-object',name]).decode().strip()==oid,name
+          out=pathlib.Path(os.environ['BTS_QA_OUT']);src=pathlib.Path('public/equipment-prototypes/08-02/index.html').read_bytes()
+          (out/'raw-stock-donor.html').write_bytes(src)
+          raw_sha=hashlib.sha256(src).hexdigest()
+          manifest=[d for d in json.loads(pathlib.Path('src/data/equipment-prototypes-2026-11-27.json').read_bytes())['devices'] if d['id']=='08-02']
+          assert len(manifest)==1 and manifest[0]['href']=='/equipment-prototypes/08-02/' and manifest[0]['sha256']==raw_sha=='0e4ad197ce8a6947157f2dee0d537376cdf7ceedd8522eafaa3ff1a966224316'
+          m=re.findall(rb'globalThis\.BTS_MODEL="data:model/gltf-binary;base64,([A-Za-z0-9+/=]+)"',src);assert len(m)==1
+          glb=base64.b64decode(m[0],validate=True)
+          assert len(src)==4485813 and len(glb)==2761576 and hashlib.sha256(glb).hexdigest()=='50d55a0d6a59382dd917b6f90023e96ac0855a16f25b65e5dfe8b337fe1ab10c'
+          (out/'raw-publisher-proof.json').write_text(json.dumps({'publisherGitPins':pins,'manifestRecord':manifest[0],'rawBytes':len(src),'rawSHA256':raw_sha,'glbBytes':len(glb),'glbSHA256':hashlib.sha256(glb).hexdigest()},indent=2))
+          PY
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test ! -e src/lib/crystal-palace/native-controller-positive-observe.mjs
+          npm run build --ignore-scripts 2>&1 | tee "$BTS_QA_OUT/stock-build.log"
+          cp dist/equipment-prototypes/08-02/index.html "$BTS_QA_OUT/stock-donor.html"
+          cp dist/technical-publication.json "$BTS_QA_OUT/stock-technical-publication.json"
+          cp dist/viewer-theme-coverage.json "$BTS_QA_OUT/stock-viewer-theme-coverage.json"
+          sha256sum "$BTS_QA_OUT/stock-donor.html" dist/simulations/crystal-palace/index.html > "$BTS_QA_OUT/stock-entry-digests.txt"
+          find dist/_astro -type f -print0 | sort -z | xargs -0 sha256sum > "$BTS_QA_OUT/stock-bundle-digests.txt"
+          python - <<'PY'
+          import base64,hashlib,json,os,pathlib,re
+          out=pathlib.Path(os.environ['BTS_QA_OUT']);raw=(out/'raw-stock-donor.html').read_bytes();stock=(out/'stock-donor.html').read_bytes()
+          def glb(h):
+            m=re.findall(rb'globalThis\.BTS_MODEL="data:model/gltf-binary;base64,([A-Za-z0-9+/=]+)"',h);assert len(m)==1
+            return base64.b64decode(m[0],validate=True)
+          d=hashlib.sha256(stock).hexdigest();key='/equipment-prototypes/08-02/index.html'
+          ledger=json.loads((out/'stock-technical-publication.json').read_bytes());coverage=json.loads((out/'stock-viewer-theme-coverage.json').read_bytes())
+          assert stock!=raw and len(stock)==4487385 and d==ledger[key]=='f3abd9ea3dc398fdbee868c84f78e7a206911cee0240db92684f5a02b85c0517'
+          assert b'<html data-bts-technical="equipment"' in stock and b'/styles/viewer-theme.css' in stock
+          assert len([x for x in coverage['changed'] if x['file']==key[1:]])==1 and glb(stock)==glb(raw)
+          (out/'stock-published-proof.json').write_text(json.dumps({'actualStandardBuild':True,'stockBytes':len(stock),'stockSHA256':d,'publicationLedgerEntry':ledger[key],'embeddedSourceEqualRaw':True,'coverageEntry':[x for x in coverage['changed'] if x['file']==key[1:]]},indent=2))
+          PY
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Exact disposable projection and second genuine published build
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v22.15.0
           python "$BTS_QA_CODE/project.py" --root "$PWD" --qa "$BTS_QA_CODE" --out "$BTS_QA_OUT" --mode check
           python "$BTS_QA_CODE/project.py" --root "$PWD" --qa "$BTS_QA_CODE" --out "$BTS_QA_OUT" --mode apply
           restore_exact(){
@@ -224,9 +277,27 @@ jobs:
           npm run build --ignore-scripts 2>&1 | tee "$BTS_QA_OUT/projected-build.log"
           restore_exact
           trap - EXIT
-          cmp "$BTS_QA_OUT/stock-donor.html" dist/equipment-prototypes/08-02/index.html
+          cp dist/equipment-prototypes/08-02/index.html "$BTS_QA_OUT/projected-donor.html"
+          cp dist/technical-publication.json "$BTS_QA_OUT/projected-technical-publication.json"
+          cp dist/viewer-theme-coverage.json "$BTS_QA_OUT/projected-viewer-theme-coverage.json"
+          sha256sum "$BTS_QA_OUT/projected-donor.html" dist/simulations/crystal-palace/index.html > "$BTS_QA_OUT/projected-entry-digests.txt"
           sha256sum dist/equipment-prototypes/08-02/index.html > "$BTS_QA_OUT/projected-donor-sha256.txt"
           find dist/_astro -type f -print0 | sort -z | xargs -0 sha256sum > "$BTS_QA_OUT/projected-bundle-digests.txt"
+          python - <<'PY'
+          import base64,hashlib,json,os,pathlib,re
+          out=pathlib.Path(os.environ['BTS_QA_OUT']);raw=(out/'raw-stock-donor.html').read_bytes();stock=(out/'stock-donor.html').read_bytes();projected=(out/'projected-donor.html').read_bytes()
+          def glb(h):
+            m=re.findall(rb'globalThis\.BTS_MODEL="data:model/gltf-binary;base64,([A-Za-z0-9+/=]+)"',h);assert len(m)==1
+            return base64.b64decode(m[0],validate=True)
+          d=hashlib.sha256(projected).hexdigest();key='/equipment-prototypes/08-02/index.html'
+          ledger=json.loads((out/'projected-technical-publication.json').read_bytes());coverage=json.loads((out/'projected-viewer-theme-coverage.json').read_bytes())
+          observed={'stockBytes':len(stock),'projectedBytes':len(projected),'stockSHA256':hashlib.sha256(stock).hexdigest(),'projectedSHA256':d,'publicationLedgerEntry':ledger.get(key),'stockEqualProjected':stock==projected,'rawGLBEqual':glb(raw)==glb(stock)==glb(projected),'embeddedGLBSHA256':hashlib.sha256(glb(projected)).hexdigest(),'coverageEntry':[x for x in coverage['changed'] if x['file']==key[1:]],'ledgerByteEqual':(out/'stock-technical-publication.json').read_bytes()==(out/'projected-technical-publication.json').read_bytes(),'coverageByteEqual':(out/'stock-viewer-theme-coverage.json').read_bytes()==(out/'projected-viewer-theme-coverage.json').read_bytes()}
+          (out/'projected-published-proof.json').write_text(json.dumps(observed,indent=2))
+          assert stock==projected and len(projected)==4487385 and d==ledger[key]=='f3abd9ea3dc398fdbee868c84f78e7a206911cee0240db92684f5a02b85c0517' and observed['rawGLBEqual'] and observed['embeddedGLBSHA256']=='50d55a0d6a59382dd917b6f90023e96ac0855a16f25b65e5dfe8b337fe1ab10c' and len(observed['coverageEntry'])==1 and observed['ledgerByteEqual'] and observed['coverageByteEqual']
+          PY
+          cmp "$BTS_QA_OUT/stock-donor.html" "$BTS_QA_OUT/projected-donor.html"
+          cmp "$BTS_QA_OUT/stock-technical-publication.json" "$BTS_QA_OUT/projected-technical-publication.json"
+          cmp "$BTS_QA_OUT/stock-viewer-theme-coverage.json" "$BTS_QA_OUT/projected-viewer-theme-coverage.json"
       - name: Bundle exact published IWER 2.9.0 from original test
         run: |
           set -euo pipefail
@@ -319,8 +390,19 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 60); do curl --silent --fail http://127.0.0.1:4321/simulations/crystal-palace/ >/dev/null && break; sleep 1; done
           curl --silent --fail http://127.0.0.1:4321/simulations/crystal-palace/ >/dev/null
+          donor_url='http://127.0.0.1:4321/equipment-prototypes/08-02/'
+          fetch_donor(){
+            label="$1"
+            curl --fail --show-error --silent --max-time 30 --retry 0 --dump-header "$BTS_QA_OUT/independent-$label-http-headers.txt" --output "$BTS_QA_OUT/independent-$label-donor.html" --write-out '%{http_code}\n%{url_effective}\n' "$donor_url" > "$BTS_QA_OUT/independent-$label-http.txt"
+            printf '200\n%s\n' "$donor_url" > "$BTS_QA_OUT/expected-donor-http.txt"
+            cmp "$BTS_QA_OUT/expected-donor-http.txt" "$BTS_QA_OUT/independent-$label-http.txt"
+            cmp "$BTS_QA_OUT/stock-donor.html" "$BTS_QA_OUT/independent-$label-donor.html"
+            cmp "$BTS_QA_OUT/projected-donor.html" "$BTS_QA_OUT/independent-$label-donor.html"
+          }
+          fetch_donor before
           export BTS_SOURCE_FRAME_PROOF="$BTS_QA_OUT/source-frame-proof.json" BTS_STOCK_DONOR="$BTS_QA_OUT/stock-donor.html"
           xvfb-run -a -s "-screen 0 1600x1200x24" python "$BTS_QA_OUT/positive-harness.py" --base http://127.0.0.1:4321 --artifacts "$BTS_QA_OUT/browser" 2>&1 | tee "$BTS_QA_OUT/browser.log"
+          fetch_donor after
       - name: Exact actual positive result and restoration evidence
         run: |
           set -euo pipefail
@@ -339,6 +421,18 @@ jobs:
           native=json.loads((out/'native-lock-preflight.log').read_bytes())
           assert native=={'version':'v24.24.0','lockManager':'LockManager','actualAcquire':True,'actualPeerRefused':True,'actualReleasedAndQueuedSuccessor':True}
           assert (out/'node-stock-version.txt').read_text().strip()=='v24.24.0' and (out/'node-build-version.txt').read_text().strip()=='v22.15.0'
+          expected='f3abd9ea3dc398fdbee868c84f78e7a206911cee0240db92684f5a02b85c0517';url='http://127.0.0.1:4321/equipment-prototypes/08-02/'
+          stock=(out/'stock-donor.html').read_bytes();projected=(out/'projected-donor.html').read_bytes()
+          assert stock==projected and len(stock)==4487385 and hashlib.sha256(stock).hexdigest()==expected
+          for label in ('before','after'):
+            assert (out/f'independent-{label}-http.txt').read_text()=='200\n'+url+'\n'
+            assert (out/f'independent-{label}-donor.html').read_bytes()==stock
+          assert r['donorResponses']
+          for d in r['donorResponses']:
+            assert d['url']==url and d['status']==200 and d['htmlBytes']==4487385 and d['htmlSHA']==expected and d['glbBytes']==2761576 and d['glbSHA']=='50d55a0d6a59382dd917b6f90023e96ac0855a16f25b65e5dfe8b337fe1ab10c'
+            assert (b/d['file']).read_bytes()==stock
+          assert json.loads((out/'projected-published-proof.json').read_bytes())['stockEqualProjected'] is True
+          print('Actual stock/projected standard formatted publication, independent response before/after, and actual browser response all byte-identical; immutable raw GLB verified.')
           print('Actual installed-owner emulated positive source/controller/geometry/raw/lease gates passed. Independent visual and scope review still required.')
           PY
       - name: Preserve full and partial evidence, no rerun
