@@ -41,7 +41,7 @@ function chartContext(id){
 function plotFit(s){
  const {svg,L,add}=chartContext("fit-plot");if(!s||!s.positioned||motion)return;
  const c=s.configuration,scale=1.12,cx=L.width/2,cy=155,X=v=>cx+v*scale,Z=v=>cy+v*scale;
- for(const tick of [-100,-50,0,50,100]){add("line",{x1:X(tick),x2:X(tick),y1:Z(-100),y2:Z(100),class:"axis"});add("line",{x1:X(-100),x2:X(100),y1:Z(tick),y2:Z(tick),class:"axis"});add("text",{x:X(tick),y:Z(100)+20,"text-anchor":"middle"},String(tick));add("text",{x:X(-100)-11,y:Z(tick)+4,"text-anchor":"end"},String(tick))}
+ for(const tick of [-100,-50,0,50,100]){add("line",{x1:X(tick),x2:X(tick),y1:Z(-100),y2:Z(100),class:"axis"});add("line",{x1:X(-100),x2:X(100),y1:Z(tick),y2:Z(tick),class:"axis"});add("text",{x:X(tick),y:Z(100)+28,"text-anchor":"middle"},String(tick));add("text",{x:X(-100)-11,y:Z(tick)+4,"text-anchor":"end"},String(tick))}
  add("text",{x:cx,y:323,"text-anchor":"middle"},"X offset (mm)");add("text",{x:X(-100)-48,y:cy,transform:"rotate(-90 "+(X(-100)-48)+" "+cy+")","text-anchor":"middle"},"Z offset (mm)");
  add("text",{x:cx,y:24,"text-anchor":"middle"},"112 mm nominal external circle");
  add("circle",{cx,cy,r:56*scale,class:"ref-circle","data-radius-mm":"56"});
