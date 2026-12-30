@@ -1,0 +1,93 @@
+{
+  "schema": "bts.06-05.sealed-teaching-station.v1",
+  "equipmentId": "06-05",
+  "name": "Inovenso NE200",
+  "frozenMain": "297db965b87f77216791451dea6f39d837d3f4d6",
+  "original": {
+    "geometry": {
+      "path": "/equipment/06-05/ne200.glb",
+      "git": "5b6b215117db3ce90b0398abd1b95bfa2b4361fb",
+      "bytes": 505552,
+      "sha256": "96baa8bc8b985d6a61f1b211a5c05e1d1cc2cd3440a7eb9869bcb8422fe14dcb",
+      "draws": 53,
+      "triangles": 8823,
+      "materials": 12,
+      "embeddedBinarySHA256": "dcafd751d6ce63c7c5b91efd50acb5d8f67e412ad6b1da5e6148822379beeaa8"
+    },
+    "rectangle": "cb4a5a1b1f4c0132787dd84a934a65bc6edfdf82",
+    "rectangleExample": "eaecc4fc18c2f7045259400f28589e327c5c152e",
+    "vrManifest": "0447eade23e55cf97d067c2311e613392b267912",
+    "modelCabinetM": [
+      0.7703,
+      1.04,
+      0.675423
+    ],
+    "cabinetSealed": true,
+    "actualDeviceActionCount": 0
+  },
+  "sourceReference": {
+    "url": "https://www.inovenso.com/wp-content/uploads/2022/07/NE200_Product_Information_Upd_21JULY.pdf#page=1",
+    "publishedCabinetMm": [
+      770,
+      1040,
+      675
+    ],
+    "sourceRights": "Manufacturer document link only; original authored repository exterior and renders retained; no OEM media copied."
+  },
+  "authoredTeaching": {
+    "trayCenterM": [
+      0.648,
+      0.5395,
+      0.012
+    ],
+    "traySizeM": [
+      0.06,
+      0.004,
+      0.06
+    ],
+    "diagramScaleM": 0.001,
+    "lineDiameterM": 0.0007,
+    "scope": "Independent authored finite orientation diagram; no collector or device linkage.",
+    "lineCount": 16,
+    "fictionalLength": 10,
+    "grid": [
+      -21,
+      -7,
+      7,
+      21
+    ],
+    "vectors": [
+      [
+        5,
+        0
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        0,
+        5
+      ],
+      [
+        -4,
+        3
+      ]
+    ],
+    "finiteSeeds": [
+      11,
+      29,
+      47
+    ],
+    "framesDegrees": [
+      0,
+      90
+    ]
+  },
+  "physical": false,
+  "measured": false,
+  "manufactured": false,
+  "operationQualified": false,
+  "deviceConnection": false,
+  "scope": "Original documentary sealed exterior plus independent exact rectangle and finite synthetic teaching orientation. No hardware operation or manufacturing conditions."
+}
