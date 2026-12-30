@@ -15,33 +15,49 @@ const checks=[
  ['External W × D × H','175 × 105 × 50 mm','175 × 105 × 50 mm','0.1 mm, nominal enclosure only']
 ];
 ---
-<Layout documentTitle="Doric LEDD_1 · Documentary housing and detached arithmetic exhibit" description="Inspect the dormant single-channel Doric LED driver housing and review three unrelated fixed abstract count cards.">
- <main id="doric11-exhibit">
+<Layout documentTitle="Doric LEDD_1 · Documentary housing and detached arithmetic exhibit" description="Inspect an exact dormant single-channel Doric LEDD_1 reference and three unrelated fixed abstract count cards." wide={true}>
+ <main id="doric-custody" class="doric-workbench" data-phase="loading" data-authority="false" data-graphics="false">
   <p><a href="/simulations/equipment/11-01/">← Equipment record 11-01</a></p>
-  <p class="series">LABORATORY EQUIPMENT / 11-01 / DOCUMENTARY EXHIBIT</p>
+  <p class="series">LABORATORY EQUIPMENT / 11-01</p>
   <h1>Doric LED Driver</h1>
-  <p class="lead">Inspect the dormant one-knob enclosure, then compare three count cards on a separate display. Doubling all the marks doubles the total but leaves their proportions unchanged. A card with no marks has no defined proportions.</p>
-  <div class="duo">
-   <section class="card">
-    <h2>Dormant metric housing</h2>
-    <div id="doric11-view" class="viewer"></div><p id="doric11-model" role="status">Loading the documentary housing…</p>
-    <div class="actions" aria-label="3D viewpoints">
-     <button type="button" data-doric11-view="orbit">Reset orbit</button><button type="button" data-doric11-view="front">Top-front</button><button type="button" data-doric11-view="side">Right flank</button><button type="button" data-doric11-view="archive">Detached cards</button>
+  <p class="lead">Inspect the single-channel LEDD_1 documentary enclosure at a common metric scale. A separate teaching placard reviews three fixed printed symbol cards. It is not part of the instrument and has no electrical or optical function.</p>
+  <section class="doric-model-section" aria-labelledby="doric-model-heading">
+   <header class="doric-section-head"><h2 id="doric-model-heading">Original exterior</h2><span class="doric-state" id="doric-lease-label">—</span></header>
+   <div class="doric-model-tools" aria-label="Source comparison">
+    <div class="doric-segment"><button type="button" data-doric-asset="direct" aria-pressed="true" disabled>Detailed source</button><button type="button" data-doric-asset="history" aria-pressed="false" disabled>Installed historical source</button></div>
+    <div class="doric-segment"><button type="button" data-doric-view="whole" disabled>Whole</button><button type="button" data-doric-view="front" disabled>Front</button><button type="button" data-doric-view="rear" disabled>Rear</button><button type="button" data-doric-view="left" disabled>Left</button><button type="button" data-doric-view="right" disabled>Right</button><button type="button" data-doric-view="top" disabled>Top</button><button type="button" data-doric-view="cabinet" disabled>Cabinet detail</button><button type="button" data-doric-view="card" disabled>Card detail</button></div>
+   </div>
+   <div id="doric-host" class="doric-model-host"><canvas id="doric-model" hidden aria-hidden="true" aria-label="Verified 3D dormant Doric enclosure and separate attached count illustration" tabindex="-1"></canvas></div>
+   <div class="doric-source-line"><span id="doric-field">—</span><span id="doric-source">—</span><button type="button" id="doric-artwork" aria-pressed="true" disabled>Detached illustration</button></div>
+   <p class="doric-feature" id="doric-feature" role="status">—</p>
+   <p class="doric-caption">Drag to inspect, scroll or pinch to zoom. A genuine click on the original detached panel cycles the fixed archive. The cabinet, unpowered display, knob and capped reliefs are passive. The illustration is separately authored and removable; the original geometry is unchanged.</p>
+  </section>
+  <section class="doric-study" aria-labelledby="doric-study-heading">
+   <header class="doric-section-head"><h2 id="doric-study-heading">Detached count cards</h2><span class="doric-eyebrow">UNIT-LESS SYMBOL COUNTS</span></header>
+   <div class="doric-study-grid">
+    <div class="doric-study-controls">
+     <label for="doric-card">Original card</label><select id="doric-card" disabled><option value="0">Reference</option><option value="1">Double</option><option value="2">Empty</option></select>
+     <div class="doric-actions"><button id="doric-next" type="button" disabled>Next card</button><button id="doric-reset" type="button" disabled>Reference</button><button id="doric-seal" type="button" disabled>Seal review</button></div>
+     <dl class="doric-record"><div><dt>Archive</dt><dd id="doric-fixture">—</dd></div><div><dt>Original revision</dt><dd id="doric-revision">—</dd></div><div><dt>Journal</dt><dd id="doric-sequence">—</dd></div></dl>
     </div>
-    <p>Drag to orbit and scroll or pinch to zoom. Tap the detached card panel to cycle the fixed examples. There is no interaction with the housing, display, knob or front relief.</p>
-   </section>
-   <section class="card">
-    <h2>Detached count-card review</h2>
-    <canvas id="doric11-diagram" width="532" height="324" aria-label="Fixed count card with separate circle, square, and diamond counts and percentage readouts."></canvas>
-    <div class="inputs"><label>Archived card<select id="doric11-card"><option value="0">Reference</option><option value="1">Doubled counts</option><option value="2">Empty, no denominator</option></select></label></div>
-    <div class="actions"><button id="doric11-next" type="button" disabled>Next card</button><button id="doric11-reset" type="button">Reset reference</button><button id="doric11-export" type="button" disabled>Export review JSON</button></div>
-    <p id="doric11-status" role="status" aria-live="polite">Loading the fixed count cards…</p>
-    <p id="doric11-result" class="readout"></p>
-   </section>
-  </div>
+    <div class="doric-chart" id="doric-chart" hidden>
+     <div class="doric-chart-title"><h3 id="doric-card-name">—</h3><span>Total <strong id="doric-total">—</strong></span></div>
+     <div class="doric-columns"><span>Symbol</span><span>Count</span><span>Fraction of total</span></div>
+     <div class="doric-chart-row"><div><span class="doric-symbol circle" aria-hidden="true"></span> Circle</div><strong id="doric-circle-count">—</strong><div><div class="doric-bar-track"><span class="doric-bar circle" id="doric-circle-bar"></span></div><span id="doric-circle-share">—</span></div></div>
+     <div class="doric-chart-row"><div><span class="doric-symbol square" aria-hidden="true"></span> Square</div><strong id="doric-square-count">—</strong><div><div class="doric-bar-track"><span class="doric-bar square" id="doric-square-bar"></span></div><span id="doric-square-share">—</span></div></div>
+     <div class="doric-chart-row"><div><span class="doric-symbol diamond" aria-hidden="true"></span> Diamond</div><strong id="doric-diamond-count">—</strong><div><div class="doric-bar-track"><span class="doric-bar diamond" id="doric-diamond-bar"></span></div><span id="doric-diamond-share">—</span></div></div>
+     <p class="doric-caption">Shares are counts divided by the total. Empty cards have undefined shares, not zero-valued fractions.</p>
+    </div>
+   </div>
+   <div class="doric-journal">
+    <p id="doric-status" role="status" aria-live="polite">Verifying original source bytes…</p>
+    <div class="doric-actions"><button id="doric-report" type="button" disabled>Export original count report (JSON)</button><button id="doric-download" type="button" disabled>Export exact journal (UTF-16LE)</button><label class="doric-file">Import exact journal<input id="doric-file" type="file" accept=".utf16le,application/octet-stream" disabled /></label><button id="doric-repair" type="button" disabled>Repair exported corrupt journal</button></div>
+   </div>
+  </section>
+  <dialog id="doric-consent" class="doric-dialog" aria-labelledby="doric-consent-heading"><h2 id="doric-consent-heading">Replace local detached archive journal?</h2><p id="doric-consent-text"></p><div class="doric-actions"><button id="doric-affirm" type="button" disabled>Replace journal</button><button id="doric-cancel" type="button" disabled>Cancel</button></div></dialog>
   <section>
    <h2>Documented configuration and views</h2>
-   <p>This first pass depicts only Doric Lenses' single-channel <strong>LEDD_1</strong> controller housing. It is not the integrated LEDFLS source or the wider two- or four-channel variant. The catalogue uses an unnamed production revision; the modeled exterior follows the visibly one-knob photo and nominal envelope. No internal component, cable, independent light source or functional connection is shown.</p>
+   <p>The original documentary source depicts only Doric Lenses' single-channel <strong>LEDD_1</strong> controller housing. It is not the integrated LEDFLS source or the wider two- or four-channel variant. The catalogue uses an unnamed production revision; the modeled exterior follows the visibly one-knob photo and nominal envelope. No internal component, cable, independent light source or functional connection is shown.</p>
    <div class="refs">
     {refs.map(([f,label,href,source])=><figure><img src={p+f} alt={label} width="780" height="510" loading="lazy" /><figcaption><strong>Original reference-based rendering.</strong> {label} <a href={href}>{source} (original source)</a>.</figcaption></figure>)}
    </div>
@@ -62,26 +78,11 @@ const checks=[
    <p><a href={p+'verification.json'}>Verification results</a> · <a href={p+'contract.json'}>Input/output contract</a> · <a href={p+'example-reviews.json'}>Example exports</a> · <a href={p+'count-cards.json'}>Fixed count-card source</a></p>
    <p><a href={p+'build-model.py'}>Editable Blender source</a> · <a href={p+'doric-ledd1.glb'} download>Download metric GLB</a> · <a href={p+'interaction.json'}>Interaction manifest</a> · <a href={p+'asset-metrics.json'}>GLB metrics</a></p>
   </section>
+
  </main>
 </Layout>
 <script>
-import '../../../../lib/equipment/11-01/client.mjs';
+import '../../../../lib/equipment/11-01/passive.css';
+import {startPassive} from '../../../../lib/equipment/11-01/passive-client.mjs';
+startPassive();
 </script>
-<style>
-main{max-width:1100px;margin:auto;padding:1.2rem clamp(.9rem,2.5vw,2rem) 3rem}
-.series,.readout,table,input,select,button{font-family:var(--font-label,system-ui,sans-serif)}
-.series{font-size:.78rem;letter-spacing:.13em}.lead{max-width:72ch}
-.duo,.refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.2rem 0}
-.card{border:1px solid color-mix(in srgb,currentColor 30%,transparent);padding:1rem;border-radius:.25rem}
-.viewer{height:clamp(23rem,45vw,32rem);overflow:hidden;background:#263949}
-.viewer :global(canvas){display:block;width:100%;height:100%;touch-action:none}
-#doric11-diagram{display:block;width:min(100%,26rem);height:auto;background:#263949;margin:.5rem auto 1rem}
-.actions,.inputs{display:flex;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}
-button,input,select{background:transparent;color:inherit;border:1px solid color-mix(in srgb,currentColor 50%,transparent);border-radius:.2rem;padding:.5rem;font-size:.91rem;min-height:2.6rem}
-button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}input{width:min(18rem,55vw)}label{display:grid;font-size:.86rem;gap:.25rem}
-figure{margin:0}figure img{width:100%;height:auto;display:block}figcaption{font-size:.92rem;margin:.45rem 0}
-section{margin:1.5rem 0}.duo section{margin:0}
-.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.88rem}td,th{border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent);text-align:left;padding:.5rem;vertical-align:top}
-[data-error=true]{font-weight:bold;color:var(--accent,currentColor)}
-@media(max-width:770px){.duo,.refs{grid-template-columns:1fr}.viewer{height:22rem}}
-</style>

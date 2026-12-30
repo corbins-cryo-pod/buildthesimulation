@@ -1,0 +1,50 @@
+#doric-custody{max-width:1180px;margin:auto;padding:1.25rem clamp(.85rem,3vw,2rem) 3rem;--doric-line:color-mix(in srgb,currentColor 24%,transparent);--doric-soft:color-mix(in srgb,currentColor 5%,transparent);--doric-circle:#af7929;--doric-square:#298071;--doric-diamond:#bd654e}
+#doric-custody [hidden]{display:none!important}
+#doric-custody .series,#doric-custody .doric-eyebrow,#doric-custody button,#doric-custody input,#doric-custody select,#doric-custody dt,#doric-custody .doric-source-line,#doric-custody .doric-state,#doric-custody .doric-chart-row,#doric-custody .doric-columns{font-family:var(--font-label,system-ui,sans-serif)}
+#doric-custody .series{letter-spacing:.15em;font-size:.78rem;margin-top:1.25rem}
+#doric-custody .lead{max-width:78ch;line-height:1.5}
+#doric-custody section{margin:1.75rem 0}
+#doric-custody .doric-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:.8rem;flex-wrap:wrap;border-bottom:1px solid var(--doric-line);margin-bottom:.75rem}
+#doric-custody .doric-section-head h2{margin:.25rem 0 .55rem}
+#doric-custody .doric-state,#doric-custody .doric-eyebrow{font-size:.79rem;letter-spacing:.06em}
+#doric-custody .doric-model-tools{display:flex;flex-direction:column;gap:.4rem;margin-bottom:.7rem}
+#doric-custody .doric-segment,#doric-custody .doric-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+#doric-custody button,#doric-custody select,#doric-custody input{font-size:.9rem;color:inherit;background:var(--panel,transparent);border:1px solid var(--doric-line);border-radius:.2rem;padding:.48rem .65rem;min-height:2.5rem;max-width:100%}
+#doric-custody button{cursor:pointer}#doric-custody button[aria-pressed=true]{border-color:currentColor;background:var(--doric-soft);box-shadow:0 2px 0 currentColor}
+#doric-custody button:disabled,#doric-custody select:disabled,#doric-custody input:disabled{opacity:.45;cursor:not-allowed}
+#doric-custody button:focus-visible,#doric-custody input:focus-visible,#doric-custody select:focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:2px}
+#doric-custody .doric-model-host{width:100%;height:clamp(390px,47vw,640px);background:var(--panel,#e5dfd1);border:1px solid var(--doric-line);box-sizing:border-box;overflow:hidden;position:relative}
+#doric-model{display:block;width:100%;height:100%;touch-action:none}
+#doric-custody .doric-source-line{display:flex;align-items:center;gap:.8rem;justify-content:space-between;flex-wrap:wrap;line-height:1.45;font-size:.83rem;margin:.65rem 0}
+#doric-custody .doric-feature{font-size:.94rem;margin:.45rem 0;min-height:1.5em}
+#doric-custody .doric-caption{font-size:.9rem;line-height:1.4;max-width:95ch;margin:.65rem 0}
+#doric-custody .doric-study-grid{display:grid;grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr);gap:1.2rem}
+#doric-custody .doric-study-controls{display:grid;align-content:start;gap:.65rem;min-width:0}
+#doric-custody .doric-study-controls label{font-size:.88rem;font-family:var(--font-label,system-ui,sans-serif)}
+#doric-custody .doric-record{margin:.35rem 0;font-size:.87rem}
+#doric-custody .doric-record div{display:grid;grid-template-columns:7rem minmax(0,1fr);gap:.45rem;border-bottom:1px solid var(--doric-line);padding:.42rem 0}
+#doric-custody dt{font-size:.78rem}#doric-custody dd{margin:0;overflow-wrap:anywhere}
+#doric-custody .doric-chart{min-width:0;border:1px solid var(--doric-line);padding:clamp(.65rem,2vw,1rem);background:var(--doric-soft)}
+#doric-custody .doric-chart-title{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:.8rem}
+#doric-custody .doric-chart-title h3{font-size:1.4rem;margin:0}#doric-custody .doric-chart-title span{font-size:.9rem}
+#doric-custody .doric-columns,#doric-custody .doric-chart-row{display:grid;grid-template-columns:minmax(5.7rem,1fr) minmax(3rem,.5fr) minmax(7rem,1.3fr);gap:.55rem;align-items:center}
+#doric-custody .doric-columns{font-size:.72rem;line-height:1.15;border-bottom:1px solid var(--doric-line);padding:.35rem 0}
+#doric-custody .doric-chart-row{font-size:.92rem;padding:.72rem 0;border-bottom:1px solid var(--doric-line)}
+#doric-custody .doric-chart-row>div:first-child{display:flex;align-items:center;gap:.55rem;font-size:.87rem}
+#doric-custody .doric-chart-row>div:last-child{display:grid;gap:.28rem;font-size:.82rem}
+#doric-custody .doric-symbol{display:inline-block;width:12px;height:12px;flex:none;background:currentColor;box-sizing:border-box}
+#doric-custody .doric-symbol.circle{border-radius:50%;color:var(--doric-circle)}
+#doric-custody .doric-symbol.square{color:var(--doric-square)}
+#doric-custody .doric-symbol.diamond{transform:rotate(45deg);color:var(--doric-diamond)}
+#doric-custody .doric-bar-track{height:.6rem;background:color-mix(in srgb,currentColor 13%,transparent);border-radius:.12rem;overflow:hidden}
+#doric-custody .doric-bar{display:block;width:0;height:100%;background:currentColor}
+#doric-custody .doric-bar.circle{color:var(--doric-circle)}#doric-custody .doric-bar.square{color:var(--doric-square)}#doric-custody .doric-bar.diamond{color:var(--doric-diamond)}
+#doric-custody .doric-journal{margin-top:1rem;border-top:1px solid var(--doric-line);padding:.75rem 0}
+#doric-custody .doric-file{display:grid;gap:.25rem;font-size:.8rem;max-width:100%;overflow-wrap:anywhere}
+#doric-custody .doric-dialog{position:fixed;max-width:min(36rem,90vw);background:var(--panel,#e5dfd1);color:inherit;padding:1.2rem;border:1px solid currentColor}
+#doric-custody .doric-dialog::backdrop{background:#0008}
+#doric-custody .refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0}
+#doric-custody figure{margin:0;min-width:0}#doric-custody figure img{width:100%;height:auto}#doric-custody figcaption{font-size:.88rem;line-height:1.4}
+#doric-custody .tablewrap{max-width:100%;overflow:auto}#doric-custody table{border-collapse:collapse;width:100%;font-family:var(--font-label,system-ui,sans-serif);font-size:.88rem}#doric-custody td,#doric-custody th{border-bottom:1px solid var(--doric-line);padding:.45rem;text-align:left;vertical-align:top}
+@media(max-width:720px){#doric-custody .doric-study-grid,#doric-custody .refs{grid-template-columns:minmax(0,1fr)}#doric-custody .doric-model-host{height:400px}#doric-custody .doric-section-head{gap:.3rem}#doric-custody .doric-source-line{gap:.5rem}#doric-custody .doric-record div{grid-template-columns:6.2rem minmax(0,1fr)}}
+@media(max-width:370px){#doric-custody .doric-columns,#doric-custody .doric-chart-row{grid-template-columns:minmax(4.8rem,1fr) minmax(2.1rem,.4fr) minmax(5.8rem,1.1fr);gap:.35rem}#doric-custody .doric-chart-row{font-size:.85rem}}
