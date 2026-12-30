@@ -1,0 +1,255 @@
+"""Local pure/loopback QA harness verification, no browser or product operation."""
+import argparse,copy,hashlib,http.server,importlib.util,json,pathlib,struct,subprocess,tempfile,threading,sys,urllib.request,urllib.error
+def load(filename,name):
+ p=pathlib.Path(__file__).with_name(filename);spec=importlib.util.spec_from_file_location(name,p);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
+C=load('browser-qa.py','capture');V=load('validate-union.py','independent')
+def reject(fn):
+ try:fn()
+ except (AssertionError,KeyError,ValueError):return True
+ raise AssertionError('adversarial false acceptance')
+def sha(b):return hashlib.sha256(b).hexdigest()
+def full_native_static(root):
+ # Mocked CDP event emissions exercise the *actual capture handlers*. No
+ # browser claim; actual bytes come from the exact approved source file.
+ fixture=(root/'public/styles/theme.css').read_bytes();digest=sha(fixture);mime='text/css; charset=utf-8';origin='http://127.0.0.1:1';docURL=origin+C.ROUTE;url=origin+'/styles/theme.css'
+ binding={'page':'page-1','document':1,'url':docURL,'frameId':'frame','loaderId':'loader','mainRequestId':'main','cdpNavigation':{'at':0},'playwrightNavigation':{'document':1,'url':docURL,'at':0,'parentNull':True,'ordinal':1},'plan':{'at':0}}
+ requestHeaders={'host':'127.0.0.1:1','referer':docURL,'accept':'text/css,*/*;q=.1','sec-fetch-site':'same-origin','sec-fetch-mode':'no-cors','sec-fetch-dest':'style'};responseHeaders={'content-type':mime,'content-length':str(len(fixture)),'cache-control':'no-store'}
+ typed=C.strict_headers(requestHeaders,responseHeaders,mime,len(fixture));assert typed==V.typed_values(requestHeaders,responseHeaders,mime,len(fixture))
+ class CDP:
+  def __init__(self):self.handlers={};self.reads=[]
+  def on(self,name,fn):assert name not in self.handlers;self.handlers[name]=fn
+  def emit(self,k,e):self.handlers[k](copy.deepcopy(e))
+  def send(self,name,args=None):
+   if name=='Network.getResponseBody':self.reads.append(args['requestId']);return {'base64Encoded':False,'body':fixture.decode()}
+   return {}
+ class Page:
+  def __init__(self,c):self.context=type('Context',(),{'new_cdp_session':lambda self,p:c})()
+ class Req:
+  redirected_to=None
+  def all_headers(self):return dict(requestHeaders)
+ class Res:
+  def __init__(self,r):self.request=r;self.reads=0
+  def all_headers(self):return dict(responseHeaders)
+  def body(self):self.reads+=1;return fixture
+ with tempfile.TemporaryDirectory()as td:
+  out=pathlib.Path(td);dist=out/'dist';f=dist/'styles/theme.css';f.parent.mkdir(parents=True);f.write_bytes(fixture);q=object.__new__(C.QA);q.out=out;q.dist=dist;q.base=origin;q.documents={'page-1':1};q.nativeExtra={};q.nativeRequestIndex={};q.nativeNetwork={};q.nativeSessions={};q.cdpNavigations={'page-1':[]};q.cdpOrphans=[];q.cdpCacheEvents=[];q.nativeBodyCache={};q.nativeBodyReads=[];q.ordinaryReceipts=[];q.faviconReceipts=[{'page':'page-1','document':1,'native':[]}];q.utf8_manifest={'styles/theme.css':{'bytes':len(fixture),'sha256':digest,'contentType':mime}};q.request_objects={};q.response_objects={};q.finished={};q.poisonDocuments=set();c=CDP();p=Page(c);C.QA.install_network(q,p,'page-1')
+  assert 'Network.requestServedFromCache'in c.handlers
+  def emit(rid,extraFirst=False):
+   a={'requestId':rid,'timestamp':10.,'type':'Stylesheet','loaderId':'loader','frameId':'frame','documentURL':docURL,'request':{'url':url,'method':'GET','headers':requestHeaders},'initiator':{'type':'parser'}}
+   rq={'requestId':rid,'headers':requestHeaders}
+   rr={'requestId':rid,'timestamp':10.008,'type':'Stylesheet','loaderId':'loader','frameId':'frame','hasExtraInfo':True,'response':{'url':url,'status':200,'mimeType':'text/css','headers':responseHeaders,'timing':{'requestTime':10.,'receiveHeadersStart':1.,'receiveHeadersEnd':2.}}};ex={'requestId':rid,'statusCode':200,'headers':responseHeaders}
+   if extraFirst:c.emit('Network.requestWillBeSentExtraInfo',rq)
+   c.emit('Network.requestWillBeSent',a)
+   if not extraFirst:c.emit('Network.requestWillBeSentExtraInfo',rq)
+   c.emit('Network.responseReceived',rr);c.emit('Network.responseReceivedExtraInfo',ex);c.emit('Network.loadingFinished',{'requestId':rid,'timestamp':10.005});return a,rr
+  a1,r1=emit('N1',True);a2,r2=emit('N2')
+  assert q.nativeNetwork['page-1']['N1']['events'][0]['event']==a1 and q.nativeNetwork['page-1']['N1']['events'][1]['event']==r1
+  import time
+  owner={'main':True,'parentNull':True,'frameURL':docURL,'navigation':False,'activeNavigation':binding['playwrightNavigation']};reqs=[]
+  for i in [2,1]:
+   r={'id':i,'page':'page-1','document':1,'url':url,'method':'GET','type':'stylesheet','redirectedFrom':None,'owner':owner,'at':time.monotonic()};o=Req();z=Res(o);q.request_objects[i]=o;row={'id':i,'page':'page-1','document':1,'url':url,'status':200,'type':'stylesheet','owner':owner,'at':time.monotonic()};q.response_objects[i]=(z,row);q.finished[i]={'id':i,'page':'page-1','document':1,'url':url,'owner':owner,'at':time.monotonic()};reqs.append(r)
+  cap=q.ordinary_document(p,binding,reqs,['N1','N2']);again=q.ordinary_document(p,binding,reqs,['N1','N2']);assert cap['typedEquivalentClasses']==again['typedEquivalentClasses'] and len(cap['typedEquivalentClasses'])==1 and c.reads==['N1','N2'] and all(z[0].reads==1 for z in q.response_objects.values())
+  R={x['id']:x for x in reqs};S={i:x[1]for i,x in q.response_objects.items()};F=q.finished;native=q.nativeNetwork;bindings={('page-1',1):binding};extras=q.nativeExtra;reads={(x['page'],x['nativeID']):x for x in q.nativeBodyReads}
+  q.save('exact-utf8-mime-manifest.json',q.utf8_manifest);q.save('native-cdp-cache-events.json',[])
+  V.index_proof(out,native,extras,q.nativeRequestIndex)
+  assert V.all_native_body_reads(out,native,bindings)==reads
+  def verify():return V.ordinary_proof(out,R,S,F,native,bindings,extras,reads,set(),{},[],[])
+  assert verify()==({('page-1','N1'),('page-1','N2')},{1,2});n=0
+  # Independent retained artifact negatives deliberately change the corresponding
+  # authoritative raw inputs as well as the receipt where appropriate.
+  frozen=copy.deepcopy(q.ordinaryReceipts)
+  def restore():q.save('native-ordinary-http-receipts.json',frozen)
+  for mode in ['missing-native','duplicate-native','missing-pw','wrong-class','body-file','wrong-header']:
+   bad=copy.deepcopy(frozen);z=bad[0];old=None
+   if mode=='missing-native':z['native'].pop()
+   if mode=='duplicate-native':z['native'].append(copy.deepcopy(z['native'][0]))
+   if mode=='missing-pw':z['playwright'].pop()
+   if mode=='wrong-class':z['typedEquivalentClasses'][0]['cdpIDs'][0]='fake'
+   if mode=='body-file':z['native'][0]['bodyFile']='native-bodies/'+'0'*64+'.bin'
+   if mode=='wrong-header':
+    old=R[2]['headers']['referer'];R[2]['headers']['referer']=origin+'/wrong';z['playwright'][0]['request']['headers']['referer']=origin+'/wrong'
+   q.save('native-ordinary-http-receipts.json',bad)
+   try:verify()
+   except (AssertionError,KeyError,ValueError,FileNotFoundError):n+=1
+   else:raise AssertionError(mode)
+   if old is not None:R[2]['headers']['referer']=old
+   restore()
+  for mode in ['duplicate-finish','wrong-loader','cache-flag','wrong-primary-type','wrong-status','same-size-body-tamper']:
+   frozenN=copy.deepcopy(native['page-1']['N1']);bad=copy.deepcopy(frozen);r=native['page-1']['N1'];path=out/reads[('page-1','N1')]['bodyFile']
+   if mode=='duplicate-finish':r['events'].append(copy.deepcopy(r['events'][-1]))
+   if mode=='wrong-loader':r['response']['loaderId']='other'
+   if mode=='cache-flag':r['response']['response']['fromDiskCache']=True
+   if mode=='wrong-primary-type':r['response']['type']='Script'
+   if mode=='wrong-status':r['response']['response']['status']=206
+   if mode=='same-size-body-tamper':path.write_bytes(fixture[:-1]+bytes([fixture[-1]^1]))
+   bad[0]['native'][0]['native']=copy.deepcopy(r);q.save('native-ordinary-http-receipts.json',bad);reject(verify);n+=1
+   native['page-1']['N1']=frozenN;path.write_bytes(fixture);restore()
+  c.emit('Network.loadingFinished',{'requestId':'noStart','timestamp':12.});assert q.cdpOrphans[-1]['event']['requestId']=='noStart'and q.cdpOrphans[-1]['kind']=='finished'
+  c.emit('Network.requestServedFromCache',{'requestId':'N2'});assert q.cdpCacheEvents[-1]['event']['requestId']=='N2'and q.nativeNetwork['page-1']['N2']['events'][-1]['kind']=='cache';q.save('native-cdp-cache-events.json',q.cdpCacheEvents);reject(lambda:V.index_proof(out,native,extras,q.nativeRequestIndex));n+=1
+  c.emit('Network.responseReceived',r1);c.emit('Network.loadingFinished',{'requestId':'N1','timestamp':10.006});r=native['page-1']['N1'];assert r['response']==r1 and r['finished']['timestamp']==10.005 and [e['kind']for e in r['events']]==['start','response','finished','response','finished'];reject(lambda:C.QA.native_lifecycle(r));n+=1
+  # Exact auto-icon class: bool gesture either, not HTTP ExtraInfo false.
+  icon=origin+'/favicon.ico';h={'referer':docURL,'sec-fetch-dest':'image','sec-fetch-mode':'no-cors','sec-fetch-site':'same-origin'}
+  for gesture in [True,False]:
+   auto={'page':'page-1','document':1,'start':{'type':'Other','initiator':{'type':'other'},'hasUserGesture':gesture,'request':{'method':'GET','url':icon,'headers':dict(h)},'documentURL':docURL,'frameId':'frame','loaderId':'loader'},'response':{'type':'Other','frameId':'frame','loaderId':'loader','hasExtraInfo':True,'response':{'url':icon,'status':200,'mimeType':'image/x-icon'}}}
+   ext={'hasExtraInfo':True,'request':[{'event':{'headers':dict(h)}}],'response':[{'event':{'statusCode':200}}]}
+   assert C.QA.auto_icon_class(auto,binding,ext)==V.auto_icon_proof(auto,binding,ext)
+   for mode in ['wrong-type','initiator','gesture-int','gesture-missing','wrong-referer','missing-site','wrong-mode','wrong-dest','primary-contradiction','wrong-path','wrong-loader','wrong-current-doc','cache','extra-false','extra-duplicate']:
+    a=copy.deepcopy(auto);e=copy.deepcopy(ext)
+    if mode=='wrong-type':a['start']['type']='Image'
+    if mode=='initiator':a['start']['initiator']['type']='parser'
+    if mode=='gesture-int':a['start']['hasUserGesture']=1
+    if mode=='gesture-missing':del a['start']['hasUserGesture']
+    if mode=='wrong-referer':e['request'][0]['event']['headers']['referer']=origin+'/other'
+    if mode=='missing-site':del e['request'][0]['event']['headers']['sec-fetch-site']
+    if mode=='wrong-mode':e['request'][0]['event']['headers']['sec-fetch-mode']='cors'
+    if mode=='wrong-dest':e['request'][0]['event']['headers']['sec-fetch-dest']='script'
+    if mode=='primary-contradiction':a['start']['request']['headers']['referer']=origin+'/other'
+    if mode=='wrong-path':a['start']['request']['url']=origin+'/unknown.ico'
+    if mode=='wrong-loader':a['response']['loaderId']='other'
+    if mode=='wrong-current-doc':a['start']['documentURL']=origin+'/other'
+    if mode=='cache':a['cache']={'requestId':'x'}
+    if mode=='extra-false':e['hasExtraInfo']=False
+    if mode=='extra-duplicate':e['request'].append(copy.deepcopy(e['request'][0]))
+    for f in [C.QA.auto_icon_class,V.auto_icon_proof]:reject(lambda:f(a,binding,e));n+=1
+  return {'actualHandlerMockOrdinaryRows':2,'equivalentClassWithDuplicateIdenticalURLs':2,'nativeBodyCalls':c.reads,'PWBodyCalls':[x[0].reads for x in q.response_objects.values()],'autoGestureBooleans':[True,False],'negativeRefusals':n,'cacheAndOrphanRetained':True,'scope':'actual capture/validator functions with modeled CDP/PW event objects, exact source byte file; no browser'}
+def auto_icon_real_server_static(root):
+ # Real loopback HTTP icon body/headers; CDP event objects are modeled,
+ # not actual browser evidence.
+ import time
+ with tempfile.TemporaryDirectory()as td:
+  b=pathlib.Path(td);dist=b/'dist';dist.mkdir();manifest={};(b/'native-bodies').mkdir();(b/'favicon-proof').mkdir()
+  for path,ref in C.FAVICONS.items():
+   filename=path[1:];raw=(root/'public'/filename).read_bytes();assert len(raw)==ref['bytes']and sha(raw)==ref['sha256'];(dist/filename).write_bytes(raw)
+   a='favicon-proof/raw-'+filename;z='favicon-proof/published-'+filename;(b/a).write_bytes(raw);(b/z).write_bytes(raw);manifest[path]={'raw':a,'published':z,'bytes':len(raw),'sha256':sha(raw)}
+  class LocalHandler(C.Handler):
+   def log_message(self,fmt,*args):print('HTTP icon fixture',fmt%args,file=sys.stderr)
+  server=http.server.ThreadingHTTPServer(('127.0.0.1',0),lambda *v,**kw:LocalHandler(*v,directory=str(dist),utf8_manifest={},**kw));server.favicon_receipts=[];server.favicon_lock=threading.Lock();server.favicon_active=0
+  server.model=type('ModelPath',(),{'path':(dist/C.MODEL[1:]).resolve()})();threading.Thread(target=server.serve_forever,daemon=True).start()
+  base='http://127.0.0.1:'+str(server.server_port);url=base+'/favicon.ico';docURL=base+C.ROUTE;ref=C.FAVICONS['/favicon.ico'];lo=time.monotonic()
+  try:
+   request=urllib.request.Request(url,headers={'Referer':docURL,'Sec-Fetch-Dest':'image','Sec-Fetch-Mode':'no-cors','Sec-Fetch-Site':'same-origin','Accept':'image/*'},method='GET')
+   with urllib.request.build_opener(urllib.request.ProxyHandler({}),C.NoRedirect()).open(request,timeout=10)as rr:raw=rr.read();assert rr.status==200 and raw==(dist/'favicon.ico').read_bytes()
+   until=time.monotonic()+2
+   while server.favicon_active and time.monotonic()<until:time.sleep(.01)
+   with server.favicon_lock:assert server.favicon_active==0 and len(server.favicon_receipts)==1;sr=copy.deepcopy(server.favicon_receipts[0])
+  finally:server.shutdown();server.server_close()
+  upper=time.monotonic();assert lo<=sr['startedAt']<=sr['finishedAt']<=upper and sha(raw)==ref['sha256']
+  req=sr['requestHeaders'];res=sr['responseHeaders'];typed=C.strict_headers(req,res,ref['mime'],len(raw));d={'page':'page-1','document':1,'url':docURL,'frameId':'f','loaderId':'l','plan':{'at':lo},'cdpNavigation':{'at':lo}}
+  a={'requestId':'icon','type':'Other','initiator':{'type':'other'},'hasUserGesture':False,'request':{'method':'GET','url':url,'headers':req},'documentURL':docURL,'frameId':'f','loaderId':'l','timestamp':10.};z={'requestId':'icon','type':'Other','frameId':'f','loaderId':'l','hasExtraInfo':True,'timestamp':10.008,'response':{'url':url,'status':200,'mimeType':ref['mime'],'headers':res,'timing':{'requestTime':10.,'receiveHeadersStart':1.,'receiveHeadersEnd':2.}}};end={'requestId':'icon','timestamp':10.005};n={'id':'icon','page':'page-1','document':1,'start':a,'response':z,'finished':end,'events':[{'kind':k,'event':x,'at':lo+i*.00001,'document':1}for i,(k,x)in enumerate([('start',a),('response',z),('finished',end)],1)]};C.QA.native_lifecycle(n)
+  rawExtras={'page-1':{'icon':{'request':[{'event':{'requestId':'icon','headers':req},'document':1,'at':lo+.00001}],'response':[{'event':{'requestId':'icon','statusCode':200,'headers':res},'document':1,'at':lo+.00002}]}}};q=object.__new__(C.QA);q.nativeExtra=rawExtras;q.nativeNetwork={'page-1':{'icon':n}};q.out=b
+  extra=C.QA.extra_proof(q,n,ref['mime'],len(raw),typed);classification=C.QA.auto_icon_class(n,d,extra);bodyFile='native-bodies/'+sha(raw)+'.bin';(b/bodyFile).write_bytes(raw)
+  v={'native':n,'extra':extra,'autoClass':classification,'typed':typed,'path':'/favicon.ico','bytes':len(raw),'sha256':sha(raw),'bodyFile':bodyFile,'playwrightID':None,'scope':'native CDP-only actual body; no invented PW request','serverIndex':0,'serverTimeBounds':[lo,upper]}
+  receipts=[{'page':'page-1','document':1,'binding':d,'native':[v]}]
+  for key,val in [('favicon-source-published.json',manifest),('native-favicon-receipts.json',receipts),('native-favicon-server.json',[sr]),('native-favicon-server-terminal.json',{'active':0,'count':1}),('native-ordinary-http-receipts.json',[{'page':'page-1','document':1,'completedAt':upper}])]:q.save(key,val)
+  def verify():return V.favicon_proof(b,{}, {}, q.nativeNetwork,{('page-1',1):d},rawExtras,b)
+  assert verify()==({('page-1','icon')},{('page-1','icon')},set());neg=0
+  for mode in ['duplicate-server','wrong-server-referer','wrong-index','wrong-time','wrong-server-body']:
+   rows=copy.deepcopy([sr]);receipt=copy.deepcopy(receipts)
+   if mode=='duplicate-server':rows.append(copy.deepcopy(sr))
+   if mode=='wrong-server-referer':rows[0]['requestHeaders']['referer']=base+'/elsewhere'
+   if mode=='wrong-index':receipt[0]['native'][0]['serverIndex']=1
+   if mode=='wrong-time':receipt[0]['native'][0]['serverTimeBounds']=[lo+1,upper]
+   if mode=='wrong-server-body':rows[0]['bodySHA256']='0'*64
+   q.save('native-favicon-server.json',rows);q.save('native-favicon-server-terminal.json',{'active':0,'count':len(rows)});q.save('native-favicon-receipts.json',receipt);reject(verify);neg+=1
+  return {'actualHTTP':True,'actualPinnedBytes':len(raw),'actualSHA256':sha(raw),'modeledCDPOnly':True,'negativeUniqueServerOwnerRefusals':neg,'noBrowserClaim':True}
+def main():
+ a=argparse.ArgumentParser();a.add_argument('--source',type=pathlib.Path,required=True);root=a.parse_args().source.resolve();proof={}
+ # Every named source path, exact bytes, typed MIME independently matched.
+ for path,(n,h,mime) in C.SOURCES.items():
+  raw=(root/'public'/path[1:]).read_bytes();assert len(raw)==n and sha(raw)==h and V.SOURCES[path]==(n,h,mime)
+  utf=None if path==C.MODEL else {'contentType':mime,'bytes':n,'sha256':h}
+  assert C.typed_rule('http://127.0.0.1:1'+path,utf)==V.route_type('http://127.0.0.1:1'+path,utf)
+ proof['exactSourceFiles']=len(C.SOURCES)
+ model=(root/'public'/C.MODEL[1:]).read_bytes();poison=model[:-1]+bytes([model[-1]^1]);V.poison_exact(model,poison)
+ reject(lambda:V.poison_exact(model,model));reject(lambda:V.poison_exact(model,bytes([model[0]^1])+model[1:]))
+ j=json.loads(model[20:20+struct.unpack_from('<I',model,12)[0]]);off=28+struct.unpack_from('<I',model,12)[0];ims={}
+ for img in j['images']:
+  v=j['bufferViews'][img['bufferView']];x=off+v.get('byteOffset',0);b=model[x:x+v['byteLength']];ims[sha(b)]=len(b);assert poison[x:x+v['byteLength']]==b
+ assert ims==C.SOURCE_IMAGES==V.SOURCE_IMAGES;proof['exactEmbeddedImageBytes']=ims
+ req={};res={'content-type':'model/gltf-binary','content-length':str(len(model)),'cache-control':'no-store'}
+ assert C.strict_headers(req,res,'model/gltf-binary',len(model))==V.typed_values(req,res,'model/gltf-binary',len(model))
+ bad=0
+ for r,s in [({'range':'bytes=1-5'},res),(req,{**res,'location':'http://bad'}),(req,{**res,'content-encoding':'gzip'}),(req,{**res,'content-length':'5'}),(req,{**res,'content-range':'bytes 1-5/644092'}),(req,{**res,'content-type':'text/plain'}),(req,{**res,'cache-control':'max-age=100'})]:
+  for f in [C.strict_headers,V.typed_values]:reject(lambda:f(r,s,'model/gltf-binary',len(model)));bad+=1
+ # Same-domain CDP callback order is different from transfer-clock order.
+ binding={'page':'page-1','document':1,'url':'http://127.0.0.1:1'+C.ROUTE,'frameId':'frame','loaderId':'loader'}
+ def native(blob=False):
+  url=('blob:http://127.0.0.1:1/identifier' if blob else 'http://127.0.0.1:1'+C.MODEL)
+  st={'requestId':'request','timestamp':1.,'request':{'url':url},'type':'Fetch','documentURL':binding['url'],'frameId':'frame','loaderId':'loader'}
+  rr={'requestId':'request','timestamp':1.008,'type':'Fetch','frameId':'frame','loaderId':'loader','hasExtraInfo':not blob,'response':{'status':200,'headers':res,'url':url}}
+  if not blob:rr['response']['timing']={'requestTime':1.,'receiveHeadersStart':1.,'receiveHeadersEnd':2.}
+  fin={'requestId':'request','timestamp':1.005}
+  row={'id':'request','page':'page-1','document':1,'start':st,'response':rr,'finished':fin,'events':[{'kind':k,'event':v,'at':10.+i,'document':1}for i,(k,v)in enumerate([('start',st),('response',rr),('finished',fin)])]}
+  return row
+ for blob in [False,True]:
+  row=native(blob);x=C.QA.native_lifecycle(row);assert V.event_lifecycle(row,['start','response','finished'])==x;C.QA.native_owner(row,binding);V.native_current(row,binding)
+  for mutation in ['duplicate','wrong-doc','wrong-loader','wrong-frame','early-terminal','negative-callback','wrong-id']:
+   r=copy.deepcopy(row)
+   if mutation=='duplicate':r['events'].insert(2,copy.deepcopy(r['events'][1]))
+   if mutation=='wrong-doc':r['events'][1]['document']=2
+   if mutation=='wrong-loader':r['response']['loaderId']='other'
+   if mutation=='wrong-frame':r['response']['frameId']='other'
+   if mutation=='early-terminal':r['finished']['timestamp']=.9
+   if mutation=='negative-callback':r['events'][2]['at']=9
+   if mutation=='wrong-id':r['response']['requestId']='other'
+   for f in [lambda: (C.QA.native_lifecycle(r),C.QA.native_owner(r,binding)),lambda:(V.event_lifecycle(r,['start','response','finished']),V.native_current(r,binding))]:reject(f);bad+=1
+  if not blob:
+   for field,val in [('receiveHeadersEnd',9.),('receiveHeadersStart',-1.),('requestTime',.9)]:
+    r=copy.deepcopy(row);r['response']['response']['timing'][field]=val
+    for f in [lambda:C.QA.native_lifecycle(r),lambda:V.event_lifecycle(r,['start','response','finished'])]:reject(f);bad+=1
+ row=native();typed=C.strict_headers(req,res,'model/gltf-binary',len(model));extras={'page-1':{'request':{'request':[{'event':{'requestId':'request','headers':{}},'document':1,'at':10.1}],'response':[{'event':{'requestId':'request','statusCode':200,'headers':res},'document':1,'at':11.1}]}}};c=type('Capture',(),{})();c.nativeExtra=extras
+ assert C.QA.extra_proof(c,row,'model/gltf-binary',len(model),typed)==V.extra_proof(row,extras,'model/gltf-binary',len(model),typed)
+ for mutation in ('duplicate','wrongStatus','range','encoding'):
+  badExtra=copy.deepcopy(extras);x=badExtra['page-1']['request']
+  if mutation=='duplicate':x['response'].append(copy.deepcopy(x['response'][0]))
+  if mutation=='wrongStatus':x['response'][0]['event']['statusCode']=206
+  if mutation=='range':x['request'][0]['event']['headers']['range']='bytes=1-5'
+  if mutation=='encoding':x['response'][0]['event']['headers']['content-encoding']='gzip'
+  c.nativeExtra=badExtra;reject(lambda:C.QA.extra_proof(c,row,'model/gltf-binary',len(model),typed));reject(lambda:V.extra_proof(row,badExtra,'model/gltf-binary',len(model),typed));bad+=2
+ proof['adversarialTypedClockOwnerRefusals']=bad
+ proof['fullNativeOrdinaryAndAutoProof']=full_native_static(root)
+ proof['actualIconServerModeledNativeClosure']=auto_icon_real_server_static(root)
+ # Actual local HTTP streaming of exact donor and exact same-size poison.
+ # Epoch setup below is explicitly pure fixture-state setup, not an actual
+ # browser arm receipt or a substitute for the real browser evidence.
+ with tempfile.TemporaryDirectory()as td:
+  out=pathlib.Path(td);f=out/C.MODEL[1:];f.parent.mkdir(parents=True);f.write_bytes(model)
+  class LocalHandler(C.Handler):
+   def log_message(self,fmt,*args):print('HTTP fixture',fmt%args,file=sys.stderr)
+  handler=lambda *v,**kw:LocalHandler(*v,directory=str(out),utf8_manifest={},**kw)
+  srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),handler);srv.model=C.ModelFixture(out,'integrity');t=threading.Thread(target=srv.serve_forever,daemon=True);t.start();base='http://127.0.0.1:'+str(srv.server_port)
+  try:
+   op=urllib.request.build_opener(urllib.request.ProxyHandler({}),C.NoRedirect())
+   def get(path=C.MODEL,headers=None,method='GET'):
+    with op.open(urllib.request.Request(base+path,headers=headers or {},method=method),timeout=5)as resp:return resp.status,resp.read(),C.normalized(resp.headers)
+   n,data,h=get();assert n==200 and data==model and C.strict_headers({},h,'model/gltf-binary',len(data))
+   srv.model.idle();assert srv.model.rows[0]['bodySHA256']==C.MODEL_SHA
+   with srv.model.cv:srv.model.phase='poison';srv.model.epoch=1
+   for _ in range(2):n,data,h=get();assert n==200 and data==poison and C.strict_headers({},h,'model/gltf-binary',len(data))
+   for path,h,method in [(C.MODEL,{},'GET'),(C.MODEL+'?x=1',{},'GET'),(C.MODEL,{'Range':'bytes=0-1'},'GET'),(C.MODEL,{},'HEAD')]:
+    try:get(path,h,method);raise AssertionError('must refuse')
+    except urllib.error.HTTPError as e:assert e.code in (400,405,409)
+   srv.model.idle();assert f.read_bytes()==model and srv.model.reservedPoison==2 and srv.model.active==0;proof['realLoopbackFixture']={'ordinary':1,'poison':2,'negative':4,'distUnchanged':True}
+  finally:srv.shutdown();srv.server_close()
+ # Exact package-lock minifier probe, not a real standard site build.
+ import base64
+ lock=json.loads((root/'package-lock.json').read_text())['packages'];expectedSRI='sha512-uqZMTLr/zR/ed4jIGnwSLkaHmPjOjJvnm6TVVitAa08SLS9Z0VM8wIRx7gWbJB5/J54YuIMInDquWyYvQLZkgw=='
+ assert lock['node_modules/esbuild']['version']=='0.25.12'and lock['node_modules/@esbuild/linux-x64']['version']=='0.25.12'and lock['node_modules/@esbuild/linux-x64']['integrity']==expectedSRI and lock['node_modules/@esbuild/linux-x64']['resolved']=='https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.25.12.tgz'
+ binary=root/'node_modules/@esbuild/linux-x64/bin/esbuild';binarySHA=sha(binary.read_bytes());assert binarySHA=='bab29b2ca7a9e89b67cf720b77b2d743f9f31f5cf0d5bd74ee8c8de30ced7014' and subprocess.check_output([str(binary),'--version'],text=True).strip()=='0.25.12'
+ with tempfile.TemporaryDirectory()as td:
+  out=pathlib.Path(td);(out/'_astro').mkdir();source=root/'src/lib/equipment/10-02/passive-client.mjs';f=out/'_astro/passive.js';locator=pathlib.Path(__file__).with_name('locate-source.mjs')
+  original=source.read_bytes();assert sha(original)=='8ed8bcdfef1560d728edad04b6252a37f9f0e89aa048c6f2a3a95d83fbeeda23';f.write_bytes(original)
+  invoke=lambda:subprocess.run(['node',str(locator),str(out)],cwd=root,text=True,capture_output=True)
+  r=invoke();assert r.returncode==0,r.stderr;direct=json.loads(r.stdout);assert direct['sha256']==sha(original)and direct['rig']=='rig'and direct['ray']=='ray'and direct['camera']=='camera'and direct['hitLoc']['text']=='rig.firstHit(ray)'and direct['view']['loc']['text']=='draw()'and direct['returnForm']=='direct'
+  subprocess.run([str(binary),'src/lib/equipment/10-02/passive-client.mjs','--minify','--format=esm','--outfile='+str(f)],cwd=root,check=True)
+  minified=f.read_bytes();assert sha(minified)=='aa7c5f776929461f12dd9d517d367f403cfea0cdae591f9f6ceac070f67558af'
+  r=invoke();assert r.returncode==0,r.stderr;small=json.loads(r.stdout);assert small['sha256']==sha(minified)and (small['rig'],small['ray'],small['camera'],small['rayCtor'])==('R','t','V','M.Raycaster')and small['returnForm']=='returned-two-operand-sequence'and small['raySetLoc']['line']==small['hitLoc']['line']and small['raySetLoc']['column']<small['hitLoc']['column']
+  setcall,hit=small['raySetLoc']['text'],small['hitLoc']['text'];exact='return '+setcall+','+hit;sm=minified.decode();assert sm.count(exact)==1
+  wrongs={'wrong-return-order':'return '+hit+','+setcall,'extra-firstHit':'return '+setcall+','+hit+','+hit,'extra-intervening-call':'return '+setcall+',Number(0),'+hit,'nested-sequence':'return '+setcall+',(0,'+hit+')','wrong-source-receiver':'return '+setcall+',otherRig.firstHit(t)','wrong-camera':'return '+setcall[:-2]+'otherCamera),'+hit,'wrong-ray':'return '+setcall+',R.firstHit(otherRay)','wrong-setFromCamera-receiver':'return otherRay'+setcall[1:]+','+hit,'duplicate-setFromCamera':'return '+setcall+','+setcall+','+hit}
+  negatives=[]
+  for name,val in wrongs.items():
+   changed=sm.replace(exact,val);assert changed!=sm;f.write_text(changed);r=invoke();assert r.returncode!=0 and 'Error:'in r.stderr and not r.stdout;negatives.append({'case':name,'sha256':sha(changed.encode()),'error':next(x.strip()for x in r.stderr.splitlines()if x.startswith('Error:'))})
+  orig=original.decode();needle='  return rig.firstHit(ray);';assert orig.count(needle)==1;changed=orig.replace(needle,'  Number(0);\n'+needle);f.write_text(changed);r=invoke();assert r.returncode!=0 and 'Direct return must immediately follow exact setFromCamera statement'in r.stderr;negatives.append({'case':'direct-intervening-call','sha256':sha(changed.encode()),'error':'Direct return must immediately follow exact setFromCamera statement'})
+  proof['exactUnminifiedLocator']=direct;proof['exactMinifiedLocator']=small;proof['minifier']={'version':'0.25.12','packageIntegrity':expectedSRI,'binarySHA256':binarySHA,'sourceSHA256':sha(original),'minifiedSHA256':sha(minified),'scope':'exact original source esbuild transform only, not compiled Astro output'};proof['locatorNegativeCases']=negatives
+ print(json.dumps({'scope':'pure adversarial and genuine local HTTP fixture only, no browser or physical operation','proof':proof},indent=2))
+if __name__=='__main__':main()
