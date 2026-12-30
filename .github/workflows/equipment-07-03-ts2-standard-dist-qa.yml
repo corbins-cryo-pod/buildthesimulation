@@ -1,0 +1,315 @@
+name: 07-03 Ts2-FL inert micrometer standard-dist evidence
+on:
+  push:
+    branches: [equipment/qa-07-03-ts2-868ee4d-standard-dist]
+permissions:
+  contents: read
+concurrency:
+  group: equipment-07-03-ts2-standard-dist-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [normal, early, authority, shared, consent, gl, visual, narrow, integrity, lifecycle]
+    steps:
+      - name: Retain actual runner and event identity before checkout
+        shell: bash
+        env:
+          QA_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ts2-0703-$QA_CASE"
+          mkdir -p "$out"
+          echo "QA_OUT=$out" >> "$GITHUB_ENV"
+          python - "$out/runner.json" <<'PY'
+          import json,os,platform,sys
+          q={k:os.environ.get(k) for k in ['QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','RUNNER_NAME','RUNNER_OS','RUNNER_ARCH','ImageOS','ImageVersion']}
+          q['uname']=list(platform.uname())
+          open(sys.argv[1],'w').write(json.dumps(q,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact first-natural sole parents, whole source and QA scope, immutable bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/equipment/qa-07-03-ts2-868ee4d-standard-dist
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python - <<'PY'
+          import json,os
+          e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
+          assert e['created'] is True and e['forced'] is False and e['deleted'] is False
+          assert e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
+          PY
+          for c in HEAD HEAD~1; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~1^{tree})" = 868ee4df1fd60e169934a976d93f33820ae5d483
+          git log -3 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/product-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-diff.txt"
+          cat > "$QA_OUT/expected-product.txt" <<'EOF_PRODUCT'
+          A	docs/equipment-development/07-03-micrometer-custody.md
+          A	public/equipment/07-03/micrometer-session.mjs
+          A	src/lib/equipment/07-03/micrometer-boundary.mjs
+          A	src/lib/equipment/07-03/micrometer-client.mjs
+          A	src/lib/equipment/07-03/micrometer-rig.mjs
+          A	src/lib/equipment/07-03/micrometer.css
+          M	src/pages/simulations/equipment/07-03/simulator.astro
+          A	tests/equipment-07-03-micrometer-authority.mjs
+          A	tests/equipment-07-03-micrometer-rig.mjs
+          A	tests/equipment-07-03-micrometer-session.mjs
+          EOF_PRODUCT
+          cat > "$QA_OUT/expected-qa.txt" <<'EOF_QA'
+          A	.github/workflows/equipment-07-03-ts2-standard-dist-qa.yml
+          A	scripts/equipment-models/07-03/browser-qa.py
+          A	scripts/equipment-models/07-03/locate-source.mjs
+          A	scripts/equipment-models/07-03/qa-runtime.js
+          A	scripts/equipment-models/07-03/qa-seeds.mjs
+          A	scripts/equipment-models/07-03/qa_geometry.py
+          A	scripts/equipment-models/07-03/validate-union.py
+          EOF_QA
+          diff -u "$QA_OUT/expected-product.txt" "$QA_OUT/product-diff.txt"
+          diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
+          python - "$QA_OUT/whole-tree-proof.json" <<'PY'
+          import subprocess as s,json,sys
+          def leaves(c):return dict((x.split(b'\t',1)[1].decode(),x.split(b'\t',1)[0].decode()) for x in s.check_output(['git','ls-tree','-rz',c]).split(b'\0') if x)
+          base,product,qa=map(leaves,['HEAD~2','HEAD~1','HEAD'])
+          assert tuple(map(len,[base,product,qa]))==(9589,9598,9605)
+          assert set(base)<=set(product)<=set(qa)
+          old={k for k in base if base[k]!=product[k]}
+          assert old=={'src/pages/simulations/equipment/07-03/simulator.astro'}
+          assert len(set(product)-set(base))==9 and all(product[k]==qa[k] for k in product) and len(set(qa)-set(product))==7
+          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(base),'productLeaves':len(product),'qaLeaves':len(qa),'inheritedBaseExact':9588,'productAdded':sorted(set(product)-set(base)),'productModified':sorted(old),'qaAdded':sorted(set(qa)-set(product))},indent=2)+'\n')
+          PY
+          cat > "$QA_OUT/pins.sha256" <<'EOF_PINS'
+          cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a  .gitattributes
+          d2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a  astro.config.mjs
+          a890d655251ebd6ff53a6197d985df638748599d104f3567d5a4e7538fdc237f  docs/equipment-development/07-03-micrometer-custody.md
+          2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d  package-lock.json
+          541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1  package.json
+          d6a1731054fd2d857033bcd5c57fe7940f1c78c0908c0c9e584d363b38130c3e  public/equipment/07-02/example-result.json
+          9873bffd05cf66f05e9edcabe97532ad042b465d97f5f7583fbc4e5c81070c85  public/equipment/07-02/solver.mjs
+          4acce73498d2758ada1a1ca5a5075cac5468fc7a3f896a2d311fe14b6f84057f  public/equipment/07-03/example-acquisition.json
+          1ae7f91c66f37835e51588809c4565475ed5d77949fb9ccc4b102674d6b8e6ac  public/equipment/07-03/example-acquisition.png
+          303eb3075eaffeb3fee3ea83a61c9a1c5f95c92d073087eaf16dc09f18cbc00e  public/equipment/07-03/example-reservation.json
+          0c7dde36f3fdae93c14880f01cdbcd64f3038f0fbbf138548613d35a4f2a2573  public/equipment/07-03/geometry-verification.json
+          def824cd0143ff6480772b49ef2dfd19d690d92186e4b8bc1fc379b7d81e5b92  public/equipment/07-03/handoff.mjs
+          c173073b55020c80cdc311d0438521fe39f5a6368bd54be2537dc3fabb2fe201  public/equipment/07-03/micrometer-session.mjs
+          5ce30cffdfffd88fbe3633ba137c4771399266bf3a80dfd6ce0dfcaedc612691  public/equipment/07-03/microscope.glb
+          331648ec883c7a769483bcf3aab61895f257df4ce3f5c00142d56bd45a82c6b4  public/equipment/07-03/model-front.webp
+          68b722f0cd981d1a471fa2069c1fcb43fb9ecc12d4aee38a7518a1a8643e4322  public/equipment/07-03/model-rear.webp
+          fed76f98a24044b757c7758e128ea2dc30bc46240c8587b9acad44567f1875f4  public/equipment/07-03/model-side.webp
+          ce7a3cf7b63942b2273a60749822fb6fd62a4db30577bef409caf63719788f36  public/equipment/07-03/model-source.py
+          36e11d0e93bc10d985682a1032e805312bc53c6d1406ccb1445c2ab5186c0333  public/equipment/07-03/model-stage.webp
+          fdc39017b85962dfb3c6c9d6bcbae4f59a04b3c29a5d30824e5ee00a096f4478  public/equipment/07-03/optics.mjs
+          8d64e964769311bf40717ead4c115b37d972b12dcdb7049d0e99b2e269374d70  public/equipment/07-03/output-schema.json
+          c02c74b96a55d5d56e72032e8510bda676b85220bfaa2699bc10e000be5c88a1  public/equipment/07-03/png-metadata.mjs
+          8a81ff0fb92ec2d911c0b402bb950ac0f869e78aa2df7afad1d86c8616748e97  public/equipment/07-03/ref-front.webp
+          66302190c789d6bd9fad24c4bae15facea1ceb3c7092d0614fb8451d6e6b59f7  public/equipment/07-03/ref-rear.webp
+          d474bb9602077f166713af1ddc5d3b5b23498f6e3b32d54a28bb3e72d392fc70  public/equipment/07-03/ref-side.webp
+          aa0a4b5cfae27609aae11aaa435f064127477a0cf2b73a3f9d4a68bb19e2f8c7  public/equipment/07-03/ref-stage.webp
+          16c398eb15012d9bd4afb54a7787604f2639fe7764fbb10fc7ea63d624b969c9  public/equipment/07-03/research.json
+          cb7624985e853bd03b3f5f7fcb212866d4c36887397e5f4e1f10677d4422e4d6  public/equipment/07-03/verification.json
+          6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5  public/favicon.ico
+          0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843  public/fonts/bodoni/BodoniMT-Compressed.ttf
+          d15c819163f73e502c3b57e077e23a39d41215e80d8432daada6e1cf009713bb  public/fonts/tex-gyre-schola/texgyreschola-bold.otf
+          d2b0860ec65399ccf1b4b57e55db026330fa40cf2e83b1a9e83dbd9d9ed00ad1  public/fonts/tex-gyre-schola/texgyreschola-bolditalic.otf
+          8e3e70a463b76d202616aa12a9252c491ed86294b401167de6160a40b2d835b4  public/fonts/tex-gyre-schola/texgyreschola-italic.otf
+          c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c  public/fonts/tex-gyre-schola/texgyreschola-regular.otf
+          67114ab11789f15f2ea6c7437ba2085bc311b04d16f01f0f071afc7ea8e147a7  public/fonts/twentieth-century/Twentieth-Century-Bold.ttf
+          fb8bd7a0862e98ba4463983569a948ea9961025adca6ca35637f52ad1495c0e9  public/scripts/theme.js
+          abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6  public/scripts/viewer-theme.js
+          6fbe6ef63eb67baf6dd11b0dd1695689068dd90afbe502f8fec1101a8aa31f13  public/simulations/crystal-palace/working-models/07-03.glb.gz
+          c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79  public/styles/technical-publication.css
+          8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b  public/styles/theme.css
+          a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61  public/styles/viewer-theme.css
+          ae0a552d2de25157eb9a63ba50805303de999aed4894ddabdfa7c4ce7fc09526  scripts/equipment-08-02-archive-publication.mjs
+          704c12a701e322f83421f7ca34c5e4f00e1e4afa43bd6efe499ebe9b09806433  scripts/equipment-08-02-revised-publication.mjs
+          71e944de37ce7f0849180aeceb40f2c26d83a53ba80c98d285c7d8642851398e  scripts/equipment-models/07-03/browser-qa.py
+          6918053586d3a809d6586966b4981ece3e9c8914fe33089acf9785009c1bff52  scripts/equipment-models/07-03/locate-source.mjs
+          7687127b4bcbc196844d841559f370206f426ac72ba725753a2d9a10576acea3  scripts/equipment-models/07-03/qa-runtime.js
+          6bb9ec1509c05ab5cd08eaf591f61f60ad0ea785d067b6b02c8592a09cf2927e  scripts/equipment-models/07-03/qa-seeds.mjs
+          3348b1eb5f5cea14dc58ee22fafc46345b14b12947273e627e45de4ee8fd3c9a  scripts/equipment-models/07-03/qa_geometry.py
+          62f2b65688d594f5e512d77ebf5c3e730d8cd7e04f8166641508e46e63a6b063  scripts/equipment-models/07-03/validate-union.py
+          c767d2d93b9bab9a45d0c7521e40e11f28de78bdb62b0cd1574dad1dadcbcc50  scripts/export-device-models.mjs
+          260b9a328051de1449fc611b5e7c9e901a71383713ec32dc48a6efbbd985d9a2  scripts/render-device-previews.mjs
+          98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b  scripts/technical-publication.mjs
+          906811d2fa46a4d443d8f6970e333c3a5ebfc6a7f44adaaebbb27e5ae86a73ce  scripts/unpack-equipment-revisions.mjs
+          704fc3337b4509204dde18be58d4078c29b9e84d7acc56c944a6a4753e6cfe4b  scripts/unpack-palace-forest.mjs
+          9b87d18db46aaacdaeaa7cf33afeeed7c79ebe64bfb2e183575ac5ba22b01026  scripts/unpack-phase4-static.mjs
+          390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29  scripts/viewer-publication.mjs
+          7496b2e4b0053749719ba4f80aceb721f8d3b465fd31f7cfd0b24c8fca6ff74d  src/data/equipment-model-history.json
+          1955a012a0be863de4ced78a7ea35aac140b230066376e98dd73f94047f616ab  src/data/equipment-program/ledger.json
+          cb0a28e39af11155f0465824944f4384dcbc2b61ff1b8e34894516df3080e8b0  src/data/equipment/sources.json
+          7291c72f4c808422a97a5c3217ed42f94d95b3693e27bdad3bbcdfa22db989a5  src/data/equipment/zones/07.json
+          ef3304cf7db973fd7e6a1dca0b59257ca9f9e963053dd3ba72f16ea0e75e7a69  src/layouts/Layout.astro
+          5ec3fa7d2658da5951c5812eca10b3314a7b89a9992f5763c4dc57f54de0bafd  src/lib/equipment/07-01/software-viewer.js
+          02d58d76d161255a089e2a3b9cf6c3899a2619f224bb23230c68cb787bcd167c  src/lib/equipment/07-03/client.js
+          c66c7356c11fe53db796c35f822683f3b63f664ae6faf2636f7663b9dcb8cfef  src/lib/equipment/07-03/micrometer-boundary.mjs
+          5cd560e94c80816a3258275044f890fafa0237e4d8136014660969a3a27cb3de  src/lib/equipment/07-03/micrometer-client.mjs
+          5a14a36f1b23b5d3741b0267820a3dcc3837e0876479c4759fb6c5436b625d01  src/lib/equipment/07-03/micrometer-rig.mjs
+          1d4997b92614ad272c6af82710157712a727ba4109eb4f31b1e0e0bea8ce238e  src/lib/equipment/07-03/micrometer.css
+          5c657e5106d228a2aed20547943b64b01350cfd50c98aba6343d490fb208e9f5  src/lib/equipment/07-03/style.css
+          dfa7f85869400b2986da21d0aba929f9447ef84a279961fc1301f73899456209  src/lib/equipment/07-03/viewer.js
+          69de09a13496f5ff12f532320131a2ae05114010eca0235d46c8a6204c5a4dd2  src/pages/simulations/equipment/07-03/simulator.astro
+          cf8992f631f6185b69301220e7c0ed1e159825ed963980e2918c14eb60df1989  src/styles/discovery.css
+          0f302068f352a4d58afe39302250a1e2682ba0cca768fbdf2acae7f43949a106  src/styles/equipment.css
+          06c47ec9a278b7de6c27247a5e1ef8069e8fb8ef8ddf749ce862780796655746  src/styles/site.css
+          5d273fcd01d613dca3eadedf532ab032bcdc8a52ef15fea02a8a9888603f6ee0  src/styles/title-typography.css
+          af452cfebd75291cec87c93ad1ffa58ae5680222f13f189db748e3dba5c81b3c  tests/equipment-07-03-handoff.mjs
+          af472514bf6adbe1095b6586b434539104c0f641680864def125743005ec6d84  tests/equipment-07-03-micrometer-authority.mjs
+          8266650c17df441b1d1a14b3647af033c260e3ece00a20996c13ee6cd13f4956  tests/equipment-07-03-micrometer-rig.mjs
+          a0cf5422fd911490a9d0056c7197f6a03d086a9e173c50fcb06a830348b84c92  tests/equipment-07-03-micrometer-session.mjs
+          617ece16a44826f581a4c93d9253a5edd0fb587fa735bc9621d50197ad4f6bb3  tests/equipment-07-03-model.mjs
+          1063f7fb6794751735cd6c490facb523f00ca03590ac68ca8ea17b612b2a3fcc  tests/equipment-07-03-optics.mjs
+          EOF_PINS
+          sha256sum -c "$QA_OUT/pins.sha256" | tee "$QA_OUT/pins-verified.log"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Exact Node22 original and new source tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          npm ci 2>&1 | tee "$QA_OUT/npm-ci.log"
+          node --test --test-concurrency=1 --test-reporter=tap tests/equipment-07-03-model.mjs tests/equipment-07-03-optics.mjs tests/equipment-07-03-handoff.mjs tests/equipment-07-03-micrometer-session.mjs tests/equipment-07-03-micrometer-rig.mjs tests/equipment-07-03-micrometer-authority.mjs 2>&1 | tee "$QA_OUT/node22-tests.log"
+          node scripts/equipment-models/07-03/qa-seeds.mjs > "$QA_OUT/node22-seeds.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Exact Node24 source tests and canonical seed identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v24.24.0
+          node --test --test-concurrency=1 --test-reporter=tap tests/equipment-07-03-model.mjs tests/equipment-07-03-optics.mjs tests/equipment-07-03-handoff.mjs tests/equipment-07-03-micrometer-session.mjs tests/equipment-07-03-micrometer-rig.mjs tests/equipment-07-03-micrometer-authority.mjs 2>&1 | tee "$QA_OUT/node24-tests.log"
+          node scripts/equipment-models/07-03/qa-seeds.mjs > "$QA_OUT/node24-seeds.json"
+          cmp "$QA_OUT/node22-seeds.json" "$QA_OUT/node24-seeds.json"
+          printf '%s  %s\n' 5c5f934bd52266dbee4410dc9a1c181ed58004fb60870d988bbad9338ccdf363 "$QA_OUT/node22-seeds.json" | sha256sum -c -
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - name: Actual headful runner browser and exact Python dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0 2>&1 | tee "$QA_OUT/python-install.log"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome-version.txt"
+          echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+      - name: Full ordinary standard website publisher and immutable original model/optics bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          npm run build 2>&1 | tee "$QA_OUT/standard-build.log"
+          test -f dist/simulations/equipment/07-03/simulator/index.html
+          test -f dist/technical-publication.json
+          test -f dist/viewer-theme-coverage.json
+          for f in microscope.glb optics.mjs handoff.mjs png-metadata.mjs micrometer-session.mjs example-acquisition.png example-acquisition.json geometry-verification.json verification.json; do cmp "public/equipment/07-03/$f" "dist/equipment/07-03/$f"; done
+          cmp public/scripts/viewer-theme.js dist/scripts/viewer-theme.js
+          cmp public/simulations/crystal-palace/working-models/07-03.glb.gz dist/simulations/crystal-palace/working-models/07-03.glb.gz
+          node scripts/equipment-models/07-03/locate-source.mjs dist > "$QA_OUT/actual-compiled-locator.json"
+          cp dist/technical-publication.json dist/viewer-theme-coverage.json "$QA_OUT/"
+          sha256sum dist/simulations/equipment/07-03/simulator/index.html dist/equipment/07-03/microscope.glb dist/equipment/07-03/optics.mjs dist/scripts/viewer-theme.js > "$QA_OUT/standard-digests.txt"
+      - name: One actual standard-dist native software browser case
+        shell: bash
+        timeout-minutes: 22
+        env:
+          QA_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 2560x1800x24' python scripts/equipment-models/07-03/browser-qa.py --case "$QA_CASE" --dist dist --out "$QA_OUT/browser" --chrome "$QA_CHROME" --seeds "$QA_OUT/node22-seeds.json" --locator "$QA_OUT/actual-compiled-locator.json" --revision "$GITHUB_SHA" 2>&1 | tee "$QA_OUT/browser.log"
+      - name: Replay exact retained actual raw records and solver output on Node22
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          node scripts/equipment-models/07-03/qa-seeds.mjs --verify "$QA_OUT/browser/raws.json" > "$QA_OUT/actual-node22.json"
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: '24.24.0'
+      - name: Replay retained actual records on Node24, require byte identity
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v24.24.0
+          node scripts/equipment-models/07-03/qa-seeds.mjs --verify "$QA_OUT/browser/raws.json" > "$QA_OUT/actual-node24.json"
+          cmp "$QA_OUT/actual-node22.json" "$QA_OUT/actual-node24.json"
+      - name: Bind exact external run and complete retained evidence inventory
+        if: always()
+        shell: bash
+        env:
+          QA_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          out="${QA_OUT:-$RUNNER_TEMP/ts2-0703-$QA_CASE}"
+          mkdir -p "$out"
+          python - "$out" <<'PY'
+          import hashlib,json,os,pathlib,sys
+          p=pathlib.Path(sys.argv[1]);external={k:os.environ[k] for k in ['GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF']}
+          files={}
+          for f in sorted(p.rglob('*')):
+           if f.is_file() and f!=p/'inventory.json':
+            assert not f.is_symlink()
+            files[str(f.relative_to(p))]={'bytes':f.stat().st_size,'sha256':hashlib.sha256(f.read_bytes()).hexdigest()}
+          (p/'inventory.json').write_text(json.dumps({'case':os.environ['QA_CASE'],'external':external,'files':files},indent=2)+'\n')
+          PY
+      - name: Retain exact full or partial case evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ts2-0703-${{ matrix.case }}
+          path: ${{ runner.temp }}/ts2-0703-${{ matrix.case }}
+          if-no-files-found: warn
+          retention-days: 14
+  union:
+    if: always()
+    needs: capture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ts2-0703-*
+          path: evidence
+      - name: All distinct actual cases and strict final zero visual failures
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install Pillow==12.1.0
+          python scripts/equipment-models/07-03/validate-union.py evidence | tee ts2-union.json
+          test "${{ needs.capture.result }}" = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ts2-0703-union
+          path: ts2-union.json
+          if-no-files-found: warn
+          retention-days: 14
