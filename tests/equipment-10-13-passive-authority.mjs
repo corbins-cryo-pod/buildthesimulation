@@ -8,6 +8,7 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as solver from '../public/equipment/10-13/solver.mjs';
+import {adaptThreeSource,nativeViewerTheme} from '../scripts/viewer-publication.mjs';
 import {KEY,SOURCES,LIMIT,MAX_BYTES,blankRaw,parseRaw,appendRaw,encodeUnits,decodeUnits,createCustody,projectResult,initial} from '../public/equipment/10-13/passive-session.mjs';
 import {trustedAt,sourceStorageEvent,nativeLoss,installOuterRender,deferredTheme,verifiedBytes,guardCanvasPointers,bindNativeOrbitPointers,pointerCanvasPoint} from '../src/lib/equipment/10-13/passive-boundary.mjs';
 import {buildRig,ASSETS,VIEWS,fixedView,preserveHistoryMatrices} from '../src/lib/equipment/10-13/passive-rig.mjs';
@@ -115,7 +116,7 @@ test('exact pinned original OrbitControls native per-instance tracked event type
  assert.equal(T.REVISION,'182');
  function Target(){const listeners=new Map();return {listeners,addEventListener(type,fn,options){const cap=options===true||options?.capture===true,a=listeners.get(type)||[];if(!a.some(v=>v.fn===fn&&v.cap===cap))a.push({fn,cap});listeners.set(type,a)},removeEventListener(type,fn,options){const cap=options===true||options?.capture===true;listeners.set(type,(listeners.get(type)||[]).filter(x=>x.fn!==fn||x.cap!==cap))},dispatch(type,e){e.type=type;e.currentTarget=this;for(const v of [...(listeners.get(type)||[])].sort((a,b)=>Number(b.cap)-Number(a.cap))){if(e.stopped)break;v.fn(e)}return e}}}
  function fixture(protectedInput){
-  const doc=Target(),canvas=Target(),active=new Set(),capture=[],release=[];Object.assign(canvas,{ownerDocument:doc,isConnected:true,getRootNode:()=>doc,style:{},clientWidth:300,clientHeight:200,setPointerCapture(id){if(!active.has(id))throw Error('inactive pointer '+id);capture.push(id)},releasePointerCapture(id){release.push(id)}});
+  const doc=Target(),canvas=Target(),active=new Set(),capture=[],release=[];Object.assign(canvas,{ownerDocument:doc,isConnected:true,getRootNode:()=>doc,style:{},clientWidth:300,clientHeight:200,setPointerCapture(id){if(!active.has(id))throw Error('inactive pointer '+id);capture.push(id)},releasePointerCapture(id){release.push(id)},hasPointerCapture(id){return active.has(id)&&capture.includes(id)&&!release.includes(id)}});
   const cam=new T.PerspectiveCamera(35,1.5,.003,5);cam.position.set(0,0,2);
   const remove=protectedInput?guardCanvasPointers(canvas):()=>{},o=new OrbitControls(cam,canvas),dispose=protectedInput?bindNativeOrbitPointers(o,canvas):()=>o.dispose();
   function input(node,type,trust,id,kind='mouse',xy=[100,70]){const e=event(node,trust,{target:canvas,pointerId:id,pointerType:kind,clientX:xy[0],clientY:xy[1],pageX:xy[0],pageY:xy[1],button:0,buttons:type==='pointerup'||type==='pointercancel'?0:1,ctrlKey:false,metaKey:false,shiftKey:false});if(trust&&type==='pointerdown')active.add(id);node.dispatch(type,e);if(trust&&['pointerup','pointercancel'].includes(type))active.delete(id);return e}
@@ -133,7 +134,46 @@ test('exact pinned original OrbitControls native per-instance tracked event type
  }
  h=fixture(true);h.input(h.canvas,'pointerdown',true,1,'touch',[100,70]);h.input(h.canvas,'pointerdown',true,2,'touch',[130,90]);assert.deepEqual(h.o._pointers,[1,2]);const before=h.cam.position.toArray();h.input(h.doc,'pointermove',true,2,'touch',[165,103]);assert.notDeepEqual(h.cam.position.toArray(),before);h.input(h.doc,'pointerup',true,2,'touch');assert.deepEqual(h.o._pointers,[1]);h.input(h.canvas,'pointercancel',true,1,'touch');assert.deepEqual(h.o._pointers,[]);h.close();
  h=fixture(true);const wheelStart=h.cam.position.toArray();const fakeWheel=event(h.canvas,false,{deltaY:-100,deltaMode:0,clientX:150,clientY:100,ctrlKey:false});h.canvas.dispatch('wheel',fakeWheel);assert.equal(fakeWheel.stopped,true);assert.deepEqual(h.cam.position.toArray(),wheelStart);const nativeWheel=event(h.canvas,true,{deltaY:-100,deltaMode:0,clientX:150,clientY:100,ctrlKey:false});h.canvas.dispatch('wheel',nativeWheel);assert.notDeepEqual(h.cam.position.toArray(),wheelStart);h.close();
- assert.ok(source.indexOf('guardCanvasPointers(canvas)')<source.indexOf('new OrbitControls(camera,canvas)')&&source.indexOf('new OrbitControls(camera,canvas)')<source.indexOf('bindNativeOrbitPointers(orbit,canvas)'));
+ assert.ok(source.indexOf('guardCanvasPointers(canvas)')<source.indexOf('new OrbitControls(camera,canvas)')&&source.indexOf('new OrbitControls(camera,canvas)')<source.indexOf('bindNativeOrbitPointers(orbit,canvas,retireUnheld)'));
+});
+test('pinned r182 original actual-shaped unheld move reproduces the retained RED camera, corrected exact owner retirement preserves camera and other modalities',()=>{
+ // Retained JSON has two unsigned zeros; the exact CPU camera's initial
+ // composition produces -0 at those entries. Preserve both signed zeros in
+ // the corrected before/after model; native JSON cannot certify their sign.
+ const before={position:[.000023999999999999997,.00026000000000000003,.001],quaternion:[-2.7434265498114992e-17,0,0,1],world:[1,0,-0,0,-0,1,-5.4868530996229984e-17,0,0,5.4868530996229984e-17,1,0,.000023999999999999997,.00026000000000000003,.001,1]};
+ const observed={position:[.0006587777670614901,.0009165656965633637,-.0003649916080507544],quaternion:[-.17584561796705878,.8123198541142008,.30895315373424775,.46234480861293237],world:[-.5106311931809084,-5.551115123125783e-17,-.8597998514483717,0,-.5713715469344907,.747252534878891,.3393349443702476,0,.6424876184832896,.664540178707858,-.3815704534926667,0,.0006587777670614901,.0009165656965633637,-.0003649916080507544,1]};
+ function make(protectedInput,kind='mouse'){
+  const listeners=new Map(),doc={addEventListener(type,fn){listeners.set(type,fn)},removeEventListener(type,fn){if(listeners.get(type)===fn)listeners.delete(type)}};
+  let capture=false,invalidRelease=false,changes=0,ends=0;const release=[],retired=[],canvas={ownerDocument:doc,isConnected:true,style:{},clientHeight:510,clientWidth:676,addEventListener(){},removeEventListener(){},getRootNode(){return doc},setPointerCapture(){capture=true},releasePointerCapture(id){release.push(id);if(invalidRelease)throw Object.assign(Error('gone'),{name:'NotFoundError'});assert.equal(capture,true);capture=false},hasPointerCapture(){return capture}};
+  const camera=new T.OrthographicCamera(-9.285723039215685e-5,9.285723039215685e-5,7e-5,-7e-5,1e-6,.25),guard=guardCanvasPointers(canvas),orbit=new OrbitControls(camera,canvas);
+  const pending={id:1,type:kind,siteId:7},sourcePress=new Function('pending',`let down=pending;${part(' const retireUnheld=',' canvas.addEventListener(\'pointermove\'')}return {retireUnheld,get pending(){return down}}`)(pending);
+  const dispose=protectedInput?bindNativeOrbitPointers(orbit,canvas,e=>{retired.push([e.pointerId,e.pointerType,e.buttons]);sourcePress.retireUnheld(e)}):()=>orbit.dispose();
+  const view=fixedView('shank','site',map[7],0);camera.position.fromArray(view.eye);orbit.target.fromArray(view.target);orbit.update();camera.position.fromArray(before.position);camera.quaternion.fromArray(before.quaternion);camera.updateMatrixWorld(true);
+  const state=()=>({position:camera.position.toArray(),quaternion:camera.quaternion.toArray(),world:camera.matrixWorld.toArray()});assert.deepEqual(state(),before);
+  orbit.addEventListener('change',()=>changes++);orbit.addEventListener('end',()=>ends++);
+  const target={ownerDocument:doc},input=(type,overrides={})=>event(type==='pointerdown'?canvas:doc,true,{type,target:type==='pointerdown'?canvas:target,pointerId:1,pointerType:kind,isPrimary:true,clientX:type==='pointerdown'?421:1270,clientY:type==='pointerdown'?744:803,pageX:type==='pointerdown'?421:1270,pageY:type==='pointerdown'?744:803,button:type==='pointerdown'?0:-1,buttons:type==='pointerdown'?1:0,ctrlKey:false,metaKey:false,shiftKey:false,...overrides});
+  const down=()=>orbit._onPointerDown(input('pointerdown'));
+  const move=(overrides={})=>{listeners.get('pointermove')?.(input('pointermove',overrides));camera.updateMatrixWorld(true)};
+  const up=()=>listeners.get('pointerup')?.(input('pointerup',{button:0}));
+  down();assert.deepEqual(orbit._pointers,[1]);assert.equal(capture,true);
+  return {orbit,doc,canvas,listeners,state,release,retired,sourcePress,pending,down,move,up,lose:()=>capture=false,invalid:()=>invalidRelease=true,allow:()=>invalidRelease=false,get changes(){return changes},get ends(){return ends},close(){dispose();guard()}};
+ }
+ // Exact actual original r182 camera state from retained 52839056493
+ // layout ABA: native same-ID mouse buttons0 event after lost capture.
+ let f=make(false);f.lose();f.move();assert.deepEqual(f.state(),observed);assert.deepEqual(f.orbit._pointers,[1]);f.close();
+ for(const k of ['mouse','pen']){
+  f=make(true,k);f.lose();
+  for(const other of [{isTrusted:false},{pointerId:2},{pointerType:k==='mouse'?'pen':'mouse'},{target:{ownerDocument:{}}},{currentTarget:{}}]){
+   f.move(other);assert.deepEqual(f.state(),before);assert.deepEqual(f.orbit._pointers,[1]);assert.deepEqual(f.retired,[]);assert.equal(f.sourcePress.pending,f.pending)}
+  f.move();assert.deepEqual(f.state(),before);assert.deepEqual(f.orbit._pointers,[]);assert.equal(f.orbit.state,-1);assert.deepEqual(f.retired,[[1,k,0]]);assert.equal(f.sourcePress.pending,null);assert.deepEqual(f.release,[]);assert.equal(f.ends,1);assert.equal(f.changes,0);assert.equal(f.listeners.has('pointermove'),false);assert.equal(f.listeners.has('pointerup'),false);f.up();assert.equal(f.ends,1);
+  f.down();f.move({buttons:1});assert.notDeepEqual(f.state(),before);assert.equal(f.changes,1);assert.deepEqual(f.orbit._pointers,[1]);f.up();assert.deepEqual(f.orbit._pointers,[]);f.close();
+  f=make(true,k);f.move();assert.deepEqual(f.state(),before);assert.deepEqual(f.release,[1]);assert.equal(f.ends,1);assert.deepEqual(f.orbit._pointers,[]);f.close();
+  f=make(true,k);f.invalid();f.move();assert.deepEqual(f.state(),before);assert.deepEqual(f.release,[1]);assert.equal(f.ends,1);assert.deepEqual(f.orbit._pointers,[]);assert.equal(f.listeners.has('pointermove'),false);f.close();
+ }
+ // A genuine held move after explicit capture loss is still an ordinary
+ // camera movement, not the above unheld cleanup. Touch buttons0 is delegated.
+ f=make(true);f.lose();f.move({buttons:1});assert.deepEqual(f.state(),observed);assert.deepEqual(f.retired,[]);assert.deepEqual(f.orbit._pointers,[1]);f.close();
+ f=make(true,'touch');f.move();assert.notDeepEqual(f.state(),before);assert.deepEqual(f.retired,[]);assert.deepEqual(f.orbit._pointers,[1]);f.close();
 });
 globalThis.self??=globalThis;globalThis.ProgressEvent??=class ProgressEvent{constructor(a,b={}){Object.assign(this,b)}};globalThis.createImageBitmap??=async b=>{const a=new Uint8Array(await b.arrayBuffer()),d=new DataView(a.buffer);assert.deepEqual([...a.slice(0,8)],[137,80,78,71,13,10,26,10]);return{width:d.getUint32(16),height:d.getUint32(20),close(){}}};
 async function parse(b,history=false){const a=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),g=await new GLTFLoader().parseAsync(a,'');return history?preserveHistoryMatrices(g,a):g.scene}
@@ -164,6 +204,14 @@ test('actual original source geometry and extracted pointer ownership, stale vie
  a=await mount();a.fire('pointerdown');a.fire('wheel');assert.equal(a.f.pending,null);a.fire('pointerup');assert.equal(a.h.writes,0);
  a=await mount();a.fire('pointerdown');a.f.layoutChanged();a.f.layoutChanged();a.fire('pointerup');assert.equal(a.h.writes,0);
  a=await mount();a.fire('pointerdown');a.fire('pointermove',[306,225]);a.fire('pointermove',[300,225]);a.fire('pointerup');assert.equal(a.h.writes,0);
+ // A genuine matching unheld mouse/pen hover retires the source press even at
+ // the identical point, before any new authority read or virtual write.
+ for(const k of ['mouse','pen']){
+  a=await mount();a.fire('pointerdown',undefined,true,{pointerType:k});const pending=a.f.pending,n=a.h.reads;
+  a.fire('pointermove',undefined,true,{pointerId:6,pointerType:k,buttons:0});a.fire('pointermove',undefined,false,{pointerType:k,buttons:0});assert.equal(a.f.pending,pending);assert.equal(a.h.reads,n);
+  a.fire('pointermove',undefined,true,{pointerType:k,buttons:0});assert.equal(a.f.pending,null);assert.equal(a.h.reads,n);a.fire('pointerup',undefined,true,{pointerType:k});assert.equal(a.h.writes,0);
+ }
+ a=await mount();a.fire('pointerdown',undefined,true,{pointerType:'touch'});const touchPending=a.f.pending;a.fire('pointermove',undefined,true,{pointerType:'touch',buttons:0});assert.equal(a.f.pending,touchPending);a.fire('pointerup',undefined,true,{pointerType:'touch'});assert.equal(a.h.writes,1);
  // Competing native-shaped IDs/modalities must neither retire nor acquire
  // the genuine pending original site owner (mouse3 at exact source site7).
  for(const other of [{pointerId:6,pointerType:'pen'},{pointerId:6,pointerType:'touch'},{pointerId:3,pointerType:'pen'},{pointerId:3,pointerType:'touch'},{pointerId:6,pointerType:'mouse'},{pointerId:6,pointerType:'touch',isPrimary:false}]){
@@ -200,7 +248,7 @@ test('actual extracted station dark matte wraps only native inner draw, shared t
  const window={addEventListener(type,fn){const list=handlers.get(type)||[];list.push(fn);handlers.set(type,list)},removeEventListener(){},dispatchEvent(e){for(const fn of handlers.get(e.type)||[])fn(e)}};
  const env={window,document,MutationObserver:class{constructor(f){this.f=f}observe(){}},getComputedStyle,Event:class{constructor(type){this.type=type}},requestAnimationFrame:f=>{frames.push(f);return frames.length},cancelAnimationFrame(){}};
  vm.runInNewContext(shared,env);window.BTSViewer=env.BTSViewer;
- function makeRenderer(name){let clear=normal.clone(),alpha=.625;const canvas={dataset:{},isConnected:true,setAttribute(){},hasAttribute(){return false}};
+ function makeRenderer(name,canvas={dataset:{},isConnected:true,setAttribute(){},hasAttribute(){return false}}){let clear=normal.clone(),alpha=.625;
   return{domElement:canvas,xr:{isPresenting:false},getRenderTarget(){return mode?{}:null},getScissorTest(){return false},getClearAlpha(){return alpha},getClearColor(c){return c.copy(clear)},setClearColor(c,a){clear.set(c);alpha=a},dispose(){},render(s,c){assert.equal(this.domElement,canvas);assert.equal(s,scene);assert.equal(c,camera);draws.push([name,clear.getHexString(),alpha]);if(throws)throw Error('original render');return name}}
  }
  const renderer=makeRenderer('station'),other=makeRenderer('other');
@@ -218,4 +266,23 @@ test('actual extracted station dark matte wraps only native inner draw, shared t
  assert.deepEqual(draws.splice(0),[['station','e8dfce',.625],['other','e8dfce',.625]]);restored(renderer);restored(other);
  docRoot.dataset.theme='dark';window.dispatchEvent({type:'bts:themechange'});assert.equal(frames.length,2);live=false;const before=reads.filter(x=>x[0]===root).length;frames.shift()(3);frames.shift()(3);
  assert.deepEqual(draws.splice(0),[['other','302f2d',.625]]);assert.equal(reads.filter(x=>x[0]===root).length,before);restored(renderer);restored(other);
+ // Run the actual registered Astro pre-transform on both constructor forms
+ // (the old natural run's emitted constructor was autoattached). The station
+ // still uses exactly the same raw constructor options, now attaching once
+ // explicitly in the intended order. No real GPU/browser in this source test.
+ const build=readFileSync(new URL('../astro.config.mjs',import.meta.url),'utf8');
+ assert.match(build,/plugins: \[nativeViewerTheme\(/);
+ const oldCtor='new T.WebGLRenderer({canvas,context,alpha:false,antialias:true})',newCtor='Reflect.construct(T.WebGLRenderer,[{canvas,context,alpha:false,antialias:true}])';
+ assert.ok(source.includes('renderer='+newCtor+';'));const oldSource=source.replace(newCtor,oldCtor);
+ const plugin=nativeViewerTheme('/root/'),id='/root/src/lib/equipment/10-13/passive-client.mjs';
+ assert.equal(plugin.transform(source,id),undefined);assert.equal(adaptThreeSource(source),source);
+ const oldTransformed=plugin.transform(oldSource,id).code;assert.equal(oldTransformed,adaptThreeSource(oldSource));assert.match(oldTransformed,/new \(globalThis\.BTSViewer\?\.constructorFor\(T\.WebGLRenderer\) \?\? T\.WebGLRenderer\)/);
+ const ctorCalls=[],nativeCanvas={dataset:{},isConnected:true,setAttribute(){},hasAttribute(){return false}},context={canvas:nativeCanvas};
+ let name;
+ class NativeRenderer{constructor(options){ctorCalls.push(options);const r=makeRenderer(name,nativeCanvas);return r}}
+ const make=(code,n)=>{name=n;const expr=code.match(/renderer=(.*?);renderer\.setPixelRatio/)[1];return new Function('T','canvas','context','globalThis','return '+expr)({WebGLRenderer:NativeRenderer},nativeCanvas,context,window)};
+ const old=make(oldTransformed,'old-autoattached');install(old,root,document);window.BTSViewer.attach(old);installOuterRender(old,()=>true,e=>{throw e});assert.equal(old.render(scene,camera),'old-autoattached');assert.deepEqual(draws.splice(0),[['old-autoattached','302f2d',.625]]);restored(old);
+ const next=make(source,'new-explicit');install(next,root,document);window.BTSViewer.attach(next);installOuterRender(next,()=>true,e=>{throw e});assert.equal(next.render(scene,camera),'new-explicit');assert.deepEqual(draws.splice(0),[['new-explicit','1a1917',.625]]);restored(next);
+ assert.equal(ctorCalls.length,2);for(const args of ctorCalls)assert.deepEqual(args,{canvas:nativeCanvas,context,alpha:false,antialias:true});
+ old.dispose();next.dispose();
 });

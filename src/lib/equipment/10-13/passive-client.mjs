@@ -165,7 +165,9 @@ export async function startPassive(){
   down=null;if(e.isPrimary!==true||e.button!==0||e.buttons!==1||asset==='history')return;
   const a=trusted(e,canvas,true);if(!a||a.state.sealed||a.state.revision>=LIMIT-1)return;try{const h=hit(e,b);if(h?.siteId!==null&&h?.siteId!==undefined)down={a,id:e.pointerId,type:e.pointerType,x:e.clientX,y:e.clientY,rect:rectArray(b),epoch:viewEpoch,asset,view,siteId:h.siteId,sourceUUID:h.sourceUUID}}catch{fail('Original source selection unavailable. Reopen explicitly.')}
  });
- canvas.addEventListener('pointermove',e=>{if(sameGesture(e)&&(!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY)||Math.hypot(down.x-e.clientX,down.y-e.clientY)>5))down=null});
+ const unheld=e=>e.pointerType!=='touch'&&e.buttons===0;
+ const retireUnheld=e=>{if(down&&e.pointerId===down.id&&e.pointerType===down.type)down=null};
+ canvas.addEventListener('pointermove',e=>{if(sameGesture(e)&&(unheld(e)||!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY)||Math.hypot(down.x-e.clientX,down.y-e.clientY)>5))down=null});
  const retireMatching=e=>{if(sameGesture(e))down=null};
  canvas.addEventListener('pointercancel',retireMatching);canvas.addEventListener('lostpointercapture',retireMatching);
  canvas.addEventListener('wheel',e=>{if(trustedAt(e,canvas)&&e.target===canvas&&down)retireGesture()},{capture:true,passive:true});
@@ -192,14 +194,16 @@ export async function startPassive(){
   const loader=new GLTFLoader();const [shank,assembly,historical]=await Promise.all([loader.parseAsync(b.shank,''),loader.parseAsync(b.assembly,''),loader.parseAsync(historyBytes,'')]);if(!bootCurrent())return;
   rig=buildRig(shank.scene,assembly.scene,preserveHistoryMatrices(historical,historyBytes),map);rig.root.visible=false;
   context=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'low-power'});if(!context||!bootCurrent()||context.isContextLost())throw Error('Native graphics unavailable');
-  renderer=new T.WebGLRenderer({canvas,context,alpha:false,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;
+  // Explicit single attachment below: raw native constructor first, station
+  // matte inner, then shared viewer/RAF, then the final custody boundary.
+  renderer=Reflect.construct(T.WebGLRenderer,[{canvas,context,alpha:false,antialias:true}]);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;
   scene=new T.Scene();camera=new T.OrthographicCamera(-.0001,.0001,.0001,-.0001,.000001,3);scene.add(new T.HemisphereLight(0xfffaf0,0xb4b6c0,2.2));
   const a=new T.DirectionalLight(0xfff6e6,2.4);a.position.set(-1,2,3);scene.add(a);const f=new T.DirectionalLight(0xe8eeff,1.4);f.position.set(2,1,-1);scene.add(f,rig.root);
   if(!bootCurrent())return;if(context.isContextLost())throw Error('Native graphics unavailable before source attachment');
   if(!window.BTSViewer?.attach)throw Error('Shared viewer unavailable');
   installDarkMatte(renderer,root,document);
   window.BTSViewer.attach(renderer);installOuterRender(renderer,(s,c)=>s===scene&&c===camera&&!!gate()&&!canvas.hidden&&rig.root.visible,()=>fail('Original source rendering unavailable. Reopen explicitly.'));
-  const removeGuard=guardCanvasPointers(canvas);retireOrbit=removeGuard;orbit=new OrbitControls(camera,canvas);const disposeOrbit=bindNativeOrbitPointers(orbit,canvas);retireOrbit=()=>{orbit.enabled=false;try{disposeOrbit()}finally{removeGuard()}};
+  const removeGuard=guardCanvasPointers(canvas);retireOrbit=removeGuard;orbit=new OrbitControls(camera,canvas);const disposeOrbit=bindNativeOrbitPointers(orbit,canvas,retireUnheld);retireOrbit=()=>{orbit.enabled=false;try{disposeOrbit()}finally{removeGuard()}};
   orbit.enableDamping=false;orbit.enablePan=true;orbit.addEventListener('change',()=>draw());
   if(!bootCurrent())return;sourceOK=true;
   const resize=()=>{const a=gate(null,false,false);if(!a)return;try{const b=host.getBoundingClientRect(),next=[b.width,b.height];if(!lastViewport||next.some((v,i)=>v!==lastViewport[i])||down&&!sameRect(down.rect,canvas.getBoundingClientRect()))retireGesture();lastViewport=next;if(b.width>0&&b.height>0){renderer.setSize(Math.floor(b.width),Math.floor(b.height),false);cameraProjection();if(a.valid&&projected?.raw===a.raw&&projected.result&&!chart.hidden){if(gate(a))paintPlot(chart,projected.result)}draw()}}catch{fail('Original source viewport unavailable.')}}
