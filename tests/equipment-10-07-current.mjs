@@ -179,3 +179,39 @@ test('second primary cannot replace owner while original same-ID invalid second 
   assert.equal(reads,['source-change','raw-change'].includes(failure)?2:1,failure);assert.equal(actions.length,0)
  }
 });
+// Real pinned vendor + actual station source handlers integrated into the
+// controlled native-shaped model; this does not claim browser occurrence.
+function integratedPointerHost(){
+ const h=nativePointerHost(),{c,orbit}=nativeOrbit(h);let reads=0;const accepted=[],hit={sourceName:'joy_x',sourceNodeUUID:'g',original:true};
+ const p=createPointer({canvas:h.canvas,doc:h.doc,capture:()=>{reads++;return JSON.stringify(['r0',c.projectionMatrix.toArray()])},ray:()=>hit,accept:x=>accepted.push(x)});
+ for(const [name,fn]of [['pointerdown',p.down],['pointermove',p.move],['pointerup',p.end],['pointercancel',p.cancel],['lostpointercapture',p.cancel]])h.canvas.addEventListener(name,fn);
+ const e=(id,type,x=100,buttons=1,extra={})=>h.event(x,100,{pointerType:type,pointerId:id,button:0,buttons,...extra});
+ const down=(id,type,x=100,extra={})=>h.canvas.emit('pointerdown',e(id,type,x,1,extra));
+ const move=(id,type,x=100,extra={})=>{const ev=e(id,type,x,1,{button:-1,...extra});h.canvas.emit('pointermove',ev);h.doc.emit('pointermove',ev)};
+ const end=(id,type,x=100,extra={})=>{const ev=e(id,type,x,0,extra);h.canvas.emit('pointerup',ev);h.doc.emit('pointerup',ev)};
+ const cancel=(id,type,x=100,extra={})=>h.canvas.emit('pointercancel',e(id,type,x,0,extra));
+ return {h,c,orbit,p,down,move,end,cancel,read:()=>({reads,accepted:accepted.length,position:c.position.toArray(),zoom:c.zoom})}
+}
+test('exact integrated original vendor refuses incompatible concurrent adoption before capture/camera mutation; source owner and fresh modality preserved',()=>{
+ for(const [owner,second]of [['mouse','touch'],['mouse','pen'],['mouse','mouse'],['pen','mouse'],['pen','touch'],['pen','pen'],['touch','mouse'],['touch','pen']]){
+  const x=integratedPointerHost();x.down(1,owner);assert.deepEqual(x.orbit._pointers,[1]);const initial=x.read();assert.equal(initial.reads,1);assert.deepEqual(x.h.receipts,[['capture',1]]);
+  assert.doesNotThrow(()=>{x.down(2,second,145);x.move(2,second,160);x.end(2,second,160);x.cancel(2,second,160)});
+  assert.deepEqual(x.orbit._pointers,[1],owner+'→'+second);assert.deepEqual(x.h.receipts,[['capture',1]]);assert.deepEqual(x.read(),initial);
+  assert.doesNotThrow(()=>x.end(1,owner));assert.deepEqual(x.orbit._pointers,[]);assert.deepEqual(x.h.receipts,[['capture',1],['release',1]]);assert.equal(x.h.doc.map.get('pointermove').length,0);assert.equal(x.h.doc.map.get('pointerup').length,0);assert.equal(x.read().reads,2);assert.equal(x.read().accepted,1);
+  assert.doesNotThrow(()=>{x.down(2,second,145);x.end(2,second,145)});assert.deepEqual(x.orbit._pointers,[]);assert.deepEqual(x.h.receipts,[['capture',1],['release',1],['capture',2],['release',2]]);assert.equal(x.read().reads,4);assert.equal(x.read().accepted,2);x.orbit.dispose()
+ }
+});
+test('exact integrated vendor genuine two-touch remains original camera path and clean release; source single owner unchanged',()=>{
+ for(const change of [false,true]){
+  const x=integratedPointerHost();x.down(1,'touch',100);const before=x.read();x.down(2,'touch',150,{isPrimary:false});assert.deepEqual(x.orbit._pointers,[1,2]);assert.equal(x.read().reads,1);
+  if(change){x.move(2,'touch',170,{isPrimary:false});assert.notEqual(x.read().zoom,before.zoom)}
+  x.end(2,'touch',change?170:150,{isPrimary:false});assert.deepEqual(x.orbit._pointers,[1]);assert.equal(x.read().reads,1);x.end(1,'touch',100);
+  assert.deepEqual(x.orbit._pointers,[]);assert.equal(x.h.doc.map.get('pointermove').length,0);assert.equal(x.h.doc.map.get('pointerup').length,0);assert.deepEqual(x.h.receipts,[['capture',1],['release',1]]);
+  assert.equal(x.read().reads,2);assert.equal(x.read().accepted,change?0:1);
+  x.down(2,'mouse',150);x.end(2,'mouse',150);assert.deepEqual(x.orbit._pointers,[]);assert.equal(x.read().accepted,change?1:2);assert.deepEqual(x.h.receipts.slice(-2),[['capture',2],['release',2]]);x.orbit.dispose()
+ }
+});
+test('exact integrated vendor same tracked ID duplicate and genuine cancel preserve native cleanup and later fresh modality',()=>{
+ const x=integratedPointerHost();x.down(1,'mouse');const before=x.read();x.down(1,'pen');assert.deepEqual(x.orbit._pointers,[1]);assert.deepEqual(x.read(),before);x.down(1,'mouse',100,{button:2,buttons:2});assert.deepEqual(x.orbit._pointers,[1]);assert.deepEqual(x.h.receipts,[['capture',1]]);assert.equal(x.read().reads,1);
+ x.cancel(1,'mouse');assert.deepEqual(x.orbit._pointers,[]);assert.deepEqual(x.h.receipts,[['capture',1],['release',1]]);assert.equal(x.read().accepted,0);x.down(2,'pen');x.end(2,'pen');assert.deepEqual(x.orbit._pointers,[]);assert.equal(x.read().accepted,1);assert.equal(x.read().reads,3);x.orbit.dispose()
+});

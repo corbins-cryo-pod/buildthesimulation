@@ -40,6 +40,11 @@ export function bindOrbitPointerOwnership(orbit,canvas,doc){
  canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointercancel',up);
  orbit._onPointerDown=function(e){
   if(!owns(e,canvas)||e.type!=='pointerdown'||types.has(e.pointerId)&&types.get(e.pointerId)!==e.pointerType)return;
+  // Original OrbitControls' multipointer path requires touch positions for
+  // every tracked member. Do not admit a concurrent incompatible modality.
+  // Real same-ID handling, single-pointer input and genuine touch pairs stay
+  // on the original vendor path, independently of the source press.
+  if(!orbit._pointers.includes(e.pointerId)&&orbit._pointers.length&&(e.pointerType!=='touch'||!orbit._pointers.every(id=>types.get(id)==='touch')))return;
   const result=down.call(orbit,e);if(orbit._pointers.includes(e.pointerId))types.set(e.pointerId,e.pointerType);return result
  };
  orbit._onPointerMove=function(e){if(owns(e,doc)&&e.type==='pointermove'&&tracked(e))return move.call(orbit,e)};
