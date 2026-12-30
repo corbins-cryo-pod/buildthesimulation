@@ -10,6 +10,27 @@ def filecheck(n,h,sz=None):
  b=(out/n).read_bytes();assert sha(b)==h and (sz is None or len(b)==sz),(n,len(b),h);return b
 expected={"events":131,"screens":58,"crops":38,"metrics":25,"pointers":5,"motions":21,"nativeFiles":13,"replacements":10,"contexts":3,"peers":2,"layouts":4,"charts":7,"exports":18,"science":7,"rawRows":19,"themeProofs":3,"screenHeadingProofs":2}
 s=j("summary.json");assert s["passQA"] is True and all(s[k]==v for k,v in expected.items()) and s["browser"] and not s["errors"] and not s["dialogs"]
+# Retained strict zero-pageerror independently crosschecked with the exact
+# standard published source context, including the append-only provenance.
+assert j("errors.json")==s["errors"]==[]
+pr=j("pageerror-source.json");assert set(pr["source"])=={"app","rig","sharedViewer"}
+for q in pr["source"].values():
+ b=(dist/q["path"]).read_bytes();assert len(b)==q["bytes"] and sha(b)==q["sha256"]
+assert pr["source"]["app"]["sha256"]=="56b5a7247c4f0211b1791796f9c00b7868177c5de97ca45193422f5f936a2c11"
+assert pr["source"]["rig"]["sha256"]=="1471216bcf7e18d5e24b02c8222abc93dc1ba1801e25e34aa122c15adb6c87f6"
+assert pr["source"]["sharedViewer"]["sha256"]=="abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6"
+assert not any(json.loads(l).get("kind")=="pageerror" for l in (out/"responses.jsonl").read_text().splitlines())
+contexts=j("contexts.json")
+rawrows_held={x["name"]:x for x in j("browser-raw-rows.json")}
+for context,name,row in (("actual-gl","loaded-loss","ridge8"),("gl-clear","parked-loss","gl-fresh")):
+ ref=next(x for x in contexts if x["name"]==context);assert ref["heldGraphics"]==name+"-held-graphics.json"
+ q=j(ref["heldGraphics"]);assert q["name"]==name
+ a,b=q["before"],q["held"]
+ assert a["raw"]==b["raw"]==rawrows_held[row]["raw"] and a["writes"]==b["writes"] and a["attempts"]==b["attempts"] and a["at"]<b["at"]
+ assert not a["actualLost"] and a["canvasHeld"]=="clear" and b["actualLost"] and b["canvasHeld"]=="held" and b["hidden"]=="true" and b["cursorDisabled"] and b["inert"] and not b["body"]["canvasVisible"]
+ assert a["body"]["sourceUUID"]==b["body"]["sourceUUID"] and a["body"]["couponUUID"]==b["body"]["couponUUID"]
+ if name=="loaded-loss":
+  c=q["restored"];assert c["raw"]==a["raw"] and c["writes"]==a["writes"] and c["attempts"]==a["attempts"] and c["cursorDisabled"]==a["cursorDisabled"] and c["body"]["couponUUID"]==a["body"]["couponUUID"] and not c["actualLost"] and c["canvasHeld"]=="clear" and b["at"]<c["at"]
 screens=j("screens.json");assert len({x["name"] for x in screens})==58
 for q in screens:
  b=filecheck(q["name"]+".png",q["sha256"])

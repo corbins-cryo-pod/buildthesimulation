@@ -4,7 +4,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from threading import Thread,Lock
 from urllib.parse import urlsplit
-import argparse,json,math,hashlib,traceback,struct
+import argparse,json,math,hashlib,traceback,struct,time
 from PIL import Image,ImageStat
 from playwright.sync_api import sync_playwright
 P=argparse.ArgumentParser();P.add_argument("--chrome",required=True);P.add_argument("--public",required=True);P.add_argument("--out",required=True);args=P.parse_args()
@@ -76,7 +76,12 @@ def ctx(browser,viewport=None,deny=False,stored=None):
  return c
 def page_new(c,label,ready=True,route=None):
  p=c.new_page()
- p.on("pageerror",lambda e:errors.append(dict(page=label,text=str(e))));p.on("request",lambda r:requests.append(dict(page=label,url=r.url,resourceType=r.resource_type)))
+ def page_error(e):
+  # Passive Playwright error receipt: no browser evaluation, no product getter,
+  # no event suppression. Retain absent stack/name as null rather than inventing.
+  q=dict(page=label,text=str(e),name=getattr(e,"name",None),message=getattr(e,"message",None),stack=getattr(e,"stack",None),url=p.url,receivedUnixNs=time.time_ns(),receivedMonotonicNs=time.monotonic_ns(),lastRecordedStep=events[-1]["step"] if events else None,sourceReceipt="pageerror-source.json")
+  errors.append(q);save("errors.json",errors);prov(dict(kind="pageerror",**q))
+ p.on("pageerror",page_error);p.on("request",lambda r:requests.append(dict(page=label,url=r.url,resourceType=r.resource_type)))
  p.on("response",lambda r:prov(dict(kind="browser-response",page=label,url=r.url,status=r.status,method=r.request.method,resourceType=r.request.resource_type)))
  p.on("requestfailed",lambda r:prov(dict(kind="browser-requestfailed",page=label,url=r.url,failure=r.failure,resourceType=r.resource_type)))
  def log(m):
@@ -205,6 +210,17 @@ def new_record(p,n):
  prior=raw(p);watch_replace(p,REPLACEMENT_TEXT["new"]);p.locator("#new-btn").click();decide(p,True);v=fixture_current(p,"initial");replacement(p,n,prior.encode() if prior is not None else None,v)
 def loss(p):
  p.evaluate("()=>{qaGL=[];const c=document.querySelector('#instrument');window.qaLoss=c.getContext('webgl2').getExtension('WEBGL_lose_context');if(!qaLoss)throw Error('actual loss extension unavailable');qaLoss.loseContext()}");p.wait_for_function("document.querySelector('#instrument').getContext('webgl2').isContextLost()&&qaGL.some(x=>x.trusted&&x.lost)");lease_free(p)
+def passive_graphics(p):
+ # Only native context, existing inert DOM and test-only readback; no afmInspection calls.
+ return p.evaluate("""k=>{const c=document.querySelector('#instrument');return {raw:qaPeek(k),writes:qaWrites,attempts:qaAttempts,actualLost:c.getContext('webgl2').isContextLost(),canvasHeld:c.dataset.unrecoveredGraphics,inert:c.inert,hidden:c.getAttribute('aria-hidden'),cursorDisabled:document.querySelector('#cursor').disabled,sequence:qaRenderSeq,body:qaPassive(),at:performance.now()}}""",key)
+def held_graphics_receipt(p,name,before):
+ held=passive_graphics(p)
+ result=dict(name=name,before=before,held=held)
+ save(name+"-held-graphics.json",result)
+ assert held["actualLost"] and held["canvasHeld"]=="held" and held["inert"] and held["hidden"]=="true" and held["cursorDisabled"] is True and held["body"]["canvasVisible"] is False
+ assert not before["actualLost"] and before["canvasHeld"]=="clear" and before["raw"]==held["raw"] and before["writes"]==held["writes"] and before["attempts"]==held["attempts"] and before["at"]<held["at"]
+ assert before["body"]["sourceUUID"]==held["body"]["sourceUUID"] and before["body"]["couponUUID"]==held["body"]["couponUUID"]
+ return result
 def restore(p,known=True):
  p.evaluate("qaLoss.restoreContext()");p.wait_for_function("!document.querySelector('#instrument').getContext('webgl2').isContextLost()&&document.querySelector('#instrument').dataset.unrecoveredGraphics==='clear'"+("&&afmInspection.writable()" if known else "&&afmInspection.snapshot()===null"),timeout=30000);ev=p.evaluate("qaGL");assert ev==[dict(type="webglcontextlost",trusted=True,lost=True),dict(type="webglcontextrestored",trusted=True,lost=False)];return ev
 def norm(v):q=math.sqrt(sum(x*x for x in v));return [x/q for x in v]
@@ -469,10 +485,10 @@ def run(browser):
  stale_theme(p,peer,ident,fixtures["parked"]["raw"]);peers.append(dict(name="shared-theme",peerSHA=hs(raw(peer)),noOwnWrites=True));save("peers.json",peers);peer.close();p.close();c.close()
  # Real native GL and held-notification genuine peer.
  c=ctx(browser,stored=fixtures["ridge8"]["raw"]);p=page_new(c,"gl");before=raw(p);w=writes(p);p.evaluate("()=>{const c=document.querySelector('#instrument');c.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));c.dispatchEvent(new Event('webglcontextrestored'))}");assert p.evaluate("afmInspection.writable()") and not probe(p) and raw(p)==before and writes(p)==w;synthetic=p.evaluate("qaGL");assert len(synthetic)==2 and all(not x["trusted"] and not x["lost"] for x in synthetic)
- g=metric_data(p);loss(p);assert not p.evaluate("afmInspection.writable()") and raw(p)==before;shot(p,"gl-lost");ev=restore(p);assert raw(p)==before and writes(p)==w and body_identity(metric_data(p))==body_identity(g);contexts.append(dict(name="actual-gl",synthetic=synthetic,native=ev,rawSHA=hs(before)));save("contexts.json",contexts);shot(p,"gl-restored");step("real native GL restore exact raw and lease")
+ g=metric_data(p);prior=passive_graphics(p);loss(p);receipt=held_graphics_receipt(p,"loaded-loss",prior);assert not p.evaluate("afmInspection.writable()") and raw(p)==before;shot(p,"gl-lost");ev=restore(p);receipt["restored"]=passive_graphics(p);save("loaded-loss-held-graphics.json",receipt);assert receipt["restored"]["raw"]==prior["raw"] and receipt["restored"]["writes"]==prior["writes"] and receipt["restored"]["attempts"]==prior["attempts"] and receipt["restored"]["cursorDisabled"]==prior["cursorDisabled"] and receipt["restored"]["body"]["couponUUID"]==prior["body"]["couponUUID"] and not receipt["restored"]["actualLost"] and receipt["restored"]["canvasHeld"]=="clear";assert raw(p)==before and writes(p)==w and body_identity(metric_data(p))==body_identity(g);contexts.append(dict(name="actual-gl",synthetic=synthetic,native=ev,rawSHA=hs(before),heldGraphics="loaded-loss-held-graphics.json"));save("contexts.json",contexts);shot(p,"gl-restored");step("real native GL restore exact raw and lease")
  peer=page_new(c,"gl-peer");assert not peer.evaluate("afmInspection.writable()");p.evaluate("()=>qaSuppress=true");loss(p);external=fixtures["parked"]["raw"];peer.evaluate("([k,v])=>qaExternalSet(k,v)",[key,external]);assert raw(peer)==external;p.wait_for_function("qaStoreEvents.some(x=>x.suppressed&&x.relevant)");q=unknown(p,held=True);assert raw(p)==external and writes(p)==w;shot(p,"gl-peer-unknown");ev=restore(p,known=False);q2=unknown(p);assert raw(p)==external and writes(p)==w;contexts.append(dict(name="gl-held-peer",native=ev,lost=q,restored=q2,peerSHA=hs(external)));save("contexts.json",contexts);step("actual lost-context peer drift unknown before restore")
  peer.close();p.close();p=page_new(c,"gl-fresh");assert p.evaluate("afmInspection.writable()") and raw(p)==external;record(p,"gl-fresh","parked")
- peer=page_new(c,"clear-peer");loss(p);peer.evaluate("qaExternalClear()");p.wait_for_function("qaStoreEvents.some(x=>x.relevant&&x.key===null&&x.trusted)");q=unknown(p,held=True);assert raw(p) is None and writes(p)==0;shot(p,"gl-clear-lost");ev=restore(p,known=False);unknown(p);contexts.append(dict(name="gl-clear",native=ev,unknown=q,events=p.evaluate("qaStoreEvents")));save("contexts.json",contexts);step("actual peer clear while GL lost");peer.close();p.close();c.close()
+ peer=page_new(c,"clear-peer");prior=passive_graphics(p);loss(p);receipt=held_graphics_receipt(p,"parked-loss",prior);peer.evaluate("qaExternalClear()");p.wait_for_function("qaStoreEvents.some(x=>x.relevant&&x.key===null&&x.trusted)");q=unknown(p,held=True);assert raw(p) is None and writes(p)==0;shot(p,"gl-clear-lost");ev=restore(p,known=False);unknown(p);contexts.append(dict(name="gl-clear",native=ev,unknown=q,events=p.evaluate("qaStoreEvents"),heldGraphics="parked-loss-held-graphics.json"));save("contexts.json",contexts);step("actual peer clear while GL lost");peer.close();p.close();c.close()
  c=ctx(browser,stored=fixtures["withdraw"]["raw"]);p=page_new(c,"consent-stale");old=raw(p);w=writes(p);peer=page_new(c,"consent-peer");p.evaluate("()=>qaSuppress=true");upload(p,"fixture-mesa.json");wait_consent(p);external=fixtures["parked"]["raw"];peer.evaluate("([k,v])=>qaExternalSet(k,v)",[key,external]);assert raw(peer)==external;p.wait_for_function("qaStoreEvents.some(x=>x.relevant&&x.suppressed)");assert p.locator("#replacement-consent").is_visible();decide(p,True);lease_free(p);q=unknown(p);assert raw(p)==external and writes(p)==w;peers.append(dict(name="stale-consent",beforeSHA=hs(old),peerSHA=hs(external),unknown=q,ownWrites=w));save("peers.json",peers);step("actual stale confirmed native file refused");peer.close();p.close();c.close()
  c=ctx(browser,deny=True,stored=fixtures["parked"]["raw"]);p=page_new(c,"startup-denied");unknown(p);assert raw(p)==fixtures["parked"]["raw"] and writes(p)==0;shot(p,"startup-denied");step("actual startup read denial without fake identity");p.close();c.close()
  c=ctx(browser,stored=fixtures["parked"]["raw"]);p=page_new(c,"active-denied");assert p.evaluate("afmInspection.writable()");p.evaluate("()=>qaDeny=true");unknown(p);assert raw(p)==fixtures["parked"]["raw"] and writes(p)==0;shot(p,"active-denied");step("actual active denied read");p.close()
@@ -498,7 +514,14 @@ def run(browser):
 EXPECTED={
  "events":131,"screens":58,"crops":38,"metrics":25,"pointers":5,"motions":21,"nativeFiles":13,"replacements":10,"contexts":3,"peers":2,"layouts":4,"charts":7,"exports":18,"science":7,"rawRows":19,"themeProofs":3,"screenHeadingProofs":2}
 passed=False;browser_version=None
+# Exact built source context associated with any unhandled browser exception;
+# this pins the served bytes, not a claim that a source caused an error.
+pageerror_paths={"app":"equipment-prototypes/05-03/current/app.mjs","rig":"equipment-prototypes/05-03/current/rig.mjs","sharedViewer":"scripts/viewer-theme.js"}
+source_receipt={k:dict(path=v,bytes=len((dist/v).read_bytes()),sha256=sha((dist/v).read_bytes())) for k,v in pageerror_paths.items()}
+save("pageerror-source.json",dict(entry=url,source=source_receipt,clock="Host receipt Unix/monotonic nanoseconds; not native exception time.",stack="Playwright pageerror exact available stack or null; no causal attribution."))
+save("errors.json",errors)
 try:
+ assert source_receipt["app"]["sha256"]=="56b5a7247c4f0211b1791796f9c00b7868177c5de97ca45193422f5f936a2c11" and source_receipt["rig"]["sha256"]=="1471216bcf7e18d5e24b02c8222abc93dc1ba1801e25e34aa122c15adb6c87f6" and source_receipt["sharedViewer"]["sha256"]=="abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6"
  with sync_playwright() as pw:
   browser=pw.chromium.launch(executable_path=args.chrome,headless=False,args=FLAGS);browser_version=browser.version;run(browser);browser.close()
  assert not errors and not dialogs,(errors,dialogs)
