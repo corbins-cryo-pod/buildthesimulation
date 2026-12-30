@@ -313,7 +313,7 @@ SINK='/qa-lifecycle-sink.html'
 def reconstruct_native(raw,base,page,frame):
  # Independently replay raw duplicate-preserving observations. Raw identity
  # and order are never inferred from a lossy normalized final dictionary.
- local=[x for x in raw if x['page']==page];nav=[];groups={}
+ local=[x for x in raw if x['page']==page];demand(all(type(x['sequence']) is int and x['sequence']>0 for x in local),'actual typed native event sequence identity');nav=[];groups={}
  for x in local:
   e=x['event'];v=x['record'];demand(e in NATIVE_NETWORK or e=='Page.frameNavigated','unknown native raw event')
   if e=='Page.frameNavigated':
@@ -368,6 +368,106 @@ def native_complete(row,anchor):
  for x in row.get('responseExtraInfo',[]):
   zz={k.lower():str(v) for k,v in x['headers'].items()};demand(x['requestId']==row['id'] and x['statusCode']==200 and not any(k in zz for k in ['content-encoding','content-range','location']) and all(zz.get(k)==z.get(k) for k in ['content-type','content-length','cache-control']),'actual extra native response headers agree')
  return h,z
+def local_png_bytes(url):
+ # Validate only immutable embedded PNG bytes; this is not a native response
+ # body or an HTTP receipt. Require exact canonical base64, PNG CRC and full
+ # IEND termination, source-native RGBA encoding and 81x61 finite dimensions.
+ import base64,io,zlib,struct
+ demand(type(url) is str and url.startswith('data:image/png;base64,') and len(url)<1000000,'exact local PNG data URL')
+ enc=url.split(',',1)[1];b=base64.b64decode(enc,validate=True);demand(base64.b64encode(b).decode('ascii')==enc and b[:8]==b'\x89PNG\r\n\x1a\n','exact embedded canonical PNG encoding')
+ at=8;kinds=[]
+ while at<len(b):
+  demand(at+12<=len(b),'complete embedded PNG chunk');n=int.from_bytes(b[at:at+4],'big');kind=b[at+4:at+8];end=at+12+n;demand(end<=len(b) and zlib.crc32(b[at+4:end-4])==int.from_bytes(b[end-4:end],'big'),'embedded PNG chunk length/CRC');kinds.append(kind)
+  if kind==b'IHDR':demand(b[at+8:end-4]==struct.pack('>IIBBBBB',81,61,8,6,0,0,0),'exact native authored RGBA raster dimension/format')
+  if kind==b'IEND':demand(n==0 and end==len(b),'exact terminal PNG, no suffix')
+  at=end
+ demand(len(kinds)>=3 and kinds[0]==b'IHDR' and kinds[-1]==b'IEND' and all(x==b'IDAT' for x in kinds[1:-1]),'only observed native canvas PNG chunks')
+ with Image.open(io.BytesIO(b)) as im:
+  demand(im.format=='PNG' and im.mode=='RGBA' and im.size==(81,61),'exact original nominal RGBA chart');im.load();pixels=im.tobytes()
+ demand(len(pixels)==81*61*4,'complete decoded RGBA');return b,pixels
+def independent_local_data_lifecycle(n,anchor,base):
+ a=n['start'];b=n['response'];c=n['finished'];k=n['cached'];r=a['request'];v=b['response'];url=r['url']
+ demand(anchor['url']==base+ENTRY and type(url) is str and url.startswith('data:image/png;base64,') and a['type']==b['type']=='Image' and r['method']=='GET' and a['initiator']=={'type':'other'} and type(a['hasUserGesture']) is bool,'only observed original local SVG image class, no HTTP/PW or inferred gesture cause')
+ demand(a['frameId']==b['frameId']==anchor['frameId'] and a['loaderId']==b['loaderId']==anchor['loaderId'] and a['documentURL']==anchor['url'] and a['requestId']==b['requestId']==c['requestId']==k['requestId']==n['id'] and k=={'requestId':n['id']},'exact own committed main document/loader native data request identity')
+ seq=[n['startSequence'],n['cachedSequence'],n['responseSequence'],n['finishedSequence']];times=[a['timestamp'],b['timestamp'],c['timestamp']]
+ demand(all(type(x) is int for x in seq) and seq==sorted(set(seq)) and type(n['eventSequences']) is list and len(n['eventSequences'])==4 and all(type(x) is int for x in n['eventSequences']) and seq==n['eventSequences'] and type(n['id']) is str and n['id'] and all(absolute_clock(x) for x in times+[a['wallTime']]) and times==sorted(times),'exact native data request/cache-marker/response/finish order')
+ demand(not any(z in n for z in ['failed','requestExtraInfo','responseExtraInfo']) and 'redirectResponse' not in a and a['redirectHasExtraInfo'] is False and b['hasExtraInfo'] is False,'local data has actual cache lifecycle marker, no network cache inference, redirects, failure or ExtraInfo')
+ h=exact_header_rows(r['headers'].items());z=exact_header_rows(v['headers'].items());demand(set(h)=={'user-agent','referer'} and h['user-agent'] and h['referer']==base+'/' and z=={'content-type':'image/png'} and r['mixedContentType']=='none' and r['initialPriority']=='Low' and r['referrerPolicy']=='strict-origin-when-cross-origin' and r['isSameSite'] is False,'exact actual local data request headers and original MIME only')
+ demand(v['url']==url and v['status']==200 and v['statusText']=='OK' and v['mimeType']=='image/png' and v['charset']=='' and v['protocol']=='data' and v['connectionReused'] is False and type(v['connectionId']) is int and v['connectionId']==0 and v['securityState']=='unknown' and 'timing' not in v and all(v[z] is False for z in ['fromDiskCache','fromServiceWorker','fromPrefetchCache']),'data protocol status/MIME and exact nonHTTP response flags')
+ demand(all(type(x) is int and x==0 for x in [v['encodedDataLength'],c['encodedDataLength'],c['encodedBodyLength']]),'zero actual encoded network transport, embedded URL not getResponseBody');return seq
+def exact_typed_witness(a,b):
+ # JSON type identity, not Python bool/int or float/int equality, including
+ # nested immutable original raw receipt and outcome/counter fields.
+ return json.dumps(a,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False)==json.dumps(b,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False)
+def local_raster_stage(d,base,rec,local,pw):
+ import re
+ stage=rec['rasterStage'];anchor=rec['anchor'];calls=stage['calls'];demand(stage['url']==anchor['url'] and stage['origin']==base and type(stage['documentId']) is str and stage['documentId'] and absolute_clock(stage['snapshotAt']) and all(type(stage[k]) is int and stage[k]>=0 for k in ['reads','writes','storageEvents','draws']),'actual passive raster stage in exact own document')
+ demand(anchor['url']==base+ENTRY or anchor['url']==base+SINK and not calls and not local,'no raster on deliberately unrelated QA destination')
+ demand(all(type(x['id']) is type(x['canvasId']) is int for x in calls) and [x['id'] for x in calls]==list(range(1,len(calls)+1)) and [x['canvasId'] for x in calls]==list(range(1,len(calls)+1)),'each actual source detached canvas is native-call once, no reuse or omitted call')
+ demand(all(a['returnedAt']<=b['startedAt'] for a,b in zip(calls,calls[1:])),'ordered distinct native actual calls')
+ app=base+ENTRY+'app.mjs?viewer-theme=1';session=base+ENTRY+'session.mjs'
+ def stack_contains(stack,function,url,line=None):
+  # Precisely pinned standard published module and source lines. Exact app
+  # route/line known from immutable source; no arbitrary source substring.
+  return [i for i,z in enumerate(stack.splitlines()) if re.fullmatch(r'\s*at '+re.escape(function)+r' \('+re.escape(url)+r':'+(str(line) if line else r'\d+')+r':\d+\)\s*',z) is not None]
+ def direct_stack(stack,first,second):
+  a=stack_contains(stack,*first);b=stack_contains(stack,*second);return len(a)==len(b)==1 and b[0]==a[0]+1
+ counterKeys={'reads','writes','storageEvents','draws'}
+ def counters(v):return type(v) is dict and set(v)==counterKeys and all(type(v[k]) is int and 0<=v[k]<=stage[k] for k in counterKeys)
+ def monotone(a,b,keys):return all(a[k]<=b[k] for k in keys)
+ readKeys={'documentId','ordinal','writes','storageEvents','stack','known','nativeCalls','outcome','at'}
+ def check_read(x):
+  demand(type(x) is dict and x['documentId']==stage['documentId'] and all(type(x[k]) is int and 0<=x[k]<=stage['reads' if k=='ordinal' else k] for k in ['ordinal','writes','storageEvents']) and x['ordinal']>0 and absolute_clock(x['at']) and x['at']<=stage['snapshotAt'] and type(x['stack']) is str and type(x['known']) is bool and type(x['nativeCalls']) is int,'exact typed original read observation/current document/clock/counter receipt')
+  if x['known']:
+   demand(set(x) in [readKeys|{'raw'},readKeys|{'raw','rawMalformedUTF16'}] and x['nativeCalls']==1 and x['outcome']=='native-returned' and (x['raw'] is None or type(x['raw']) is str),'actual successful original native read return; no guessed raw');raw_field(x)
+  else:demand(set(x)==readKeys|{'error'} and (x['nativeCalls'],x['outcome']) in [(0,'deliberate-qa-refused'),(1,'native-threw')] and type(x['error']) is str and x['error'],'actual original read refused/threw; no fabricated raw');return x
+  return x
+ witnesses=stage['readWitnesses'];demand(type(witnesses) is list and all(check_read(x)['known'] is True for x in witnesses),'only observed successful original native read witnesses')
+ ordinals=[x['ordinal'] for x in witnesses];demand(ordinals==sorted(set(ordinals)) and all(a['at']<=b['at'] and monotone(a,b,['writes','storageEvents']) for a,b in zip(witnesses,witnesses[1:])),'unique successful original read ordinals with actual nonregressing read time/write/event chronology');byRead={x['ordinal']:x for x in witnesses};usedReads=set();allObservedReads={}
+ def observe_read(x):
+  check_read(x);k=x['ordinal'];demand(k not in allObservedReads or exact_typed_witness(allObservedReads[k],x),'one immutable actual original native read outcome per current document+ordinal, including denial/throw and successful raw');allObservedReads.setdefault(k,x);return x
+ for x in witnesses:observe_read(x)
+ attempts=stage['writeAttempts'];original=stage['originalWriteAttempts'];demand(type(attempts) is type(original) is list and len(attempts)==len(original)==stage['writes'] and [x['ordinal'] for x in attempts]==list(range(1,len(attempts)+1)),'actual original write prefix counts, exactly one outcome per already observed source attempt')
+ writeKeys={'documentId','ordinal','raw','fault','readsBefore','storageEvents','startedAt','stack','nativeCalls','outcome','nativeReturnUndefined','error','completedAt','preRead','firstReadAfter'}
+ for w,o in zip(attempts,original):
+  demand(set(w)==writeKeys and set(o)=={'raw','fault','at'} and type(w['ordinal']) is int and w['documentId']==stage['documentId'] and type(w['raw']) is str and type(w['fault']) is bool and exact_typed_witness(o,{'raw':w['raw'],'fault':w['fault'],'at':w['startedAt']}) and type(w['readsBefore']) is int and 0<=w['readsBefore']<=stage['reads'] and type(w['storageEvents']) is int and 0<=w['storageEvents']<=stage['storageEvents'] and all(absolute_clock(w[k]) for k in ['startedAt','completedAt']) and w['startedAt']<=w['completedAt']<=stage['snapshotAt'] and direct_stack(w['stack'],('Object.setItem',app,231),('commit',session,66)),'actual original source write attempt/raw/site/time and immutable prior q.writes evidence')
+  demand(type(w['nativeCalls']) is int and ((w['outcome']=='native-returned' and w['nativeCalls']==1 and w['fault'] is False and w['nativeReturnUndefined'] is True and w['error'] is None) or (w['outcome']=='native-threw' and w['nativeCalls']==1 and w['fault'] is False and w['nativeReturnUndefined'] is None and type(w['error']) is str and w['error']) or (w['outcome']=='deliberate-qa-refused' and w['nativeCalls']==0 and w['fault'] is True and w['nativeReturnUndefined'] is None and type(w['error']) is str and w['error'])),'actual native completion or genuine native error/explicit pre-native fault, never infer success from fault=false')
+  pre=w['preRead'];demand(observe_read(pre)['known'] is True and pre['ordinal']==w['readsBefore'] and pre['writes']==w['ordinal']-1 and pre['storageEvents']==w['storageEvents'] and pre['at']<=w['startedAt'] and pre['ordinal'] in byRead and exact_typed_witness(pre,byRead[pre['ordinal']]) and direct_stack(pre['stack'],('Object.getItem',app,224),('checkRaw',session,56)),'actual already observed original pre-write current raw, no extra read or fabricated write baseline');usedReads.add(pre['ordinal'])
+  rb=w['firstReadAfter']
+  if rb is not None:
+   observe_read(rb);demand(rb['ordinal']==w['readsBefore']+1 and rb['writes']==w['ordinal'] and rb['storageEvents']>=w['storageEvents'] and rb['at']>=w['completedAt'] and direct_stack(rb['stack'],('Object.getItem',app,224),(('commit',session,75) if w['outcome']=='native-returned' else ('checkRaw',session,56))),'actual first original readback/failed read after native write completion, not an extra getter')
+   if rb['known']:demand(rb['ordinal'] in byRead and exact_typed_witness(byRead[rb['ordinal']],rb),'actual successful observed readback binds the same immutable read witness');usedReads.add(rb['ordinal'])
+ demand(all(a['completedAt']<=b['startedAt'] and monotone(a,b,['readsBefore','storageEvents']) and (a['firstReadAfter'] is None or a['firstReadAfter']['at']<=b['startedAt'] and a['firstReadAfter']['ordinal']<=b['readsBefore']) for a,b in zip(attempts,attempts[1:])),'exact original write completion/next attempt/readback chronology')
+ observedReads=[allObservedReads[i] for i in sorted(allObservedReads)];demand(all(a['at']<=b['at'] and monotone(a,b,['writes','storageEvents']) for a,b in zip(observedReads,observedReads[1:])),'observed original read outcome chronology includes known and failed/denied reads; no unobserved read inferred')
+ for read in observedReads:
+  idx=read['writes'];prev=attempts[idx-1] if idx else None;nxt=attempts[idx] if idx<len(attempts) else None
+  demand((prev is None or prev['completedAt']<=read['at'] and prev['readsBefore']<read['ordinal'] and prev['storageEvents']<=read['storageEvents']) and (nxt is None or read['at']<=nxt['startedAt'] and read['ordinal']<=nxt['readsBefore'] and read['storageEvents']<=nxt['storageEvents']),'original read witness chronologically bound to observed write prefix, not an asserted count')
+ rendered={};previous=None
+ for x in calls:
+  demand(x['documentId']==stage['documentId'] and x['url']==anchor['url'] and x['origin']==base and x['args']==['image/png'] and x['nativeCalls']==1 and type(x['nativeCalls']) is int and x['returnedSameResult'] is True and x['canvas']=={'sameOwner':True,'detached':True,'instance':True,'id':'','width':81,'height':61} and all(x['canvas'][k] is True for k in ['sameOwner','detached','instance']) and all(type(x['canvas'][k]) is int for k in ['width','height']) and direct_stack(x['stack'],('rasterImage',app,29),('drawCharts',app,33)),'actual original rasterImage/drawCharts source stack, same detached owned canvas, native exact return once')
+  t=[x['startedAt'],x['returnedAt'],stage['snapshotAt']];demand(all(absolute_clock(z) for z in t) and t==sorted(t) and counters(x['before']) and counters(x['after']) and exact_typed_witness(x['before'],x['after']) and (previous is None or previous['returnedAt']<=x['startedAt'] and monotone(previous['after'],x['before'],counterKeys)),'passive production native original invocation with exact no additional raw/writes/draw counters')
+  # Actual original native toDataURL is synchronous. Join the retained
+  # observed storage outcomes to its unchanged exact counter bracket; never
+  # infer an original read start (only its observed completion exists).
+  for rr in observedReads:demand(rr['at']<=x['startedAt'] if rr['ordinal']<=x['before']['reads'] else rr['at']>=x['returnedAt'],'retained actual original read completion cannot cross a synchronous raster invocation with unchanged read counter')
+  for ww in attempts:demand(ww['completedAt']<=x['startedAt'] if ww['ordinal']<=x['before']['writes'] else ww['startedAt']>=x['returnedAt'],'retained actual original write start/completion cannot cross a synchronous raster invocation with unchanged write counter')
+  read=x['rawRead'];demand(type(read) is dict and observe_read(read)['known'] is True and 'rawMalformedUTF16' not in read and type(read['ordinal']) is int and read['ordinal']==x['before']['reads']>0 and type(read['writes']) is type(read['storageEvents']) is int and read['writes']==x['before']['writes'] and read['storageEvents']==x['before']['storageEvents'] and absolute_clock(read['at']) and read['at']<=x['startedAt'] and direct_stack(read['stack'],('Object.getItem',app,224),('checkRaw',session,56)),'already original successful saved raw read after last write/event; no new getter/read/default manufacture')
+  demand(read['ordinal'] in byRead and exact_typed_witness(read,byRead[read['ordinal']]) and (previous is None or previous['rawRead']['ordinal']<=read['ordinal'] and previous['rawRead']['at']<=read['at']),'every raster reuses exact immutable original native read ordinal/time/stack/raw/counters; distinct raw needs distinct observed read');usedReads.add(read['ordinal'])
+  raw=read['raw'];demand(raw is None or type(raw) is str,'exact observed raw or explicitly observed absent');successful=[w for w in attempts[:read['writes']] if w['outcome']=='native-returned'];lastWrite=successful[-1] if successful else None
+  if lastWrite is not None:
+   rb=lastWrite['firstReadAfter'];demand(rb is not None and rb['known'] is True and 'rawMalformedUTF16' not in rb and rb['raw']==lastWrite['raw']==raw and rb['ordinal']<=read['ordinal'] and rb['at']<=read['at'],'latest actual native source write returned and the original commit readback verified exact current raw before generation; unknown or missing cannot fabricate')
+  if read['writes']:
+   latest=attempts[read['writes']-1];rb=latest['firstReadAfter'];demand(rb is not None and rb['known'] is True and 'rawMalformedUTF16' not in rb and rb['raw']==raw and rb['ordinal']<=read['ordinal'] and rb['at']<=read['at'] and (latest['outcome']=='native-returned' and latest['raw']==raw or latest['outcome']!='native-returned' and 'rawMalformedUTF16' not in latest['preRead'] and latest['preRead']['raw']==raw),'latest actual attempt requires observed original verified commit or unchanged failed-write readback before source raster')
+  if raw is None:
+   initial={'bodyId':'BTS-ETCH-2PLANE-01','phase':'idle','revision':0,'focus':0,'x':0,'y':0,'selected':None};raw=json.dumps({'schema':'bts.10-05.inert-optical-chart-journal.v1','deviceId':'10-05','source':SOURCE,'flags':FLAGS,'journal':[],'state':initial},separators=(',',':'))
+  st,report=canonical_chart(raw);embedded,pixels=local_png_bytes(x['result']);demand(pixels==chart_bytes(report),'exact immutable finite raster RGBA from observed canonical raw or explicitly observed absent default');rendered[x['id']]=(x['result'],embedded);previous=x
+ demand(usedReads==set(byRead),'all and only exact observed successful original raw witnesses referenced by source raster or original write readback')
+ observed=rec['localDataPNG'];demand(len(observed)==len(local) and {v['requestId'] for v in observed}==set(local) and not any(v['url'].startswith('data:') for v in pw),'exact genuine CDP-only local image roster, never fabricated PW')
+ for v in observed:
+  n=local[v['requestId']];seq=independent_local_data_lifecycle(n,anchor,base);url=n['start']['request']['url'];b,_=local_png_bytes(url);matches=[k for k,z in rendered.items() if z[0]==url and z[1]==b]
+  demand(matches and all(type(k) is int for k in v['candidateCallIDs']) and v['candidateCallIDs']==matches and type(v['eventSequences']) is list and len(v['eventSequences'])==4 and all(type(k) is int for k in v['eventSequences']) and v['eventSequences']==seq and v['url']==url and v['nativeBodyFetch'] is False and v['scope']=='observed local data Image; embedded URL bytes, no HTTP/PW/native getResponseBody attribution','all same-document actual source return candidates, repeated identical URL remains ambiguous, no native getResponseBody claim')
+  p=v['embeddedPNG'];demand(p['file']=='native-inline-data/'+SHA(b)+'.bin' and p['bytes']==len(b) and p['sha256']==SHA(b) and exact_retained(d,p['file'],p['bytes'],p['sha256'])==b,'independently retained exact embedded URL PNG bytes')
+ return len(observed)
 def native_pw_frame(r,es):
  fields=['frameId','mainFrame','documentURL','previousDocumentURL','frameURLAtRequest','frameName','navigationRequest','mainNavigation']
  demand(r['mainFrame'] and r['fromServiceWorker'] is False and r['responseURL']==r['url'] and r['documentURL'] and r['frameId'] and len(es)==4,'actual native main frame and current document')
@@ -409,6 +509,7 @@ def full_native_document(d,base,r,raw,es,rs,prov,case,poisons,body_cache):
   t=tuple_for(want);demand(v['typedTuple']==t,'independent raw typed native body tuple')
   if optional:demand(path=='/favicon.ico' and kind=='other' and st['initiator']['type']=='other' and mime=='image/x-icon' and (len(original),SHA(original))==tuple(ROUTE_PINS[path]) and not any(x['url']==u for x in pw) and v['optionalNativeHeaders']==independent_optional_icon(n,anchor),'only actually observed exact current native CDP-only automatic icon, no PW attribution')
   else:paired.append(v)
+ local={k:v for k,v in current.items() if v['start']['request']['url'].startswith('data:image/png;base64,')};demand(not seen&set(local),'no local data native HTTP/body attribution');local_raster_stage(d,base,r,local,pw);seen|=set(local)
  demand(seen==set(current) and len(r['optionalCDPIcon'])<=1,'complete actual current CDP raw request coverage')
  j=lambda x:json.dumps(x,separators=(',',':'));wp=[tuple_for(x) for x in pw];cp=[x['typedTuple'] for x in paired];demand(collections.Counter(map(j,wp))==collections.Counter(map(j,cp)),'complete independent current-doc typed CDP/PW multiset, no arbitrary cross-namespace pairing')
  # Each class records *all* equivalent observed identities, not fictitious
@@ -416,19 +517,20 @@ def full_native_document(d,base,r,raw,es,rs,prov,case,poisons,body_cache):
  classes=[{'typedTuple':t,'cdpIDs':[x['requestId'] for x in paired if x['typedTuple']==t],'playwrightIDs':[x['requestId'] for x in pw if tuple_for(x)==t]} for t in sorted({j(x):x for x in wp}.values())];demand(r['typedClasses']==classes,'actual full native distinct identifier multiset')
  return data
 def independent_document_roster(d,base,raw,receipts,cdp,es,rs,prov,case,poisons):
- demand([x['sequence'] for x in raw]==list(range(1,len(raw)+1)) and all(absolute_clock(x['observedAt']) for x in raw) and all(a['observedAt']<=b['observedAt'] for a,b in zip(raw,raw[1:])),'complete duplicate-preserving raw native event sequence')
+ demand(all(type(x['sequence']) is int for x in raw) and [x['sequence'] for x in raw]==list(range(1,len(raw)+1)) and all(absolute_clock(x['observedAt']) for x in raw) and all(a['observedAt']<=b['observedAt'] for a,b in zip(raw,raw[1:])),'complete duplicate-preserving raw native event sequence')
  keys=[(r['page'],r['document'],r['label']) for r in receipts];demand(len(keys)==len(set(keys)),'unique actual native document-stage receipts')
  finals=[r for r in receipts if r['label'] in ['final','final-sink']];fkeys={(r['page'],r['document']) for r in finals};demand(fkeys=={(x['page'],x['document']) for x in rs} and len(fkeys)==len(finals) and {r['page'] for r in raw}==set(cdp),'all exact final native current document receipts')
- by={};cache={}
+ by={};cache={};rasterStages={};documentIDs={}
  for r in receipts:
   key=(r['page'],r['document'],r['label']);by[key]=full_native_document(d,base,r,raw,es,rs,prov,case,poisons,cache)
+  stage=r['rasterStage'];k=key[:2];demand(documentIDs.setdefault(stage['documentId'],k)==k,'unique actual raster source Document ID');previous=rasterStages.get(k);demand(previous is None or stage['documentId']==previous['documentId'] and stage['snapshotAt']>=previous['snapshotAt'] and all(stage[k]>=previous[k] for k in ['reads','writes','storageEvents','draws']) and exact_typed_witness(stage['calls'][:len(previous['calls'])],previous['calls']) and exact_typed_witness(stage['readWitnesses'][:len(previous['readWitnesses'])],previous['readWitnesses']) and exact_typed_witness(stage['originalWriteAttempts'][:len(previous['originalWriteAttempts'])],previous['originalWriteAttempts']) and len(stage['writeAttempts'])>=len(previous['writeAttempts']) and all(exact_typed_witness({k:v for k,v in a.items() if k!='firstReadAfter'},{k:v for k,v in b.items() if k!='firstReadAfter'}) and (a['firstReadAfter'] is None and (b['firstReadAfter'] is None or b['firstReadAfter']['at']>=previous['snapshotAt']) or exact_typed_witness(a['firstReadAfter'],b['firstReadAfter'])) for a,b in zip(previous['writeAttempts'],stage['writeAttempts'])),'same immutable original read/attempt/outcome/raster call prefix and exact subsequent observed first read across actual stage receipts');rasterStages[k]=stage
  for pid in set(cdp):
   ff=[r for r in finals if r['page']==pid];frames={r['anchor']['frameId'] for r in ff};demand(len(frames)==1,'one actual main frame object across page navigations');data=reconstruct_native(raw,base,pid,next(iter(frames)));demand(data==cdp[pid] and {str(r['document']) for r in ff}==set(data['main']),'independent raw final main commits and full original CDP roster')
   seen=set()
   for r in ff:
-   ids={x['id'] for x in data['allRows'].values() if x['document']==r['document']};demand(ids=={x['requestId'] for x in r['pairs']+r['optionalCDPIcon']} and not ids&seen,'no omitted late native source or overlapping documents');seen|=ids
+   ids={x['id'] for x in data['allRows'].values() if x['document']==r['document']};demand(ids=={x['requestId'] for x in r['pairs']+r['optionalCDPIcon']+r['localDataPNG']} and not ids&seen,'no omitted late native source or overlapping documents');seen|=ids
   demand(seen==set(data['allRows']),'no orphan/foreign CDP network event outside committed observed final document')
- summary={'documents':len(finals),'receipts':len(receipts),'rawEvents':len(raw),'optionalCDPIcons':sum(len(x['optionalCDPIcon']) for x in finals)}
+ summary={'documents':len(finals),'receipts':len(receipts),'rawEvents':len(raw),'optionalCDPIcons':sum(len(x['optionalCDPIcon']) for x in finals),'localDataPNG':sum(len(x['localDataPNG']) for x in finals)}
  return by,summary
 def native_receipt(d,base,receipt,prov,cdp,rs,case):
  import collections,re
@@ -586,11 +688,13 @@ def provenance(d,res,case):
  bodies={(r['page'],r['requestId']):{k:v for k,v in r.items() if k not in ['page','requestId']} for r in bodyReceipts};demand(len(bodies)==len(bodyReceipts),'each actual original native CDP body read once')
  allbody={}
  for r in nativeDocs:
+  stageFile=d/f"native-{r['page']}-{r['document']}-{r['label']}-raster-stage.json";receiptFile=d/f"native-{r['page']}-{r['document']}-{r['label']}-local-data-receipt.json";demand(read(stageFile)==r['rasterStage'] and read(receiptFile)=={'rasterStage':r['rasterStage'],'localDataPNG':r['localDataPNG']},'actual separate preassertion raster stage and local native receipt exact')
   for b in r['pairs']+r['optionalCDPIcon']:demand(allbody.setdefault((r['page'],b['requestId']),b['actualBody'])==b['actualBody'],'exact observed body read same native identity across stages')
  demand(bodies==allbody,'every incrementally retained actual native body receipt independently bound to current stage')
+ inlineFiles={v['embeddedPNG']['file'] for r in nativeDocs for v in r['localDataPNG']};demand(inlineFiles=={str(p.relative_to(d)) for p in (d/'native-inline-data').glob('*') if p.is_file()},'every exact embedded local URL byte file is retained once and independently bound, no native body or screenshot attribution')
  finals=[x for x in named if x['label']=='final'];demand(len(finals)==len(docs) and len({(x['page'],x['document'],x['label']) for x in named})==len(named),'all unique actual final and pre-peer named source receipts')
  for rec in named:
-  key=(rec['page'],rec['document'],rec['label']);full=[v for v in nativeDocs if (v['page'],v['document'],v['label'])==key];demand(len(full)==1 and rec['nativeDocumentLabel']==full[0]['label'] and rec['cdpPrefix']==full[0]['cdpPrefix'] and rec['eventCount']==full[0]['pwPrefix'] and absolute_clock(rec['capturedAt']) and rec['capturedAt']>=full[0]['capturedAt'],'exact actual prepeer/final named source proof derived from lossless current raw prefix')
+  key=(rec['page'],rec['document'],rec['label']);full=[v for v in nativeDocs if (v['page'],v['document'],v['label'])==key];demand(len(full)==1 and rec['nativeDocumentLabel']==full[0]['label'] and rec['cdpPrefix']==full[0]['cdpPrefix'] and rec['eventCount']==full[0]['pwPrefix'] and absolute_clock(rec['capturedAt']) and rec['capturedAt']>=full[0]['capturedAt'] and full[0]['rasterStage']['documentId']==rec['documentId'],'exact actual prepeer/final named source and raster proof derived from lossless current raw prefix')
   native_receipt(d,base,rec,prov,{rec['page']:independent[key]},rs,case);n=rec['eventCount'];demand(0<n<=len(es),'actual named receipt event prefix');prefix=es[:n]
   for row in rec['playwright']:demand([e['event'] for e in prefix if e['id']==row['requestId']]==['request','response','finished','metadata-read'],'native named receipt observed full body before this exact stage')
   if rec['label'].startswith('before-peer'):
@@ -759,7 +863,7 @@ def native_ray(q,name,kind='mouse'):
 def validate(root,run,revision):
  metrics=pairs=charts=0;allimages=set();summary={};worker_receipts=[];publication=None
  for case in EXPECTED:
-  p=root/f'slicescope-v2-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
+  p=root/f'slicescope-v5-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
   demand((rec['run'],rec['attempt'],rec['sha'],rec['case'],rec['job'])==(run,'1',revision,case,'capture') and rec['runnerName'] and 'trackingID' in rec,'exact natural current-run hosted job receipt');worker_receipts.append(rec)
   demand(res['case']==case and res['revision']==revision and res['pass'] and not res['rawSourceOnly'] and not res['actualHardware'] and not res['actualProcess'] and not res['physicalQuest'],'actual standard-dist bounded case successful')
   if case!='integrity':demand(res['rendererReceipts'] and all('WebGL 2.0' in x['version'] and x['renderer'] for x in res['rendererReceipts']),'native actual WebGL2')
@@ -953,10 +1057,10 @@ def validate(root,run,revision):
     demand(len(origin)==len(final)==1 and origin[0]==z['origin'] and origin[0]['path']==z['designatedPath']==path and final[0]['documentId']==z['documentId']==q['documentId'] and q['sources']==final[0]['observed']['sources'] and q['raw']==x['raw']==seeds['highSelected']['raw'] and not q['writes'] and not x['writes'] and not q['gl'] and q['draws']==q['boot']['leaseRequests']==0 and not any(v['name']=='bts.instrument.10-05.current.v1' for v in q['locks']['held']) and not q['dom']['modal'] and x['checkpoint'] is None and x['sourceArchiveVerified'] is None,'actual designated poison same native current document, prior canonical exact no mutation/lease/renderer or abstract result')
     demand(sorted(v['path'] for v in q['sources'])==sorted(NAMED_PATHS) and all(v['sha256']==(TAMPER_PINS[path] if v['path']==path else ROUTE_PINS[v['path']][1]) for v in q['sources']),'one designated actual poisoned body and five original source bytes in each document')
     demand(r['status']==200 and r['cacheControl']=='no-store' and r['bytes']==2630 and r['sha256']=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','independent icon server probe distinct from any actual automatic native browser icon');demand(r['probeHeader']=='independent-integrity-probe','actual explicitly tagged independent probe')
-  demand({str(x.resolve()) for x in d.rglob('*.png')}<={str(x) for x in allimages},'unreferenced actual PNG evidence');summary[case]={'groups':len(groups),'browser':res['browser'],'seconds':res['seconds'],'runner':rec,'provenance':prov['published']}
- demand(set(x.name for x in root.glob('slicescope-v2-*'))=={'slicescope-v2-'+x for x in EXPECTED},'current-run-only exact case union')
+  demand({str(x.resolve()) for x in d.rglob('*.png')}<={str(x) for x in allimages},'unreferenced actual PNG evidence');summary[case]={'groups':len(groups),'browser':res['browser'],'seconds':res['seconds'],'runner':rec,'provenance':prov['published'],'localDataPNG':read(d/'verified-native-document-roster.json')['localDataPNG']}
+ demand(set(x.name for x in root.glob('slicescope-v5-*'))=={'slicescope-v5-'+x for x in EXPECTED},'current-run-only exact case union')
  demand((metrics,pairs,charts)==(29,18,80),'seven broad triple comparisons plus four exact source/refined macros, both native charts')
- return {'pass':True,'run':run,'revision':revision,'cases':summary,'workerReceipts':worker_receipts,'workerIdentity':'official allocated Worker UUID independently corroborated via job logs, no guest-hostname inference','metrics':metrics,'pairs':pairs,'charts':charts,'groups':sum(map(len,EXPECTED.values())),'uniquePngs':len(allimages),'scope':'actual standard built standalone documentary original and separate historical body, inert synthetic exact finite nominal chart and original authored dummy groups only; no biological specimen, optical procedure, device operation, physical measurement, calibration, native Palace, physical Quest or hardware'}
+ return {'pass':True,'run':run,'revision':revision,'cases':summary,'workerReceipts':worker_receipts,'workerIdentity':'official allocated Worker UUID independently corroborated via job logs, no guest-hostname inference','metrics':metrics,'pairs':pairs,'charts':charts,'groups':sum(map(len,EXPECTED.values())),'uniquePngs':len(allimages),'observedLocalDataPNG':sum(x['localDataPNG'] for x in summary.values()),'scope':'actual standard built standalone documentary original and separate historical body, inert synthetic exact finite nominal chart and original authored dummy groups only; no biological specimen, optical procedure, device operation, physical measurement, calibration, native Palace, physical Quest or hardware'}
 def provenance_selftest():
  # Synthetic validator fixture only; use actual frozen source raw bodies.
  import tempfile,copy
@@ -1082,7 +1186,7 @@ def complete_native_lifecycle_selftest():
       if k==1:v.update(status=200,fromServiceWorker=False,responseURL=u)
       if k==3:v['receipt']={a:b for a,b in rr.items() if a not in ['page','url','resourceType','requestId','document']}
       pw.append(v)
-    data=reconstruct_native(cd,base,pid,frame);main=data['main'][str(ord)];rec={'page':pid,'document':ord,'label':'final-sink' if path==SINK else 'final','anchor':anchor,'actualPWFrame':pf,'actualPWFrameURL':url,'frameTree':{'frameTree':{'frame':f}},'cdpPrefix':len(cd),'pwPrefix':len(pw),'main':main,'pairs':pairs,'optionalCDPIcon':optional,'typedClasses':sorted(classes,key=lambda x:x['typedTuple']),'capturedAt':float(max(len(cd),len(pw))+1)}
+    data=reconstruct_native(cd,base,pid,frame);main=data['main'][str(ord)];rec={'page':pid,'document':ord,'label':'final-sink' if path==SINK else 'final','anchor':anchor,'actualPWFrame':pf,'actualPWFrameURL':url,'frameTree':{'frameTree':{'frame':f}},'cdpPrefix':len(cd),'pwPrefix':len(pw),'main':main,'pairs':pairs,'optionalCDPIcon':optional,'localDataPNG':[],'rasterStage':{'documentId':pid+'-doc-'+str(ord),'url':url,'origin':base,'reads':0,'writes':0,'storageEvents':0,'draws':0,'snapshotAt':float(max(len(cd),len(pw))+1),'calls':[],'readWitnesses':[],'originalWriteAttempts':[],'writeAttempts':[]},'typedClasses':sorted(classes,key=lambda x:x['typedTuple']),'capturedAt':float(max(len(cd),len(pw))+1)}
     receipts.append(rec);previous=url
    if integrity:
     for i,poison in enumerate(sorted(TAMPER_PINS),1):
@@ -1410,6 +1514,156 @@ def native_transport_correction_selftest():
    except (AssertionError,KeyError):pass
    else:raise AssertionError('unsafe host actual-order fixture '+k)
  print('13 native absolute/Blob, 14 raw optional icon class, 10 stream, 23 host chronology adversaries refused; synthetic only, no browser claim.')
+def local_raster_selftest():
+ # Controlled local validator fixtures only: no new Chrome, no simulated
+ # event submitted as native evidence. Test exact same source formula.
+ import base64,copy,io,struct,tempfile,zlib
+ base='http://127.0.0.1:12345';url=base+ENTRY;app=url+'app.mjs?viewer-theme=1';session=url+'session.mjs';anchor={'url':url,'frameId':'F','loaderId':'L'}
+ initial={'bodyId':'BTS-ETCH-2PLANE-01','phase':'idle','revision':0,'focus':0,'x':0,'y':0,'selected':None};record=json.dumps({'schema':'bts.10-05.inert-optical-chart-journal.v1','deviceId':'10-05','source':SOURCE,'flags':FLAGS,'journal':[],'state':initial},separators=(',',':'))
+ _,report=canonical_chart(record);pixels=chart_bytes(report);im=Image.frombytes('RGBA',(81,61),pixels);f=io.BytesIO();im.save(f,format='PNG');body=f.getvalue();href='data:image/png;base64,'+base64.b64encode(body).decode('ascii')
+ h={'User-Agent':'synthetic test only','Referer':base+'/'};nativeID='data-1';a={'requestId':nativeID,'frameId':'F','loaderId':'L','documentURL':url,'timestamp':1.0,'wallTime':1.0,'request':{'url':href,'method':'GET','headers':h,'mixedContentType':'none','initialPriority':'Low','referrerPolicy':'strict-origin-when-cross-origin','isSameSite':False},'type':'Image','initiator':{'type':'other'},'hasUserGesture':True,'redirectHasExtraInfo':False};b={'requestId':nativeID,'frameId':'F','loaderId':'L','timestamp':2.0,'type':'Image','hasExtraInfo':False,'response':{'url':href,'status':200,'statusText':'OK','headers':{'Content-Type':'image/png'},'mimeType':'image/png','charset':'','protocol':'data','connectionReused':False,'connectionId':0,'securityState':'unknown','fromDiskCache':False,'fromServiceWorker':False,'fromPrefetchCache':False,'encodedDataLength':0}};c={'requestId':nativeID,'timestamp':3.0,'encodedDataLength':0,'encodedBodyLength':0};n={'id':nativeID,'page':'page-1','document':1,'start':a,'response':b,'finished':c,'cached':{'requestId':nativeID},'eventSequences':[1,2,3,4],'startSequence':1,'cachedSequence':2,'responseSequence':3,'finishedSequence':4}
+ counts={'reads':1,'writes':0,'storageEvents':0,'draws':0};read={'documentId':'doc-1','nativeCalls':1,'outcome':'native-returned','known':True,'raw':record,'ordinal':1,'writes':0,'storageEvents':0,'at':1.,'stack':f'Error\n    at Storage.getItem (<anonymous>:1:2)\n    at Object.getItem ({app}:224:24)\n    at checkRaw ({session}:56:24)'};call={'id':1,'canvasId':1,'documentId':'doc-1','url':url,'origin':base,'canvas':{'sameOwner':True,'detached':True,'instance':True,'id':'','width':81,'height':61},'args':['image/png'],'nativeCalls':1,'returnedSameResult':True,'stack':f'Error\n    at HTMLCanvasElement.toDataURL (<anonymous>:1:2)\n    at rasterImage ({app}:29:385)\n    at drawCharts ({app}:33:50)','result':href,'rawRead':read,'before':counts,'after':dict(counts),'startedAt':1.1,'returnedAt':1.2}
+ # Distinct genuinely observed-shaped reads, exact successful native write
+ # and commit readback, and a changed selection that preserves raster pixels.
+ selected=copy.deepcopy(json.loads(record));selected['journal']=[{'seq':1,'type':'pick','payload':'ETCH-A'}];selected['state'].update(revision=1,selected='ETCH-A');selectedRaw=json.dumps(selected,separators=(',',':'));_,selectedReport=canonical_chart(selectedRaw);demand(chart_bytes(selectedReport)==pixels,'selection-only pixel equality')
+ rb=copy.deepcopy(read);rb.update(ordinal=2,writes=1,raw=selectedRaw,at=1.27,stack=f'Error\n    at Storage.getItem (<anonymous>:1:2)\n    at Object.getItem ({app}:224:24)\n    at commit ({session}:75:23)');nextRead=copy.deepcopy(read);nextRead.update(ordinal=3,writes=1,raw=selectedRaw,at=1.28)
+ repeated=copy.deepcopy(call);repeated.update(id=2,canvasId=2,startedAt=1.3,returnedAt=1.4,rawRead=nextRead,before={**counts,'reads':3,'writes':1},after={**counts,'reads':3,'writes':1});write={'documentId':'doc-1','ordinal':1,'raw':selectedRaw,'fault':False,'readsBefore':1,'storageEvents':0,'startedAt':1.25,'stack':f'Error\n    at Storage.setItem (<anonymous>:1:2)\n    at Object.setItem ({app}:231:164)\n    at commit ({session}:66:15)','nativeCalls':1,'outcome':'native-returned','nativeReturnUndefined':True,'error':None,'completedAt':1.26,'preRead':read,'firstReadAfter':rb};original={'raw':selectedRaw,'fault':False,'at':1.25}
+ stage={'documentId':'doc-1','url':url,'origin':base,**counts,'reads':3,'writes':1,'snapshotAt':2.,'calls':[call,repeated],'readWitnesses':[read,rb,nextRead],'writeAttempts':[write],'originalWriteAttempts':[original]};embedded={'file':'native-inline-data/'+SHA(body)+'.bin','bytes':len(body),'sha256':SHA(body)};local={'requestId':nativeID,'eventSequences':[1,2,3,4],'url':href,'candidateCallIDs':[1,2],'embeddedPNG':embedded,'nativeBodyFetch':False,'scope':'observed local data Image; embedded URL bytes, no HTTP/PW/native getResponseBody attribution'};rec={'anchor':anchor,'rasterStage':stage,'localDataPNG':[local]}
+ with tempfile.TemporaryDirectory() as tmp:
+  d=pathlib.Path(tmp);path=d/embedded['file'];path.parent.mkdir();path.write_bytes(body);demand(local_raster_stage(d,base,rec,{nativeID:n},[])==1,'controlled ambiguous exact identical URL with distinct native read ordinals and verified original write/readback');reuse=copy.deepcopy(rec);again=copy.deepcopy(reuse['rasterStage']['calls'][1]);again.update(id=3,canvasId=3,startedAt=1.5,returnedAt=1.6);reuse['rasterStage']['calls'].append(again);reuse['localDataPNG'][0]['candidateCallIDs']=[1,2,3];demand(local_raster_stage(d,base,reuse,{nativeID:n},[])==1,'same successful original read ordinal may repeat only exact witness');absent=copy.deepcopy(rec);ss=absent['rasterStage'];absentRead=copy.deepcopy(read);absentRead['raw']=None;ss.update(reads=1,writes=0,calls=[{**copy.deepcopy(call),'rawRead':absentRead}],readWitnesses=[absentRead],writeAttempts=[],originalWriteAttempts=[]);absent['localDataPNG'][0]['candidateCallIDs']=[1];demand(local_raster_stage(d,base,absent,{nativeID:n},[])==1,'separate truly explicit native-returned absent original known default fixture');zero=copy.deepcopy(rec);zero['localDataPNG']=[];demand(local_raster_stage(d,base,zero,{},[])==0,'source output may exist without actual local native event; no invention')
+  # Positive actual-shaped native quota/explicit refused write with unchanged original readback, and native-returned but unverified readback with no later raster.
+  for outcome in ['native-threw','deliberate-qa-refused']:
+   f=copy.deepcopy(rec);ss=f['rasterStage'];w=ss['writeAttempts'][0];rb=w['firstReadAfter'];rr=ss['calls'][1]['rawRead'];fault=outcome=='deliberate-qa-refused';w.update(outcome=outcome,nativeCalls=0 if fault else 1,fault=fault,nativeReturnUndefined=None,error='QuotaExceededError');ss['originalWriteAttempts'][0]['fault']=fault;rb.update(raw=record,stack=read['stack']);rr['raw']=record;ss['readWitnesses']=[ss['calls'][0]['rawRead'],rb,rr];demand(local_raster_stage(d,base,f,{nativeID:n},[])==1,'actual-shaped failed native/explicit QA attempt unchanged exact original readback, no successful write inferred')
+  f=copy.deepcopy(rec);ss=f['rasterStage'];w=ss['writeAttempts'][0];rb=w['firstReadAfter'];w['firstReadAfter']={k:v for k,v in rb.items() if k!='raw'};w['firstReadAfter'].update(known=False,nativeCalls=0,outcome='deliberate-qa-refused',error='SecurityError');ss['readWitnesses']=[ss['calls'][0]['rawRead']];ss['calls'].pop();ss['reads']=2;f['localDataPNG'][0]['candidateCallIDs']=[1];demand(local_raster_stage(d,base,f,{nativeID:n},[])==1,'native-returned but unverified original readback retained truthfully; no source raster after unknown')
+  names=['wrong-loader','wrong-frame','wrong-doc','foreign-referer','http-protocol','http-url','request-extra','response-extra','cache-absent','cache-duplicate','cache-identity','failed','wrong-order','bad-clock','status','mime','encoded-length','disk-cache','extra-info-true','conditional','wrong-initiator','wrong-request-type','malformed-base64','missing-claim','unique-invented','wrong-claim-id','wrong-native-claim','wrong-source-stack','wrong-app-route','wrong-source-line','bad-stack-order','wrong-canvas','wrong-canvas-owner','wrong-args','native-two-calls','native-different-result','stale-raw-read','raw-after-call','raw-denied','raw-unknown','raw-malformed','raw-missing','raw-write-after-read','raw-event-after-read','raw-noncanonical','counter-read-during','counter-draw-during','foreign-render-doc','foreign-stage-doc','wrong-pixels','bad-png-crc','png-trailing','native-body-claim','wrong-embedded-hash','pw-data-claim','call-id-duplicate','call-omitted','spurious-candidate','late-stage','stage-time-bool','candidate-id-bool','canvas-owner-one','source-call-id-bool','raw-read-count-bool','after-reads-bool','after-writes-bool','counter-extra-key','native-sequence-bool','receipt-sequence-bool','reversed-read-ordinal','same-ordinal-different-raw','same-ordinal-time','same-ordinal-stack','foreign-read-document','missing-read-witness','duplicate-read-witness','unbound-read-witness','witness-write-reversed','witness-time-regressed','next-call-reads-reversed','next-call-writes-reversed','next-call-events-reversed','next-call-draws-reversed','native-write-no-return','native-write-failed-new-raw','native-write-false-fault-inferred','bad-write-readback-raw','missing-write-readback','write-readback-denied','write-readback-ordinal','write-readback-before-native','write-readback-stack','write-prefix-count','write-ordinal-bool','write-before-current-read','write-pre-read-different','write-pre-read-missing','new-raw-from-failed-write','distinct-read-claimed-same-ordinal']
+  for kind in names:
+   q,m=copy.deepcopy((rec,n));c0=q['rasterStage']['calls'][0];r=c0['rawRead'];v=q['localDataPNG'][0];request=m['start']['request'];response=m['response']['response'];pw=[]
+   stage=q['rasterStage'];second=stage['calls'][1];w=stage['writeAttempts'][0];rb=w['firstReadAfter'];witness=stage['readWitnesses']
+   if kind=='wrong-loader':m['response']['loaderId']='wrong'
+   if kind=='wrong-frame':m['start']['frameId']='wrong'
+   if kind=='wrong-doc':m['start']['documentURL']=base+SINK
+   if kind=='foreign-referer':request['headers']['Referer']='https://wrong.example/'
+   if kind=='http-protocol':response['protocol']='http/1.1'
+   if kind=='http-url':request['url']=response['url']=base+'/other.png'
+   if kind=='request-extra':m['requestExtraInfo']=[{}]
+   if kind=='response-extra':m['responseExtraInfo']=[{}]
+   if kind=='cache-absent':m.pop('cached')
+   if kind=='cache-duplicate':m['eventSequences'].insert(2,2)
+   if kind=='cache-identity':m['cached']['requestId']='wrong'
+   if kind=='failed':m['failed']={}
+   if kind=='wrong-order':m['cachedSequence']=4
+   if kind=='bad-clock':m['finished']['timestamp']=True
+   if kind=='status':response['status']=206
+   if kind=='mime':response['mimeType']='image/jpeg'
+   if kind=='encoded-length':m['finished']['encodedBodyLength']=1
+   if kind=='disk-cache':response['fromDiskCache']=True
+   if kind=='extra-info-true':m['response']['hasExtraInfo']=True
+   if kind=='conditional':request['headers']['If-None-Match']='x'
+   if kind=='wrong-initiator':m['start']['initiator']={'type':'script'}
+   if kind=='wrong-request-type':m['start']['type']='Fetch'
+   if kind=='malformed-base64':c0['result']=href+'!'
+   if kind=='missing-claim':q['localDataPNG']=[]
+   if kind=='unique-invented':v['candidateCallIDs']=[1]
+   if kind=='wrong-claim-id':v['requestId']='wrong'
+   if kind=='wrong-native-claim':v['eventSequences']=[1,3,2,4]
+   if kind=='wrong-source-stack':c0['stack']='Error\n at other (https://wrong.example:29:1)'
+   if kind=='wrong-app-route':c0['stack']=c0['stack'].replace(app,base+'/other.mjs')
+   if kind=='wrong-source-line':c0['stack']=c0['stack'].replace(':29:',':28:')
+   if kind=='bad-stack-order':c0['stack']='\n'.join(reversed(c0['stack'].splitlines()))
+   if kind=='wrong-canvas':c0['canvas']['width']=82
+   if kind=='wrong-canvas-owner':c0['canvas']['sameOwner']=False
+   if kind=='wrong-args':c0['args']=['image/jpeg']
+   if kind=='native-two-calls':c0['nativeCalls']=2
+   if kind=='native-different-result':c0['returnedSameResult']=False
+   if kind=='stale-raw-read':r['ordinal']=0
+   if kind=='raw-after-call':r['at']=1.5
+   if kind=='raw-denied':r['known']=False
+   if kind=='raw-unknown':c0['rawRead']=None
+   if kind=='raw-malformed':r['raw']=None;r['rawMalformedUTF16']={'units':[55296]}
+   if kind=='raw-missing':r.pop('raw')
+   if kind=='raw-write-after-read':c0['before']['writes']=c0['after']['writes']=1;q['rasterStage']['writes']=1
+   if kind=='raw-event-after-read':c0['before']['storageEvents']=c0['after']['storageEvents']=1;q['rasterStage']['storageEvents']=1
+   if kind=='raw-noncanonical':r['raw']=' '+record
+   if kind=='counter-read-during':c0['after']['reads']=2
+   if kind=='counter-draw-during':c0['after']['draws']=2
+   if kind=='foreign-render-doc':c0['documentId']='wrong'
+   if kind=='foreign-stage-doc':q['rasterStage']['url']=base+SINK
+   if kind=='wrong-pixels':
+    f=io.BytesIO();Image.new('RGBA',(81,61),(0,0,0,255)).save(f,format='PNG');c0['result']='data:image/png;base64,'+base64.b64encode(f.getvalue()).decode('ascii')
+   if kind=='bad-png-crc':c0['result']='data:image/png;base64,'+base64.b64encode(body[:-1]+bytes([body[-1]^1])).decode('ascii')
+   if kind=='png-trailing':c0['result']='data:image/png;base64,'+base64.b64encode(body+b'X').decode('ascii')
+   if kind=='native-body-claim':v['nativeBodyFetch']=True
+   if kind=='wrong-embedded-hash':v['embeddedPNG']['sha256']='0'*64
+   if kind=='pw-data-claim':pw=[{'url':href}]
+   if kind=='call-id-duplicate':q['rasterStage']['calls'][1]['id']=1
+   if kind=='call-omitted':q['rasterStage']['calls'].pop()
+   if kind=='spurious-candidate':v['candidateCallIDs']=[1,2,3]
+   if kind=='late-stage':q['rasterStage']['snapshotAt']=1.
+   if kind=='stage-time-bool':q['rasterStage']['snapshotAt']=True
+   if kind=='candidate-id-bool':v['candidateCallIDs']=[True,2]
+   if kind=='canvas-owner-one':c0['canvas']['sameOwner']=1
+   if kind=='source-call-id-bool':c0['id']=True
+   if kind=='raw-read-count-bool':r['writes']=False
+   if kind=='after-reads-bool':c0['after']['reads']=True
+   if kind=='after-writes-bool':c0['after']['writes']=False
+   if kind=='counter-extra-key':c0['after']['other']=c0['before']['other']=0
+   if kind=='native-sequence-bool':m['eventSequences'][0]=True
+   if kind=='receipt-sequence-bool':v['eventSequences'][0]=True
+   if kind=='reversed-read-ordinal':second['rawRead']['ordinal']=0
+   if kind=='same-ordinal-different-raw':second['rawRead']=copy.deepcopy(c0['rawRead']);second['rawRead']['raw']=None;second['before']=second['after']=copy.deepcopy(c0['before'])
+   if kind=='same-ordinal-time':second['rawRead']=copy.deepcopy(c0['rawRead']);second['rawRead']['at']=1.05;second['before']=second['after']=copy.deepcopy(c0['before'])
+   if kind=='same-ordinal-stack':second['rawRead']=copy.deepcopy(c0['rawRead']);second['rawRead']['stack']+='\n at unrelated';second['before']=second['after']=copy.deepcopy(c0['before'])
+   if kind=='foreign-read-document':second['rawRead']['documentId']='wrong'
+   if kind=='missing-read-witness':witness.pop()
+   if kind=='duplicate-read-witness':witness.insert(1,copy.deepcopy(witness[0]))
+   if kind=='unbound-read-witness':extra=copy.deepcopy(witness[-1]);extra.update(ordinal=4,at=1.9);stage['reads']=4;witness.append(extra)
+   if kind=='witness-write-reversed':witness[-1]['writes']=0
+   if kind=='witness-time-regressed':witness[-1]['at']=.9
+   if kind=='next-call-reads-reversed':second['before']['reads']=second['after']['reads']=0
+   if kind=='next-call-writes-reversed':second['before']['writes']=second['after']['writes']=0
+   if kind=='next-call-events-reversed':c0['before']['storageEvents']=c0['after']['storageEvents']=1;stage['storageEvents']=1
+   if kind=='next-call-draws-reversed':c0['before']['draws']=c0['after']['draws']=1;stage['draws']=1
+   if kind=='native-write-no-return':w['nativeReturnUndefined']=False
+   if kind=='native-write-failed-new-raw':w.update(outcome='native-threw',nativeReturnUndefined=None,error='QuotaExceededError')
+   if kind=='native-write-false-fault-inferred':w.update(outcome=None,nativeReturnUndefined=None)
+   if kind=='bad-write-readback-raw':rb['raw']=record
+   if kind=='missing-write-readback':w['firstReadAfter']=None
+   if kind=='write-readback-denied':w['firstReadAfter']={k:v for k,v in rb.items() if k!='raw'};w['firstReadAfter'].update(known=False,nativeCalls=0,outcome='deliberate-qa-refused',error='SecurityError')
+   if kind=='write-readback-ordinal':rb['ordinal']=3
+   if kind=='write-readback-before-native':rb['at']=1.24
+   if kind=='write-readback-stack':rb['stack']=read['stack']
+   if kind=='write-prefix-count':stage['originalWriteAttempts']=[]
+   if kind=='write-ordinal-bool':w['ordinal']=True
+   if kind=='write-before-current-read':w['startedAt']=.8;stage['originalWriteAttempts'][0]['at']=.8
+   if kind=='write-pre-read-different':w['preRead']=copy.deepcopy(w['preRead']);w['preRead']['raw']=None
+   if kind=='write-pre-read-missing':w['preRead']=None
+   if kind=='new-raw-from-failed-write':w.update(outcome='native-threw',nativeReturnUndefined=None,error='QuotaExceededError');rb['stack']=read['stack'] # coherent first native read after failure, but new raw cannot be falsely adopted
+   if kind=='distinct-read-claimed-same-ordinal':second['rawRead']['ordinal']=1;second['before']['reads']=second['after']['reads']=1
+   try:local_raster_stage(d,base,q,{nativeID:m},pw)
+   except (AssertionError,KeyError,TypeError,ValueError):pass
+   else:raise AssertionError('accepted unsafe local native raster shape '+kind)
+  # Exact residual counterexamples independently accepted by held V4.
+  # A: native toDataURL cannot synchronously contain a recorded original
+  # storage read/write while the original counter bracket did not advance.
+  crossing=[]
+  f=copy.deepcopy(rec);ss=f['rasterStage'];w=ss['writeAttempts'][0];w['startedAt']=1.11;w['completedAt']=1.12;ss['originalWriteAttempts'][0]['at']=1.11;w['firstReadAfter']['at']=1.13;ss['readWitnesses'][1]['at']=1.13;ss['calls'][1]['rawRead']['at']=1.15;ss['readWitnesses'][2]['at']=1.15;crossing.append(('write-and-native-reads-inside-previous-raster',f))
+  f=copy.deepcopy(rec);f['rasterStage']['calls'][0]['returnedAt']=1.29;crossing.append(('extend-raster-return-over-write-and-reads',f))
+  f=copy.deepcopy(rec);ss=f['rasterStage'];w=ss['writeAttempts'][0];w['startedAt']=1.19;w['completedAt']=1.2;ss['originalWriteAttempts'][0]['at']=1.19;crossing.append(('later-original-write-start-inside-previous-raster-no-overlapping-read',f))
+  # B: one original read ordinal cannot be both denied and successful.
+  f=copy.deepcopy(rec);ss=f['rasterStage'];w=ss['writeAttempts'][0];known=copy.deepcopy(w['firstReadAfter']);known['stack']=read['stack'];unknown={k:v for k,v in w['firstReadAfter'].items() if k!='raw'};unknown.update(known=False,nativeCalls=0,outcome='deliberate-qa-refused',error='SecurityError');w['firstReadAfter']=unknown;w2=copy.deepcopy(w);w2.update(ordinal=2,readsBefore=2,startedAt=1.30,completedAt=1.31,preRead=known,firstReadAfter=None);ss['writeAttempts'].append(w2);ss['originalWriteAttempts'].append({'raw':w2['raw'],'fault':False,'at':1.30});ss['readWitnesses']=[ss['calls'][0]['rawRead'],known];ss['calls'].pop();ss.update(reads=2,writes=2);f['localDataPNG'][0]['candidateCallIDs']=[1];crossing.append(('denied-original-read-same-ordinal-as-successful-pre-read',f))
+  # Isolate a retained later original read completion inside previous native
+  # raster without any write at all. Both same-URL returns remain candidates.
+  f=copy.deepcopy(rec);ss=f['rasterStage'];ss.update(reads=2,writes=0,writeAttempts=[],originalWriteAttempts=[]);r2=copy.deepcopy(ss['calls'][0]['rawRead']);r2.update(ordinal=2,at=1.15);ss['calls'][1].update(rawRead=r2,before={**counts,'reads':2},after={**counts,'reads':2});ss['readWitnesses']=[ss['calls'][0]['rawRead'],r2];crossing.append(('later-original-read-inside-previous-raster-no-write',f))
+  for name,f in crossing:
+   try:local_raster_stage(d,base,f,{nativeID:n},[])
+   except AssertionError:pass
+   else:raise AssertionError('accepted impossible synchronous raster/read/write outcome '+name)
+  # Browser performance.now resolution can produce equal timestamps: earlier
+  # read at start, later read at return, write start at prior return and write
+  # completion/readback/current read at next raster start all remain valid.
+  eq=copy.deepcopy(crossing[-1][1]);ss=eq['rasterStage'];ss['calls'][0]['rawRead']['at']=ss['readWitnesses'][0]['at']=1.1;ss['calls'][1]['rawRead']['at']=ss['readWitnesses'][1]['at']=1.2;demand(local_raster_stage(d,base,eq,{nativeID:n},[])==1,'legitimate exact clock equality around original read completions')
+  eq=copy.deepcopy(rec);ss=eq['rasterStage'];ss['calls'][0]['returnedAt']=1.25;w=ss['writeAttempts'][0];w['completedAt']=1.3;w['firstReadAfter']['at']=ss['readWitnesses'][1]['at']=ss['calls'][1]['rawRead']['at']=ss['readWitnesses'][2]['at']=1.3;demand(local_raster_stage(d,base,eq,{nativeID:n},[])==1,'legitimate equal native write start/return, completion/readback/current read/source start clock boundaries')
+  print(f'{len(names)} previous controlled local adversaries plus {len(crossing)} exact synchronous native read/write cross-join and immutable denied/successful read ordinal adversaries refused; equal-clock positive cases, existing distinct/reused same-URL, actual-shaped failed/unknown/no-render and known absent retained. Synthetic only.')
 def selftest():
  import copy
  for case,groups in EXPECTED.items():
@@ -1423,7 +1677,7 @@ def selftest():
   try:scalar_tree(bad)
   except AssertionError:pass
   else:raise AssertionError('malformed transport adversary accepted')
- native_transport_correction_selftest();station_selftest();provenance_selftest();typed_receipt_selftest();complete_native_lifecycle_selftest();server_fixture_selftest();native_pointer_fixture_selftest();print('Exact case order, missing/duplicate case groups and malformed-only UTF16 negative checks passed.')
+ local_raster_selftest();native_transport_correction_selftest();station_selftest();provenance_selftest();typed_receipt_selftest();complete_native_lifecycle_selftest();server_fixture_selftest();native_pointer_fixture_selftest();print('Exact case order, missing/duplicate case groups and malformed-only UTF16 negative checks passed.')
 if __name__=='__main__':
  a=argparse.ArgumentParser();a.add_argument('--selftest',action='store_true');a.add_argument('--root',type=pathlib.Path);a.add_argument('--run');a.add_argument('--revision');a.add_argument('--out',type=pathlib.Path);args=a.parse_args()
  if args.selftest:selftest()

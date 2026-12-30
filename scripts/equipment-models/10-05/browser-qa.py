@@ -21,7 +21,7 @@ INSTRUMENT=r'''({key,seed,units,denyStartup,denyAccessorStartup,delayLease,bootS
  if(window!==top||location.origin==='null')return;
  const get=Storage.prototype.getItem,set=Storage.prototype.setItem,remove=Storage.prototype.removeItem,localArea=window.localStorage,sessionArea=window.sessionStorage;
  if(!sessionStorage.getItem('qa-seeded')){if(units!==null)set.call(localStorage,key,String.fromCharCode(...units));else if(seed!==null)set.call(localStorage,key,seed);else remove.call(localStorage,key);sessionStorage.setItem('qa-seeded','1')}
- const q=window.__qa={reads:0,writes:[],events:[],deferred:[],storageEvents:[],draws:0,denyRead:denyStartup,denyWrite:false,arm:null,gl:null,documentId:crypto.randomUUID(),blobs:[],blobTasks:[],flatDraws:0,instancedDraws:[],flatShaders:[],flatProgram:false,fileEvents:[],fileTasks:[],modalOpens:[],leaseEvents:[],leaseGate:null,statusEvents:[],accessorFaults:[],capturedStorageAfter:[],canvasEvents:[],sources:[],readTrace:[],seenVisible:false};
+ const q=window.__qa={reads:0,writes:[],events:[],deferred:[],storageEvents:[],draws:0,denyRead:denyStartup,denyWrite:false,arm:null,gl:null,documentId:crypto.randomUUID(),blobs:[],blobTasks:[],flatDraws:0,instancedDraws:[],flatShaders:[],flatProgram:false,fileEvents:[],fileTasks:[],modalOpens:[],leaseEvents:[],leaseGate:null,statusEvents:[],accessorFaults:[],capturedStorageAfter:[],canvasEvents:[],sources:[],readTrace:[],seenVisible:false,rasterCalls:[],latestRasterRawRead:null,rasterWriteAttempts:[]};
  // Controlled scheduling of native source/font promise on first station
  // document only; native fetch/body and FontFaceSet promises still run.
  q.boot={stage:null,reached:false,released:false,returned:false,leaseRequests:0,events:[]};
@@ -57,14 +57,35 @@ INSTRUMENT=r'''({key,seed,units,denyStartup,denyAccessorStartup,delayLease,bootS
  SubtleCrypto.prototype.digest=function(algorithm,bytes,...args){const x=sourceBuffers.get(bytes);if(!x)return digestNative.call(this,algorithm,bytes,...args);const row={sameBuffer:true,algorithm:typeof algorithm==="string"?algorithm:algorithm?.name,at:performance.now(),released:q.boot.released,returned:q.boot.returned,delivered:x.returnedSameObject};if(!row.delivered)throw Error("Exact source app digest before buffer delivered");x.appDigests.push(row);return digestNative.call(this,algorithm,bytes,...args).then(result=>{row.hash=hex(result);row.resolvedAt=performance.now();return result})};
  const request=LockManager.prototype.request;LockManager.prototype.request=function(name,...args){if(this===navigator.locks&&name===key)q.boot.leaseRequests++;return request.call(this,name,...args)};
  const exact=()=>get.call(localArea,key);q.raw=exact;q.units=()=>{let x=exact();return x===null?null:Array.from({length:x.length},(_,i)=>x.charCodeAt(i))};
- Storage.prototype.getItem=function(k){if(this===localArea&&k===key){q.reads++;const c=document.getElementById('instrument');if(c&&c.style.visibility==='visible')q.seenVisible=true;if(!q.seenVisible)q.readTrace.push({count:q.reads,raw:exact(),fault:q.denyRead,events:q.storageEvents.length,stack:new Error().stack??'',at:performance.now()});if(q.denyRead)throw new DOMException('deliberate QA saved-read denial','SecurityError')}return get.call(this,k)};
- Storage.prototype.setItem=function(k,v){if(this===localArea&&k===key){q.writes.push({raw:String(v),fault:q.denyWrite,at:performance.now()});if(q.denyWrite)throw new DOMException('deliberate QA targeted write fault','QuotaExceededError')}return set.call(this,k,v)};
+ // Keep exact immutable *observed* original native read results only when a
+ // source raster references them or they are the actual first read after an
+ // original write attempt. Never add a product or QA storage read here.
+ const rasterReadsByOrdinal=new Map();
+ const retainRasterRead=read=>{if(rasterReadsByOrdinal.has(read.ordinal)&&rasterReadsByOrdinal.get(read.ordinal)!==read)throw Error('Original read witness identity changed');rasterReadsByOrdinal.set(read.ordinal,read)};
+ const firstRasterReadAfterWrite=read=>{const write=q.rasterWriteAttempts.at(-1);if(write&&write.firstReadAfter===null&&write.ordinal===read.writes){write.firstReadAfter=read;if(read.known)retainRasterRead(read)}};
+ Storage.prototype.getItem=function(k){if(this===localArea&&k===key){q.reads++;const c=document.getElementById('instrument');if(c&&c.style.visibility==='visible')q.seenVisible=true;if(!q.seenVisible)q.readTrace.push({count:q.reads,raw:exact(),fault:q.denyRead,events:q.storageEvents.length,stack:new Error().stack??'',at:performance.now()});q.latestRasterRawRead=null;const read={documentId:q.documentId,ordinal:q.reads,writes:q.writes.length,storageEvents:q.storageEvents.length,stack:new Error().stack??''};
+  if(q.denyRead){const error=new DOMException('deliberate QA saved-read denial','SecurityError');firstRasterReadAfterWrite(Object.freeze({...read,known:false,nativeCalls:0,outcome:'deliberate-qa-refused',error:String(error),at:performance.now()}));throw error}
+  let actual;try{actual=get.call(this,k)}catch(error){firstRasterReadAfterWrite(Object.freeze({...read,known:false,nativeCalls:1,outcome:'native-threw',error:String(error),at:performance.now()}));throw error}
+  q.latestRasterRawRead=Object.freeze({...read,raw:actual,known:true,nativeCalls:1,outcome:'native-returned',at:performance.now()});firstRasterReadAfterWrite(q.latestRasterRawRead);return actual}return get.call(this,k)};
+ // Existing q.writes is deliberately unchanged for all earlier authority
+ // gates. Separate witness records the real original native completion (or
+ // exact thrown error), not a guessed success from the QA fault flag.
+ Storage.prototype.setItem=function(k,v){if(this===localArea&&k===key){const attempt={raw:String(v),fault:q.denyWrite,at:performance.now()};q.writes.push(attempt);const write={documentId:q.documentId,ordinal:q.writes.length,raw:attempt.raw,fault:attempt.fault,readsBefore:q.reads,storageEvents:q.storageEvents.length,startedAt:attempt.at,stack:new Error().stack??'',nativeCalls:0,outcome:null,nativeReturnUndefined:null,error:null,completedAt:null,preRead:q.latestRasterRawRead,firstReadAfter:null};if(write.preRead)retainRasterRead(write.preRead);q.rasterWriteAttempts.push(write);
+  if(q.denyWrite){const error=new DOMException('deliberate QA targeted write fault','QuotaExceededError');write.outcome='deliberate-qa-refused';write.error=String(error);write.completedAt=performance.now();throw error}
+  write.nativeCalls=1;try{const actual=set.call(this,k,v);write.outcome='native-returned';write.nativeReturnUndefined=actual===undefined;write.completedAt=performance.now();return actual}catch(error){write.outcome='native-threw';write.error=String(error);write.completedAt=performance.now();throw error}}return set.call(this,k,v)};
  // Passively observe actual Blob creation and revocation. The original URL methods
  // are each called once, unmodified input/output. Blob byte reads do not feed source.
  const create=URL.createObjectURL,revoke=URL.revokeObjectURL;
  URL.createObjectURL=function(obj){const url=create.call(URL,obj);if(obj instanceof Blob){const row={url,origin:location.origin,type:obj.type,size:obj.size,createdAt:performance.now(),stack:new Error().stack??'',sha256:null,observedBytes:null,revokedAt:null};q.blobs.push(row);q.blobTasks.push(obj.arrayBuffer().then(async b=>{row.observedBytes=b.byteLength;row.sha256=[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('')},e=>{row.error=String(e)}))}return url};
  URL.revokeObjectURL=function(url){const result=revoke.call(URL,url);const row=q.blobs.find(x=>x.url===url);if(row)row.revokedAt=performance.now();return result};
  q.blobEvidence=async()=>{await Promise.all(q.blobTasks);return {documentId:q.documentId,origin:location.origin,objects:q.blobs,boot:q.boot,sources:q.sources,reads:q.reads,readTrace:q.readTrace,startupAccessorFault:q.startupAccessorFault??null,denyRead:q.denyRead}};
+ // Observe only actual original native raster generation. Do not read canvas
+ // pixels, call storage again, get station state, draw, or alter the result.
+ const toDataURLNative=HTMLCanvasElement.prototype.toDataURL,rasterCanvasIDs=new WeakMap();let nextRasterCanvas=0;
+ HTMLCanvasElement.prototype.toDataURL=function(...args){const self=this,stack=new Error().stack??'',before={reads:q.reads,writes:q.writes.length,storageEvents:q.storageEvents.length,draws:q.draws},startedAt=performance.now();let value;
+  try{value=Reflect.apply(toDataURLNative,self,args)}catch(error){q.rasterCalls.push({id:q.rasterCalls.length+1,documentId:q.documentId,url:location.href,stack,nativeCalls:1,failed:true,error:String(error)});throw error}
+  if(!rasterCanvasIDs.has(self))rasterCanvasIDs.set(self,++nextRasterCanvas);if(q.latestRasterRawRead)retainRasterRead(q.latestRasterRawRead);const after={reads:q.reads,writes:q.writes.length,storageEvents:q.storageEvents.length,draws:q.draws};q.rasterCalls.push({id:q.rasterCalls.length+1,canvasId:rasterCanvasIDs.get(self),documentId:q.documentId,url:location.href,origin:location.origin,canvas:{sameOwner:self.ownerDocument===document,detached:!self.isConnected,instance:self instanceof HTMLCanvasElement,id:self.id,width:self.width,height:self.height},args,stack,nativeCalls:1,returnedSameResult:true,result:value,rawRead:q.latestRasterRawRead,before,after,startedAt,returnedAt:performance.now()});return value};
+ q.rasterEvidence=()=>({documentId:q.documentId,url:location.href,origin:location.origin,reads:q.reads,writes:q.writes.length,storageEvents:q.storageEvents.length,draws:q.draws,snapshotAt:performance.now(),calls:q.rasterCalls,readWitnesses:[...rasterReadsByOrdinal.values()],originalWriteAttempts:q.writes,writeAttempts:q.rasterWriteAttempts});
  const getContext=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(...args){const gl=getContext.apply(this,args);if(this.id==='instrument'&&args[0]==='webgl2'&&gl)q.gl=gl;return gl};
  // Track genuine GL shader program use, not an inferred renderer invocation.
  // Preserve source text and all native GL calls; only count draw calls on programs
@@ -247,7 +268,7 @@ def typed_http(base,r,prov,integrity=False):
 CDP_NETWORK=('Network.requestWillBeSent','Network.responseReceived','Network.loadingFinished','Network.loadingFailed','Network.requestServedFromCache','Network.requestWillBeSentExtraInfo','Network.responseReceivedExtraInfo')
 CDP_EVENTS=CDP_NETWORK+('Page.frameNavigated',)
 def cdp_replay(raw,base,pid,frame):
- local=[e for e in raw if e['page']==pid];assert all(e['event'] in CDP_EVENTS and isinstance(e['sequence'],int) for e in local)
+ local=[e for e in raw if e['page']==pid];assert all(e['event'] in CDP_EVENTS and type(e['sequence']) is int for e in local)
  tracks={};commits=[]
  for e in local:
   v=e['record'];kind=e['event']
@@ -309,6 +330,17 @@ def cdp_complete_native(row,anchor):
  for x in row.get('responseExtraInfo',[]):
   h2={k.lower():str(v) for k,v in x['headers'].items()};assert x['requestId']==row['id'] and x['statusCode']==200 and not any(k in h2 for k in ['content-encoding','content-range','location']) and all(h2.get(k)==z.get(k) for k in ['content-type','content-length','cache-control']),row
  return h,z
+def is_local_raster(row):return row['start']['request']['url'].startswith('data:image/png;base64,')
+def complete_local_raster_native(row,anchor,base):
+ st=row['start'];rr=row['response'];fin=row['finished'];cached=row['cached'];req=st['request'];resp=rr['response'];assert is_local_raster(row) and anchor['url']==base+ROUTE and not any(k in row for k in ['failed','requestExtraInfo','responseExtraInfo']) and 'redirectResponse' not in st and st['redirectHasExtraInfo'] is False
+ assert st['requestId']==rr['requestId']==fin['requestId']==cached['requestId']==row['id'] and cached=={'requestId':row['id']} and st['frameId']==rr['frameId']==anchor['frameId'] and st['loaderId']==rr['loaderId']==anchor['loaderId'] and st['documentURL']==anchor['url']
+ seq=[row[k] for k in ['startSequence','cachedSequence','responseSequence','finishedSequence']];assert all(type(x) is int for x in seq) and seq==sorted(set(seq)) and type(row['eventSequences']) is list and len(row['eventSequences'])==4 and all(type(x) is int for x in row['eventSequences']) and row['eventSequences']==seq and type(row['id']) is str and row['id']
+ times=[st['timestamp'],rr['timestamp'],fin['timestamp']];assert all(absolute_clock(x) for x in times+[st['wallTime']]) and times==sorted(times) and type(st['hasUserGesture']) is bool
+ h=raw_text_headers(req['headers'].items());z=raw_text_headers(resp['headers'].items());assert set(h)=={'user-agent','referer'} and h['user-agent'] and h['referer']==base+'/' and z=={'content-type':'image/png'}
+ assert st['initiator']=={'type':'other'} and st['type']==rr['type']=='Image' and req['method']=='GET' and req['mixedContentType']=='none' and req['initialPriority']=='Low' and req['referrerPolicy']=='strict-origin-when-cross-origin' and req['isSameSite'] is False
+ assert resp['url']==req['url'] and resp['status']==200 and resp['statusText']=='OK' and resp['mimeType']=='image/png' and resp['protocol']=='data' and resp['charset']=='' and resp['connectionReused'] is False and type(resp['connectionId']) is int and resp['connectionId']==0 and resp['securityState']=='unknown' and 'timing' not in resp and all(resp[k] is False for k in ['fromDiskCache','fromServiceWorker','fromPrefetchCache']) and rr['hasExtraInfo'] is False
+ assert all(type(x) is int and x==0 for x in [resp['encodedDataLength'],fin['encodedDataLength'],fin['encodedBodyLength']])
+ return seq
 class QA:
  def __init__(self,browser,base,out,seeds,dist,prov,fixture):
   self.fixture=fixture
@@ -432,13 +464,16 @@ class QA:
    try:
     data=cdp_replay(raw,self.base,pid,anchor['frameId']);current=[r for r in data['allRows'].values() if r['document']==doc];main=data['main'][doc]
     assert main['commit']['record']['frame']['loaderId']==anchor['loaderId'] and main['commit']['record']['frame']['url']==want and data['document']==doc
-    for r in current:cdp_complete_native(r,anchor)
+    for r in current:
+     if is_local_raster(r):complete_local_raster_native(r,anchor,self.base)
+     else:cdp_complete_native(r,anchor)
     assert main['startSequence']<main['commit']['sequence']<main['finishedSequence'] and main['start']['type']=='Document'
     pw=[r for r in self.responses if r.get('page')==pid and r.get('document')==doc];assert all(r['mainFrame'] and r['documentURL']==want and r['frameId']==self.earlyPages[p]['frames'][p.main_frame] for r in pw)
     assert all(x['ended']=='finished' and x['complete'] for x in self.earlyPages[p]['requests'].values() if x['identity']['document']==doc)
     # All PW rows need one same current-document CDP counterpart, including
     # ordinary static resources. Optional auto favicon may be CDP only.
-    pc=collections.Counter((r['url'],r['resourceType']) for r in pw);cc=collections.Counter((r['start']['request']['url'],r['start']['type'].lower()) for r in current)
+    assert not any(r['url'].startswith('data:') for r in pw),'no Playwright data row attributed to native local raster'
+    pc=collections.Counter((r['url'],r['resourceType']) for r in pw);cc=collections.Counter((r['start']['request']['url'],r['start']['type'].lower()) for r in current if not is_local_raster(r))
     extra=cc-pc;assert not pc-cc and (not extra or extra==collections.Counter({(self.base+'/favicon.ico','other'):1}) and not any(r['url']==self.base+'/favicon.ico' for r in pw)),(pc,cc)
     break
    except (AssertionError,KeyError) as exc:
@@ -447,7 +482,7 @@ class QA:
     p.wait_for_timeout(20)
   # Every raw prefix is retained now, before any subsequent peer action; original
   # browser Response objects and source digest semantics are untouched.
-  self.cdpNetwork[pid]=data;pwPrefix=len(self.netEvents);frameset={r['frameId'] for r in pw};assert len(frameset)==1;pwFrame=next(iter(frameset));pairs=[];optional=[]
+  self.cdpNetwork[pid]=data;pwPrefix=len(self.netEvents);frameset={r['frameId'] for r in pw};assert len(frameset)==1;pwFrame=next(iter(frameset));pairs=[];optional=[];localRows=[]
   def pairkey(r,body=None):
    path=r['url'][len(self.base):];actual=(r['bytes'],r['sha256']);pin=self.prov['routes'].get(path)
    # This is exact approved two-representation Orbit only, with independently
@@ -459,6 +494,8 @@ class QA:
    if r['url'].startswith(self.base+'/'):typed_http(self.base,r,self.prov,self.case=='integrity')
    bypw.setdefault(pairkey(r),[]).append(r['requestId'])
   for row in current:
+   if is_local_raster(row):
+    complete_local_raster_native(row,anchor,self.base);localRows.append(row);assert (pid,row['id']) not in self.cdpBodies;continue
    st=row['start'];r=row['response']['response'];h,z=cdp_complete_native(row,anchor);url=st['request']['url'];path=url[len(self.base):];mime=z.get('content-type');kind=st['type'].lower();key=(pid,row['id'])
    # One actual native CDP getResponseBody per request identity; subsequent
    # stages reuse the retained actual bytes of that exact immutable receipt.
@@ -484,6 +521,7 @@ class QA:
   # If an observed new request arrived during native body reads, extend only
   # this current receipt to include it, bounded by the same observed-ID deadline.
   # No new navigation/fetch or repeated product operation is performed.
+  raster=transport_eval(p,'()=>window.__qa.rasterEvidence()');self.save(f'native-{pid}-{doc}-{label}-raster-stage.json',raster)
   self.early_flush_finished(p);endprefix=len(self.cdpEvents);endpw=len(self.netEvents)
   try:
    finaldata=cdp_replay(self.cdpEvents[:endprefix],self.base,pid,anchor['frameId'])
@@ -493,7 +531,11 @@ class QA:
    assert time.monotonic()<deadline,'native current observed request set did not settle before peer'
    return self.native_document_receipt(p,label,deadline)
   prefix=endprefix;pwPrefix=endpw;self.cdpNetwork[pid]=finaldata
-  rec={'page':pid,'document':doc,'label':label,'anchor':anchor,'frameTree':ft,'actualPWFrame':pwFrame,'actualPWFrameURL':want,'cdpPrefix':prefix,'pwPrefix':pwPrefix,'main':main,'pairs':pairs,'optionalCDPIcon':optional,'typedClasses':classes,'capturedAt':time.monotonic()};self.nativeDocuments.append(rec);self.save('native-document-receipts.json',self.nativeDocuments);return rec,finaldata
+  local=[]
+  for row in localRows:
+   url=row['start']['request']['url'];body=base64.b64decode(url.split(',',1)[1],validate=True);bodyFile='native-inline-data/'+SHA(body)+'.bin';path=self.out/bodyFile;path.parent.mkdir(exist_ok=True);path.write_bytes(body) if not path.exists() else None;assert path.read_bytes()==body
+   local.append({'requestId':row['id'],'eventSequences':complete_local_raster_native(row,anchor,self.base),'url':url,'candidateCallIDs':[x['id'] for x in raster['calls'] if x.get('result')==url],'embeddedPNG':{'file':bodyFile,'bytes':len(body),'sha256':SHA(body)},'nativeBodyFetch':False,'scope':'observed local data Image; embedded URL bytes, no HTTP/PW/native getResponseBody attribution'})
+  rec={'page':pid,'document':doc,'label':label,'anchor':anchor,'frameTree':ft,'actualPWFrame':pwFrame,'actualPWFrameURL':want,'cdpPrefix':prefix,'pwPrefix':pwPrefix,'main':main,'pairs':pairs,'optionalCDPIcon':optional,'localDataPNG':local,'rasterStage':raster,'typedClasses':classes,'capturedAt':time.monotonic()};self.save(f'native-{pid}-{doc}-{label}-local-data-receipt.json',{'rasterStage':raster,'localDataPNG':local});independent.local_raster_stage(self.out,self.base,rec,{x['id']:x for x in localRows},pw);self.nativeDocuments.append(rec);self.save('native-document-receipts.json',self.nativeDocuments);return rec,finaldata
  @staticmethod
  def stack_positions(s):return [(u,int(l)-1,int(c)-1) for u,l,c in re.findall(r'(https?://[^\s()]+?):(\d+):(\d+)',s)]
  @staticmethod
@@ -1086,7 +1128,7 @@ class QA:
      q=transport_eval(p,'''()=>{const root=document.documentElement,a=window.inertOpticalInspection;let charts={};for(const id of ['panel-plot','network-plot']){const s=document.getElementById(id),r=s.getBoundingClientRect(),texts=[...s.querySelectorAll('text')].map(t=>{const r=t.getBoundingClientRect();return{text:t.textContent,rect:[r.left,r.top,r.right,r.bottom],height:r.height,width:r.width,font:getComputedStyle(t).fontSize,family:getComputedStyle(t).fontFamily}});charts[id]={rect:[r.left,r.top,r.right,r.bottom],presentation:s.dataset.presentation,viewBox:s.getAttribute('viewBox'),data:{...s.dataset},texts,imageHref:s.querySelector('image')?.getAttribute('href')??null,tracks:[...s.querySelectorAll('polyline[data-marker]')].map(t=>({id:t.dataset.marker,points:t.getAttribute('points')})),rings:[...s.querySelectorAll('circle[data-marker]')].map(t=>({id:t.dataset.marker,selected:t.dataset.selected,cx:+t.getAttribute('cx'),cy:+t.getAttribute('cy')})),current:[...s.querySelectorAll('circle[data-current]')].map(t=>({id:t.dataset.current,cx:+t.getAttribute('cx'),cy:+t.getAttribute('cy')}))}}return{root:[root.scrollWidth,root.clientWidth],body:document.body.scrollWidth,scrollX,viewport:[innerWidth,innerHeight],theme:root.dataset.theme,charts,raw:window.__qa.raw(),state:a.diagnostic(),table:[...document.querySelectorAll('#branch-rows tr')].map(r=>[...r.querySelectorAll('td')].map(x=>x.textContent)),writes:window.__qa.writes.length}}''')
      for id,c in q['charts'].items():
       path=self.out/f'chart-{seed}-{theme}-{w}-{id}.png';p.locator('#'+id).screenshot(path=str(path));c['image']={'file':path.name,'sha256':SHA(path.read_bytes()),'size':Image.open(path).size}
-     q['viewportImage']=self.shot(p,f'viewport-{seed}-{theme}-{w}');q['fixture']=seed;self.save(f'narrow-{seed}-{theme}-{w}.json',q);assert q['raw']==before and q['state']==d;independent.narrow_proof(q,w,h,theme,self.seeds);self.group(f'{seed}-charts-{theme}-{w}',metric=q)
+     q['viewportImage']=self.shot(p,f'viewport-{seed}-{theme}-{w}');q['fixture']=seed;self.save(f'narrow-{seed}-{theme}-{w}.json',q);assert q['raw']==before and q['state']==d;independent.narrow_proof(q,w,h,theme,self.seeds['records']);self.group(f'{seed}-charts-{theme}-{w}',metric=q)
    self.close(p)
 
 def source_body_hold(boot,base,released,appExpected=0):
@@ -1108,7 +1150,7 @@ def verify_pw_frame(r,es):
  if r['navigationRequest']:assert r['mainNavigation'] and r['url']==r['documentURL'] and all(e['frameAtEvent']['url'] in [r['previousDocumentURL'],r['documentURL']] for e in es[:2])
  else:assert not r['mainNavigation'] and all(e['frameAtEvent']['url']==r['documentURL'] for e in es)
 def verify_document_roster(base,raw,network,receipts,pw,events):
- assert all(absolute_clock(e['at']) for e in events) and [x['sequence'] for x in raw]==list(range(1,len(raw)+1)) and all(absolute_clock(x['observedAt']) for x in raw) and all(a['observedAt']<=b['observedAt'] for a,b in zip(raw,raw[1:]))
+ assert all(absolute_clock(e['at']) for e in events) and all(type(x['sequence']) is int for x in raw) and [x['sequence'] for x in raw]==list(range(1,len(raw)+1)) and all(absolute_clock(x['observedAt']) for x in raw) and all(a['observedAt']<=b['observedAt'] for a,b in zip(raw,raw[1:]))
  assert len({(r['page'],r['document'],r['label']) for r in receipts})==len(receipts)
  finals=[r for r in receipts if r['label'] in ['final','final-sink']]
  assert {(r['page'],r['document']) for r in finals}=={(r['page'],r['document']) for r in pw} and len(finals)==len({(r['page'],r['document']) for r in finals})
@@ -1117,15 +1159,15 @@ def verify_document_roster(base,raw,network,receipts,pw,events):
   ff=[r for r in finals if r['page']==pid];frames={r['anchor']['frameId'] for r in ff};assert len(frames)==1;data=cdp_replay(raw,base,pid,next(iter(frames)));assert data==network[pid] and {r['document'] for r in ff}==set(data['main'])
   seen=set()
   for r in ff:
-   rr=[x for x in data['allRows'].values() if x['document']==r['document']];ids={x['id'] for x in rr};assert ids=={x['requestId'] for x in r['pairs']+r['optionalCDPIcon']} and not ids&seen;seen|=ids
+   rr=[x for x in data['allRows'].values() if x['document']==r['document']];ids={x['id'] for x in rr};assert ids=={x['requestId'] for x in r['pairs']+r['optionalCDPIcon']+r['localDataPNG']} and not ids&seen;seen|=ids
   assert seen==set(data['allRows']),'unattributed ordinary native CDP request or late unobserved request'
  for r in receipts:
   assert absolute_clock(r['capturedAt']) and r['capturedAt']>=max(raw[r['cdpPrefix']-1]['observedAt'],events[r['pwPrefix']-1]['at']) and all(absolute_clock(x['actualBody']['readCompletedAt']) and x['actualBody']['readCompletedAt']<=r['capturedAt'] for x in r['pairs']+r['optionalCDPIcon'])
   data=cdp_replay(raw[:r['cdpPrefix']],base,r['page'],r['anchor']['frameId']);assert data['main'][r['document']]==r['main'] and r['frameTree']['frameTree']['frame']['id']==r['anchor']['frameId'] and r['frameTree']['frameTree']['frame']['loaderId']==r['anchor']['loaderId'] and r['frameTree']['frameTree']['frame']['url']==r['anchor']['url']
-  assert {x['id'] for x in data['allRows'].values() if x['document']==r['document']}=={x['requestId'] for x in r['pairs']+r['optionalCDPIcon']}
+  assert {x['id'] for x in data['allRows'].values() if x['document']==r['document']}=={x['requestId'] for x in r['pairs']+r['optionalCDPIcon']+r['localDataPNG']}
   prefix=events[:r['pwPrefix']];ids=[x['id'] for x in prefix if x['event']=='metadata-read' and (x['page'],x['document'])==(r['page'],r['document'])];assert set(ids)=={i for c in r['typedClasses'] for i in c['playwrightIDs']} and len(ids)==sum(len(c['playwrightIDs']) for c in r['typedClasses'])
   assert all(by[i]['frameId']==r['actualPWFrame'] and by[i]['documentURL']==r['actualPWFrameURL']==r['anchor']['url'] for i in ids)
- return {'documents':len(finals),'receipts':len(receipts),'rawEvents':len(raw),'optionalCDPIcons':sum(len(r['optionalCDPIcon']) for r in finals)}
+ return {'documents':len(finals),'receipts':len(receipts),'rawEvents':len(raw),'optionalCDPIcons':sum(len(r['optionalCDPIcon']) for r in finals),'localDataPNG':sum(len(r['localDataPNG']) for r in finals)}
 def verify_provenance(base,responses,documents,events,prov,named,case,integrity=False,downloads=(),poisons=()):
  # Every actual request has exactly one native response, finished and body.
  req={};rows={}
@@ -1311,7 +1353,7 @@ def main():
      for j,p in enumerate(c.pages):
       try:q.collect_blobs(p)
       except Exception as x:q.save(f'failure-{i}-{j}-blob-collection-error.json',{'error':str(x)})
-      try:q.save(f'failure-{i}-{j}-passive.json',transport_eval(p,'()=>({raw:window.__qa?.raw(),dom:window.__qa?.dom(),sources:window.__qa?.sources,readTrace:window.__qa?.readTrace,canvasEvents:window.__qa?.canvasEvents,events:window.__qa?.events,storageEvents:window.__qa?.storageEvents,capturedStorageAfter:window.__qa?.capturedStorageAfter,boot:window.__qa?.boot,rawReads:window.__qa?.reads,draws:window.__qa?.draws,gl:window.__qa?.gl!=null,deferred:window.__qa?.deferred,writes:window.__qa?.writes,blobs:window.__qa?.blobs})'));q.shot(p,f'failure-{i}-{j}')
+      try:q.save(f'failure-{i}-{j}-passive.json',transport_eval(p,'()=>({raw:window.__qa?.raw(),dom:window.__qa?.dom(),sources:window.__qa?.sources,readTrace:window.__qa?.readTrace,canvasEvents:window.__qa?.canvasEvents,events:window.__qa?.events,storageEvents:window.__qa?.storageEvents,capturedStorageAfter:window.__qa?.capturedStorageAfter,boot:window.__qa?.boot,rawReads:window.__qa?.reads,draws:window.__qa?.draws,gl:window.__qa?.gl!=null,deferred:window.__qa?.deferred,writes:window.__qa?.writes,blobs:window.__qa?.blobs,rasterStage:window.__qa?.rasterEvidence()})'));q.shot(p,f'failure-{i}-{j}')
       except Exception:pass
     except Exception:pass
   finally:
