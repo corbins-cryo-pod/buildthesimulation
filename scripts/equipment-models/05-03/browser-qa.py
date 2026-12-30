@@ -19,7 +19,7 @@ class Quiet(SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
  def log_request(self,code="-",size="-"):prov(dict(kind="http",url="http://"+str(self.headers.get("Host"))+self.path,method=self.command,status=int(code) if str(code).isdigit() else str(code)))
 srv=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(dist)));Thread(target=srv.serve_forever,daemon=True).start();base=f"http://127.0.0.1:{srv.server_port}";url=base+entry
-events=[];screens=[];crops=[];errors=[];requests=[];console=[];dialogs=[];metrics_rows=[];pointers=[];motions=[];raw_rows=[];files=[];replacements=[];contexts=[];startup=[];peers=[];layouts=[];charts=[];exports=[];science=[];theme_proofs=[]
+events=[];screens=[];crops=[];errors=[];requests=[];console=[];dialogs=[];metrics_rows=[];pointers=[];motions=[];raw_rows=[];files=[];replacements=[];contexts=[];startup=[];peers=[];layouts=[];charts=[];exports=[];science=[];theme_proofs=[];screen_headings=[]
 def step(title,**v):
  events.append(dict(step=title,**v));save("events.json",events);print(title,flush=True)
 def snapshot(p):return p.evaluate("afmInspection.snapshot()")
@@ -170,25 +170,39 @@ def stale_theme(p,peer,ident,external):
  diag=p.evaluate("()=>({snapshot:afmInspection.snapshot(),metrics:afmInspection.metrics(),receipt:afmInspection.receipt(),frames:afmInspection.frames(),sample:afmInspection.sample(),result:afmInspection.result(),projection:afmInspection.project('silicon_coupon'),writable:afmInspection.writable(),canExport:afmInspection.canExport()})")
  assert diag["snapshot"] is None and diag["receipt"] is None and diag["frames"] is None and diag["sample"] is None and diag["result"] is None and diag["projection"] is None and not diag["writable"] and not diag["canExport"] and not diag["metrics"]["known"] and diag["metrics"]["sourceRoot"] is None
  theme_proofs.append(dict(name="stale-peer-before-callback",deliberateInterleaving=True,pre=pre,drift=drift,evidence=o,firstSubsequentPublicGetters=diag,peerExactRaw=raw(peer)));save("theme-proof.json",theme_proofs);shot(p,"shared-stale-unknown");step("actual original attached deferred stale refusal before getter",sequence=o["sequence"],oldSHA=hs(old),peerSHA=hs(external),writes=w)
+REPLACEMENT_TEXT={"grid":"Exact input grid assigned by explicit consent; same dry fixture, no measured acquisition.","repair":"Damaged record repaired after explicit validation.","new":"New original ideal witness started.","session":"Session restored after explicit consent and exact input replay."}
+def validate_replacement_text():
+ source=(dist/"equipment-prototypes/05-03/current/app.mjs").read_text()
+ expected="show(grid?"+json.dumps(REPLACEMENT_TEXT["grid"])+":repair?"+json.dumps(REPLACEMENT_TEXT["repair"])+":newWitness?"+json.dumps(REPLACEMENT_TEXT["new"])+":"+json.dumps(REPLACEMENT_TEXT["session"])+");"
+ assert source.count(expected)==1 and all(source.count(json.dumps(v))==1 for v in REPLACEMENT_TEXT.values())
+ save("replacement-source-contract.json",dict(sourceSHA=sha(source.encode()),strings=REPLACEMENT_TEXT,exactExpression=expected))
 def watch_replace(p,expected):
- p.evaluate("""([k,expected])=>{const raf=window.requestAnimationFrame,event=document.querySelector('#event'),button=document.querySelector('#replacement-confirm');const q={orderedRequests:0,orderedCallbacks:0,confirm:null,immediate:null};window.qaReplace=q;q.read=()=>{const raw=qaPeek(k);return {codes:raw===null?null:Array.from({length:raw.length},(_,i)=>raw.charCodeAt(i)),snapshot:afmInspection.snapshot(),metrics:afmInspection.metrics(),busy:afmInspection.busy(),writable:afmInspection.writable(),focus:document.activeElement===event,writes:qaWrites,actualLost:document.querySelector('#instrument').getContext('webgl2').isContextLost(),at:performance.now()}};q.before=q.read();window.requestAnimationFrame=function(cb){if(cb.name!=='orderedTick')return raf.call(window,cb);q.orderedRequests++;return raf.call(window,t=>{q.orderedCallbacks++;cb(t)})};button.addEventListener('click',e=>{q.confirm={trusted:e.isTrusted,target:e.target===button,detail:e.detail,open:document.querySelector('#replacement-consent').open}},{capture:true,once:true});const observer=new MutationObserver(()=>{if(q.immediate===null&&event.textContent.includes(expected))q.immediate=q.read()});observer.observe(event,{childList:true,characterData:true,subtree:true});q.finish=()=>new Promise(resolve=>raf.call(window,t=>{const observed=q.read();observed.rafTime=t;observer.disconnect();window.requestAnimationFrame=raf;resolve({before:q.before,immediate:q.immediate,observed,confirm:q.confirm,orderedRequests:q.orderedRequests,orderedCallbacks:q.orderedCallbacks,restored:window.requestAnimationFrame===raf})}))}""",[key,expected])
+ p.evaluate("""([k,expected])=>{const raf=window.requestAnimationFrame,event=document.querySelector('#event'),button=document.querySelector('#replacement-confirm');const q={expected,orderedRequests:0,orderedCallbacks:0,confirm:null,immediate:null};window.qaReplace=q;q.read=()=>{const raw=qaPeek(k);return {codes:raw===null?null:Array.from({length:raw.length},(_,i)=>raw.charCodeAt(i)),snapshot:afmInspection.snapshot(),metrics:afmInspection.metrics(),busy:afmInspection.busy(),writable:afmInspection.writable(),focus:document.activeElement===event,eventText:event.textContent,writes:qaWrites,actualLost:document.querySelector('#instrument').getContext('webgl2').isContextLost(),at:performance.now()}};q.before=q.read();window.requestAnimationFrame=function(cb){if(cb.name!=='orderedTick')return raf.call(window,cb);q.orderedRequests++;return raf.call(window,t=>{q.orderedCallbacks++;cb(t)})};button.addEventListener('click',e=>{q.confirm={trusted:e.isTrusted,target:e.target===button,detail:e.detail,open:document.querySelector('#replacement-consent').open}},{capture:true,once:true});const observer=new MutationObserver(()=>{if(q.immediate===null&&event.textContent===expected)q.immediate=q.read()});observer.observe(event,{childList:true,characterData:true,subtree:true});q.finish=()=>new Promise(resolve=>raf.call(window,t=>{const observed=q.read();observed.rafTime=t;observer.disconnect();window.requestAnimationFrame=raf;resolve({expected:q.expected,before:q.before,immediate:q.immediate,observed,confirm:q.confirm,orderedRequests:q.orderedRequests,orderedCallbacks:q.orderedCallbacks,restored:window.requestAnimationFrame===raf})}))}""",[key,expected])
 def replacement(p,n,prior,current,keyboard=False,damaged=False):
- p.wait_for_function("qaReplace.immediate!==null",timeout=30000);r=p.evaluate("qaReplace.finish()");r["case"]=n
+ try:p.wait_for_function("qaReplace.immediate!==null",timeout=30000)
+ except Exception as error:
+  # Passive failure evidence before rethrow. Never construct an immediate or
+  # call the station's live public getters in place of the missed observer.
+  passive=p.evaluate("""k=>{const q=window.qaReplace,c=document.querySelector('#instrument'),f=qaFrame,raw=qaPeek(k),scene=f?.scene,pose=[];for(const n of ['Original_DimensionIcon_metric_source','SPECIMEN_COUPON','silicon_coupon','ENGAGE_HEAD','ACCESS_HATCH','AVH_SHELL','Authored_geometric_dilation_display']){const o=scene?.getObjectByName(n);pose.push(o?{name:n,uuid:o.uuid,parent:o.parent?.name??null,local:o.position.toArray(),quaternion:o.quaternion.toArray(),world:o.getWorldPosition(o.position.clone()).toArray(),visible:o.visible}:null)}return {expected:q?.expected??null,observerImmediate:q?.immediate??null,confirm:q?.confirm??null,orderedRequests:q?.orderedRequests??null,orderedCallbacks:q?.orderedCallbacks??null,eventText:document.querySelector('#event').textContent,authorityText:document.querySelector('#authority').textContent,custody:document.querySelector('#custody').textContent,sourceStatus:document.querySelector('#source-status').textContent,activeElement:document.activeElement?.id,dialogOpen:document.querySelector('#replacement-consent').open,rawCodes:raw===null?null:Array.from({length:raw.length},(_,i)=>raw.charCodeAt(i)),reads:qaReads,writes:qaWrites,renderSequence:qaRenderSeq,actualLost:c.getContext('webgl2').isContextLost(),canvasHeld:c.dataset.unrecoveredGraphics,passiveScene:qaPassive(),pose,camera:f?{uuid:f.camera.uuid,position:f.camera.position.toArray(),quaternion:f.camera.quaternion.toArray(),zoom:f.camera.zoom}:null}}""",key)
+  save(n+"-replacement-timeout.json",dict(case=n,error=str(error),passive=passive))
+  (out/(n+"-replacement-timeout.html")).write_text(p.content());p.screenshot(path=out/(n+"-replacement-timeout.png"),full_page=True)
+  raise
+ r=p.evaluate("qaReplace.finish()");r["case"]=n
  for phase in ("before","immediate","observed"):
   q=r[phase];cs=q.pop("codes");d=None if cs is None else b"".join(c.to_bytes(2,"little") for c in cs);bad=damaged and phase=="before";b=d if bad or d is None else d.decode("utf-16le","surrogatepass").encode();f=n+"-"+phase+(".utf16le.bin" if bad else ".json")
   if b is not None:(out/f).write_bytes(b)
   q.update(rawFile=f if b is not None else None,rawSHA=sha(b) if b is not None else None,rawBytes=len(b) if b is not None else None)
  replacements.append(r);save("replacements.json",replacements);a,b,c=r["before"],r["immediate"],r["observed"]
- assert r["confirm"]["trusted"] and r["confirm"]["target"] and r["confirm"]["open"] and (r["confirm"]["detail"]==0 if keyboard else r["confirm"]["detail"]>=1) and r["orderedRequests"]==r["orderedCallbacks"]==0 and b["writes"]==c["writes"]==a["writes"]+1 and r["restored"]
+ assert r["confirm"]["trusted"] and r["confirm"]["target"] and r["confirm"]["open"] and (r["confirm"]["detail"]==0 if keyboard else r["confirm"]["detail"]>=1) and r["orderedRequests"]==r["orderedCallbacks"]==0 and b["writes"]==c["writes"]==a["writes"]+1 and r["restored"] and r["expected"] in REPLACEMENT_TEXT.values() and b["eventText"]==c["eventText"]==r["expected"]
  assert (a["rawFile"] is None if prior is None else (out/a["rawFile"]).read_bytes()==prior) and (out/b["rawFile"]).read_bytes()==(out/c["rawFile"]).read_bytes()==current.encode()
  assert b["snapshot"]==c["snapshot"]==json.loads(current) and all(b["metrics"][k]==c["metrics"][k] for k in ("body","coupon","head","hatch","math")) and b["at"]<c["at"] and all(not z["busy"] and z["writable"] and z["focus"] and not z["actualLost"] for z in (b,c))
  if damaged:assert a["snapshot"] is None and a["metrics"]["sourceRoot"] is None
  else:assert a["metrics"]["sourceRoot"]==b["metrics"]["sourceRoot"] and body_identity(a["metrics"])==body_identity(b["metrics"])
  step("actual canonical replacement "+n,receipt=r)
 def import_fixture(p,name,n,keyboard=False):
- prior=raw(p);watch_replace(p,"Session restored after explicit consent");upload(p,"fixture-"+name+".json",answer="keyboard" if keyboard else True);v=fixture_current(p,name);replacement(p,n,prior.encode() if prior is not None else None,v,keyboard=keyboard)
+ prior=raw(p);watch_replace(p,REPLACEMENT_TEXT["session"]);upload(p,"fixture-"+name+".json",answer="keyboard" if keyboard else True);v=fixture_current(p,name);replacement(p,n,prior.encode() if prior is not None else None,v,keyboard=keyboard)
 def new_record(p,n):
- prior=raw(p);watch_replace(p,"New original witness started");p.locator("#new-btn").click();decide(p,True);v=fixture_current(p,"initial");replacement(p,n,prior.encode() if prior is not None else None,v)
+ prior=raw(p);watch_replace(p,REPLACEMENT_TEXT["new"]);p.locator("#new-btn").click();decide(p,True);v=fixture_current(p,"initial");replacement(p,n,prior.encode() if prior is not None else None,v)
 def loss(p):
  p.evaluate("()=>{qaGL=[];const c=document.querySelector('#instrument');window.qaLoss=c.getContext('webgl2').getExtension('WEBGL_lose_context');if(!qaLoss)throw Error('actual loss extension unavailable');qaLoss.loseContext()}");p.wait_for_function("document.querySelector('#instrument').getContext('webgl2').isContextLost()&&qaGL.some(x=>x.trusted&&x.lost)");lease_free(p)
 def restore(p,known=True):
@@ -287,6 +301,44 @@ def edit(p,c):
 
 POSES={"overall":([1.4455533534673917,1.6436073944063985,2.839820486863368],[.23555335346739176,.8736073944063982,.06982048686336796],2.30),"front":([.24,.83,3],[.24,.83,.08],2.30),"rear":([.24,.83,-2.8],[.24,.83,.08],2.30),"side":([2.9,.83,.08],[.24,.83,.08],2.30),"plan":([.24,3.5,.08001],[.24,.83,.08],2.30),"hatch":([.55,1.26,1.55],[0,1.05,.42],.78),"bay":([.42,1.34,1.18],[-.022,.99,.05],.67),"probe":([.13,1.06,.36],[-.022,.923,.064],.16),"chuck":([.36,1.28,.54],[-.022,.903,.064],.30),"park":([.35,1.24,.80],[-.022,.905,.53],.25),"cantilever":([-.0214,.90355,.0646],[-.022,.903213,.06394],.00025),"screen":([.71,1,.78],[.71,.98,-.0838],.55),"math":([.50,.43,.65],[0,.025,0],.64)}
 TITLES={"hatch":"AUTHORED HATCH / DRY","bay":"SOURCE MICROSCOPE","probe":"SOURCE HEAD / NOT FEEDBACK","chuck":"SOURCE 200 mm CHUCK","park":"AUTHORED DRY PARK","cantilever":"ORIGINAL SCHEMATIC PROBE","screen":"VIRTUAL SOURCE SCREEN","math":"IDEAL nm GEOMETRY / SCALED"}
+
+def screen_heading(p,screen,rect,im):
+ # Actual native texture, actual Chromium font metrics, original visible donor
+ # vertices and composed native WebGL pixels. No donor suppression or fit.
+ before=raw(p);w=writes(p);g0=metric_data(p)
+ q=p.evaluate("""()=>{const scene=qaFrame.scene,o=scene.getObjectByName('Authored_source_screen_readout'),h=scene.getObjectByName('display_heading'),c=o.material.map.image,x=c.getContext('2d'),label='IDEAL / BTS';const visible=a=>{for(;a;a=a.parent)if(!a.visible)return false;return true};x.save();x.font='bold 28px Arial';const m=x.measureText(label),font=x.font,bounds=[24-m.actualBoundingBoxLeft,44-m.actualBoundingBoxAscent,24+m.actualBoundingBoxRight,44+m.actualBoundingBoxDescent],width=m.width;x.restore();const image=x.getImageData(0,0,c.width,64),pts=[];for(let y=0;y<64;y++)for(let i=0;i<c.width;i++){const k=(y*c.width+i)*4,v=[...image.data.slice(k,k+3)];if(v.every((n,j)=>Math.abs(n-[240,217,173][j])<=12))pts.push([i,y])}const ink=[Math.min(...pts.map(v=>v[0])),Math.min(...pts.map(v=>v[1])),Math.max(...pts.map(v=>v[0]))+1,Math.max(...pts.map(v=>v[1]))+1],project=b=>[[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]]].map(([i,j])=>afmInspection.project(o.name,[(i/c.width-.5)*.416,(.5-j/c.height)*.237,0])),a=h.geometry.attributes.position,donor=[];for(let i=0;i<a.count;i++)donor.push(afmInspection.project(h.name,[a.getX(i),a.getY(i),a.getZ(i)]));return {label,font,fontsReady:document.fonts.status,canvasSize:[c.width,c.height],nativeMeasure:{width,bounds},nativeInk:{bounds:ink,count:pts.length},nativeMeasureProjection:project(bounds),nativeInkProjection:project(ink),donorProjection:donor,donor:{name:h.name,uuid:h.uuid,parent:h.parent.name,material:h.material.name,visible:visible(h),vertices:a.count},overlay:{name:o.name,uuid:o.uuid,parent:o.parent.name,material:o.material.name,visible:visible(o),local:o.position.toArray(),plane:[o.geometry.parameters.width,o.geometry.parameters.height]}}}""")
+ assert q["label"]=="IDEAL / BTS" and q["font"]=="bold 28px Arial" and q["fontsReady"]=="loaded" and q["canvasSize"]==[768,440] and q["nativeMeasure"]["width"]<=200 and q["nativeInk"]["count"]>100
+ assert q["donor"]["name"]=="display_heading" and q["donor"]["parent"]=="NSV_RACK" and q["donor"]["material"]=="Screen lettering" and q["donor"]["visible"] and q["donor"]["vertices"]==len(q["donorProjection"])==159
+ assert q["overlay"]["parent"]=="SCREEN" and q["overlay"]["material"]=="Authored teaching readout" and q["overlay"]["visible"] and q["overlay"]["local"]==[0,0,.0017] and q["overlay"]["plane"]==[.416,.237]
+ nb,ib=q["nativeMeasure"]["bounds"],q["nativeInk"]["bounds"];assert nb[0]-2<=ib[0]<ib[2]<=nb[2]+2 and nb[1]-2<=ib[1]<ib[3]<=nb[3]+2,(nb,ib)
+ def box(points):
+  assert all(abs(v[2])<1 for v in points)
+  return [min(v[0] for v in points)-rect["x"],min(v[1] for v in points)-rect["y"],max(v[0] for v in points)-rect["x"],max(v[1] for v in points)-rect["y"]]
+ a=box(q["nativeMeasureProjection"]);b=box(q["nativeInkProjection"]);d=box(q["donorProjection"])
+ assert all(2<v<1598 for v in (a[0],a[2],b[0],b[2],d[0],d[2])) and all(2<v<1338 for v in (a[1],a[3],b[1],b[3],d[1],d[3]))
+ gap=d[0]-max(a[2],b[2]);assert gap>100,(a,b,d)
+ region=[math.floor(min(a[0],b[0],d[0]))-4,math.floor(min(a[1],b[1],d[1]))-4,math.ceil(max(a[2],b[2],d[2]))+4,math.ceil(max(a[3],b[3],d[3]))+4]
+ assert 0<=region[0]<region[2]<=1600 and 0<=region[1]<region[3]<=1340
+ pts={"authored":[],"donor":[]}
+ for y in range(region[1],region[3]):
+  for x in range(region[0],region[2]):
+   v=im.getpixel((x,y))
+   for k,color in (("authored",(240,217,173)),("donor",(193,196,191))):
+    if max(abs(j-z) for j,z in zip(v,color))<=12:pts[k].append((x,y))
+ info={}
+ for k,v in pts.items():
+  assert len(v)>100,(screen,k,len(v));bx=[min(i[0] for i in v),min(i[1] for i in v),max(i[0] for i in v)+1,max(i[1] for i in v)+1]
+  assert bx[3]-bx[1]>=14 and bx[2]-bx[0]>=100,(screen,k,bx)
+  target=b if k=="authored" else d
+  assert target[0]-3<=bx[0]<bx[2]<=target[2]+3 and target[1]-3<=bx[1]<bx[3]<=target[3]+3,(k,bx,target)
+  info[k]={"bounds":bx,"count":len(v)}
+ pixel_gap=info["donor"]["bounds"][0]-info["authored"]["bounds"][2];assert pixel_gap>100
+ crop=screen+"-composed-heading.png";im.crop(tuple(region)).save(out/crop)
+ assert raw(p)==before and writes(p)==w and body_identity(metric_data(p))==body_identity(g0)
+ f=dict(name=screen,actual=q,projectedAuthoredText=a,projectedAuthoredInk=b,projectedDonor=d,projectedGapPx=gap,pixelGapPx=pixel_gap,pixels=info,crop=crop,cropSHA=sha((out/crop).read_bytes()),region=region,rawSHA=hs(before),writes=w,sourceRoot=g0["sourceRoot"])
+ screen_headings.append(f);save("screen-headings.json",screen_headings);return f
+
+
 def metric(p,n,screen):
  canvas=p.locator("#instrument");old=p.viewport_size;style=canvas.get_attribute("style");pos,target,width=POSES[n];scale=1600/width
  try:
@@ -324,6 +376,7 @@ def metric(p,n,screen):
     pix=[im.getpixel((a,b))[:3] for a in range(x-1,x+2) for b in range(y-1,y+2)];match=sum(max(abs(c-d) for c,d in zip(q,[240,217,173]))<=12 for q in pix);bar.append(dict(pixel=[x,y],pixels=pix,match=match));assert match>=3,(screen,bar)
    f["barPixels"]=bar
    if n=="cantilever":assert g["beam"]["visible"] and g["tip"]["visible"] and g["scaleUnit"]=="µm"
+   if n=="screen":f["composedHeading"]=screen_heading(p,screen,rect,im)
   save("metrics.json",metrics_rows);step("actual integral metric "+screen)
  finally:
   canvas.evaluate("(c,s)=>s===null?c.removeAttribute('style'):c.setAttribute('style',s)",style);p.set_viewport_size(old);wait(p);assert canvas.get_attribute("style")==style
@@ -359,6 +412,7 @@ def source_references(p):
 
 
 def run(browser):
+ validate_replacement_text()
  c=ctx(browser);p=page_new(c,"operator");assert p.evaluate("afmInspection.writable()") and raw(p) is None and snapshot(p)==json.loads(fixtures["initial"]["raw"]) and writes(p)==0
  g=metric_data(p);bd=g["body"]["bounds"];beam=g["beam"]["bounds"];tip=g["tip"]["bounds"];dims=[bd[1][i]-bd[0][i] for i in range(3)];beam_dims=[beam[1][i]-beam[0][i] for i in range(3)];gap=(tip[0][1]-bd[1][1])*1e9
  assert g["sourceTriangles"]==20317 and all(abs(a-b)<1e-8 for a,b in zip(dims,[.018,.0005,.012])) and all(abs(a-b)<1e-10 for a,b in zip(beam_dims,[40e-6,3.4e-6,125e-6])) and abs(tip[1][1]-tip[0][1]-15e-6)<1e-10 and abs(gap-51.6583896)<.01
@@ -397,11 +451,11 @@ def run(browser):
  act(p,"#engage",motion="engage",label="mesa-withdraw");import_fixture(p,"flat","import-flat");r=record(p,"flat","flat");science_check(p,"flat",peak=0);chart_views(p,"flat-light")
  act(p,"#engage",motion="engage",label="flat-withdraw");import_fixture(p,"withdraw","archive-base");record(p,"archive-base","withdraw")
  # Explicit original archive assignment, source text and digest unchanged.
- prior=raw(p);watch_replace(p,"Exact input grid assigned");p.locator("#assign-archive").click();decide(p,True);v=fixture_current(p,"archive-assigned");replacement(p,"assign-original-archive",prior.encode(),v);record(p,"archive-assigned","archive-assigned");assert state(p)["inputReceipt"]["sourceKind"]=="original project archive" and not state(p)["inputReceipt"]["alreadyDilated"]
+ prior=raw(p);watch_replace(p,REPLACEMENT_TEXT["grid"]);p.locator("#assign-archive").click();decide(p,True);v=fixture_current(p,"archive-assigned");replacement(p,"assign-original-archive",prior.encode(),v);record(p,"archive-assigned","archive-assigned");assert state(p)["inputReceipt"]["sourceKind"]=="original project archive" and not state(p)["inputReceipt"]["alreadyDilated"]
  act(p,"#engage",motion="engage",label="archive-engage");act(p,"#scan",motion="scan",label="archive-scan");r=record(p,"archive-scan","archive-scan");science_check(p,"archive-scan",peak=4);exports_current(p,"archive-scan",r);screen_texture(p,"archive-scan")
  act(p,"#engage",motion="engage",label="archive-withdraw");import_fixture(p,"ridge8","ridge8-for-derived")
  act(p,"#engage",motion="engage",label="ridge8-withdraw");old=raw(p);w=writes(p);upload(p,"ridge8-grid.json",kind="grid",synthetic=True);assert raw(p)==old and writes(p)==w and not p.locator("#replacement-consent").is_visible();step("actual synthetic derived-grid buffer refused")
- prior=raw(p);watch_replace(p,"Exact input grid assigned");upload(p,"ridge8-grid.json",kind="grid",answer=True);v=raw(p);replacement(p,"assign-derived-grid",prior.encode(),v);receipt=state(p)["inputReceipt"];assert receipt["alreadyDilated"] and receipt["trimmedMargin"]==8 and receipt["usableSourcePoints"]==113 and receipt["sha256"]==sha((out/"ridge8-grid.json").read_bytes());record(p,"derived-assigned")
+ prior=raw(p);watch_replace(p,REPLACEMENT_TEXT["grid"]);upload(p,"ridge8-grid.json",kind="grid",answer=True);v=raw(p);replacement(p,"assign-derived-grid",prior.encode(),v);receipt=state(p)["inputReceipt"];assert receipt["alreadyDilated"] and receipt["trimmedMargin"]==8 and receipt["usableSourcePoints"]==113 and receipt["sha256"]==sha((out/"ridge8-grid.json").read_bytes());record(p,"derived-assigned")
  act(p,"#engage",motion="engage",label="derived-engage");act(p,"#scan",motion="scan",label="second-pass");r=record(p,"second-pass","second-pass");science_check(p,"second-pass",peak=4);exports_current(p,"second-pass",r)
  for t in ("dark","light"):
   theme(p,t);pose(p,"math");chart_views(p,"second-pass-"+t);metric(p,"math",t+"-second-pass")
@@ -425,7 +479,7 @@ def run(browser):
  p=page_new(c,"quota");assert p.evaluate("afmInspection.writable()") and not state(p)["loaded"];p.evaluate("()=>qaQuota=true");p.locator("#load").click();wait(p);unknown(p);assert raw(p)==fixtures["parked"]["raw"] and writes(p)==0 and counts(p)["attempts"]==1;shot(p,"quota-unknown");step("actual quota refusal exact prior record");p.close()
  p=page_new(c,"seed-malformed");malformed=[120,0,55296,13,10];p.evaluate("([k,cs])=>qaExternalSet(k,String.fromCharCode(...cs))",[key,malformed]);p.close();p=page_new(c,"damaged");q=unknown(p,damaged=True);assert codes(p)==malformed and q["canRepair"]
  assert download(p,"#export","damaged.utf16le.bin")=="afm-damaged.utf16le.bin";binary=b"".join(x.to_bytes(2,"little") for x in malformed);assert (out/"damaged.utf16le.bin").read_bytes()==binary and codes(p)==malformed and writes(p)==0;shot(p,"damaged-forensic");step("numeric exact damaged UTF16 forensic",units=malformed,sha256=sha(binary))
- watch_replace(p,"Damaged record repaired");upload(p,"fixture-ridge20.json",kind="repair",answer=True);v=fixture_current(p,"ridge20");replacement(p,"repair-ridge20",binary,v,damaged=True);record(p,"repair-ridge20","ridge20");p.close();c.close()
+ watch_replace(p,REPLACEMENT_TEXT["repair"]);upload(p,"fixture-ridge20.json",kind="repair",answer=True);v=fixture_current(p,"ridge20");replacement(p,"repair-ridge20",binary,v,damaged=True);record(p,"repair-ridge20","ridge20");p.close();c.close()
  c=ctx(browser);hits=[]
  def second(p):
   def handler(route):
@@ -442,23 +496,24 @@ def run(browser):
 
 
 EXPECTED={
- "events":131,"screens":58,"crops":38,"metrics":25,"pointers":5,"motions":21,"nativeFiles":13,"replacements":10,"contexts":3,"peers":2,"layouts":4,"charts":7,"exports":18,"science":7,"rawRows":19,"themeProofs":3}
+ "events":131,"screens":58,"crops":38,"metrics":25,"pointers":5,"motions":21,"nativeFiles":13,"replacements":10,"contexts":3,"peers":2,"layouts":4,"charts":7,"exports":18,"science":7,"rawRows":19,"themeProofs":3,"screenHeadingProofs":2}
 passed=False;browser_version=None
 try:
  with sync_playwright() as pw:
   browser=pw.chromium.launch(executable_path=args.chrome,headless=False,args=FLAGS);browser_version=browser.version;run(browser);browser.close()
  assert not errors and not dialogs,(errors,dialogs)
  assert all(x["url"].startswith((base+"/","blob:"+base+"/","data:")) for x in requests),[x for x in requests if not x["url"].startswith((base+"/","blob:"+base+"/","data:"))]
- actual=dict(events=len(events),screens=len(screens),crops=len(crops),metrics=len(metrics_rows),pointers=len(pointers),motions=len(motions),nativeFiles=len(files),replacements=len(replacements),contexts=len(contexts),peers=len(peers),layouts=len(layouts),charts=len(charts),exports=len(exports),science=len(science),rawRows=len(raw_rows),themeProofs=len(theme_proofs))
+ actual=dict(events=len(events),screens=len(screens),crops=len(crops),metrics=len(metrics_rows),pointers=len(pointers),motions=len(motions),nativeFiles=len(files),replacements=len(replacements),contexts=len(contexts),peers=len(peers),layouts=len(layouts),charts=len(charts),exports=len(exports),science=len(science),rawRows=len(raw_rows),themeProofs=len(theme_proofs),screenHeadingProofs=len(screen_headings))
  assert actual==EXPECTED,(actual,EXPECTED)
  assert {x["name"] for x in metrics_rows}==set(POSES) and len({x["screen"] for x in metrics_rows})==len(metrics_rows)
  assert {x["name"] for x in science}=={"ridge8","ridge20","ridge0","mesa","flat","archive-scan","second-pass"}
  assert {x["name"] for x in pointers}=={"first-screen-scan","cantilever-inspection-only","withdraw-source","hatch-open","park-source"}
  assert {x["name"] for x in raw_rows}=={"ridge8","ridge20-invalidated","ridge20","ridge0","parked","terminal","import-parked","mesa","flat","archive-base","archive-assigned","archive-scan","derived-assigned","second-pass","cap-terminal","new-after-cap","gl-fresh","repair-ridge20","verified-blob"}
  assert {x["name"] for x in theme_proofs}=={"healthy-light","read-only-light","stale-peer-before-callback"}
+ assert {x["name"] for x in screen_headings}=={"dark-screen","light-screen"}
  passed=True
 finally:
- for n,v in (("events",events),("screens",screens),("crops",crops),("errors",errors),("requests",requests),("console",console),("dialogs",dialogs),("metrics",metrics_rows),("pointers",pointers),("motions",motions),("browser-raw-rows",raw_rows),("native-files",files),("replacements",replacements),("contexts",contexts),("startup",startup),("peers",peers),("layouts",layouts),("charts",charts),("exports",exports),("science",science),("theme-proof",theme_proofs)):save(n+".json",v)
- summary=dict(passQA=passed,scope="Actual standard built dist dry source AFM and original analytical ideal geometry only; no physical measurement, calibration, dynamics, OEM motion, native Quest or deployment qualification",events=len(events),screens=len(screens),crops=len(crops),metrics=len(metrics_rows),pointers=len(pointers),motions=len(motions),nativeFiles=len(files),replacements=len(replacements),contexts=len(contexts),peers=len(peers),layouts=len(layouts),charts=len(charts),exports=len(exports),science=len(science),rawRows=len(raw_rows),themeProofs=len(theme_proofs),errors=errors,dialogs=dialogs,consoleTypes=sorted({x["type"] for x in console}),consoleCount=len(console),browser=browser_version,flags=FLAGS)
+ for n,v in (("events",events),("screens",screens),("crops",crops),("errors",errors),("requests",requests),("console",console),("dialogs",dialogs),("metrics",metrics_rows),("pointers",pointers),("motions",motions),("browser-raw-rows",raw_rows),("native-files",files),("replacements",replacements),("contexts",contexts),("startup",startup),("peers",peers),("layouts",layouts),("charts",charts),("exports",exports),("science",science),("theme-proof",theme_proofs),("screen-headings",screen_headings)):save(n+".json",v)
+ summary=dict(passQA=passed,scope="Actual standard built dist dry source AFM and original analytical ideal geometry only; no physical measurement, calibration, dynamics, OEM motion, native Quest or deployment qualification",events=len(events),screens=len(screens),crops=len(crops),metrics=len(metrics_rows),pointers=len(pointers),motions=len(motions),nativeFiles=len(files),replacements=len(replacements),contexts=len(contexts),peers=len(peers),layouts=len(layouts),charts=len(charts),exports=len(exports),science=len(science),rawRows=len(raw_rows),themeProofs=len(theme_proofs),screenHeadingProofs=len(screen_headings),errors=errors,dialogs=dialogs,consoleTypes=sorted({x["type"] for x in console}),consoleCount=len(console),browser=browser_version,flags=FLAGS)
  save("summary.json",summary);print(("PASS " if passed else "FAILED ")+json.dumps(summary,ensure_ascii=True),flush=True);srv.shutdown()
 

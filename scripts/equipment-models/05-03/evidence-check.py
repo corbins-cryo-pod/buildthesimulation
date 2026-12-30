@@ -8,7 +8,7 @@ def j(n):return json.loads((out/n).read_text())
 def sha(b):return hashlib.sha256(b).hexdigest()
 def filecheck(n,h,sz=None):
  b=(out/n).read_bytes();assert sha(b)==h and (sz is None or len(b)==sz),(n,len(b),h);return b
-expected={"events":131,"screens":58,"crops":38,"metrics":25,"pointers":5,"motions":21,"nativeFiles":13,"replacements":10,"contexts":3,"peers":2,"layouts":4,"charts":7,"exports":18,"science":7,"rawRows":19,"themeProofs":3}
+expected={"events":131,"screens":58,"crops":38,"metrics":25,"pointers":5,"motions":21,"nativeFiles":13,"replacements":10,"contexts":3,"peers":2,"layouts":4,"charts":7,"exports":18,"science":7,"rawRows":19,"themeProofs":3,"screenHeadingProofs":2}
 s=j("summary.json");assert s["passQA"] is True and all(s[k]==v for k,v in expected.items()) and s["browser"] and not s["errors"] and not s["dialogs"]
 screens=j("screens.json");assert len({x["name"] for x in screens})==58
 for q in screens:
@@ -24,6 +24,26 @@ for v in metric:
  if v["name"]=="overall":
   q=v["overallCameraCorrection"];assert q["fixedWidthM"]==2.30 and v["camera"]["zoom"]==1 and abs(math.dist(q["actualEyeShiftM"],[0,0,0])-.045)<1e-7 and math.dist(q["actualEyeShiftM"],q["expectedShiftM"])<1e-7 and math.dist(q["actualTargetShiftM"],q["expectedShiftM"])<1e-9 and math.dist(q["priorDirection"],q["actualDirection"])<1e-7
   assert v["sourceCorners"]==1712 and 102<v["sourceBounds"][1]<v["sourceBounds"][3]<1399 and abs(q["projectedUpShiftPx"]-.045*1600/2.3)<1e-10
+# Independently re-read both actual composed native WebGL screenshot crops and
+# derive the two ink boxes from pixels, not from a guessed string width.
+heads=j("screen-headings.json");assert {x["name"] for x in heads}=={"dark-screen","light-screen"} and len(heads)==2
+for h in heads:
+ m=next(x for x in metric if x["screen"]==h["name"]);assert m["composedHeading"]==h and m["name"]=="screen"
+ q=h["actual"];assert q["label"]=="IDEAL / BTS" and q["font"]=="bold 28px Arial" and q["fontsReady"]=="loaded" and q["nativeMeasure"]["width"]<=200 and q["nativeInk"]["count"]>100 and q["canvasSize"]==[768,440]
+ assert q["donor"]["name"]=="display_heading" and q["donor"]["visible"] and q["donor"]["vertices"]==len(q["donorProjection"])==159 and q["donor"]["parent"]=="NSV_RACK" and q["donor"]["material"]=="Screen lettering"
+ assert q["overlay"]["visible"] and q["overlay"]["parent"]=="SCREEN" and q["overlay"]["local"]==[0,0,.0017] and q["overlay"]["plane"]==[.416,.237]
+ bx=m["rect"]["x"];by=m["rect"]["y"]
+ def box(points):return [min(v[0] for v in points)-bx,min(v[1] for v in points)-by,max(v[0] for v in points)-bx,max(v[1] for v in points)-by]
+ a,b,d=box(q["nativeMeasureProjection"]),box(q["nativeInkProjection"]),box(q["donorProjection"])
+ assert [a,b,d]==[h["projectedAuthoredText"],h["projectedAuthoredInk"],h["projectedDonor"]] and d[0]-max(a[2],b[2])==h["projectedGapPx"]>100
+ im=Image.open(out/(h["name"]+".png")).convert("RGB");region=h["region"];filecheck(h["crop"],h["cropSHA"])
+ with Image.open(out/h["crop"]) as crop:assert crop.convert("RGB").tobytes()==im.crop(tuple(region)).tobytes()
+ results={}
+ for k,color,t in (("authored",(240,217,173),b),("donor",(193,196,191),d)):
+  pts=[(x,y) for y in range(region[1],region[3]) for x in range(region[0],region[2]) if max(abs(j-z) for j,z in zip(im.getpixel((x,y)),color))<=12];assert len(pts)>100
+  z=[min(x[0] for x in pts),min(x[1] for x in pts),max(x[0] for x in pts)+1,max(x[1] for x in pts)+1];assert z[3]-z[1]>=14 and z[2]-z[0]>=100 and t[0]-3<=z[0]<z[2]<=t[2]+3 and t[1]-3<=z[1]<z[3]<=t[3]+3
+  results[k]={"bounds":z,"count":len(pts)}
+ assert results==h["pixels"] and results["donor"]["bounds"][0]-results["authored"]["bounds"][2]==h["pixelGapPx"]>100
 for v in j("motions.json"):
  q=j(v["file"]);r=q["receipt"];assert r["authoredDry"] and r["notPhysicalTiming"] and len(q["matchedIndices"])==len(r["path"])-1 and q["matchedIndices"]==sorted(set(q["matchedIndices"]))
  assert all(q["observer"][i]["renderAfter"]>q["observer"][i]["renderBefore"] for i in q["matchedIndices"])
@@ -33,8 +53,11 @@ for r in j("exports.json"):
  assert filecheck(r["file"],r["sha256"],r["bytes"]) and r["sha256"]==rawrows[r["name"]]["derived"][{"result":"resultSHA","grid":"apparentGridSHA","csv":"profileCsvSHA"}[r["kind"]]] and r["rawSHA"]==sha(rawrows[r["name"]]["raw"].encode())
 for r in j("native-files.json"):
  filecheck(r["name"],r["fileSHA"],r["bytes"]);assert len(r["events"])==2 and all(x["trusted"]!=r["synthetic"] and x["files"][0]["sha256"]==r["fileSHA"] for x in r["events"])
+contract=j("replacement-source-contract.json");source=(dist/"equipment-prototypes/05-03/current/app.mjs").read_text();assert sha(source.encode())==contract["sourceSHA"] and source.count(contract["exactExpression"])==1
+expected_replacement={"grid":"Exact input grid assigned by explicit consent; same dry fixture, no measured acquisition.","repair":"Damaged record repaired after explicit validation.","new":"New original ideal witness started.","session":"Session restored after explicit consent and exact input replay."}
+assert contract["strings"]==expected_replacement and {x["expected"] for x in j("replacements.json")}==set(expected_replacement.values()) and all(source.count(json.dumps(v))==1 for v in expected_replacement.values())
 for x in j("replacements.json"):
- assert x["confirm"]["trusted"] and x["orderedRequests"]==x["orderedCallbacks"]==0 and x["immediate"]["rawSHA"]==x["observed"]["rawSHA"] and x["immediate"]["writes"]==x["before"]["writes"]+1
+ assert x["confirm"]["trusted"] and x["orderedRequests"]==x["orderedCallbacks"]==0 and x["immediate"]["rawSHA"]==x["observed"]["rawSHA"] and x["immediate"]["writes"]==x["before"]["writes"]+1 and x["immediate"]["eventText"]==x["observed"]["eventText"]==x["expected"]
  for phase in ("before","immediate","observed"):
   f=x[phase]
   if f["rawFile"]:filecheck(f["rawFile"],f["rawSHA"],f["rawBytes"])
