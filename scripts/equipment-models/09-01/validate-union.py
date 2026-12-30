@@ -1,0 +1,564 @@
+#!/usr/bin/env python3
+"""Independent evidence replay: exact files, native HTTP/Blob/body, canonical custody, visuals and ideal science."""
+import argparse,base64,collections,csv,hashlib,io,json,math,os,pathlib,re,urllib.parse
+from PIL import Image
+CASES=['normal','early','authority','shared','consent','gl','visual','narrow','integrity','lifecycle']
+BRANCH='refs/heads/equipment/qa-09-01-gamry-d261a9f-standard-dist';MODEL='/equipment/09-01/reference-600-plus.glb';SOLVER='/equipment/09-01/solver.mjs';ROUTE='/simulations/equipment/09-01/simulator/'
+MODEL_SHA='d8dde456b0a8b3f6009335a25892adcbc4b24c90388ec1152123b8c2f5982d9f';POISON_SHA='6da8686b8a6bf9350e6fcd34c062afd6782a41972a81ff21070bc446d597dbd1';TECH_PATH='/styles/technical-publication.css';TECH_SHA='11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb';SOLVER_SHA='ed76c8a65a344a32e92e3a49b04de1a6de43b1f85635ccf810ebdcb725174779';KEY='bts.equipment.09-01.passive-custody.v1';UNITS=[65,0,13,10,55296,55357,56832,56320,90];MARKER={'encoding':'UTF16LE-code-units','units':UNITS}
+SHA=lambda b:hashlib.sha256(b).hexdigest();read=lambda p:json.loads(p.read_text())
+REQUIRED={
+ 'normal':['original-legacy-ideal-exercise-no-new-custody','actual-original-ideal-parallel-1','actual-original-ideal-capacitor-2','actual-original-ideal-overload-3','same-journal-reload-and-nominal-withholding'],
+ 'early':['early-native-preflight-exact-body-remove','early-native-preflight-exact-body-clear-A','early-native-preflight-exact-body-B-A','early-benign-blank-native-peer-readonly','initial-exact-read-denial-before-source','initial-exact-accessor-denial-before-source'],
+ 'authority':['captured-B-A','captured-clear-A','healthy-deferred-theme-native-task','retired-native-theme-no-rearm','foreign-session-synthetic-inert'],
+ 'shared':['actual-original-shared-stale-before-getter'],
+ 'consent':['untrusted-buffer-inert','invalid-before-consent-0','invalid-before-consent-1','actual-trusted-file-affirm','actual-stale-open-consent-withdraw','actual-deferred-file-stale','exact-UTF16-forensic-repair','actual-cap127-128-park-reserve','actual-origin-quota-no-commit'],
+ 'gl':['synthetic-loss-inert-native-healthy','true-pre-event-and-native-loss-no-write','true-native-restored-withdrawn'],
+ 'visual':[*(f'same-source-tip-original-virtual-18mm-{k}'for k in ['WE','WS','RE','CE']),'same-source-plug-virtual-25mm',*(f'matched-source-metric-{theme}-{pose}'for theme in ['light','dark']for pose in ['bench','front','rear','side','work']),'unpaused-native-right-aux-chord-source-refusal','unpaused-native-primary-exact-source-positive','unpaused-native-software-nonprimary-touch-refusal','unpaused-native-software-primary-touch-positive'],
+ 'narrow':[f'ordinary-narrow-{w}-{t}'for w in [320,360,390]for t in ['light','dark']],
+ 'integrity':['one-exact-direct-source-and-solver-Blob','same-length-poison-fail-closed'],
+ 'lifecycle':['native-pagehide-and-exact-reentry','native-pending-offer-pagehide-no-observed-delivery']}
+def digest_file(root,row,key='path'):
+ p=root/row[key];assert p.is_file()and not p.is_symlink()and SHA(p.read_bytes())==row['sha256'];return p
+def verify_inventory(p,case,ext):
+ m=read(p/'inventory.json');assert m['case']==case and m['external']==ext
+ got={str(x.relative_to(p)):{'bytes':x.stat().st_size,'sha256':SHA(x.read_bytes())}for x in p.rglob('*')if x.is_file()and x!=p/'inventory.json'};assert got==m['files']and all(not x.is_symlink()for x in p.rglob('*'))
+ assert read(p/'runner.json')['GITHUB_SHA']==ext['GITHUB_SHA'];assert read(p/'runner.json')['QA_CASE']==case
+ return len(got)
+def assert_neutral(a):
+ d=a['dom'];assert d['authority']==d['graphics']==d['motion']=='false'and d['phase']=='unknown'and d['profile']is None and not d['dialog']and d['chartChildren']==0
+ for k in ['canvas','chart']:assert d[k]['hidden']and d[k]['display']=='none'and d[k]['aria']=='true'and d[k]['ready']is None
+ assert all(x['disabled']for x in d['controls'])and all(v=='—'for v in d['values'].values())and not any(x['isCanvas']for x in d['owner'])
+def markers(x,path=()):
+ if isinstance(x,dict):
+  if 'encoding'in x and x['encoding']=='UTF16LE-code-units':assert x==MARKER and path and path[-1]in ['rawMalformed','marker','newValue','oldValue','raw'];return 1
+  if 'rawMalformed'in x:assert x.get('raw')is None and x['rawMalformed']==MARKER
+  return sum(markers(v,path+(k,))for k,v in x.items())
+ if isinstance(x,list):return sum(markers(v,path+(i,))for i,v in enumerate(x))
+ if isinstance(x,str):assert not any(0xd800<=ord(v)<=0xdfff for v in x),path
+ return 0
+# Independent route/type derivation; no import of capture helper or MIME inference.
+NO_REQUEST=('if-none-match','if-modified-since','if-match','if-unmodified-since','if-range','range')
+TEXT_RULES={'.html':('text/html; charset=utf-8',('document',)),'.js':('text/javascript; charset=utf-8',('script',)),'.mjs':('text/javascript; charset=utf-8',('script',)),'.css':('text/css; charset=utf-8',('stylesheet',)),'.json':('application/json; charset=utf-8',('fetch','xhr')),'.md':('text/markdown; charset=utf-8',('fetch','xhr')),'.webmanifest':('application/manifest+json; charset=utf-8',('manifest',))}
+BINARY_RULES={'.glb.gz':('application/gzip',('fetch','xhr')),'.glb':('model/gltf-binary',('fetch',)),'.webp':('image/webp',('image',)),'.png':('image/png',('image',)),'.jpg':('image/jpeg',('image',)),'.jpeg':('image/jpeg',('image',)),'.svg':('image/svg+xml',('image',)),'.ico':('image/x-icon',('image','other')),'.otf':('font/otf',('font',)),'.ttf':('font/ttf',('font',)),'.woff':('font/woff',('font',)),'.woff2':('font/woff2',('font',)),'.wasm':('application/wasm',('fetch','xhr')),'.pdf':('application/pdf',('fetch','xhr'))}
+def route_type(url,utf8):
+ path=urllib.parse.unquote(urllib.parse.urlparse(url).path);lower=path.lower();suffix=pathlib.Path(lower).suffix
+ if lower.endswith('/'):suffix='.html'
+ if suffix in TEXT_RULES:
+  mime,types=TEXT_RULES[suffix];assert utf8 and utf8['contentType']==mime
+  return (mime,('fetch',))if path==SOLVER else(mime,types)
+ if path==MODEL:assert utf8 is None;return 'model/gltf-binary',('fetch',)
+ assert utf8 is None
+ for ending,rule in BINARY_RULES.items():
+  if lower.endswith(ending):return rule
+ raise AssertionError(('unregistered exact response route',path))
+def normalized(v):return {k.lower():str(x)for k,x in v.items()}
+def typed_values(req,res,mime,size,blob=False):
+ assert all(k not in req for k in NO_REQUEST) and all(k not in res for k in ('content-encoding','content-range','location'))and res.get('content-type','').lower()==mime.lower()
+ if blob:assert res.get('content-length') in (None,str(size))
+ else:assert res.get('content-length')==str(size) and res.get('cache-control','').strip().lower()=='no-store'
+ return {'mime':res['content-type'].lower(),'length':res.get('content-length'),'encoding':res.get('content-encoding'),'range':res.get('content-range'),'location':res.get('location'),'cacheControl':res.get('cache-control'),'conditional':{k:req.get(k)for k in NO_REQUEST}}
+def headers(req,res,blob_type=None):
+ assert req['method']=='GET'and req['url']==res['url']and req['type']==res['type']and res['status']==200 and req['redirectedFrom']is None and req['redirectedTo']is None and res['nativeFinished']['id']==req['id']and res['bodyBytes']>0 and 'bodyError'not in res
+ if req['url'].startswith('http'):
+  mime,types=route_type(req['url'],res.get('utf8'));assert req['type']in types and res['typed']==typed_values(req['headers'],res['headers'],mime,res['bodyBytes'])
+  if res.get('utf8'):assert res['bodySHA256']==res['utf8']['sha256']and res['bodyBytes']==res['utf8']['bytes']
+ else:
+  assert req['url'].startswith('blob:http://127.0.0.1:')and blob_type is not None and res['typed']==typed_values(req['headers'],res['headers'],blob_type,res['bodyBytes'],True)
+def stack_positions(s):return [(u,int(l)-1,int(c)-1)for u,l,c in re.findall(r'(https?://[^\s()]+?):(\d+):(\d+)',s)]
+def cdp_positions(s):
+ out=set()
+ while s:
+  out.update((v['url'],v['lineNumber'],v['columnNumber'])for v in s.get('callFrames',[])if v.get('url'));s=s.get('parent')
+ return out
+def equivalence_key(url,method,typ,status,size,digest,file,typed):return (url,method,typ.lower(),status,size,digest,file,typed['mime'],typed['length'],typed['encoding'],typed['range'],typed['location'],typed['cacheControl'],tuple((k,typed['conditional'][k])for k in NO_REQUEST))
+def equivalent_classes(matched,pw):
+ n=[equivalence_key(x['url'],x['native']['start']['request']['method'],x['native']['start']['type'],x['native']['response']['response']['status'],x['bytes'],x['sha256'],x['bodyFile'],x['typed'])for x in matched];p=[equivalence_key(x['response']['url'],x['request']['method'],x['request']['type'],x['response']['status'],x['response']['bodyBytes'],x['response']['bodySHA256'],x['response']['bodyFile'],x['response']['typed'])for x in pw];assert collections.Counter(n)==collections.Counter(p)
+ return json.loads(json.dumps([{'typedTuple':v,'cdpIDs':[x['native']['id']for x,k in zip(matched,n)if k==v],'playwrightIDs':[x['request']['id']for x,k in zip(pw,p)if k==v]}for v in sorted(set(n))]))
+def match_native(source,named,base,locator):
+ q=[v for v in stack_positions(source['stack'])if v[0]!=base+ROUTE];assert q;options=[]
+ for native in named:
+  a=native['start']
+  if a['request']['url']!=source['url']or a['type']!='Fetch':continue
+  same=set(q)&cdp_positions(a['initiator'].get('stack',{}))
+  if q[0]in same and (source['kind']!='direct-string-candidate' or any(v[0]==base+locator for v in same)):options.append((native,sorted(same)))
+ assert len(options)==1,(source['path'],len(options));return options[0][0],json.loads(json.dumps(options[0][1]))
+FAVICONS={'/favicon.ico':(2630,'6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','image/x-icon'),'/favicon-32.png':(821,'c9c57e4132d54359b0b75fb550778c7d5218f1169bddf8ef9cb930d27b5b0b3e','image/png'),'/favicon-16.png':(438,'cbff309e6b2dfd6f36253d92c9f6725f94062ffadbe14dbfa51e032835ff0b58','image/png')}
+FAV_REQ=('host','user-agent','accept','referer','sec-fetch-site','sec-fetch-mode','sec-fetch-dest')
+def extra_proof(native,extras,mime,size,primary,blob=False,aborted=False):
+ x=extras[native['page']].get(native['id'],{'request':[],'response':[]});a,b=x['request'],x['response'];z=native.get('response')
+ assert len(a)<=1 and len(b)<=1 and all(v['event']['requestId']==native['id']and v['document']==native['document']for v in a+b)
+ if z is None:
+  assert blob and aborted and not b
+  if a:assert all(k not in normalized(a[0]['event']['headers'])for k in NO_REQUEST)
+  return {'request':a,'response':b,'hasExtraInfo':None,'typed':None,'scope':'actual aborted download without native response; any request ExtraInfo retained'}
+ flag=z['hasExtraInfo'];assert type(flag)is bool and (flag or blob)
+ if flag:
+  assert len(a)==len(b)==1 and b[0]['event']['statusCode']==z['response']['status']==200
+  typed=typed_values(normalized(a[0]['event']['headers']),normalized(b[0]['event']['headers']),mime,size,blob);assert typed==primary
+ else:assert not a and not b;typed=None
+ return {'request':a,'response':b,'hasExtraInfo':flag,'typed':typed,'scope':'native declared ExtraInfo; no inference of absent HTTP headers'}
+def index_proof(b,native,extras,index):
+ assert set(extras)==set(index)==set(native)
+ for pid,rows in extras.items():
+  for rid,extra in rows.items():
+   assert rid in index[pid]and len(index[pid][rid])==1 and len(extra['request'])<=1 and len(extra['response'])<=1
+   assert all(e['event']['requestId']==rid for e in extra['request']+extra['response'])
+ for pid,rows in index.items():
+  for rid,starts in rows.items():
+   assert len(starts)==1 and starts[0]['event']['requestId']==rid
+   a=starts[0]['event'];u=a['request']['url'];path=urllib.parse.urlparse(u).path;tracked=u.startswith('blob:')or path in [MODEL,SOLVER,ROUTE,'/']or path.startswith('/favicon')
+   if tracked:
+    r=native[pid][rid];assert r['start']==a and r['document']==starts[0]['document']and r['events'][0]['kind']=='start'
+ for pid,rows in native.items():
+  for rid,r in rows.items():assert index[pid][rid][0]['event']==r['start']
+def main_native_receipts(b,rmap,smap,nativeAll,bindings,extras):
+ rows=read(b/'native-main-document-receipts.json');M={(x['page'],x['document']):x for x in rows};assert len(M)==len(rows)and set(M)==set(bindings)
+ for dc,x in M.items():
+  d=bindings[dc];n=nativeAll[dc[0]][d['mainRequestId']];assert x['native']==n and x['binding']==d;event_lifecycle(n,['start','response','finished']);native_current(n,d)
+  pw=x['playwright'];i=pw['request']['id'];assert pw['request']==rmap[i]and pw['response']==smap[i]and (rmap[i]['page'],rmap[i]['document'])==dc and rmap[i]['type']=='document'and rmap[i]['url']==d['url']
+  a=n['start'];z=n['response']['response'];assert z['url']==a['request']['url']==d['url']and z['status']==200 and z['mimeType']=='text/html'and a['request']['method']=='GET'and not any(z.get(k)for k in ['fromDiskCache','fromServiceWorker','fromPrefetchCache'])
+  typed=typed_values(normalized(a['request']['headers']),normalized(z['headers']),'text/html; charset=utf-8',x['bytes']);assert typed==x['typed']==smap[i]['typed'];assert x['extra']==extra_proof(n,extras,'text/html; charset=utf-8',x['bytes'],typed)
+  raw=(b/x['bodyFile']).read_bytes();assert x['bodyFile']=='native-bodies/'+x['sha256']+'.bin'and x['bodyFile']==smap[i]['bodyFile']and SHA(raw)==x['sha256']==smap[i]['bodySHA256']==smap[i]['distSHA256']and len(raw)==x['bytes']==smap[i]['bodyBytes']and raw.decode('utf-8','strict').encode('utf-8')==raw
+  assert max([e['at']for e in n['events']]+[e['at']for e in x['extra']['request']+x['extra']['response']]+[smap[i]['nativeFinished']['at']])<=x['completedAt']
+ return M
+def favicon_proof(b,R,S,nativeAll,bindings,extras,root):
+ rows=read(b/'native-favicon-receipts.json');server=read(b/'native-favicon-server.json');assert read(b/'native-favicon-server-terminal.json')=={'active':0,'count':len(server)};docs={(x['page'],x['document'])for x in rows};assert len(docs)==len(rows)and docs==set(bindings)
+ # Actual standard publication copy, separate from optional browser requests.
+ manifest=read(root/'favicon-source-published.json');assert set(manifest)==set(FAVICONS)
+ for path,(size,digest,mime) in FAVICONS.items():
+  r=manifest[path];raw=(root/r['raw']).read_bytes();published=(root/r['published']).read_bytes();assert raw==published and len(raw)==r['bytes']==size and SHA(raw)==r['sha256']==digest
+ def key(path,h,typed,size,digest):return (path,tuple((k,h.get(k))for k in FAV_REQ),tuple((k,json.dumps(v,sort_keys=True))for k,v in sorted(typed.items())),size,digest)
+ observed=[];nativeIDs=set();pwIDs=set()
+ for row in rows:
+  dc=(row['page'],row['document']);d=bindings[dc];assert row['binding']==d and len({x['path']for x in row['native']})==len(row['native'])
+  for x in row['native']:
+   n=x['native'];nid=(dc[0],n['id']);assert nid not in nativeIDs and n==nativeAll[dc[0]][n['id']];nativeIDs.add(nid);native_current(n,d);event_lifecycle(n,['start','response','finished'])
+   a=n['start'];z=n['response']['response'];path=x['path'];size,digest,mime=FAVICONS[path];base=d['url'].split('/',3)[0]+'//'+d['url'].split('/',3)[2];assert a['request']['url']==z['url']==base+path and a['type']in ['Image','Other']and a['request']['method']=='GET'and z['status']==200 and z['mimeType'].lower()==mime and not any(z.get(k)for k in ['fromDiskCache','fromServiceWorker','fromPrefetchCache'])and n['events'][0]['at']>=d['cdpNavigation']['at']
+   typed=typed_values(normalized(a['request']['headers']),normalized(z['headers']),mime,size);extra=extra_proof(n,extras,mime,size,typed);assert x['typed']==typed and x['extra']==extra
+   body=(b/x['bodyFile']).read_bytes();assert x['bodyFile']=='native-bodies/'+digest+'.bin' and len(body)==size==x['bytes']and SHA(body)==digest==x['sha256'] and body==(root/manifest[path]['published']).read_bytes()
+   p=[r for r in R.values()if (r['page'],r['document'])==dc and r['url']==base+path];assert len(p)<=1 and x['playwrightID']==(p[0]['id']if p else None)
+   if p:
+    i=p[0]['id'];assert i not in pwIDs and p[0]['type']==a['type'].lower()and S[i]['bodyFile']==x['bodyFile']and S[i]['typed']==typed and x['scope']=='native CDP+PW';pwIDs.add(i)
+   else:assert x['scope']=='native CDP-only actual body; no invented PW request'
+   observed.append(key(path,normalized(extra['request'][0]['event']['headers']),typed,size,digest))
+ assert nativeIDs=={(pid,n['id'])for pid,rows in nativeAll.items()for n in rows.values()if urllib.parse.urlparse(n['start']['request']['url']).path.startswith('/favicon')}
+ assert pwIDs=={i for i,r in R.items()if urllib.parse.urlparse(r['url']).path.startswith('/favicon')}
+ witnesses=[]
+ for x in server:
+  path=x['path'];size,digest,mime=FAVICONS[path];assert x['status']==200 and x['method']=='GET'and x['complete']is True and x['error']is None and x['bodyBytes']==size and x['bodySHA256']==digest and x['startedAt']<=x['finishedAt'];typed=typed_values(x['requestHeaders'],x['responseHeaders'],mime,size);witnesses.append(key(path,x['requestHeaders'],typed,size,digest))
+ assert collections.Counter(observed)==collections.Counter(witnesses)
+ return nativeIDs
+def event_lifecycle(row,kinds):
+ # Independent read-only derivation: all raw native events, never accept a
+ # latest-value overwrite, duplicated response/finish or stale document.
+ events=row['events'];assert [e['kind']for e in events]==list(kinds)and not row.get('redirects')and not row['start'].get('redirectResponse')
+ assert all(row[e['kind']]==e['event']and e['event']['requestId']==row['id']and e['document']==row['document']for e in events)
+ assert [e['at']for e in events]==sorted(e['at']for e in events)
+ ticks=[e['event']['timestamp']for e in events];assert ticks==sorted(ticks)
+def native_current(row,binding):
+ a=row['start'];assert row['page']==binding['page'] and row['document']==binding['document'] and a['documentURL']==binding['url'] and a['frameId']==binding['frameId']and a['loaderId']==binding['loaderId']
+ if 'response'in row:
+  z=row['response'];assert z['frameId']==binding['frameId']and z['loaderId']==binding['loaderId']and z['type']==a['type']
+def pw_current(req,res,fin,binding,previous):
+ assert req['page']==res['page']==fin['page']==binding['page']and req['document']==res['document']==fin['document']==binding['document']and req['url']==res['url']==fin['url']and req['at']<=res['at']<=fin['at']
+ event=binding['playwrightNavigation'];nav=req['type']=='document'
+ for row,stage in [(req,'request'),(res,'response'),(fin,'finished')]:
+  own=row['owner'];old=own['activeNavigation'];assert own['main']is True and own['parentNull']is True and own['navigation']is nav
+  if nav:
+   assert req['url']==binding['url']and (old==previous if stage=='request'else old in [previous,event])
+   assert own['frameURL']==(old['url']if old else'about:blank')
+  else:assert old==event and own['frameURL']==binding['url']
+  if old:assert old['at']<=row['at']
+def doc_binding_proof(path,req,res,fin,nativeAll,case):
+ proof=read(path/'native-document-binding.json');assert not proof['cdpOrphans']and not proof['pwRequestDuplicates']and proof['pwFinishEvents']==fin and len(fin)==len(req)==len({x['id']for x in fin}) and {x['id']for x in fin}=={x['id']for x in req}
+ docs=expected_documents(case);P=proof['plans'];W=proof['pwNavigations'];C=proof['cdpNavigations'];pages={page for page,_ in docs}
+ assert set(P)==set(W)==set(C)==set(nativeAll)==pages
+ finals=[z['final']['documentBinding']for z in read(path/'native-only-flush.json')if z['phase']=='final'];B={(z['page'],z['document']):z for z in finals};assert len(B)==len(finals)and set(B)==docs
+ for pid in pages:
+  rows=nativeAll[pid];count=len([d for p,d in docs if p==pid]);assert len(P[pid])==len(W[pid])==len(C[pid])==count
+  assert [x['document']for x in P[pid]]==[x['ordinal']for x in W[pid]]==[x['ordinal']for x in C[pid]]==list(range(1,count+1))
+  assert len({x['event']['frame']['loaderId']for x in C[pid]})==count and len({x['event']['frame']['id']for x in C[pid]})==1
+  for i in range(count):
+   dc=(pid,i+1);binding=B[dc];plan,nav,cdp=P[pid][i],W[pid][i],C[pid][i];frame=cdp['event']['frame'];active=binding['frameTree'];url=plan['url'];assert url.endswith(ROUTE) or (case=='lifecycle'and dc in [('page-1',2),('page-2',2)]and urllib.parse.urlparse(url).path=='/')
+   assert (nav['document'],cdp['document'])==(i+1,i+1)and nav['url']==frame['url']==active['url']==binding['url']==url and nav['parentNull']is True and not frame.get('parentId')and not active.get('parentId')
+   assert frame['id']==active['id']==binding['frameId']and frame['loaderId']==active['loaderId']==binding['loaderId'] and binding['plan']==plan and binding['playwrightNavigation']==nav and binding['cdpNavigation']==cdp
+   assert plan['at']<=nav['at'] and plan['at']<=cdp['at'] and (i==0 or max(W[pid][i-1]['at'],C[pid][i-1]['at'])<plan['at'])
+   assert plan['reload']is(case=='normal'and dc==('page-1',2))
+   current=[r for r in req if (r['page'],r['document'])==dc];rmain=[r for r in current if r['type']=='document'];assert len(rmain)==1 and rmain[0]['url']==url and rmain[0]['at']>=plan['at']
+   for r in current:pw_current(r,res[r['id']],next(x for x in fin if x['id']==r['id']),binding,W[pid][i-1]if i else None)
+   n=[v for v in rows.values()if v['document']==i+1 and v['start']['type']=='Document'and v['start']['request']['url']==url];assert len(n)==1 and n[0]['id']==binding['mainRequestId'];n=n[0];event_lifecycle(n,('start','response','finished'));native_current(n,binding)
+   rr=n['response']['response'];a=n['start'];assert a['request']['url']==rr['url']==url and a['request']['method']=='GET'and rr['status']==200 and not any(rr.get(k)for k in ['fromDiskCache','fromServiceWorker','fromPrefetchCache'])
+   assert rr['mimeType']=='text/html'and typed_values(normalized(a['request']['headers']),normalized(rr['headers']),'text/html; charset=utf-8',res[rmain[0]['id']]['bodyBytes'])==res[rmain[0]['id']]['typed']
+   assert n['events'][0]['at']>=plan['at']
+  assert all(row['id']==key and (pid,row['document'])in docs for key,row in rows.items())
+ for z in read(path/'native-only-flush.json'):
+  b=z['final']['documentBinding'];full=B[(z['page'],z['document'])];assert b==full and z['final']['task']['url']==full['url'] and all(r.get('documentBindingBefore')==r.get('documentBindingAfter')==full for r in z['rounds']if not r.get('pending'))
+ return B
+def native_blob_proof(b,blob,requests,responses,nativeAll,bindings,downloads):
+ ids=set();pwids=set();module_count=0;docset=set()
+ for z in blob:
+  dc=(z['page'],z['document']);binding=bindings[dc];assert z['binding']==binding and dc not in docset;docset.add(dc)
+  creat={x['url']:x for x in z['created']};assert len(creat)==len(z['created'])and all(x['origin']==binding['url'].split('/',3)[0]+'//'+binding['url'].split('/',3)[2]and x['url'].startswith('blob:'+x['origin']+'/')and x['size']==x['bytes']and x.get('sha256')for x in creat.values())
+  assert len({d['url']for d in z['downloads']})==len(z['downloads'])and {u for u,c in creat.items()if c['type']!='text/javascript'}=={d['url']for d in z['downloads']} and all(d in downloads and creat[d['url']]['type']in ['application/octet-stream','application/json','text/csv']for d in z['downloads'])
+  for d in z['downloads']:
+   raw=(b/d['file']).read_bytes();c=creat[d['url']];assert len(raw)==d['bytes']==c['bytes'] and SHA(raw)==d['sha256']==c['sha256'] and c['revokedAt']>=c['at']
+  actual=[n for n in nativeAll[dc[0]].values()if n['document']==dc[1]and n['start']['request']['url'].startswith('blob:')];assert len(actual)==len(z['native'])
+  local=set();moduleURLs=set()
+  for item in z['native']:
+   row=item['native'];key=(dc[0],row['id']);assert key not in ids and row in actual and row==nativeAll[dc[0]][row['id']];ids.add(key)
+   start=row['start'];url=start['request']['url'];c=creat[url];assert c==item['creation'] and url not in local and start['request']['method']=='GET';local.add(url);native_current(row,binding);assert row['events'][0]['at']>=binding['cdpNavigation']['at']
+   p=[x for x in z['requests']if x['request']['url']==url];d=[x for x in z['downloads']if x['url']==url];isModule=c['type']=='text/javascript'
+   if isModule:assert start['type']=='Script'and len(p)==1 and not d and item['kind']=='solver-module'and c['sha256']==SOLVER_SHA and c['bytes']==7893 and c['revokedAt']>=c['at'];moduleURLs.add(url);module_count+=1
+   else:assert start['type']!='Script' and len(d)==1 and len(p)<=1
+   if 'failed'in row:
+    assert not isModule and not p and len(d)==1 and d[0]in downloads and item['download']==d[0]and item['kind']=='native-download-aborted'and item['playwrightID']is None and c['type']in ['application/octet-stream','application/json','text/csv']and start['type']in ['Document','Other']and row['failed']['errorText']=='net::ERR_ABORTED'and row['failed'].get('canceled')is True
+    event_lifecycle(row,['start','response','failed']if 'response'in row else['start','failed']);assert all(k not in normalized(start['request']['headers'])for k in NO_REQUEST)
+    if 'response'in row:
+     rr=row['response']['response'];assert rr['url']==url and rr['status']==200 and rr['mimeType'].lower()==c['type'].split(';')[0]and item['typed']==typed_values(normalized(start['request']['headers']),normalized(rr['headers']),c['type'],c['bytes'],True)
+    else:assert item['typed']is None
+    continue
+   event_lifecycle(row,['start','response','finished']);rr=row['response']['response'];assert rr['url']==url and rr['status']==200 and rr['mimeType'].lower()==c['type'].split(';')[0]and not any(rr.get(k)for k in ['fromDiskCache','fromServiceWorker','fromPrefetchCache'])
+   typed=typed_values(normalized(start['request']['headers']),normalized(rr['headers']),c['type'],c['bytes'],True);assert item['typed']==typed and item['bodyFile']=='native-bodies/'+c['sha256']+'.bin'
+   raw=(b/item['bodyFile']).read_bytes();assert len(raw)==c['bytes']and SHA(raw)==c['sha256']
+   if p:
+    assert len(p)==1;i=p[0]['request']['id'];assert i not in pwids and i==item['playwrightID'] and requests[i]==p[0]['request']and responses[i]==p[0]['response']and start['type'].lower()==requests[i]['type']and responses[i]['bodyFile']==item['bodyFile']and responses[i]['typed']==typed;pwids.add(i)
+   else:assert len(d)==1 and item['playwrightID']is None and d[0]in downloads and (b/d[0]['file']).read_bytes()==raw
+   assert item['download']==(d[0]if d else None)
+   assert item['kind']==('solver-module'if isModule else('source-image'if c['type'].startswith('image/')else'completed-download'))
+  assert {u for u,x in creat.items()if x['type']in ['text/javascript','application/javascript']}==moduleURLs
+  assert z['downloadNetwork']==[{'url':d['url'],'nativeIDs':[x['native']['id']for x in z['native']if x['creation']['url']==d['url']],'kind':next((x['kind']for x in z['native']if x['creation']['url']==d['url']),'download-object-only-no-network-claim')}for d in z['downloads']]
+ assert docset==set(bindings) and ids=={(pid,row['id'])for pid,rows in nativeAll.items()for row in rows.values()if row['start']['request']['url'].startswith('blob:')} and pwids=={i for i,r in requests.items()if r['url'].startswith('blob:')}
+ return module_count
+def poison_exact(actual,poison):
+ assert len(actual)==len(poison)==472060 and SHA(actual)==MODEL_SHA and actual[-1]==0 and poison==actual[:-1]+bytes([actual[-1]^1])and SHA(poison)==POISON_SHA
+def body_proof(root,b,case):
+ req=read(b/'requests.json');res=read(b/'responses.json');fin=read(b/'requestfinished.json');assert not read(b/'requestfailed.json')and not read(b/'page-errors.json')
+ R={x['id']:x for x in req};S={x['id']:x for x in res};F={x['id']:x for x in fin};assert len(R)==len(req)==len(S)==len(res)==len(F)==len(fin)and set(R)==set(S)==set(F)
+ routes=read(b/'exact-utf8-mime-manifest.json');poisonDocs={('page-2',1)}if case=='integrity'else set();assert read(b/'result.json')['poisonDocuments']==[list(v)for v in sorted(poisonDocs)];nativeAll=read(b/'native-cdp-network.json');locator=read(root/'actual-compiled-locator.json')['path'];bindings=doc_binding_proof(b,req,S,fin,nativeAll,case);extras=read(b/'native-cdp-extra.json');index=read(b/'native-cdp-request-index.json');index_proof(b,nativeAll,extras,index);mainReceipts=main_native_receipts(b,R,S,nativeAll,bindings,extras)
+ for i,x in R.items():
+  y=S[i];assert x['url']==y['url']and x['page']==y['page']==F[i]['page']and x['document']==y['document']==F[i]['document']and y['nativeFinished']==F[i]
+  if x['url'].startswith('http'):
+   assert x['url'].startswith('http://127.0.0.1:');path=urllib.parse.unquote(urllib.parse.urlparse(x['url']).path);file=path.lstrip('/')+('index.html'if path.endswith('/')else'');assert y.get('utf8')==routes.get(file);headers(x,y)
+   poison=(x['page'],x['document'])in poisonDocs and path==MODEL
+   if path==TECH_PATH:assert y['bodyBytes']==y['distBytes']==7033 and y['bodySHA256']==y['distSHA256']==TECH_SHA and y['sameDist']is True
+   elif path==MODEL:assert y['bodyBytes']==y['distBytes']==472060 and y['distSHA256']==MODEL_SHA and y['bodySHA256']==(POISON_SHA if poison else MODEL_SHA)and y['sameDist']is(not poison)
+   elif path==SOLVER:assert y['bodyBytes']==y['distBytes']==7893 and y['bodySHA256']==y['distSHA256']==SOLVER_SHA and y['sameDist']is True
+   else:assert y['sameDist']is True and y['bodySHA256']==y['distSHA256']and y['bodyBytes']==y['distBytes']
+  else:assert x['url'].startswith('blob:http://127.0.0.1:')
+  if 'bodyFile'in y:assert y['bodyFile']=='native-bodies/'+y['bodySHA256']+'.bin' and SHA((b/y['bodyFile']).read_bytes())==y['bodySHA256']and (b/y['bodyFile']).stat().st_size==y['bodyBytes']
+ receipts=read(b/'named-source-native-receipts.json');docs={(x['page'],x['document'])for x in req if x['url'].endswith(ROUTE) and x['type']=='document'};wantedDocs=expected_documents(case)-({('page-1',2),('page-2',2)}if case=='lifecycle'else set());assert docs==wantedDocs and {(x['page'],x['document'])for x in receipts}==docs
+ for dc in docs:
+  z=[x for x in receipts if (x['page'],x['document'])==dc];m=[(x['held'],x['denied'],x['valid'])for x in z]
+  if case=='early':expected=[(True,False,True)]if dc in {('page-1',1),('page-2',1),('page-3',1)}else[(True,False,True),(False,False,True)]if dc==('page-4',1)else[(False,True,True)] if dc in {('page-5',1),('page-6',1)}else None
+  elif dc in poisonDocs:expected=[(True,False,False),(False,False,False)]
+  else:expected=[(False,False,True)]
+  assert m==expected,(case,dc,m,expected)
+ for z in receipts:
+  if z['held']:
+   groups=read(b/'groups.json');label=z['label'];expected='same-length-poison-fail-closed'if label=='poison-held-native'else'early-benign-blank-native-peer-readonly'if label=='early-held-benign'else'early-native-preflight-exact-body-'+label.removeprefix('early-held-')
+   g=[x for x in groups if x['group']==expected];assert len(g)==1 and g[0]['held'if label=='poison-held-native'else'native']==z
+   assert z['completedAt']<=g[0]['releasedStartedAt'if label=='poison-held-native'else'peerSetupStartedAt']
+  n=1 if z['denied']else 3;assert len(z['matched'])==len(z['playwright'])==n;dc=(z['page'],z['document']);assert z['valid']is(dc not in poisonDocs)
+  named=[x for x in req if (x['page'],x['document'])==dc and x['url'].endswith((MODEL,SOLVER))];assert len(named)==n and len({x['request']['id']for x in z['playwright']})==n and {x['request']['id']for x in z['playwright']}=={x['id']for x in named}
+  for x in z['playwright']:
+   i=x['request']['id'];assert x['request']==R[i]and x['response']==S[i]and x['response']['nativeFinished']==F[i]
+  base=next(x['url'][:-len(ROUTE)]for x in req if (x['page'],x['document'])==dc and x['url'].endswith(ROUTE)and x['type']=='document');cd=nativeAll[z['page']];current=[x for x in cd.values()if x['document']==z['document']]
+  main=[x for x in current if x['start']['request']['url']==base+ROUTE and x['start']['type']=='Document'];sourceNamed=[x for x in current if x['start']['request']['url']in {base+MODEL,base+SOLVER}];assert len(main)==1 and len(sourceNamed)==n and main[0]['start']['loaderId']==z['loaderId']and main[0]['start']['frameId']==z['frameId']
+  assert z['binding']==bindings[dc] and z['loaderId']==bindings[dc]['loaderId']and z['frameId']==bindings[dc]['frameId'] and z['mainReceipt']==mainReceipts[dc]and z['mainReceipt']['completedAt']<=z['completedAt'];observer=z['observerSnapshot'];sourceRows=observer['sources']+observer['legacyFetches'];assert len(sourceRows)==n and sum(x['kind']=='legacy-Request-object'and x['path']==MODEL for x in sourceRows)==1 and {x['path']for x in observer['sources']}==(set()if z['denied']else {MODEL,SOLVER})and [x['source']for x in z['matched']]==sourceRows
+  used=set()
+  for w,src in zip(z['matched'],sourceRows):
+   native,overlap=match_native(src,sourceNamed,base,locator);assert native==w['native']==cd[native['id']]and native['id']not in used and w['overlap']==overlap;used.add(native['id']);assert w['kind']==src['kind']and w['path']==src['path']and w['url']==src['url']==base+w['path']
+   event_lifecycle(native,['start','response','finished']);native_current(native,bindings[dc]);assert native['events'][0]['at']>=bindings[dc]['cdpNavigation']['at'];start=native['start'];rr=native['response']['response'];assert native['document']==z['document']and start['loaderId']==z['loaderId']and start['frameId']==z['frameId']and 'finished'in native and not native.get('failed')and not native.get('redirects')and start['request']['method']=='GET'and start['request']['url']==rr['url']==w['url']and start['type']==native['response']['type']=='Fetch'and rr['status']==200 and not rr.get('fromDiskCache')and not rr.get('fromServiceWorker')and not rr.get('fromPrefetchCache')
+   assert w['bodyFile']=='native-bodies/'+w['sha256']+'.bin';raw=(b/w['bodyFile']).read_bytes();want=(MODEL_SHA if z['valid']else POISON_SHA)if w['path']==MODEL else SOLVER_SHA;size=472060 if w['path']==MODEL else 7893;mime='model/gltf-binary'if w['path']==MODEL else'text/javascript; charset=utf-8';assert SHA(raw)==w['sha256']==want and len(raw)==w['bytes']==size and rr['mimeType'].lower()==mime.split(';')[0]
+   h=normalized(start['request']['headers']);rh=normalized(rr['headers']);assert w['requestHeaders']==h and w['responseHeaders']==rh and w['typed']==typed_values(h,rh,mime,size) and w['extra']==extra_proof(native,extras,mime,size,w['typed'])
+   if src['kind']=='direct-string-candidate':assert src['nativeSHA256']==want and src['nativeBytes']==size and src['sameOriginalResponse']and src['responseBodyUnused']and src['bodyUnusedAtCall']and src['bodyUsedAfterCall']and src['bodyUsedResolved']and src['bodyArgs']==0 and src['bodyCalls']==1 and src['responseURL']==w['url']and src['status']==200 and not src['responseRedirected']and src['responseType']=='basic'and typed_values({},src['responseHeaders'],mime,size)==w['typed']
+  assert used=={x['id']for x in sourceNamed} and z['typedEquivalentClasses']==equivalent_classes(z['matched'],z['playwright'])
+  if z['held']:
+   assert all(max([e['at']for e in x['native']['events']]+[e['at']for e in x['extra']['request']+x['extra']['response']])<=z['completedAt']for x in z['matched'])
+   a=z['beforePeer'];m=next(i for i in a['sources']if i['path']==MODEL);assert m['nativeResolved']and m['waiting']and not m['delivered']and not m['appDigestCalls']and a['reads']>0 and a['contexts']==a['draws']==0 and not a['writes']and not a['leases']
+ blob=read(b/'native-blob-receipts.json');ids=set();downloads=read(b/'native-download-receipts.json');assert len({(x['page'],x['document'])for x in blob})==len(blob)
+ for z in blob:
+  creat={x['url']:x for x in z['created']};assert len(creat)==len(z['created']);modules=[x for x in creat.values()if x['type']=='text/javascript'];assert len(modules)<=1
+  for m in modules:assert m['origin'].startswith('http://127.0.0.1:')and m['sha256']==SOLVER_SHA and m['bytes']==7893 and m['revokedAt']>=m['at'] and len([v for v in z['requests']if v['kind']=='solver-module'and v['creation']==m])==1
+  for x in z['requests']:
+   i=x['request']['id'];assert i not in ids and i in R and x['request']==R[i]and x['response']==S[i]and x['creation']==creat[x['request']['url']];ids.add(i);c=x['creation'];assert c['sha256']==S[i]['bodySHA256']and c['bytes']==S[i]['bodyBytes']
+   assert (x['kind']=='solver-module')==(x['request']['type']=='script')and (c['type']=='text/javascript')==(x['kind']=='solver-module');headers(R[i],S[i],c['type'])
+  for x in z['downloads']:
+   assert x in downloads and x['url']in creat;c=creat[x['url']];assert c['sha256']==x['sha256']and c['bytes']==x['bytes']and c['revokedAt']is not None;f=b/x['file'];assert SHA(f.read_bytes())==x['sha256']and f.stat().st_size==x['bytes']
+ assert ids=={x['id']for x in req if x['url'].startswith('blob:')}
+ native_blob_proof(b,blob,R,S,nativeAll,bindings,downloads)
+ for z in blob:
+  for x in z['native']:assert x['extra']==extra_proof(x['native'],extras,x['creation']['type'],x['creation']['bytes'],x['typed'],True,x['kind']=='native-download-aborted')
+ faviconIDs=favicon_proof(b,R,S,nativeAll,bindings,extras,root)
+ for receipt in read(b/'native-only-flush.json'):
+  dc=(receipt['page'],receipt['document']);ids={n['id']for n in nativeAll[dc[0]].values()if n['document']==dc[1]and (dc[0],n['id'])in faviconIDs};snap=receipt['final']['snapshot'];seen=snap['faviconIDs'];assert len(seen)==len(set(seen))and not snap['faviconPending']and(set(seen)==ids if receipt['phase']=='final'else set(seen)<=ids)
+ assert {(page,n['id'])for page,rows in nativeAll.items()for n in rows.values()if not n['start']['request']['url'].startswith('blob:')}=={(z['page'],x['native']['id'])for z in receipts for x in z['matched']}|{(z['page'],z['mainRequestId'])for z in bindings.values()}|faviconIDs
+ if case=='integrity':poison_exact((b/'native-bodies'/str(MODEL_SHA+'.bin')).read_bytes(),(b/'native-bodies'/str(POISON_SHA+'.bin')).read_bytes())
+ provenance=read(b/'native-provenance.json');assert provenance
+ for z in provenance:
+  dc=(z['page'],z['document']);assert z['valid']is(dc not in poisonDocs) and {x['path']for x in z['sources']}=={MODEL,SOLVER}and len(z['sources'])==2
+  for a in z['sources']:
+   assert a['sameOriginalResponse']and a['sameNativeBuffer']and a['nativeResolved']and a['delivered']and a['bodyCalls']==1 and a['bodyArgs']==0 and a['responseAt']<=a['bodyCalledAt']<=a['nativeResolvedAt']<=a['nativeHashAt']<=a['deliveredAt'] and a['appDigestHex']==a['nativeSHA256']and len(a['appDigestCalls'])==1 and a['appDigestCalls'][0]['sameBuffer']and a['appDigestCalls'][0]['algorithm']=='SHA-256'and a['appDigestCalls'][0]['delivered']and a['appDigestCalls'][0]['at']>=a['deliveredAt']
+   want=(MODEL_SHA if z['valid']else POISON_SHA)if a['path']==MODEL else SOLVER_SHA;mime='model/gltf-binary'if a['path']==MODEL else'text/javascript; charset=utf-8';size=472060 if a['path']==MODEL else 7893;assert a['nativeSHA256']==want and a['nativeBytes']==size and any((r['page'],r['document'])==dc and any(x['kind']=='direct-string-candidate'and x['path']==a['path']and x['sha256']==want and x['typed']==typed_values({},a['responseHeaders'],mime,size)for x in r['matched'])for r in receipts)
+  good=z['valid']
+  modules=[m for m in z['blobs']if m['type']=='text/javascript'];assert len(modules)==(1 if good else 0)
+  if good:
+   m=modules[0];assert m['sha256']==SOLVER_SHA and m['bytes']==7893 and m['revokedAt']is not None and any((r['page'],r['document'])==dc and any(x['kind']=='solver-module'and x['creation']['url']==m['url']for x in r['requests'])for r in blob)
+ assert sorted(x['file']for z in blob for x in z['downloads'])==sorted(x['file']for x in downloads)
+ flush_roster(req,read(b/'native-only-flush.json'),read(b/'groups.json'),case,receipts,blob)
+ return len(R),len(receipts),len(ids)
+def expected_documents(case):
+ roster={'normal':(2,),'early':(1,1,1,1,1,1),'authority':(1,1,1),'shared':(1,),'consent':(1,1,1,1,1,1),'gl':(1,1),'visual':(1,1),'narrow':(1,1,1),'integrity':(1,1),'lifecycle':(3,2)}[case]
+ return {(f'page-{i}',j)for i,n in enumerate(roster,1)for j in range(1,n+1)}
+def flush_roster(req,receipts,groups,case,sources,blobs):
+ docs={(x['page'],x['document'])for x in req};assert docs==expected_documents(case)
+ final=[(x['page'],x['document'])for x in receipts if x['phase']=='final'];assert len(final)==len(set(final))and set(final)==docs
+ preliminary=[(x['page'],x['document'],x['reason'])for x in receipts if x['phase']=='preliminary'];assert preliminary=={'visual':[('page-1',1,'pre-geometry'),('page-2',1,'pre-touch')],'lifecycle':[('page-2',2,'pending-home-before-successor')]}.get(case,[])
+ assert [x['ordinal']for x in receipts]==list(range(1,len(receipts)+1));names=[];seenFinal=set()
+ for z in receipts:
+  dc=(z['page'],z['document']);assert dc in docs and dc not in seenFinal and z['phase']in ['preliminary','final'];f=z['final'];assert f['stableCompleteRounds']==2 and len(z['rounds'])>=2
+  if z['phase']=='final':
+   reason='first-before-departure'if case=='lifecycle'and dc==('page-1',1)else'last-inert-close'if case=='authority'and dc==('page-3',1)else'ordinary-completion';assert z['reason']==reason;seenFinal.add(dc)
+  name='actual-native-only-flush-'+z['phase']+'-'+z['reason']+'-'+z['page']+'-document-'+str(z['document']);assert z['group']==name;names.append(name)
+  assert len([g for g in groups if g['group']==name and g['receipt']==z])==1
+  last=z['rounds'][-2:];assert all(x['before']==x['after']==f['snapshot']and x['task']['readyState']=='complete'and x['bodyIDs']==f['bodyIDs']for x in last)and last[0]['task']['at']<last[1]['task']['at']
+  assert last[0]['task']['resourceEntries']==last[1]['task']['resourceEntries'];d={x['id']for x in req if (x['page'],x['document'])==dc};ids=set(f['snapshot']['requested']);assert ids==set(f['snapshot']['responseIDs'])==set(f['snapshot']['finishedIDs'])==set(f['bodyIDs'])and not f['snapshot']['pending']and not f['snapshot']['failed']and not f['snapshot'].get('faviconPending')and (ids==d if z['phase']=='final'else ids<=d)
+  assert len(f['snapshot']['requested'])==len(ids) and f['task']==last[-1]['task']and f['blobReceipts']==1 and len([x for x in blobs if (x['page'],x['document'])==dc])==1
+  if z['phase']=='final':assert f['sourceReceipts']==[x['label']for x in sources if (x['page'],x['document'])==dc]
+ assert len(names)==len(set(names))and {a['group']for a in groups if a['group'].startswith('actual-native-only-flush-')}==set(names)
+ return len(final)
+def group_roster(groups,case,locator):
+ names=[x['group']for x in groups];c=collections.Counter(names);assert len(names)==len(c)and all(c[x]==1 for x in REQUIRED[case])and c['actual-native-requestfinished-and-body-outside-handler']==1
+ standards=[ROUTE,MODEL,SOLVER,'/scripts/viewer-theme.js',locator,'/technical-publication.json',TECH_PATH,'/viewer-theme-coverage.json','/equipment/09-01/passive-session.mjs','/equipment/09-01/example-cv-waveform.json','/simulations/crystal-palace/working-models/09-01.glb.gz'];assert {n for n in names if n.startswith('standard-http-')}=={'standard-http-'+p for p in standards}
+ dynamic=[(i,n)for i,n in enumerate(names)if n.startswith('healthy-original-shared-')];assert len(dynamic)=={'shared':1,'gl':2}.get(case,0)and all(n=='healthy-original-shared-'+str(i)for i,n in dynamic)
+ rays=[n for n in names if n.startswith('actual-native-source-')];expectedRays=['housing-0',*[x for i,k in enumerate(['WE','WS','RE','CE'])for x in [f'lead_{k}-{2*i}',f'Detached original tip {k}-{2*i+1}']],'plug-8','plug-9','rear_rocker-10','rear_rocker-11'];assert rays==(['actual-native-source-'+x for x in expectedRays]if case=='visual'else [])
+ allowed=set(REQUIRED[case])|{'actual-native-requestfinished-and-body-outside-handler'}|{'standard-http-'+p for p in standards}|{n for _,n in dynamic}|set(rays)|{n for n in names if n.startswith('actual-native-only-flush-')};assert set(names)==allowed
+ return {x['group']:x for x in groups}
+def technical_publisher(root):
+ q=root/'technical-css-proof';raw=(q/'raw.css').read_bytes();theme=(q/'theme.css').read_bytes();prefix=(q/'alias-prefix.css').read_bytes();served=(q/'served.css').read_bytes();expected=(q/'expected.css').read_bytes();receipt=read(q/'receipt.json');ledger=(root/'technical-publication.json').read_bytes()
+ assert (len(raw),SHA(raw))==(5799,'c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79') and (len(theme),SHA(theme))==(1496,'8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b')
+ text=theme.decode('utf-8','strict');rules=[]
+ for selector,count in [(':root',24),('html[data-theme="dark"]',7)]:
+  anchor=selector+' {';assert text.count(anchor)==1;body=text.split(anchor,1)[1].split(chr(10)+'}',1)[0];lines=[v for v in body.splitlines()if v.startswith('  --')];assert len(lines)==count and all(v.endswith(';')and ': 'in v for v in lines);vals=[v.replace('  --','  --bts-site-',1).replace('var(--','var(--bts-site-')for v in lines];rules.append(anchor+chr(10)+chr(10).join(vals)+chr(10)+'}')
+ computed=(chr(10).join(rules)+chr(10)).encode('utf-8');assert computed==prefix and (len(prefix),SHA(prefix))==(1234,'9e3eb7b94e51fa5e241e5936f4048dc56ae938ac0ae31efbed3601076c4d1811')and prefix+raw==expected==served and (len(served),SHA(served))==(7033,TECH_SHA)and json.loads(ledger)[TECH_PATH]==TECH_SHA
+ assert receipt=={'scope':'actual standard build served alias CSS, independent raw source prefix, not native browser request','publisherSHA':'98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b','viewerPublisherSHA':'390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29','rawSHA':SHA(raw),'themeSHA':SHA(theme),'prefixSHA':SHA(prefix),'servedSHA':SHA(served),'ledgerSHA':SHA(ledger)}
+ return True
+def direct_reference(root,b,G):
+ technical_publisher(root)
+ sourcePins={TECH_PATH:(7033,TECH_SHA),MODEL:(472060,MODEL_SHA),SOLVER:(7893,SOLVER_SHA),'/scripts/viewer-theme.js':(4093,'abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6'),'/equipment/09-01/passive-session.mjs':(10453,'62e64e8d17bd83cbdbe17643e002498f56c2d83fbc820ccc6610e179dcba9d2b'),'/equipment/09-01/example-cv-waveform.json':(2428,'db49c589a4392f726a9135ac9c0c0f8d94c9ab0b74ab045ff6c84ca591fb3c83'),'/simulations/crystal-palace/working-models/09-01.glb.gz':(200352,'a30c6df43911dc43effda7ca16de9e1eecedd7abf5ac6d4e043ae545f027f4af')}
+ locator=read(root/'actual-compiled-locator.json');sourceDigests={p:h for h,p in (x.split(maxsplit=1)for x in (root/'standard-digests.txt').read_text().splitlines())};manifest=read(b/'exact-utf8-mime-manifest.json')
+ for g in G.values():
+  if not g['group'].startswith('standard-http-'):continue
+  path=g['path'];url=g['url'];assert g['group']=='standard-http-'+path and url==g['requestedURL']and url.startswith('http://127.0.0.1:')and urllib.parse.urlparse(url).path==path and g['method']=='GET'and g['status']==200 and g['requestHeaders'].get('accept-encoding')=='identity';file=path.lstrip('/')+('index.html'if path.endswith('/')else'');assert g['utf8']==manifest.get(file);mime,_=route_type(url,g['utf8']);assert g['typed']==typed_values(g['requestHeaders'],g['headers'],mime,g['bytes'])
+  if path in sourcePins:assert (g['bytes'],g['sha256'])==sourcePins[path]
+  if path in ['/technical-publication.json','/viewer-theme-coverage.json']:raw=(root/path[1:]).read_bytes();assert len(raw)==g['bytes']and SHA(raw)==g['sha256']
+  if path==locator['path']:assert g['sha256']==locator['sha256']
+  if 'dist/'+file in sourceDigests:assert g['sha256']==sourceDigests['dist/'+file]
+ return True
+def raw_proof(p,b):
+ raw=read(b/'raws.json');a=p/'actual-node22.json';z=p/'actual-node24.json';assert a.read_bytes()==z.read_bytes();v=read(a);assert len(v)==len(raw)>0
+ for x,y in zip(raw,v):
+  assert x['name']==y['name']and x['kind']==y['kind']
+  if x['kind']=='corrupt':assert x['raw']is None and x['rawMalformed']==MARKER and y['marker']==MARKER and y['utf16SHA256']==SHA(b''.join(k.to_bytes(2,'little')for k in UNITS))
+  else:
+   assert x['raw']==y['raw']
+   if y['raw']is not None:assert SHA(y['raw'].encode())==y['sha256']and base64.b64decode(y['utf16LE'])==y['raw'].encode('utf-16-le')and json.loads(y['raw'])['checkpoint']==y['state']
+ seed=p/'node22-seeds.json';assert seed.read_bytes()==(p/'node24-seeds.json').read_bytes() and SHA(seed.read_bytes())=='466e4f6f3ee4958266527e0e22e135ee69d12d4fd58080ea8939ca169fbc6122'
+ for n in ['node22-tests.log','node24-tests.log']:
+  t=(p/n).read_text();assert '\n# tests 47\n' in t and '\n# pass 47\n'in t and '\n# fail 0\n'in t
+ for k in ['node22-nominal-runtime.json','node24-nominal-runtime.json']:assert set(read(p/k)['reports'])=={'parallel','capacitor','overload'}
+ return len(raw),read(seed)
+def rgb_css(s):
+ m=re.fullmatch(r'rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[.\d]+)?\)',s);assert m;return tuple(map(int,m.groups()))
+def chart(p,receipt):
+ before=receipt['before'];assert before==receipt['after']and before['dpr']==1 and before['labels'];im=Image.open(digest_file(p,receipt['image'])).convert('RGB');w,h=im.size;assert list(im.size)==receipt['image']['size'];b=before['rect'];bg=rgb_css(before['background']);assert len(receipt['glyphs'])==len(before['labels'])
+ for v,y in zip(before['labels'],receipt['glyphs']):
+  assert y['label']==v;z=v['rect'];coords=[math.floor((z['x']-b['x'])*w/b['w']),math.floor((z['y']-b['y'])*h/b['h']),math.ceil((z['x']+z['w']-b['x'])*w/b['w']),math.ceil((z['y']+z['h']-b['y'])*h/b['h'])];assert coords==y['cropRect']and 0<=coords[0]<coords[2]<=w and 0<=coords[1]<coords[3]<=h and y['inside']and z['h']>=8
+  colors=list(im.crop(tuple(coords)).getdata());ink=rgb_css(v['fill']);n=sum(max(abs(k-l)for k,l in zip(c,ink))<=30 and max(abs(k-l)for k,l in zip(c,bg))>=24 for c in colors);assert n==y['exactInkPixels']and n>=2 and len(set(colors))==y['distinctColors']and y['distinctColors']>2
+ for i,x in enumerate(before['labels']):
+  for y in before['labels'][i+1:]:
+   a,c=x['rect'],y['rect'];assert max(0,min(a['x']+a['w'],c['x']+c['w'])-max(a['x'],c['x']))*max(0,min(a['y']+a['h'],c['y']+c['h'])-max(a['y'],c['y']))==0
+ return len(before['labels'])
+def replay_normal(p,b,G,seed):
+ nominal=read(p/'node22-nominal-runtime.json')['reports'];q=0
+ for profile,rev in [('parallel',1),('capacitor',2),('overload',3)]:
+  g=G[f'actual-original-ideal-{profile}-{rev}'];a=json.loads((b/g['report']['file']).read_bytes());assert a==g['actual']and a['revision']==rev and a['provenance']['measuredOnHardware']is False and a['kind']=='simulated'and len(a['points'])==81
+  want=json.loads(json.dumps(nominal[profile]));want['revision']=rev;want['inputRevision']=rev-1;want['provenance']['history'][0]['parentRevision']=rev-1;want['provenance']['history'][0]['resultRevision']=rev;assert want==g['originalNominal'];d=[]
+  def visit(x,y,path=''):
+   if isinstance(y,dict):assert type(x)is dict and list(x)==list(y);[visit(x[k],v,path+'.'+k)for k,v in y.items()]
+   elif isinstance(y,list):assert type(x)is list and len(x)==len(y);[visit(u,v,path+f'[{i}]')for i,(u,v)in enumerate(zip(x,y))]
+   elif type(y)is float or type(y)is int and type(x)is float:
+    assert type(x)in[int,float]and math.isfinite(x);z=abs(x-y);bound=1e-12*max(abs(y),1e-6)if path.endswith(('currentA','estimatedCurrentA','estimatedCurrentRmsA','cF'))else 1e-12*max(abs(y),1);assert z<=bound
+    if z:d.append({'path':path,'actual':x,'expected':y,'abs':z,'bound':bound})
+   else:assert type(x)is type(y)and x==y
+  visit(a,want);assert d==g['numeric']['differences']and len(d)==g['numeric']['count']
+  rows=list(csv.DictReader(io.StringIO((b/g['csv']['file']).read_text())));assert len(rows)==81
+  for row,x in zip(rows,a['points']):
+   assert row['kind']=='simulated'and int(row['revision'])==rev and row['sampleId']==a['sampleId']and {k:row[k]for k in ['WE','WS','RE','CE']}==a['contacts']
+   for k,v in x.items():assert row[k]=='' if v is None else row[k]==str(v).lower()if type(v)is bool else float(row[k])==v
+   if profile=='parallel':
+    w=2*math.pi*x['frequencyHz']*1e-3;re=1000/(1+w*w);im=-1000*w/(1+w*w);over=math.sqrt(2)*.01/math.hypot(re,im)>.006;assert x['overload']==over
+    if not over:assert math.isclose(x['reOhm'],re,rel_tol=1e-12,abs_tol=1e-12)and math.isclose(x['imOhm'],im,rel_tol=1e-12,abs_tol=1e-12)
+   elif profile=='capacitor':assert not x['overload']and abs(x['currentA']-(1 if x['k']<=40 else -1)*2.2e-7)<1e-18
+   else:assert x['overload']and all(x[k]is None for k in ['reOhm','imOhm','magnitudeOhm','phaseDeg'])
+  if profile=='capacitor':
+   wave=read(b/g['wave']['file']);assert wave['schema']=='bts.analog-waveform.v1'and wave['revision']==rev and wave['channels']==[{'id':'WS_minus_RE','unit':'V','samples':[x['driveV']for x in a['points']]}]
+  else:assert g['wave']is None
+  q+=chart(b,g['chart'])
+ r=G['same-journal-reload-and-nominal-withholding'];assert r['before']['raw']==r['after']['raw'] and not r['after']['writes']and (b/r['export']['file']).read_bytes()==r['before']['raw'].encode('utf-16-le');return q
+def early(G,seed):
+ A=seed['records']['A']['raw'];B=seed['records']['B']['raw']
+ for name,expected in [('remove',None),('clear-A',A),('B-A',A)]:
+  w=G['early-native-preflight-exact-body-'+name];assert w['native']['mainReceipt']['completedAt']<=w['native']['completedAt']<=w['peerSetupStartedAt']<=w['peerStartedAt']<=w['peerFinishedAt'];a=w['before'];pending=w['pending'];final=w['after'];m=next(x for x in final['sources']if x['path']==MODEL);assert_neutral(pending);assert_neutral(final);assert a['raw']==A and w['peer']['distinct']and w['peer']['rows'][-1]['rawAfter']==expected and w['lease']['distinct']and w['lease']['acquired'] and pending['raw']==final['raw']==expected
+  assert pending['reads']==final['reads']==w['inert']['reads']and not pending['writes']and not final['writes']and not final['leases']and final['contexts']==final['draws']==0 and m['sameNativeBuffer']and m['nativeSHA256']==MODEL_SHA and m['nativeHashAt']<=m['releasedAt']<=m['deliveredAt']and not m['appDigestCalls']and 'appDigestHex'not in m and not any(x['type']=='text/javascript'for x in final['blobs'])
+  assert any(x['isTrusted']and x['area']=='local'and (x['key']==KEY or x['key']is None)for x in pending['storageEvents'])
+ for how in ['read','accessor']:
+  z=G['initial-exact-'+how+'-denial-before-source'];a=z['audit'];f=z['final'];assert_neutral(a);assert a['raw']==f['raw']==A and not a['sources']and not f['sources']and not a['writes']and not a['leases']and a['contexts']==a['draws']==0 and z['native']['denied']and len(z['native']['matched'])==1 and z['lease']['acquired']
+  assert a['reads']==f['reads']==(1 if how=='read'else 0)
+ r=G['early-benign-blank-native-peer-readonly'];assert r['native']['mainReceipt']['completedAt']<=r['native']['completedAt']<=r['peerSetupStartedAt']<=r['peerStartedAt']<=r['peerFinishedAt'];assert r['peer']['distinct']and r['peer']['acquired']and r['before']['raw']is None and r['audit']['raw']is None and r['audit']['dom']['authority']=='false'and not r['audit']['writes']
+def authority(G,seed):
+ A=seed['records']['A']['raw']
+ for name in ['B-A','clear-A']:
+  g=G['captured-'+name];rows=g['orderedEvent'];pre=rows[0];assert [x['phase']for x in rows]==['capture-before-source','capture-after-source','noncapture-after-theme']
+  assert all(x['isTrusted']and x['targetIsWindow']and x['currentTargetIsWindow']and x['raw']==A and x['reads']==pre['reads']and x['draws']==pre['draws']and x['writes']==0 for x in rows)
+  for x in rows[1:]:assert_neutral(x)
+  f=g['final'];assert_neutral(f);assert f['raw']==A and f['reads']==pre['reads']and f['draws']==pre['draws']and not f['writes']and g['lease']['distinct']and g['lease']['acquired'] and g['peer']['rows'][-1]['rawAfter']==A
+ g=G['retired-native-theme-no-rearm'];assert_neutral(g['before']);assert_neutral(g['after']);assert all(g['before'][k]==g['after'][k]for k in ['reads','draws','writes','raw','timers'])
+ g=G['healthy-deferred-theme-native-task'];assert g['before']['raw']==g['after']['raw']and g['after']['dom']['authority']=='true' and any(x['deliveries']==1 and x['after']and x['error']is None for x in g['timers'])
+def shared(G,case,seed):
+ name='actual-original-shared-stale-before-getter'if case=='shared'else'true-pre-event-and-native-loss-no-write';g=G[name];c=g['callback'];b,a=c['before'],c['after'];assert b['dom']['authority']=='true'and a['dom']['authority']=='false'and a['draws']==b['draws']and a['writes']==b['writes']and a['storageCount']==b['storageCount']and a['raw']==b['raw']and not a['dom']['canvas']['ready']and c['error']is None
+ if case=='shared':assert a['reads']>b['reads'] and c['adversary']['peer']['rows'][0]['rawAfter']==seed['records']['B']['raw'];assert_neutral(g['after'])
+ else:assert a['reads']==b['reads']and a['nativeLoss']==b['nativeLoss']==0 and c['adversary']['actualLost'] and g['quota']['next']=='QuotaExceededError';assert_neutral(g['audit']);assert_neutral(G['true-native-restored-withdrawn']['audit']);assert not G['true-native-restored-withdrawn']['audit']['dom']['contextLost']
+def consent(b,G,seed):
+ A,B,C=[seed['records'][k]['raw']for k in ['A','B','C']]
+ for name in ['invalid-before-consent-0','invalid-before-consent-1','actual-trusted-file-affirm','actual-stale-open-consent-withdraw','actual-deferred-file-stale']:
+  g=G[name];r=g['file'];data=(b/r['input']).read_bytes();assert len(data)==r['bytes']and SHA(data)==r['sha256']and len(r['native'])==2 and len(r['app'])==1 and [x['type']for x in r['native']]==['input','change']and all(x['trusted']and x['sha256']==r['sha256']and x['bytes']==r['bytes']for x in r['native'])and r['native'][0]['fileIdentity']==r['native'][1]['fileIdentity']==r['app'][0]['fileIdentity'] and len(r['clicks'])==1 and r['clicks'][0]['trusted']
+  if name=='actual-trusted-file-affirm':assert g['audit']['raw']==B and len(g['audit']['writes'])==1 and any(x['trusted']and x['id']=='pc-affirm'for x in g['audit']['events'])
+  elif 'stale' in name:assert_neutral(g['audit']);assert g['audit']['raw']==C and not g['audit']['writes']
+  else:assert g['audit']['raw']==A and not g['audit']['writes']and not g['audit']['dom']['dialog']
+ f=read(b/'forensic-pre-repair.json');expected=b''.join(x.to_bytes(2,'little')for x in UNITS);assert (b/f['exactDownload']['file']).read_bytes()==expected
+ for x in ['before','afterDownload','preRepair']:assert f[x]['raw']is None and f[x]['rawMalformed']==MARKER and f[x]['units']==UNITS and not f[x]['writes']
+ assert G['exact-UTF16-forensic-repair']['audit']['raw']==seed['records']['blank']['raw']and len(G['exact-UTF16-forensic-repair']['audit']['writes'])==1
+ z=G['actual-cap127-128-park-reserve']['audit'];assert z['raw']==seed['records']['cap128']['raw']and len(z['writes'])==1 and json.loads(z['raw'])['checkpoint']['last']=='parked'
+ z=G['actual-origin-quota-no-commit'];assert z['quota']['next']=='QuotaExceededError'and z['audit']['raw']==A and z['audit']['writes'][-1]['error']=='QuotaExceededError'
+def visual(b,groups,G):
+ native=[x['receipt']for x in groups if x['group'].startswith('actual-native-source-')];assert len(native)>=13
+ for r in native:
+  z=r['planned'];a=r['actual'];ev=r['event'];assert len(a)==1 and a[0]['hit']['uuid']==z['uuid']and a[0]['hit']['sourceUUID']==z['sourceUUID']and a[0]['hit']['action']==z['action']and len(ev)==2 and all(x['trusted']and x['primary']and x['button']==0 for x in ev)and [x['buttons']for x in ev]==[1,0]
+  assert all(x['uuid']==z['uuid']and x['action']==z['action']for x in z['neighbours'])and len(z['neighbours'])==5
+  if z['action']is None:assert r['before']['raw']==r['after']['raw']and r['before']['writes']==r['after']['writes']
+  else:assert len(r['before']['writes'])+1==len(r['after']['writes'])
+ for k in ['WE','WS','RE','CE']:
+  r=G['same-source-tip-original-virtual-18mm-'+k];x,y=r['detached'],r['reseated'];assert x['source']['uuid']==y['source']['uuid']==x['tipSource']and x['receipt']['tipTriangles']==52 and x['receipt']['cableTriangles']==152 and x['tipIndexCount']==156 and x['tipPositionCount']==174 and x['tip']['visible']and not x['source']['visible']and x['curve']['visible']and not y['tip']['visible']and y['source']['visible']and not y['curve']['visible']and abs(x['tip']['position'][1]-x['source']['position'][1]-.018)<1e-12 and x['tip']['position'][::2]==x['source']['position'][::2]
+ x,y=[G['same-source-plug-virtual-25mm'][k]for k in ['before','after']];assert x['uuid']==y['uuid']and x['position'][:2]==y['position'][:2]and abs(y['position'][2]-x['position'][2]-.025)<1e-12
+ qualified={t:0 for t in ['light','dark']};body=None
+ for name in ['bench','front','rear','side','work']:
+  a=G['matched-source-metric-light-'+name]['receipt'];d=G['matched-source-metric-dark-'+name]['receipt']
+  for t,z in [('light',a),('dark',d)]:
+   m=z['metric'];body=body or m['body']['uuid'];assert m['body']['uuid']==body and m['body']['scale']==[1,1,1]and m['camera']['fov']==35 and m['dpr']==1 and len(m['originalChildren'])==23 and m['counts']['vertices']>=19000*3
+   assert len(m['enclosure']['names'])==10 and all(abs(x-y)<1e-6 for x,y in zip(m['enclosure']['mm'],[90.02960295419172,190.00823999755852,273.3780361147393])) and all(abs(x-y)<=3.5 for x,y in zip(m['enclosure']['mm'],[90,190,270]))
+   if name=='bench':assert max(map(abs,m['wholeNDC'][:4]))<.99 and -1<m['wholeNDC'][4]<m['wholeNDC'][5]<1
+   im=Image.open(digest_file(b,z['image'])).convert('RGB');assert list(im.size)==z['image']['size'];w,h=im.size
+   for uid,l in z['labels'].items():
+    crop=Image.open(digest_file(b,{'path':l['crop'],'sha256':l['sha256']})).convert('RGB');assert list(crop.size)==l['size']and crop.tobytes()==im.crop(tuple(l['cropRect'])).tobytes()and l['sourceImage']==z['image']['path']and l['sourceImageSHA256']==z['image']['sha256']
+    for v in l['own']+l['support']:assert list(im.getpixel(tuple(v['xy'])))==v['rgb']
+    q=m['inscriptionSource'];assert q['cream']['material']=='cream'and q['navy']['material']=='navy'and q['ink']['material']=='ink'and [q[k]['sourcePrimitive']for k in ['cream','navy','ink']]==[0,1,2] and l['materials']in [['navy'],['ink']] and uid==q[l['materials'][0]]['uuid']
+    assert all(v['sample']['uuid']==uid and v['sample']['material']==l['materials'][0]for v in l['own'])and all(v['sample']['uuid']!=uid and (q['parentUUID']not in v['sample']['lineage'] or v['sample']['uuid']==q['cream']['uuid']and v['sample']['material']=='cream')for v in l['support'])
+    own={tuple(v['xy']):v for v in l['own']};bg={tuple(v['xy']):v for v in l['support']if tuple(v['xy'])not in own};pairs=[];box=m['labels'][uid]['css']
+    for p in own.values():
+     close=[v for v in bg.values()if max(abs(v['xy'][k]-p['xy'][k])for k in [0,1])<=max(3,math.ceil(box['h']/2))]
+     if close:
+      q=min(close,key=lambda v:(sum((p['xy'][k]-v['xy'][k])**2 for k in [0,1]),v['xy']));lum=lambda x:sum(a*b for a,b in zip(x['rgb'],[.2126,.7152,.0722]));pairs.append({'glyph':p['xy'],'support':q['xy'],'contrast':abs(lum(p)-lum(q))})
+    assert pairs==l['contrastPairs']and len(own)==l['distinctOwn']and len(bg)==l['distinctSupport']and sum(x['contrast']>=24 for x in pairs)==l['contrastAtLeast24']
+    if l['projectedPixelHeight']>=6 and len(own)>=2 and len(bg)>=2 and l['contrastAtLeast24']>=2:qualified[t]+=1
+  assert all(a['metric'][k]==d['metric'][k]for k in ['camera','bitmap','body','originalChildren','plug','rocker','leads','wholeNDC','counts','enclosure','inscriptionSource']) and a['backdrop']['css']!=d['backdrop']['css'] and max(sum(x)-sum(y)for x,y in zip(a['backdrop']['pixels'],d['backdrop']['pixels']))>=60
+ assert all(qualified.values())
+ g=G['unpaused-native-right-aux-chord-source-refusal'];assert g['before']['raw']==g['after']['raw']and g['before']['writes']==g['after']['writes']and len(g['individual'])==2
+ for z,num,mask in zip(g['individual'],[2,1],[2,4]):assert z['before']['raw']==z['after']['raw']and z['before']['writes']==z['after']['writes']and len(z['events'])==2 and all(x['trusted']and x['primary']and x['button']==num for x in z['events'])and [x['buttons']for x in z['events']]==[mask,0]
+ assert any(x['type']=='mousedown'and x['button']==0 and x['buttons']==3 for x in g['chord'])and any(x['type']=='mouseup'and x['button']==0 and x['buttons']==2 for x in g['chord'])
+ g=G['unpaused-native-software-nonprimary-touch-refusal'];assert g['after']['raw']is None and not g['after']['writes'];other=[x for x in g['events']if x['trusted']and x['pointerType']=='touch'and x['type']=='pointerdown'and x['primary']is False];assert len(other)==1 and any(x['pointerId']==other[0]['pointerId']and x['type']in ['pointerup','pointercancel']for x in g['events'])
+ for name,key in [('unpaused-native-primary-exact-source-positive','event'),('unpaused-native-software-primary-touch-positive','events')]:
+  g=G[name];assert len(g['after']['writes'])==len(g['before']['writes'])+1 and len(g[key])==2 and all(x['trusted']and x['primary']and x['button']==0 for x in g[key])and [x['buttons']for x in g[key]]==[1,0]
+ return qualified
+def descendant(path,parent):return isinstance(path,str)and isinstance(parent,str)and(path==parent or path.startswith(parent+'/'))
+def token_identity(v,section):
+ e=v['element'];assert isinstance(e['path'],str)and descendant(e['path'],section)and isinstance(e['tag'],str)and (e['id']is None or isinstance(e['id'],str));kind=v['kind'];assert kind in ['text','control','file']
+ if kind=='text':
+  assert all(type(v[k])is int and v[k]>=0 for k in ['nodeIndex','wordStart','fragment'])and isinstance(v['text'],str)and re.fullmatch(r'[^\s]+',v['text']) and isinstance(v['nodeText'],str) and type(v['wordLength'])is int;units=v['nodeText'].encode('utf-16-le');token=v['text'].encode('utf-16-le');assert len(token)==2*v['wordLength']and units[2*v['wordStart']:2*(v['wordStart']+v['wordLength'])]==token;key=e['path']+'#'+str(v['nodeIndex'])+':'+str(v['wordStart'])+':'+str(v['fragment'])
+ else:
+  assert all(v[k]is None for k in ['nodeIndex','wordStart','fragment','nodeText','wordLength'])and e['tag']==('INPUT'if kind=='file'else'BUTTON');key='control:'+e['path']
+ assert key==v['key'];return {k:v[k]for k in ['key','text','kind','element','nodeIndex','wordStart','fragment','nodeText','wordLength']}
+def clipping(cl,v,d,own):
+ e=v['element'];assert cl['ownerPath']==e['path']and cl['includesOwn']is own;lo,hi=0,d['client'];top,bottom=0,d['height'];prev=e['path'];seen=set()
+ for row in cl['rows']:
+  path=row['path'];assert isinstance(path,str)and path not in seen and descendant(prev,path)and (own or path!=e['path']);seen.add(path);prev=path
+  b=row['borderRect'];c=row['client'];assert c['left']>=0 and c['top']>=0 and c['width']>=0 and c['height']>=0 and row['rect']=={'x':b['x']+c['left'],'y':b['y']+c['top'],'w':c['width'],'h':c['height']}
+  a=row['rect'];x=row['overflowX']in ['hidden','clip','scroll','auto'];y=row['overflowY']in ['hidden','clip','scroll','auto'];assert x or y
+  if x:lo=max(lo,a['x']);hi=min(hi,a['x']+a['w'])
+  if y:top=max(top,a['y']);bottom=min(bottom,a['y']+a['h'])
+ assert (lo,hi,top,bottom)==(cl['lo'],cl['hi'],cl['top'],cl['bottom']);return lo,hi,top,bottom
+def narrow_receipt_token(v,q):
+ d=q['scroll'];r=v['rect'];assert r['w']>0 and r['h']>0 and all(math.isfinite(x)for x in r.values());token_identity(v,q['sectionPath']);kind=v['kind'];lo,hi,top,bottom=clipping(v['clip'],v,d,kind!='file')
+ horizontal=r['x']>=lo and r['x']+r['w']<=hi;visible=r['y']>=max(64,top)and r['y']+r['h']<=min(d['height']-16,bottom);assert v['horizontal']is horizontal and v['visible']is visible
+ query=horizontal and visible;owner=v['owner'];hit=owner['hit'];assert owner['queried']is query and owner['x']==r['x']+r['w']/2 and owner['y']==r['y']+r['h']/2
+ if not query:assert hit=={'path':None,'tag':None,'id':None}
+ inside=query and descendant(hit['path'],v['element']['path']);assert owner['insideElement']is inside
+ if kind=='file':
+  own=v['ownClip'];clipping(own,v,d,True);fc=v['fileClient'];assert 0<=fc['left']<=r['w']and 0<=fc['top']<=r['h']and 0<=fc['width']<=r['w']and 0<=fc['height']<=r['h'];assert all(row['client']==fc and row['borderRect']==r for row in own['rows']if row['path']==v['element']['path'])
+  assert [x['fraction']for x in v['probes']]==[.2,.5,.8]
+  for p in v['probes']:
+   assert p['x']==r['x']+r['w']*p['fraction']and p['y']==owner['y']and p['queried']is query
+   if not query:assert p['hit']=={'path':None,'tag':None,'id':None}
+   assert p['owned']is(query and p['hit']==v['element'])
+  owned=inside and all(x['owned']for x in v['probes'])
+ else:assert v['ownClip']is None and v['fileClient']is None and not v['probes'];owned=inside
+ assert v['owned']is owned;return horizontal,visible,owned
+def narrow(b,G):
+ count=0
+ for w in [320,360,390]:
+  for t in ['light','dark']:
+   z=G[f'ordinary-narrow-{w}-{t}']['receipt'];assert z['width']==w and z['theme']==t and not z['failures']and z['lease']['distinct']and not z['lease']['acquired']and z['before']['raw']==z['after']['raw']and z['before']['writes']==z['after']['writes']and z['before']['leases']==z['after']['leases']and z['after']['dom']['authority']=='true';count+=chart(b,z['chart'])
+   base=z['baseline'];root=base['section'];plan=list(range(max(0,math.floor(root['y']+base['scroll']['y'])-80),math.ceil(root['y']+base['scroll']['y']+root['h']),600));assert plan==z['plan']and len(z['captures'])==len(plan);identities={v['key']:token_identity(v,base['sectionPath'])for v in base['tokens']};keys=set(identities);assert len(identities)==len(base['tokens']) and identities==z['baselineIdentity'] and keys==set(z['allKeys'])and keys
+   found=set();inkKeys=set()
+   for y,c in zip(plan,z['captures']):
+    assert c['targetY']==y and len(c['stableSamples'])==len(c['stableSampleTimes'])==5 and all(a<b for a,b in zip(c['stableSampleTimes'],c['stableSampleTimes'][1:])) and c['stableSampleTimes'][-1]-c['stableSampleTimes'][0]>=.5 and c['stableSampleTimes'][-1]<=c['captureStarted']<=c['captureFinished'] and all(x==c['before']==c['after']for x in c['stableSamples']);im=Image.open(digest_file(b,c['image']));assert list(im.size)==[w,844]and c['image']['size']==[w,844]
+    q=c['before'];d=q['scroll'];assert q['fonts']['status']=='loaded'and all(q['fonts'][k]for k in ['heading','body','label','panel','text']);assert q['dpr']==1 and d['inner']==w and d['root']==d['client']and d['body']<=d['client']and d['x']==d['documentX']==0 and d['y']==d['documentY']==min(y,max(0,d['documentHeight']-d['height'])) and q['sectionPath']==base['sectionPath'] and len(q['tokens'])==len(identities) and {v['key']:token_identity(v,q['sectionPath'])for v in q['tokens']}==identities
+    for v in q['tokens']:
+     horizontal,visible,owned=narrow_receipt_token(v,q);assert horizontal
+     if visible and owned:found.add(v['key'])
+    tokens={v['key']:v for v in q['tokens']};im=im.convert('RGB')
+    for x in c['visiblePixelEvidence']:
+     assert x['key']not in inkKeys and x['key']in tokens;v=tokens[x['key']];assert v['visible']and v['owned']and v['kind']==x['kind']and v['text']==x['text']
+     r=v['rect'];coords=[math.floor(r['x']),math.floor(r['y']),math.ceil(r['x']+r['w']),math.ceil(r['y']+r['h'])];assert coords==x['cropRect'];crop=im.crop(tuple(coords));pixels=list(crop.getdata());ink=rgb_css(v['color']);assert list(ink)==x['ink']and x['nearInk']==sum(max(abs(a-b)for a,b in zip(p,ink))<=30 for p in pixels)and x['contrastOther']==sum(max(abs(a-b)for a,b in zip(p,ink))>=24 for p in pixels)and x['colors']==len(set(pixels))and x['qualifies']
+     if v['kind']=='file':assert x['colors']>=3 and len(v['probes'])==3 and all(q['owned']for q in v['probes'])and Image.open(digest_file(b,x['file'])).convert('RGB').tobytes()==crop.tobytes()
+     else:assert v['kind']=='text'and r['h']>=8 and x['nearInk']>=1 and x['contrastOther']>=1 and x['colors']>=2
+     inkKeys.add(x['key'])
+   assert found==keys==set(z['covered']) and inkKeys==set(z['pixelEvidenceKeys'])=={v['key']for v in base['tokens']if v['kind']!='control'}
+ return count
+
+def main():
+ ap=argparse.ArgumentParser();ap.add_argument('root',type=pathlib.Path);ap.add_argument('--run',required=True);ap.add_argument('--head',required=True);ap.add_argument('--ref',default=BRANCH);a=ap.parse_args();assert re.fullmatch('[0-9a-f]{40}',a.head)and a.ref==BRANCH and a.run.isdigit();external={'GITHUB_RUN_ID':a.run,'GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':a.head,'GITHUB_REF':a.ref};expected={f'gamry-0901-{c}'for c in CASES};assert {x.name for x in a.root.iterdir()if x.is_dir()}==expected
+ result={};total=0
+ for case in CASES:
+  p=a.root/f'gamry-0901-{case}';b=p/'browser';inv=verify_inventory(p,case,external);r=read(b/'result.json');assert r['case']==case and r['verified']is True and r['error']is None and not r['visualFailures']and not read(b/'visual-failures.json')
+  groups=read(b/'groups.json');assert [x['group']for x in groups]==r['groups'];G=group_roster(groups,case,read(p/'actual-compiled-locator.json')['path']);direct_reference(p,b,G)
+  n,receipts,blobs=body_proof(p,b,case);raw,seed=raw_proof(p,b);assert raw==r['raws']and n==r['requests']==r['responses']==r['finished']
+  images=read(b/'images.json');assert len(images)==r['images'];assert len({x['path']for x in images})==len(images)
+  for x in images:assert list(Image.open(digest_file(b,x)).size)==x['size']
+  marker=sum(markers(read(f))for f in b.rglob('*.json')if f.name!='exact-utf8-mime-manifest.json');assert (marker>0)==(case=='consent')
+  cls=read(b/'console-classification.json');con=read(b/'console.json');assert cls['messages']==con and cls['byType']==dict(collections.Counter(x['type']for x in con))and cls['byType']==r['consoleLevels']
+  extra=None
+  if case=='normal':extra=replay_normal(p,b,G,seed)
+  elif case=='early':early(G,seed)
+  elif case=='authority':authority(G,seed)
+  elif case in ['shared','gl']:shared(G,case,seed)
+  elif case=='consent':consent(b,G,seed)
+  elif case=='visual':extra=visual(b,groups,G)
+  elif case=='narrow':extra=narrow(b,G)
+  elif case=='integrity':z=G['same-length-poison-fail-closed'];assert z['held']['mainReceipt']['completedAt']<=z['held']['completedAt']<=z['releasedStartedAt']<=z['releasedFinishedAt'];assert_neutral(z['audit']);assert z['audit']['raw']==G['one-exact-direct-source-and-solver-Blob']['audit']['raw']==seed['records']['A']['raw'] and not z['audit']['sources'][0].get('nativeError') and not z['audit']['writes']and not z['audit']['leases']and z['audit']['contexts']==z['audit']['draws']==0 and z['lease']['distinct']and z['lease']['acquired'] and not z['evidence']['leases']and not any(x['type']=='text/javascript'for x in z['evidence']['blobs'])and len([x for x in z['evidence']['sources']if x['path']==MODEL and x['nativeSHA256']==POISON_SHA])==1
+  elif case=='lifecycle':
+   z=G['native-pagehide-and-exact-reentry'];before=z['events']['before'][-1];after=z['events']['after'][-1];assert before['trusted']and after['trusted']and before['currentWindow']and after['currentWindow']and before['target']in ['Window','Document']and after['target']==before['target'] and before['raw']==after['raw']==z['audit']['raw'];assert_neutral(after)
+   z=G['native-pending-offer-pagehide-no-observed-delivery'];assert z['successor']['distinct']and z['successor']['acquired']and not any(x['kind']=='delivery'for x in z['events']['lease']);assert_neutral(z['events']['after'][-1])
+  result[case]={'files':inv,'groups':len(groups),'raws':raw,'nativeRequests':n,'namedSourceReceipts':receipts,'blobRequests':blobs,'images':len(images),'malformedMarkers':marker,'consoleLevels':cls['byType'],'extra':extra};total+=raw
+ print(json.dumps({'status':'actual bounded standalone standard-dist evidence verified','sourceScope':'exact frozen Gamry 09-01 legacy source; no hardware, native Palace, Quest, calibration or deployment claim','external':external,'caseCount':len(result),'raws':total,'cases':result},indent=2))
+if __name__=='__main__':main()
