@@ -5,7 +5,7 @@ from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from threading import Thread,Lock
 from urllib.parse import urlsplit
 from urllib.request import Request,build_opener,ProxyHandler,HTTPRedirectHandler
-import argparse,json,math,hashlib,traceback,struct,time,base64
+import argparse,json,math,hashlib,traceback,struct,time,base64,gzip
 from PIL import Image,ImageStat,ImageDraw
 from playwright.sync_api import sync_playwright
 P=argparse.ArgumentParser();P.add_argument("--chrome",required=True);P.add_argument("--public",required=True);P.add_argument("--out",required=True);args=P.parse_args()
@@ -806,6 +806,62 @@ def native_plaque(p,n,im,name,min_height):
   visual_failures.append(dict(metric=name,node=n,failed=q["failedPredicates"],receipt=name+"-"+n+"-plaque.json",fullPNG=q["fullPNG"],fullSHA=q["fullSHA"],crop=q["crop"]));save("visual-failures.json",visual_failures)
  return q
 
+# These nine exact source meshes are horizontal original planar ink/legend
+# geometry, not clipped or missing. Front edge-on Y equality is *not* a
+# visibility claim. Preserve strict original frame margins and positive X/Z.
+PLANAR={"front":{"CV7B_id":45,"PATCH1U_leg_BATH":53,"PATCH1U_leg_CELL":34,"PATCH1U_leg_PATCH":56,"PATCH1U_name":73},"archivedFront":{"PATCH1U_name":76,"PATCH1U_BATH_legend":53,"PATCH1U_CELL_legend":34,"PATCH1U_PATCH_legend":56}}
+PLANAR_PAIR={"front":"three","archivedFront":"archivedThree"}
+PLANAR_INDEX={"front":{"CV7B_id":258,"PATCH1U_leg_BATH":264,"PATCH1U_leg_CELL":265,"PATCH1U_leg_PATCH":266,"PATCH1U_name":268},"archivedFront":{"PATCH1U_name":11,"PATCH1U_BATH_legend":12,"PATCH1U_CELL_legend":15,"PATCH1U_PATCH_legend":18}}
+def plane_roster(n):
+ return PLANAR.get(n,PLANAR.get(next((k for k,v in PLANAR_PAIR.items() if v==n),""),{}))
+def strict_frame(n,x,proved):
+ positive=160<x["lo"][0]<x["hi"][0]<1680 and 110<x["lo"][1]<x["hi"][1]<1250
+ if positive:return True
+ return (n in PLANAR and x["node"] in proved and x["node"] in PLANAR[n] and x["count"]==PLANAR[n][x["node"]] and x["root"]==("Original_MultiClamp700B_Palace_dormant_comparator" if n=="archivedFront" else "Original_MultiClamp700B_metric_source") and 160<x["lo"][0]<x["hi"][0]<1680 and 110<x["lo"][1]==x["hi"][1]<1250 and x["lo"][2]<x["hi"][2])
+def vertices_from_source(data,name,index,count):
+ length,magic=struct.unpack_from("<II",data,12);assert magic==0x4e4f534a and struct.unpack_from("<I",data,8)[0]==len(data)
+ gltf=json.loads(data[20:20+length]);size,magic=struct.unpack_from("<II",data,20+length);assert magic==0x004e4942
+ node=gltf["nodes"][index];assert node["name"]==name
+ primitive=gltf["meshes"][node["mesh"]]["primitives"];assert len(primitive)==1
+ a=gltf["accessors"][primitive[0]["attributes"]["POSITION"]];v=gltf["bufferViews"][a["bufferView"]]
+ assert a["count"]==count and a["componentType"]==5126 and a["type"]=="VEC3" and not a.get("sparse") and not a.get("normalized") and v.get("byteStride",12)==12 and v["buffer"]==0
+ offset=28+length+v.get("byteOffset",0)+a.get("byteOffset",0);assert offset+count*12<=28+length+size
+ return [list(struct.unpack_from("<3f",data,offset+i*12)) for i in range(count)]
+def mat4_point(m,p):
+ assert len(m)==16 and all(math.isfinite(v) for v in m+p)
+ x,y,z=p;w=1/(m[3]*x+m[7]*y+m[11]*z+m[15])
+ return [(m[i]*x+m[i+4]*y+m[i+8]*z+m[i+12])*w for i in range(3)]
+def projected_point(v,view,projection,rect):
+ q=mat4_point(projection,mat4_point(view,v));return [rect[0]+(q[0]+1)*rect[2]/2,rect[1]+(1-q[1])*rect[3]/2,q[2]]
+def validate_plane(n,p,row,data):
+ # Local positions independently read from exact published original binary;
+ # real world and screen vertices independently replayed from actual matrices.
+ roster=plane_roster(n);name=p["name"];assert name in roster and p["count"]==roster[name] and p["sourceIndex"]==PLANAR_INDEX[n if n in PLANAR else next(k for k,v in PLANAR_PAIR.items() if v==n)][name] and p["uuid"] and p["root"]==row["root"] and p["name"]==row["node"] and p["count"]==row["count"] and p["visible"]
+ local=vertices_from_source(data,name,p["sourceIndex"],p["count"]);assert p["local"]==local
+ world=[mat4_point(p["worldMatrix"],v) for v in local];assert world==p["world"] and len({v[1] for v in world})==1
+ projected=[projected_point(v,p["viewMatrix"],p["projectionMatrix"],p["rect"]) for v in world];assert projected==p["projected"]
+ lo=[min(v[i] for v in projected) for i in range(3)];hi=[max(v[i] for v in projected) for i in range(3)];assert lo==row["lo"] and hi==row["hi"] and p["rect"]==[120,80,1600,1200]
+ assert 160<lo[0]<hi[0]<1680 and 110<lo[1]<=hi[1]<1250 and lo[2]<hi[2]
+ assert (lo[1]==hi[1]) if n in PLANAR else (lo[1]<hi[1])
+ return True
+def source_plane_proof(p,n,card,row,im):
+ roster=plane_roster(n)
+ if not roster:return []
+ old=raw(p);w=writes(p);seq=p.evaluate("qaRenderSeq")
+ proofs=p.evaluate("""([names,root])=>{const s=qaFrame.scene,c=qaFrame.camera,r=document.querySelector('#instrument').getBoundingClientRect(),rows=[];s.updateMatrixWorld(true);for(const name of names){const o=s.getObjectByName(root).getObjectByName(name),a=o.geometry.attributes.position,local=[],world=[],projected=[];let visible=true;for(let p=o;p;p=p.parent)visible=visible&&p.visible;for(let i=0;i<a.count;i++){const l=c.position.clone().fromBufferAttribute(a,i),w=l.clone().applyMatrix4(o.matrixWorld),v=w.clone().project(c);local.push(l.toArray());world.push(w.toArray());projected.push([r.x+(v.x+1)*r.width/2,r.y+(1-v.y)*r.height/2,v.z])}rows.push({name,count:a.count,root,uuid:o.uuid,sourceIndex:o.userData.sourceNodeIndex,visible,local,world,projected,worldMatrix:o.matrixWorld.elements.slice(),viewMatrix:c.matrixWorldInverse.elements.slice(),projectionMatrix:c.projectionMatrix.elements.slice(),rect:[r.x,r.y,r.width,r.height]})}return rows}""",[list(roster),HISTORY if n.startswith("archived") else ROOT])
+ assert [v["name"] for v in proofs]==list(roster)
+ data=(dist/"equipment/10-01/multiclamp.glb").read_bytes() if not n.startswith("archived") else gzip.decompress((dist/"simulations/crystal-palace/working-models/10-01.glb.gz").read_bytes())
+ for v in proofs:
+  bounds=next(x for x in row["sourceMeshes"] if x["node"]==v["name"]);assert validate_plane(n,v,bounds,data)
+  v["crop"]=None
+  if n not in PLANAR:
+   lo,hi=bounds["lo"],bounds["hi"];box=[math.floor(lo[0]-120),math.floor(lo[1]-80),math.ceil(hi[0]-120),math.ceil(hi[1]-80)]
+   assert 0<box[0]<box[2]<1600 and 0<box[1]<box[3]<1200
+   path=out/(row["png"]["name"]+"-"+v["name"]+"-plane-paired.png");im.crop(tuple(box)).save(path);v["crop"]=dict(path=path.name,box=box,sha256=sha(path.read_bytes()))
+ assert raw(p)==old and writes(p)==w and p.evaluate("qaRenderSeq")==seq
+ receipt=dict(pose=n,card=card,sourceSHA=sha(data),fullPNG=row["png"]["name"]+".png",fullSHA=row["png"]["sha256"],rawBefore=old,rawAfter=raw(p),writesBefore=w,writesAfter=writes(p),sequenceBefore=seq,sequenceAfter=p.evaluate("qaRenderSeq"),proofs=proofs)
+ save(row["png"]["name"]+"-source-planes.json",receipt);return proofs
+
 def metric(p,n,t,card):
  pose(p,n);canvas=p.locator("#instrument");prior=p.viewport_size;style=canvas.get_attribute("style");name=t+"-metric-"+card+"-"+n;eye,target,width,amount=POSES[n]
  try:
@@ -834,7 +890,8 @@ def metric(p,n,t,card):
   row["macroLandmarks"]=[x["node"] for x in check] if macro else []
   # Exact broad source and declared macro landmarks only. A macro can crop
   # unrelated cabinet portions. Native visual failures are deferred, not waived.
-  bad=[x["node"] for x in check if not (160<x["lo"][0]<x["hi"][0]<1680 and 110<x["lo"][1]<x["hi"][1]<1250)]
+  row["planeProofs"]=source_plane_proof(p,n,card,row,im)
+  bad=[x["node"] for x in check if not strict_frame(n,x,{v["name"] for v in row["planeProofs"]})]
   if bad:visual_failures.append(dict(metric=name,node="source vertices",failed=["frame bounds"],meshes=bad,fullPNG=png["name"]+".png",fullSHA=png["sha256"]))
   def norm(v):m=math.sqrt(sum(x*x for x in v));return [x/m for x in v]
   def cross(a,b):return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
@@ -1047,6 +1104,23 @@ def chart_clip(a,b):
  x,y,w,h=a["rect"];sx,sy=a["scroll"]
  if not all(math.isfinite(v) for v in (x,y,w,h,sx,sy)) or w<=0 or h<=0:return None
  return [math.floor(x+sx),math.floor(y+sy),math.ceil(x+sx+w),math.ceil(y+sy+h)]
+def exact_chart_layout(q):
+ rows=q["chart"];width,height=q["chartSize"];assert len(rows)==21
+ cent='14px "BTS Century", Georgia, serif';unitfont='13px "BTS Century", Georgia, serif';titlefont='14px "BTS Gothic", Georgia, serif'
+ for start in (0,10):
+  a,b=rows[start:start+2];ys=[rows[start+i] for i in (2,5,8)];xs=[rows[start+i] for i in (3,4,6,7,9)]
+  assert a["font"]==titlefont and b["font"]==unitfont and a["align"]=="left" and b["align"]=="right" and a["y"]==b["y"]
+  assert all(v["font"]==cent and v["align"]=="right" and v["maxWidth"] is None and v["rawWidth"]==v["actualWidth"] for v in ys)
+  assert all(v["font"]==cent and v["align"]=="center" and v["maxWidth"] is None and v["rawWidth"]==v["actualWidth"] for v in xs)
+  L=max(72,math.ceil(max(v["rawWidth"] for v in ys))+14);w=width-L-20
+  assert w>=40 and all(v["x"]==L-7 for v in ys) and [v["x"] for v in xs]==[L+i/4*w for i in range(5)]
+  assert all(v["rect"][0]>=0 and v["rect"][2]<=width for v in ys+xs)
+  assert all(x["rect"][2]<y["rect"][0] for x,y in zip(xs,xs[1:]))
+  fits=L+a["rawWidth"]+6<=width-20-b["rawWidth"]
+  assert a["x"]==(L if fits else 8) and b["x"]==width-(20 if fits else 8) and b["rect"][0]-a["rect"][2]>=6
+  assert a["maxWidth"] is b["maxWidth"] is None and a["rawWidth"]==a["actualWidth"] and b["rawWidth"]==b["actualWidth"]
+ assert rows[-1]["text"]=="Time (ms)" and rows[-1]["font"]==unitfont and rows[-1]["align"]=="center"
+ return True
 def chart_proof(p,n):
  d=diagnostic(p);assert d["record"];old=raw(p);w=writes(p);p.locator("#waveform").scroll_into_view_if_needed();settle(p)
  z=p.evaluate("""()=>{const c=document.querySelector('#waveform'),b=c.getBoundingClientRect();return{chart:qaCanvasRows.chart,rect:[b.x,b.y,b.width,b.height],chartSize:[c.width,c.height],chartData:c.toDataURL(),capture:document.querySelector('#capture-status').textContent}}""")
@@ -1057,6 +1131,8 @@ def chart_proof(p,n):
  assert z["rawBefore"]==z["rawAfter"] and z["writesBefore"]==z["writesAfter"] and z["rect"]==before["rect"] and edges is not None and [edges[2]-edges[0],edges[3]-edges[1]]==[page["width"],page["height"]]
  rows=z["chart"];texts=[v["text"] for v in rows];assert rows and texts[0]==("Ideal series + RC response" if z["mode"]=="IC" else "Ideal analytical current") and texts[1]==("mV" if z["mode"]=="IC" else "pA") and "V" in texts and "Time (ms)" in texts and "Ideal scaled output · no hardware" in texts
  failures=[]
+ try:assert exact_chart_layout(z)
+ except AssertionError:failures.append(["exact native 14px measured chart layout","layout"])
  with Image.open(fp) as image:
   im=image.convert("RGB");assert im.size==tuple(z["chartSize"]) and im.size==tuple(rows[0]["canvas"]) and max(ImageStat.Stat(im).stddev)>5
   for v in rows:
@@ -1136,7 +1212,7 @@ def run(browser):
  theme_callback(p,"light" if p.locator("html").get_attribute("data-theme")=="dark" else "dark");reader_action=begin_action(p,"competing-reader-navigate");mark_issue(reader_action);reader=page_new(c,"reader");end_action(reader_action,p);reader_action["peerReturned"]=binding(reader);reader_action["peerReturnedRaw"]=codes(reader);reader_action["peerReturnedMonotonicNs"]=time.monotonic_ns();save("native-preactions.json",action_receipts);assert reader_action["peerReturnedRaw"]==reader_action["sourceAfter"] and not reader.evaluate("multiclampInspection.writable()");record(reader,"reader","nominal",True);theme_callback(reader,"light" if reader.locator("html").get_attribute("data-theme")=="dark" else "dark",True);close_station(reader)
  other=peer(c,"shared-peer",p);stale_callback(p,other,fixtures["parked"]["raw"]);capture_blobs(p,"stale");other.close();p.close();c.close()
  # Narrow actual layout and native chart in both themes, separate exact document.
- c=ctx(browser,viewport={"width":390,"height":844},stored=fixtures["nominal"]["raw"]);p=page_new(c,"narrow");record(p,"narrow","nominal",True);viewport(p,"narrow-dark");chart_proof(p,"narrow-dark");theme(p,"light");viewport(p,"narrow-light");chart_proof(p,"narrow-light");close_station(p);c.close()
+ c=ctx(browser,viewport={"width":390,"height":844},stored=fixtures["nominal"]["raw"]);p=page_new(c,"narrow");record(p,"narrow","nominal",True);viewport(p,"narrow-dark");chart_proof(p,"narrow-dark");theme(p,"light");viewport(p,"narrow-light");chart_proof(p,"narrow-light");before320=(raw(p),writes(p),binding(p));p.set_viewport_size({"width":320,"height":844});theme(p,"dark");viewport(p,"narrow320-dark");chart_proof(p,"narrow320-dark");theme(p,"light");viewport(p,"narrow320-light");chart_proof(p,"narrow320-light");after320=(raw(p),writes(p),binding(p));assert before320==after320;save("narrow320-same-document.json",dict(before=before320,after=after320));close_station(p);c.close()
  # Native context controlled genuine loss/restore, synthetic negatives, raw and
  # original mesh identity; then actual peer clear while graphics lost.
  c=ctx(browser,stored=fixtures["nominal"]["raw"]);p=page_new(c,"gl");other=peer(c,"gl-peer",p);before=metric_data(p);q=early_state(p)
@@ -1324,6 +1400,15 @@ try:
  save("cdp-auto-icons.json",[dict(page=k[0],**v) for k,v in cdp_icons.items()])
  named=[json.loads((out/q["name"]).read_text()) for q in cdp_receipts];roster=cdp_module_roster(cdp_events,named,blob_pages);save("cdp-module-roster.json",roster);assert len(roster["actualScriptParsed"])==20
  assert all(len(q["module"])<=1 for q in blob_pages) and all(x["sha256"]==SOLVER_SHA and x["bytes"]==SOLVER_BYTES and x["url"] in q["revokes"] for q in blob_pages for x in q["module"])
+ # Both genuine fixed poses on the same actual source nodes; positive
+ # projection is not a claim every planar original label is legible.
+ plane_index={(v["name"],v["card"],v["theme"]):v for v in metrics_rows}
+ for front,paired in PLANAR_PAIR.items():
+  for t in ("dark","light"):
+   a=plane_index[front,"nominal",t];b=plane_index[paired,"nominal",t]
+   assert len(a["planeProofs"])==len(b["planeProofs"])==len(PLANAR[front])
+   for x,y in zip(a["planeProofs"],b["planeProofs"]):
+    assert all(x[k]==y[k] for k in ("name","root","uuid","sourceIndex","count","local","world","worldMatrix")) and x["crop"] is None and y["crop"] is not None
  final_transport_roster();material_complete=True;save("visual-failures.json",visual_failures);assert not visual_failures,("Strict final visual-only gate",visual_failures);passed=True
 except Exception as error:
  save("failure.json",dict(type=type(error).__name__,message=str(error),traceback=traceback.format_exc(),lastRecordedStep=events[-1]["step"] if events else None));raise

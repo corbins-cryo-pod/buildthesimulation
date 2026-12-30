@@ -1,5 +1,5 @@
 """Local deterministic QA harness contract tests; not actual Chromium evidence."""
-import ast,hashlib,json,sys,urllib.request,threading,tempfile,copy,base64,subprocess,math,time,concurrent.futures
+import ast,hashlib,json,sys,urllib.request,threading,tempfile,copy,base64,subprocess,math,time,concurrent.futures,struct,gzip
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from functools import partial
@@ -14,7 +14,7 @@ def namespace(file,names,classes=()):
    ts=n.targets if isinstance(n,ast.Assign) else [n.target]
    if any(isinstance(t,ast.Name) and t.id in names for t in ts):found.append(n)
   elif isinstance(n,(ast.FunctionDef,ast.ClassDef)) and n.name in names:found.append(n)
- env=dict(__builtins__=__builtins__,entry="/equipment-prototypes/10-01/current/index.html",base="http://127.0.0.1:13999",SimpleHTTPRequestHandler=SimpleHTTPRequestHandler,HTTPRedirectHandler=HTTPRedirectHandler,hashlib=hashlib,Path=Path,base64=base64,urlsplit=urlsplit,math=math,time=time,json=json,lock=threading.Lock(),out=out,prov=lambda x:None,dist=public,fixture_arm=None,fixture_receipts=[],fixture_epochs=[],http_rows=[],http_starts=[])
+ env=dict(__builtins__=__builtins__,entry="/equipment-prototypes/10-01/current/index.html",base="http://127.0.0.1:13999",SimpleHTTPRequestHandler=SimpleHTTPRequestHandler,HTTPRedirectHandler=HTTPRedirectHandler,hashlib=hashlib,Path=Path,base64=base64,urlsplit=urlsplit,math=math,time=time,json=json,struct=struct,gzip=gzip,lock=threading.Lock(),out=out,prov=lambda x:None,dist=public,fixture_arm=None,fixture_receipts=[],fixture_epochs=[],http_rows=[],http_starts=[])
  exec(compile(ast.Module(body=found,type_ignores=[]),str(file),"exec"),env);return env
 names={"chart_clip","FAVICON","FAVICON_MIME","FAVICON_BYTES","FAVICON_SHA","cdp_auto_icon","match_icon_server","exact_icon_body","cdp_icon_roster","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","cdp_module_roster","verified_initiator_frame","native_source_headers","exact_poison","native_transport_timing","native_extras","native_phase_proof","expected_native_bytes","server_body_match","server_body_candidates","typed_request_fields","icon_server_candidates","completed_server","reserve_http","finish_http","arm_fixture","disarm_fixture","_log_locked","save","server_stream_roster","document_roster","doc_key","expected_preactions","preaction_roster"}
 a=namespace(q/"browser-qa.py",names);b=namespace(q/"evidence-check.py",{"exact_chart_clip","ENTRY","SOLVER","SOLVER_SHA","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","MIMES"})
@@ -321,6 +321,63 @@ for rect,scroll,png,edges in (
   assert a["chart_clip"](c,changed) is None
   z=copy.deepcopy(row);z["captureAfter"]=changed;assert not b["exact_chart_clip"](z);negative+=1
  assert a["chart_clip"](dict(c,dpr=2),dict(c,dpr=2)) is None;negative+=1
+# Exact current fixed source cameras and original binary positions, CPU
+# only; not a claim this local process rendered the source in Chromium.
+plane_names={"PLANAR","PLANAR_PAIR","PLANAR_INDEX","plane_roster","strict_frame","vertices_from_source","mat4_point","projected_point","validate_plane","exact_chart_layout"}
+plane_a=namespace(q/"browser-qa.py",plane_names);plane_b=namespace(q/"evidence-check.py",plane_names)
+cpu_script=r"""
+import fs from 'node:fs';import {gunzipSync} from 'node:zlib';import {pathToFileURL} from 'node:url';
+const root=process.argv[1],load=await import(pathToFileURL(root+'/equipment-prototypes/10-01/current/rig.mjs')), {T,makeGeometry,sourceCheck,applyGeometry,POSES}=load;
+const ab=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),g=makeGeometry(ab(fs.readFileSync(root+'/equipment/10-01/multiclamp.glb'))),h=makeGeometry(ab(gunzipSync(fs.readFileSync(root+'/simulations/crystal-palace/working-models/10-01.glb.gz'))),true),parts=sourceCheck(g,h);applyGeometry(parts,{settings:{connected:true}});
+const names=JSON.parse(process.argv[2]),rows=[];for(const [front,pair] of [['front','three'],['archivedFront','archivedThree']])for(const n of [front,pair]){
+ const p=POSES[n],c=new T.OrthographicCamera(-p.width/2,p.width/2,p.width*3/8,-p.width*3/8,.0002,14);
+ c.position.fromArray(p.eye);c.lookAt(...p.target);c.updateMatrixWorld(true);const root=n.startsWith('archived')?h.root:g.root;root.updateMatrixWorld(true);
+ for(const name of Object.keys(names[front])){const o=root.getObjectByName(name),a=o.geometry.attributes.position,local=[],world=[],projected=[];
+ for(let i=0;i<a.count;i++){const l=new T.Vector3().fromBufferAttribute(a,i),w=l.clone().applyMatrix4(o.matrixWorld),v=w.clone().project(c);local.push(l.toArray());world.push(w.toArray());projected.push([120+(v.x+1)*800,80+(1-v.y)*600,v.z])}
+ const lo=[0,1,2].map(i=>Math.min(...projected.map(v=>v[i]))),hi=[0,1,2].map(i=>Math.max(...projected.map(v=>v[i])));
+ rows.push({pose:n,row:{root:root.name,node:o.name,count:a.count,lo,hi},proof:{name,count:a.count,root:root.name,uuid:o.uuid,sourceIndex:o.userData.sourceNodeIndex,visible:true,local,world,projected,worldMatrix:o.matrixWorld.elements.slice(),viewMatrix:c.matrixWorldInverse.elements.slice(),projectionMatrix:c.projectionMatrix.elements.slice(),rect:[120,80,1600,1200]}})
+ }}console.log(JSON.stringify(rows));
+"""
+cpu=json.loads(subprocess.check_output(["node","--input-type=module","-e",cpu_script,str(public.resolve()),json.dumps(plane_a["PLANAR"])]))
+assert len(cpu)==18
+for v in cpu:
+ n=v["pose"];row=v["row"];proof=v["proof"];data=(public/"equipment/10-01/multiclamp.glb").read_bytes() if not n.startswith("archived") else gzip.decompress((public/"simulations/crystal-palace/working-models/10-01.glb.gz").read_bytes())
+ for e in (plane_a,plane_b):
+  assert e["validate_plane"](n,proof,row,data) and e["strict_frame"](n,row,{proof["name"]})
+  for key,val in (("count",proof["count"]+1),("sourceIndex",proof["sourceIndex"]+1),("visible",False),("root","wrong"),("name","wrong"),("rect",[121,80,1600,1200])):
+   z=copy.deepcopy(proof);z[key]=val;refuse(lambda:e["validate_plane"](n,z,row,data));negative+=1
+  for key in ("local","world","projected","worldMatrix","viewMatrix","projectionMatrix"):
+   z=copy.deepcopy(proof)
+   if key.endswith("Matrix"):z[key][0]+=.1
+   else:z[key][0][0]+=.1
+   refuse(lambda:e["validate_plane"](n,z,row,data));negative+=1
+  if n in e["PLANAR"]:
+   for pose,change,allowed in ((n,{},set()),("three",{}, {proof["name"]}),(n,{"node":"unlisted"},{proof["name"]}),(n,{"count":1},{proof["name"]}),(n,{"root":"other"},{proof["name"]}),(n,{"lo":[160,*row["lo"][1:]]},{proof["name"]}),(n,{"hi":[row["hi"][0],row["hi"][1],row["lo"][2]]},{proof["name"]})):
+    assert not e["strict_frame"](pose,dict(row,**change),allowed);negative+=1
+# Modeled native-like measured rows at wide and narrow widths, with exact
+# positions from the approved source equations; new actual font raster
+# and native pixel heights must still be observed in browser.
+for width in (267,338,627):
+ for max_y in (40,86.359):
+  labels=[]
+  for section in (0,1):
+   y=10+section*120;L=max(72,math.ceil(max_y)+14);w=width-L-20;tw=229 if section else 120;uw=9.39;fits=L+tw+6<=width-20-uw
+   def label(t,x,y,measure,align,font):
+    left=x-measure if align=="right" else x-measure/2 if align=="center" else x
+    return dict(text=t,x=x,y=y,rawWidth=measure,actualWidth=measure,maxWidth=None,font=font,align=align,rect=[left,y-7,left+measure,y+7])
+   cent='14px "BTS Century", Georgia, serif';unit='13px "BTS Century", Georgia, serif';title='14px "BTS Gothic", Georgia, serif'
+   labels.extend([label("title",L if fits else 8,y,tw,"left",title),label("V",width-(20 if fits else 8),y,uw,"right",unit)])
+   for i in range(5):
+    if i%2==0:labels.append(label("tick",L-7,y+20+i*20,max_y if i==0 else 12,"right",cent))
+    labels.append(label("time",L+i/4*w,y+105,12,"center",cent))
+  labels.append(label("Time (ms)",L+w/2,250,43,"center",unit));chart=dict(chart=labels,chartSize=[width,260])
+  for e in (plane_a,plane_b):
+   assert e["exact_chart_layout"](chart)
+   for idx,key,val in ((2,"font",'12px "BTS Century", Georgia, serif'),(2,"x",1),(3,"x",1),(0,"x",4),(1,"x",width),(4,"rawWidth",300),(11,"rect",[0,0,1,1])):
+    z=copy.deepcopy(chart);z["chart"][idx][key]=val
+    # Rect/header gate assertion is meaningful only when it creates actual overlap.
+    if idx==11:z["chart"][idx][key]=[0,0,width,1]
+    refuse(lambda:e["exact_chart_layout"](z));negative+=1
 assert len(rows)==28 and len({v["path"] for v in rows})==28
 # No mutable top-level verifier list shadow by per-record request; no source
 # interception route, no fabricated network idle, compile every executable.
@@ -329,5 +386,7 @@ for name in ("browser-qa.py","evidence-check.py"):
  src=(q/name).read_text();compile(src,name,"exec");tree=ast.parse(src)
  if name=="browser-qa.py":assert not any(isinstance(x,ast.Call) and isinstance(x.func,ast.Attribute) and x.func.attr=="route" for x in ast.walk(tree))
  else:
-  writes=[n for n in ast.walk(tree) if isinstance(n,ast.Name) and n.id=="pw_requests" and isinstance(n.ctx,ast.Store)];assert len(writes)==1
-print(json.dumps(dict(scope="actual loopback exact MIME/source fixture and controlled QA validator tests; no actual browser/CDP",routes=rows,automaticIconHTTP=icon_http,negative=negative,cdpAndPoisonProspective=True,realCompletedStreams=len(hr0),realConcurrentSecondOrdinalRefusal=True,modeledExactDocumentReciprocal=True,modeledExactHostActionRoster=len(acts),independentHostBindingAdverse=True),indent=2))
+  for roster_name in ("pw_requests","nav"):
+   writes=[n for n in ast.walk(tree) if isinstance(n,ast.Name) and n.id==roster_name and isinstance(n.ctx,ast.Store)];assert len(writes)==1
+  assert sum(isinstance(n,ast.Name) and n.id=="module_nav" and isinstance(n.ctx,ast.Store) for n in ast.walk(tree))==1
+print(json.dumps(dict(scope="actual loopback exact MIME/source fixture and controlled QA validator tests; no actual browser/CDP",routes=rows,automaticIconHTTP=icon_http,negative=negative,cdpAndPoisonProspective=True,realCompletedStreams=len(hr0),realConcurrentSecondOrdinalRefusal=True,modeledExactDocumentReciprocal=True,modeledExactHostActionRoster=len(acts),independentHostBindingAdverse=True,exactCPUOriginalPlanes=len(cpu),modeledChartLayout=True),indent=2))

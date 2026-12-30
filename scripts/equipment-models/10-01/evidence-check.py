@@ -1,7 +1,7 @@
 """Independent read-only verifier for actual MultiClamp700B actual native evidence. No acceptance from anticipated data."""
 from pathlib import Path
 from PIL import Image,ImageDraw
-import argparse,json,hashlib,math,base64
+import argparse,json,hashlib,math,base64,gzip,struct
 from collections import Counter,defaultdict
 from urllib.parse import urlsplit
 P=argparse.ArgumentParser();P.add_argument("--out",required=True);P.add_argument("--published",required=True);a=P.parse_args();o=Path(a.out);dist=Path(a.published)
@@ -65,10 +65,49 @@ def native_document(b,q):
  if q["label"].startswith("pagehide-"):return b["mainFrame"] and b["documentOrdinal"]==2
  return b["mainFrame"] and b["documentOrdinal"]==1
 
+# These nine exact source meshes are horizontal original planar ink/legend
+# geometry, not clipped or missing. Front edge-on Y equality is *not* a
+# visibility claim. Preserve strict original frame margins and positive X/Z.
+PLANAR={"front":{"CV7B_id":45,"PATCH1U_leg_BATH":53,"PATCH1U_leg_CELL":34,"PATCH1U_leg_PATCH":56,"PATCH1U_name":73},"archivedFront":{"PATCH1U_name":76,"PATCH1U_BATH_legend":53,"PATCH1U_CELL_legend":34,"PATCH1U_PATCH_legend":56}}
+PLANAR_PAIR={"front":"three","archivedFront":"archivedThree"}
+PLANAR_INDEX={"front":{"CV7B_id":258,"PATCH1U_leg_BATH":264,"PATCH1U_leg_CELL":265,"PATCH1U_leg_PATCH":266,"PATCH1U_name":268},"archivedFront":{"PATCH1U_name":11,"PATCH1U_BATH_legend":12,"PATCH1U_CELL_legend":15,"PATCH1U_PATCH_legend":18}}
+def plane_roster(n):
+ return PLANAR.get(n,PLANAR.get(next((k for k,v in PLANAR_PAIR.items() if v==n),""),{}))
+def strict_frame(n,x,proved):
+ positive=160<x["lo"][0]<x["hi"][0]<1680 and 110<x["lo"][1]<x["hi"][1]<1250
+ if positive:return True
+ return (n in PLANAR and x["node"] in proved and x["node"] in PLANAR[n] and x["count"]==PLANAR[n][x["node"]] and x["root"]==("Original_MultiClamp700B_Palace_dormant_comparator" if n=="archivedFront" else "Original_MultiClamp700B_metric_source") and 160<x["lo"][0]<x["hi"][0]<1680 and 110<x["lo"][1]==x["hi"][1]<1250 and x["lo"][2]<x["hi"][2])
+def vertices_from_source(data,name,index,count):
+ length,magic=struct.unpack_from("<II",data,12);assert magic==0x4e4f534a and struct.unpack_from("<I",data,8)[0]==len(data)
+ gltf=json.loads(data[20:20+length]);size,magic=struct.unpack_from("<II",data,20+length);assert magic==0x004e4942
+ node=gltf["nodes"][index];assert node["name"]==name
+ primitive=gltf["meshes"][node["mesh"]]["primitives"];assert len(primitive)==1
+ a=gltf["accessors"][primitive[0]["attributes"]["POSITION"]];v=gltf["bufferViews"][a["bufferView"]]
+ assert a["count"]==count and a["componentType"]==5126 and a["type"]=="VEC3" and not a.get("sparse") and not a.get("normalized") and v.get("byteStride",12)==12 and v["buffer"]==0
+ offset=28+length+v.get("byteOffset",0)+a.get("byteOffset",0);assert offset+count*12<=28+length+size
+ return [list(struct.unpack_from("<3f",data,offset+i*12)) for i in range(count)]
+def mat4_point(m,p):
+ assert len(m)==16 and all(math.isfinite(v) for v in m+p)
+ x,y,z=p;w=1/(m[3]*x+m[7]*y+m[11]*z+m[15])
+ return [(m[i]*x+m[i+4]*y+m[i+8]*z+m[i+12])*w for i in range(3)]
+def projected_point(v,view,projection,rect):
+ q=mat4_point(projection,mat4_point(view,v));return [rect[0]+(q[0]+1)*rect[2]/2,rect[1]+(1-q[1])*rect[3]/2,q[2]]
+def validate_plane(n,p,row,data):
+ # Local positions independently read from exact published original binary;
+ # real world and screen vertices independently replayed from actual matrices.
+ roster=plane_roster(n);name=p["name"];assert name in roster and p["count"]==roster[name] and p["sourceIndex"]==PLANAR_INDEX[n if n in PLANAR else next(k for k,v in PLANAR_PAIR.items() if v==n)][name] and p["uuid"] and p["root"]==row["root"] and p["name"]==row["node"] and p["count"]==row["count"] and p["visible"]
+ local=vertices_from_source(data,name,p["sourceIndex"],p["count"]);assert p["local"]==local
+ world=[mat4_point(p["worldMatrix"],v) for v in local];assert world==p["world"] and len({v[1] for v in world})==1
+ projected=[projected_point(v,p["viewMatrix"],p["projectionMatrix"],p["rect"]) for v in world];assert projected==p["projected"]
+ lo=[min(v[i] for v in projected) for i in range(3)];hi=[max(v[i] for v in projected) for i in range(3)];assert lo==row["lo"] and hi==row["hi"] and p["rect"]==[120,80,1600,1200]
+ assert 160<lo[0]<hi[0]<1680 and 110<lo[1]<=hi[1]<1250 and lo[2]<hi[2]
+ assert (lo[1]==hi[1]) if n in PLANAR else (lo[1]<hi[1])
+ return True
+
 summary=load("summary.json");assert summary["passQA"] is summary["materialComplete"] is True and summary["visualFailures"]==0 and summary["errors"]==summary["dialogs"]==summary["pendingRequestIds"]==[] and summary["browser"]
-assert summary["metrics"]==19 and summary["pointers"]==9 and summary["motions"]==2 and summary["contexts"]==2 and summary["departureCases"]==4 and summary["layouts"]==3 and summary["charts"]==6 and summary["rawRows"]==23 and summary["nativeFiles"]==17 and summary["replacements"]==12 and summary["peers"]==17 and summary["themeProofs"]==3
+assert summary["metrics"]==19 and summary["pointers"]==9 and summary["motions"]==2 and summary["contexts"]==2 and summary["departureCases"]==4 and summary["layouts"]==5 and summary["charts"]==8 and summary["rawRows"]==23 and summary["nativeFiles"]==17 and summary["replacements"]==12 and summary["peers"]==17 and summary["themeProofs"]==3
 assert load("errors.json")==load("dialogs.json")==load("visual-failures.json")==[]
-screens=load("screens.json");assert len(screens)==summary["screens"] and len({x["name"] for x in screens})==len(screens);[check_png(x) for x in screens]
+screens=load("screens.json");assert len(screens)==summary["screens"]==46 and len({x["name"] for x in screens})==len(screens);[check_png(x) for x in screens]
 POSES={"overview":(.92,100),"front":(.72,100),"three":(.90,100),"rear":(.86,100),"head":(.29,25),"load":(.22,25),"donor":(.92,100),"archivedFront":(.72,100),"archivedThree":(.90,100)}
 LOAD=["PATCH1U_BATH","PATCH1U_CELL","PATCH1U_leg_BATH","PATCH1U_leg_CELL","PATCH1U_leg_PATCH","PATCH1U_module","PATCH1U_name","PATCH1U_PATCH"];HOME=[.09799999743700027,0,.28999999165534973];PARK=[HOME[0],0,HOME[2]+.018]
 metrics=load("metrics.json");by={(x["name"],x["card"],x["theme"]):x for x in metrics};assert len(by)==len(metrics)==19 and set(by)=={(n,"nominal",t) for n in POSES for t in ("dark","light")}|{("load","parked","light")}
@@ -85,7 +124,18 @@ for (n,card,t),r in by.items():
  assert sum(z["count"] for z in r["sourceMeshes"])==r["sourceVertices"]==(58956 if n.startswith("archived") else 25799)
  lo=[min(z["lo"][j] for z in r["sourceMeshes"]) for j in range(3)];hi=[max(z["hi"][j] for z in r["sourceMeshes"]) for j in range(3)];assert [lo,hi]==r["sourceBounds"]
  expected={"head":["CV7B_case","PATCH1U_module"],"load":["PATCH1U_module"]}.get(n)
- subset=[z for z in r["sourceMeshes"] if expected is None or z["node"] in expected];assert len(subset)==(len(r["sourceMeshes"]) if expected is None else len(expected)) and all(160<z["lo"][0]<z["hi"][0]<1680 and 110<z["lo"][1]<z["hi"][1]<1250 for z in subset)
+ subset=[z for z in r["sourceMeshes"] if expected is None or z["node"] in expected];assert len(subset)==(len(r["sourceMeshes"]) if expected is None else len(expected))
+ roster=plane_roster(n);proofs=r["planeProofs"];assert [v["name"] for v in proofs]==list(roster)
+ if roster:
+  source_data=(dist/"equipment/10-01/multiclamp.glb").read_bytes() if not n.startswith("archived") else gzip.decompress((dist/"simulations/crystal-palace/working-models/10-01.glb.gz").read_bytes())
+  receipt=load(r["png"]["name"]+"-source-planes.json");assert receipt["pose"]==n and receipt["card"]==card and receipt["proofs"]==proofs and receipt["sourceSHA"]==sha(source_data) and receipt["fullPNG"]==r["png"]["name"]+".png" and receipt["fullSHA"]==r["png"]["sha256"] and receipt["rawBefore"]==receipt["rawAfter"] and receipt["writesBefore"]==receipt["writesAfter"] and receipt["sequenceBefore"]==receipt["sequenceAfter"]
+  for proof in proofs:
+   bounds=next(v for v in subset if v["node"]==proof["name"]);assert validate_plane(n,proof,bounds,source_data)
+   if n in PLANAR:assert proof["crop"] is None
+   else:
+    lo0,hi0=bounds["lo"],bounds["hi"];box=[math.floor(lo0[0]-120),math.floor(lo0[1]-80),math.ceil(hi0[0]-120),math.ceil(hi0[1]-80)]
+    c0=proof["crop"];assert c0["box"]==box and sha(content(c0["path"]))==c0["sha256"] and Image.open(file(c0["path"])).convert("RGB").tobytes()==im.crop(tuple(box)).tobytes()
+ assert all(strict_frame(n,z,{v["name"] for v in proofs}) for z in subset)
  assert all(abs(r["actualDelta"][i][j]-r["predictedDelta"][i][j])<.002 for i in range(3) for j in (0,1))
  assert r["scalePlaque"]["name"]=="Authored_scale_"+n+"_label" and len(r["plaques"])==1
  for q in [r["scalePlaque"],*r["plaques"]]:assert q["fullSHA"]==r["png"]["sha256"];ink.append(exact_ink(im,q))
@@ -95,6 +145,12 @@ for (n,card,t),r in by.items():
  if t=="dark":
   l=by[n,card,"light"];assert r["rect"]==l["rect"] and cam==l["metric"]["camera"] and r["sourceMeshes"]==l["sourceMeshes"] and all(math.dist(a,b)>40 for a,b in zip(bg["pixels"],l["background"]["pixels"]))
 assert len(ink)==38
+for front,paired in PLANAR_PAIR.items():
+ for theme0 in ("dark","light"):
+  a=by[front,"nominal",theme0];b=by[paired,"nominal",theme0]
+  assert len(a["planeProofs"])==len(b["planeProofs"])==len(PLANAR[front])
+  for x,y in zip(a["planeProofs"],b["planeProofs"]):
+   assert all(x[k]==y[k] for k in ("name","root","uuid","sourceIndex","count","local","world","worldMatrix")) and x["crop"] is None and y["crop"] is not None
 pointers=load("pointers.json");assert len(pointers)==summary["pointers"] and sum(q["button"] in ("right","middle") for q in pointers)==2
 for q in pointers:
  changed=q["button"]=="left" and bool(q["operation"]);assert q["before"]==q["after"] and q["writesAfter"]==q["writesBefore"]+int(changed) and (q["rawAfter"]!=q["rawBefore"])==changed
@@ -143,7 +199,26 @@ def exact_chart_clip(q):
  if a!=b or a["rect"]!=q["rect"] or a["dpr"]!=1 or a["visualScale"]!=1 or a["pageOffset"]!=a["scroll"] or w<=0 or h<=0 or not all(math.isfinite(z) for z in (x,y,w,h,sx,sy)):return False
  expected=[math.floor(x+sx),math.floor(y+sy),math.ceil(x+w+sx),math.ceil(y+h+sy)]
  return q["absoluteClipEdges"]==expected and [q["pagePNG"]["width"],q["pagePNG"]["height"]]==[expected[2]-expected[0],expected[3]-expected[1]]
-for q in load("charts.json"):
+def exact_chart_layout(q):
+ rows=q["chart"];width,height=q["chartSize"];assert len(rows)==21
+ cent='14px "BTS Century", Georgia, serif';unitfont='13px "BTS Century", Georgia, serif';titlefont='14px "BTS Gothic", Georgia, serif'
+ for start in (0,10):
+  a,b=rows[start:start+2];ys=[rows[start+i] for i in (2,5,8)];xs=[rows[start+i] for i in (3,4,6,7,9)]
+  assert a["font"]==titlefont and b["font"]==unitfont and a["align"]=="left" and b["align"]=="right" and a["y"]==b["y"]
+  assert all(v["font"]==cent and v["align"]=="right" and v["maxWidth"] is None and v["rawWidth"]==v["actualWidth"] for v in ys)
+  assert all(v["font"]==cent and v["align"]=="center" and v["maxWidth"] is None and v["rawWidth"]==v["actualWidth"] for v in xs)
+  L=max(72,math.ceil(max(v["rawWidth"] for v in ys))+14);w=width-L-20
+  assert w>=40 and all(v["x"]==L-7 for v in ys) and [v["x"] for v in xs]==[L+i/4*w for i in range(5)]
+  assert all(v["rect"][0]>=0 and v["rect"][2]<=width for v in ys+xs)
+  assert all(x["rect"][2]<y["rect"][0] for x,y in zip(xs,xs[1:]))
+  fits=L+a["rawWidth"]+6<=width-20-b["rawWidth"]
+  assert a["x"]==(L if fits else 8) and b["x"]==width-(20 if fits else 8) and b["rect"][0]-a["rect"][2]>=6
+  assert a["maxWidth"] is b["maxWidth"] is None and a["rawWidth"]==a["actualWidth"] and b["rawWidth"]==b["actualWidth"]
+ assert rows[-1]["text"]=="Time (ms)" and rows[-1]["font"]==unitfont and rows[-1]["align"]=="center"
+ return True
+chart_rows=load("charts.json");assert {x["name"] for x in chart_rows}=={"nominal-dark","nominal-light","vc-light","clip-light","narrow-dark","narrow-light","narrow320-dark","narrow320-light"} and len(chart_rows)==8
+for q in chart_rows:
+ assert exact_chart_layout(q)
  assert q["visualFailures"]==[] and q["rawBefore"]==q["rawAfter"] and q["writesBefore"]==q["writesAfter"] and exact_chart_clip(q);check_png(q["pagePNG"])
  pre=load(q["name"]+"-chart-capture.json");assert all(pre[k]==q[k] for k in ("rect","captureBefore","captureAfter","absoluteClipEdges","rawBefore","rawAfter","writesBefore","writesAfter","pagePNG","chartSize"))
  b=q["chartPNG"];im=Image.open(file(b["path"])).convert("RGB");assert sha(content(b["path"]))==b["sha256"] and im.size==tuple(q["chartSize"])==tuple(q["chart"][0]["canvas"])
@@ -152,7 +227,13 @@ for q in load("charts.json"):
  for x in labels:
   rect=x["rect"];assert 0<=rect[0]<rect[2]<=im.width and 0<=rect[1]<rect[3]<=im.height
   crop=im.crop(tuple(x["inkBox"]));rgb=[int(x["fill"][i:i+2],16) for i in (1,3,5)];hit=[(a,b) for b in range(crop.height) for a in range(crop.width) if max(abs(v-w) for v,w in zip(crop.getpixel((a,b)),rgb))<=30];assert len(hit)==x["inkCount"]>0 and max(b for a,b in hit)-min(b for a,b in hit)+1==x["nativeInkHeight"]>=7
-for q in load("layouts.json"):assert q["scroll"]==q["client"] and q["body"]<=q["client"] and q["x"]==0 and q["fonts"]=="loaded"
+layout_rows=load("layouts.json");assert len(layout_rows)==5 and {q["name"] for q in layout_rows}=={"desktop-initial","narrow-dark","narrow-light","narrow320-dark","narrow320-light"}
+for q in layout_rows:
+ assert q["scroll"]==q["client"] and q["body"]<=q["client"] and q["x"]==0 and q["fonts"]=="loaded"
+ if q["name"].startswith("narrow320"):assert q["inner"]==320 and 0<q["client"]==q["visual"]<=320 and q["theme"]==q["name"].split("-")[-1]
+q=load("narrow320-same-document.json");assert q["before"]==q["after"] and q["before"][2]["documentKey"][0]=="narrow"
+for v in chart_rows:
+ if v["name"].startswith("narrow"):assert v["rawBefore"]==v["rawAfter"]==q["before"][0] and v["writesBefore"]==v["writesAfter"]==q["before"][1]
 files=load("native-files.json");actual=[x for x in files if "uniquePath" in x];assert len({x["uniquePath"] for x in actual})==len(actual) and sum(x["synthetic"] for x in actual)==1
 for q in actual:
  b=content(q["uniquePath"]);assert len(b)==q["bytes"] and sha(b)==q["fileSHA"] and [x["type"] for x in q["events"]]==["input","change"] and all(x["trusted"]!=q["synthetic"] and x["target"]=="session-file" and len(x["files"])==1 and x["files"][0]["size"]==len(b) and x["files"][0]["sha256"]==q["fileSHA"] and (x["codes"] is None or all(isinstance(v,int) and 0<=v<=65535 for v in x["codes"])) for x in q["events"])
@@ -377,8 +458,8 @@ for item in crecs:
  if not blobs_pw:assert z["module"] is None;continue
  v=blobs_pw[0];m=z["module"];url=v["url"];assert m["url"]==url and m["pwRequestId"]==v["requestId"] and m["frameId"]==anchor["frameId"] and m["loaderId"]==anchor["loaderId"] and m["documentURL"]==anchor["url"] and m["sourceBytes"]==3810 and m["sourceSHA"]==SOLVER_SHA and content(m["sourcePath"])==content(v["bodyPath"])==(dist/SOLVER.lstrip("/")).read_bytes()
  parsed=[x for x in rows if x["event"]=="Debugger.scriptParsed" and x["record"].get("url")==url];assert len(parsed)==1 and parsed[0]["sequence"]==m["scriptEvent"] and parsed[0]["record"]["isModule"] is True and parsed[0]["record"]["scriptId"]==m["scriptId"] and parsed[0]["record"]["executionContextId"]==m["executionContextId"]
- nav=[x for x in rows if x["event"]=="Page.frameNavigated" and x["record"]["frame"].get("id")==anchor["frameId"] and x["sequence"]<m["scriptEvent"]]
- assert nav and nav[-1]["sequence"]==m["navigationEvent"] and nav[-1]["record"]["frame"]["loaderId"]==anchor["loaderId"] and nav[-1]["record"]["frame"]["url"]==anchor["url"]
+ module_nav=[x for x in rows if x["event"]=="Page.frameNavigated" and x["record"]["frame"].get("id")==anchor["frameId"] and x["sequence"]<m["scriptEvent"]]
+ assert module_nav and module_nav[-1]["sequence"]==m["navigationEvent"] and module_nav[-1]["record"]["frame"]["loaderId"]==anchor["loaderId"] and module_nav[-1]["record"]["frame"]["url"]==anchor["url"]
  ctx=[x for x in rows if x["event"]=="Runtime.executionContextCreated" and x["record"]["context"]["id"]==m["executionContextId"] and m["navigationEvent"]<x["sequence"]<m["scriptEvent"]]
  assert len(ctx)==1 and ctx[0]["sequence"]==m["contextEvent"];cc=ctx[0]["record"]["context"];uid=cc["uniqueId"];assert isinstance(uid,str) and uid and uid==m["executionContextUniqueId"] and cc["origin"]==base==m["contextOrigin"] and cc["auxData"]["isDefault"] is True and cc["auxData"]["frameId"]==anchor["frameId"]
  for x in rows:
