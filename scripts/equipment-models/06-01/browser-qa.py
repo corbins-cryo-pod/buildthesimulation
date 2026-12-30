@@ -13,7 +13,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 class QA:
  def __init__(self,browser,base,out,seeds,dist,locator):
   self.browser,self.base,self.out,self.seeds,self.dist,self.locator=browser,base,out,seeds,dist,locator
-  self.groups=[];self.raws=[];self.responses=[];self.console=[];self.errors=[];self.requests=[];self.pages=[];self.contexts=[];self.shots=[];self.receipts=[];self.pauses=[];self.sessions=[];out.mkdir(parents=True,exist_ok=True)
+  self.case=None;self.groups=[];self.raws=[];self.responses=[];self.console=[];self.errors=[];self.requests=[];self.requestIDs={};self.pages=[];self.contexts=[];self.shots=[];self.receipts=[];self.pauses=[];self.sessions=[];out.mkdir(parents=True,exist_ok=True)
   self.instrument=pathlib.Path(__file__).with_name('qa-runtime.js').read_text()
  def save(self,name,obj):
   f=self.out/name;f.parent.mkdir(parents=True,exist_ok=True);f.write_text(json.dumps(obj,ensure_ascii=True,indent=2)+'\n');return obj
@@ -29,8 +29,11 @@ class QA:
  def http(self,path):
   with urllib.request.urlopen(self.base+path,timeout=30) as r:
    b=r.read();return {'path':path,'status':r.status,'bytes':len(b),'sha256':SHA(b)}
+ def on_request(self,r,pid):
+  token=len(self.requests)+1;self.requestIDs[r]=token
+  self.requests.append({'page':pid,'requestID':token,'url':r.url,'method':r.method,'type':r.resource_type})
  def response(self,r,pid):
-  row={'page':pid,'url':r.url,'status':r.status,'type':r.request.resource_type};self.responses.append(row)
+  row={'page':pid,'requestID':self.requestIDs.get(r.request),'url':r.url,'status':r.status,'type':r.request.resource_type};self.responses.append(row)
   if r.url.startswith(self.base) and (r.request.resource_type in ['script','stylesheet','document'] or r.url.endswith(DONOR)):
    try:
     b=r.body();row.update(bytes=len(b),sha256=SHA(b));path=r.url[len(self.base):].split('?')[0];f=self.dist/path.lstrip('/')
@@ -39,12 +42,12 @@ class QA:
    except Exception as e:row['bodyError']=str(e)
  def open(self,seed='A',size=(1440,1000),units=None,deny=False,delay=False,tamper=False,geometry=False):
   c=self.browser.new_context(viewport={'width':size[0],'height':size[1]},device_scale_factor=1,accept_downloads=True,color_scheme='light');self.contexts.append(c)
-  c.add_init_script(script='('+self.instrument+')('+json.dumps({'key':KEY,'seed':self.seed(seed) if seed else None,'units':units,'denyStartup':deny,'delayLease':delay})+')')
+  c.add_init_script(script='('+self.instrument+')('+json.dumps({'key':KEY,'seed':self.seed(seed) if seed else None,'units':units,'denyStartup':deny,'delayLease':delay,'traceStorageReads':self.case=='authority'})+')')
   p=c.new_page();pid='page-'+str(len(self.pages)+1);self.pages.append((p,pid))
   p.on('console',lambda m:self.console.append({'page':pid,'type':m.type,'text':m.text,'location':m.location}))
   p.on('pageerror',lambda e:self.errors.append({'page':pid,'error':str(e)}))
-  p.on('request',lambda r:self.requests.append({'page':pid,'url':r.url,'method':r.method,'type':r.resource_type}))
-  p.on('response',lambda r:self.response(r,pid));p.on('requestfailed',lambda r:self.responses.append({'page':pid,'url':r.url,'failure':r.failure}))
+  p.on('request',lambda r:self.on_request(r,pid))
+  p.on('response',lambda r:self.response(r,pid));p.on('requestfailed',lambda r:self.responses.append({'page':pid,'requestID':self.requestIDs.get(r),'url':r.url,'failure':r.failure}))
   if tamper:
    def alter(r):
     res=r.fetch();b=res.body();assert len(b)==36676;bad=b[:-1]+bytes([b[-1]^1]);headers={k:v for k,v in res.headers.items() if k.lower() not in ['content-length','content-encoding']};r.fulfill(status=res.status,headers=headers,body=bad)
@@ -52,7 +55,7 @@ class QA:
   if geometry:self.debug_geometry(p)
   p.goto(self.base+ROUTE,wait_until='domcontentloaded');return p
  def audit(self,p):
-  return p.evaluate('''()=>{const q=window.__qa;return q.safe({raw:q.raw(),units:q.units(),reads:q.reads,writes:q.writes,draws:q.draws,dom:q.dom(),events:q.events,storageEvents:q.storageEvents,storageAfter:q.storageAfter,callbacks:q.callbacks,accessorFaults:q.accessorFaults,modalOpens:q.modalOpens,leaseEvents:q.leaseEvents,clear:q.clear,rays:q.actualRays??[]})}''')
+  return p.evaluate('''()=>{const q=window.__qa;return q.safe({raw:q.raw(),units:q.units(),reads:q.reads,writes:q.writes,draws:q.draws,dom:q.dom(),events:q.events,storageEvents:q.storageEvents,storageAfter:q.storageAfter,readTrace:q.readTrace,storageOrder:q.storageOrder,storageTraceInstalled:q.storageTraceInstalled,callbacks:q.callbacks,accessorFaults:q.accessorFaults,modalOpens:q.modalOpens,leaseEvents:q.leaseEvents,clear:q.clear,rays:q.actualRays??[]})}''')
  def evidence(self,p,name):
   r=p.evaluate('async()=>window.__qa.safe(await window.__qa.evidence())');self.receipts.append({'name':name,**r});self.save('runtime-provenance.json',self.receipts);return r
  def ready(self,p,authority=True):
@@ -176,12 +179,28 @@ class QA:
   A,B=self.seed('A'),self.seed('B')
   for kind in ['B-to-A','clear-to-A']:
    p=self.open();self.ready(p);self.add_peer(p);p.locator(CANVAS).scroll_into_view_if_needed();before=self.shot(p,kind+'-before','.voxel-camera')
+   p.evaluate("()=>window.__qa.installStorageTraceTail()")
    denial=p.evaluate("()=>window.__qa.denyFreshAccessor()");assert denial['name']=='SecurityError'
    ops=[{'raw':B},{'raw':A}] if kind=='B-to-A' else [{'clear':True},{'raw':A}]
    peer=p.evaluate('ops=>window.__qa.safe(window.__qa.peerOps(ops))',ops);assert peer['distinct'] and peer['rows'][-1]['rawAfter']==A
-   p.wait_for_function("()=>document.getElementById('gt2-voxel').dataset.phase==='unknown'",timeout=90000)
-   a=self.audit(p);self.neutral(a);ev=next(e for e in a['storageEvents'] if e['isTrusted'] and e['area']=='local' and (e['key']==KEY and e['newValue']==B if kind=='B-to-A' else e['key'] is None))
-   self.save('captured-'+kind+'-receipt.json',{'beforeEvent':ev,'after':a,'peer':peer});assert ev['raw']==A and ev['dom']['authority']=='true' and a['raw']==A and a['reads']==ev['reads'] and not a['writes'] and self.lease(p)['acquired'];self.record(kind+'-A',a['raw']);self.group('captured-'+kind,peer=peer,delivery=ev,denial=denial,audit=a,pixels=self.neutral_pixels(p,kind+'-after',before));self.close(p,kind)
+   p.wait_for_function("()=>document.getElementById('gt2-voxel').dataset.phase==='unknown'&&window.__qa.storageOrder.some(x=>x.phase==='noncapture-after-theme'&&x.isTrusted)",timeout=90000)
+   a=self.audit(p);ev=next(e for e in a['storageEvents'] if e['isTrusted'] and e['area']=='local' and (e['key']==KEY and e['newValue']==B if kind=='B-to-A' else e['key'] is None))
+   sameEvent=[x for x in a['storageOrder'] if x['sequence']==ev['sequence']]
+   # Actual native lease probe and source-hidden pixels are retained before
+   # the read-count assertion even on a subsequent provenance failure.
+   lease=self.lease(p);self.save('captured-'+kind+'-receipt.json',{'beforeEvent':ev,'orderedEvent':sameEvent,'after':a,'peer':peer,'lease':lease,'denial':denial,'sourceBundle':self.base+self.locator['path']})
+   self.neutral(a);pixels=self.neutral_pixels(p,kind+'-after',before);final=self.audit(p)
+   self.save('captured-'+kind+'-final-receipt.json',{'beforeEvent':ev,'orderedEvent':sameEvent,'after':a,'final':final,'peer':peer,'lease':lease,'pixels':pixels,'denial':denial})
+   assert a['storageTraceInstalled'] and [x['phase'] for x in sameEvent]==['capture-before-source','capture-after-source','noncapture-after-theme']
+   pre,mid,end=sameEvent;assert pre==ev and all(x['isTrusted'] and x['eventPhase']==2 and x['targetIsWindow'] and x['currentTargetIsWindow'] and x['area']=='local' and x['key']==ev['key'] and x['newValue']==ev['newValue'] and x['origin']==self.base and x['raw']==A for x in sameEvent)
+   assert pre['at']<=mid['at']<=end['at'] and pre['dom']['authority']=='true' and pre['dom']['display']!='none'
+   for x in [mid,end]:self.neutral({'dom':x['dom']})
+   assert ev['raw']==A and a['raw']==final['raw']==A and not a['writes'] and not final['writes'] and lease['distinct'] and lease['acquired']
+   assert all(x['reads']==pre['reads'] and x['writes']==0 and x['draws']==pre['draws'] for x in sameEvent) and a['reads']==final['reads']==pre['reads'] and a['draws'].get('gt2-voxel-canvas',0)==final['draws'].get('gt2-voxel-canvas',0)==pre['draws']
+   assert len(a['readTrace'])==len(final['readTrace'])==pre['traceLength']==pre['reads'] and all(x['traceLength']==pre['traceLength'] for x in sameEvent)
+   assert [x['ordinal'] for x in final['readTrace']]==list(range(1,pre['reads']+1)) and all(x['key']==KEY and x['area']=='bound-localStorage' and x['origin']==self.base and x['stack'] for x in final['readTrace'])
+   assert any(self.base+self.locator['path'] in x['stack'] for x in final['readTrace']),'No actual compiled station getter provenance'
+   self.record(kind+'-A',a['raw']);self.group('captured-'+kind,peer=peer,delivery=ev,denial=denial,audit=final,pixels=pixels,orderedEvent=sameEvent,lease=lease);self.close(p,kind)
   p=self.open();self.ready(p);self.add_peer(p);base=self.audit(p)
   p.evaluate("({key,B})=>{window.__qa.peerOps([{area:'session',raw:B},{key:'qa-unrelated',raw:'foreign'}]);window.dispatchEvent(new StorageEvent('storage',{key,newValue:B,storageArea:localStorage}));}",{'key':KEY,'B':B})
   p.wait_for_function("(k)=>window.__qa.storageEvents.some(e=>e.isTrusted&&e.area==='session'&&e.key===k)&&window.__qa.storageEvents.some(e=>e.isTrusted&&e.key==='qa-unrelated')",arg=KEY)
@@ -238,10 +257,39 @@ class QA:
   matches=[x for x in self.responses if x.get('url')==self.base+DONOR and x.get('sameDist')];assert matches;self.record('valid-source-raw',a['raw']);self.group('one-verified-direct-immutable-GLB',audit=a,fetch=direct,responses=matches);self.close(p,'exact')
   p=self.open(tamper=True);p.wait_for_function("()=>document.getElementById('gt2-voxel-render-status').textContent.includes('hash mismatch')",timeout=120000);a=self.audit(p);self.neutral(a);assert not a['writes'] and self.lease(p)['acquired'];r=self.evidence(p,'same-length-negative-source');direct=[x for x in r['fetches'] if x['kind']=='explicit-string'];self.save('direct-source-'+str(len(self.groups))+'-preassert.json',{'audit':a,'fetches':r});assert len(direct)==1 and direct[0]['bytes']==36676 and direct[0]['sha256']!=DONOR_SHA
   self.record('same-length-untouched',a['raw']);self.group('same-length-poison-no-authority-or-write',audit=a,fetch=direct);self.close(p,'negative')
+ def home_body_completion(self,p,req_start,res_start):
+  # Departure/pagehide has already happened. Keep that exact timing and
+  # retain actual native Response.body from the home navigation before
+  # initiating the first station reentry. Never substitute a later fetch.
+  pid=next(pid for page,pid in self.pages if page==p)
+  p.wait_for_load_state('load',timeout=30000);p.wait_for_load_state('networkidle',timeout=30000)
+  deadline=time.monotonic()+15
+  while True:
+   req=[x for x in self.requests[req_start:] if x['page']==pid and x['url'].startswith(self.base) and x['type'] in ('script','stylesheet','document')]
+   ids={x['requestID'] for x in req}
+   res=[x for x in self.responses[res_start:] if x['page']==pid and x.get('requestID') in ids]
+   need=collections.Counter((x['requestID'],x['url'],x['type']) for x in req)
+   completed=collections.Counter((x['requestID'],x['url'],x.get('type')) for x in res if x.get('status')==200 and x.get('sameDist') is True and x.get('sha256')==x.get('distSHA256') and x.get('bytes',0)>0)
+   waiting=need-completed
+   receipt={'requests':req,'responses':res,'waiting':[[i,u,t,c] for (i,u,t),c in waiting.items()],'actualPageURL':p.url,'nativeLoadAndNetworkIdle':True}
+   self.save('home-native-body-completion-preassert.json',receipt)
+   if any('bodyError'in x or 'failure'in x or x.get('status',200)>=400 for x in res) or not waiting:break
+   if time.monotonic()>=deadline:break
+   # Pump actual Playwright response callbacks only, not source state or GL.
+   p.wait_for_timeout(50)
+  assert p.url==self.base+'/' and not waiting and need==completed and len(req)==len(res)==len(ids)
+  assert all(x.get('sameDist') is True and x.get('bytes',0)>0 and x.get('sha256')==x.get('distSHA256') for x in res)
+  assert any(x['url']==self.base+'/' and x['type']=='document' for x in res)
+  for name in ['hooks.module.','preact.module.','jsxRuntime.module.','preload-helper.']:
+   assert any(x['type']=='script' and '/_astro/'+name in x['url'] for x in res),name
+  self.group('actual-home-native-body-completion-before-reentry',receipt=receipt);return receipt
  def lifecycle(self):
   p=self.open();self.ready(p);self.add_peer(p);assert not self.lease(p)['acquired'];self.act(p,'mount');self.ready_action(p,'begin');self.act(p,'begin');prior=self.raw(p)
+  req_start,res_start=len(self.requests),len(self.responses)
   p.goto(self.base+'/',wait_until='domcontentloaded');events=p.evaluate("()=>JSON.parse(sessionStorage.getItem('qa-pagehide')||'[]')");assert events and events[-1]['isTrusted'] and events[-1]['raw']==prior
-  p.goto(self.base+ROUTE,wait_until='domcontentloaded');a=self.ready(p);assert a['raw']==prior and a['dom']['phase']=='writing' and not a['writes'];assert p.locator('[data-gt2-act="step"]').is_disabled() and p.locator('[data-gt2-act="recover"]').is_enabled();self.act(p,'recover');self.group('native-pagehide-reentry-recovery',pagehide=events,audit=self.audit(p));self.close(p,'lifecycle')
+  home=self.home_body_completion(p,req_start,res_start)
+  assert p.evaluate("()=>JSON.parse(sessionStorage.getItem('qa-pagehide')||'[]')")==events
+  p.goto(self.base+ROUTE,wait_until='domcontentloaded');a=self.ready(p);assert a['raw']==prior and a['dom']['phase']=='writing' and not a['writes'];assert p.locator('[data-gt2-act="step"]').is_disabled() and p.locator('[data-gt2-act="recover"]').is_enabled();self.act(p,'recover');self.group('native-pagehide-reentry-recovery',pagehide=events,audit=self.audit(p),homeCompletion=home);self.close(p,'lifecycle')
   p=self.open(delay=True);p.wait_for_function("()=>window.__qa.leaseEvents.some(x=>x.kind==='native-offer'&&x.name!==null)",timeout=90000);before=self.audit(p);assert before['dom']['authority']=='false' and not before['writes']
   p.goto(self.base+'/',wait_until='domcontentloaded');rows=p.evaluate("()=>({pagehide:JSON.parse(sessionStorage.getItem('qa-pagehide')||'[]'),lease:JSON.parse(sessionStorage.getItem('qa-lease')||'[]')})")
   assert rows['pagehide'] and rows['pagehide'][-1]['isTrusted'] and rows['lease'][0]['kind']=='native-offer'
@@ -261,7 +309,7 @@ class QA:
     if scene_bp in hit:
      expr="(()=>{window.__qa.live={renderer,scene,camera};return {id:renderer.domElement.id,scene:scene.uuid,camera:camera.uuid,root:scene.getObjectByName('GT2 documented exterior plus explicitly inferred conceptual bench')?.uuid}})()"
     elif ray_bp in hit:
-     expr="(()=>{const __qaHitMirror="+loc['hit']+",__qaRayMirror="+loc['ray']+",__qaRootMirror="+loc['root']+";const __qaObs=window.__qa;__qaObs.rayCtor=__qaRayMirror.constructor;__qaObs.rayRoot=__qaRootMirror;__qaObs.actualRays??=[];const __qaObj=__qaHitMirror?.object,__qaMapped=__qaObj?.userData?.actionSurface??__qaObj;const __qaAncestry=[];for(let __qaNode=__qaObj;__qaNode;__qaNode=__qaNode.parent)__qaAncestry.push(__qaNode.name);const __qaRow={root:__qaRootMirror.uuid,hit:__qaObj?.name??null,mapped:__qaMapped?.name??null,ancestry:__qaAncestry,distance:__qaHitMirror?.distance??null,origin:__qaRayMirror.ray.origin.toArray(),direction:__qaRayMirror.ray.direction.toArray()};__qaObs.actualRays.push(__qaRow);return __qaRow})()"
+     expr="(()=>{const __qaHitMirror="+loc['hit']+",__qaRayMirror="+loc['ray']+",__qaRootMirror="+loc['root']+";const __qaObs=window.__qa;__qaObs.rayCtor=__qaRayMirror.constructor;__qaObs.rayRoot=__qaRootMirror;__qaObs.actualRays??=[];const __qaObj=__qaHitMirror?.object,__qaMapped=__qaObj?.userData?.actionSurface??__qaObj;const __qaAncestry=[];for(let __qaNode=__qaObj;__qaNode;__qaNode=__qaNode.parent)__qaAncestry.push(__qaNode.name);const __qaRow={root:__qaRootMirror.uuid,hit:__qaObj?.name??null,mapped:__qaMapped?.name??null,hitType:__qaObj?.type??null,isMesh:__qaObj?.isMesh===true,isInstancedMesh:__qaObj?.isInstancedMesh===true,nonphysicalMarker:__qaObj?.userData?.nonphysicalDataOverlay===true,ancestry:__qaAncestry,distance:__qaHitMirror?.distance??null,origin:__qaRayMirror.ray.origin.toArray(),direction:__qaRayMirror.ray.direction.toArray(),lineThreshold:__qaRayMirror.params.Line.threshold,pointThreshold:__qaRayMirror.params.Points.threshold};__qaObs.actualRays.push(__qaRow);return __qaRow})()"
     else:raise AssertionError('Unexpected CDP pause')
     val=session.send('Debugger.evaluateOnCallFrame',{'callFrameId':frame['callFrameId'],'expression':expr,'returnByValue':True,'silent':False})
     if val.get('exceptionDetails'):raise AssertionError(val['exceptionDetails'])
@@ -280,8 +328,8 @@ class QA:
    function points(obj){const a=[];obj.traverse(m=>{const v=m.geometry?.attributes?.position;if(!v||m.isInstancedMesh)return;for(let i=0;i<v.count;i++)a.push(new V(v.getX(i),v.getY(i),v.getZ(i)).applyMatrix4(m.matrixWorld))});return a}
    function bounds(obj){const p=points(obj),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(const x of p)for(let k=0;k<3;k++){min[k]=Math.min(min[k],x.getComponent(k));max[k]=Math.max(max[k],x.getComponent(k))}const projected=p.map(project);return {uuid:obj.uuid,min,max,span:max.map((v,i)=>v-min[i]),visible:obj.visible,projected:{left:Math.min(...projected.map(x=>x[0])),right:Math.max(...projected.map(x=>x[0])),top:Math.min(...projected.map(x=>x[1])),bottom:Math.max(...projected.map(x=>x[1]))}}}
    const labels={};for(const n of ['Conceptual section label','Conceptual section label2','Teaching control heading','GT2_Place_legend','GT2_Begin_legend','GT2_Next_legend','GT2_Stop_legend','GT2_Release_legend','GT2_Recover_legend','Data view legend','Carrier ID label']){const x=bounds(o(n)).projected;labels[n]={...x,w:x.right-x.left,h:x.bottom-x.top,inFrame:x.left>=0&&x.right<=b.width&&x.top>=0&&x.bottom<=b.height}}
-   const particle=o('Computed occupied lattice cells'),stage=o('Concept_Moving_Stage'),carrier=o('Virtual_Inert_Carrier'),m=new M(),rows=[];for(const i of [0,Math.max(0,particle.count-1)])if(particle.count){particle.getMatrixAt(i,m);rows.push({i,matrix:m.toArray()})}
-   return q.safe({root:root.uuid,actualCanvas:can===document.getElementById('gt2-voxel-canvas'),sameContext:renderer.getContext()===q.contexts[can.id],scene:scene.uuid,camera:camera.uuid,position:camera.position.toArray(),quaternion:camera.quaternion.toArray(),world:camera.matrixWorld.toArray(),projection:camera.projectionMatrix.toArray(),fov:camera.fov,viewport:{w:b.width,h:b.height,bitmap:[can.width,can.height],dpr:devicePixelRatio},documentRect:{x:b.left+scrollX,y:b.top+scrollY,w:b.width,h:b.height},cabinet:bounds(o('Cabinet')),fixture:bounds(o('Concept_Optical_Bench')),data:bounds(o('Enlarged_Geometric_Data')),labels,stage:{uuid:stage.uuid,position:stage.position.toArray()},carrier:{uuid:carrier.uuid,position:carrier.position.toArray()},particles:{uuid:particle.uuid,count:particle.count,geometry:particle.geometry.parameters,rows},raw:q.raw(),nativeClearTail:q.clear[can.id]?.slice(-12)??[]});
+   const particle=o('Computed occupied lattice cells'),stage=o('Concept_Moving_Stage'),carrier=o('Virtual_Inert_Carrier'),m=new M(),rows=[],nonphysical=[];root.traverse(x=>{if(x.userData.nonphysicalDataOverlay===true)nonphysical.push({name:x.name,type:x.type,uuid:x.uuid,visible:x.visible,vertexCount:x.geometry?.attributes?.position?.count??null})});for(const i of [0,Math.max(0,particle.count-1)])if(particle.count){particle.getMatrixAt(i,m);rows.push({i,matrix:m.toArray()})}
+   return q.safe({root:root.uuid,actualCanvas:can===document.getElementById('gt2-voxel-canvas'),sameContext:renderer.getContext()===q.contexts[can.id],scene:scene.uuid,camera:camera.uuid,position:camera.position.toArray(),quaternion:camera.quaternion.toArray(),world:camera.matrixWorld.toArray(),projection:camera.projectionMatrix.toArray(),fov:camera.fov,viewport:{w:b.width,h:b.height,bitmap:[can.width,can.height],dpr:devicePixelRatio},documentRect:{x:b.left+scrollX,y:b.top+scrollY,w:b.width,h:b.height},cabinet:bounds(o('Cabinet')),fixture:bounds(o('Concept_Optical_Bench')),data:bounds(o('Enlarged_Geometric_Data')),labels,nonphysical,stage:{uuid:stage.uuid,position:stage.position.toArray()},carrier:{uuid:carrier.uuid,position:carrier.position.toArray()},particles:{uuid:particle.uuid,count:particle.count,geometry:particle.geometry.parameters,rows,isInstancedMesh:particle.isInstancedMesh===true,nonphysicalMarker:particle.userData.nonphysicalDataOverlay===true},raw:q.raw(),nativeClearTail:q.clear[can.id]?.slice(-12)??[]});
   }''')
  def glyph_pixels(self,p,names,metric,shot,label):
   # Source texture and actual original label planes are inspected only in the
@@ -296,11 +344,13 @@ class QA:
     // Exclude the authored border, leaving only the original text pixels.
     for(let y=11;y<h-11;y++)for(let x=11;x<w-11;x++)if(val(x,y)>=175){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y)}
     if(right<left||bottom<top){result[name]={error:'source glyph empty'};continue}
+    const padding=[Math.max(14,Math.ceil(w*.04)),Math.max(12,Math.ceil(h*.12))];
+    const paddedRaster=left>=padding[0]&&right<w-padding[0]&&top>=padding[1]&&bottom<h-padding[1];
     const uvProject=(x,y)=>project(new V((x/w-.5)*p.width,(.5-y/h)*p.height,0).applyMatrix4(o.matrixWorld)),quad=[[left,top],[right+1,top],[right+1,bottom+1],[left,bottom+1]].map(([x,y])=>uvProject(x,y));
     const xmin=Math.max(0,Math.floor(Math.min(...quad.map(x=>x[0])))),xmax=Math.min(sw-1,Math.ceil(Math.max(...quad.map(x=>x[0])))),ymin=Math.max(0,Math.floor(Math.min(...quad.map(x=>x[1])))),ymax=Math.min(sh-1,Math.ceil(Math.max(...quad.map(x=>x[1]))));
     const samples=[];for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){const r=new q.rayCtor();r.setFromCamera({x:2*(x+.5-fx)/b.width-1,y:1-2*(y+.5-fy)/b.height},camera);const ph=r.intersectObject(o,false)[0];if(!ph?.uv)continue;const tx=Math.max(0,Math.min(w-1,Math.floor(ph.uv.x*w))),ty=Math.max(0,Math.min(h-1,Math.floor((1-ph.uv.y)*h)));if(tx<left||tx>right||ty<top||ty>bottom)continue;
      const lv=val(tx,ty);if(lv<70||lv>=175){const nearest=r.intersectObject(root,true).find(visible);samples.push({x,y,tx,ty,expected:lv>=175?'glyph':'background',sourceLuma:lv,first:nearest?.object.name??null,same:nearest?.object===o})}}
-    result[name]={sourceGlyphBounds:[left,top,right,bottom],sourceTexture:[w,h],quad,samples};
+    result[name]={sourceGlyphBounds:[left,top,right,bottom],sourceTexture:[w,h],sourcePadding:padding,paddedRaster,quad,samples};
    }return q.safe({labels:result,documentRect:{x:docX,y:docY,w:b.width,h:b.height},imageSize:[sw,sh],dpr:devicePixelRatio,raw:q.raw(),camera:camera.matrixWorld.toArray(),projection:camera.projectionMatrix.toArray()})}''',names)
   self.save('glyph-'+label+'-source-before-mapping.json',observed)
   assert observed['dpr']==1 and observed['imageSize']==shot['size'] and observed['documentRect']==metric['documentRect'] and observed['camera']==metric['world'] and observed['projection']==metric['projection'] and observed['raw']==metric['raw']
@@ -320,27 +370,32 @@ class QA:
   receipt={'image':shot,'nativeSourceObservation':observed,'actualMeasurements':measurements,'qualification':'Native source texture glyph positions, actual full-scene nearest label, actual screenshot RGB pixel bounds; not OCR or physical typography.'}
   self.save('glyph-'+label+'-preassert.json',receipt)
   for n,m in measurements.items():
-   assert m['actualBrightGlyphSamples']>=8 and m['actualGlyphPixelHeight']>=8 and m['visibleSourceBackgroundSamples']>=8 and m['actualBrightGlyphSamples']*2>=m['visibleSourceGlyphSamples'] and m['medianContrast'] is not None and m['medianContrast']>=35,(n,m)
+   assert observed['labels'][n]['paddedRaster'] is True and m['actualBrightGlyphSamples']>=8 and m['actualGlyphPixelHeight']>=8 and m['visibleSourceBackgroundSamples']>=8 and m['actualBrightGlyphSamples']*2>=m['visibleSourceGlyphSamples'] and m['medianContrast'] is not None and m['medianContrast']>=35,(n,m)
   return receipt
  def static_click(self,p):
   self.view(p,'cabinet');pos=p.evaluate('''()=>{const q=window.__qa,{scene,camera,renderer}=q.live,o=scene.getObjectByName('Closed_right_upper_hood'),b=renderer.domElement.getBoundingClientRect(),v=o.getWorldPosition(new camera.position.constructor()).project(camera);return {x:Math.fround(b.left+(v.x+1)*b.width/2),y:Math.fround(b.top+(1-v.y)*b.height/2)}}''')
   before=self.raw(p);p.mouse.click(pos['x'],pos['y']);p.wait_for_function("()=>window.__qa.actualRays?.length>0");a=self.audit(p);r=a['rays'][-1]
-  assert a['raw']==before and 'Cabinet' in r['ancestry'] and not str(r['mapped']).startswith('GT2_')
+  assert a['raw']==before and 'Cabinet' in r['ancestry'] and not str(r['mapped']).startswith('GT2_') and r['isMesh'] and not r['nonphysicalMarker'] and r['lineThreshold']==r['pointThreshold']==1
   assert any(e['type']=='pointerup' and e['isTrusted'] and e['id']=='gt2-voxel-canvas' for e in a['events']);self.group('actual-native-static-source-refusal',position=pos,sourceHit=r,audit=a)
  def ray(self,p,name,action):
   self.view(p,'fixture');plan=p.evaluate('''name=>{const q=window.__qa,{camera,renderer}=q.live,root=q.rayRoot,can=renderer.domElement,b=can.getBoundingClientRect(),o=root.getObjectByName(name+'_legend'),v=o.getWorldPosition(new camera.position.constructor()).project(camera),cx=b.left+(v.x+1)*b.width/2,cy=b.top+(1-v.y)*b.height/2;
-   const test=(x,y)=>{const ray=new q.rayCtor();ray.setFromCamera({x:2*(x-b.left)/b.width-1,y:1-2*(y-b.top)/b.height},camera);const h=ray.intersectObject(root,true).find(h=>h.object.visible&&h.object.material?.visible!==false&&(!Array.isArray(h.object.material)||h.object.material.some(m=>m.visible!==false)));return {x,y,own:document.elementFromPoint(x,y)===can,hit:h?.object.name??null,mapped:(h?.object.userData.actionSurface??h?.object)?.name??null,distance:h?.distance??null}};
+   const test=(x,y)=>{const ray=new q.rayCtor();ray.setFromCamera({x:2*(x-b.left)/b.width-1,y:1-2*(y-b.top)/b.height},camera);const h=ray.intersectObject(root,true).find(h=>h.object.visible&&h.object.material?.visible!==false&&(!Array.isArray(h.object.material)||h.object.material.some(m=>m.visible!==false)));const ancestry=[];for(let obj=h?.object;obj;obj=obj.parent)ancestry.push(obj.name);return {x,y,own:document.elementFromPoint(x,y)===can,hit:h?.object.name??null,mapped:(h?.object.userData.actionSurface??h?.object)?.name??null,distance:h?.distance??null,type:h?.object.type??null,isMesh:h?.object.isMesh===true,nonphysicalMarker:h?.object.userData.nonphysicalDataOverlay===true,ancestry}};
+   const probeRay=new q.rayCtor();probeRay.setFromCamera({x:2*(Math.fround(cx)-b.left)/b.width-1,y:1-2*(Math.fround(cy)-b.top)/b.height},camera);
+   const nonphysical=[];root.traverse(x=>{if(x.userData.nonphysicalDataOverlay===true){const intersections=[];x.raycast(probeRay,intersections);nonphysical.push({name:x.name,type:x.type,uuid:x.uuid,visible:x.visible,vertexCount:x.geometry?.attributes?.position?.count??null,actualIntersections:intersections.length})}});
+   const evidence={nonphysical,lineThreshold:probeRay.params.Line.threshold,pointThreshold:probeRay.params.Points.threshold};
    const offsets=[];for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++)offsets.push([dx,dy]);offsets.sort((a,b)=>a[0]**2+a[1]**2-b[0]**2-b[1]**2);
-   for(const [dx,dy] of offsets){const x=Math.fround(cx+dx),y=Math.fround(cy+dy),samples=[];for(const ox of [-.6,0,.6])for(const oy of [-.6,0,.6])samples.push(test(Math.fround(x+ox),Math.fround(y+oy)));if(samples.every(s=>s.own&&s.mapped===name))return{x,y,dx,dy,samples}}
-   return{failed:true,cx,cy,center:test(Math.fround(cx),Math.fround(cy))};
+   for(const [dx,dy] of offsets){const x=Math.fround(cx+dx),y=Math.fround(cy+dy),samples=[];for(const ox of [-.6,0,.6])for(const oy of [-.6,0,.6])samples.push(test(Math.fround(x+ox),Math.fround(y+oy)));if(samples.every(s=>s.own&&s.mapped===name&&s.isMesh&&!s.nonphysicalMarker))return{x,y,dx,dy,samples,...evidence}}
+   return{failed:true,cx,cy,center:test(Math.fround(cx),Math.fround(cy)),...evidence};
   }''',name)
   before=self.raw(p);n=len(json.loads(before)['events']);old=len(self.audit(p)['rays']);self.save('ray-'+name+'-'+str(n)+'-plan.json',plan);assert not plan.get('failed'),plan
+  assert plan['lineThreshold']==plan['pointThreshold']==1 and {x['name'] for x in plan['nonphysical']}=={'Computed lattice reference grid','Computed scan center lines','Exact input sample centers'} and len(plan['nonphysical'])==3 and all(x['actualIntersections']==0 and x['visible'] for x in plan['nonphysical'])
+  assert {x['type'] for x in plan['nonphysical']}=={'GridHelper','LineSegments','Points'}
   p.mouse.click(plan['x'],plan['y']);p.wait_for_function("([n,a,r])=>window.__qa.actualRays.length>r&&JSON.parse(window.__qa.raw()).events[n]?.action===a",arg=[n,action,old],timeout=90000)
   a=self.audit(p);actual=a['rays'][-1];e=[x for x in a['events'] if x['type']=='pointerup' and x['id']=='gt2-voxel-canvas'][-1]
-  assert actual['mapped']==name and actual['root']==self.metric(p)['root'] and e['isTrusted'];self.record('native-ray-'+name,a['raw']);self.group('actual-native-'+name,planned=plan,actual=actual,event=e,audit=a);return a
+  assert actual['mapped']==name and actual['root']==self.metric(p)['root'] and e['isTrusted'] and actual['isMesh'] and not actual['nonphysicalMarker'] and actual['lineThreshold']==actual['pointThreshold']==1;self.record('native-ray-'+name,a['raw']);self.group('actual-native-'+name,planned=plan,actual=actual,event=e,audit=a);return a
  def visual(self):
   p=self.open(geometry=True);self.ready(p);p.wait_for_function("()=>window.__qa.live?.renderer!==undefined",timeout=90000);self.static_click(p);self.choose(p,'scaffold')
-  start=self.metric(p);assert start['actualCanvas'] and start['sameContext'];assert all(abs(a-b)<=1e-7 for a,b in zip(start['cabinet']['span'],[.9,1.42,.9]));self.group('source-proxy-envelope-actual-not-physical',metric=start)
+  start=self.metric(p);assert start['actualCanvas'] and start['sameContext'];assert all(abs(a-b)<=1e-7 for a,b in zip(start['cabinet']['span'],[.9,1.42,.9]));assert start['particles']['isInstancedMesh'] and not start['particles']['nonphysicalMarker'];assert len(start['nonphysical'])==3 and {x['name'] for x in start['nonphysical']}=={'Computed lattice reference grid','Computed scan center lines','Exact input sample centers'};self.group('source-proxy-envelope-actual-not-physical',metric=start)
   self.ray(p,'GT2_Place','mount');self.ready_action(p,'begin');mounted=self.metric(p)
   assert mounted['carrier']['uuid']==start['carrier']['uuid'] and mounted['stage']['uuid']==start['stage']['uuid'] and mounted['carrier']['position'][2]==mounted['stage']['position'][2]==-.085
   self.ray(p,'GT2_Begin','begin');self.ray(p,'GT2_Next','step');self.ray(p,'GT2_Stop','hold');self.ray(p,'GT2_Recover','recover');self.ready_action(p,'mount')
@@ -391,7 +446,7 @@ def main():
  server=http.server.ThreadingHTTPServer(('127.0.0.1',0),handler);threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}'
  with sync_playwright() as pw:
   flags=['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'];browser=pw.chromium.launch(executable_path=a.chrome,headless=False,args=flags)
-  q=QA(browser,base,out,json.loads(a.seeds.read_text()),dist,json.loads(a.locate.read_text()));ok=False;error=None
+  q=QA(browser,base,out,json.loads(a.seeds.read_text()),dist,json.loads(a.locate.read_text()));q.case=a.case;ok=False;error=None
   try:
    cdp=browser.new_browser_cdp_session();q.save('browser.json',{'revision':a.revision,'actualVersion':cdp.send('Browser.getVersion'),'gpu':cdp.send('SystemInfo.getInfo'),'flags':flags,'scope':'actual headful software renderer, not physical headset or GT2'})
    for path in [ROUTE,DONOR,VIEWER,q.locator['path'],'/technical-publication.json','/viewer-theme-coverage.json','/equipment/06-01/ruler.mjs','/equipment/06-01/voxel.mjs','/equipment/06-01/reference-elevation.svg','/equipment/06-01/vr-station.json','/simulations/crystal-palace/working-models/06-01.glb.gz']:

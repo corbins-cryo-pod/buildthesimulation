@@ -1,7 +1,7 @@
-name: 06-01 GT2 isolated standard-dist evidence
+name: 06-01 GT2 postactual isolated standard-dist evidence
 on:
   push:
-    branches: [equipment/qa-06-01-gt2-fcf2914-standard-dist]
+    branches: [equipment/qa-06-01-gt2-postactual-434a901]
 permissions:
   contents: read
 concurrency:
@@ -34,7 +34,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 5
           persist-credentials: false
       - name: Exact first-natural parent trees, immutable input bytes and scope
         shell: bash
@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-06-01-gt2-fcf2914-standard-dist
+          test "$GITHUB_REF" = refs/heads/equipment/qa-06-01-gt2-postactual-434a901
           python - <<'PY'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
@@ -50,61 +50,65 @@ jobs:
           assert e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          for c in HEAD HEAD~1; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
-          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD~1^{tree})" = fcf29149a550e429c3017d0a7d1ecc5eafa94c0c
-          git log -3 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          for c in HEAD HEAD~1 HEAD~2 HEAD~3; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~4)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~4^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~3)" = a6c35c9d93997f9e2308f64fcd35eaa4907fc3fc
+          test "$(git rev-parse HEAD~3^{tree})" = fcf29149a550e429c3017d0a7d1ecc5eafa94c0c
+          test "$(git rev-parse HEAD~2)" = e6289a1e54ddebc20250e23fba23507b564adb1f
+          test "$(git rev-parse HEAD~2^{tree})" = a9c127a2e9daaaf95aa29b25277f029518d3691f
+          test "$(git rev-parse HEAD~1^{tree})" = 0a78f975c18ecf4826250d36bf2facfb79641c25
+          git log -5 --format="%H %T %P" > "$QA_OUT/lineage.txt"
           git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/product-diff.txt"
           git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-diff.txt"
           git diff-tree -r --no-renames --name-status HEAD~2 HEAD > "$QA_OUT/cumulative-diff.txt"
           cat > "$QA_OUT/expected-product.txt" <<'EOF'
-          A	docs/equipment-development/06-01-gt2-geometry.md
-          A	public/equipment/06-01/voxel.mjs
-          A	src/lib/equipment/06-01/voxel-boundary.mjs
-          A	src/lib/equipment/06-01/voxel-client.mjs
-          A	src/lib/equipment/06-01/voxel-rig.mjs
-          M	src/pages/simulations/equipment/06-01/simulator.astro
-          A	tests/equipment-06-01-voxel-authority.mjs
-          A	tests/equipment-06-01-voxel-rig.mjs
-          A	tests/equipment-06-01-voxel.mjs
+          M	src/lib/equipment/06-01/voxel-client.mjs
+          M	src/lib/equipment/06-01/voxel-rig.mjs
+          M	tests/equipment-06-01-voxel-authority.mjs
+          M	tests/equipment-06-01-voxel-rig.mjs
           EOF
           cat > "$QA_OUT/expected-qa.txt" <<'EOF'
-          A	.github/workflows/equipment-06-01-gt2-standard-dist-qa.yml
-          A	scripts/equipment-models/06-01/browser-qa.py
-          A	scripts/equipment-models/06-01/locate-render-source.mjs
-          A	scripts/equipment-models/06-01/qa-runtime.js
-          A	scripts/equipment-models/06-01/qa-seeds.mjs
-          A	scripts/equipment-models/06-01/validate-union.py
+          M	.github/workflows/equipment-06-01-gt2-standard-dist-qa.yml
+          M	scripts/equipment-models/06-01/browser-qa.py
+          M	scripts/equipment-models/06-01/qa-runtime.js
+          M	scripts/equipment-models/06-01/validate-union.py
           EOF
           cat > "$QA_OUT/expected-cumulative.txt" <<'EOF'
-          A	.github/workflows/equipment-06-01-gt2-standard-dist-qa.yml
-          A	docs/equipment-development/06-01-gt2-geometry.md
-          A	public/equipment/06-01/voxel.mjs
-          A	scripts/equipment-models/06-01/browser-qa.py
-          A	scripts/equipment-models/06-01/locate-render-source.mjs
-          A	scripts/equipment-models/06-01/qa-runtime.js
-          A	scripts/equipment-models/06-01/qa-seeds.mjs
-          A	scripts/equipment-models/06-01/validate-union.py
-          A	src/lib/equipment/06-01/voxel-boundary.mjs
-          A	src/lib/equipment/06-01/voxel-client.mjs
-          A	src/lib/equipment/06-01/voxel-rig.mjs
-          M	src/pages/simulations/equipment/06-01/simulator.astro
-          A	tests/equipment-06-01-voxel-authority.mjs
-          A	tests/equipment-06-01-voxel-rig.mjs
-          A	tests/equipment-06-01-voxel.mjs
+          M	.github/workflows/equipment-06-01-gt2-standard-dist-qa.yml
+          M	scripts/equipment-models/06-01/browser-qa.py
+          M	scripts/equipment-models/06-01/qa-runtime.js
+          M	scripts/equipment-models/06-01/validate-union.py
+          M	src/lib/equipment/06-01/voxel-client.mjs
+          M	src/lib/equipment/06-01/voxel-rig.mjs
+          M	tests/equipment-06-01-voxel-authority.mjs
+          M	tests/equipment-06-01-voxel-rig.mjs
           EOF
           diff -u "$QA_OUT/expected-product.txt" "$QA_OUT/product-diff.txt"
           diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
           diff -u "$QA_OUT/expected-cumulative.txt" "$QA_OUT/cumulative-diff.txt"
+          # The separate source approval is the exact product-only tree.
+          # Remove only six inherited QA files from a disposable index.
+          projection="$RUNNER_TEMP/gt2-source-projection-$GITHUB_RUN_ID.index"
+          test ! -e "$projection"
+          GIT_INDEX_FILE="$projection" git read-tree HEAD~1
+          GIT_INDEX_FILE="$projection" git update-index --force-remove -- .github/workflows/equipment-06-01-gt2-standard-dist-qa.yml scripts/equipment-models/06-01/browser-qa.py scripts/equipment-models/06-01/locate-render-source.mjs scripts/equipment-models/06-01/qa-runtime.js scripts/equipment-models/06-01/qa-seeds.mjs scripts/equipment-models/06-01/validate-union.py
+          projected="$(GIT_INDEX_FILE="$projection" git write-tree)"
+          test "$projected" = 434a90106276ad54ff1702cb3c4d60ab8db6fd7e
+          printf '%s\n' "$projected" > "$QA_OUT/projected-approved-source-tree.txt"
           python - "$QA_OUT/whole-tree-proof.json" <<'PY'
           import subprocess as s,json,sys
           def leaves(c):return dict((x.split(b'\t',1)[1].decode(),x.split(b'\t',1)[0].decode()) for x in s.check_output(['git','ls-tree','-rz',c]).split(b'\0') if x)
-          a,b,c=map(leaves,['HEAD~2','HEAD~1','HEAD'])
-          assert (len(a),len(b),len(c))==(9589,9597,9603)
-          assert len([k for k in a if a[k]==b.get(k)])==9588 and set(a)<=set(b)
-          assert all(c.get(k)==v for k,v in b.items()) and len(set(c)-set(b))==6
-          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(a),'productLeaves':len(b),'qaLeaves':len(c),'baseUnchanged':9588,'productUnchanged':len(b),'qaOnly':sorted(set(c)-set(b))},indent=2)+'\n')
+          base,oldProduct,oldQA,newSource,newQA=map(leaves,['HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD'])
+          assert tuple(map(len,[base,oldProduct,oldQA,newSource,newQA]))==(9589,9597,9603,9603,9603)
+          assert len([k for k in base if base[k]==oldProduct.get(k)])==9588 and set(base)<=set(oldProduct)
+          assert all(oldQA.get(k)==v for k,v in oldProduct.items()) and len(set(oldQA)-set(oldProduct))==6
+          assert set(oldQA)==set(newSource)==set(newQA)
+          sourceDiff={k for k in oldQA if oldQA[k]!=newSource[k]};qaDiff={k for k in newSource if newSource[k]!=newQA[k]}
+          assert len(sourceDiff)==len(qaDiff)==4 and sourceDiff.isdisjoint(qaDiff)
+          projected={k:v for k,v in newSource.items() if k in oldProduct};exact=leaves('434a90106276ad54ff1702cb3c4d60ab8db6fd7e')
+          assert projected==exact and len(exact)==9597 and sum(exact[k]==oldProduct[k] for k in oldProduct)==9593
+          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(base),'oldProductLeaves':len(oldProduct),'oldQALeaves':len(oldQA),'newSourceLeaves':len(newSource),'newQALeaves':len(newQA),'sourceModified':sorted(sourceDiff),'qaModified':sorted(qaDiff),'projectedSourceUnchanged':9593,'sourceProjection': '434a90106276ad54ff1702cb3c4d60ab8db6fd7e'},indent=2)+'\n')
           PY
           cat > "$QA_OUT/pins.sha256" <<'EOF'
           cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a  .gitattributes
@@ -133,11 +137,11 @@ jobs:
           c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79  public/styles/technical-publication.css
           8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b  public/styles/theme.css
           a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61  public/styles/viewer-theme.css
-          204a061c762bd162bf0d45762612054e2e3ff12f42dad7fa7581fd8077d536ff  scripts/equipment-models/06-01/browser-qa.py
+          df547f5606699707572b5fa0d3ce27334da94240c969c4979df60896f83d71c2  scripts/equipment-models/06-01/browser-qa.py
           0f75193f2f11924cb9ec34e50cebfdd0aaf73d282241f53857bce8b16df8f003  scripts/equipment-models/06-01/locate-render-source.mjs
-          11ebd91cb7fbf35035763773b860c6132490da3b4320431d373806d2c2d15473  scripts/equipment-models/06-01/qa-runtime.js
+          ff8825c53a6e391fed91150f1687635bf879c8f4080b5673e7ee70c8cacf9f8a  scripts/equipment-models/06-01/qa-runtime.js
           3639971021e603b771eabc783670c3713dba86a6671acd7dcb89c22dd9e1cd42  scripts/equipment-models/06-01/qa-seeds.mjs
-          d45a52ad10898c1fc3260f62e5027749a4e8b995cf774ede222980a1ff3832d3  scripts/equipment-models/06-01/validate-union.py
+          a3c6fc5773516c5608a2c0304c06d6ca2b3a11f3dd61c1f2b682d9620d2ed49d  scripts/equipment-models/06-01/validate-union.py
           a3067ab9eb3dc36764eafff4de14db2057ecb0b8e0e9dea5eacb87042d1f265d  scripts/equipment/06-01/browser-qa.py
           c767d2d93b9bab9a45d0c7521e40e11f28de78bdb62b0cd1574dad1dadcbcc50  scripts/export-device-models.mjs
           260b9a328051de1449fc611b5e7c9e901a71383713ec32dc48a6efbbd985d9a2  scripts/render-device-previews.mjs
@@ -150,13 +154,13 @@ jobs:
           ef3304cf7db973fd7e6a1dca0b59257ca9f9e963053dd3ba72f16ea0e75e7a69  src/layouts/Layout.astro
           3d8b588a630e00b216838300a48098f12bc23f392f71df0b82907c5e23502659  src/lib/equipment/06-01/client.mjs
           930c90dee7403002d962a17dba5924161f8f6b297f5abab2ae5bcbce17284a4a  src/lib/equipment/06-01/voxel-boundary.mjs
-          aa659ce38fa3522f322d75aa3557465369ab5d877295876c31e959ce1c688f84  src/lib/equipment/06-01/voxel-client.mjs
-          d08c3a39238ab8b2b7c5253592576ef58f399fa63d64764a15b5c94f6bb24549  src/lib/equipment/06-01/voxel-rig.mjs
+          cb3cbb071b632bef0039681d996c99c35314263009a45916f060c960911da500  src/lib/equipment/06-01/voxel-client.mjs
+          7115d6b505b5423767663c6966f82bb032e738222ae574870b3c3253a48e5592  src/lib/equipment/06-01/voxel-rig.mjs
           375bab6f3104408a28c207a5220398bb0b1743b60488c58d347609e8944a46b4  src/pages/simulations/equipment/06-01/simulator.astro
           0f302068f352a4d58afe39302250a1e2682ba0cca768fbdf2acae7f43949a106  src/styles/equipment.css
           75b79974428b288832f2960dd2fad7072144cdbfddce6ee2673acfac0c890103  tests/equipment-06-01-ruler.mjs
-          f65d1e128d03a21685c6c9185db1ce096c01bd91553342958d4d2d43100776e9  tests/equipment-06-01-voxel-authority.mjs
-          48b5b4a28b55ae8096689141de18123a8a813115a814d7f172f078c4ae4c1ea3  tests/equipment-06-01-voxel-rig.mjs
+          f4139236649bc17a74622fc44f32850615a87f3774f51357fd57607f924f1ff4  tests/equipment-06-01-voxel-authority.mjs
+          842836865845de1b1fa470b5b5148a01d09226ba0099fde8484aa614fa86497a  tests/equipment-06-01-voxel-rig.mjs
           3ef5e07e35049248c98c4ec4eb523e39c0478fd5ede36542a12771d359ed65fb  tests/equipment-06-01-voxel.mjs
           EOF
           sha256sum -c "$QA_OUT/pins.sha256" | tee "$QA_OUT/pins-verified.log"
@@ -183,6 +187,7 @@ jobs:
           node --test --test-concurrency=1 --test-reporter=tap tests/equipment-06-01-ruler.mjs tests/equipment-06-01-voxel.mjs tests/equipment-06-01-voxel-rig.mjs tests/equipment-06-01-voxel-authority.mjs 2>&1 | tee "$QA_OUT/node24-tests.log"
           node scripts/equipment-models/06-01/qa-seeds.mjs > "$QA_OUT/node24-seeds.json"
           cmp "$QA_OUT/node22-seeds.json" "$QA_OUT/node24-seeds.json"
+          printf '%s  %s\n' 674cd9de693114245cadd7841a02dba55323b044d69df34c2bd63c6ea41e1904 "$QA_OUT/node22-seeds.json" | sha256sum -c -
       - uses: actions/setup-node@v4
         with:
           node-version: '22.15.0'
