@@ -1,7 +1,7 @@
-name: 03-09 isolated standard dist documentary furnace evidence
+name: 03-09 isolated standard dist documentary furnace exact nine-check evidence
 on:
   push:
-    branches: [equipment/qa-03-09-production-297db9]
+    branches: [equipment/qa-03-09-verification-nine-83aac]
 permissions:
   contents: read
 concurrency:
@@ -16,7 +16,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-03-09-production-297db9"
+          out="$RUNNER_TEMP/bts-03-09-verification-nine-83aac"
           mkdir -p "$out/browser"
           echo "BTS_QA_OUT=$out" >> "$GITHUB_ENV"
           cp "$GITHUB_EVENT_PATH" "$out/event.json"
@@ -33,26 +33,28 @@ jobs:
           test "$GITHUB_REPOSITORY" = "corbins-cryo-pod/buildthesimulation"
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = "refs/heads/equipment/qa-03-09-production-297db9"
+          test "$GITHUB_REF" = "refs/heads/equipment/qa-03-09-verification-nine-83aac"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 - <<'PY'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
           assert e['created'] is True and e['deleted'] is False and e['forced'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY
-          test "$(git rev-list --parents -n1 HEAD | wc -w)" = 2
-          test "$(git rev-list --parents -n1 HEAD^ | wc -w)" = 2
-          test "$(git rev-parse HEAD^^)" = '297db965b87f77216791451dea6f39d837d3f4d6'
-          test "$(git show -s --format=%T HEAD^^)" = 'a5c44951e5dce7673ced7994381c229e7c9ee720'
-          test "$(git rev-parse HEAD^{tree})" != '073a5b721439ce7f9b700ac09a594e4156ec1dbd'
-          test "$(git show -s --format=%T HEAD^^)" != "$(git rev-parse HEAD^{tree})"
-          test "$(git show -s --format=%T HEAD^)" = '073a5b721439ce7f9b700ac09a594e4156ec1dbd'
-          git rev-list --parents -n2 HEAD | tee "$BTS_QA_OUT/parent-chain.txt"
-          git log -3 --format='%H %T %P' | tee "$BTS_QA_OUT/revision-chain.txt"
-          test "$(git ls-tree -r HEAD^^ | wc -l)" = 9589
-          test "$(git ls-tree -r HEAD^ | wc -l)" = 9601
-          test "$(git ls-tree -r HEAD | wc -l)" = 9604
-          git diff --name-status HEAD^^ HEAD^ | tee "$BTS_QA_OUT/product-paths.txt"
+          for ref in HEAD HEAD^ HEAD^^ HEAD^^^; do test "$(git rev-list --parents -n1 "$ref" | wc -w)" = 2; done
+          test "$(git rev-parse HEAD^^^^)" = '297db965b87f77216791451dea6f39d837d3f4d6'
+          test "$(git show -s --format=%T HEAD^^^^)" = 'a5c44951e5dce7673ced7994381c229e7c9ee720'
+          test "$(git rev-parse HEAD^^^)" = 'dd28ba3858240ddeb464f376c3b285c84fc5aced'
+          test "$(git show -s --format=%T HEAD^^^)" = '073a5b721439ce7f9b700ac09a594e4156ec1dbd'
+          test "$(git rev-parse HEAD^^)" = '83aacbc212fcb61142d76e186d7669525576f158'
+          test "$(git show -s --format=%T HEAD^^)" = 'e3c892b2b96b2c77d7c876b559166c759e4c5e7e'
+          test "$(git show -s --format=%T HEAD^)" = '94b6c9fbcfba9f4c8793dc919840de739be012ac'
+          test "$(git rev-parse HEAD^{tree})" != '94b6c9fbcfba9f4c8793dc919840de739be012ac'
+          git rev-list --parents -n4 HEAD | tee "$BTS_QA_OUT/parent-chain.txt"
+          git log -5 --format='%H %T %P' | tee "$BTS_QA_OUT/revision-chain.txt"
+          test "$(git ls-tree -r HEAD^^^^ | wc -l)" = 9589
+          test "$(git ls-tree -r HEAD^^^ | wc -l)" = 9601
+          for ref in HEAD^^ HEAD^ HEAD; do test "$(git ls-tree -r "$ref" | wc -l)" = 9604; done
+          git diff --name-status HEAD^^^^ HEAD^^^ | tee "$BTS_QA_OUT/product-paths.txt"
           cat > "$BTS_QA_OUT/product-expected-paths.txt" <<'EOF'
           A	public/equipment-prototypes/03-09/current/README.md
           A	public/equipment-prototypes/03-09/current/app.mjs
@@ -68,14 +70,23 @@ jobs:
           A	tests/equipment-03-09-current.mjs
           EOF
           diff -u "$BTS_QA_OUT/product-expected-paths.txt" "$BTS_QA_OUT/product-paths.txt"
-          git diff --name-status HEAD^ HEAD | tee "$BTS_QA_OUT/qa-paths.txt"
-          cat > "$BTS_QA_OUT/qa-expected-paths.txt" <<'EOF'
+          git diff --name-status HEAD^^^ HEAD^^ | tee "$BTS_QA_OUT/prior-qa-paths.txt"
+          cat > "$BTS_QA_OUT/prior-qa-expected-paths.txt" <<'EOF'
           A	.github/workflows/equipment-03-09-production-qa.yml
           A	scripts/equipment-models/03-09/browser-qa.py
           A	scripts/equipment-models/03-09/evidence-check.py
           EOF
+          diff -u "$BTS_QA_OUT/prior-qa-expected-paths.txt" "$BTS_QA_OUT/prior-qa-paths.txt"
+          git diff --name-status HEAD^^ HEAD^ | tee "$BTS_QA_OUT/corrected-source-paths.txt"
+          cat > "$BTS_QA_OUT/corrected-source-expected-paths.txt" <<'EOF'
+          M	public/equipment-prototypes/03-09/current/app.mjs
+          M	tests/equipment-03-09-current.mjs
+          EOF
+          diff -u "$BTS_QA_OUT/corrected-source-expected-paths.txt" "$BTS_QA_OUT/corrected-source-paths.txt"
+          git diff --name-status HEAD^ HEAD | tee "$BTS_QA_OUT/qa-paths.txt"
+          printf 'M	.github/workflows/equipment-03-09-production-qa.yml\n' > "$BTS_QA_OUT/qa-expected-paths.txt"
           diff -u "$BTS_QA_OUT/qa-expected-paths.txt" "$BTS_QA_OUT/qa-paths.txt"
-          git diff --name-status HEAD^^ HEAD | tee "$BTS_QA_OUT/cumulative-paths.txt"
+          git diff --name-status HEAD^^^^ HEAD | tee "$BTS_QA_OUT/cumulative-paths.txt"
           cat > "$BTS_QA_OUT/cumulative-expected-paths.txt" <<'EOF'
           A	.github/workflows/equipment-03-09-production-qa.yml
           A	public/equipment-prototypes/03-09/current/README.md
@@ -136,8 +147,8 @@ jobs:
           4356ab6b0c9c524a3a13dbcbb419d290b3dbbf7e	100644	src/data/equipment-prototypes-2026-11-27.json
           EOF
           while IFS=$'\t' read -r sha mode path; do
-            test "$(git ls-tree 'HEAD^^' -- "$path" | awk '{print $3}')" = "$sha"
-            test "$(git ls-tree 'HEAD^^' -- "$path" | awk '{print $1}')" = "$mode"
+            test "$(git ls-tree 'HEAD^^^^' -- "$path" | awk '{print $3}')" = "$sha"
+            test "$(git ls-tree 'HEAD^^^^' -- "$path" | awk '{print $1}')" = "$mode"
             test "$(git hash-object "$path")" = "$sha"
           done < "$BTS_QA_OUT/original-git-pins.txt"
           cat > "$BTS_QA_OUT/original-sha-pins.txt" <<'EOF'
@@ -182,9 +193,21 @@ jobs:
           c7d8f596d1d4aa621b9e320f2e308e5fc04232c7b84f6154e9c191e964afaab3  src/data/equipment-prototypes-2026-11-27.json
           EOF
           sha256sum --check "$BTS_QA_OUT/original-sha-pins.txt"
+          cat > "$BTS_QA_OUT/historical-changed-pins.txt" <<'EOF'
+          0741a46a4a4a4cde72c166a5afa493e1d4421a91	197ced80645e00f5dc92cf42b929cfd1449e5eb91283151db3cdeb7f7690b34c	public/equipment-prototypes/03-09/current/app.mjs
+          119f42e417b64eb6702ff80f08f26d54f213a573	509ba9e14e23fe18fb3062c5e6675cbbfcd303bc2b0d2c2a2ed422b494d57d94	tests/equipment-03-09-current.mjs
+          f3429a2529c3a963c719908aaf69ffee669899d6	76e2af6d5064bd304bca78ba2df1a551d3f41de98eb0db97eb0b8967eb4c1af3	.github/workflows/equipment-03-09-production-qa.yml
+          cf03ebbe63aad979e6d795210e26be0ed765124b	a6f1adc568ad3a1a97969ab81d00842c29022940c431b27e937c208d73098aec	scripts/equipment-models/03-09/browser-qa.py
+          93d8d360b15bdd5ed909c6409d4ec08401aa1d82	85ae178fecf4e633dab8fbc72ad7b0c24bd98a221571f8624f0d4f6263fa02d6	scripts/equipment-models/03-09/evidence-check.py
+          EOF
+          while IFS=$'	' read -r sha digest path; do
+            test "$(git ls-tree 'HEAD^^' -- "$path" | awk '{print $3}')" = "$sha"
+            test "$(git show "HEAD^^:$path" | sha256sum | cut -d' ' -f1)" = "$digest"
+          done < "$BTS_QA_OUT/historical-changed-pins.txt"
+          git show HEAD^^:.github/workflows/equipment-03-09-production-qa.yml > "$BTS_QA_OUT/prior-red-workflow.yml"
           cat > "$BTS_QA_OUT/product-git-pins.txt" <<'EOF'
           34831fa274aac51f67164fdcf9639825477c553f	100644	public/equipment-prototypes/03-09/current/README.md
-          0741a46a4a4a4cde72c166a5afa493e1d4421a91	100644	public/equipment-prototypes/03-09/current/app.mjs
+          f072d2b8dbe7c8ea1b5fd752c30dde527ff974d2	100644	public/equipment-prototypes/03-09/current/app.mjs
           307ad6a11f1ebc13e8dc2a7c6bf84e9eee3f483b	100644	public/equipment-prototypes/03-09/current/charts.mjs
           3f0d1db97788e08edb949de7ed21f0123ab16649	100644	public/equipment-prototypes/03-09/current/consent.mjs
           030521d53e71fa80eb733ffdfea84b86becf934c	100644	public/equipment-prototypes/03-09/current/fit.mjs
@@ -194,7 +217,7 @@ jobs:
           fec2d32e7e5e35ac825a7772bec1910589a8df20	100644	public/equipment-prototypes/03-09/current/state.mjs
           1b5d4c174fc09f277367366e893d9cae911fd5fc	100644	public/equipment-prototypes/03-09/current/station.css
           4936b9ea4ada31665cbd642c8f3fcb497d4840db	100644	scripts/equipment-models/03-09/canonical-current.mjs
-          119f42e417b64eb6702ff80f08f26d54f213a573	100644	tests/equipment-03-09-current.mjs
+          6368b344d7bb92d89083367d51cc637a43d273d1	100644	tests/equipment-03-09-current.mjs
           EOF
           while IFS=$'\t' read -r sha mode path; do
             test "$(git ls-tree 'HEAD^' -- "$path" | awk '{print $3}')" = "$sha"
@@ -203,7 +226,7 @@ jobs:
           done < "$BTS_QA_OUT/product-git-pins.txt"
           cat > "$BTS_QA_OUT/product-sha-pins.txt" <<'EOF'
           c62cf10ad307ee39ee518b25f40ee13c2b8d7035cc7c008c13f291d7d5a653de  public/equipment-prototypes/03-09/current/README.md
-          197ced80645e00f5dc92cf42b929cfd1449e5eb91283151db3cdeb7f7690b34c  public/equipment-prototypes/03-09/current/app.mjs
+          5aa3fd3422c21eb9034c800d87cc3bb2234aabd72f3646dc0bc0bded5df29220  public/equipment-prototypes/03-09/current/app.mjs
           375498199aa90a8c48a87b8e72ab5444eb02d638b4b3b74d6a2747318d8e1a57  public/equipment-prototypes/03-09/current/charts.mjs
           80748542a085c3e8b2d932fbc87605c93695a5aa85dcca2e6c4838d4ccb255f9  public/equipment-prototypes/03-09/current/consent.mjs
           122ab85a6c07e1f38b506439c15cc0f6b9a25d9bce01bdc35ec9c347bcdd0c91  public/equipment-prototypes/03-09/current/fit.mjs
@@ -213,7 +236,7 @@ jobs:
           d1895c26357b352f881baf6ecadc877f1e89b4b7bbb0ae7d0cb7cba8cb2b7f71  public/equipment-prototypes/03-09/current/state.mjs
           a076265d950ce49f1b6a78ab067a2af3d9169f1568bddc8d983fea9252c7ed51  public/equipment-prototypes/03-09/current/station.css
           91062c99421ce93411b5411dee92eb692c7b5abcbdd48f100c954eb657062105  scripts/equipment-models/03-09/canonical-current.mjs
-          509ba9e14e23fe18fb3062c5e6675cbbfcd303bc2b0d2c2a2ed422b494d57d94  tests/equipment-03-09-current.mjs
+          4082460c72e4eea06efab6a6cc266ec8998f4c907c209ac8e2b3c7594b09acf1  tests/equipment-03-09-current.mjs
           EOF
           sha256sum --check "$BTS_QA_OUT/product-sha-pins.txt"
           cat > "$BTS_QA_OUT/harness-git-pins.txt" <<'EOF'
@@ -265,8 +288,8 @@ jobs:
           npm --version > "$BTS_QA_OUT/npm-version.txt"
           npm ci 2>&1 | tee "$BTS_QA_OUT/npm-ci.log"
           node --test tests/equipment-03-09-mini-mite.mjs tests/equipment-03-09-current.mjs 2>&1 | tee "$BTS_QA_OUT/node22-tests.log"
-          grep -Fx '# tests 43' "$BTS_QA_OUT/node22-tests.log"
-          grep -Fx '# pass 43' "$BTS_QA_OUT/node22-tests.log"
+          grep -Fx '# tests 44' "$BTS_QA_OUT/node22-tests.log"
+          grep -Fx '# pass 44' "$BTS_QA_OUT/node22-tests.log"
           node scripts/equipment-models/03-09/canonical-current.mjs > "$BTS_QA_OUT/browser/node22-canonical.json"
           test "$(sha256sum "$BTS_QA_OUT/browser/node22-canonical.json" | cut -d' ' -f1)" = '6b6f52b225004c8fd84f6ea36b50ff136b7366df12d410a94ab55fd7c19ad0ba'
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -279,8 +302,8 @@ jobs:
           test "$(node --version)" = v24.24.0
           node --version | tee "$BTS_QA_OUT/node24-version.txt"
           node --test tests/equipment-03-09-mini-mite.mjs tests/equipment-03-09-current.mjs 2>&1 | tee "$BTS_QA_OUT/node24-tests.log"
-          grep -Fx 'ℹ tests 43' "$BTS_QA_OUT/node24-tests.log"
-          grep -Fx 'ℹ pass 43' "$BTS_QA_OUT/node24-tests.log"
+          grep -Fx 'ℹ tests 44' "$BTS_QA_OUT/node24-tests.log"
+          grep -Fx 'ℹ pass 44' "$BTS_QA_OUT/node24-tests.log"
           node scripts/equipment-models/03-09/canonical-current.mjs > "$BTS_QA_OUT/browser/node24-canonical.json"
           node scripts/equipment-models/03-09/canonical-current.mjs "$BTS_QA_OUT/browser/node22-canonical.json" > "$BTS_QA_OUT/node24-fixture-replay.json"
           cmp "$BTS_QA_OUT/browser/node22-canonical.json" "$BTS_QA_OUT/browser/node24-canonical.json"
@@ -298,7 +321,7 @@ jobs:
           node scripts/equipment-models/03-09/canonical-current.mjs "$BTS_QA_OUT/browser/node24-canonical.json" > "$BTS_QA_OUT/node22-fixture-replay.json"
           cmp "$BTS_QA_OUT/browser/node24-canonical.json" "$BTS_QA_OUT/node22-fixture-replay.json"
           npm run build 2>&1 | tee "$BTS_QA_OUT/standard-build.log"
-          test "$(git show -s --format=%T HEAD^)" = '073a5b721439ce7f9b700ac09a594e4156ec1dbd'
+          test "$(git show -s --format=%T HEAD^)" = '94b6c9fbcfba9f4c8793dc919840de739be012ac'
           git diff --exit-code
           git diff --cached --exit-code
           printf 'standard-build-exit=0\nproduct-tree=%s\nqa-tree=%s\n' "$(git show -s --format=%T HEAD^)" "$(git show -s --format=%T HEAD)" > "$BTS_QA_OUT/standard-build-complete.txt"
@@ -376,7 +399,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-03-09-production-297db9"
+          out="$RUNNER_TEMP/bts-03-09-verification-nine-83aac"
           mkdir -p "$out"
           printf 'job-status=%s\nrun=%s\nref=%s\nsha=%s\n' '${{ job.status }}' "$GITHUB_RUN_ID" "$GITHUB_REF" "$GITHUB_SHA" > "$out/final-status.txt"
           if [ ! -f "$out/production-byte-gate.json" ] && [ -d dist ]; then
@@ -395,7 +418,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: equipment-03-09-production-297db9
-          path: ${{ runner.temp }}/bts-03-09-production-297db9
+          name: equipment-03-09-verification-nine-83aac
+          path: ${{ runner.temp }}/bts-03-09-verification-nine-83aac
           if-no-files-found: error
           retention-days: 14
