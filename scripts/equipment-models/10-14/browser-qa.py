@@ -1660,6 +1660,58 @@ def exact_wheel_rows(rows):
   ordinary=rows[1]["after"]["camera"][2];pinch=rows[2]["after"]["camera"][2]
   return type(ordinary) in (int,float) and type(pinch) in (int,float) and math.isfinite(ordinary) and math.isfinite(pinch) and pinch>ordinary>1 and rows[3]["after"]["camera"][2]==rows[7]["after"]["camera"][2]==pinch and rows[5]["after"]["camera"][2]==ordinary
  except (KeyError,TypeError,IndexError,ValueError):return False
+# Exact pinned Playwright v1.57.0 upstream implementation from input.ts and
+# chromium/crInput.ts. Hashes refer to those verified public source files;
+# Playwright's actual emitted native events are observed separately.
+UNHELD_TRANSPORT_SOURCE={"playwright":"1.57.0","input.ts":"927abf1b1cea880aae7c82117760d9782abe8026d17b0eb94bc55ecdf310cc5f","crInput.ts":"a062f16381a5369d2378ea656571cad6699f8bf149366bfeec7c48f52ff6b15c"}
+def unheld_driver_specs(q):
+ typ=q["pointerType"];start=q["start"];one=q["move1"];two=q["move2"];terminal=q["terminalPoint"]
+ def packet(kind,p,button,buttons):
+  v=dict(type=kind,x=p[0],y=p[1],button=button,buttons=buttons,modifiers=0,pointerType=typ)
+  if kind!="mouseReleased":v["force"]=.5 if buttons else 0
+  if kind!="mouseMoved":v["clickCount"]=1
+  return dict(method="Input.dispatchMouseEvent",packet=v)
+ if typ=="mouse":
+  prepare=dict(method="playwright.mouse.move",point=start);down=dict(method="playwright.mouse.down",button="left");held=dict(method="playwright.mouse.move",point=one);up=dict(method="playwright.mouse.up",button="left",trackedTerminal=terminal)
+ elif typ=="pen":
+  prepare=packet("mouseMoved",start,"none",0);down=packet("mousePressed",start,"left",1);held=packet("mouseMoved",one,"left",1);up=packet("mouseReleased",terminal,"left",0)
+ else:raise ValueError("Unexpected requested pointer type")
+ return [prepare,down,held,dict(method="native.releasePointerCapture",pointerId=q.get("pointerId")),packet("mouseMoved",two,"none",0),up]
+def unheld_exact_value(a,b):
+ if type(a) is not type(b):return False
+ if type(a) is dict:return a.keys()==b.keys() and all(unheld_exact_value(a[k],b[k]) for k in a)
+ if type(a) is list:return len(a)==len(b) and all(unheld_exact_value(x,y) for x,y in zip(a,b))
+ return a==b
+def unheld_phase_join(a,b,roster):
+ try:
+  x,y=a["native"],b["native"]
+  return a["observationErrors"]==b["observationErrors"]==[] and native_phase_valid(a,b) and type(x) is type(y) is list and len(x)<=len(y) and unheld_exact_value(y[:len(x)],x) and (not y or native_event_times(y)) and all(native_phase_event(v,a,b,roster) for v in y[len(x):])
+ except (KeyError,TypeError,ValueError,IndexError,AssertionError):return False
+def unheld_driver_receipts(q):
+ try:
+  if q["transportSource"]!=UNHELD_TRANSPORT_SOURCE or "failure" in q or "failureObservation" in q:return False
+  rows=q["driverReceipts"];names=["prepare","down","held-move","release","unheld-move","terminal"];specs=unheld_driver_specs(q);before=q["initialPhase"];ph=q["phases"];roster=q["sourceRoster"];prep=q["preparationBefore"]
+  if [r["name"] for r in rows]!=names or type(rows) is not list or not all(type(q[k]) is list and len(q[k])==2 and all(type(v) in (int,float) and math.isfinite(v) for v in q[k]) for k in ("start","move1","move2","terminalPoint")) or not unheld_exact_value(q["start"],q["projection"]["point"]) or q["move1"]!=[q["start"][0]+1,q["start"][1]] or q["move2"]!=[q["start"][0]+2,q["start"][1]] or not unheld_exact_value(q["terminalPoint"],q["move1"] if q["pointerType"]=="mouse" else q["move2"]):return False
+  prior=[prep,before]+ph[:4];following=[None]+ph
+  for i,(r,s,a,b) in enumerate(zip(rows,specs,prior,following)):
+   x=r["after"]
+   if not unheld_exact_value(r["spec"],s) or not unheld_exact_value(r["before"],a) or r["driverFailure"] is not None or r["stream"]!=("qaPointer" if i==0 else "qaCaptureEvents") or not unheld_phase_join(a,x,roster):return False
+   times=[r[k] for k in ("preparedMonotonicNs","issueMonotonicNs","driverReturnedMonotonicNs")]+[x["observedMonotonicNs"]]
+   if not all(type(v) is int and v>=0 for v in times) or not a["observedMonotonicNs"]<=times[0]<=times[1]<=times[2]<=times[3] or not a["document"]["receiptCompletedMonotonicNs"]<=times[1]:return False
+   if i and (x["captured"] is not (i in (1,2)) or not unheld_exact_value(x["pointerIdObserved"],q["pointerId"])):return False
+   if i==0:
+    if not native_phase_valid(x,before) or before["native"]!=[] or before["captured"] is not None or before["pointerIdObserved"] is not None or prep["native"]!=[] or prep["captured"] is not None or prep["pointerIdObserved"] is not None or not len(x["native"])<=1:return False
+    if any(v["kind"]!="pointermove" or v["pointerType"]!=q["pointerType"] or v["primary"] is not True or v["buttons"]!=0 for v in x["native"]):return False
+    if x["native"]:
+     v=x["native"][0]
+     if x["captured"] is not False or not unheld_exact_value(x["pointerIdObserved"],v["pointerId"]):return False
+    elif x["captured"] is not None or x["pointerIdObserved"] is not None:return False
+   else:
+    if b is None or not unheld_phase_join(x,b,roster) or b["captured"] is not x["captured"] or not unheld_exact_value(b["pointerIdObserved"],q["pointerId"]):return False
+    if i in (1,3) and not unheld_exact_value(x,{k:v for k,v in b.items() if k!="name"}):return False
+   if i and rows[i-1]["after"]["observedMonotonicNs"]>times[0]:return False
+  return q["issueMonotonicNs"]<=rows[0]["issueMonotonicNs"] and rows[-1]["after"]["observedMonotonicNs"]<=q["observedMonotonicNs"]
+ except (KeyError,TypeError,IndexError,ValueError,AssertionError):return False
 def exact_unheld_receipt(q):
  try:
   if q["complete"] is not True or q["pointerType"] not in ("mouse","pen") or type(q["pointerId"]) is not int or q["pointerId"]<0 or q["documentBefore"]!=q["documentAfter"]:return False
@@ -1668,13 +1720,13 @@ def exact_unheld_receipt(q):
   e=z["native"];expected=["pointerdown","gotpointercapture","pointermove","lostpointercapture","pointermove","pointerup"]
   if [v["kind"] for v in e]!=expected or [len(v["native"]) for v in ph]!=[1,3,3,5,6] or any(v["native"]!=e[:len(v["native"])] for v in ph) or before["native"]!=[] or not native_event_times(e):return False
   if not all(native_phase_valid(u,v) for u,v in zip([before]+ph,ph)) or before["document"]!=q["documentBefore"] or z["document"]!=q["documentAfter"] or q["before"]!=before["evidence"]:return False
-  if not pointer_phase_prefix([before]+ph,roster) or not pointer_phase_host(q,[before]+ph,preparatory=True):return False
+  if not pointer_phase_prefix([before]+ph,roster) or not pointer_phase_host(q,[before]+ph,preparatory=True) or not unheld_driver_receipts(q):return False
   brackets=[(before,a),(a,g),(a,g),(l,m),(l,m),(m,z)]
   if not all(native_phase_event(v,u,w,roster) and v["primary"] is True and v["pointerId"]==q["pointerId"] and v["pointerType"]==q["pointerType"] for v,(u,w) in zip(e,brackets)):return False
   if [e[i]["buttons"] for i in (0,2,4,5)]!=[1,1,0,0] or e[0]["button"]!=0 or e[5]["button"]!=0:return False
-  for i,pt in ((0,q["start"]),(2,q["move1"]),(4,q["move2"])):
+  for i,pt in ((0,q["start"]),(2,q["move1"]),(4,q["move2"]),(5,q["terminalPoint"])):
    r=e[i]["ray"];h=r["hit"]
-   if not all(math.floor(v)<=e[i][k]<=math.ceil(v) for k,v in zip(("x","y"),pt)) or h["sourceNode"]!="block_display_toggle" or h["uuid"]!=q["projection"]["nodeUUID"]:return False
+   if e[i]["targetInstrument"] is not True or r["owned"] is not True or [e[i]["x"],e[i]["y"]]!=list(struct.unpack("<2f",struct.pack("<2f",*pt))) or h["sourceNode"]!="block_display_toggle" or h["uuid"]!=q["projection"]["nodeUUID"]:return False
   return [e[2]["x"]-e[0]["x"],e[2]["y"]-e[0]["y"],e[4]["x"]-e[0]["x"],e[4]["y"]-e[0]["y"]]==[1,0,2,0] and l["frame"]["camera"]==m["frame"]["camera"] and all(l["evidence"][k]==m["evidence"][k] for k in ("raw","reads","writes","attempts","draws")) and l["frame"]["sequence"]==m["frame"]["sequence"]
  except (KeyError,TypeError,IndexError,ValueError,AssertionError):return False
 def native_wheel_key_guard(p):
@@ -1707,25 +1759,72 @@ def native_wheel_key_guard(p):
   assert exact_wheel_rows(rows)
  finally:cdp.detach();pointer_unfix(p,fix)
  for typ in ("mouse","pen"):native_unheld_move(p,typ)
+def unheld_observation(p,stream,pid=None,deriveDown=False,deriveMove=False):
+ # Capture current native evidence passively before any wait/assert; even
+ # partial failures retain all independently readable observations.
+ r=dict(observationErrors=[])
+ def take(name,fn):
+  try:r[name]=fn()
+  except BaseException as e:r["observationErrors"].append(dict(field=name,error=repr(e)))
+ take("evidence",lambda:early_state(p));take("frame",lambda:p.evaluate("qaNativeFrame()"));take("document",lambda:binding(p))
+ take("local",lambda:p.evaluate("e=>({native:window[e],observedTime:performance.now()})",stream))
+ if "local" in r:
+  local=r.pop("local")
+  if type(local) is dict and type(local.get("native")) is list and "observedTime" in local:r["native"]=local["native"];r["localObservedTime"]=local["observedTime"]
+  else:r["observationErrors"].append(dict(field="local",error="Native prefix or local clock unavailable",observed=local))
+ if deriveDown or deriveMove:
+  kind="pointerdown" if deriveDown else "pointermove";down=[v for v in r.get("native",[]) if isinstance(v,dict) and v.get("kind")==kind and v.get("trusted") is True]
+  pid=down[0]["pointerId"] if len(down)==1 and type(down[0].get("pointerId")) is int else None
+ r["pointerIdObserved"]=pid
+ if pid is None:r["captured"]=None
+ else:take("captured",lambda:p.locator("#instrument").evaluate("(c,id)=>c.hasPointerCapture(id)",pid))
+ r["observedMonotonicNs"]=time.monotonic_ns();return r
 def native_unheld_move(p,typ):
- pose(p,"front");fix=pointer_canvas(p);cdp=p.context.new_cdp_session(p);proof=dict(pointerType=typ,phases=[],complete=False)
+ pose(p,"front");fix=pointer_canvas(p);cdp=p.context.new_cdp_session(p);proof=dict(pointerType=typ,phases=[],driverReceipts=[],complete=False,transportSource=UNHELD_TRANSPORT_SOURCE)
+ pid=None;stream="qaPointer";stage="setup"
  def saveproof():save("native-unheld-"+typ+".json",proof)
+ def perform(spec):
+  method=spec["method"]
+  if method=="playwright.mouse.move":p.mouse.move(*spec["point"])
+  elif method=="playwright.mouse.down":p.mouse.down(button=spec["button"])
+  elif method=="playwright.mouse.up":p.mouse.up(button=spec["button"])
+  elif method=="Input.dispatchMouseEvent":cdp.send(method,spec["packet"])
+  elif method=="native.releasePointerCapture":p.locator("#instrument").evaluate("(c,id)=>c.releasePointerCapture(id)",spec["pointerId"])
+  else:raise AssertionError("Unexpected authored test transport")
+ def drive(name,index,prior,deriveDown=False):
+  nonlocal pid,stage
+  stage=name;spec=unheld_driver_specs(proof)[index];row=dict(name=name,spec=spec,before=prior,stream=stream,preparedMonotonicNs=time.monotonic_ns(),issueMonotonicNs=None,driverReturnedMonotonicNs=None,driverFailure=None);proof["driverReceipts"].append(row);saveproof()
+  try:
+   row["issueMonotonicNs"]=time.monotonic_ns();perform(spec);row["driverReturnedMonotonicNs"]=time.monotonic_ns()
+  except BaseException as e:
+   row["driverFailure"]=repr(e);row["after"]=unheld_observation(p,stream,pid,deriveDown,deriveMove=index==0);saveproof();raise
+  after=unheld_observation(p,stream,pid,deriveDown,deriveMove=index==0);row["after"]=after
+  if deriveDown:pid=after["pointerIdObserved"];proof["pointerId"]=pid
+  saveproof();assert not after["observationErrors"],after["observationErrors"]
+  return after
+ def settle_phase(name):
+  # Native capture callbacks legitimately settle after the immediate
+  # observation; preserve both snapshots and their exact native prefixes.
+  o=unheld_observation(p,stream,pid);proof["phases"].append(dict(name=name,**o));saveproof();assert not o["observationErrors"],o["observationErrors"];return proof["phases"][-1]
  try:
-  actual_pointer_setup(p);pr=projected_target(p,"block_display_toggle",[0,0,0]);start=pr["point"];proof.update(projection=pr,sourceRoster=source_scene_roster(p),start=start,documentBefore=binding(p),issueMonotonicNs=time.monotonic_ns())
-  def send(t,x,y,buttons,button):cdp.send("Input.dispatchMouseEvent",dict(type=t,x=x,y=y,buttons=buttons,button=button,pointerType=typ,clickCount=1 if t!="mouseMoved" else 0))
-  send("mouseMoved",*start,0,"none");p.evaluate("()=>{qaPointer=[];qaCaptureEvents=[];qaCaptureArmed=true}");initial=native_phase(p,"qaCaptureEvents");before=initial["evidence"];proof.update(before=before,initialPhase=initial);saveproof()
-  send("mousePressed",*start,1,"left");pid=p.evaluate("qaPointer.find(e=>e.kind==='pointerdown'&&e.trusted).pointerId");proof["pointerId"]=pid;proof["phases"].append(dict(name="down",**native_phase(p,"qaCaptureEvents"),captured=p.locator("#instrument").evaluate("(c,id)=>c.hasPointerCapture(id)",pid)));saveproof()
-  move1=[start[0]+1,start[1]];proof["move1"]=move1;send("mouseMoved",*move1,1,"none");p.wait_for_function("id=>qaCaptureEvents.some(e=>e.kind==='gotpointercapture'&&e.pointerId===id&&e.trusted&&e.primary&&e.targetInstrument)",arg=pid);settle(p)
-  proof["phases"].append(dict(name="got",**native_phase(p,"qaCaptureEvents"),captured=p.locator("#instrument").evaluate("(c,id)=>c.hasPointerCapture(id)",pid)));saveproof();assert proof["phases"][-1]["captured"] is True
-  p.locator("#instrument").evaluate("(c,id)=>c.releasePointerCapture(id)",pid);assert p.locator("#instrument").evaluate("(c,id)=>c.hasPointerCapture(id)",pid) is False
-  releasePhase=native_phase(p,"qaCaptureEvents");release=releasePhase["evidence"];camera=releasePhase["frame"]["camera"];proof["phases"].append(dict(name="release",**releasePhase,camera=camera,captured=p.locator("#instrument").evaluate("(c,id)=>c.hasPointerCapture(id)",pid)));saveproof()
-  move2=[start[0]+2,start[1]];proof["move2"]=move2;send("mouseMoved",*move2,0,"none");p.wait_for_function("id=>qaCaptureEvents.some(e=>e.kind==='lostpointercapture'&&e.pointerId===id&&e.trusted)&&qaCaptureEvents.some(e=>e.kind==='pointermove'&&e.pointerId===id&&e.trusted&&e.buttons===0)",arg=pid);settle(p)
-  unheldPhase=native_phase(p,"qaCaptureEvents");after=unheldPhase["evidence"];native=unheldPhase["native"];cam=unheldPhase["frame"]["camera"];proof["phases"].append(dict(name="unheld",**unheldPhase,camera=cam,captured=p.locator("#instrument").evaluate("(c,id)=>c.hasPointerCapture(id)",pid)));saveproof()
-  got=next(e for e in native if e["kind"]=="gotpointercapture");lost=next(e for e in native if e["kind"]=="lostpointercapture");movement=[e for e in native if e["kind"]=="pointermove" and e["buttons"]==0];assert len(movement)==1;move=movement[0];assert got["observedTime"]<=lost["observedTime"]<=move["observedTime"] and move["ray"]["hit"]["sourceNode"]=="block_display_toggle" and move["ray"]["hit"]["uuid"]==pr["nodeUUID"] and move["pointerType"]==typ and move["pointerId"]==pid and move["trusted"] and move["primary"] and move["targetInstrument"] and native_event_times(native)
-  assert exact_writer_bracket(release,after) and camera==cam and all(release[k]==after[k] for k in ("raw","reads","writes","attempts","draws")) and release["raw"]==before["raw"]
-  send("mouseReleased",*move2,0,"left");settle(p);terminalPhase=native_phase(p,"qaCaptureEvents");terminal=terminalPhase["evidence"];proof["phases"].append(dict(name="terminal",**terminalPhase,captured=p.locator("#instrument").evaluate("(c,id)=>c.hasPointerCapture(id)",pid)));assert terminal["raw"]==before["raw"] and terminal["writes"]==before["writes"] and terminal["attempts"]==before["attempts"] and exact_writer_bracket(before,terminal)
-  proof["documentAfter"]=binding(p);proof["observedMonotonicNs"]=time.monotonic_ns();proof["complete"]=True;saveproof();assert exact_unheld_receipt(proof)
- except BaseException as e:proof["complete"]=False;proof["failure"]=repr(e);saveproof();raise
+  actual_pointer_setup(p);pr=projected_target(p,"block_display_toggle",[0,0,0]);start=pr["point"];one=[start[0]+1,start[1]];two=[start[0]+2,start[1]]
+  # Mouse up uses the actual Playwright tracked +1 position and releases
+  # internal held state. Raw deliberate zero move at +2 never updates that
+  # Playwright tracker. Pen stays within one exact typed raw CDP transport.
+  proof.update(projection=pr,sourceRoster=source_scene_roster(p),start=start,move1=one,move2=two,terminalPoint=one if typ=="mouse" else two,documentBefore=binding(p),issueMonotonicNs=time.monotonic_ns())
+  prep=unheld_observation(p,stream);proof["preparationBefore"]=prep;saveproof();assert not prep["observationErrors"]
+  drive("prepare",0,prep)
+  p.evaluate("()=>{qaPointer=[];qaCaptureEvents=[];qaCaptureArmed=true}");stream="qaCaptureEvents";initial=unheld_observation(p,stream);proof["initialPhase"]=initial;saveproof();assert not initial["observationErrors"];proof["before"]=initial["evidence"];saveproof()
+  down=drive("down",1,initial,True);proof["phases"].append(dict(name="down",**down));saveproof();assert type(pid) is int and down["captured"] is True
+  drive("held-move",2,proof["phases"][-1]);stage="wait-got"
+  p.wait_for_function("id=>qaCaptureEvents.some(e=>e.kind==='gotpointercapture'&&e.pointerId===id&&e.trusted&&e.primary&&e.targetInstrument)",arg=pid);settle(p);g=settle_phase("got");assert g["captured"] is True
+  r=drive("release",3,g);release=dict(name="release",**r);proof["phases"].append(release);saveproof();assert r["captured"] is False
+  drive("unheld-move",4,release);stage="wait-lost-and-zero-move"
+  p.wait_for_function("id=>qaCaptureEvents.some(e=>e.kind==='lostpointercapture'&&e.pointerId===id&&e.trusted)&&qaCaptureEvents.some(e=>e.kind==='pointermove'&&e.pointerId===id&&e.trusted&&e.buttons===0)",arg=pid);settle(p);m=settle_phase("unheld")
+  assert exact_writer_bracket(release["evidence"],m["evidence"]) and release["frame"]["camera"]==m["frame"]["camera"] and all(release["evidence"][k]==m["evidence"][k] for k in ("raw","reads","writes","attempts","draws"))
+  drive("terminal",5,m);stage="settle-terminal";settle(p);z=settle_phase("terminal");proof["documentAfter"]=binding(p);proof["observedMonotonicNs"]=time.monotonic_ns();proof["complete"]=True;saveproof();assert exact_unheld_receipt(proof),proof
+ except BaseException as e:
+  proof["complete"]=False;proof["failure"]=repr(e);proof["failedStage"]=stage;proof["failureObservation"]=unheld_observation(p,stream,pid);proof["observedMonotonicNs"]=time.monotonic_ns();saveproof();raise
  finally:cdp.detach();pointer_unfix(p,fix)
 def native_touch_motion_valid(q):
  try:

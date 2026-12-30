@@ -433,8 +433,8 @@ for row in cpu["rows"]:
  wrong=geom["ray_nearest"](row["camera"],[120,80,800,600],[0,0]);assert wrong is None or wrong[2]!=row["node"];negative+=1
 # Explicit prospective typed native-shaped wheel/capture receipt controls.
 # Model fields are deliberately named/model, never a native browser result.
-wv=namespace(q/"browser-qa.py",{"exact_wheel_rows","native_event_times","exact_unheld_receipt","exact_writer_bracket","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","mesh_owner_matches","wheel_native_binding","wheel_reset_keys","wheel_observer_order","native_touch_motion_valid"})
-iv=namespace(q/"evidence-check.py",{"independent_wheel_rows","independent_event_times","independent_unheld_receipt","independent_writer_bracket","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","independent_mesh_owner_matches","wheel_native_binding","wheel_reset_keys","wheel_observer_order","native_touch_motion_valid"})
+wv=namespace(q/"browser-qa.py",{"exact_wheel_rows","native_event_times","exact_unheld_receipt","UNHELD_TRANSPORT_SOURCE","unheld_driver_specs","unheld_exact_value","unheld_phase_join","unheld_driver_receipts","exact_writer_bracket","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","mesh_owner_matches","wheel_native_binding","wheel_reset_keys","wheel_observer_order","native_touch_motion_valid"})
+iv=namespace(q/"evidence-check.py",{"independent_wheel_rows","independent_event_times","independent_unheld_receipt","UNHELD_TRANSPORT_SOURCE","unheld_driver_specs","unheld_exact_value","unheld_phase_join","unheld_driver_receipts","independent_writer_bracket","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","independent_mesh_owner_matches","wheel_native_binding","wheel_reset_keys","wheel_observer_order","native_touch_motion_valid"})
 wv["key"]=iv["K"]=MK
 names0=["synthetic-wheel","ordinary-wheel","native-pinch","synthetic-control-down-then-native-pinch","genuine-control-down","synthetic-control-up-then-native-wheel","genuine-control-up","native-pinch-after-control-up"]
 patterns=[[("wheel",False,None)],[("wheel",True,None)],[("wheel",True,None)],[("keydown",False,"Control"),("wheel",True,None)],[("keydown",True,"Control")],[("keyup",False,"Control"),("wheel",True,None)],[("keyup",True,"Control")],[("wheel",True,None)]]
@@ -490,8 +490,27 @@ for mutate in ("after-empty","before-extra","nonreset-gap","reset-omitted","rese
  else:bad[1]["before"]["phase"]["observedMonotonicNs"]=1
  assert not wv["exact_wheel_rows"](bad) and not iv["independent_wheel_rows"](bad),mutate;negative+=2
 def ue(k,t,button,buttons,x):return touchrow(k,1,True,t,button,"mouse",buttons=buttons,node="block_display_toggle",x=x)
-us=[ue("pointerdown",1,0,1,400),ue("gotpointercapture",2,-1,1,400),ue("pointermove",3,-1,1,401),ue("lostpointercapture",4,-1,0,0),ue("pointermove",5,-1,0,402),ue("pointerup",6,0,0,402)]
-u0=phase("before",[],host=100);u=dict(complete=True,issueMonotonicNs=50,observedMonotonicNs=610,pointerId=1,pointerType="mouse",documentBefore=md,documentAfter=md,before=u0["evidence"],initialPhase=u0,projection={"nodeUUID":"orig-block_display_toggle"},sourceRoster=mr,start=[400,300],move1=[401,300],move2=[402,300],phases=[dict(phase(n,us[:count],host=200+j*100),captured=cap) for j,(n,count,cap) in enumerate(zip(["down","got","release","unheld","terminal"],[1,3,3,5,6],[True,True,False,False,False]))])
+us=[ue("pointerdown",1,0,1,400),ue("gotpointercapture",2,-1,1,400),ue("pointermove",3,-1,1,401),ue("lostpointercapture",4,-1,0,0),ue("pointermove",5,-1,0,402),ue("pointerup",6,0,0,401)]
+u0=phase("before",[],host=100);u=dict(complete=True,issueMonotonicNs=50,observedMonotonicNs=610,pointerId=1,pointerType="mouse",documentBefore=md,documentAfter=md,before=u0["evidence"],initialPhase=u0,projection={"nodeUUID":"orig-block_display_toggle","point":[400,300]},sourceRoster=mr,start=[400,300],move1=[401,300],move2=[402,300],terminalPoint=[401,300],phases=[dict(phase(n,us[:count],host=200+j*100),captured=cap) for j,(n,count,cap) in enumerate(zip(["down","got","release","unheld","terminal"],[1,3,3,5,6],[True,True,False,False,False]))])
+# Modeled complete immediate input receipts retain the actual intended
+# independent phase chronology, never claimed as a Chrome observation.
+def observe_model(p,cap,pid,host=None,native=None,clock=None):
+ r=copy.deepcopy(p);r.pop("name",None);r.update(observationErrors=[],captured=cap,pointerIdObserved=pid)
+ if host is not None:r["observedMonotonicNs"]=host
+ if native is not None:r["native"]=copy.deepcopy(native)
+ if clock is not None:r["localObservedTime"]=clock;r["frame"]["observedTime"]=clock
+ return r
+def model_unheld_receipts(q0):
+ q0["transportSource"]=copy.deepcopy(wv["UNHELD_TRANSPORT_SOURCE"])
+ q0["initialPhase"]=observe_model(q0["initialPhase"],None,None)
+ q0["phases"]=[dict(name=v["name"],**observe_model(v,v["captured"],q0["pointerId"])) for v in q0["phases"]]
+ ph=q0["phases"];q0["preparationBefore"]=observe_model(q0["initialPhase"],None,None,host=60)
+ prior=[q0["preparationBefore"],q0["initialPhase"]]+ph[:4]
+ post=[observe_model(q0["initialPhase"],None,None,host=90),observe_model(ph[0],True,q0["pointerId"]),observe_model(ph[1],True,q0["pointerId"],host=260,native=ph[0]["native"],clock=1.9),observe_model(ph[2],False,q0["pointerId"]),observe_model(ph[3],False,q0["pointerId"],host=460,native=ph[3]["native"][:4],clock=4.75),observe_model(ph[4],False,q0["pointerId"],host=590)]
+ specs=wv["unheld_driver_specs"](q0)
+ q0["driverReceipts"]=[dict(name=n,spec=spec,before=a,after=b,stream="qaPointer" if i==0 else "qaCaptureEvents",preparedMonotonicNs=a["observedMonotonicNs"]+1,issueMonotonicNs=a["observedMonotonicNs"]+5,driverReturnedMonotonicNs=a["observedMonotonicNs"]+10,driverFailure=None) for i,(n,spec,a,b) in enumerate(zip(("prepare","down","held-move","release","unheld-move","terminal"),specs,prior,post))]
+ return q0
+u=model_unheld_receipts(u)
 assert wv["exact_unheld_receipt"](u) and iv["independent_unheld_receipt"](u)
 for idx,field,value in ((1,"trusted",False),(3,"pointerId",2),(4,"buttons",1),(4,"pointerType","touch"),(4,"targetNode","DIV"),(4,"currentDocument",False),(4,"nativeTime",-1),(4,"buttons",False),(5,"trusted",False),(5,"pointerId",999),(0,"targetInstrument",False),(5,"pointerType","touch"),(4,"frame",{}),(1,"ray",None),(3,"observedTime",999.0)):
  bad=copy.deepcopy(u)
@@ -502,6 +521,100 @@ for field,value in (("raw","different"),("reads",4),("draws",11),("attempts",1),
  bad=copy.deepcopy(u);bad["phases"][3]["evidence"][field]=value;assert not wv["exact_unheld_receipt"](bad) and not iv["independent_unheld_receipt"](bad),field;negative+=2
 for idx in range(5):
  bad=copy.deepcopy(u);bad["phases"][idx]["native"]=[];assert not wv["exact_unheld_receipt"](bad) and not iv["independent_unheld_receipt"](bad);negative+=2
+pen=copy.deepcopy(u);pen["pointerType"]="pen";pen["terminalPoint"]=pen["move2"]
+for p0 in pen["phases"]:
+ for v in p0["native"]:
+  v["pointerType"]=v["type"]="pen"
+  if v["kind"]=="pointerup":v["x"]=402
+pen=model_unheld_receipts(pen)
+assert wv["exact_unheld_receipt"](pen) and iv["independent_unheld_receipt"](pen)
+for q0 in (u,pen):
+ observed=copy.deepcopy(q0);prepare=observed["driverReceipts"][0]["after"];native=touchrow("pointermove",q0["pointerId"],True,.2,-1,q0["pointerType"],buttons=0,node="block_display_toggle")
+ prepare.update(native=[native],captured=False,pointerIdObserved=q0["pointerId"],localObservedTime=.6);prepare["frame"]["observedTime"]=.6
+ observed["initialPhase"]["localObservedTime"]=.7;observed["initialPhase"]["frame"]["observedTime"]=.7
+ observed["driverReceipts"][1]["before"]=observed["initialPhase"]
+ assert wv["exact_unheld_receipt"](observed) and iv["independent_unheld_receipt"](observed)
+assert u["driverReceipts"][2]["spec"]["method"]=="playwright.mouse.move" and u["driverReceipts"][-1]["spec"]==dict(method="playwright.mouse.up",button="left",trackedTerminal=[401,300])
+assert pen["driverReceipts"][2]["spec"]["packet"]==dict(type="mouseMoved",x=401,y=300,button="left",buttons=1,modifiers=0,pointerType="pen",force=.5)
+assert pen["driverReceipts"][4]["spec"]["packet"]==dict(type="mouseMoved",x=402,y=300,button="none",buttons=0,modifiers=0,pointerType="pen",force=0)
+for typ0,current in (("mouse",u),("pen",pen)):
+ for mut in ("missing-immediate","wrong-transport","bad-zero-force","no-driver-return","captured-bool-alias","wrong-terminal-coordinate","phase-future","wrong-native-prefix","extra-driver","wrong-prior","source-hash","prior-failure","out-of-order","prepared-bool"):
+  bad=copy.deepcopy(current);rows0=bad["driverReceipts"]
+  if mut=="missing-immediate":del rows0[2]["after"]
+  elif mut=="wrong-transport":
+   if typ0=="mouse":rows0[2]["spec"]=dict(method="Input.dispatchMouseEvent",packet=dict(type="mouseMoved",x=401,y=300,button="none",buttons=1,pointerType="mouse"))
+   else:rows0[2]["spec"]["packet"]["button"]="none"
+  elif mut=="bad-zero-force":rows0[4]["spec"]["packet"]["force"]=False
+  elif mut=="no-driver-return":rows0[2]["driverReturnedMonotonicNs"]=None
+  elif mut=="captured-bool-alias":rows0[2]["after"]["captured"]=1
+  elif mut=="wrong-terminal-coordinate":bad["terminalPoint"]=[402 if typ0=="mouse" else 401,300]
+  elif mut=="phase-future":rows0[2]["after"]["frame"]["sequence"]+=1
+  elif mut=="wrong-native-prefix":rows0[2]["after"]["native"][0]["buttons"]=True
+  elif mut=="extra-driver":rows0.append(copy.deepcopy(rows0[-1]))
+  elif mut=="wrong-prior":rows0[4]["before"]["evidence"]["raw"]="forged"
+  elif mut=="source-hash":bad["transportSource"]["crInput.ts"]="x"
+  elif mut=="prior-failure":bad["failureObservation"]={}
+  elif mut=="prepared-bool":rows0[2]["preparedMonotonicNs"]=False
+  else:rows0[2]["driverReturnedMonotonicNs"]=0
+  assert not wv["exact_unheld_receipt"](bad) and not iv["independent_unheld_receipt"](bad),(typ0,mut);negative+=2
+# Native terminal accepted only exact actual planned Float32 coordinate and same source.
+for q0 in (u,pen):
+ bad=copy.deepcopy(q0);bad["phases"][-1]["native"][-1]["x"]+=.25
+ # Reconstruct matching immediate and all model receipts so failure is from exact terminal position.
+ bad=model_unheld_receipts(bad);assert not wv["exact_unheld_receipt"](bad) and not iv["independent_unheld_receipt"](bad);negative+=2
+# Execute the actual authored transport function against passive modeled
+# driver/observer doubles to prove a timeout saves post-driver evidence before
+# wait and never retries or drives release/unheld/up. No Chrome is executed.
+timeout_model=namespace(q/"browser-qa.py",{"UNHELD_TRANSPORT_SOURCE","unheld_driver_specs","native_unheld_move"})
+driver_calls=[];saved=[];snapshots=[u["preparationBefore"],u["driverReceipts"][0]["after"],u["initialPhase"],u["driverReceipts"][1]["after"],u["driverReceipts"][2]["after"],u["driverReceipts"][2]["after"]]
+class ModelMouse:
+ def move(self,*xy):driver_calls.append(("mouse.move",list(xy)))
+ def down(self,button):driver_calls.append(("mouse.down",button))
+ def up(self,button):driver_calls.append(("mouse.up",button))
+class ModelCDP:
+ def detach(self):driver_calls.append(("detach",None))
+ def send(self,*a):driver_calls.append(("CDP",a))
+class ModelContext:
+ def new_cdp_session(self,p):return ModelCDP()
+class ModelPage:
+ context=ModelContext();mouse=ModelMouse()
+ def evaluate(self,source):driver_calls.append(("arm",None))
+ def wait_for_function(self,source,arg):
+  assert arg==1 and saved[-1]["driverReceipts"][-1]["name"]=="held-move" and saved[-1]["driverReceipts"][-1]["after"]["native"]==u["phases"][0]["native"] and saved[-1]["driverReceipts"][-1]["driverReturnedMonotonicNs"] is not None
+  driver_calls.append(("wait-got",arg));raise TimeoutError("modeled absent got receipt")
+timeout_model.update(pose=lambda *a:None,pointer_canvas=lambda p:None,pointer_unfix=lambda *a:None,actual_pointer_setup=lambda p:None,projected_target=lambda *a:u["projection"],source_scene_roster=lambda p:mr,binding=lambda p:md,unheld_observation=lambda *a,**k:copy.deepcopy(snapshots.pop(0)),save=lambda n,q:saved.append(copy.deepcopy(q)))
+try:timeout_model["native_unheld_move"](ModelPage(),"mouse");raise AssertionError("modeled timeout incorrectly accepted")
+except TimeoutError:pass
+assert not snapshots and driver_calls==[("mouse.move",[400,300]),("arm",None),("mouse.down","left"),("mouse.move",[401,300]),("wait-got",1),("detach",None)]
+assert saved[-1]["complete"] is False and saved[-1]["failedStage"]=="wait-got" and saved[-1]["failureObservation"]["native"]==u["phases"][0]["native"] and len(saved[-1]["driverReceipts"])==3
+assert not wv["exact_unheld_receipt"](saved[-1]) and not iv["independent_unheld_receipt"](saved[-1]);negative+=2
+# Execute both complete intended transport paths in a purely modeled driver,
+# checking actual authored method dispatch rather than only declared specs.
+class ModelLocator:
+ def evaluate(self,expression,id):driver_calls.append(("releasePointerCapture",id))
+class CompleteModelPage(ModelPage):
+ def wait_for_function(self,source,arg):driver_calls.append(("wait",arg))
+ def locator(self,selector):assert selector=="#instrument";return ModelLocator()
+for model in (u,pen):
+ driver_calls.clear();saved.clear();rr=model["driverReceipts"];ph0=model["phases"]
+ snapshots=[model["preparationBefore"],rr[0]["after"],model["initialPhase"],rr[1]["after"],rr[2]["after"],{k:v for k,v in ph0[1].items() if k!="name"},rr[3]["after"],rr[4]["after"],{k:v for k,v in ph0[3].items() if k!="name"},rr[5]["after"],{k:v for k,v in ph0[4].items() if k!="name"}]
+ host=[model["issueMonotonicNs"]]+[r[k] for r in rr for k in ("preparedMonotonicNs","issueMonotonicNs","driverReturnedMonotonicNs")]+[model["observedMonotonicNs"]]
+ class ModelClock:
+  def monotonic_ns(self):return host.pop(0)
+ timeout_model.update(time=ModelClock(),settle=lambda p:None,unheld_observation=lambda *a,**k:copy.deepcopy(snapshots.pop(0)),exact_unheld_receipt=wv["exact_unheld_receipt"],exact_writer_bracket=wv["exact_writer_bracket"])
+ timeout_model["native_unheld_move"](CompleteModelPage(),model["pointerType"])
+ assert not snapshots and not host and saved[-1]["complete"] is True and wv["exact_unheld_receipt"](saved[-1]) and iv["independent_unheld_receipt"](saved[-1])
+ expected=[]
+ for i,r in enumerate(rr):
+  sp=r["spec"];method=sp["method"]
+  if method=="Input.dispatchMouseEvent":expected.append(("CDP",(method,sp["packet"])))
+  elif method=="native.releasePointerCapture":expected.append(("releasePointerCapture",1))
+  elif method=="playwright.mouse.move":expected.append(("mouse.move",sp["point"]))
+  elif method=="playwright.mouse.down":expected.append(("mouse.down","left"))
+  else:assert method=="playwright.mouse.up";expected.append(("mouse.up","left"))
+  if i==0:expected.append(("arm",None))
+  if i in (2,4):expected.append(("wait",1))
+ expected.append(("detach",None));assert driver_calls==expected
 te=[touchrow("pointerdown",41,True,1),touchrow("pointermove",41,True,2,-1,buttons=1,x=414,y=309),touchrow("pointerup",41,True,3,0,buttons=0,seq=11,orient=1,x=414,y=309)]
 ph=[phase("before",[],host=100),phase("down",te[:1],host=200),phase("move",te[:2],seq=11,orient=1,host=300),phase("terminal",te,seq=11,orient=1,host=400)]
 motion=dict(phases=ph,issueMonotonicNs=110,observedMonotonicNs=410,sourceRoster=mr,events=te,projection={"nodeUUID":"orig-fixed_clear_dry_endcaps"},cameraBefore=ph[0]["frame"]["camera"],cameraMoved=ph[2]["frame"]["camera"],documentBefore=md,documentAfter=md,before=ph[0]["evidence"],moved=ph[2]["evidence"],after=ph[3]["evidence"])

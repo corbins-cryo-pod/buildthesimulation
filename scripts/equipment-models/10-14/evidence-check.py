@@ -596,6 +596,58 @@ def independent_wheel_rows(q):
   ordinary,pinch=q[1]["after"]["camera"][2],q[2]["after"]["camera"][2]
   return all(type(x) in (int,float) and math.isfinite(x) for x in (ordinary,pinch)) and 1<ordinary<pinch and q[3]["after"]["camera"][2]==q[7]["after"]["camera"][2]==pinch and q[5]["after"]["camera"][2]==ordinary
  except (KeyError,TypeError,IndexError,ValueError):return False
+# Exact pinned Playwright v1.57.0 upstream implementation from input.ts and
+# chromium/crInput.ts. Hashes refer to those verified public source files;
+# Playwright's actual emitted native events are observed separately.
+UNHELD_TRANSPORT_SOURCE={"playwright":"1.57.0","input.ts":"927abf1b1cea880aae7c82117760d9782abe8026d17b0eb94bc55ecdf310cc5f","crInput.ts":"a062f16381a5369d2378ea656571cad6699f8bf149366bfeec7c48f52ff6b15c"}
+def unheld_driver_specs(q):
+ typ=q["pointerType"];start=q["start"];one=q["move1"];two=q["move2"];terminal=q["terminalPoint"]
+ def packet(kind,p,button,buttons):
+  v=dict(type=kind,x=p[0],y=p[1],button=button,buttons=buttons,modifiers=0,pointerType=typ)
+  if kind!="mouseReleased":v["force"]=.5 if buttons else 0
+  if kind!="mouseMoved":v["clickCount"]=1
+  return dict(method="Input.dispatchMouseEvent",packet=v)
+ if typ=="mouse":
+  prepare=dict(method="playwright.mouse.move",point=start);down=dict(method="playwright.mouse.down",button="left");held=dict(method="playwright.mouse.move",point=one);up=dict(method="playwright.mouse.up",button="left",trackedTerminal=terminal)
+ elif typ=="pen":
+  prepare=packet("mouseMoved",start,"none",0);down=packet("mousePressed",start,"left",1);held=packet("mouseMoved",one,"left",1);up=packet("mouseReleased",terminal,"left",0)
+ else:raise ValueError("Unexpected requested pointer type")
+ return [prepare,down,held,dict(method="native.releasePointerCapture",pointerId=q.get("pointerId")),packet("mouseMoved",two,"none",0),up]
+def unheld_exact_value(a,b):
+ if type(a) is not type(b):return False
+ if type(a) is dict:return a.keys()==b.keys() and all(unheld_exact_value(a[k],b[k]) for k in a)
+ if type(a) is list:return len(a)==len(b) and all(unheld_exact_value(x,y) for x,y in zip(a,b))
+ return a==b
+def unheld_phase_join(a,b,roster):
+ try:
+  x,y=a["native"],b["native"]
+  return a["observationErrors"]==b["observationErrors"]==[] and native_phase_valid(a,b) and type(x) is type(y) is list and len(x)<=len(y) and unheld_exact_value(y[:len(x)],x) and (not y or independent_event_times(y)) and all(native_phase_event(v,a,b,roster) for v in y[len(x):])
+ except (KeyError,TypeError,ValueError,IndexError,AssertionError):return False
+def unheld_driver_receipts(q):
+ try:
+  if q["transportSource"]!=UNHELD_TRANSPORT_SOURCE or "failure" in q or "failureObservation" in q:return False
+  rows=q["driverReceipts"];names=["prepare","down","held-move","release","unheld-move","terminal"];specs=unheld_driver_specs(q);before=q["initialPhase"];ph=q["phases"];roster=q["sourceRoster"];prep=q["preparationBefore"]
+  if [r["name"] for r in rows]!=names or type(rows) is not list or not all(type(q[k]) is list and len(q[k])==2 and all(type(v) in (int,float) and math.isfinite(v) for v in q[k]) for k in ("start","move1","move2","terminalPoint")) or not unheld_exact_value(q["start"],q["projection"]["point"]) or q["move1"]!=[q["start"][0]+1,q["start"][1]] or q["move2"]!=[q["start"][0]+2,q["start"][1]] or not unheld_exact_value(q["terminalPoint"],q["move1"] if q["pointerType"]=="mouse" else q["move2"]):return False
+  prior=[prep,before]+ph[:4];following=[None]+ph
+  for i,(r,s,a,b) in enumerate(zip(rows,specs,prior,following)):
+   x=r["after"]
+   if not unheld_exact_value(r["spec"],s) or not unheld_exact_value(r["before"],a) or r["driverFailure"] is not None or r["stream"]!=("qaPointer" if i==0 else "qaCaptureEvents") or not unheld_phase_join(a,x,roster):return False
+   times=[r[k] for k in ("preparedMonotonicNs","issueMonotonicNs","driverReturnedMonotonicNs")]+[x["observedMonotonicNs"]]
+   if not all(type(v) is int and v>=0 for v in times) or not a["observedMonotonicNs"]<=times[0]<=times[1]<=times[2]<=times[3] or not a["document"]["receiptCompletedMonotonicNs"]<=times[1]:return False
+   if i and (x["captured"] is not (i in (1,2)) or not unheld_exact_value(x["pointerIdObserved"],q["pointerId"])):return False
+   if i==0:
+    if not native_phase_valid(x,before) or before["native"]!=[] or before["captured"] is not None or before["pointerIdObserved"] is not None or prep["native"]!=[] or prep["captured"] is not None or prep["pointerIdObserved"] is not None or not len(x["native"])<=1:return False
+    if any(v["kind"]!="pointermove" or v["pointerType"]!=q["pointerType"] or v["primary"] is not True or v["buttons"]!=0 for v in x["native"]):return False
+    if x["native"]:
+     v=x["native"][0]
+     if x["captured"] is not False or not unheld_exact_value(x["pointerIdObserved"],v["pointerId"]):return False
+    elif x["captured"] is not None or x["pointerIdObserved"] is not None:return False
+   else:
+    if b is None or not unheld_phase_join(x,b,roster) or b["captured"] is not x["captured"] or not unheld_exact_value(b["pointerIdObserved"],q["pointerId"]):return False
+    if i in (1,3) and not unheld_exact_value(x,{k:v for k,v in b.items() if k!="name"}):return False
+   if i and rows[i-1]["after"]["observedMonotonicNs"]>times[0]:return False
+  return q["issueMonotonicNs"]<=rows[0]["issueMonotonicNs"] and rows[-1]["after"]["observedMonotonicNs"]<=q["observedMonotonicNs"]
+ except (KeyError,TypeError,IndexError,ValueError,AssertionError):return False
 def independent_unheld_receipt(q):
  try:
   if q["complete"] is not True or q["pointerType"] not in ("mouse","pen") or type(q["pointerId"]) is not int or q["pointerId"]<0 or q["documentBefore"]!=q["documentAfter"]:return False
@@ -604,13 +656,13 @@ def independent_unheld_receipt(q):
   e=z["native"];expected=["pointerdown","gotpointercapture","pointermove","lostpointercapture","pointermove","pointerup"]
   if [v["kind"] for v in e]!=expected or [len(v["native"]) for v in ph]!=[1,3,3,5,6] or any(v["native"]!=e[:len(v["native"])] for v in ph) or before["native"]!=[] or not independent_event_times(e):return False
   if not all(native_phase_valid(u,v) for u,v in zip([before]+ph,ph)) or before["document"]!=q["documentBefore"] or z["document"]!=q["documentAfter"] or q["before"]!=before["evidence"]:return False
-  if not pointer_phase_prefix([before]+ph,roster) or not pointer_phase_host(q,[before]+ph,preparatory=True):return False
+  if not pointer_phase_prefix([before]+ph,roster) or not pointer_phase_host(q,[before]+ph,preparatory=True) or not unheld_driver_receipts(q):return False
   brackets=[(before,a),(a,g),(a,g),(l,m),(l,m),(m,z)]
   if not all(native_phase_event(v,u,w,roster) and v["primary"] is True and v["pointerId"]==q["pointerId"] and v["pointerType"]==q["pointerType"] for v,(u,w) in zip(e,brackets)):return False
   if [e[i]["buttons"] for i in (0,2,4,5)]!=[1,1,0,0] or e[0]["button"]!=0 or e[5]["button"]!=0:return False
-  for i,pt in ((0,q["start"]),(2,q["move1"]),(4,q["move2"])):
+  for i,pt in ((0,q["start"]),(2,q["move1"]),(4,q["move2"]),(5,q["terminalPoint"])):
    r=e[i]["ray"];h=r["hit"]
-   if not all(math.floor(v)<=e[i][k]<=math.ceil(v) for k,v in zip(("x","y"),pt)) or h["sourceNode"]!="block_display_toggle" or h["uuid"]!=q["projection"]["nodeUUID"]:return False
+   if e[i]["targetInstrument"] is not True or r["owned"] is not True or [e[i]["x"],e[i]["y"]]!=list(struct.unpack("<2f",struct.pack("<2f",*pt))) or h["sourceNode"]!="block_display_toggle" or h["uuid"]!=q["projection"]["nodeUUID"]:return False
   return [e[2]["x"]-e[0]["x"],e[2]["y"]-e[0]["y"],e[4]["x"]-e[0]["x"],e[4]["y"]-e[0]["y"]]==[1,0,2,0] and l["frame"]["camera"]==m["frame"]["camera"] and all(l["evidence"][k]==m["evidence"][k] for k in ("raw","reads","writes","attempts","draws")) and l["frame"]["sequence"]==m["frame"]["sequence"]
  except (KeyError,TypeError,IndexError,ValueError,AssertionError):return False
 wheel=load("native-wheel-control.json");assert independent_wheel_rows(wheel);names=["synthetic-wheel","ordinary-wheel","native-pinch","synthetic-control-down-then-native-pinch","genuine-control-down","synthetic-control-up-then-native-wheel","genuine-control-up","native-pinch-after-control-up"];assert [q["name"] for q in wheel]==names
@@ -628,7 +680,7 @@ for typ in ("mouse","pen"):
  assert g["observedTime"]<=l["observedTime"]<=m["observedTime"] and all(v["trusted"] is True and v["primary"] is True and v["pointerId"]==q["pointerId"] and v["pointerType"]==typ and v["targetInstrument"] is True for v in (g,l,m))
  a,b=release["evidence"],unheld["evidence"];assert independent_writer_bracket(a,b) and release["camera"]==unheld["camera"] and all(a[k]==b[k] for k in ("raw","reads","writes","attempts","draws")) and a["raw"]==q["before"]["raw"];exact_source_roster(q["sourceRoster"]);
  for v in terminal["native"]:
-  if v["kind"] in ("pointerdown","pointermove"):verify_native_ray(v["ray"],[v["x"],v["y"]],"block_display_toggle",False,False,q["sourceRoster"])
+  if v["kind"] in ("pointerdown","pointermove","pointerup"):verify_native_ray(v["ray"],[v["x"],v["y"]],"block_display_toggle",False,False,q["sourceRoster"])
  assert terminal["evidence"]["raw"]==q["before"]["raw"] and terminal["evidence"]["writes"]==q["before"]["writes"] and terminal["evidence"]["attempts"]==q["before"]["attempts"]
 def native_touch_motion_valid(q):
  try:
@@ -1165,6 +1217,8 @@ for v in load("native-wheel-control.json"):
 for n in ("native-unheld-mouse.json","native-unheld-pen.json","native-touch-motion.json","touch-multipointer.json","touch-cancel.json"):
  v=load(n)
  for r in ([v["initialPhase"]] if n.startswith("native-unheld") else [])+v["phases"]:verify_action_binding(r["document"],r["observedMonotonicNs"])
+ if n.startswith("native-unheld"):
+  for r in [v["preparationBefore"]]+[a["after"] for a in v["driverReceipts"]]:verify_action_binding(r["document"],r["observedMonotonicNs"])
 for v in load("charts.json"):
  assert all(type(v[k]) is int and v[k]>=0 for k in ("beforeHostMonotonicNs","afterHostMonotonicNs")) and v["beforeHostMonotonicNs"]<=v["afterHostMonotonicNs"]
  verify_action_binding(v["documentBefore"],v["beforeHostMonotonicNs"]);verify_action_binding(v["documentAfter"],v["afterHostMonotonicNs"])
