@@ -1,6 +1,7 @@
 ---
 import Layout from '../../../../layouts/Layout.astro';
 import '../../../../styles/equipment.css';
+import '../../../../lib/equipment/09-01/passive.css';
 import verified from '../../../../../public/equipment/09-01/verification.json';
 import geom from '../../../../../public/equipment/09-01/geometry-check.json';
 import metrics from '../../../../../public/equipment/09-01/interactions.json';
@@ -39,6 +40,36 @@ const scope=Object.keys(import.meta.glob('../09-04/simulator.astro')).length>0;
 <div class="rx-bar"><button id="json" disabled>Result JSON</button><button id="csv" disabled>Points CSV</button><button id="wave" disabled>CV voltage waveform JSON</button></div>
 <svg id="rx-chart" viewBox="0 0 700 245" role="img" aria-label="Impedance or cyclic voltammetry plot"></svg>
 <details><summary>Individual readings, signs and overload flags</summary><div class="rx-table"><table><thead id="rx-rows-head"></thead><tbody id="rx-rows"></tbody></table></div></details></section>
+<section id="pc-custody" aria-label="Source-owned inert electronic virtual fixture" data-phase="loading" data-authority="false" data-graphics="false" data-motion="false">
+ <h2>Passive circuit · source geometry and virtual custody</h2>
+ <p class="pc-deck">The original, metric Reference 600+ enclosure and its authored electronic dummy board are retained. Inspect the same source connector, rear rocker and four lead tips. The connected view uses the unchanged donor; detached tip geometry comes from original source triangles, while disconnected flexible paths are inferred visual aids. This is an inert mathematical exercise, not physical instrument operation, calibration, or electrochemistry.</p>
+ <div class="pc-grid">
+  <div class="pc-pane"><h3>Original legacy instrument · metric source</h3>
+   <div class="pc-camera"><canvas id="pc-model" aria-label="Interactive original Reference 600+ and inert electronic board" hidden aria-hidden="true"></canvas></div>
+   <div class="pc-controls">{[['bench','Whole fixture'],['front','Front / DB25'],['rear','Rear / rocker'],['side','Side'],['work','Inert board']].map(([key,label])=><button type="button" data-pc-view={key} disabled>{label}</button>)}</div>
+   <p class="pc-note">Choose a visible source surface in the 3D view or use its labeled virtual state control. The nearest visible solid wins; unrelated surfaces do not activate a control. The four lead tips are original source geometry. Cable motion is schematic and not a claim about real cable bending or operation.</p>
+   <div class="pc-rail" aria-label="Visible source labels"><span>Original gold front · four status indicators</span><span>Rear source rocker</span><span>DB25 source connector</span><span>Original board · WE / WS / RE / CE</span></div>
+  </div>
+  <div class="pc-pane"><h3>Inert fixture · virtual controls</h3>
+   <div class="pc-controls pc-group"><button type="button" data-pc-action="power" disabled>Virtual power off</button><button type="button" data-pc-action="connector" disabled>Detach virtual DB25</button>{['WE','WS','RE','CE'].map(k=><button type="button" data-pc-action={'lead:'+k} disabled>{k} · seated</button>)}</div>
+   <div class="pc-group"><p class="pc-sub">Fixed mathematical teaching profiles</p><div class="pc-controls">{[['parallel','Parallel RC'],['capacitor','Ideal capacitor'],['overload','Overload example']].map(([key,label])=><button type="button" data-pc-action="profile" data-pc-value={key} disabled>{label}</button>)}<button type="button" data-pc-action="run" disabled>Virtual acquisition</button><button type="button" data-pc-action="park" disabled>Park virtual fixture</button></div></div>
+   <dl class="pc-state">
+    {[[ 'fixture','Inert fixture ID'],['power','Power state'],['connector','Connector state'],['leads','Virtual terminal states'],['profile','Mathematical profile'],['revision','Journal revision'],['acquisitions','Virtual acquisitions'],['selection','Source selection']].map(([id,label])=><div><dt>{label}</dt><dd id={'pc-'+id}>—</dd></div>)}
+   </dl>
+   <p id="pc-source" class="pc-note">—</p>
+  </div>
+ </div>
+ <div class="pc-pane pc-plot"><h3 id="pc-plot-title">Nominal acquisition</h3><p id="pc-result" class="pc-result">—</p><p id="pc-fit" class="pc-note">—</p>
+  <svg id="pc-chart" viewBox="0 0 700 300" role="img" aria-label="Ideal electronic circuit plot" hidden aria-hidden="true"></svg>
+  <p class="pc-note">Only the unchanged ideal electronic circuit solver supplies these quantities. An open virtual connection refuses acquisition; overload points remain withheld. No physical measured spectrum, instrument accuracy, material behavior or biological inference is provided.</p>
+ </div>
+ <div class="pc-file">
+  <button type="button" id="pc-download" disabled>Download exact journal</button><button type="button" id="pc-report" disabled>Nominal result JSON</button><button type="button" id="pc-csv" disabled>Nominal points CSV</button><button type="button" id="pc-wave" disabled>Virtual CV waveform JSON</button>
+  <label>Import virtual journal (.utf16le)<input type="file" id="pc-file" accept=".utf16le,application/octet-stream" disabled /></label><button type="button" id="pc-repair" disabled>Repair readable corrupt journal</button>
+ </div>
+ <p id="pc-status" role="status" aria-live="polite">Verifying original source…</p>
+ <dialog id="pc-consent" aria-label="Confirm virtual journal replacement"><h3>Replace virtual custody?</h3><p id="pc-consent-text"></p><div class="pc-controls"><button type="button" id="pc-cancel" disabled>Cancel</button><button type="button" id="pc-affirm" disabled>Confirm replacement</button></div></dialog>
+</section>
 <section id="references"><h3>Illustrated references</h3><p>These four images are original renders, not photographs or OEM CAD. The linked pages give the actual panel photographs and accessory documentation. Gamry’s <a href={legacy}>legacy equipment record</a> identifies the selected revision family and successor.</p>
 <div class="rx-refs">{refs.map(([v,p,title,desc])=><figure><img src={a+v+'.webp'} width="600" height="398" loading="lazy" alt={'Original 3D view: '+title}/><figcaption><strong>{title}.</strong> {desc} <a href={doc+'#page='+p}>View the manual photo or figure</a>.</figcaption></figure>)}</div>
 <div class="rx-table"><table><thead><tr><th>Specification</th><th>Value and conditions</th><th>Use / source</th></tr></thead><tbody>
@@ -57,7 +88,7 @@ const scope=Object.keys(import.meta.glob('../09-04/simulator.astro')).length>0;
 <section id="verification"><h3>Verification notebook</h3><p>Reference values were set before code. These checks establish model arithmetic and approximate enclosure scale, not equivalence to a measured 600+ spectrum.</p><div class="rx-table"><table><thead><tr><th>Test</th><th>Expected</th><th>Actual</th><th>Tolerance / unit</th><th>Outcome</th></tr></thead><tbody>{verified.map(r=><tr><td>{r.id}</td><td>{typeof r.expected==='string'?r.expected:Object.entries(r.expected).map(([k,v])=>k+' '+Number(v.toPrecision(9))).join('; ')}</td><td>{typeof r.actual==='string'?r.actual:Object.entries(r.actual).map(([k,v])=>k+' '+Number(v.toPrecision(9))).join('; ')}</td><td>{r.tolerance??'exact'} {r.units}</td><td>{r.pass?'Pass':'Fail'}</td></tr>)}{geom.checks.map(g=><tr><td>Geometry · {g.axis}</td><td>{g.referenceMm} mm</td><td>{g.actualMm} mm</td><td>±{g.toleranceMm} mm</td><td>{g.pass?'Pass':'Fail'}</td></tr>)}</tbody></table></div></section>
 <section><h3>3D and integration files</h3><p><a href={a+'reference-600-plus.glb'} download>Metric GLB</a> · <a href={a+'model.py'}>Editable Blender generator</a> + <a href={a+'pack.py'}>mesh packer</a> · <a href={a+'interactions.json'}>XR interaction anchors</a> · <a href={a+'solver.mjs'}>Headless study and actions</a> · <a href={a+'reference-plan.json'}>Predeclared checks</a> · <a href={a+'verification.json'}>Numerical evidence</a> · <a href={a+'geometry-check.json'}>Geometry check</a>.</p><p>{metrics.triangles.toLocaleString('en-US')} triangles, {metrics.drawCalls} material primitives, {Math.round(metrics.bytes/1024)} KiB. The same state reducer drives screen, model and exports. Optional immersive WebXR uses meter scale and controller ray selection. Physical headset behavior and performance are unverified.</p></section>
 </article></Layout>
-<script>import '../../../../lib/equipment/09-01/client.mjs';</script>
+<script>import '../../../../lib/equipment/09-01/client.mjs';import {startPassive} from '../../../../lib/equipment/09-01/passive-client.mjs';startPassive();</script>
 <style>
 #rx .rx-head{padding:1.4rem 0;max-width:74ch}#rx h2{font-size:clamp(2rem,6vw,4rem);line-height:1.1;margin:.3rem 0}#rx section{margin:1rem 0}#rx section>p{max-width:96ch}.rx-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:1rem}.rx-card{border:1px solid var(--border);padding:.85rem;min-width:0}.rx-card h3{margin:.25rem 0 .65rem}.rx-bar{display:flex;gap:.35rem;flex-wrap:wrap;margin:.45rem 0}.rx-bar :is(button),.rx-fields :is(select,input){min-height:2.45rem;border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:3px;padding:.25rem .45rem;font:inherit}.rx-fields :is(input,select){width:100%;min-width:0;box-sizing:border-box}.rx-fields option{background:var(--menuBg,Canvas);color:var(--text,CanvasText)}.rx-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}.rx-fields label{display:grid;gap:.2rem}.rx-run{background:#705423!important;color:white!important}#rx-canvas{display:block;width:100%;height:clamp(260px,34vw,430px);background:#eae8e0;touch-action:none}.rx-table{overflow:auto}#rx table{border-collapse:collapse;width:100%;font-size:.85rem}#rx th,#rx td{text-align:left;padding:.45rem;border-bottom:1px solid var(--border);vertical-align:top}.rx-refs{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}.rx-refs figure{margin:.5rem 0}.rx-refs img{display:block;width:100%;height:auto;background:#ece8df}.rx-refs figcaption{font-size:.88rem}#rx-chart{display:block;width:100%;max-height:15rem}#rx button{cursor:pointer}#rx button:disabled{cursor:default;opacity:.6}@media(max-width:800px){.rx-grid{grid-template-columns:1fr}.rx-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:530px){.rx-refs{grid-template-columns:1fr}}
 </style>

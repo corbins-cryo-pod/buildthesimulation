@@ -1,0 +1,41 @@
+/* Isolated source-owned passive virtual teaching exhibit. Legacy simulator unchanged. */
+#rx #pc-custody {--pc-accent:#6b5035;--pc-outline:#b8a483;--pc-matte:#e4d9c4;min-width:0;margin:2rem 0;scroll-margin-top:1rem}
+html[data-theme="dark"] #rx #pc-custody {--pc-accent:#dcc395;--pc-outline:#73634e;--pc-matte:#2e2b26}
+#rx #pc-custody h2 {font-family:var(--bts-heading,var(--font-heading,inherit));font-size:clamp(1.9rem,3vw,2.8rem)!important;line-height:1.1!important}
+#rx #pc-custody :is(h2,h3,p,dt,dd){text-align:left}
+#pc-custody .pc-deck{max-width:86ch;margin:.6rem 0 1rem}
+#pc-custody .pc-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1rem}
+#pc-custody .pc-pane{border:1px solid var(--pc-outline);background:var(--panel);min-width:0}
+#pc-custody .pc-pane h3{margin:0;padding:.65rem .8rem;border-bottom:1px solid var(--pc-outline);font-size:1.08rem}
+#pc-custody .pc-camera{width:100%;min-width:0;height:clamp(275px,38vw,510px);position:relative;overflow:hidden;background:var(--pc-matte)}
+#pc-custody #pc-model{width:100%;height:100%;display:block;touch-action:none}
+#rx #pc-custody [hidden]{display:none!important}
+#pc-custody .pc-controls{display:flex;flex-wrap:wrap;gap:.45rem;padding:.65rem;min-width:0}
+#pc-custody button,#pc-custody input{box-sizing:border-box;font: .9rem var(--font-label,Arial,sans-serif);min-height:2.4rem;max-width:100%;min-width:0;background:var(--panel);color:var(--text);border:1px solid var(--pc-outline);padding:.4rem .55rem;overflow-wrap:anywhere}
+#pc-custody button[aria-pressed="true"]{border-color:var(--pc-accent);font-weight:bold}
+#pc-custody button:not(:disabled):hover{border-color:var(--pc-accent)}
+#pc-custody .pc-sub{margin:.4rem .75rem 0;font:.88rem var(--font-label,Arial,sans-serif);color:var(--pc-accent)}
+#pc-custody .pc-group{border-bottom:1px solid var(--pc-outline)}
+#pc-custody .pc-note{margin:.45rem .8rem .8rem;font-size:.9rem;overflow-wrap:anywhere}
+#pc-custody .pc-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem .8rem;padding:.7rem .8rem;border-top:1px solid var(--pc-outline);font:.82rem var(--font-label,Arial,sans-serif);color:var(--pc-accent)}
+#pc-custody .pc-state{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem .8rem;margin:0;padding:.8rem}
+#pc-custody .pc-state div{min-width:0}
+#pc-custody .pc-state dt{font:.78rem var(--font-label,Arial,sans-serif);text-transform:uppercase;letter-spacing:.035em;color:var(--pc-accent)}
+#pc-custody .pc-state dd{margin:.14rem 0 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#pc-custody .pc-plot{margin-top:1rem}
+#pc-custody .pc-result{font-variant-numeric:tabular-nums;margin:.65rem .8rem;color:var(--pc-accent);overflow-wrap:anywhere}
+#pc-custody #pc-chart{display:block;width:100%;height:auto;max-width:700px;margin:auto;overflow:visible;color:var(--text)}
+#pc-custody .pc-gridline{stroke:var(--pc-outline);opacity:.45;stroke-width:1;vector-effect:non-scaling-stroke}
+#pc-custody .pc-axis{stroke:currentColor;stroke-width:1.1;vector-effect:non-scaling-stroke}
+#pc-custody .pc-tick,#pc-custody .pc-chart-label{fill:currentColor;font:12px var(--font-label,Arial,sans-serif);font-variant-numeric:tabular-nums}
+#pc-custody .pc-chart-label{font-size:14px;font-weight:bold}
+#pc-custody .pc-trace{stroke:var(--pc-accent);stroke-width:2.4;vector-effect:non-scaling-stroke}
+#pc-custody .pc-point{fill:var(--pc-accent)}
+#pc-custody .pc-file{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;min-width:0;margin-top:1rem}
+#pc-custody .pc-file label{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#pc-custody .pc-file input{display:block;width:min(100%,23rem);max-width:100%}
+#pc-custody #pc-consent{max-width:min(90vw,34rem);padding:1.2rem;border:1px solid var(--pc-outline);background:var(--panel);color:var(--text)}
+#pc-custody #pc-consent::backdrop{background:rgba(20,18,15,.55)}
+#pc-custody #pc-status{margin:.85rem 0;color:var(--pc-accent);overflow-wrap:anywhere}
+@media(max-width:760px){#pc-custody .pc-grid{grid-template-columns:1fr}#pc-custody .pc-camera{height:clamp(260px,67vw,430px)}}
+@media(max-width:520px){#pc-custody button{min-height:2.6rem}#pc-custody .pc-file{display:grid;grid-template-columns:minmax(0,1fr)}#pc-custody .pc-rail{grid-template-columns:1fr}}
