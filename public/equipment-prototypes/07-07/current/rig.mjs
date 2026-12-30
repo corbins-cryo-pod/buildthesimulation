@@ -7,7 +7,7 @@ const decoder=new TextDecoder(),req=(v,m)=>{if(!v)throw Error(m)},noRay=()=>{};
 export const ROOT="Original_Countess3FL_metric_source",HISTORY="Original_Countess_Palace_dormant_comparator",WITNESS="Detached_original_badge_board";
 export const REVIEW_OUTLINE="Authored_badge_outlines_nonphysical";
 export const REVIEW_GROUP1=Object.freeze([100,64,26]); // dark amber presentation, exact 2D COLORS retained
-export const REVIEW_OUTLINE_STYLE=Object.freeze({insetM:.00065,widthM:.0006,offsetM:.00008,color:0x392b1c});
+export const REVIEW_OUTLINE_STYLE=Object.freeze({insetM:.0015,widthM:.002,offsetM:.00008,color:0x392b1c});
 export const reviewColor=group=>group===1?REVIEW_GROUP1:COLORS[group];
 const palette={dark:{bg:0x39342c,floor:0x40392e,grid:0x88795c},light:{bg:0xe9dfcd,floor:0xded1b9,grid:0x8e806b}};
 export function parseGLB(bytes,historical=false){const v=new DataView(bytes);req(v.getUint32(0,true)===0x46546c67&&v.getUint32(4,true)===2&&v.getUint32(8,true)===bytes.byteLength,"Invalid pinned GLB");const n=v.getUint32(12,true);req(v.getUint32(16,true)===0x4e4f534a&&v.getUint32(24+n,true)===0x004e4942,"Unsupported source GLB");const j=JSON.parse(decoder.decode(new Uint8Array(bytes,20,n)));req(j.nodes.length===(historical?11:26)&&j.meshes.length===(historical?11:26)&&j.materials.length===(historical?8:10)&&!j.images&&!j.extensionsUsed,"Unexpected original Countess source");return {json:j,binary:bytes.slice(28+n,28+n+v.getUint32(20+n,true))}}
