@@ -199,3 +199,34 @@ test("actual native chart source function labels independent units, sample bands
   archiveChart(svg,machine.derive(put(e,"trace","temperature")));assert.ok(svg.children.some(x=>x.textContent==="°C"));assert.equal(svg.children.find(x=>x.attrs.class==="trace").attrs["data-source"],"center-temperature.csv");archiveChart(svg,null);assert.ok(svg.children.some(x=>x.textContent==="No recovered archive selection"));assert.equal(svg.children.filter(x=>x.attrs.class==="trace").length,0);
  }finally{globalThis.document=prior}
 });
+
+// Actual source plaque texture calls under a CPU canvas receipt, not native glyph rendering.
+test("source-authored plaque font roles preserve plane, position, texture, ruler and documentary identity",()=>{
+ const source=src("rig.mjs"),literal=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);assert.ok(i>=0&&j>i);return source.slice(i,j)};
+ const records=[],T=R.T,doc={createElement(tag){assert.equal(tag,"canvas");const m={width:0,height:0},x={fillRect(...v){this.fillRectArgs=v},strokeRect(...v){this.strokeRectArgs=v},fillText(...v){records.push({args:v,font:this.font,fillStyle:this.fillStyle,strokeStyle:this.strokeStyle,lineWidth:this.lineWidth,align:this.textAlign,baseline:this.textBaseline,background:this.fillRectArgs,border:this.strokeRectArgs,texture:[m.width,m.height]})}};m.getContext=(type)=>{assert.equal(type,"2d");return x};return m}};
+ const plaque=new Function("T","document",literal("function plaque(","const material=")+"return plaque")(T,doc);
+ const witness=R.buildOccupancy(plaque),scene=new T.Scene(),titleCode=literal(" const label=plaque("," const rulers=");
+ new Function("plaque","scene",titleCode)(plaque,scene);
+ const scale=plaque("Authored_scale_test_label","250 mm · scene",.31,.055);
+ const rows=[
+  ["Authored_staging_label","NOT IN ARCHIVED INTERVAL",128,[.32,.047],[-.73,.13,.302],witness.root],
+  ["VIOS-A_identity","VIOS-A",128,[.087,.029],[0,.045,.046],witness.root],
+  ["VIOS-B_identity","VIOS-B",128,[.087,.029],[0,.045,.046],witness.root],
+  ["Authored_source_title","VIOS 160i · DOCUMENTARY SOURCE",96,[.65,.075],[0,1.03,.10],scene],
+  ["Authored_history_title","ARCHIVED DORMANT EXTERIOR",96,[.65,.075],[0,1.03,.10],scene],
+  ["Authored_unknown_reference_title","REFERENCE ONLY · STATE UNKNOWN",96,[.65,.075],[0,1.03,.10],scene],
+ ];
+ assert.equal(records.length,7);
+ for(let i=0;i<rows.length;i++){
+  const [n,text,size,dim,pos,root]=rows[i],r=records[i],o=root.getObjectByName(n);assert.ok(o);assert.deepEqual(o.position.toArray(),pos);assert.deepEqual([o.geometry.parameters.width,o.geometry.parameters.height],dim);
+  assert.deepEqual(r,{args:[text,384,92,726],font:"bold "+size+"px Arial",fillStyle:"#f0dbb0",strokeStyle:"#cfb990",lineWidth:5,align:"center",baseline:"middle",background:[0,0,768,184],border:[4,4,760,176],texture:[768,184]});
+  assert.equal(o.material.map.image.width,768);assert.equal(o.material.map.image.height,184);assert.equal(o.material.toneMapped,false);
+ }
+ assert.deepEqual(records[6],{...records[0],args:["250 mm · scene",384,92,726],font:"bold 68px Arial"});assert.equal(scale.geometry.parameters.width,.31);assert.match(source,/const text=plaque\(name\+"_label",amount\+" mm · scene",w\*\.96,h\*\.55\)/);
+ // Fixed actual metric camera, unchanged source role planes. True geometry and
+ // current learner identity remain separate from the prospective raster proof.
+ witness.apply(machine.make().state);scene.add(witness.root);const {g,p}=geometry();R.poseDoors(p,{outer:true,glass:true});scene.add(g.root);scene.updateMatrixWorld(true);
+ const perpendicular=(o,c)=>{const {width:w,height:h}=o.geometry.parameters;const f=(x,y)=>{const a=o.localToWorld(new T.Vector3(x,y,0)).project(c);return new T.Vector2(a.x*800,-a.y*670)},a=f(-w/2,-h/2),b=f(w/2,-h/2),d=f(-w/2,h/2),ab=b.clone().sub(a),ad=d.clone().sub(a);return Math.abs(ab.cross(ad))/ab.length()};
+ const a=perpendicular(scene.getObjectByName("Authored_source_title"),camera("overview")),b=perpendicular(witness.root.getObjectByName("Authored_staging_label"),camera("overview")),c=perpendicular(witness.root.getObjectByName("VIOS-A_identity"),camera("chamber"));
+ assert.ok(round(a,41.706708576,1e-4)&&round(b,26.136204041,1e-4)&&round(c,31.851200434,1e-4));
+});

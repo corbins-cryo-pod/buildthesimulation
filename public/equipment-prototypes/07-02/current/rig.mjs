@@ -73,7 +73,7 @@ export function firstHit(ray,g,authored,blockers=[]){
  return {node:hit.object.name,sourceNode:n,action:n==="OuterDoorGrip"?"outer":n==="GlassLatchHandle"?"glass":null,point:hit.point.toArray(),distance:hit.distance};
 }
 export function projectVisible(scene,camera,n,local,rect){scene.updateMatrixWorld(true);const o=scene.getObjectByName(n);if(!o||!visible(o))return null;const q=o.localToWorld(new T.Vector3(...local)).project(camera);return [rect.x+(q.x+1)*rect.width/2,rect.y+(1-q.y)*rect.height/2,q.z]}
-function plaque(n,text,w,h){const c=document.createElement("canvas");c.width=768;c.height=184;const x=c.getContext("2d");x.fillStyle="#28231e";x.fillRect(0,0,c.width,c.height);x.strokeStyle="#cfb990";x.lineWidth=5;x.strokeRect(4,4,c.width-8,c.height-8);x.font="bold 68px Arial";x.fillStyle="#f0dbb0";x.textAlign="center";x.textBaseline="middle";x.fillText(text,c.width/2,c.height/2,c.width-42);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,toneMapped:false,side:T.DoubleSide}));o.name=n;return o}
+function plaque(n,text,w,h,fontPx=68){const c=document.createElement("canvas");c.width=768;c.height=184;const x=c.getContext("2d");x.fillStyle="#28231e";x.fillRect(0,0,c.width,c.height);x.strokeStyle="#cfb990";x.lineWidth=5;x.strokeRect(4,4,c.width-8,c.height-8);x.font="bold "+fontPx+"px Arial";x.fillStyle="#f0dbb0";x.textAlign="center";x.textBaseline="middle";x.fillText(text,c.width/2,c.height/2,c.width-42);const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex,toneMapped:false,side:T.DoubleSide}));o.name=n;return o}
 const material=(name,color,metalness=0,roughness=.54,extra={})=>new T.MeshStandardMaterial({name,color,metalness,roughness,...extra});
 function box(n,a,b,c,xyz,mat,parent){const o=new T.Mesh(new T.BoxGeometry(a,b,c),mat);o.name=n;o.position.fromArray(xyz);parent.add(o);return o}
 
@@ -81,12 +81,12 @@ export function buildOccupancy(labelFactory=plaque){
  const root=new T.Group();root.name=WITNESS;
  const tray=material("Authored dry archive staging brushed steel",0x807866,.48,.45),matA=material("Authored inert A amber tag",0xb6a16b,.15,.46),matB=material("Authored inert B teal tag",0x608182,.15,.46),cap=material("Authored inert lid charcoal",0x2f2b26,.15,.53);
  box("Authored_external_archive_indicator_tray",.34,.026,.23,[-.73,.022,.19],tray,root);
- const trayLabel=labelFactory("Authored_staging_label","NOT IN ARCHIVED INTERVAL",.32,.047);trayLabel.position.set(-.73,.13,.302);root.add(trayLabel);
+ const trayLabel=labelFactory("Authored_staging_label","NOT IN ARCHIVED INTERVAL",.32,.047,128);trayLabel.position.set(-.73,.13,.302);root.add(trayLabel);
  const bodies={};for(const [i,id] of ["VIOS-A","VIOS-B"].entries()){
   const body=new T.Group();body.name="Authored_inert_"+id;root.add(body);
   const k=new T.Mesh(new T.CylinderGeometry(.045,.045,.028,48),i===0?matA:matB);k.name=id+"_solid";k.position.y=.017;body.add(k);
   const lid=new T.Mesh(new T.CylinderGeometry(.046,.046,.007,48),cap);lid.name=id+"_cap";lid.position.y=.033;body.add(lid);
-  const tag=labelFactory(id+"_identity",id,.087,.029);tag.position.set(0,.045,.046);body.add(tag);bodies[id]=body;
+  const tag=labelFactory(id+"_identity",id,.087,.029,128);tag.position.set(0,.045,.046);body.add(tag);bodies[id]=body;
  }
  function apply(state){if(!state){root.visible=false;return}for(const id of Object.keys(bodies))bodies[id].position.fromArray(occupancyPose(state,id).position)}
  return {root,bodies,apply};
@@ -110,9 +110,9 @@ export function createRig(canvas,model,historical,onInput,onFault=()=>{},beforeD
  const renderer=new T.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
  const hemi=new T.HemisphereLight(0xf7ead0,0xb6a89a,2.25);scene.add(hemi);const sun=new T.DirectionalLight(0xfff5e3,2.8);sun.position.set(-2,3,2);scene.add(sun);const fill=new T.DirectionalLight(0xe7f0fa,1.5);fill.position.set(3,2,-2);scene.add(fill);
  const floor=new T.Mesh(new T.PlaneGeometry(12,12),new T.MeshBasicMaterial({color:palette.dark.floor}));floor.rotation.x=-Math.PI/2;floor.position.y=-.013;floor.raycast=noRay;scene.add(floor);const grid=new T.GridHelper(8,80,palette.dark.grid,palette.dark.grid);grid.position.y=-.012;grid.material.transparent=true;grid.material.opacity=.12;grid.raycast=noRay;scene.add(grid);
- const label=plaque("Authored_source_title","VIOS 160i · DOCUMENTARY SOURCE",.65,.075);label.position.set(0,1.03,.10);scene.add(label);
- const historicalLabel=plaque("Authored_history_title","ARCHIVED DORMANT EXTERIOR",.65,.075);historicalLabel.position.copy(label.position);scene.add(historicalLabel);
- const referenceLabel=plaque("Authored_unknown_reference_title","REFERENCE ONLY · STATE UNKNOWN",.65,.075);referenceLabel.position.copy(label.position);scene.add(referenceLabel);
+ const label=plaque("Authored_source_title","VIOS 160i · DOCUMENTARY SOURCE",.65,.075,96);label.position.set(0,1.03,.10);scene.add(label);
+ const historicalLabel=plaque("Authored_history_title","ARCHIVED DORMANT EXTERIOR",.65,.075,96);historicalLabel.position.copy(label.position);scene.add(historicalLabel);
+ const referenceLabel=plaque("Authored_unknown_reference_title","REFERENCE ONLY · STATE UNKNOWN",.65,.075,96);referenceLabel.position.copy(label.position);scene.add(referenceLabel);
  const rulers=Object.fromEntries(Object.entries(POSES).map(([n,q])=>[n,ruler(n,q.ruler,q.width)]));for(const q of Object.values(rulers))scene.add(q);
  const camera=new T.OrthographicCamera(-1.35,1.35,1,-1,.0002,14),orbit=new OrbitControls(camera,canvas);orbit.enableDamping=false;orbit.enablePan=true;orbit.minZoom=.4;orbit.maxZoom=6;
  let current=null,active="overview",width=2.70,lost=false,visualFault=false,down=null,receipt=null,frames=[],suppressOrbit=false;
