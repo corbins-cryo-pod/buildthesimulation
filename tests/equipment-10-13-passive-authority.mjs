@@ -189,3 +189,33 @@ test('author source hidden graphics CSS, exact source identity boot and shared a
  assert.ok(source.indexOf('if(storageDenied)')<source.indexOf('verifiedBytes(v.path')&&source.indexOf('window.BTSViewer.attach(renderer)')<source.indexOf('installOuterRender(renderer,'));
  assert.ok(source.indexOf('solver=await import')<source.indexOf('canvas.getContext')&&source.indexOf('historyBytes.byteLength')<source.indexOf('loader.parseAsync(historyBytes'));
 });
+
+test('actual extracted station dark matte wraps only native inner draw, shared theme/RAF and original outer custody remain intact',()=>{
+ const css=readFileSync(new URL('../src/lib/equipment/10-13/passive.css',import.meta.url),'utf8'),sharedCSS=readFileSync(new URL('../public/styles/viewer-theme.css',import.meta.url),'utf8');
+ assert.match(css,/html\[data-theme="dark"\] #nc-custody\{[^}]*--nc-native-dark-matte:#1a1917\}/);assert.match(css,/html\[data-theme="dark"\] #nc-custody #nc-model\[data-bts-3d\]\{background-color:var\(--nc-native-dark-matte\)!important\}/);
+ assert.match(sharedCSS,/:root\s*\{\s*--viewer-bg: #e8dfce;/);assert.match(sharedCSS,/html\[data-theme="dark"\]\s*\{\s*--viewer-bg: #302f2d;/);
+ assert.match(source,/installDarkMatte\(renderer,root,document\);\s*window\.BTSViewer\.attach\(renderer\);installOuterRender\(renderer,/);
+ const root={},docRoot={dataset:{theme:'light'}},document={documentElement:docRoot},frames=[],handlers=new Map(),reads=[],draws=[],denials=[],scene={background:null,children:[]},camera={},normal=new T.Color('#123456');
+ let live=true,throws=false,mode=0;const getComputedStyle=node=>({getPropertyValue(name){reads.push([node,name]);if(node===docRoot&&name==='--viewer-bg')return docRoot.dataset.theme==='dark'?'#302f2d':'#e8dfce';if(node===root&&name==='--nc-native-dark-matte')return '#1a1917';throw Error('Unexpected style access')}});
+ const window={addEventListener(type,fn){const list=handlers.get(type)||[];list.push(fn);handlers.set(type,list)},removeEventListener(){},dispatchEvent(e){for(const fn of handlers.get(e.type)||[])fn(e)}};
+ const env={window,document,MutationObserver:class{constructor(f){this.f=f}observe(){}},getComputedStyle,Event:class{constructor(type){this.type=type}},requestAnimationFrame:f=>{frames.push(f);return frames.length},cancelAnimationFrame(){}};
+ vm.runInNewContext(shared,env);window.BTSViewer=env.BTSViewer;
+ function makeRenderer(name){let clear=normal.clone(),alpha=.625;const canvas={dataset:{},isConnected:true,setAttribute(){},hasAttribute(){return false}};
+  return{domElement:canvas,xr:{isPresenting:false},getRenderTarget(){return mode?{}:null},getScissorTest(){return false},getClearAlpha(){return alpha},getClearColor(c){return c.copy(clear)},setClearColor(c,a){clear.set(c);alpha=a},dispose(){},render(s,c){assert.equal(this.domElement,canvas);assert.equal(s,scene);assert.equal(c,camera);draws.push([name,clear.getHexString(),alpha]);if(throws)throw Error('original render');return name}}
+ }
+ const renderer=makeRenderer('station'),other=makeRenderer('other');
+ const install=new Function('T','getComputedStyle',part('function installDarkMatte(','export async function startPassive')+';return installDarkMatte')(T,getComputedStyle);
+ install(renderer,root,document);window.BTSViewer.attach(renderer);installOuterRender(renderer,()=>live,e=>denials.push(e.message));window.BTSViewer.attach(other);
+ const restored=r=>{assert.equal(r.getClearColor(new T.Color()).getHexString(),'123456');assert.equal(r.getClearAlpha(),.625)};
+ assert.equal(renderer.render(scene,camera),'station');assert.equal(other.render(scene,camera),'other');assert.deepEqual(draws.splice(0),[['station','e8dfce',.625],['other','e8dfce',.625]]);restored(renderer);restored(other);assert.equal(reads.filter(x=>x[0]===root).length,0);
+ docRoot.dataset.theme='dark';window.dispatchEvent({type:'bts:themechange'});assert.equal(frames.length,2);frames.shift()(1);frames.shift()(1);
+ assert.deepEqual(draws.splice(0),[['station','1a1917',.625],['other','302f2d',.625]]);restored(renderer);restored(other);assert.equal(window.BTSViewer.color(),'#302f2d');
+ // Genuine modeled original inner failure is restored by both finally blocks and denied by the outer guard.
+ throws=true;assert.equal(renderer.render(scene,camera),undefined);assert.deepEqual(draws.splice(0),[['station','1a1917',.625]]);assert.deepEqual(denials,['original render']);restored(renderer);throws=false;
+ // Renderer offscreen path is unchanged, and no stale original scheduled draw reaches the station.
+ mode=1;assert.equal(renderer.render(scene,camera),'station');assert.deepEqual(draws.splice(0),[['station','123456',.625]]);restored(renderer);mode=0;
+ docRoot.dataset.theme='light';window.dispatchEvent({type:'bts:themechange'});assert.equal(frames.length,2);frames.shift()(2);frames.shift()(2);
+ assert.deepEqual(draws.splice(0),[['station','e8dfce',.625],['other','e8dfce',.625]]);restored(renderer);restored(other);
+ docRoot.dataset.theme='dark';window.dispatchEvent({type:'bts:themechange'});assert.equal(frames.length,2);live=false;const before=reads.filter(x=>x[0]===root).length;frames.shift()(3);frames.shift()(3);
+ assert.deepEqual(draws.splice(0),[['other','302f2d',.625]]);assert.equal(reads.filter(x=>x[0]===root).length,before);restored(renderer);restored(other);
+});

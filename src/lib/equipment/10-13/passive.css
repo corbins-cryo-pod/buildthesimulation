@@ -1,5 +1,6 @@
 #nc-custody{--nc-accent:#6b5035;--nc-outline:#b8a483;--nc-matte:#e4d9c4;max-width:1260px;margin:1.3rem auto;min-width:0;scroll-margin-top:1rem}
-html[data-theme="dark"] #nc-custody{--nc-accent:#dcc395;--nc-outline:#73634e;--nc-matte:#2e2b26}
+html[data-theme="dark"] #nc-custody{--nc-accent:#dcc395;--nc-outline:#73634e;--nc-matte:#2e2b26;--nc-native-dark-matte:#1a1917}
+html[data-theme="dark"] #nc-custody #nc-model[data-bts-3d]{background-color:var(--nc-native-dark-matte)!important}
 #nc-custody :is(h2,h3,p,dt,dd){text-align:left}
 #nc-custody h2{font-family:var(--bts-heading,var(--font-heading,inherit));font-size:clamp(1.9rem,4vw,2.8rem)!important;line-height:1.1!important}
 #nc-custody .nc-deck{max-width:88ch;margin:.55rem 0 1rem}

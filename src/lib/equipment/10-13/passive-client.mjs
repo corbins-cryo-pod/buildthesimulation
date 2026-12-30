@@ -9,6 +9,18 @@ const fmt=x=>Number.isFinite(x)?Number(x.toPrecision(7)).toString():'—';
 const ids=['fixture','bank-label','site-label','local','world','revision','result','source','field','lease-label'];
 const viewNames={shank:'Original detailed shank',assembly:'Separate original reference assembly',history:'Separate historical installed display'};
 const pointerTypes=['mouse','pen','touch'];
+// Below the shared viewer and final custody guard: only this station's native dark canvas.
+function installDarkMatte(renderer,root,document){
+ const original=renderer.render;
+ renderer.render=function(...args){
+  if(document.documentElement.dataset.theme!=='dark'||renderer.getRenderTarget()||renderer.xr?.isPresenting)return Reflect.apply(original,this,args);
+  const matte=getComputedStyle(root).getPropertyValue('--nc-native-dark-matte').trim();
+  if(!/^#[0-9a-f]{6}$/i.test(matte))throw Error('Virtual dark matte unavailable');
+  const previous=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
+  try{renderer.setClearColor(matte,alpha);return Reflect.apply(original,this,args)}
+  finally{renderer.setClearColor(previous,alpha)}
+ };
+}
 export async function startPassive(){
  const root=document.getElementById('nc-custody');if(!root)return;
  const $=id=>root.querySelector('#nc-'+id),canvas=$('model'),chart=$('chart'),dialog=$('consent'),file=$('file'),host=$('host');
@@ -185,6 +197,7 @@ export async function startPassive(){
   const a=new T.DirectionalLight(0xfff6e6,2.4);a.position.set(-1,2,3);scene.add(a);const f=new T.DirectionalLight(0xe8eeff,1.4);f.position.set(2,1,-1);scene.add(f,rig.root);
   if(!bootCurrent())return;if(context.isContextLost())throw Error('Native graphics unavailable before source attachment');
   if(!window.BTSViewer?.attach)throw Error('Shared viewer unavailable');
+  installDarkMatte(renderer,root,document);
   window.BTSViewer.attach(renderer);installOuterRender(renderer,(s,c)=>s===scene&&c===camera&&!!gate()&&!canvas.hidden&&rig.root.visible,()=>fail('Original source rendering unavailable. Reopen explicitly.'));
   const removeGuard=guardCanvasPointers(canvas);retireOrbit=removeGuard;orbit=new OrbitControls(camera,canvas);const disposeOrbit=bindNativeOrbitPointers(orbit,canvas);retireOrbit=()=>{orbit.enabled=false;try{disposeOrbit()}finally{removeGuard()}};
   orbit.enableDamping=false;orbit.enablePan=true;orbit.addEventListener('change',()=>draw());
