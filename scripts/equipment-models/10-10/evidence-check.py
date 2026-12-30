@@ -337,11 +337,11 @@ def append_input(raw,kind):
  elif kind=="toggleGap":s["settings"]["missing"]=not s["settings"]["missing"];s["replayRevision"]=None
  else:raise AssertionError(kind)
  e["journal"].append(dict(seq=s["revision"],type=kind,p=None));return json.dumps(e,separators=(",",":"),ensure_ascii=False)
-def independent_gesture_shape(e,scene):
+def independent_gesture_shape(e,scene,expected_rect=None):
  def finite(a,n):return type(a) is list and len(a)==n and all(type(x) in (int,float) and math.isfinite(x) for x in a)
  try:
   r=e["ray"];c=r["camera"];h=r["hit"]
-  return finite([e["x"],e["y"]],2) and all(type(e[k]) is str and e[k] and e[k]==scene[k] for k in ("sourceUUID","cameraUUID","sceneUUID")) and type(r["owned"]) is bool and r["rect"]==[120,80,800,600] and type(c) is list and len(c)==4 and finite(c[0],3) and finite(c[1],4) and finite([c[2]],1) and c[2]>0 and finite(c[3],16) and (h is None or all(type(h[k]) is str and h[k] for k in ("node","sourceNode","uuid")) and finite(h["point"],3) and finite([h["distance"]],1) and h["distance"]>=0 and h["action"] in (None,dict(type="cutaway",p=None),dict(type="toggleGap",p=None)))
+  return finite([e["x"],e["y"]],2) and all(type(e[k]) is str and e[k] and e[k]==scene[k] for k in ("sourceUUID","cameraUUID","sceneUUID")) and type(r["owned"]) is bool and r["rect"]==([120,80,800,600] if expected_rect is None else expected_rect) and finite(r["rect"],4) and type(c) is list and len(c)==4 and finite(c[0],3) and finite(c[1],4) and finite([c[2]],1) and c[2]>0 and finite(c[3],16) and (h is None or all(type(h[k]) is str and h[k] for k in ("node","sourceNode","uuid")) and finite(h["point"],3) and finite([h["distance"]],1) and h["distance"]>=0 and h["action"] in (None,dict(type="cutaway",p=None),dict(type="toggleGap",p=None)))
  except (KeyError,TypeError,ValueError):return False
 def independent_gesture_action(pose,node):
  return ("cutaway" if node=="Top_shell_overlay" else "toggleGap" if node=="Synthetic_demo_tag" else None) if pose in ("overview","front","rear","board","tag") else None
@@ -351,6 +351,29 @@ def independent_writer_bracket(a,b):
    n=v["nativeLease"];h=n["held"];return v["authority"]=="Exclusive writer lease" and type(h) is list and len(h)==1 and n["pending"]==[] and h[0]["name"]=="bts.instrument.10-10.current.v1" and h[0]["mode"]=="exclusive" and type(h[0]["clientId"]) is str and bool(h[0]["clientId"]) and v["held"]==[dict(name=h[0]["name"],mode=h[0]["mode"])] and type(v["raw"]) is str and v["scene"]["reviewVisible"] is True and v["scene"]["canvasVisible"] is True and all(type(v[k]) is int and v[k]>=0 for k in ("reads","writes","attempts","draws"))
   return own(a) and own(b) and a["nativeLease"]==b["nativeLease"] and a["scene"]["sourceUUID"]==b["scene"]["sourceUUID"] and a["scene"]["sceneUUID"]==b["scene"]["sceneUUID"] and a["scene"]["cameraUUID"]==b["scene"]["cameraUUID"] and a["reads"]<=b["reads"] and a["writes"]<=b["writes"] and a["attempts"]<=b["attempts"]
  except (KeyError,IndexError,TypeError):return False
+def independent_resize_capture_rects(q):
+ # Only the named resize-ABA genuine capture metadata may refer to the
+ # actually observed intermediate 840x600 renderer frame. All down/up/
+ # ordinary motion geometry remains the original fixed 800x600.
+ try:
+  a,b=q["before"],q["after"];rb,ra=q["sourceBefore"],q["sourceAfter"];rows=q["native"];scene=a["scene"]
+  if q["name"]!="resize-ABA" or [v["kind"] for v in rows]!=["pointerdown","gotpointercapture","pointerup","lostpointercapture"]:return None
+  d,g,u,l=rows;mid,returned=q["observedResizes"]
+  if q["projection"]["rect"]!=[120,80,800,600] or len(q["observedResizes"])!=2 or not all(type(v["sequence"]) is int and v["sequence"]>=0 and type(v["css"]) is list and type(v["backing"]) is list and all(type(x) is int for x in v["backing"]) and all(type(x) in (int,float) and math.isfinite(x) for x in v["css"]) and type(v["projection"]) is list and len(v["projection"])==16 and all(type(x) in (int,float) and math.isfinite(x) for x in v["projection"]) for v in (mid,returned)):return None
+  if mid["css"]!=mid["backing"] or returned["css"]!=returned["backing"] or mid["css"]!=[840,600] or returned["css"]!=[800,600] or mid["projection"]==returned["projection"]:return None
+  first=rb["frameSequence"];last=ra["frameSequence"]
+  if type(first) is not int or type(last) is not int or first!=a["draws"] or last!=b["draws"] or not first<mid["sequence"]<returned["sequence"]==last:return None
+  if q["projection"]["projectionMatrix"]!=returned["projection"]:return None
+  phases=[(first,[120,80,800,600],returned["projection"]),(mid["sequence"],[120,80,*mid["css"]],mid["projection"]),(last,[120,80,*returned["css"]],returned["projection"]),(last,[120,80,*returned["css"]],returned["projection"])]
+  for event,(sequence,rect,proj) in zip(rows,phases):
+   ray=event["ray"]
+   if type(ray["frameSequence"]) is not int or ray["frameSequence"]!=sequence or ray["rect"]!=rect or ray["camera"][3]!=proj or not independent_mesh_owner_matches(ray,rb) or ray["hit"]["sourceNode"]!="Top_shell_overlay" or ray["hit"]["uuid"]!=q["projection"]["nodeUUID"] or ray["hit"]["action"]!=dict(type="cutaway",p=None):return None
+  # Actual metadata coordinates/buttons remain native event observations,
+  # not equated to motion coordinates. Existing event/authority/lease
+  # gates verify the complete stream after these phase-specific receipts.
+  if type(a["raw"]) is not str or len(a["raw"].encode())!=921 or sha(a["raw"].encode())!="c7f8836bfc17055213fbeeefa40779be949b18dfb12e9d87ad60e3124109cacf" or a["raw"]!=b["raw"] or any(type(v[k]) is not int or v[k]!=0 for v in (a,b,*rows) for k in ("writes","attempts")):return None
+  return [v[1] for v in phases]
+ except (KeyError,IndexError,TypeError,ValueError):return None
 def independent_native_gesture(q,ordinary):
  # Complete ordered actual canvas event stream. Native capture coordinates
  # are metadata, not the motion coordinates. Actual source action and
@@ -367,7 +390,9 @@ def independent_native_gesture(q,ordinary):
   review=pose in ("overview","front","rear","board","tag")
   if any(v["ray"]["pose"]!=pose or v["ray"]["review"] is not review for v in rows) or (ordinary and any(v["pose"]!=pose or v["review"] is not review for v in q["projection"]["rows"])):return False
   if b["writes"]-a["writes"]!=delta or b["attempts"]-a["attempts"]!=delta or (delta==0 and a["raw"]!=b["raw"]):return False
-  if any(v["trusted"] is not True or v["primary"] is not True or type(v["pointerId"]) is not int or v["pointerId"]<0 or type(v["button"]) is not int or type(v["buttons"]) is not int or v["target"]!="instrument" or v["targetInstrument"] is not True or v["currentDocument"] is not True or v["targetNode"]!="CANVAS" or v["authority"]!=a["authority"] or not independent_gesture_shape(v,scene) or not all(type(v[k]) is int and a[k]<=v[k]<=b[k] for k in ("reads","writes","attempts")) for v in rows):return False
+  expected_rects=independent_resize_capture_rects(q) if name=="resize-ABA" else [[120,80,800,600]]*len(rows)
+  if expected_rects is None:return False
+  if any(v["trusted"] is not True or v["primary"] is not True or type(v["pointerId"]) is not int or v["pointerId"]<0 or type(v["button"]) is not int or type(v["buttons"]) is not int or v["target"]!="instrument" or v["targetInstrument"] is not True or v["currentDocument"] is not True or v["targetNode"]!="CANVAS" or v["authority"]!=a["authority"] or not independent_gesture_shape(v,scene,rect) or not all(type(v[k]) is int and a[k]<=v[k]<=b[k] for k in ("reads","writes","attempts")) for v,rect in zip(rows,expected_rects)):return False
   d=rows[0];mouse=[v for v in rows if v["pointerType"]=="mouse"];pen=[v for v in rows if v["pointerType"]=="pen"]
   if d["kind"]!="pointerdown" or d["pointerType"]!="mouse" or d["button"]!=code or d["buttons"]!=buttons or not d["ray"]["owned"] or any(v["pointerId"]!=d["pointerId"] for v in mouse) or len(mouse)+len(pen)!=len(rows):return False
   if name=="mouse-pen":
@@ -435,7 +460,7 @@ for q in motions:
  d=next(v for v in gesture_events if v["kind"]=="pointerdown");u=next(v for v in gesture_events if v["kind"]=="pointerup" and v["pointerType"]=="mouse");assert d["pointerId"]==u["pointerId"] and d["primary"] is u["primary"] is True and d["trusted"] is u["trusted"] is True
  opened=json.loads(a["raw"])["state"]["settings"]["cutaway"]
  for v in gesture_events:
-  if v["kind"] in ("pointerdown","pointermove","pointerup"):
+  if v["kind"] in ("pointerdown","pointermove","pointerup") or (name=="resize-ABA" and v["kind"] in ("gotpointercapture","lostpointercapture")):
    h=v["ray"]["hit"];assert h and h["sourceNode"] in {x.get("name") for x in D["nodes"]};verify_native_ray(v["ray"],[v["x"],v["y"]],h["sourceNode"],opened,roster=q["sourceBefore"])
  if name in ("passive-active","active-passive"):
   assert d["ray"]["hit"]["sourceNode"]!=u["ray"]["hit"]["sourceNode"] and bool(d["ray"]["hit"]["action"])!=bool(u["ray"]["hit"]["action"])
