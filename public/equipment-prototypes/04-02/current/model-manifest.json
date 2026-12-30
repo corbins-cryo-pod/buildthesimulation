@@ -1,0 +1,92 @@
+{
+  "device": "04-02",
+  "source": "Oxford legacy direct self-contained glTF historical source",
+  "sourceCommit": "7bce1eb1311a9408832b5647b75119bb19a3a452",
+  "original": {
+    "path": "/equipment/04-02/oxford-icp180.gltf",
+    "git": "5622509c63aabb435c2aad775a5e13752f278101",
+    "sha256": "ae84d41ed42852c5e14bc69f899444625b0b0bc344473cdec80ccda0c12ccace",
+    "bytes": 169036,
+    "embeddedSHA256": "f5c512c658a611296507f4a92eab6f0b1e315f14889db8443e301be61da478e5",
+    "embeddedBytes": 88296,
+    "nodes": 393,
+    "draws": 391,
+    "triangles": 17692,
+    "materials": 15
+  },
+  "nominalMetres": [
+    1.63,
+    1.592,
+    0.747
+  ],
+  "axes": "x across frame, y up, z toward operator",
+  "separateHistoricalInstalled": "084fa2298772f74e096b305909bd71b16e9f6de5",
+  "authored": {
+    "restMat": {
+      "center": [
+        -0.525,
+        1.0095,
+        0.305
+      ],
+      "dimensions": [
+        0.13,
+        0.004,
+        0.13
+      ]
+    },
+    "rest": [
+      -0.525,
+      1.012,
+      0.305
+    ],
+    "lock": [
+      -0.525,
+      1.206,
+      -0.015
+    ],
+    "chuck": [
+      0.032,
+      1.229,
+      -0.015
+    ],
+    "lidPivot": [
+      -0.525,
+      1.19,
+      -0.225
+    ],
+    "lidOpenDeg": -100,
+    "teachingScreen": {
+      "center": [
+        0.57,
+        1.32,
+        -0.0045
+      ],
+      "dimensions": [
+        0.324,
+        0.212
+      ]
+    },
+    "verticalIllustrativeLift": 1.32,
+    "cut": [
+      "Process chamber shell",
+      "ICP source cover",
+      "Grounded process vessel",
+      "Dielectric source tube",
+      "Viewport rim",
+      "Viewport glass",
+      "Caution plate",
+      "Transfer gate housing",
+      "Cover handle"
+    ]
+  },
+  "limits": {
+    "schematicOnly": true,
+    "physicalClearance": false,
+    "physicalOperation": false,
+    "measured": false,
+    "qualification": false,
+    "empiricalHoldout": false,
+    "nativePalace": false,
+    "physicalQuest": false
+  }
+}
