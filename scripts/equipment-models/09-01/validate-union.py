@@ -3,7 +3,7 @@
 import argparse,base64,collections,csv,hashlib,io,json,math,os,pathlib,re,urllib.parse
 from PIL import Image
 CASES=['normal','early','authority','shared','consent','gl','visual','narrow','integrity','lifecycle']
-BRANCH='refs/heads/equipment/qa-09-01-gamry-native-http-fixture-36f7543';MODEL='/equipment/09-01/reference-600-plus.glb';SOLVER='/equipment/09-01/solver.mjs';ROUTE='/simulations/equipment/09-01/simulator/'
+BRANCH='refs/heads/equipment/qa-09-01-gamry-typed-visual-7b3e48d';MODEL='/equipment/09-01/reference-600-plus.glb';SOLVER='/equipment/09-01/solver.mjs';ROUTE='/simulations/equipment/09-01/simulator/'
 MODEL_SHA='d8dde456b0a8b3f6009335a25892adcbc4b24c90388ec1152123b8c2f5982d9f';POISON_SHA='6da8686b8a6bf9350e6fcd34c062afd6782a41972a81ff21070bc446d597dbd1';TECH_PATH='/styles/technical-publication.css';TECH_SHA='11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb';SOLVER_SHA='ed76c8a65a344a32e92e3a49b04de1a6de43b1f85635ccf810ebdcb725174779';KEY='bts.equipment.09-01.passive-custody.v1';UNITS=[65,0,13,10,55296,55357,56832,56320,90];MARKER={'encoding':'UTF16LE-code-units','units':UNITS}
 SHA=lambda b:hashlib.sha256(b).hexdigest();read=lambda p:json.loads(p.read_text())
 REQUIRED={
@@ -438,7 +438,7 @@ def rgb_css(s):
 def chart(p,receipt):
  before=receipt['before'];assert before==receipt['after']and before['dpr']==1 and before['labels'];im=Image.open(digest_file(p,receipt['image'])).convert('RGB');w,h=im.size;assert list(im.size)==receipt['image']['size'];b=before['rect'];bg=rgb_css(before['background']);assert len(receipt['glyphs'])==len(before['labels'])
  for v,y in zip(before['labels'],receipt['glyphs']):
-  assert y['label']==v;z=v['rect'];coords=[math.floor((z['x']-b['x'])*w/b['w']),math.floor((z['y']-b['y'])*h/b['h']),math.ceil((z['x']+z['w']-b['x'])*w/b['w']),math.ceil((z['y']+z['h']-b['y'])*h/b['h'])];assert coords==y['cropRect']and 0<=coords[0]<coords[2]<=w and 0<=coords[1]<coords[3]<=h and y['inside']and z['h']>=8
+  assert y['label']==v and (v['cls']!='pc-tick' or v['font']=='12px' and v['weight']=='700');z=v['rect'];coords=[math.floor((z['x']-b['x'])*w/b['w']),math.floor((z['y']-b['y'])*h/b['h']),math.ceil((z['x']+z['w']-b['x'])*w/b['w']),math.ceil((z['y']+z['h']-b['y'])*h/b['h'])];assert coords==y['cropRect']and 0<=coords[0]<coords[2]<=w and 0<=coords[1]<coords[3]<=h and y['inside']and z['h']>=8
   colors=list(im.crop(tuple(coords)).getdata());ink=rgb_css(v['fill']);n=sum(max(abs(k-l)for k,l in zip(c,ink))<=30 and max(abs(k-l)for k,l in zip(c,bg))>=24 for c in colors);assert n==y['exactInkPixels']and n>=2 and len(set(colors))==y['distinctColors']and y['distinctColors']>2
  for i,x in enumerate(before['labels']):
   for y in before['labels'][i+1:]:
@@ -578,16 +578,96 @@ def narrow_receipt_token(v,q):
   owned=inside and all(x['owned']for x in v['probes'])
  else:assert v['ownClip']is None and v['fileClient']is None and not v['probes'];owned=inside
  assert v['owned']is owned;return horizontal,visible,owned
-def narrow(b,G):
+# Typed exceptions are only for authored punctuation and legally disabled
+# controls. They are not an alternate criterion for ordinary enabled text.
+def rgba_css(s):
+ m=re.fullmatch(r'rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([.\d]+))?\)',s);assert m,s
+ r,g,b=map(int,m.groups()[:3]);a=float(m[4])if m[4]is not None else 1.;assert all(0<=x<=255 for x in (r,g,b))and 0<=a<=1
+ return (r,g,b),a
+def over_rgb(f,b,a):return tuple(math.floor(a*x+(1-a)*y+.5)for x,y in zip(f,b))
+def luminance(rgb):
+ c=[v/255 for v in rgb];return sum((x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4)*w for x,w in zip(c,[.2126,.7152,.0722]))
+def visual_contrast(a,b):
+ lo,hi=sorted((luminance(a),luminance(b)));return (hi+.05)/(lo+.05)
+def replay_registered_text(v,a,parallel):
+ e=v['element'];r=v['typedStyle'];assert v['kind']=='text' and r and v['wordLength']==len(v['text']) and v['fragment']==0 and v['nodeIndex']==0 and v['nodeText']==r['ownerText'] and v['nodeText'][v['wordStart']:v['wordStart']+v['wordLength']]==v['text'] and r['owner']==e
+ d=a['dom'];assert a['raw']==parallel and d['authority']==d['graphics']=='true' and d['phase']=='acquired' and d['profile']=='parallel' and not d['dialog']
+ state=json.loads(parallel)['checkpoint'];assert state['profile']=='parallel' and state['capture']['profile']=='parallel' and state['revision']==1 and state['acquisitions']==1
+ if e['id'] in ['pc-wave','pc-repair']:
+  name={'pc-wave':'Virtual CV waveform JSON','pc-repair':'Repair readable corrupt journal'}[e['id']]
+  assert e['tag']=='BUTTON'and v['nodeText']==name and r['buttonDisabled']is True and r['matchDisabled']is True and r['hasDisabled']is True
+  c=[x for x in d['controls']if x['id']==e['id']];assert len(c)==1 and c[0]['disabled'] is True
+  assert next(x for x in d['controls']if x['id']=='pc-report')['disabled']is False
+  assert r['view'] is r['action'] is None and r['rail']is False
+  return 'disabled-control'
+ assert v['text'] in ['/','·']and v['wordLength']==1 and not r['buttonDisabled']and not r['matchDisabled']and not r['hasDisabled']
+ text=v['nodeText'];pos=v['wordStart'];tag=e['tag'];rid=e['id']
+ registered=(tag=='BUTTON'and rid is None and r['view'] in ['front','rear']and r['action']is None and (text,pos)==({'front':('Front / DB25',6),'rear':('Rear / rocker',5)}[r['view']]))or(tag=='SPAN'and rid is None and r['rail']is True and r['view']is r['action']is None and ((text,pos)==('Original gold front · four status indicators',20)or text=='Original board · WE / WS / RE / CE'and pos in [15,20,25,30]))or(tag=='BUTTON'and rid is None and r['view']is None and r['action'] in ['lead:'+k for k in ['WE','WS','RE','CE']]and text==r['action'][-2:]+' · seated'and pos==3 and state['leads'][r['action'][-2:]] is True)or(tag=='P'and r['view']is r['action']is None and rid in ['pc-source','pc-fit']and text==d['values'][rid[3:]] and (rid=='pc-source'and text=='Exact original metric 600+ source · 23 named nodes · disconnected flex schematic only.' and pos in [34,51] or rid=='pc-fit'and text.startswith('Nominal fit: ') and v['text']=='·'))
+ assert registered,('unregistered station punctuation',e,text,pos)
+ return 'slash'if v['text']=='/'else'middle-dot'
+def replay_typed_pixels(v,crop,mode,a,parallel):
+ kind=replay_registered_text(v,a,parallel);style=v['typedStyle'];rows=style['stack'];assert len(rows)>=2 and rows[0]['path']=='HTML:-1'and rows[-1]['path']==v['element']['path'] and len({x['path']for x in rows})==len(rows)
+ assert all(y['path'].rsplit('/',1)[0]==x['path']for x,y in zip(rows,rows[1:]))
+ assert all(x['image']=='none'and x['filter']=='none'and x['backdrop']=='none'and x['blend']=='normal'and x['backgroundBlend']=='normal'and x['mask']=='none'and x['shadow']=='none' for x in rows)
+ assert all(x['opacity']=='1'for x in rows[:-1]);own=rows[-1];assert own['opacity']==('0.6'if kind=='disabled-control'else'1')
+ ink,alpha=rgba_css(v['color']);assert alpha==1 and rgba_css(own['color'])==(ink,1.) and rgba_css(own['textFill'])==(ink,1.)
+ expect_ink={'light':[(17,17,17),(107,80,53)],'dark':[(238,229,213),(220,195,149)]}[mode];assert ink in expect_ink
+ # Actual solid browser backdrops composited root-to-owner. No inferred
+ # raster background; modal native crop pixels must equal this independently.
+ bg=None
+ for row in rows[:-1]:
+  col,u=rgba_css(row['background'])
+  if bg is None:assert u==1;bg=col
+  else:bg=over_rgb(col,bg,u)
+ panel,u=rgba_css(own['background']);local=over_rgb(panel,bg,u)
+ opacity=float(own['opacity']);effective_bg=over_rgb(local,bg,opacity);effective_ink=over_rgb(ink,bg,opacity)
+ assert effective_bg==({'light':(245,241,230),'dark':(38,37,35)}[mode])
+ if kind=='disabled-control':assert u==1 and panel==bg==effective_bg and ink==expect_ink[0] and visual_contrast(effective_ink,effective_bg)>=4.5
+ else:assert visual_contrast(effective_ink,effective_bg)>=3
+ w,h=crop.size;xs=[crop.getpixel((x,y)) for y in range(h) for x in range(w)];counts=collections.Counter(xs);background,count=max(counts.items(),key=lambda item:item[1])
+ assert background==effective_bg and count>len(xs)/2
+ sign=luminance(effective_ink)-luminance(effective_bg);assert sign!=0
+ def strong(limit):
+  return [(x,y) for y in range(h) for x in range(w) if (luminance(crop.getpixel((x,y)))-luminance(effective_bg))*sign>0 and visual_contrast(crop.getpixel((x,y)),effective_bg)>=limit]
+ near=sum(max(abs(x-y)for x,y in zip(c,effective_ink))<=30 and (luminance(c)-luminance(effective_bg))*sign>0 and visual_contrast(c,effective_bg)>=2 for c in xs)
+ high=strong(3);wide=strong(2);weak=strong(1.3)
+ result={'kind':kind,'background':list(effective_bg),'effectiveForeground':list(effective_ink),'uncompositedForeground':list(ink),'parentBackdrop':list(bg),'ownerPanel':list(panel),'ownerOpacity':opacity,'backgroundPixels':count,'totalPixels':len(xs),'effectiveNearInk':near,'strong3':len(high),'directional2':len(wide),'directional1_3':len(weak)}
+ if kind=='disabled-control':assert v['rect']['h']>=8 and near>=2 and len(high)>=2 and len(wide)>=2 and len(set(xs))>=2
+ elif kind=='slash':
+  assert 2<=w<=8 and 8<=h<=24 and len(wide)>=8 and high
+  x=[p[0]for p in wide];y=[p[1]for p in wide];left,right,top,bottom=min(x),max(x),min(y),max(y);height=bottom-top+1
+  upper=[p[0]for p in wide if p[1]<=top+(height-1)/3];lower=[p[0]for p in wide if p[1]>=bottom-(height-1)/3];slope=sum(upper)/len(upper)-sum(lower)/len(lower)
+  assert 2<=right-left+1<=5 and 7<=height<=14 and slope>=1 and len(set(xs))>=3
+  connected={wide[0]};remaining=set(wide)
+  while True:
+   add={p for p in remaining-connected if any(max(abs(p[0]-z[0]),abs(p[1]-z[1]))<=1 for z in connected)}
+   if not add:break
+   connected.update(add)
+  assert connected==remaining
+  result.update({'shapeBounds':[left,top,right,bottom],'topMinusBottomCentroidX':slope,'connectedDirectional2':len(connected)})
+ else:
+  assert 2<=w<=8 and 8<=h<=24 and high and len(weak)>=4
+  x=[p[0]for p in weak];y=[p[1]for p in weak];left,right,top,bottom=min(x),max(x),min(y),max(y)
+  assert 2<=right-left+1<=4 and 2<=bottom-top+1<=4 and .30<=top/h<=bottom/h<=.70 and len(set(xs))>=3
+  remaining=set(weak);seen={weak[0]}
+  while True:
+   extra={p for p in remaining-seen if any(max(abs(p[0]-z[0]),abs(p[1]-z[1]))<=1 for z in seen)}
+   if not extra:break
+   seen.update(extra)
+  assert seen==remaining
+  result.update({'shapeBounds':[left,top,right,bottom],'connectedWeakPixels':len(seen)})
+ return result
+
+def narrow(b,G,seed):
  count=0
  for w in [320,360,390]:
   for t in ['light','dark']:
-   z=G[f'ordinary-narrow-{w}-{t}']['receipt'];assert z['width']==w and z['theme']==t and not z['failures']and z['lease']['distinct']and not z['lease']['acquired']and z['before']['raw']==z['after']['raw']and z['before']['writes']==z['after']['writes']and z['before']['leases']==z['after']['leases']and z['after']['dom']['authority']=='true';count+=chart(b,z['chart'])
-   base=z['baseline'];root=base['section'];plan=list(range(max(0,math.floor(root['y']+base['scroll']['y'])-80),math.ceil(root['y']+base['scroll']['y']+root['h']),600));assert plan==z['plan']and len(z['captures'])==len(plan);identities={v['key']:token_identity(v,base['sectionPath'])for v in base['tokens']};keys=set(identities);assert len(identities)==len(base['tokens']) and identities==z['baselineIdentity'] and keys==set(z['allKeys'])and keys
-   found=set();inkKeys=set()
+   z=G[f'ordinary-narrow-{w}-{t}']['receipt'];assert z['before']['raw']==z['after']['raw']==seed['records']['parallel']['raw'] and z['width']==w and z['theme']==t and not z['failures']and z['lease']['distinct']and not z['lease']['acquired']and z['before']['raw']==z['after']['raw']and z['before']['writes']==z['after']['writes']and z['before']['leases']==z['after']['leases']and z['after']['dom']['authority']=='true';count+=chart(b,z['chart'])
+   base=z['baseline'];root=base['section'];plan=list(range(max(0,math.floor(root['y']+base['scroll']['y'])-80),math.ceil(root['y']+base['scroll']['y']+root['h']),600));assert plan==z['plan']and len(z['captures'])==len(plan);identities={v['key']:token_identity(v,base['sectionPath'])for v in base['tokens']};keys=set(identities);assert len(identities)==len(base['tokens']) and identities==z['baselineIdentity'] and keys==set(z['allKeys'])and keys;baselineStyles={v['key']:v['typedStyle']for v in base['tokens']}
+   found=set();inkKeys=set();typedControls=set()
    for y,c in zip(plan,z['captures']):
     assert c['targetY']==y and len(c['stableSamples'])==len(c['stableSampleTimes'])==5 and all(a<b for a,b in zip(c['stableSampleTimes'],c['stableSampleTimes'][1:])) and c['stableSampleTimes'][-1]-c['stableSampleTimes'][0]>=.5 and c['stableSampleTimes'][-1]<=c['captureStarted']<=c['captureFinished'] and all(x==c['before']==c['after']for x in c['stableSamples']);im=Image.open(digest_file(b,c['image']));assert list(im.size)==[w,844]and c['image']['size']==[w,844]
-    q=c['before'];d=q['scroll'];assert q['fonts']['status']=='loaded'and all(q['fonts'][k]for k in ['heading','body','label','panel','text']);assert q['dpr']==1 and d['inner']==w and d['root']==d['client']and d['body']<=d['client']and d['x']==d['documentX']==0 and d['y']==d['documentY']==min(y,max(0,d['documentHeight']-d['height'])) and q['sectionPath']==base['sectionPath'] and len(q['tokens'])==len(identities) and {v['key']:token_identity(v,q['sectionPath'])for v in q['tokens']}==identities
+    q=c['before'];d=q['scroll'];assert q['fonts']['status']=='loaded'and all(q['fonts'][k]for k in ['heading','body','label','panel','text']);assert q['dpr']==1 and d['inner']==w and d['root']==d['client']and d['body']<=d['client']and d['x']==d['documentX']==0 and d['y']==d['documentY']==min(y,max(0,d['documentHeight']-d['height'])) and q['sectionPath']==base['sectionPath'] and len(q['tokens'])==len(identities) and {v['key']:token_identity(v,q['sectionPath'])for v in q['tokens']}==identities and {v['key']:v['typedStyle']for v in q['tokens']}==baselineStyles
     for v in q['tokens']:
      horizontal,visible,owned=narrow_receipt_token(v,q);assert horizontal
      if visible and owned:found.add(v['key'])
@@ -596,8 +676,15 @@ def narrow(b,G):
      assert x['key']not in inkKeys and x['key']in tokens;v=tokens[x['key']];assert v['visible']and v['owned']and v['kind']==x['kind']and v['text']==x['text']
      r=v['rect'];coords=[math.floor(r['x']),math.floor(r['y']),math.ceil(r['x']+r['w']),math.ceil(r['y']+r['h'])];assert coords==x['cropRect'];crop=im.crop(tuple(coords));pixels=list(crop.getdata());ink=rgb_css(v['color']);assert list(ink)==x['ink']and x['nearInk']==sum(max(abs(a-b)for a,b in zip(p,ink))<=30 for p in pixels)and x['contrastOther']==sum(max(abs(a-b)for a,b in zip(p,ink))>=24 for p in pixels)and x['colors']==len(set(pixels))and x['qualifies']
      if v['kind']=='file':assert x['colors']>=3 and len(v['probes'])==3 and all(q['owned']for q in v['probes'])and Image.open(digest_file(b,x['file'])).convert('RGB').tobytes()==crop.tobytes()
-     else:assert v['kind']=='text'and r['h']>=8 and x['nearInk']>=1 and x['contrastOther']>=1 and x['colors']>=2
+     else:
+      assert v['kind']=='text'
+      ordinary=r['h']>=8 and x['nearInk']>=1 and x['contrastOther']>=1 and x['colors']>=2
+      if v['element']['id'] in ['pc-wave','pc-repair'] or (not ordinary and v['text'] in ['/','·']):
+       assert 'typedError' not in x and replay_typed_pixels(v,crop,t,z['before'],seed['records']['parallel']['raw'])==x['typed']
+       if x['typed']['kind']=='disabled-control':typedControls.add((v['element']['id'],v['wordStart'],v['text']))
+      else:assert ordinary and 'typed' not in x and 'typedError' not in x
      inkKeys.add(x['key'])
+   assert typedControls=={(name,pos,word)for name,items in {'pc-wave':[(0,'Virtual'),(8,'CV'),(11,'waveform'),(20,'JSON')],'pc-repair':[(0,'Repair'),(7,'readable'),(16,'corrupt'),(24,'journal')]}.items()for pos,word in items}
    assert found==keys==set(z['covered']) and inkKeys==set(z['pixelEvidenceKeys'])=={v['key']for v in base['tokens']if v['kind']!='control'}
  return count
 
@@ -619,7 +706,7 @@ def main():
   elif case in ['shared','gl']:shared(G,case,seed)
   elif case=='consent':consent(b,G,seed)
   elif case=='visual':extra=visual(b,groups,G)
-  elif case=='narrow':extra=narrow(b,G)
+  elif case=='narrow':extra=narrow(b,G,seed)
   elif case=='integrity':z=G['same-length-poison-fail-closed'];assert z['held']['mainReceipt']['completedAt']<=z['held']['completedAt']<=z['releasedStartedAt']<=z['releasedFinishedAt'];assert_neutral(z['audit']);assert z['audit']['raw']==G['one-exact-direct-source-and-solver-Blob']['audit']['raw']==seed['records']['A']['raw'] and not z['audit']['sources'][0].get('nativeError') and not z['audit']['writes']and not z['audit']['leases']and z['audit']['contexts']==z['audit']['draws']==0 and z['lease']['distinct']and z['lease']['acquired'] and not z['evidence']['leases']and not any(x['type']=='text/javascript'for x in z['evidence']['blobs'])and len([x for x in z['evidence']['sources']if x['path']==MODEL and x['nativeSHA256']==POISON_SHA])==1
   elif case=='lifecycle':
    z=G['native-pagehide-and-exact-reentry'];before=z['events']['before'][-1];after=z['events']['after'][-1];assert before['trusted']and after['trusted']and before['currentWindow']and after['currentWindow']and before['target']in ['Window','Document']and after['target']==before['target'] and before['raw']==after['raw']==z['audit']['raw'];assert_neutral(after)

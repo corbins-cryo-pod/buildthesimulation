@@ -40,12 +40,93 @@ NARROW_READ="""()=>{const section=document.getElementById('pc-custody'),root=doc
 const path=e=>{if(!e)return null;const a=[];for(let n=e;n;n=n.parentElement){a.push(n.tagName+':'+Array.prototype.indexOf.call(n.parentElement?.children??[],n))}return a.reverse().join('/')};
 const clip=(e,own)=>{let lo=0,hi=root.clientWidth,top=0,bottom=innerHeight,rows=[];for(let n=own?e:e.parentElement;n&&n!==root;n=n.parentElement){const c=getComputedStyle(n),r=box(n),x=['hidden','clip','scroll','auto'].includes(c.overflowX),y=['hidden','clip','scroll','auto'].includes(c.overflowY),client={left:n.clientLeft,top:n.clientTop,width:n.clientWidth,height:n.clientHeight},r2={x:r.x+client.left,y:r.y+client.top,w:client.width,h:client.height};if(x||y){rows.push({path:path(n),tag:n.tagName,id:n.id||null,overflowX:c.overflowX,overflowY:c.overflowY,borderRect:r,client,rect:r2});if(x){lo=Math.max(lo,r2.x);hi=Math.min(hi,r2.x+r2.w)}if(y){top=Math.max(top,r2.y);bottom=Math.min(bottom,r2.y+r2.h)}}}return {ownerPath:path(e),includesOwn:own,lo,hi,top,bottom,rows}};
 const identity=e=>({path:path(e),tag:e?.tagName??null,id:e?.id||null});
+const typedStyle=(e,text,kind)=>{if(kind!=='text'||!(['/', '·'].includes(text)||['pc-wave','pc-repair'].includes(e.id)))return null;const stack=[];for(let n=e;n;n=n.parentElement){const c=getComputedStyle(n);stack.push({path:path(n),background:c.backgroundColor,image:c.backgroundImage,opacity:c.opacity,filter:c.filter,backdrop:c.backdropFilter,blend:c.mixBlendMode,backgroundBlend:c.backgroundBlendMode,mask:c.maskImage,shadow:c.textShadow,color:c.color,textFill:c.webkitTextFillColor})}return {owner:identity(e),ownerText:e.textContent,buttonDisabled:e.tagName==='BUTTON'&&e.disabled===true,matchDisabled:e.matches(':disabled'),hasDisabled:e.hasAttribute('disabled'),view:e.dataset.pcView??null,action:e.dataset.pcAction??null,rail:!!e.closest('.pc-rail'),stack:stack.reverse()}};
 const add=(e,r,text,own,kind,nodeIndex=null,wordStart=null,fragment=null,nodeText=null)=>{if(r.width<=0||r.height<=0)return;const b={x:r.x,y:r.y,w:r.width,h:r.height},c=clip(e,own),h=b.x>=c.lo&&b.x+b.w<=c.hi,v=b.y>=Math.max(64,c.top)&&b.y+b.h<=Math.min(innerHeight-16,c.bottom),x=b.x+b.w/2,y=b.y+b.h/2,hit=v&&h?document.elementFromPoint(x,y):null,owned=!!hit&&(e===hit||e.contains(hit));let probes=[];const el=identity(e),k=kind==='text'?el.path+'#'+nodeIndex+':'+wordStart+':'+fragment:'control:'+el.path;
 if(kind==='file')for(const f of [.2,.5,.8]){const px=b.x+b.w*f,py=b.y+b.h/2,z=v&&h?document.elementFromPoint(px,py):null;probes.push({fraction:f,x:px,y:py,queried:v&&h,hit:identity(z),owned:z===e})}
-all.push({key:k,text,kind,element:el,nodeIndex,wordStart,fragment,nodeText,wordLength:kind==='text'?text.length:null,color:getComputedStyle(e).color,font:getComputedStyle(e).fontSize,fontFamily:getComputedStyle(e).fontFamily,rect:b,clip:c,horizontal:h,visible:v,owner:{queried:v&&h,x,y,hit:identity(hit),insideElement:owned},owned:owned&&(kind!=='file'||probes.every(p=>p.owned)),probes,ownClip:kind==='file'?clip(e,true):null,fileClient:kind==='file'?{left:e.clientLeft,top:e.clientTop,width:e.clientWidth,height:e.clientHeight}:null})};
+all.push({key:k,text,kind,element:el,nodeIndex,wordStart,fragment,nodeText,wordLength:kind==='text'?text.length:null,typedStyle:typedStyle(e,text,kind),color:getComputedStyle(e).color,font:getComputedStyle(e).fontSize,fontFamily:getComputedStyle(e).fontFamily,rect:b,clip:c,horizontal:h,visible:v,owner:{queried:v&&h,x,y,hit:identity(hit),insideElement:owned},owned:owned&&(kind!=='file'||probes.every(p=>p.owned)),probes,ownClip:kind==='file'?clip(e,true):null,fileClient:kind==='file'?{left:e.clientLeft,top:e.clientTop,width:e.clientWidth,height:e.clientHeight}:null})};
 const walk=document.createTreeWalker(section,NodeFilter.SHOW_TEXT);for(let n; n=walk.nextNode();){const e=n.parentElement;if(!e||!n.data.trim()||e.closest('dialog:not([open]),[hidden],svg')||getComputedStyle(e).visibility!=='visible')continue;const m=n.data.matchAll(/\\S+/g);for(const x of m){const r=document.createRange();r.setStart(n,x.index);r.setEnd(n,x.index+x[0].length);let i=0;for(const b of r.getClientRects())add(e,b,x[0],true,'text',Array.prototype.indexOf.call(e.childNodes,n),x.index,i++,n.data)}}
 for(const e of section.querySelectorAll('button,input'))if(!e.closest('dialog:not([open]),[hidden]'))add(e,e.getBoundingClientRect(),e.textContent??'',e.tagName!=='INPUT','input'===e.tagName.toLowerCase()?'file':'control');
 return{scroll:{inner:innerWidth,height:innerHeight,x:scrollX,y:scrollY,documentX:document.scrollingElement.scrollLeft,documentY:document.scrollingElement.scrollTop,documentHeight:document.scrollingElement.scrollHeight,root:root.scrollWidth,client:root.clientWidth,body:body.scrollWidth,rootHeight:root.scrollHeight,bodyHeight:body.scrollHeight},section:box(section),sectionPath:path(section),tokens:all,dpr:devicePixelRatio,fonts:{status:document.fonts.status,heading:getComputedStyle(section.querySelector('h2')).fontFamily,body:getComputedStyle(document.body).fontFamily,label:getComputedStyle(section.querySelector('button')).fontFamily,panel:getComputedStyle(root).getPropertyValue('--panel').trim(),text:getComputedStyle(root).getPropertyValue('--text').trim()}}}"""
+# Typed exceptions are only for authored punctuation and legally disabled
+# controls. They are not an alternate criterion for ordinary enabled text.
+def rgba_css(s):
+ m=re.fullmatch(r'rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([.\d]+))?\)',s);assert m,s
+ r,g,b=map(int,m.groups()[:3]);a=float(m[4])if m[4]is not None else 1.;assert all(0<=x<=255 for x in (r,g,b))and 0<=a<=1
+ return (r,g,b),a
+def over_rgb(f,b,a):return tuple(math.floor(a*x+(1-a)*y+.5)for x,y in zip(f,b))
+def luminance(rgb):
+ c=[v/255 for v in rgb];return sum((x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4)*w for x,w in zip(c,[.2126,.7152,.0722]))
+def visual_contrast(a,b):
+ lo,hi=sorted((luminance(a),luminance(b)));return (hi+.05)/(lo+.05)
+def source_typed_route(v,a,parallel):
+ e=v['element'];r=v['typedStyle'];assert v['kind']=='text' and r and v['wordLength']==len(v['text']) and v['fragment']==0 and v['nodeIndex']==0 and v['nodeText']==r['ownerText'] and v['nodeText'][v['wordStart']:v['wordStart']+v['wordLength']]==v['text'] and r['owner']==e
+ d=a['dom'];assert a['raw']==parallel and d['authority']==d['graphics']=='true' and d['phase']=='acquired' and d['profile']=='parallel' and not d['dialog']
+ state=json.loads(parallel)['checkpoint'];assert state['profile']=='parallel' and state['capture']['profile']=='parallel' and state['revision']==1 and state['acquisitions']==1
+ if e['id'] in ['pc-wave','pc-repair']:
+  name={'pc-wave':'Virtual CV waveform JSON','pc-repair':'Repair readable corrupt journal'}[e['id']]
+  assert e['tag']=='BUTTON'and v['nodeText']==name and r['buttonDisabled']is True and r['matchDisabled']is True and r['hasDisabled']is True
+  c=[x for x in d['controls']if x['id']==e['id']];assert len(c)==1 and c[0]['disabled'] is True
+  assert next(x for x in d['controls']if x['id']=='pc-report')['disabled']is False
+  assert r['view'] is r['action'] is None and r['rail']is False
+  return 'disabled-control'
+ assert v['text'] in ['/','·']and v['wordLength']==1 and not r['buttonDisabled']and not r['matchDisabled']and not r['hasDisabled']
+ text=v['nodeText'];pos=v['wordStart'];tag=e['tag'];rid=e['id']
+ registered=(tag=='BUTTON'and rid is None and r['view'] in ['front','rear']and r['action']is None and (text,pos)==({'front':('Front / DB25',6),'rear':('Rear / rocker',5)}[r['view']]))or(tag=='SPAN'and rid is None and r['rail']is True and r['view']is r['action']is None and ((text,pos)==('Original gold front · four status indicators',20)or text=='Original board · WE / WS / RE / CE'and pos in [15,20,25,30]))or(tag=='BUTTON'and rid is None and r['view']is None and r['action'] in ['lead:'+k for k in ['WE','WS','RE','CE']]and text==r['action'][-2:]+' · seated'and pos==3 and state['leads'][r['action'][-2:]] is True)or(tag=='P'and r['view']is r['action']is None and rid in ['pc-source','pc-fit']and text==d['values'][rid[3:]] and (rid=='pc-source'and text=='Exact original metric 600+ source · 23 named nodes · disconnected flex schematic only.' and pos in [34,51] or rid=='pc-fit'and text.startswith('Nominal fit: ') and v['text']=='·'))
+ assert registered,('unregistered station punctuation',e,text,pos)
+ return 'slash'if v['text']=='/'else'middle-dot'
+def typed_pixel_proof(v,crop,mode,a,parallel):
+ kind=source_typed_route(v,a,parallel);style=v['typedStyle'];rows=style['stack'];assert len(rows)>=2 and rows[0]['path']=='HTML:-1'and rows[-1]['path']==v['element']['path'] and len({x['path']for x in rows})==len(rows)
+ assert all(y['path'].rsplit('/',1)[0]==x['path']for x,y in zip(rows,rows[1:]))
+ assert all(x['image']=='none'and x['filter']=='none'and x['backdrop']=='none'and x['blend']=='normal'and x['backgroundBlend']=='normal'and x['mask']=='none'and x['shadow']=='none' for x in rows)
+ assert all(x['opacity']=='1'for x in rows[:-1]);own=rows[-1];assert own['opacity']==('0.6'if kind=='disabled-control'else'1')
+ ink,alpha=rgba_css(v['color']);assert alpha==1 and rgba_css(own['color'])==(ink,1.) and rgba_css(own['textFill'])==(ink,1.)
+ expect_ink={'light':[(17,17,17),(107,80,53)],'dark':[(238,229,213),(220,195,149)]}[mode];assert ink in expect_ink
+ # Actual solid browser backdrops composited root-to-owner. No inferred
+ # raster background; modal native crop pixels must equal this independently.
+ bg=None
+ for row in rows[:-1]:
+  col,u=rgba_css(row['background'])
+  if bg is None:assert u==1;bg=col
+  else:bg=over_rgb(col,bg,u)
+ panel,u=rgba_css(own['background']);local=over_rgb(panel,bg,u)
+ opacity=float(own['opacity']);effective_bg=over_rgb(local,bg,opacity);effective_ink=over_rgb(ink,bg,opacity)
+ assert effective_bg==({'light':(245,241,230),'dark':(38,37,35)}[mode])
+ if kind=='disabled-control':assert u==1 and panel==bg==effective_bg and ink==expect_ink[0] and visual_contrast(effective_ink,effective_bg)>=4.5
+ else:assert visual_contrast(effective_ink,effective_bg)>=3
+ w,h=crop.size;xs=list(crop.getdata());background,count=collections.Counter(xs).most_common(1)[0]
+ assert background==effective_bg and count>len(xs)/2
+ sign=luminance(effective_ink)-luminance(effective_bg);assert sign!=0
+ def strong(limit):
+  return [(i%w,i//w)for i,c in enumerate(xs)if (luminance(c)-luminance(effective_bg))*sign>0 and visual_contrast(c,effective_bg)>=limit]
+ near=sum(max(abs(x-y)for x,y in zip(c,effective_ink))<=30 and (luminance(c)-luminance(effective_bg))*sign>0 and visual_contrast(c,effective_bg)>=2 for c in xs)
+ high=strong(3);wide=strong(2);weak=strong(1.3)
+ result={'kind':kind,'background':list(effective_bg),'effectiveForeground':list(effective_ink),'uncompositedForeground':list(ink),'parentBackdrop':list(bg),'ownerPanel':list(panel),'ownerOpacity':opacity,'backgroundPixels':count,'totalPixels':len(xs),'effectiveNearInk':near,'strong3':len(high),'directional2':len(wide),'directional1_3':len(weak)}
+ if kind=='disabled-control':assert v['rect']['h']>=8 and near>=2 and len(high)>=2 and len(wide)>=2 and len(set(xs))>=2
+ elif kind=='slash':
+  assert 2<=w<=8 and 8<=h<=24 and len(wide)>=8 and high
+  x=[p[0]for p in wide];y=[p[1]for p in wide];left,right,top,bottom=min(x),max(x),min(y),max(y);height=bottom-top+1
+  upper=[p[0]for p in wide if p[1]<=top+(height-1)/3];lower=[p[0]for p in wide if p[1]>=bottom-(height-1)/3];slope=sum(upper)/len(upper)-sum(lower)/len(lower)
+  assert 2<=right-left+1<=5 and 7<=height<=14 and slope>=1 and len(set(xs))>=3
+  connected={wide[0]};remaining=set(wide)
+  while True:
+   add={p for p in remaining-connected if any(max(abs(p[0]-z[0]),abs(p[1]-z[1]))<=1 for z in connected)}
+   if not add:break
+   connected.update(add)
+  assert connected==remaining
+  result.update({'shapeBounds':[left,top,right,bottom],'topMinusBottomCentroidX':slope,'connectedDirectional2':len(connected)})
+ else:
+  assert 2<=w<=8 and 8<=h<=24 and high and len(weak)>=4
+  x=[p[0]for p in weak];y=[p[1]for p in weak];left,right,top,bottom=min(x),max(x),min(y),max(y)
+  assert 2<=right-left+1<=4 and 2<=bottom-top+1<=4 and .30<=top/h<=bottom/h<=.70 and len(set(xs))>=3
+  seen={weak[0]};todo=[weak[0]];remaining=set(weak)
+  while todo:
+   x0,y0=todo.pop()
+   for u in remaining-seen:
+    if max(abs(u[0]-x0),abs(u[1]-y0))<=1:seen.add(u);todo.append(u)
+  assert seen==remaining
+  result.update({'shapeBounds':[left,top,right,bottom],'connectedWeakPixels':len(seen)})
+ return result
+
 def token_id(v):return {k:v[k]for k in ['key','text','kind','element','nodeIndex','wordStart','fragment','nodeText','wordLength']}
 TEXT_TYPES={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.md':'text/markdown','.webmanifest':'application/manifest+json'}
 BINARY_TYPES={'.glb.gz':'application/gzip','.glb':'model/gltf-binary','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.otf':'font/otf','.ttf':'font/ttf','.woff':'font/woff','.woff2':'font/woff2','.wasm':'application/wasm','.pdf':'application/pdf'}
@@ -663,7 +744,7 @@ class QA:
   chart=self.chart_receipt(p,profile+'-r'+str(revision));self.group('actual-original-ideal-'+profile+'-'+str(revision),originalNominal=want,actual=actual,numeric=mathReceipt,report=rr,csv=cr,wave=wave,chart=chart);return actual
  def chart_receipt(self,p,name):
   q=p.locator('#pc-chart');expect(q).to_be_visible();q.scroll_into_view_if_needed()
-  def read():return q.evaluate("""s=>{const box=e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}},r=box(s);return{rect:r,viewBox:s.getAttribute('viewBox'),children:s.childElementCount,labels:[...s.querySelectorAll('text')].map(e=>({text:e.textContent,rect:box(e),font:getComputedStyle(e).fontSize,fill:getComputedStyle(e).fill,cls:e.getAttribute('class')})),title:s.querySelector('title')?.textContent??null,paths:[...s.querySelectorAll('path')].map(e=>({cls:e.getAttribute('class'),d:e.getAttribute('d')})),dpr:devicePixelRatio,background:getComputedStyle(s.closest('.pc-pane')).backgroundColor,theme:document.documentElement.dataset.theme}}""")
+  def read():return q.evaluate("""s=>{const box=e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}},r=box(s);return{rect:r,viewBox:s.getAttribute('viewBox'),children:s.childElementCount,labels:[...s.querySelectorAll('text')].map(e=>({text:e.textContent,rect:box(e),font:getComputedStyle(e).fontSize,weight:getComputedStyle(e).fontWeight,fill:getComputedStyle(e).fill,cls:e.getAttribute('class')})),title:s.querySelector('title')?.textContent??null,paths:[...s.querySelectorAll('path')].map(e=>({cls:e.getAttribute('class'),d:e.getAttribute('d')})),dpr:devicePixelRatio,background:getComputedStyle(s.closest('.pc-pane')).backgroundColor,theme:document.documentElement.dataset.theme}}""")
   before=read();img=self.shot(p,name+'-chart','#pc-chart');after=read();receipt={'before':before,'after':after,'image':img,'glyphs':[]};f=self.out/img['path'];im=Image.open(f).convert('RGB');w,h=im.size;b=before['rect'];bg=rgb_css(before['background'])
   for v in before['labels']:
    z=v['rect'];x0=math.floor((z['x']-b['x'])*w/b['w']);y0=math.floor((z['y']-b['y'])*h/b['h']);x1=math.ceil((z['x']+z['w']-b['x'])*w/b['w']);y1=math.ceil((z['y']+z['h']-b['y'])*h/b['h']);inside=x0>=0 and y0>=0 and x1<=w and y1<=h and x1>x0 and y1>y0
@@ -671,7 +752,7 @@ class QA:
    colors=list(crop.getdata()) if crop else [];ink=rgb_css(v['fill']);matched=sum(max(abs(k-l)for k,l in zip(c,ink))<=30 and max(abs(k-l)for k,l in zip(c,bg))>=24 for c in colors)
    receipt['glyphs'].append({'label':v,'cropRect':[x0,y0,x1,y1],'inside':inside,'exactInkPixels':matched,'distinctColors':len(set(colors))})
   self.save('chart-'+name+'.json',receipt)
-  if not(before==after and before['dpr']==1 and len(receipt['glyphs'])>=1 and all(x['inside']and x['label']['rect']['h']>=8 and x['exactInkPixels']>=2 and x['distinctColors']>2 for x in receipt['glyphs'])):self.visual_failures.append({'reason':'native SVG glyph bounds or native ink pixels','name':name,'receipt':receipt})
+  if not(before==after and before['dpr']==1 and all(x['font']=='12px' and x['weight']=='700' for x in before['labels']if x['cls']=='pc-tick') and len(receipt['glyphs'])>=1 and all(x['inside']and x['label']['rect']['h']>=8 and x['exactInkPixels']>=2 and x['distinctColors']>2 for x in receipt['glyphs'])):self.visual_failures.append({'reason':'native SVG glyph bounds or native ink pixels','name':name,'receipt':receipt})
   # Screen glyph rectangles must not overlap (axis labels and tick text).
   for i,u in enumerate(before['labels']):
    for v in before['labels'][i+1:]:
@@ -827,7 +908,7 @@ class QA:
     if p.evaluate('document.documentElement.dataset.theme')!=mode:
      draws=self.audit(p)['draws'];self.theme(p);p.wait_for_function('n=>window.__pcQA.draws>n',arg=draws)
     p.evaluate('async()=>{await document.fonts.ready;return true}');a=self.audit(p);assert a['raw']==self.seed('parallel') and a['dom']['authority']=='true';lease=self.lease(p);assert lease['distinct']and not lease['acquired']
-    chart=self.chart_receipt(p,f'narrow-{width}-{mode}');base=p.evaluate(NARROW_READ);root=base['section'];top=max(0,math.floor(root['y']+base['scroll']['y'])-80);bottom=math.ceil(root['y']+base['scroll']['y']+root['h']);stride=600;plan=list(range(top,bottom,stride));captures=[];covered=set();inkEvidence={};baselineIDs={v['key']:token_id(v)for v in base['tokens']};assert len(baselineIDs)==len(base['tokens']);allKeys=set(baselineIDs);fail=[]
+    chart=self.chart_receipt(p,f'narrow-{width}-{mode}');base=p.evaluate(NARROW_READ);root=base['section'];top=max(0,math.floor(root['y']+base['scroll']['y'])-80);bottom=math.ceil(root['y']+base['scroll']['y']+root['h']);stride=600;plan=list(range(top,bottom,stride));captures=[];covered=set();inkEvidence={};baselineIDs={v['key']:token_id(v)for v in base['tokens']};baselineStyles={v['key']:v['typedStyle']for v in base['tokens']};assert len(baselineIDs)==len(base['tokens']);allKeys=set(baselineIDs);fail=[]
     self.save(f'narrow-{width}-{mode}-plan.json',{'base':base,'plan':plan,'source':a,'lease':lease})
     for i,y in enumerate(plan):
      p.evaluate('y=>window.scrollTo({top:y,left:0,behavior:"instant"})',y)
@@ -851,13 +932,20 @@ class QA:
       crop=im.crop(tuple(coords));pixels=list(crop.getdata());ink=rgb_css(v['color']);fg=sum(max(abs(a-b)for a,b in zip(x,ink))<=30 for x in pixels);other=sum(max(abs(a-b)for a,b in zip(x,ink))>=24 for x in pixels);z={'key':v['key'],'kind':v['kind'],'cropRect':coords,'text':v['text'],'ink':list(ink),'nearInk':fg,'contrastOther':other,'colors':len(set(pixels))}
       if v['kind']=='file':
        f=self.out/'file-crops'/f'{width}-{mode}-{i}.png';f.parent.mkdir(parents=True,exist_ok=True);crop.save(f);z['file']={'path':str(f.relative_to(self.out)),'sha256':SHA(f.read_bytes()),'size':list(crop.size)};ok=z['colors']>=3 and len(v['probes'])==3 and all(x['owned']for x in v['probes'])
-      else:ok=b['h']>=8 and fg>=1 and other>=1 and z['colors']>=2
+      else:
+       ok=b['h']>=8 and fg>=1 and other>=1 and z['colors']>=2
+       targeted=v['element']['id'] in ['pc-wave','pc-repair']
+       if targeted or (not ok and v['text'] in ['/','·']):
+        try:z['typed']=typed_pixel_proof(v,crop,mode,a,self.seed('parallel'));ok=True
+        except Exception as err:z['typedError']=repr(err);ok=False
       z['qualifies']=ok;receipt['visiblePixelEvidence'].append(z);inkEvidence[v['key']]=z
       if not ok:fail.append({'segment':i,'reason':'actual visible DOM text/native file pixel evidence','token':v,'pixels':z})
-     assert len(before['tokens'])==len(after['tokens'])==len(baselineIDs) and {v['key']:token_id(v)for v in before['tokens']}==baselineIDs=={v['key']:token_id(v)for v in after['tokens']}
+     assert len(before['tokens'])==len(after['tokens'])==len(baselineIDs) and {v['key']:token_id(v)for v in before['tokens']}==baselineIDs=={v['key']:token_id(v)for v in after['tokens']} and {v['key']:v['typedStyle']for v in before['tokens']}==baselineStyles=={v['key']:v['typedStyle']for v in after['tokens']}
      self.save(f'narrow-{width}-{mode}-captures.json',captures)
     missing=sorted(allKeys-covered)
     if missing:fail.append({'reason':'text/control never simultaneously visible and owned','keys':missing})
+    typed_controls=[x for x in inkEvidence.values()if x.get('typed',{}).get('kind')=='disabled-control'];expected_disabled={(v['element']['id'],v['wordStart'],v['text'])for v in base['tokens']if v['kind']=='text'and v['element']['id']in ['pc-wave','pc-repair']};got_disabled={(baselineIDs[x['key']]['element']['id'],baselineIDs[x['key']]['wordStart'],x['text'])for x in typed_controls}
+    if got_disabled!=expected_disabled or len(got_disabled)!=8:fail.append({'reason':'exact eight disabled button word receipts required','count':len(got_disabled),'missing':sorted(expected_disabled-got_disabled)})
     final=self.audit(p);assert final['raw']==a['raw']and final['writes']==a['writes']and final['leases']==a['leases'] and final['dom']['authority']=='true';receipt={'width':width,'theme':mode,'plan':plan,'baseline':base,'lease':lease,'chart':chart,'captures':captures,'allKeys':sorted(allKeys),'baselineIdentity':baselineIDs,'covered':sorted(covered),'pixelEvidenceKeys':sorted(inkEvidence),'failures':fail,'before':a,'after':final}
     self.save(f'narrow-{width}-{mode}-receipt.json',receipt);self.visual_failures.extend({'width':width,'theme':mode,**x}for x in fail);self.group('ordinary-narrow-'+str(width)+'-'+mode,receipt=receipt)
    self.record('ordinary-narrow-'+str(width),self.raw(p));self.close(p)
