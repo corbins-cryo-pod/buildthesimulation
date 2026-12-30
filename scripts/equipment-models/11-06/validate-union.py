@@ -1233,13 +1233,26 @@ def only_one_pixel_bottom_spill(a):
  # viewport tolerance: this identifies a necessary pre-capture scroll only.
  l,t,r,z=a['rect'];W,H=a['viewport'];L,T,R,B=a['clip']
  return a['id'] in ['panel-plot','network-plot'] and a['selector']=='#'+a['id'] and a['tag']=='svg' and a['top'] is a['documentOwner'] is a['connected'] is True and type(a['dpr']) in (int,float) and a['dpr']==1 and a['visualViewport']['scale']==1 and a['visualViewport']['offsetTop']==a['visualViewport']['offsetLeft']==0 and all(absolute_clock(x) for x in (l,t,r,z,W,H,*a['scroll'])) and a['scroll'][0]==0 and 0<=l<r<=W and 0<=t<z and z-t<=H and 0<z-H<=1 and L<=l<r<=R and T<=t<B==H and exact_visual_clip(a)==a['clip'] and all(n['visibility']=='visible' and n['display']!='none' and float(n['opacity'])>0 and (n['overflow'][0] not in ['hidden','clip','scroll','auto'] or n['client'][0]<=l<r<=n['client'][2]) and (n['overflow'][1] not in ['hidden','clip','scroll','auto'] or n['client'][1]<=t<z<=n['client'][3]) for n in a['ancestors'])
+def verify_native_scroll_result(e):
+ # The old native V8 receipt identified a nonundefined value, not its kind.
+ # New acceptance requires actual same-realm branded Promise and exact typed
+ # native plain ScrollResult dictionary, with observed callback chronology.
+ o=e['returnObservation']
+ demand(type(o) is dict and set(o)=={'type','sameRealmPrototype','instanceOf','intrinsicThen','brandAccepted','outcome','fulfilledAt','fulfilled'} and o['type']=='object' and o['sameRealmPrototype'] is o['instanceOf'] is o['brandAccepted'] is True and o['intrinsicThen']=='function then() { [native code] }' and o['outcome']=='fulfilled','exact original same-realm native Promise prototype and successful captured intrinsic then brand, no other thenable/direct return')
+ v=o['fulfilled']
+ expected={'type':'object','plain':True,'keys':['interrupted'],'data':True,'valueType':'boolean','value':False,'writable':True,'enumerable':True,'configurable':True}
+ demand(exact_typed_witness(v,expected),'actual native Promise fulfilled exact plain ScrollResult own data property interrupted Boolean false, no interrupted/extra/accessor/alternate result')
+ demand(absolute_clock(o['fulfilledAt']) and e['issuedAt']<=e['returnedAt']<=o['fulfilledAt']<=e['settledAt'],'actual finite native Promise fulfillment chronology after return and before settled snapshot')
+ return True
 def verify_locator_alignment(receipt,actual,raw):
  import copy
  q=receipt;demand(type(q) is dict and set(q)=={'before','action','after'},'exact actual preexisting locator scroll alignment receipt')
  b=q['before'];a=q['after'];e=q['action'];vb=b['visual'];va=a['visual']
+ demand(type(e) is dict and set(e)=={'documentId','url','top','from','requested','to','nativeFunction','returnObservation','issuedAt','returnedAt','settledAt','events'},'exact current native scrollTo action witness roster, no stale/unknown/missing result or clock field')
  demand(only_one_pixel_bottom_spill(vb),'sole measured native original chart bottom excess (0,1] before genuine scroll, no other ancestor clip')
  demand(exact_typed_witness(va,actual) and b['raw']==a['raw']==raw and type(b['writes']) is type(a['writes']) is int and b['writes']==a['writes']==vb['writes']==va['writes']==0 and exact_typed_witness(b['dom'],a['dom']) and b['dom']['authority']=='Exclusive writer lease' and b['dom']['visibility']=='visible' and b['dom']['unknown'] is b['dom']['exportDisabled'] is b['dom']['modal'] is False and b['nativeLost'] is a['nativeLost'] is False and all(absolute_clock(x) for x in (vb['at'],b['at'],e['issuedAt'],e['returnedAt'],e['settledAt'],va['at'],a['at'])) and vb['at']<=b['at']<=e['issuedAt']<=e['returnedAt']<=e['settledAt']<=va['at']<=a['at'],'genuine current raw/authority/DOM/native context and actual pre/post visual receipt clock')
- demand(e['documentId']==vb['documentId']==va['documentId'] and e['url']==vb['url']==va['url'] and e['top'] is True and type(e['nativeFunction']) is str and '[native code]' in e['nativeFunction'] and 'scrollTo' in e['nativeFunction'] and e['returnedUndefined'] is True and exact_typed_witness(e['from'],vb['scroll']) and exact_typed_witness(e['to'],va['scroll']) and exact_typed_witness(e['requested'],[vb['scroll'][0],vb['scroll'][1]+1]) and exact_typed_witness(e['to'],e['requested']),'one genuine native window scrollTo exact +1 vertical CSS px, actual current owner and completed position, no inferred scroll')
+ demand(e['documentId']==vb['documentId']==va['documentId'] and e['url']==vb['url']==va['url'] and e['top'] is True and type(e['nativeFunction']) is str and e['nativeFunction']=='function scrollTo() { [native code] }' and exact_typed_witness(e['from'],vb['scroll']) and exact_typed_witness(e['to'],va['scroll']) and exact_typed_witness(e['requested'],[vb['scroll'][0],vb['scroll'][1]+1]) and exact_typed_witness(e['to'],e['requested']),'one genuine native window scrollTo exact +1 vertical CSS px, actual current owner and completed position, no inferred scroll')
+ demand(verify_native_scroll_result(e),'exact observed native scroll Promise result')
  events=e['events'];demand(len(events)==1,'one actual corresponding native scroll observation');n=events[0];demand(n['isTrusted'] is n['currentWindow'] is True and type(n['targetDocument']) is type(n['targetWindow']) is bool and n['targetDocument']!=n['targetWindow'] and n['documentId']==e['documentId'] and exact_typed_witness(n['scroll'],e['to']) and absolute_clock(n['at']) and e['issuedAt']<=n['at']<=e['settledAt'],'genuine current native scroll event with exact actual resulting coordinates')
  # The actual native DOM after scroll must be a strict translation of the
  # existing same source, not resized/reflowed/scaled or clipped by another owner.
@@ -1401,7 +1414,7 @@ def native_ray(q,name,kind='mouse'):
 def validate(root,run,revision):
  metrics=pairs=charts=0;allimages=set();summary={};worker_receipts=[];publication=None
  for case in EXPECTED:
-  p=root/f'sciencedesk-v8-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
+  p=root/f'sciencedesk-v9-{case}';demand(p.is_dir(),'missing actual case '+case);rec=read(p/'runner.json');res=read(p/'browser/case-result.json');d=p/'browser'
   demand((rec['run'],rec['attempt'],rec['sha'],rec['case'],rec['job'])==(run,'1',revision,case,'capture') and rec['runnerName'] and 'trackingID' in rec,'exact natural current-run hosted job receipt');worker_receipts.append(rec)
   demand(res['case']==case and res['revision']==revision and res['pass'] and not res['rawSourceOnly'] and not res['actualHardware'] and not res['actualProcess'] and not res['physicalQuest'],'actual standard-dist bounded case successful')
   if case!='integrity':demand(res['rendererReceipts'] and all('WebGL 2.0' in x['version'] and x['renderer'] for x in res['rendererReceipts']),'native actual WebGL2')
@@ -1601,7 +1614,7 @@ def validate(root,run,revision):
     demand(sorted(v['path'] for v in q['sources'])==sorted(NAMED_PATHS) and all(v['sha256']==(TAMPER_PINS[path] if v['path']==path else ROUTE_PINS[v['path']][1]) for v in q['sources']),'one designated actual poisoned body and five original source bytes in each document')
     demand(r['status']==200 and r['cacheControl']=='no-store' and r['bytes']==2630 and r['sha256']=='6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','independent icon server probe distinct from any actual automatic native browser icon');demand(r['probeHeader']=='independent-integrity-probe','actual explicitly tagged independent probe')
   demand({str(x.resolve()) for x in d.rglob('*.png')}<={str(x) for x in allimages},'unreferenced actual PNG evidence');summary[case]={'groups':len(groups),'browser':res['browser'],'seconds':res['seconds'],'runner':rec,'provenance':prov['published'],'localDataPNG':read(d/'verified-native-document-roster.json')['localDataPNG']}
- demand(set(x.name for x in root.glob('sciencedesk-v8-*'))=={'sciencedesk-v8-'+x for x in EXPECTED},'current-run-only exact case union')
+ demand(set(x.name for x in root.glob('sciencedesk-v9-*'))=={'sciencedesk-v9-'+x for x in EXPECTED},'current-run-only exact case union')
  demand((metrics,pairs,charts)==(27,16,80),'six broad triples, four exact source/refined macros, one exhaustive top and both native charts')
  return {'pass':True,'run':run,'revision':revision,'cases':summary,'workerReceipts':worker_receipts,'workerIdentity':'official allocated Worker UUID independently corroborated via job logs, no guest-hostname inference','metrics':metrics,'pairs':pairs,'charts':charts,'groups':sum(map(len,EXPECTED.values())),'uniquePngs':len(allimages),'observedLocalDataPNG':sum(x['localDataPNG'] for x in summary.values()),'scope':'actual standard built standalone documentary original and separate historical body, inert exact nominal lattice and separate nonauthoritative dry-envelope math; no physical mounting, clearance, vibration, optical train, hardware operation, measurement, calibration, native Palace or physical Quest'}
 def typed_receipt_selftest():
@@ -2034,7 +2047,7 @@ def actual_v7_correction_selftest():
  w=copy.deepcopy(v);w['scroll']=[0,927];shift=lambda a:[a[0],a[1]-1,a[2],a[3]-1];w['rect']=shift(w['rect']);w['ancestors'][0]['rect']=shift(w['ancestors'][0]['rect']);w['ancestors'][0]['client']=shift(w['ancestors'][0]['client']);w['clip']=exact_visual_clip(w);w['texts'][0]['rect']=shift(w['texts'][0]['rect'])
  for ch in w['texts'][0]['chars']:ch['rects']=[shift(x) for x in ch['rects']]
  w['at']=4.;dom={'authority':'Exclusive writer lease','visibility':'visible','unknown':False,'exportDisabled':False,'modal':False};rb={'visual':v,'raw':'canonical','writes':0,'dom':dom,'nativeLost':False,'at':1.1};ra={'visual':w,'raw':'canonical','writes':0,'dom':copy.deepcopy(dom),'nativeLost':False,'at':4.1}
- e={'documentId':'owned','url':'local','top':True,'nativeFunction':'function scrollTo() { [native code] }','returnedUndefined':True,'from':[0,926],'requested':[0,927],'to':[0,927],'issuedAt':2.,'returnedAt':2.1,'settledAt':3.,'events':[{'documentId':'owned','isTrusted':True,'currentWindow':True,'targetDocument':True,'targetWindow':False,'scroll':[0,927],'at':2.5}]}
+ e={'documentId':'owned','url':'local','top':True,'nativeFunction':'function scrollTo() { [native code] }','returnObservation':{'type':'object','sameRealmPrototype':True,'instanceOf':True,'intrinsicThen':'function then() { [native code] }','brandAccepted':True,'outcome':'fulfilled','fulfilledAt':2.6,'fulfilled':{'type':'object','plain':True,'keys':['interrupted'],'data':True,'valueType':'boolean','value':False,'writable':True,'enumerable':True,'configurable':True}},'from':[0,926],'requested':[0,927],'to':[0,927],'issuedAt':2.,'returnedAt':2.1,'settledAt':3.,'events':[{'documentId':'owned','isTrusted':True,'currentWindow':True,'targetDocument':True,'targetWindow':False,'scroll':[0,927],'at':2.5}]}
  q={'before':rb,'action':e,'after':ra};demand(verify_locator_alignment(q,w,'canonical'),'modeled strictly measured whole native chart after exact +1 vertical scroll, no actual replay claim')
  for bad in ['untrusted-scroll','wrong-target','wrong-document','no-native','wrong-request','wrong-completed-position','no-movement','clock','wrong-raw','writes','readonly','native-lost','reflow','char-reflow','ancestor-clip','too-large','different-source','wrong-post-receipt']:
   x=copy.deepcopy(q);b=x['before'];a=x['after'];e=x['action'];v=b['visual'];w=a['visual'];actual=w
@@ -2059,7 +2072,44 @@ def actual_v7_correction_selftest():
   try:verify_locator_alignment(x,actual,'canonical')
   except (AssertionError,KeyError,TypeError):pass
   else:raise AssertionError('unsafe measured native chart alignment '+bad)
- print('15 terminal touch target and 18 measured native-scroll alignment adversaries refused; controlled native-shaped fixtures only.')
+ for bad in ['undefined-return','direct-return','wrong-prototype','wrong-instance','thenable-no-brand','fake-then','rejected-promise','missing-result','nonplain-result','extra-key','accessor','interrupted','numeric-false','wrong-type','wrong-descriptor','backward-fulfillment','future-fulfillment','bool-clock','invalid-clock','unknown-return-field']:
+  x=copy.deepcopy(q);e=x['action'];o=e['returnObservation'];v=o['fulfilled']
+  if bad=='undefined-return':del e['returnObservation'];e['returnedUndefined']=True
+  if bad=='direct-return':o['type']='undefined'
+  if bad=='wrong-prototype':o['sameRealmPrototype']=False
+  if bad=='wrong-instance':o['instanceOf']=False
+  if bad=='thenable-no-brand':o['brandAccepted']=False
+  if bad=='fake-then':o['intrinsicThen']='function then() { return true }'
+  if bad=='rejected-promise':o['outcome']='rejected'
+  if bad=='missing-result':o['fulfilled']=None
+  if bad=='nonplain-result':v['plain']=False
+  if bad=='extra-key':v['keys'].append('extra')
+  if bad=='accessor':v['data']=False
+  if bad=='interrupted':v['value']=True
+  if bad=='numeric-false':v['value']=0
+  if bad=='wrong-type':v['valueType']='number'
+  if bad=='wrong-descriptor':v['writable']=False
+  if bad=='backward-fulfillment':o['fulfilledAt']=2.0
+  if bad=='future-fulfillment':o['fulfilledAt']=3.1
+  if bad=='bool-clock':o['fulfilledAt']=True
+  if bad=='invalid-clock':o['fulfilledAt']=float('nan')
+  if bad=='unknown-return-field':o['extra']=True
+  try:verify_locator_alignment(x,x['after']['visual'],'canonical')
+  except (AssertionError,KeyError,TypeError):pass
+  else:raise AssertionError('unsafe native ScrollResult '+bad)
+ x=copy.deepcopy(q);x['action']['returnObservation']['fulfilledAt']=x['action']['returnedAt'];demand(verify_locator_alignment(x,x['after']['visual'],'canonical'),'equal measured timestamp is valid, not inferred chronology')
+ for bad in ['fake-source-string','old-undefined-true','old-undefined-false','unknown-action-field','missing-action-field','invalid-action-clock']:
+  x=copy.deepcopy(q);e=x['action']
+  if bad=='fake-source-string':e['nativeFunction']='function scrollTo() { return "[native code]" }'
+  if bad=='old-undefined-true':e['returnedUndefined']=True
+  if bad=='old-undefined-false':e['returnedUndefined']=False
+  if bad=='unknown-action-field':e['extra']=None
+  if bad=='missing-action-field':del e['nativeFunction']
+  if bad=='invalid-action-clock':e['settledAt']=True
+  try:verify_locator_alignment(x,x['after']['visual'],'canonical')
+  except (AssertionError,KeyError,TypeError):pass
+  else:raise AssertionError('unsafe current native scrollTo action '+bad)
+ print('15 terminal touch target, 18 measured native-scroll alignment, 20 native Promise/ScrollResult and 6 exact native method/action-roster adversaries refused; controlled native-shaped fixtures only.')
 def selftest():
  import copy
  for case,groups in EXPECTED.items():

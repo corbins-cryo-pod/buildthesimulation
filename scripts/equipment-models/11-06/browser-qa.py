@@ -1217,7 +1217,7 @@ class QA:
        # and strict complete current viewport/ancestor/glyph gate unchanged.
        snap="id=>{const q=window.__qa;return{visual:q.visualEvidence(String.fromCharCode(35)+id),raw:q.raw(),writes:q.writes.length,dom:q.dom(),nativeLost:q.gl?.isContextLost()??null,at:performance.now()}}"
        pre=transport_eval(p,snap,id);assert independent.only_one_pixel_bottom_spill(pre['visual']);self.save(f'chart-{seed}-{theme}-{w}-{id}-alignment-before.json',pre)
-       action=transport_eval(p,"""async()=>{const q=window.__qa,from=[scrollX,scrollY],requested=[scrollX,scrollY+1],native=window.scrollTo,nativeFunction=Function.prototype.toString.call(native),events=[],watch=e=>events.push({isTrusted:e.isTrusted,targetDocument:e.target===document,targetWindow:e.target===window,currentWindow:e.currentTarget===window,documentId:q.documentId,scroll:[scrollX,scrollY],at:performance.now()});window.addEventListener('scroll',watch,true);try{const issuedAt=performance.now(),result=Reflect.apply(native,window,[{left:requested[0],top:requested[1],behavior:'instant'}]),returnedAt=performance.now();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return{documentId:q.documentId,url:location.href,top:window===top,from,requested,to:[scrollX,scrollY],nativeFunction,returnedUndefined:result===undefined,issuedAt,returnedAt,settledAt:performance.now(),events}}finally{window.removeEventListener('scroll',watch,true)}}""")
+       action=transport_eval(p,SCROLL_ALIGNMENT_NATIVE_JS)
        post=transport_eval(p,snap,id);c['alignment']={'before':pre,'action':action,'after':post};self.save(f'chart-{seed}-{theme}-{w}-{id}-alignment-actual.json',c['alignment']);independent.verify_locator_alignment(c['alignment'],post['visual'],q['raw']);current=post['visual']
       c['visualBefore']=current
       path=self.out/f'chart-{seed}-{theme}-{w}-{id}.png';loc.screenshot(path=str(path));c['visualAfter']=transport_eval(p,'id=>window.__qa.visualEvidence(String.fromCharCode(35)+id)',id);c['image']={'file':path.name,'sha256':SHA(path.read_bytes()),'size':list(Image.open(path).size)}
@@ -1226,6 +1226,35 @@ class QA:
       path=self.out/f'footer-{seed}-{theme}-{w}-{f["id"]}.png';loc.screenshot(path=str(path));f['visualAfter']=transport_eval(p,'id=>window.__qa.visualEvidence(String.fromCharCode(35)+id)',f['id']);f['image']={'file':path.name,'sha256':SHA(path.read_bytes()),'size':list(Image.open(path).size)}
      q['viewportImage']=self.shot(p,f'viewport-{seed}-{theme}-{w}');q['fixture']=seed;q['chartProof']=chart;self.save(f'narrow-{seed}-{theme}-{w}.json',q);assert q['raw']==before and q['state']==d;independent.narrow_proof(q,w,h,theme,self.seeds['records'],self.out);self.group(f'{seed}-charts-{theme}-{w}',metric=q)
    self.close(p)
+
+# Exact prospective native ScrollResult witness; the old V8 actual return kind
+# was not retained. No additional native scroll, application read, draw, or
+# fallback. Preserve the original two RAF settlement concurrently with the
+# genuine same-realm original native Promise's captured intrinsic continuation.
+SCROLL_ALIGNMENT_NATIVE_JS = """async()=>{
+ const q=window.__qa,from=[scrollX,scrollY],requested=[scrollX,scrollY+1],native=window.scrollTo,NativePromise=window.Promise,then=NativePromise.prototype.then,proto=NativePromise.prototype,nativeFunction=Function.prototype.toString.call(native),intrinsicThen=Function.prototype.toString.call(then),events=[],watch=e=>events.push({isTrusted:e.isTrusted,targetDocument:e.target===document,targetWindow:e.target===window,currentWindow:e.currentTarget===window,documentId:q.documentId,scroll:[scrollX,scrollY],at:performance.now()});
+ window.addEventListener('scroll',watch,true);
+ try{
+  const issuedAt=performance.now(),result=Reflect.apply(native,window,[{left:requested[0],top:requested[1],behavior:'instant'}]),returnedAt=performance.now();
+  const observation={type:typeof result,sameRealmPrototype:result!==null&&typeof result==='object'&&Object.getPrototypeOf(result)===proto,instanceOf:result instanceof NativePromise,intrinsicThen,brandAccepted:false,outcome:'unsupported',fulfilledAt:null,fulfilled:null};
+  const frames=new NativePromise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  const settlement=new NativePromise(done=>{
+   if(!observation.sameRealmPrototype||!observation.instanceOf){done();return}
+   try{
+    Reflect.apply(then,result,[value=>{
+     observation.outcome='fulfilled';observation.fulfilledAt=performance.now();
+     try{
+      const type=typeof value,object=value!==null&&type==='object',keys=object?Reflect.ownKeys(value):[],plain=object&&Object.getPrototypeOf(value)===Object.prototype,desc=object?Object.getOwnPropertyDescriptor(value,'interrupted'):undefined,data=!!desc&&Object.hasOwn(desc,'value'),v=data?desc.value:undefined;
+      observation.fulfilled={type,plain,keys:keys.map(k=>typeof k==='string'?k:null),data,valueType:typeof v,value:typeof v==='boolean'?v:null,writable:data?desc.writable:null,enumerable:data?desc.enumerable:null,configurable:data?desc.configurable:null};
+     }catch(error){observation.outcome='invalid-fulfillment'}finally{done()}
+    },()=>{observation.outcome='rejected';done()}]);
+    observation.brandAccepted=true;
+   }catch(error){observation.outcome='brand-rejected';done()}
+  });
+  await frames;await settlement;
+  return{documentId:q.documentId,url:location.href,top:window===top,from,requested,to:[scrollX,scrollY],nativeFunction,returnObservation:observation,issuedAt,returnedAt,settledAt:performance.now(),events};
+ }finally{window.removeEventListener('scroll',watch,true)}
+}"""
 
 def source_body_hold(boot,base,released,appExpected=0):
  r=boot['sourceBody'];x=r['response']
