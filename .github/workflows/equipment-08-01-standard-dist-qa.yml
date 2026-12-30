@@ -1,11 +1,11 @@
-name: 08-01 West Bond 7700E passive documentary and inert two-net graph standard-dist native evidence V1
+name: 08-01 West Bond 7700E passive documentary and inert two-net graph standard-dist native evidence V2 escaped actual diagnostic serialization
 on:
   push:
-    branches: [equipment/qa-08-01-current-v1-standard-dist-inert-graph]
+    branches: [equipment/qa-08-01-current-v2-escaped-diagnostic-serialization]
 permissions:
   contents: read
 concurrency:
-  group: equipment-08-01-v1-standard-dist-inert-graph-${{ github.ref }}
+  group: equipment-08-01-v2-escaped-diagnostic-serialization-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   capture:
@@ -33,7 +33,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - name: Exact first-natural immutable source and QA lineage
         shell: bash
@@ -41,27 +41,33 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-08-01-current-v1-standard-dist-inert-graph
+          test "$GITHUB_REF" = refs/heads/equipment/qa-08-01-current-v2-escaped-diagnostic-serialization
           python - <<'PY'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
           assert e['created'] is True and e['forced'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          for rev in HEAD HEAD~1; do
+          for rev in HEAD HEAD~1 HEAD~2; do
             test "$(git rev-list --parents -n 1 "$rev" | awk '{print NF}')" = 2
           done
-          test "$(git rev-parse HEAD~1^{tree})" = 0f4b7d316521fc282bb521fa9338de51a450f733
-          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git ls-tree -r HEAD~2 | wc -l)" = 9589
-          test "$(git ls-tree -r HEAD~1 | wc -l)" = 9597
+          test "$(git rev-parse HEAD~1)" = 3c28a82d1d31b53f60729b8db0258060af683695
+          test "$(git rev-parse HEAD~1^{tree})" = 64347fd42fd31be3a7ac7a803440a82881a57237
+          test "$(git rev-parse HEAD~2)" = c2f9eed936cbd0263f4168df4f8015c2d4513c37
+          test "$(git rev-parse HEAD~2^{tree})" = 0f4b7d316521fc282bb521fa9338de51a450f733
+          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git ls-tree -r HEAD~3 | wc -l)" = 9589
+          test "$(git ls-tree -r HEAD~2 | wc -l)" = 9597
+          test "$(git ls-tree -r HEAD~1 | wc -l)" = 9601
           test "$(git ls-tree -r HEAD | wc -l)" = 9601
           git rev-list --parents -n 1 HEAD | tee "$QA_OUT/revision.txt"
-          git rev-list --parents -n 1 HEAD~1 | tee "$QA_OUT/source-revision.txt"
-          git diff --name-status HEAD~2 HEAD~1 | tee "$QA_OUT/source-diff.txt"
+          git rev-list --parents -n 1 HEAD~1 | tee "$QA_OUT/prior-actual-red-revision.txt"
+          git rev-list --parents -n 1 HEAD~2 | tee "$QA_OUT/source-revision.txt"
+          git diff --name-status HEAD~3 HEAD~2 | tee "$QA_OUT/source-diff.txt"
+          git diff --name-status HEAD~2 HEAD~1 | tee "$QA_OUT/prior-actual-qa-diff.txt"
           git diff --name-status HEAD~1 HEAD | tee "$QA_OUT/qa-diff.txt"
-          git diff --name-status HEAD~2 HEAD | tee "$QA_OUT/cumulative-diff.txt"
+          git diff --name-status HEAD~3 HEAD | tee "$QA_OUT/cumulative-diff.txt"
           cat > "$QA_OUT/expected-source.txt" <<'EOF'
           A	docs/equipment-development/08-01-current-source.md
           A	public/equipment-prototypes/08-01/current/app.mjs
@@ -79,7 +85,19 @@ jobs:
           A	scripts/equipment-models/08-01/qa-seeds.mjs
           A	scripts/equipment-models/08-01/validate-union.py
           EOF
-          diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
+          diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/prior-actual-qa-diff.txt"
+          cat > "$QA_OUT/expected-correction.txt" <<'EOF'
+          M	.github/workflows/equipment-08-01-standard-dist-qa.yml
+          M	scripts/equipment-models/08-01/browser-qa.py
+          EOF
+          diff -u "$QA_OUT/expected-correction.txt" "$QA_OUT/qa-diff.txt"
+          cat > "$QA_OUT/prior-actual-red-pins.sha256" <<'EOF'
+          610b5e7356ae163ede618f584e0fd5808e8bc3d0154afc5a420e169d28891cfa  .github/workflows/equipment-08-01-standard-dist-qa.yml
+          6773dc03b957ba4bbd184fcbcb0c80db4fd2d4b42fea7b635a200e46dec13246  scripts/equipment-models/08-01/browser-qa.py
+          17196d56c75319ff34f699278f8c42904428050a2654705953318f74dab0b73e  scripts/equipment-models/08-01/qa-seeds.mjs
+          a69d2fc08f2b63709f165ff2f2a07f31f12c3e4e6eec0055cd861f3b95805427  scripts/equipment-models/08-01/validate-union.py
+          EOF
+          while read -r hash path; do test "$(git show "HEAD~1:$path" | sha256sum | cut -d ' ' -f 1)" = "$hash"; done < "$QA_OUT/prior-actual-red-pins.sha256"
           cat > "$QA_OUT/expected-cumulative.txt" <<'EOF'
           A	.github/workflows/equipment-08-01-standard-dist-qa.yml
           A	docs/equipment-development/08-01-current-source.md
@@ -127,7 +145,7 @@ jobs:
           6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48  public/vendor/three/OrbitControls.js
           283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
           d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
-          6773dc03b957ba4bbd184fcbcb0c80db4fd2d4b42fea7b635a200e46dec13246  scripts/equipment-models/08-01/browser-qa.py
+          bf6b7a902ddc9899a5c225b58a3a6ac61e58bc16c6895e8faea2c5e9cb8fa72a  scripts/equipment-models/08-01/browser-qa.py
           17196d56c75319ff34f699278f8c42904428050a2654705953318f74dab0b73e  scripts/equipment-models/08-01/qa-seeds.mjs
           a69d2fc08f2b63709f165ff2f2a07f31f12c3e4e6eec0055cd861f3b95805427  scripts/equipment-models/08-01/validate-union.py
           6d08f79b1778e14db51d112344bac394096c934e9e060d8bc9fea3ee82f42026  scripts/equipment/08-01/metric.py
@@ -178,7 +196,7 @@ jobs:
           26fa6c874463439ff90d211fd91d1882af7286fe public/vendor/three/OrbitControls.js
           7116812350e046ca1bdbcd4cfc1db831446980ca public/vendor/three/three.core.js
           08dd84044224ad57e10b3edbe7dcaf3a99c89341 public/vendor/three/three.module.js
-          913067dea0ed8ce12e80b8ec6c7565600150c703 scripts/equipment-models/08-01/browser-qa.py
+          813ffc8104e7518dd0838b900eb86b0932f996cb scripts/equipment-models/08-01/browser-qa.py
           636db658eeda7b5d5b0b7210b096100be49f7e08 scripts/equipment-models/08-01/qa-seeds.mjs
           575f1a6f413563502a95bb434478cf176798db3b scripts/equipment-models/08-01/validate-union.py
           d26ed5a590722d6b424f35130369a51f06181353 scripts/equipment/08-01/metric.py
@@ -223,6 +241,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.15.0'
+      - name: Parse all static native probe expressions and verify exact diagnostic LF
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY' | tee "$QA_OUT/eval-expression-selftest.log"
+          import ast,json,subprocess
+          tree=ast.parse(open('scripts/equipment-models/08-01/browser-qa.py').read())
+          rows=[(n.lineno,n.args[1].value) for n in ast.walk(tree) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='transport_eval' and len(n.args)>1 and isinstance(n.args[1],ast.Constant) and isinstance(n.args[1].value,str)]
+          assert len(rows)==83
+          js=r"""const assert=require('node:assert/strict');const rows=JSON.parse(require('node:fs').readFileSync(0,'utf8'));for(const [line,source] of rows){try{new Function('return ('+source+')')}catch(error){throw Error('invalid decoded QA expression line '+line+': '+error.message)}}const targeted=rows.filter(([,source])=>source.includes('JSON.stringify(window.inertGraphInspection.diagnostic().originalNumerical,null,2)'));assert.equal(targeted.length,1);const data={x:'a\n\r',y:[2,3],z:{nested:true}};global.window={inertGraphInspection:{diagnostic:()=>({originalNumerical:data})}};const exact=new Function('return ('+targeted[0][1]+')')()();assert.equal(exact,JSON.stringify(data,null,2)+String.fromCharCode(10));assert.equal(exact.charCodeAt(exact.length-1),10);assert.equal(exact.charCodeAt(exact.length-2),125);console.log(rows.length+' decoded static native probe expressions syntactically valid; exact diagnostic pretty JSON followed by one LF. Synthetic static check only.')"""
+          print(subprocess.run(['node','-e',js],input=json.dumps(rows),text=True,check=True,capture_output=True).stdout,end='')
+          PY
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.12'

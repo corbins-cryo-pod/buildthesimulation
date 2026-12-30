@@ -379,7 +379,7 @@ class QA:
    if seed=='completeA':
     # A native JS serialization receipt is distinct from any actual file
     # download or immutable archive availability, which uses exact bytes.
-    original=transport_eval(p,'()=>JSON.stringify(window.inertGraphInspection.diagnostic().originalNumerical,null,2)+"\n"').encode();native=self.out/'downloads'/'runtime-original-numerical.json';native.parent.mkdir(exist_ok=True);native.write_bytes(original)
+    original=transport_eval(p,'()=>JSON.stringify(window.inertGraphInspection.diagnostic().originalNumerical,null,2)+"\\n"').encode();native=self.out/'downloads'/'runtime-original-numerical.json';native.parent.mkdir(exist_ok=True);native.write_bytes(original)
     report=self.download(p,'#export-report','downloads/default-current-diagnostic.json');assert json.loads(report)==d
     access=len(original)==5424 and SHA(original)==FIXTURE_SHA;assert a['knownArchive'] is access and p.locator('#export-archive').is_enabled() is access
     archive=None
