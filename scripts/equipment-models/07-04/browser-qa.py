@@ -626,6 +626,37 @@ class QA:
    assert len(x['samples'])==9 and all(v['owned'] and v['hit'] and v['hit']['name']==x['name'] and v['hit']['origin']=='authored-passive-label' and v['hit']['action'] is None and not v['hit']['source'] and not v['hit']['authored'] for v in x['samples']),x
    assert x['raster']['minLuma']<x['raster']['maxLuma']
   return result
+ def native_desk_projection(self,metric):
+  import struct
+  data=(self.dist/'equipment/07-04/echo-cellcyte-gen2.glb').read_bytes();assert (len(data),SHA(data))==(48644,'65dd3c84803275c56360bec188a7c4c472ef9860330ba7466d0551388adb9172')
+  artifact=self.out/'metric'/'desk-exact-built-source.glb';artifact.write_bytes(data)
+  magic,version,total,jlen,jtype=struct.unpack_from('<5I',data);assert (magic,version,total,jtype)==(0x46546c67,2,len(data),0x4e4f534a)
+  j=json.loads(data[20:20+jlen]);off=20+jlen;blen,btype=struct.unpack_from('<2I',data,off);assert btype==0x004e4942 and off+8+blen==len(data);start=off+8
+  names=['desk','drawing_display','select_complete','select_cropped','select_blank'];parts={}
+  for n in j['nodes']:
+   if n['name'] not in names:continue
+   assert n.get('children',[])==[] and not any(k in n for k in ('rotation','scale','matrix')) and j['nodes'].index(n) in j['scenes'][j.get('scene',0)]['nodes']
+   points=[]
+   for p in j['meshes'][n['mesh']]['primitives']:
+    a=j['accessors'][p['attributes']['POSITION']];v=j['bufferViews'][a['bufferView']];assert a['componentType']==5126 and a['type']=='VEC3' and v['buffer']==0 and not a.get('sparse') and not a.get('normalized')
+    base=start+v.get('byteOffset',0)+a.get('byteOffset',0);stride=v.get('byteStride',12)
+    for i in range(a['count']):
+     points.append([x+y for x,y in zip(struct.unpack_from('<3f',data,base+i*stride),n['translation'])])
+   parts[n['name']]=points
+  assert list(parts)==names and sum(map(len,parts.values()))==408
+  if metric['mode']=='refined':
+   for name,w,h,p in [('authored inset exact original raster pixels',.18,.135,[.255,.261,-.0059]),('source desk legend',.296,.025,[.255,.037,.1908])]:
+    f32=lambda x:struct.unpack('<f',struct.pack('<f',x))[0];parts[name]=[[p[0]+f32(x),p[1]+f32(y),p[2]] for x in [-w/2,w/2] for y in [-h/2,h/2]]
+  s=metric['scene'];assert s['view']=='desk' and s['mode']==metric['mode'] and s['zoom']==1 and metric['metrics']['deskVisible']
+  assert all(abs(x-y)<1e-12 for x,y in zip(s['position']+s['target']+[s['left'],s['right'],s['bottom'],s['top']],[.45,.55,.9,.255,.17,.04,-.31,.31,-.2325,.2325]))
+  def mul(m,v):return [sum(m[i+4*k]*v[k] for k in range(4)) for i in range(4)]
+  rows={name:[mul(s['projection'],mul(s['worldInverse'],p+[1])) for p in pts] for name,pts in parts.items()};rows={name:[[v[i]/v[3] for i in range(3)] for v in pts] for name,pts in rows.items()}
+  points=[v for pts in rows.values() for v in pts];bound={'min':[min(p[i] for p in points) for i in range(3)],'max':[max(p[i] for p in points) for i in range(3)]}
+  proof={'source':{'file':'metric/desk-exact-built-source.glb','bytes':len(data),'sha256':SHA(data)},'mode':metric['mode'],'count':len(points),'ndc':rows,'bounds':bound,'scope':'exact pinned built source vertices and declared authored planes projected through actual native camera matrices, not hardware or native vertex readback'}
+  self.save('metric/'+metric['image']['file'].split('/')[-1].replace('.png','-desk-exact-projection.json'),proof)
+  assert len(points)==(416 if metric['mode']=='refined' else 408) and all(math.isfinite(x) and abs(x)<1 for p in points for x in p),proof
+  assert all(abs(a-b)<1e-7 for a,b in zip(bound['min']+bound['max'],[-.5952244904673761,-.9462991830786646,-.9329663328643949,.6000897414395124,.9074508164528372,-.9056352321414534])),proof
+  return proof
  def metric(self,p,mode,view,theme):
   native_before=transport_eval(p,'()=>({draws:window.__qa.draws,flatDraws:window.__qa.flatDraws})')
   self.click(p,'button[data-mode="'+mode+'"]');self.click(p,'button[data-view="'+view+'"]');p.wait_for_function('([m,v])=>{let s=window.rasterTrackInspection.scene();return s?.mode===m&&s?.view===v&&s.drawingBuffer[0]===1600&&s.drawingBuffer[1]===1200}',arg=[mode,view])
@@ -639,6 +670,8 @@ class QA:
   corners=[mul(M,mul(W,[x,y,z,1])) for box in boxes for x in [box['min'][0],box['max'][0]] for y in [box['min'][1],box['max'][1]] for z in [box['min'][2],box['max'][2]]];n=[[x[i]/x[3] for i in range(3)] for x in corners];metric['boxNdc']={'min':[min(x[i] for x in n) for i in range(3)],'max':[max(x[i] for x in n) for i in range(3)]};metric['wholeBoxClipped']=any(abs(x)>1 for x in metric['boxNdc']['min']+metric['boxNdc']['max'])
   native_after=transport_eval(p,'()=>({draws:window.__qa.draws,flatDraws:window.__qa.flatDraws,flatShaders:window.__qa.flatShaders})');metric['nativeShading']={'before':native_before,'after':native_after,'scope':'actual native GL draws; not renderer invocation count'}
   self.save('metric/'+path.stem+'.json',metric)
+  if view=='desk':
+   metric['deskExactProjection']=self.native_desk_projection(metric);self.save('metric/'+path.stem+'.json',metric)
   if mode=='refined' and view in ['desk','track','track-top']:
    metric['nativeLegendProof']=self.native_legend_evidence(p,metric,path);self.save('metric/'+path.stem+'.json',metric)
   assert native_after['draws']>native_before['draws'],'no actual native drawing'
