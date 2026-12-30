@@ -30,9 +30,28 @@ function refreshCharts(s){
  if(!model||!s||!rig||timelineCanvas.hidden||summaryCanvas.hidden||!graphicsOK()||!currentForDisplay()||s!==known())return false;
  const d=model.inspect(s),p=PALETTE[theme()],a=prepare(timelineCanvas,'timeline'),b=prepare(summaryCanvas,'summary');rig.pose(d);displayProof={timeline:drawTimeline(a.ctx,a.width,a.height,d,p),summary:drawSummary(b.ctx,b.width,b.height,d,p),revision:s.revision};return currentForDisplay()&&s===known()
 }
-function setTheme(){text('theme',theme()==='dark'?'Light':'Dark');if(!scene)return;scene.background=new T.Color(getComputedStyle(document.documentElement).getPropertyValue('--model').trim());grid.material.color.set(theme()==='dark'?0x514939:0xb8ad96);const s=known();if(s&&refreshCharts(s))render()}
+let appliedThemeScene=null,appliedThemeMode=null,themeTask=null,themeNotificationsRetired=false;
+function themeLabel(mode){const button=$('theme'),label=mode==='dark'?'Light':'Dark';if(button.textContent!==label)button.textContent=label}
+function cancelThemeTask(){const task=themeTask;themeTask=null;if(task)clearTimeout(task.timer)}
+function applyThemePalette(mode){
+ if(!scene||!grid||departed||themeNotificationsRetired||appliedThemeScene===scene&&appliedThemeMode===mode)return false;
+ scene.background=new T.Color(getComputedStyle(document.documentElement).getPropertyValue('--model').trim());grid.material.color.set(mode==='dark'?0x514939:0xb8ad96);appliedThemeScene=scene;appliedThemeMode=mode;return true
+}
+// Initial application and an explicit trusted local toggle stay synchronous.
+// Repeated same effective mode notifications never read or repaint source.
+function setTheme(){cancelThemeTask();const mode=theme();themeLabel(mode);if(!applyThemePalette(mode))return;const s=known();if(s&&refreshCharts(s))render()}
+function queueThemeUpdate(){
+ const mode=theme();themeLabel(mode);
+ if(themeNotificationsRetired||departed||!scene||!grid||appliedThemeScene===scene&&appliedThemeMode===mode){cancelThemeTask();return}
+ if(!graphicsOK()||ctrl?.view().session.unknown){cancelThemeTask();return}
+ // A genuine native storage event can have observer microtasks between its
+ // listeners. Only the latest changed notification may apply on a new task,
+ // after the actual source event has had its own synchronous authority turn.
+ if(themeTask)return;const task={timer:null};themeTask=task;task.timer=setTimeout(()=>{if(themeTask!==task)return;themeTask=null;if(themeNotificationsRetired||departed||!scene||!grid||!graphicsOK()||ctrl?.view().session.unknown)return;setTheme()},0)
+}
+function retireThemeNotifications(){cancelThemeTask();if(themeNotificationsRetired)return;themeNotificationsRetired=true;themeObserver.disconnect();window.removeEventListener('bts:themechange',queueThemeUpdate);window.removeEventListener('bts:viewer-theme',queueThemeUpdate)}
 $('theme').onclick=e=>{if(!e.isTrusted)return;const next=theme()==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{capturedStorageArea?.setItem('bts_theme',next)}catch{}setTheme()};
-window.addEventListener('bts:themechange',setTheme);window.addEventListener('bts:viewer-theme',setTheme);new MutationObserver(setTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+window.addEventListener('bts:themechange',queueThemeUpdate);window.addEventListener('bts:viewer-theme',queueThemeUpdate);const themeObserver=new MutationObserver(queueThemeUpdate);themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 function scaleView(){if(!renderer||!camera)return;const w=Math.max(1,panel.clientWidth),h=Math.max(1,panel.clientHeight),v=viewDefs[viewName],width=v.width,height=width*h/w;renderer.setPixelRatio(dpr());renderer.setSize(w,h,false);camera.left=-width/2;camera.right=width/2;camera.top=height/2;camera.bottom=-height/2;camera.updateProjectionMatrix();$('metric-bar').querySelector('i').style.width=(v.bar/(width/camera.zoom)*w)+'px';text('bar-label',(v.bar*1000).toFixed(0)+' mm');text('view-caption',v.label+' · '+(width/camera.zoom).toFixed(3)+' m width');render()}
 
 function snapView(k){if(!camera||!viewDefs[k])return;viewName=k;const v=viewDefs[k],s=known();let t=v.t,p=v.p;
@@ -82,7 +101,7 @@ function render(){if(!renderer||!scene||!camera||renderer.render(scene,camera)!=
 
 
 function clearProjection(){
- press=null;lastRay=null;lastAction=null;displayProof=null;if(rig)rig.root.visible=false;canvas.hidden=true;timelineCanvas.hidden=true;summaryCanvas.hidden=true;labels.hidden=true;labelLayout=null;$('model-empty').hidden=false;$('charts-empty').hidden=false;
+ cancelThemeTask();press=null;lastRay=null;lastAction=null;displayProof=null;if(rig)rig.root.visible=false;canvas.hidden=true;timelineCanvas.hidden=true;summaryCanvas.hidden=true;labels.hidden=true;labelLayout=null;$('model-empty').hidden=false;$('charts-empty').hidden=false;
  for(const c of [timelineCanvas,summaryCanvas]){const ctx=c.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height)}
  for(const id of ['cursor-readout','position-flag','present','warning-time','token-a','token-b','token-total','session-revision','reserve','read-revision'])text(id,'—');
  for(const id of ['cursor','fixture'])$(id).value='';text('ray-status','No current verified visible source.');text('selection-note','No current exact archived replay state.')
@@ -94,8 +113,8 @@ function sync(v){
  const s=v.session.snapshot,visible=!!s&&!v.session.invalid&&!v.session.unknown&&graphicsOK()&&v.healthy;
  text('authority',v.fault?'Fault · reload required':v.writer?'Exclusive writer · exact session':v.waiting?'Waiting for lease':v.blockedAfterLoss?'Graphics restored · explicit lease required':'Inspection only');
  text('store-status',v.closed?'Session closed. Reload to verify current storage.':v.session.unknown?'Storage unknown; no cached source or export.':v.session.invalid?(v.session.oversize?'Oversize invalid raw · forensic only.':'Invalid known raw · exact forensic export available.'):v.session.raw===null?'Known empty journal; no stored session.':'Exact stored session available.');
- if(!visible){clearProjection();if(v.session.unknown){forensicSaved=null;text('action-status',v.closed?'Session closed. Reload.':'Current storage unknown; no writer or cached projection. Reload required.')}text('model-empty',v.session.unknown?'Current storage unknown. Reload.':v.session.invalid?'Invalid known raw; repair only after exact forensic export.':'Source or graphics unavailable. No cached projection.')}
- else{rig.root.visible=true;canvas.hidden=false;timelineCanvas.hidden=false;summaryCanvas.hidden=false;$('model-empty').hidden=true;$('charts-empty').hidden=true;if(!lastRay)text('ray-status','No source surface selected yet.');
+ if(!visible){clearProjection();if(v.session.unknown){retireThemeNotifications();forensicSaved=null;text('action-status',v.closed?'Session closed. Reload.':'Current storage unknown; no writer or cached projection. Reload required.')}text('model-empty',v.session.unknown?'Current storage unknown. Reload.':v.session.invalid?'Invalid known raw; repair only after exact forensic export.':'Source or graphics unavailable. No cached projection.')}
+ else{applyThemePalette(theme());rig.root.visible=true;canvas.hidden=false;timelineCanvas.hidden=false;summaryCanvas.hidden=false;$('model-empty').hidden=true;$('charts-empty').hidden=true;if(!lastRay)text('ray-status','No source surface selected yet.');
   if(!refreshCharts(s)||!render())return;const d=model.inspect(s),r=d.report;$('cursor').value=String(s.cursorMs);$('fixture').value=s.fixtureId;
   text('cursor-readout',r.state.timeS+' s');text('position-flag',r.state.warning?'Synthetic flag': 'No position flag in fixture');text('present',r.state.presentSampleIds.join(', ')||'None in archived frame');text('warning-time',r.summary.warningDurationS+' s');text('token-a',(r.sampleHistory.find(x=>x.sampleId==='SEALED-A')?.warningDurationS??0)+' s');text('token-b',(r.sampleHistory.find(x=>x.sampleId==='SEALED-B')?.warningDurationS??0)+' s');text('token-total',r.summary.sampleWarningSeconds+' token·s');text('session-revision','r'+s.revision);text('read-revision','r'+s.readRevision);
   text('selection-note',s.hold?'Graphics hold: recover before changing replay cursor.':'Archived synthetic position and presence only; no physical handling or sterility assessment.');text('reserve',(LIMIT.events-s.revision)+' slots remain; '+(s.hold?'one recovery':'two loss/recovery')+' reserved.')
@@ -128,7 +147,7 @@ trusted('new-session',()=>replace(model.serialize([]),token()));
 function latchStorageUnavailable(reason){
  if(ctrl){ctrl.storageUnavailable(reason);return}
  if(preInitStorageFault!==null)return;
- preInitStorageFault=String(reason);sourceReady=false;clearProjection();
+ preInitStorageFault=String(reason);sourceReady=false;retireThemeNotifications();clearProjection();
  text('store-status','Storage unknown before initialization; reload required.');
  text('authority','Fault · reload required');text('source-status','No current verified source or session.');
  text('action-status',preInitStorageFault);
@@ -158,7 +177,7 @@ function handlePageHide(e){
  if(departed||!e?.isTrusted||e.currentTarget!==window||(e.target!==window&&e.target!==document))return;
  // Latch before asynchronous source initialization or a pending lock can
  // publish a session. Never reopen a departed document without a fresh load.
- departed=true;sourceReady=false;press=null;if(ctrl)ctrl.close();else clearProjection()
+ departed=true;sourceReady=false;press=null;retireThemeNotifications();if(ctrl)ctrl.close();else clearProjection()
 }
 window.addEventListener('pagehide',handlePageHide);
 
@@ -166,10 +185,10 @@ const acceptedLossEvents=new WeakSet();
 function guardGraphicsEvent(e){
  const gl=renderer?.getContext(),lost=!!gl?.isContextLost(),isLoss=e.type==='webglcontextlost';
  if(!e.isTrusted||!gl||(isLoss?!lost||observedGraphicsLoss:lost||!observedGraphicsLoss)){e.stopImmediatePropagation();return}
- if(isLoss){observedGraphicsLoss=true;e.preventDefault()}acceptedLossEvents.add(e)
+ if(isLoss){observedGraphicsLoss=true;cancelThemeTask();e.preventDefault()}acceptedLossEvents.add(e)
 }
 function onGraphicsLost(e){if(!acceptedLossEvents.has(e)||!observedGraphicsLoss||graphicsOK()||!ctrl)return;press=null;ctrl.loss();if(!ctrl.view().session.unknown)text('action-status','Actual graphics context lost. Writer released; no further ray or control writes.')}
-function onGraphicsRestored(e){if(!acceptedLossEvents.has(e)||!observedGraphicsLoss||!graphicsOK()||!ctrl)return;observedGraphicsLoss=false;const pending=ctrl.rendered(),v=ctrl.view();if(v.healthy&&!v.fault&&!v.session.unknown)text('action-status','Graphics restored. Request writer and explicit recovery before further replay actions.');return pending}
+function onGraphicsRestored(e){if(!acceptedLossEvents.has(e)||!observedGraphicsLoss||!graphicsOK()||!ctrl)return;observedGraphicsLoss=false;cancelThemeTask();applyThemePalette(theme());const pending=ctrl.rendered(),v=ctrl.view();if(v.healthy&&!v.fault&&!v.session.unknown)text('action-status','Graphics restored. Request writer and explicit recovery before further replay actions.');return pending}
 
 
 async function start(){
