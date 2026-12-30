@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>06-02 · CELLINK BIO X6 | Build the Simulation</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="./station.css"></head>
+<body>
+<header class="mast"><a href="/simulations/equipment/#equipment-06-02">Equipment register / 06-02</a><button id="theme" type="button">Dark appearance</button></header>
+<main>
+<div class="kicker">06-02 / EXTRUSION BIOPRINTER · DOCUMENTARY</div>
+<h1>CELLINK BIO X6</h1><p class="intro">Generation 3, closed metric exterior. The source signed ruler and the abstract line witness are separate exhibits; neither is part of the instrument. No internal mechanism or manufacturing is simulated.</p>
+<div class="status" id="authority" role="status">Loading verified local source…</div>
+<div class="workspace">
+<section class="inspection" aria-label="Physical comparison and inert geometry witness">
+<div class="switches" role="group" aria-label="Model comparison"><button type="button" data-mode="refined" aria-pressed="true">Refined exterior + witnesses</button><button type="button" data-mode="source">Original source</button><button type="button" data-mode="prior">Historical cabinet</button></div>
+<div class="switches views" role="group" aria-label="Fixed metric inspection views"><button data-view="whole">Whole</button><button data-view="front">Front</button><button data-view="rear">Rear</button><button data-view="side">Side</button><button data-view="top">Top</button><button data-view="cabinet">Cabinet</button><button data-view="fascia">Fascia</button><button data-view="ruler">Ruler</button><button data-view="tray">Line tray</button><button data-view="tray-top">Tray top</button><button data-view="crossing">Crossing</button></div>
+<div id="viewport"><canvas id="instrument" aria-label="Interactive 3D closed cabinet and disconnected teaching exhibits"></canvas><div id="scene-unavailable" hidden>Saved state or rendering unavailable. No cached model is shown.</div></div>
+<p id="model-caption">Refined historical exterior at the original scale, shared original ruler, and independent authored inert line witness.</p>
+<p id="event" role="status">No action yet.</p><button id="xr" type="button" disabled>Enter immersive inspection</button>
+</section>
+<section class="operator" aria-label="Current independent witness controls">
+<h2>01 / Signed ruler</h2><p>Exact original immutable generic card, not CELLINK hardware.</p>
+<div class="actionrow"><button data-act="read" data-value="L" id="read-l">Read L</button><button data-act="read" data-value="R" id="read-r">Read R</button><button data-act="reset-mark">Reset mark</button></div>
+<svg id="ruler-plot" role="img" aria-label="Signed ruler millimeters"></svg>
+<div class="numbers" aria-live="polite"><div>Selected mark<strong id="mark">Unavailable</strong></div><div>Signed x<strong id="coordinate">Unavailable</strong></div><div>Absolute distance<strong id="distance">Unavailable</strong></div><div>Intermark distance<strong id="intermark">Unavailable</strong></div></div>
+<hr>
+<h2>02 / Inert line geometry</h2><p>Nominal rectangular colored tokens A/T1 and B/T2 on a detached teaching plate. Assigned order changes which token is on top at the crossing. These are geometric labels, not an actual toolpath, nozzle, cell, material or process setting.</p>
+<div class="actionrow"><button id="order" data-act="order">Order unavailable</button><button data-act="start" id="start">Preview geometry</button><button data-act="hold">Hold</button><button data-act="resume">Restart held preview</button><button data-act="stop">Stop</button><button data-act="ack">Acknowledge</button><button data-act="recover">Recover held</button><button data-act="clear">Clear drawing</button></div>
+<label for="progress">Preview stage (illustrative; not physical time)</label><progress id="progress" max="2" value="0"></progress>
+<div class="numbers"><div>State<strong id="phase">Unavailable</strong></div><div>Order<strong id="order-readout">Unavailable</strong></div><div>Crossing top<strong id="crossing">Unavailable</strong></div><div>Teaching revision<strong id="revision">Unavailable</strong></div></div>
+<svg id="geometry-plot" role="img" aria-label="Planned axial token centerlines and order"></svg>
+<div class="scrolltable"><table aria-label="Exact geometric token dimensions"><thead><tr><th>Token</th><th>Length (mm)</th><th>Area (mm²)</th><th>Volume (mm³)</th></tr></thead><tbody id="token-rows"></tbody></table></div>
+<p id="result-scope">No authoritative sample or fabrication output.</p>
+</section>
+</div>
+<section class="records"><h2>03 / Journal and separate exports</h2>
+<div class="actionrow"><button id="export-session">Export canonical journal</button><button id="export-ruler">Export original ruler result</button><button id="export-geometry">Export inert geometry diagnostic</button><button id="export-forensic">Export damaged raw UTF-16LE</button><button id="import-session">Import canonical journal</button><button id="repair-session">Explicit damaged record repair</button><input id="file-session" type="file" accept=".json,application/json" hidden></div>
+<p>Journal entries record virtual choices and exact source identity. Geometry output is a separate, non-authoritative mathematical diagnostic; no actual material or hardware commands.</p>
+<p id="journal-count">Unavailable</p><ol id="journal"></ol></section>
+<section class="reference"><h2>04 / Evidence and limits</h2>
+<table><tbody><tr><th>Cabinet envelope</th><td>800 × 400 × 500 mm, nominal Gen 3 documentation. Closed and unpowered here.</td></tr><tr><th>Documented architecture</th><td>Six modular printhead positions and vertical door in manufacturer family documentation. Exact internal configuration and motion not represented.</td></tr><tr><th>Current exterior</th><td>Exact historical model, translated by −760 mm to the original source datum. Not a scaled or invented internal reconstruction.</td></tr><tr><th>Ruler</th><td>Original 2 mm tick pitch, −8 and +10 mm, 18 mm separation. No connection to machine.</td></tr><tr><th>Line witness*</th><td>Authored inert straight prisms, fixed arbitrary geometric dimensions. Cross-section times length; no physical deposition, material behavior, calibration or construct qualification.</td></tr></tbody></table>
+<p><a href="/simulations/equipment/06-02/simulator/">Original closed exhibit</a> · <a href="/equipment/06-02/bio-x6-gen3.glb">Original GLB</a> · <a href="/equipment/06-02/example-ruler.json">Original ruler fixture</a> · <a href="https://www.cellink.com/bioprinting/bio-x6-3d-bioprinter/">CELLINK Gen 3</a> · <a href="https://www.cellink.com/wp-content/uploads/2025/05/BIO-X-Series-Brochure_31.03.25_DIGITAL.pdf#page=12">Manufacturer brochure</a></p>
+<p>* Authored teaching geometry or explicitly inferred/nonfunctional exterior presentation; not measured hardware data.</p></section>
+</main>
+<dialog id="consent-dialog"><h2 id="consent-title">Confirm replacement</h2><p id="consent-text"></p><div class="actionrow"><button id="consent-accept">Replace with selected journal</button><button id="consent-cancel">Cancel</button></div></dialog>
+<script type="module" src="./app.mjs"></script>
+</body></html>
