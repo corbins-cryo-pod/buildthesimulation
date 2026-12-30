@@ -4,13 +4,26 @@ from PIL import Image
 from playwright.sync_api import expect
 SHA=lambda b:hashlib.sha256(b).hexdigest()
 ROOT=pathlib.Path(__file__).resolve().parents[3]
+def native_clock(v):return type(v)in(int,float)and math.isfinite(v)and v>=0
+def native_count(v):return type(v)is int and 0<=v<=9007199254740991
+def same_retained_draw(a,b):
+ keys=['ordinal','drawBefore','drawAfter','currentDraws','startedAt','endedAt','lastDraw','nativeMatte'];assert json.dumps([a[k]for k in keys],sort_keys=True)==json.dumps([b[k]for k in keys],sort_keys=True)
+def frame_clock(g,a=None):
+ assert all(native_count(g[k])for k in ['drawBefore','drawAfter','currentDraws','ordinal'])
+ assert 0<g['ordinal']<=g['drawAfter'] and g['drawBefore']<g['drawAfter']==g['currentDraws']
+ clock=[g['startedAt'],g['endedAt'],g['at']];assert all(native_clock(v)for v in clock) and clock==sorted(clock)
+ if a is not None:assert native_count(a['draws']) and a['draws']==g['currentDraws'] and native_clock(a['timeOrigin'])
 def frame(q,p,label,asset,points=(),field=None,plan=None,visual=False):
  a=q.audit(p);geo=p.evaluate('()=>window.__ncQA.geometry()')
+ return retain_frame(q,label,asset,a,geo,points,field,plan,visual)
+def retain_frame(q,label,asset,a,geo,points=(),field=None,plan=None,visual=False):
+ # Retain and independently prove the existing observed sample, including post
+ # screenshot; no additional product read, native geometry sample or draw.
  state=json.loads(a['raw'])['checkpoint'] if a['raw'] is not None else {'bank':0,'channel':7,'yShiftUm':0}
  z={'geometry':geo,'asset':asset,'points':list(points),'field':field,'planSite':plan,'context':{'view':a['dom']['view'],'site':state['bank']*384+state['channel'],'shift':state['yShiftUm'],'fixed':field is not None,'visual':visual}}
  path=q.out/'geometry'/f'{label}.json';path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(z,ensure_ascii=True,separators=(',',':'))+'\n')
  q.save('geometry/'+label+'-audit.json',a)
- assert 'error'not in geo,(label,geo);assert a['dom']['asset']==asset and a['dom']['graphics']=='true' and a['dom']['authority']=='true'
+ assert 'error'not in geo,(label,geo);assert a['dom']['asset']==asset and a['dom']['graphics']=='true' and a['dom']['authority']=='true';frame_clock(geo,a)
  # Independent actual native matrix/mesh/instance identity and entire scene nearest.
  cmd=['node',str(pathlib.Path(__file__).with_name('qa-geometry-check.mjs')),str(path)]
  proc=subprocess.run(cmd,cwd=ROOT,capture_output=True,text=True,timeout=60)
@@ -43,7 +56,10 @@ def visual_case(q):
    data={'image':shot,'spatial':spatial,'geometry':before,'after':after,'postNative':'geometry/'+name+'-post.json','owner':owner,'background':list(bg),'backgroundCount':num,'sourceInk24':ink,'uniqueColors':len(pixels),'mode':mode,'asset':asset,'view':view,'field':f};q.save('visual-'+name+'.json',data)
    assert owner and after['raw']==baseline==before['audit']['raw'] and after['writes']==before['audit']['writes']==[] and after['dom']['theme']==mode
    nativeBefore=json.loads((q.out/before['path']).read_text())['geometry']
-   assert nativeAfter['data']==nativeBefore['data'] and nativeAfter['data']['camera']==before['proof']['camera'] and nativeAfter['data']['canvas']['rect']==rect and nativeAfter['data']['objects']==nativeAfter['lastDraw']['objects']
+   post=retain_frame(q,name+'-post-full',asset,after,nativeAfter,points,field=f,plan=7 if view=='site' else None,visual=True)
+   data['postFrame']=post;q.save('visual-'+name+'.json',data)
+   data['postCustody']=latest_visual_frame(nativeBefore,nativeAfter,before,post,after)
+   data['nativeMatte']={'before':native_matte(nativeBefore,mode,bg),'after':native_matte(nativeAfter,mode,bg)};q.save('visual-'+name+'.json',data)
    assert len(pixels)>2 and ink>=8 and len(spatial)>=8
    if view=='site':
     z=before['proof']['rays'];assert len(z)==5 and all(r['nearest'] and r['nearest']['siteId']==7 and r['nearest']['sourceUUID']==before['proof']['planned']['sourceUUID']for r in z)
@@ -57,6 +73,39 @@ def visual_case(q):
    q.group('actual-fixed-'+name,**data)
  assert backdrops['light']['css']!=backdrops['dark']['css'] and max(sum(x)-sum(y)for x,y in zip(backdrops['light']['corners'],backdrops['dark']['corners']))>=60
  q.record('visual-no-write',baseline);q.close(p)
+def latest_visual_frame(pre,post,before,latest,after):
+ # Both full independent source/camera proofs are required. Only the latest
+ # actually retained frame is admissible; no inferred coincident render.
+ frame_clock(pre,before['audit']);frame_clock(post,after)
+ assert json.dumps(latest['audit'],sort_keys=True)==json.dumps(after,sort_keys=True) and after['dom']['graphics']==after['dom']['authority']=='true'
+ assert (before['audit']['page'],before['audit']['document'],before['audit']['url'],before['audit']['timeOrigin'])==(after['page'],after['document'],after['url'],after['timeOrigin'])
+ assert post['data']==pre['data'] and post['data']['camera']==before['proof']['camera'] and post['data']['canvas']['rect']==before['proof']['canvas']['rect']
+ for f,r in [(pre,before),(post,latest)]:
+  a=r['audit']['dom'];c=a['canvas'];v=f['data']['canvas'];p0=r['proof'];assert a['asset']==p0['asset'] and a['view']==p0['context']['view'] and a['graphics']==a['authority']=='true'
+  assert c['hidden']is False and c['aria']is None and c['ready']=='true' and c['display']=='block' and c['visibility']=='visible' and v['owner']is v['connected']is True
+  assert c['rect']==v['rect'] and c['bitmap']==v['bitmap'] and all(native_count(x)and x>0 for x in c['bitmap'])
+ assert before['audit']['dom']['phase']==after['dom']['phase'] and before['audit']['dom']['theme']==after['dom']['theme']
+ for frame in (pre,post):
+  for k in ['sceneUUID','owner','anchor','groups','history','ring','objects','camera']:assert frame['lastDraw'][k]==frame['data'][k]
+ assert native_count(before['proof']['ordinal']) and native_count(latest['proof']['ordinal']) and before['proof']['ordinal']==pre['ordinal'] and latest['proof']['ordinal']==post['ordinal']
+ assert {k:v for k,v in before['proof'].items()if k!='ordinal'}=={k:v for k,v in latest['proof'].items()if k!='ordinal'}
+ assert pre['at']<=post['at']
+ if post['ordinal']==pre['ordinal']:
+  same_retained_draw(pre,post)
+  kind='same retained actual admitted draw'
+ else:
+  assert post['ordinal']==pre['ordinal']+1 and post['drawBefore']==pre['drawAfter'] and pre['at']<=post['startedAt']
+  kind='one contiguous subsequently retained actual admitted draw'
+ return {'kind':kind,'beforeOrdinal':pre['ordinal'],'postOrdinal':post['ordinal'],'beforeDrawAfter':pre['drawAfter'],'postDrawBefore':post['drawBefore'],'postDrawAfter':post['drawAfter'],'outerAfterDraws':after['draws']}
+def native_matte(g,mode,bg):
+ # Read inside the first actual GL draw, not renderer clear color after the
+ # station/shared finally restores its prior value. RGB8 quantization is
+ # compared to the actual native image and exact original/approved matte.
+ m=g['nativeMatte'];rgba=m['rgba'];expected=[26,25,23] if mode=='dark' else [232,223,206]
+ assert g['contextSame'] is True and g['nativeLost'] is False and m['sameContext'] is True and m['method'] in ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements']
+ frame_clock(g);assert native_count(m['drawOrdinal']) and m['drawOrdinal']==g['drawBefore']+1<=g['drawAfter'];clock=[g['startedAt'],m['at'],g['endedAt'],g['at']];assert all(native_clock(v)for v in clock) and clock==sorted(clock)
+ assert len(rgba)==4 and all(type(v)in(int,float)and math.isfinite(v)and 0<=v<=1 for v in rgba) and rgba[3]==1 and [math.floor(v*255+.5)for v in rgba[:3]]==expected==list(bg)
+ return m
 def spatial_pixels(im,box,proof,bg):
  # Separately require actual visible source contrast at the independently cast
  # real source pixel-centred rays. No global image speck/texture OCR claim.
@@ -70,7 +119,7 @@ def spatial_pixels(im,box,proof,bg):
  assert len({tuple(x['point'])for x in used})==len(used)
  return used
 def healthy_pointer_receipt(e):
- assert e['id']==e['target']=='nc-model' and e['targetTag']=='CANVAS' and e['targetIsCurrentCanvas']is e['targetIsCanvas']is e['ownerDocument']is e['currentWindow']is e['trusted']is True and e['nativeLost']is False and type(e['pointerId'])is int
+ assert e['id']==e['target']=='nc-model' and e['targetTag']=='CANVAS' and e['targetIsCurrentCanvas']is e['targetIsCanvas']is e['ownerDocument']is e['currentWindow']is e['trusted']is True and e['nativeLost']is False and type(e['pointerId'])is int and native_clock(e['at']) and native_clock(e['timeOrigin'])
  return e
 def pointer_event(p,start,kind,ident=None,timeout=30000):
  args=[start,kind,ident]
@@ -86,7 +135,7 @@ def probe(q,p,label,ident,point,asset='shank',expectedSite=7):
  geometry=frame(q,p,label,asset,[point]);a=q.audit(p);current=json.loads((q.out/geometry['path']).read_text())['geometry'];previous=p0['geometry'];q.save('geometry/'+label+'-native-probe.json',previous);probePath=q.out/'geometry'/(label+'-native-probe.json');assert previous['ordinal']==current['ordinal'] and previous['data']==current['data'] and previous['currentDraws']==current['currentDraws'];data={'probe':{k:v for k,v in p0.items()if k!='geometry'},'geometry':geometry,'nativeProbe':{'path':str(probePath.relative_to(q.out)),'sha256':SHA(probePath.read_bytes())},'audit':a};q.save('pointer-'+label+'.json',data)
  assert p0['sameCanvas']is True and p0['pointOwned']is True and p0['ownerDocument']is True and p0['connected']is True and p0['nativeLost']is False and p0['canvasCount']==1 and len(p0['held'])==1 and not p0['pending']
  assert p0['held'][0]['name']=='bts.equipment.10-13.passive-custody.v1' and p0['held'][0]['mode']=='exclusive' and isinstance(p0['held'][0]['clientId'],str) and p0['held'][0]['clientId']
- assert p0['url']==a['url'] and p0['timeOrigin']==a['timeOrigin']
+ assert p0['url']==a['url'] and p0['timeOrigin']==a['timeOrigin'] and native_clock(p0['at']) and native_clock(p0['timeOrigin']);frame_clock(previous,a);frame_clock(current,a);same_retained_draw(previous,current)
  ray=geometry['proof']['rays'][0]['nearest'];assert ray and ray['siteId']==expectedSite
  return data
 def pointer_case(q):
@@ -114,10 +163,15 @@ def pointer_case(q):
  # activation of existing controls, not fake DOM click or source state setting.
  scroll_model(p);before=probe(q,p,'pointer-aba-before',None,[x,y]);start=len(before['audit']['events']);p.mouse.move(x,y);p.mouse.down();d=pointer_event(p,start,'pointerdown')
  steps=[]
- for asset in ['assembly','shank']:
-  n=len(q.audit(p)['events']);p.locator(f'[data-nc-asset="{asset}"]').focus();p.keyboard.press('Enter');p.wait_for_function('a=>window.__ncQA.dom().asset===a',arg=asset)
-  a=q.audit(p);ev=[e for e in a['events'][n:]if e['type']=='click'and e['trusted']is True and e['asset']==asset and e['targetTag']=='BUTTON'];assert len(ev)==1
-  step=frame(q,p,'pointer-aba-'+asset,asset,field=.00014);steps.append({'asset':asset,'event':ev[0],'frame':step})
+ for asset,view,field in [('assembly','whole',.092),('shank','site',.00014)]:
+  n=len(q.audit(p)['events']);p.locator(f'[data-nc-asset="{asset}"]').focus();p.keyboard.press('Enter');p.wait_for_function('([a,v])=>{const d=window.__ncQA.dom();return d.asset===a&&d.view===v}',arg=[asset,view])
+  a=q.audit(p);ev=[e for e in a['events'][n:]if e['type']=='click'and e['trusted']is True and e['asset']==asset and e['targetTag']=='BUTTON'];keys=[e for e in a['events'][n:]if e['type']=='keydown'and e['trusted']is True and e['asset']==asset and e['targetTag']=='BUTTON'];assert len(ev)==len(keys)==1 and all(e['targetIsOriginalAsset']is True and e['ownerDocument']is True and e['currentWindow']is True and e['nativeLost']is False for e in ev+keys) and keys[0]['key']=='Enter' and all(native_clock(e[k])for e in ev+keys+[d]for k in ['at','timeOrigin']) and d['at']<=keys[0]['at']<=ev[0]['at']
+  native=p.evaluate('async v=>window.__ncQA.captureProbe(v)',{'id':d['pointerId'],'x':x,'y':y});step=frame(q,p,'pointer-aba-'+asset,asset,field=field,plan=7 if view=='site' else None,points=[] if view=='site' else [[x,y]])
+  geo=native.pop('geometry');path='geometry/pointer-aba-'+asset+'-native-probe.json';q.save(path,geo)
+  current=json.loads((q.out/step['path']).read_text())['geometry'];frame_clock(geo,step['audit']);frame_clock(current,step['audit']);same_retained_draw(geo,current);assert geo['ordinal']==current['ordinal'] and geo['data']==current['data'] and geo['currentDraws']==current['currentDraws'] and all(native_clock(v)for v in [native['at'],native['timeOrigin']]) and geo['endedAt']<=geo['at']<=native['at']<=current['at']
+  assert native['sameCanvas']is native['pointOwned']is native['ownerDocument']is native['connected']is True and native['nativeLost']is False and native['canvasID']=='nc-model' and native['canvasCount']==1 and native['held']==before['probe']['held'] and not native['pending'] and type(native['id'])is int and native['id']==d['pointerId'] and native['capture']is True
+  assert step['audit']['raw']==before['audit']['raw'] and step['audit']['writes']==before['audit']['writes'] and step['audit']['dom']['authority']=='true' and step['proof']['context']['view']==view and step['proof']['field']==field
+  steps.append({'asset':asset,'event':ev[0],'keyEvent':keys[0],'frame':step,'probe':native,'nativeProbe':{'path':path,'sha256':SHA((q.out/path).read_bytes())}});q.save('pointer-aba-steps.json',steps)
  # Preserve actual source view restored through genuine source operator.
  scroll_model(p);aba=probe(q,p,'pointer-aba-restored',d['pointerId'],[x,y]);p.mouse.up();u=pointer_event(p,start,'pointerup',d['pointerId']);after=q.audit(p)
  assert after['raw']==before['audit']['raw'] and after['writes']==before['audit']['writes'];q.group('explicit-real-view-ABA-no-action',before=before,steps=steps,restored=aba,down=d,up=u,after=after)

@@ -3,7 +3,7 @@
 import argparse,base64,collections,csv,hashlib,io,json,math,os,pathlib,re,struct,urllib.parse
 from PIL import Image
 CASES=['normal','early','authority','shared','consent','gl','visual','pointer','narrow','integrity','lifecycle']
-BRANCH='refs/heads/equipment/qa-10-13-neuropixels-be838a2-standard-dist';ROUTE='/simulations/equipment/10-13/simulator/'
+BRANCH='refs/heads/equipment/qa-10-13-neuropixels-dark-matte-5b4bab0';ROUTE='/simulations/equipment/10-13/simulator/'
 MODEL='/models/neuropixels-engineering/models/neuropixels-shank.glb';MODEL_SHA='cece4752789eef49aaab1cf4937417740678ea08d40744828283ae74beaa23ca'
 POISON_SHA='d1a6f7290a52ad34904096d2ca7f77b388837eb1e99a78320c93e339ff1ac83a'
 TECH_PATH='/styles/technical-publication.css';TECH_SHA='11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb'
@@ -581,13 +581,22 @@ def assert_document(b,a):
  candidates=[x for x in pre if (x['page'],x['document'])==(a['page'],a['document'])]
  assert len(candidates)==1;z=candidates[0]['audit']
  assert (a['page'],a['document'],a['url'],a['timeOrigin'])==(z['page'],z['document'],z['url'],z['timeOrigin']) and (a['url'],a['timeOrigin'])==(candidates[0]['blob']['binding']['url'],z['timeOrigin'])
+def native_clock(v):return type(v)in(int,float)and math.isfinite(v)and v>=0
+def native_count(v):return type(v)is int and 0<=v<=9007199254740991
+def same_retained_draw(a,b):
+ keys=['ordinal','drawBefore','drawAfter','currentDraws','startedAt','endedAt','lastDraw','nativeMatte'];assert json.dumps([a[k]for k in keys],sort_keys=True)==json.dumps([b[k]for k in keys],sort_keys=True)
+def frame_clock(g,a=None):
+ counts=[g[k]for k in ('ordinal','drawBefore','drawAfter','currentDraws')];assert all(native_count(v)for v in counts)
+ assert 0<counts[0]<=counts[2] and counts[1]<counts[2]==counts[3]
+ times=[g[k]for k in ('startedAt','endedAt','at')];assert all(native_clock(v)for v in times) and times==sorted(times)
+ if a is not None:assert native_count(a['draws']) and a['draws']==counts[3] and native_clock(a['timeOrigin'])
 def replay_geometry(b,r):
 
  import subprocess
  f=digest_file(b,r);exe=pathlib.Path(__file__).with_name('qa-geometry-check.mjs');x=subprocess.run(['node',str(exe),str(f)],cwd=exe.parents[3],capture_output=True,text=True,timeout=90);assert x.returncode==0,x.stderr
  z=json.loads(x.stdout);assert z==r['proof'];a=r['audit'];ctx=z['context'];state=json.loads(a['raw'])['checkpoint']if a['raw'] is not None else {'bank':0,'channel':7,'yShiftUm':0}
  manifest=read(f);assert ctx['fixed']is(manifest['field'] is not None);assert_document(b,a);assert ctx['site']==state['bank']*384+state['channel'] and ctx['shift']==state['yShiftUm'] and ctx['view']==a['dom']['view']
- assert a['dom']['asset']==z['asset']and a['dom']['graphics']=='true'and a['dom']['authority']=='true' and a['draws']==read(f)['geometry']['currentDraws'];return z
+ assert a['dom']['asset']==z['asset']and a['dom']['graphics']=='true'and a['dom']['authority']=='true';frame_clock(manifest['geometry'],a);assert native_count(z['ordinal']) and native_count(r['proof']['ordinal']) and z['ordinal']==r['proof']['ordinal']==manifest['geometry']['ordinal'];return z
 def actual_crop(b,z):
  f=digest_file(b,z['view']);g=digest_file(b,z['crop']);im=Image.open(f).convert('RGB');crop=Image.open(g).convert('RGB');box=tuple(z['box']);assert im.size==(z['viewport']['width'],z['viewport']['height'])and z['viewport']['dpr']==1 and crop.size==tuple(z['crop']['size'])and im.crop(box).tobytes()==crop.tobytes()
  return crop
@@ -601,13 +610,45 @@ def spatial_replay(im,box,f,view,bg):
   if max(abs(a-b)for a,b in zip(rgb,bg))>=24:support.append({'point':[x,y],'nearest':hit,'pixel':list(rgb)})
  assert len({tuple(x['point'])for x in support})==len(support)>=8
  return support
+def native_matte_replay(frame,mode,bg):
+ m=frame['nativeMatte'];rgba=m['rgba'];expected={'light':[232,223,206],'dark':[26,25,23]}[mode]
+ assert frame['contextSame']is True and frame['nativeLost']is False and m['sameContext']is True and m['method']in ('drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements')
+ frame_clock(frame);assert native_count(m['drawOrdinal']) and m['drawOrdinal']==frame['drawBefore']+1<=frame['drawAfter']
+ clock=[frame['startedAt'],m['at'],frame['endedAt'],frame['at']];assert all(native_clock(v)for v in clock) and clock==sorted(clock)
+ assert len(rgba)==4 and all(type(v)in(int,float)and math.isfinite(v)and 0<=v<=1 for v in rgba) and rgba[3]==1
+ assert [math.floor(v*255+.5)for v in rgba[:3]]==expected==list(bg)
+ return m
+def latest_visual_replay(pre,post,before,latest,after):
+ frame_clock(pre,before['audit']);frame_clock(post,after)
+ assert json.dumps(latest['audit'],sort_keys=True)==json.dumps(after,sort_keys=True) and after['dom']['authority']==after['dom']['graphics']=='true'
+ assert tuple(before['audit'][k]for k in ('page','document','url','timeOrigin'))==tuple(after[k]for k in ('page','document','url','timeOrigin'))
+ assert post['data']==pre['data'] and post['data']['camera']==before['proof']['camera'] and post['data']['canvas']['rect']==before['proof']['canvas']['rect']
+ for f,r in [(pre,before),(post,latest)]:
+  a=r['audit']['dom'];c=a['canvas'];v=f['data']['canvas'];p0=r['proof'];assert a['asset']==p0['asset'] and a['view']==p0['context']['view'] and a['graphics']==a['authority']=='true'
+  assert c['hidden']is False and c['aria']is None and c['ready']=='true' and c['display']=='block' and c['visibility']=='visible' and v['owner']is v['connected']is True
+  assert c['rect']==v['rect'] and c['bitmap']==v['bitmap'] and all(native_count(x)and x>0 for x in c['bitmap'])
+ assert before['audit']['dom']['phase']==after['dom']['phase'] and before['audit']['dom']['theme']==after['dom']['theme']
+ assert all(frame['lastDraw'][k]==frame['data'][k]for frame in (pre,post)for k in ('sceneUUID','owner','anchor','groups','history','ring','objects','camera'))
+ assert native_count(before['proof']['ordinal']) and native_count(latest['proof']['ordinal']) and before['proof']['ordinal']==pre['ordinal'] and latest['proof']['ordinal']==post['ordinal']
+ assert {k:v for k,v in before['proof'].items()if k!='ordinal'}=={k:v for k,v in latest['proof'].items()if k!='ordinal'} and pre['at']<=post['at']
+ if pre['ordinal']==post['ordinal']:
+  same_retained_draw(pre,post)
+  kind='same retained actual admitted draw'
+ else:
+  assert post['ordinal']==pre['ordinal']+1 and post['drawBefore']==pre['drawAfter'] and pre['at']<=post['startedAt']
+  kind='one contiguous subsequently retained actual admitted draw'
+ return {'kind':kind,'beforeOrdinal':pre['ordinal'],'postOrdinal':post['ordinal'],'beforeDrawAfter':pre['drawAfter'],'postDrawBefore':post['drawBefore'],'postDrawAfter':post['drawAfter'],'outerAfterDraws':after['draws']}
 def visual(b,G):
  counts=[];compare={};background={};stableIdentity=None;document=None
  for k in REQUIRED['visual']:
   z=G[k];_,_,mode,asset,view=k.split('-');assert (z['mode'],z['asset'],z['view'])==(mode,asset,view);fields={('shank','whole'):.0135,('shank','side'):.0135,('shank','site'):.00014,('shank','tip'):.00062,('assembly','whole'):.092,('assembly','side'):.092,('assembly','site'):.00014,('history','whole'):.42};assert z['field']==fields[(asset,view)];f=replay_geometry(b,z['geometry']);im=actual_crop(b,z['image']);bg,n=collections.Counter(im.getdata()).most_common(1)[0];ink=sum(c for p,c in collections.Counter(im.getdata()).items()if max(abs(x-y)for x,y in zip(p,bg))>=24)
   assert list(bg)==z['background']and n==z['backgroundCount']and ink==z['sourceInk24']and len(set(im.getdata()))==z['uniqueColors']>2 and ink>=8
   assert z['owner']is True and z['geometry']['audit']['raw']==z['after']['raw']is None and z['after']['writes']==z['geometry']['audit']['writes']==[] and z['after']['dom']['theme']==z['mode'] and f['field']==z['field']
-  pre=read(b/z['geometry']['path'])['geometry'];post=read(b/z['postNative']);assert post['data']==pre['data'] and post['data']['camera']==f['camera'] and post['data']['canvas']['rect']==f['canvas']['rect'] and post['data']['objects']==post['lastDraw']['objects']
+  pre=read(digest_file(b,z['geometry']))['geometry'];post=read(b/z['postNative']);latest=z['postFrame'];latestProof=replay_geometry(b,latest)
+  full=read(digest_file(b,latest));assert json.dumps(full['geometry'],sort_keys=True)==json.dumps(post,sort_keys=True)
+  original=read(digest_file(b,z['geometry']));assert {k:v for k,v in full.items()if k!='geometry'}=={k:v for k,v in original.items()if k!='geometry'}
+  assert latestProof==latest['proof'];assert z['postCustody']==latest_visual_replay(pre,post,z['geometry'],latest,z['after'])
+  assert z['nativeMatte']=={'before':native_matte_replay(pre,mode,bg),'after':native_matte_replay(post,mode,bg)}
   d=pre['data'];a=z['geometry']['audit'];doc=(a['url'],a['timeOrigin']);assert doc==(z['after']['url'],z['after']['timeOrigin'])
   identity={k:d[k]for k in ['sceneUUID','owner','anchor','groups','history','ring','meshArrays','instances']}
   identity['objects']=[{k:x[k]for k in ['uuid','name','type','parent','children','matrix','matrix64','world','matrixAutoUpdate','siteId','sourceMesh','geometry','material','materialName','materialRecord','side','count']}for x in d['objects']]
@@ -632,7 +673,7 @@ def visual(b,G):
  assert len(compare)==8 and set(background)=={'light','dark'} and background['light']['css']!=background['dark']['css'] and max(sum(x)-sum(y)for x,y in zip(background['light']['corners'],background['dark']['corners']))>=60
  return counts
 def trusted_event(e,kind,modality,events):
- assert events.count(e)==1 and e['id']==e['target']=='nc-model'and e['targetIsCurrentCanvas']is e['targetIsCanvas']is True and e['nativeLost']is False and e['type']==kind and e['trusted']is True and e['primary']is True and e['currentWindow']is True and e['pointerType']==modality and type(e['pointerId'])is int and e['targetTag']=='CANVAS' and e['ownerDocument']is True and isinstance(e['url'],str) and type(e['timeOrigin'])in (float,int) and all(type(e[k])in (int,float)and math.isfinite(e[k])for k in ['x','y','at','timeOrigin'])
+ assert events.count(e)==1 and e['id']==e['target']=='nc-model'and e['targetIsCurrentCanvas']is e['targetIsCanvas']is True and e['nativeLost']is False and e['type']==kind and e['trusted']is True and e['primary']is True and e['currentWindow']is True and e['pointerType']==modality and type(e['pointerId'])is int and e['targetTag']=='CANVAS' and e['ownerDocument']is True and isinstance(e['url'],str) and all(native_clock(e[k])for k in ['at','timeOrigin']) and all(type(e[k])in (int,float)and math.isfinite(e[k])for k in ['x','y'])
 def gesture_roster(before,after,expected,modality):
  assert (before['page'],before['document'],before['url'],before['timeOrigin'])==(after['page'],after['document'],after['url'],after['timeOrigin'])
  n=len(before['events']);assert after['events'][:n]==before['events']
@@ -648,10 +689,46 @@ def exclusive_client(p):
  x=p['held'][0];assert x['name']==KEY and x['mode']=='exclusive'and type(x['clientId'])is str and x['clientId'];return x['clientId']
 def pointer_probe(b,z,site=7):
  f=replay_geometry(b,z['geometry']);p=z['probe'];a=z['audit'];native=read(digest_file(b,z['nativeProbe']));other=read(digest_file(b,z['geometry']))['geometry']
- assert native['ordinal']==other['ordinal'] and native['data']==other['data'] and native['currentDraws']==other['currentDraws']==a['draws'] and native['endedAt']<=native['at']<=p['at']<=other['at']
+ frame_clock(native,a);frame_clock(other,a);same_retained_draw(native,other);assert native_clock(p['at']) and native_clock(p['timeOrigin']);assert native['ordinal']==other['ordinal'] and native['data']==other['data'] and native['currentDraws']==other['currentDraws']==a['draws'] and native['endedAt']<=native['at']<=p['at']<=other['at']
  assert p['sameCanvas']is p['pointOwned']is p['ownerDocument']is p['connected']is True and p['nativeLost']is False and p['canvasCount']==1 and p['canvasID']=='nc-model' and len(p['held'])==1 and p['held'][0]['name']==KEY and p['held'][0]['mode']=='exclusive' and isinstance(p['held'][0]['clientId'],str) and len(p['held'][0]['clientId'])>0 and not p['pending'] and (p['url'],p['timeOrigin'])==(a['url'],a['timeOrigin'])==(z['geometry']['audit']['url'],z['geometry']['audit']['timeOrigin']) and a['raw']==z['geometry']['audit']['raw'] and a['writes']==z['geometry']['audit']['writes']
  assert p['rect']==f['canvas']['rect'] and p['bitmap']==f['canvas']['bitmap']and p['dpr']==1 and f['rays'][0]['point']==[p['x'],p['y']]and f['rays'][0]['nearest']['siteId']==site
  return f['rays'][0]['nearest']['sourceUUID'],exclusive_client(p)
+def asset_receipt(e,kind,asset,a):
+ assert e['type']==kind and e['asset']==asset and e['view']is None and e['targetTag']=='BUTTON' and e['targetIsOriginalAsset']is True and e['trusted']is e['ownerDocument']is e['currentWindow']is True and e['nativeLost']is False
+ assert e['target']==e['id']=='' and e['targetIsCurrentCanvas']is e['targetIsCanvas']is False and e['action']is None and (e['url'],e['timeOrigin'])==(a['url'],a['timeOrigin']) and all(native_clock(v)for v in [e['at'],e['timeOrigin'],a['timeOrigin']])
+ assert e['key']==('Enter' if kind=='keydown' else None) and a['events'].count(e)==1
+def asset_preset(z,asset,view,field):
+ assert z['asset']==asset and z['context']['view']==view and z['context']['fixed']is True and z['field']==field and z['context']['site']==7 and z['context']['shift']==0
+ if asset=='assembly':assert (view,field)==('whole',.092) and z['nominalPose']['eye']==[.039,.051,.115] and z['nominalPose']['height']==.092 and z['projection'] is not None and all(abs(x)<1 for x in z['projection']['minNDC']+z['projection']['maxNDC'])
+ else:assert (asset,view,field)==('shank','site',.00014) and z['planned']['site']==7 and len(z['rays'])==5 and all(r['nearest'] and r['nearest']['siteId']==7 and r['nearest']['sourceUUID']==z['planned']['sourceUUID']for r in z['rays'])
+def asset_step(b,step,asset,view,field,g,prior,raw,writes,client):
+ z=replay_geometry(b,step['frame']);a=step['frame']['audit'];p=step['probe'];old=g['before']['audit'];end=g['after'];e=step['event'];key=step['keyEvent']
+ assert step['asset']==z['asset']==a['dom']['asset']==asset and a['dom']['view']==view
+ asset_preset(z,asset,view,field)
+ assert (a['page'],a['document'],a['url'],a['timeOrigin'])==(old['page'],old['document'],old['url'],old['timeOrigin'])==(end['page'],end['document'],end['url'],end['timeOrigin'])
+ assert a['dom']['authority']==a['dom']['graphics']=='true' and a['raw']==raw and a['writes']==writes and a['events'][:len(prior['events'])]==prior['events'] and end['events'][:len(a['events'])]==a['events']
+ for evt,kind in [(key,'keydown'),(e,'click')]:asset_receipt(evt,kind,asset,a);asset_receipt(evt,kind,asset,end)
+ assert all(native_clock(v)for v in [g['down']['at'],key['at'],e['at'],g['up']['at'],p['at'],p['timeOrigin']]) and g['down']['at']<=key['at']<=e['at']<=g['up']['at']
+ original=read(digest_file(b,step['nativeProbe']));current=read(digest_file(b,step['frame']))['geometry']
+ frame_clock(original,a);frame_clock(current,a);same_retained_draw(original,current);assert original['ordinal']==current['ordinal']==z['ordinal'] and original['data']==current['data'] and original['currentDraws']==current['currentDraws']==a['draws'] and original['endedAt']<=original['at']<=p['at']<=current['at']
+ assert e['at']<=original['startedAt']<=original['endedAt']<=p['at']<=g['up']['at']
+ assert p['sameCanvas']is p['pointOwned']is p['ownerDocument']is p['connected']is True and p['nativeLost']is False and p['canvasCount']==1 and p['canvasID']=='nc-model' and p['dpr']==1 and exclusive_client(p)==client and type(p['id'])is int and p['id']==g['down']['pointerId'] and p['capture']is True and all(type(v)in(int,float)and math.isfinite(v)for v in [p['x'],p['y']]) and [p['x'],p['y']]==[g['down']['x'],g['down']['y']] and (p['url'],p['timeOrigin'])==(a['url'],a['timeOrigin']) and p['rect']==z['canvas']['rect'] and p['bitmap']==z['canvas']['bitmap']
+ return z,a,current
+def asset_action_roster(g):
+ expected=[e for s in g['steps']for e in (s['keyEvent'],s['event'])]
+ after=g['after']['events'];start=len(g['before']['audit']['events'])
+ observed=[e for e in after[start:]if e['trusted']is True and e['type']in ('keydown','click') and (e.get('asset')is not None or e.get('view')is not None)]
+ assert observed==expected and [e['asset']for e in observed]==['assembly','assembly','shank','shank'] and [e['type']for e in observed]==['keydown','click','keydown','click']
+def asset_aba(b,g,raw,writes,source):
+ assert [x['asset']for x in g['steps']]==['assembly','shank'];asset_action_roster(g)
+ first,prior,one=asset_step(b,g['steps'][0],'assembly','whole',.092,g,g['before']['audit'],raw,writes,source[1])
+ last,_,two=asset_step(b,g['steps'][1],'shank','site',.00014,g,prior,raw,writes,source[1])
+ assert first['ordinal']<last['ordinal'] and first['camera']!=last['camera'] and first['asset']!=last['asset'] and first['source']==last['source'] and last['planned']['sourceUUID']==source[0]
+ before=read(digest_file(b,g['before']['geometry']))['geometry'];restored=read(digest_file(b,g['restored']['geometry']))['geometry']
+ for k in ['sceneUUID','owner','anchor','groups','history','ring','meshArrays','instances']:
+  assert before['data'][k]==one['data'][k]==two['data'][k]==restored['data'][k]
+ assert last['camera']==g['restored']['geometry']['proof']['camera'] and last['source']==g['restored']['geometry']['proof']['source'] and g['restored']['probe']['id']==g['down']['pointerId']
+ assert g['restored']['audit']['raw']==raw and g['restored']['audit']['writes']==writes and g['after']['raw']==raw and g['after']['writes']==writes
 def pointer(b,G):
  z=G['native-original-site-click'];plan=replay_geometry(b,z['plan']);assert plan['context']['fixed']is True and plan['context']['view']=='site'and plan['field']==.00014;source=pointer_probe(b,z['held']);a=z['audit'];trusted_pair(z['down'],z['up'],a['events'],'mouse');assert source[0]==plan['planned']['sourceUUID'] and z['held']['probe']['id']==z['down']['pointerId'] and [z['down']['x'],z['down']['y']]==plan['planned']['centre'] and len(a['writes'])==1 and json.loads(a['raw'])['events']==[{'action':'site','value':7}]
  assert pointer_probe(b,z['before'])==source;gesture_roster(z['before']['audit'],a,[z['down'],z['up']],'mouse')
@@ -671,10 +748,7 @@ def pointer(b,G):
     p0=prior['viewportEvents'];c0=current['viewportEvents'];assert c0[:len(p0)]==p0;valid=[e for e in c0[len(p0):]if e['type']=='resize'and e['inner']==wh and e['trusted']is e['targetIsWindow']is e['currentIsWindow']is True and (e['url'],e['timeOrigin'])==(g['down']['url'],g['down']['timeOrigin'])];assert valid and all(g['down']['at']<=e['at']<=g['up']['at'] for e in valid)
 
   else:
-   assert [x['asset']for x in g['steps']]==['assembly','shank']
-   for step in g['steps']:
-    z1=replay_geometry(b,step['frame']);e=step['event'];a1=step['frame']['audit'];assert e in a1['events'] and e in g['after']['events'] and e['type']=='click'and e['targetTag']=='BUTTON'and e['trusted']is True and e['asset']==step['asset']==z1['asset'] and e['ownerDocument']is True and (e['url'],e['timeOrigin'])==(g['down']['url'],g['down']['timeOrigin']) and g['down']['at']<=e['at']<=g['up']['at'] and a1['raw']==raw and a1['writes']==writes
-   assert g['steps'][0]['frame']['proof']['camera']!=g['steps'][1]['frame']['proof']['camera'] or g['steps'][0]['frame']['proof']['source']!=g['steps'][1]['frame']['proof']['source'] or g['steps'][0]['frame']['proof']['asset']!=g['steps'][1]['frame']['proof']['asset']
+   asset_aba(b,g,raw,writes,source)
  g=G['real-got-release-lost-before-up'];phases=[g[k]for k in ['initial','down','moving','lostPhase']];assert all(pointer_probe(b,q)==source for q in phases)
  trusted_pair(g['downEvent'],g['up'],g['after']['events'],'mouse')
  gesture_roster(g['initial']['audit'],g['after'],[g['downEvent'],g['up']],'mouse')
@@ -699,12 +773,39 @@ def pix_rgb(s):
 def pix_lum(c):return sum((v/255/12.92 if v/255<=.04045 else ((v/255+.055)/1.055)**2.4)*k for v,k in zip(c,[.2126,.7152,.0722]))
 def pix_cont(a,b):
  lo,hi=sorted((pix_lum(a),pix_lum(b)));return (hi+.05)/(lo+.05)
-def glyph_replay(row,crop,receipt):
+PERIOD_PATH='HTML:-1/BODY:1/MAIN:0/SECTION:5/P:4'
+PERIOD_KEY=PERIOD_PATH+'#8:0:0'
+def exact_period_replay(row,crop,native,box,pixels,fg,bg):
+ # Independent proof from exact native text roster, original source and pixel centers.
+ ident={'path':PERIOD_PATH,'id':None,'tag':'P'};assert row['key']==PERIOD_KEY and row['element']==row['owner']==ident and (row['text'],row['kind'],row['nodeIndex'],row['wordStart'])==('.','text',8,0) and type(row['nodeIndex'])is type(row['wordStart'])is int
+ assert row['horizontal']is row['visible']is row['owned']is True and row['disabled']is False and (row['font'],row['fontSize'],row['opacity'])==('Arial, sans-serif','14.08px','1')
+ r=row['rect'];assert (r['w'],r['h'])==(3.5625,16) and native['tokens'].count(row)==1 and native['viewport']['dpr']==1 and native['section']['rootPath']==PERIOD_PATH.rsplit('/',1)[0]
+ src,_=exact_source_text();foot=[x for x in src if x[0] in ('/P:4','/P:4/A:3')];assert foot[-2:]==[('/P:4/A:3',None,'Original package provenance'),('/P:4',None,'.')]
+ last={'element':ident,'nodeIndex':8,'text':'.','spans':[{'text':'.','start':0,'end':1,'keys':[PERIOD_KEY]}]};rows=native['nodes'];assert rows[-1]==last and rows.count(last)==1
+ prev=rows[-2];assert prev['element']=={'path':PERIOD_PATH+'/A:3','id':None,'tag':'A'} and prev['nodeIndex']==0 and prev['text']=='Original package provenance'
+ assert list(box)==[math.floor(r['x']),math.floor(r['y']),math.ceil(r['x']+r['w']),math.ceil(r['y']+r['h'])] and crop.width==box[2]-box[0] in (4,5) and crop.height==box[3]-box[1]==17 and pix_cont(fg,bg)>=3
+ linkRows=[t for t in native['tokens']if t['element']==prev['element']];assert [(t['text'],t['nodeIndex'],t['wordStart'],t['kind'],t['key'])for t in linkRows]==[(w,0,i,'text',PERIOD_PATH+'/A:3#0:'+str(i)+':0')for w,i in [('Original',0),('package',9),('provenance',17)]]
+ links=[t['rect']for t in linkRows];points=[];direction=pix_lum(fg)-pix_lum(bg)
+ for j,p in enumerate(pixels):
+  x,y=j%crop.width,j//crop.width;X,Y=box[0]+x+.5,box[1]+y+.5
+  if not(r['x']<=X<r['x']+r['w'] and r['y']<=Y<r['y']+r['h']):continue
+  if any(t['x']<=X<t['x']+t['w'] and t['y']<=Y<t['y']+t['h']for t in links):continue
+  c=pix_cont(p,bg)
+  if c>=2 and direction*(pix_lum(p)-pix_lum(bg))>0:points.append({'pixel':[x,y],'point':[X,Y],'contrast':c})
+ assert len(points)>=4;xs,ys=zip(*(p['pixel']for p in points));x0,x1,y0,y1=min(xs),max(xs),min(ys),max(ys)
+ assert x1-x0+1 in (2,3) and y1-y0==1 and len(points)==2*(x1-x0+1) and all(r['y']+.625*r['h']<=p['point'][1]<r['y']+.875*r['h']for p in points)
+ strongest=max(p['contrast']for p in points);assert strongest>=8
+ return {'kind':'exact terminal original footer period','bounds':[x0,y0,x1,y1],'interiorSupport':points,'strongest':strongest}
+def period_owners(receipt,owners):
+ pts=[v['point']for v in receipt['terminalPeriod']['interiorSupport']]
+ assert len(owners)==len(pts) and all(o=={'point':xy,'path':PERIOD_PATH,'owned':True,'tag':'P'} and o['owned']is True and all(type(v)in(int,float)and math.isfinite(v)for v in o['point'])for o,xy in zip(owners,pts))
+def glyph_replay(row,crop,receipt,native=None,box=None):
  pixels=list(crop.getdata());fg=pix_rgb(row['color']);bg,n=collections.Counter(pixels).most_common(1)[0];d=pix_lum(fg)-pix_lum(bg)
  near=sum(max(abs(x-y)for x,y in zip(p,fg))<=30 and d*(pix_lum(p)-pix_lum(bg))>0 and pix_cont(p,bg)>=2 for p in pixels)
  support=[(i%crop.width,i//crop.width)for i,p in enumerate(pixels)if d*(pix_lum(p)-pix_lum(bg))>0 and pix_cont(p,bg)>=2]
  proof={'background':list(bg),'foreground':list(fg),'backgroundCount':n,'nearInk':near,'contrast2':len(support),'unique':len(set(pixels))}
  if row['kind']=='control':assert all(x['owned']is True for x in row['probes']) and len(set(pixels))>=3 and max(near,len(support))>=2
+ elif row.get('key')==PERIOD_KEY:proof['terminalPeriod']=exact_period_replay(row,crop,native,box,pixels,fg,bg)
  elif row['text']in ['·','/']:
   assert row['nodeIndex']is not None and row['wordStart']is not None and 2<=crop.width<=12 and 8<=crop.height<=28 and support and len(set(pixels))>=2 and pix_cont(fg,bg)>=3
   X,Y=zip(*support);w,h=max(X)-min(X)+1,max(Y)-min(Y)+1;assert (1<=w<=5 and 1<=h<=5 if row['text']=='·'else 1<=w<=7 and h>=4);proof['bounds']=[min(X),min(Y),max(X),max(Y)]
@@ -800,7 +901,10 @@ def narrow(b,G,seed,nominal):
    for v in row['probes']:
     assert v['x']==x['x']+x['w']*v['fraction'] and v['y']==x['y']+x['h']/2 and v['owned']is True and v['owner'] is not None and (v['owner']['path']==row['element']['path']or v['owner']['path'].startswith(row['element']['path']+'/'))
    assert r['box']==[math.floor(x['x']),math.floor(x['y']),math.ceil(x['x']+x['w']),math.ceil(x['y']+x['h'])]
-   crop=crop_exact(b,seg['image'],r['box'],r['crop'],r['sha256']);glyph_replay(row,crop,r['glyph'])
+   crop=crop_exact(b,seg['image'],r['box'],r['crop'],r['sha256']);glyph_replay(row,crop,r['glyph'],seg['before'],r['box'])
+   if key==PERIOD_KEY:
+    period_owners(r['glyph'],r['periodOwners'])
+   else:assert 'terminalPeriod'not in r['glyph'] and 'periodOwners'not in r
    count+=1
   c=z['chart'];assert c['before']==c['after'] and len(c['rows'])==len(c['before']['labels'])==8 and c['raw']==g['raw']
   for i,(q,row) in enumerate(zip(c['rows'],c['before']['labels'])):

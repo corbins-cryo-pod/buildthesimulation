@@ -184,4 +184,178 @@ bad('new doc source proof wrong URL',lambda:reentry_test(lambda z,p:p[1]['blob']
 bad('same document as departing',lambda:reentry_test(lambda z,p:z['audit'].update(document=1)))
 bad('same timeOrigin as departing',lambda:reentry_test(lambda z,p:z['audit'].update(timeOrigin=1000.)))
 bad('different page as departing',lambda:reentry_test(lambda z,p:z['audit'].update(page='page-2')))
+# Scoped native first-draw matte: exact typed sample and true source pixel
+# contrast gate remain separate. These are modeled records, not browser proof.
+def matte_shape(mode='dark'):
+ rgb=[26,25,23]if mode=='dark'else[232,223,206]
+ return {'contextSame':True,'nativeLost':False,'ordinal':10,'drawBefore':20,'drawAfter':22,'currentDraws':22,'startedAt':1.,'endedAt':3.,'at':4.,'nativeMatte':{'sameContext':True,'method':'drawElements','drawOrdinal':21,'at':2.,'rgba':[v/255 for v in rgb]+[1.]}},rgb
+for f in [g.native_matte,u.native_matte_replay]:
+ def positive(f=f):
+  for mode in ['dark','light']:
+   z,rgb=matte_shape(mode);assert f(z,mode,rgb)==z['nativeMatte']
+ good('exact modeled native in-draw dark/light '+f.__module__,positive)
+ for key,value in [('sameContext',1),('sameContext',False),('drawOrdinal',22),('drawOrdinal',True),('at',4.),('at',True),('method','clearColor'),('rgba',[48/255,47/255,45/255,1.]),('rgba',[26/255,25/255,23/255,True])]:
+  def wrong(f=f,key=key,value=value):
+   z,rgb=matte_shape();z['nativeMatte'][key]=value;f(z,'dark',rgb)
+  bad('native in-draw matte '+key+' '+str(value)+' '+f.__module__,wrong)
+ def wrong_bg(f=f):
+  z,rgb=matte_shape();f(z,'dark',[48,47,45])
+ bad('old visible matte not approved '+f.__module__,wrong_bg)
+# Exact original asset buttons and only the true automatic original presets.
+def asset_shape(asset,kind,at):
+ return {'type':kind,'asset':asset,'view':None,'targetTag':'BUTTON','targetIsOriginalAsset':True,'trusted':True,'ownerDocument':True,'currentWindow':True,'nativeLost':False,'target':'','id':'','targetIsCurrentCanvas':False,'targetIsCanvas':False,'action':None,'key':'Enter'if kind=='keydown'else None,'url':'http://127.0.0.1:1'+u.ROUTE,'timeOrigin':1000.,'at':at}
+def asset_events():
+ rows=[asset_shape(a,k,i)for i,(a,k)in enumerate([('assembly','keydown'),('assembly','click'),('shank','keydown'),('shank','click')])]
+ a={'events':rows,'url':rows[0]['url'],'timeOrigin':1000.}
+ return {'steps':[{'keyEvent':rows[0],'event':rows[1]},{'keyEvent':rows[2],'event':rows[3]}],'after':a,'before':{'audit':{'events':[]}}}
+def asset_check(z):
+ u.asset_action_roster(z)
+ for step,asset in zip(z['steps'],['assembly','shank']):
+  for k,kind in [('keyEvent','keydown'),('event','click')]:u.asset_receipt(step[k],kind,asset,z['after'])
+good('exact original two modeled asset keyboard/button events',lambda:asset_check(asset_events()))
+for key,value in [('targetIsOriginalAsset',False),('target','foreign'),('targetTag','CANVAS'),('ownerDocument',False),('timeOrigin',999.),('key','Space')]:
+ def wrong_asset(key=key,value=value):
+  z=asset_events();e=z['steps'][0]['keyEvent'];e[key]=value;asset_check(z)
+ bad('wrong original asset '+key,wrong_asset)
+def extra_view():
+ z=asset_events();z['after']['events'].insert(2,dict(asset_shape('assembly','click',1.5),asset=None,view='site'));asset_check(z)
+bad('extra view action cannot substitute original automatic source',extra_view)
+def preset(asset):
+ assembly=asset=='assembly';view,field=('whole',.092)if assembly else ('site',.00014)
+ return {'asset':asset,'context':{'view':view,'fixed':True,'site':7,'shift':0},'field':field,'nominalPose':{'eye':[.039,.051,.115],'height':.092},'projection':{'minNDC':[-.2,-.2,-.2],'maxNDC':[.2,.2,.2]},'planned':{'site':7,'sourceUUID':'site7'},'rays':[{'nearest':{'siteId':7,'sourceUUID':'site7'}} for _ in range(5)]},view,field
+for asset in ['assembly','shank']:
+ def preset_good(asset=asset):z,v,f=preset(asset);u.asset_preset(z,asset,v,f)
+ good('actual-shaped exact source preset '+asset,preset_good)
+def wrong_preset():
+ z,v,f=preset('assembly');z['field']=.00014;u.asset_preset(z,'assembly','whole',.092)
+bad('old wrong QA assembly macro assumption',wrong_preset)
+def wrong_return():
+ z,v,f=preset('shank');z['context']['view']='whole';u.asset_preset(z,'shank','site',.00014)
+bad('unrestored actual source site',wrong_return)
+# Exact authored terminal literal only, ordinary word strict old predicate.
+def dot_shape():
+ path=u.PERIOD_PATH;key=u.PERIOD_KEY;ident={'path':path,'id':None,'tag':'P'};link={'path':path+'/A:3','id':None,'tag':'A'};r={'x':10.5,'y':100.8,'w':3.5625,'h':16}
+ row={'key':key,'element':ident,'owner':ident,'text':'.','kind':'text','nodeIndex':8,'wordStart':0,'horizontal':True,'visible':True,'owned':True,'disabled':False,'font':'Arial, sans-serif','fontSize':'14.08px','opacity':'1','color':'rgb(17, 17, 17)','rect':r}
+ words=[('Original',0),('package',9),('provenance',17)]
+ ts=[{'key':path+'/A:3#0:'+str(i)+':0','element':link,'text':w,'kind':'text','nodeIndex':0,'wordStart':i,'rect':{'x':0,'y':100.8,'w':10,'h':16}}for w,i in words]
+ prev={'element':link,'nodeIndex':0,'text':'Original package provenance'};last={'element':ident,'nodeIndex':8,'text':'.','spans':[{'text':'.','start':0,'end':1,'keys':[key]}]}
+ native={'tokens':ts+[row],'nodes':[prev,last],'viewport':{'dpr':1},'section':{'rootPath':path.rsplit('/',1)[0]}}
+ box=[10,100,15,117];im=Image.new('RGB',(5,17),(245,241,230))
+ for x in [1,2]:
+  for y in [12,13]:im.putpixel((x,y),(25,25,25))
+ return row,native,box,im
+def dot_check(row,native,box,im):
+ rec=narrow_capture.glyph(row,im,native,box);receipt=json.loads(json.dumps(rec));u.glyph_replay(row,im,receipt,native,box);assert 'terminalPeriod'in receipt;return receipt
+good('exact modeled terminal period compact genuine interior support',lambda:dot_check(*dot_shape()))
+for key,value in [('key','foreign'),('font','serif'),('fontSize','13px'),('nodeIndex',7),('owned',False),('text','other')]:
+ def dot_wrong(key=key,value=value):
+  row,native,box,im=dot_shape();row[key]=value;dot_check(row,native,box,im)
+ bad('terminal period wrong '+key,dot_wrong)
+for kind in ['blank','outside','upper','weak','link']:
+ def dot_pixels(kind=kind):
+  row,native,box,im=dot_shape();im=Image.new('RGB',(5,17),(245,241,230))
+  if kind=='link':native['tokens'][0]['rect']['w']=20
+  if kind!='blank':
+   for x in ([3,4]if kind=='outside'else[1,2]):
+    for y in ([2,3]if kind=='upper'else[12,13]):im.putpixel((x,y),(160,160,160)if kind=='weak'else(25,25,25))
+  dot_check(row,native,box,im)
+ bad('terminal period '+kind,dot_pixels)
+# Direct independent period admission adversaries, not merely mismatched receipt.
+def independent_dot(row,native,box,im):
+ pixels=list(im.getdata());fg=u.pix_rgb(row['color']);bg=collections.Counter(pixels).most_common(1)[0][0];return u.exact_period_replay(row,im,native,box,pixels,fg,bg)
+for key,value in [('key','foreign'),('font','serif'),('fontSize','13px'),('nodeIndex',7),('wordStart',False),('owned',False),('text','other')]:
+ def reject_independent_dot(key=key,value=value):
+  row,native,box,im=dot_shape();row[key]=value;independent_dot(row,native,box,im)
+ bad('independent terminal period wrong '+key,reject_independent_dot)
+for kind in ['blank','outside','upper','weak','link']:
+ def reject_independent_pixels(kind=kind):
+  row,native,box,im=dot_shape();im=Image.new('RGB',(5,17),(245,241,230))
+  if kind=='link':native['tokens'][0]['rect']['w']=20
+  if kind!='blank':
+   for x in ([3,4]if kind=='outside'else[1,2]):
+    for y in ([2,3]if kind=='upper'else[12,13]):im.putpixel((x,y),(160,160,160)if kind=='weak'else(25,25,25))
+  independent_dot(row,native,box,im)
+ bad('independent terminal period '+kind,reject_independent_pixels)
+def dot_owners():
+ rec=dot_check(*dot_shape());return rec,[{'point':p['point'],'path':u.PERIOD_PATH,'owned':True,'tag':'P'}for p in rec['terminalPeriod']['interiorSupport']]
+good('modeled all exact native period pixel owners',lambda:u.period_owners(*dot_owners()))
+for key,value in [('owned',1),('owned',False),('path',u.PERIOD_PATH+'/A:3'),('point',[0,0])]:
+ def wrong_dot_owner(key=key,value=value):
+  rec,owners=dot_owners();owners[0][key]=value;u.period_owners(rec,owners)
+ bad('terminal period wrong per-pixel owner '+key+' '+str(value),wrong_dot_owner)
+# Exact residual reviewer adversaries against both actual producer and independent
+# native helpers, plus typed outer after/current source geometry custody.
+for f in [g.native_matte,u.native_matte_replay]:
+ def tied_matte(f=f):
+  z,rgb=matte_shape();z.update(startedAt=0.,endedAt=0.,at=0.);z['nativeMatte']['at']=0.;assert f(z,'dark',rgb)==z['nativeMatte']
+ good('native zero time ties valid '+f.__module__,tied_matte)
+ for case in ['negative-ordered','bool-fractional','negative-before','bool-ordinal','fractional-ordinal','negative-sample','bool-sample','gap22-25','bool-clock','fractional-before']:
+  def wrong_matte(f=f,case=case):
+   z,rgb=matte_shape()
+   if case=='negative-ordered':z.update(startedAt=-4.,endedAt=-2.,at=-1.);z['nativeMatte']['at']=-3.
+   elif case=='bool-fractional':z.update(drawBefore=False,drawAfter=2.5,currentDraws=2.5,ordinal=1);z['nativeMatte']['drawOrdinal']=1
+   elif case=='negative-before':z.update(drawBefore=-1);z['nativeMatte']['drawOrdinal']=0
+   elif case=='bool-ordinal':z.update(ordinal=True)
+   elif case=='fractional-ordinal':z.update(ordinal=1.5)
+   elif case=='negative-sample':z['nativeMatte']['at']=-2.
+   elif case=='bool-sample':z['nativeMatte']['drawOrdinal']=True
+   elif case=='gap22-25':z['currentDraws']=25
+   elif case=='bool-clock':z['startedAt']=False
+   elif case=='fractional-before':z['drawBefore']=19.5
+   f(z,'dark',rgb)
+  bad('typed native matte residual '+case+' '+f.__module__,wrong_matte)
+def latest_shape(subsequent=False):
+ pre,rgb=matte_shape();ident={'sceneUUID':'scene','owner':'owner','anchor':'anchor','groups':['shank','assembly'],'history':'history','ring':'ring','objects':['original'],'camera':{'id':'exact-camera'},'canvas':{'rect':{'x':1,'y':2,'w':600,'h':450},'bitmap':[600,450],'owner':True,'connected':True}}
+ pre.update(data=copy.deepcopy(ident),lastDraw=copy.deepcopy(ident))
+ post=copy.deepcopy(pre);post['at']=5.
+ if subsequent:
+  post.update(ordinal=11,drawBefore=22,drawAfter=25,currentDraws=25,startedAt=4.,endedAt=5.,at=6.)
+  post['nativeMatte'].update(drawOrdinal=23,at=4.)
+ audit={'page':'page-1','document':1,'url':'http://127.0.0.1:1'+u.ROUTE,'timeOrigin':1000.,'draws':22,'dom':{'authority':'true','graphics':'true','asset':'shank','view':'side','phase':'ready','theme':'dark','canvas':{'hidden':False,'aria':None,'ready':'true','display':'block','visibility':'visible','rect':ident['canvas']['rect'],'bitmap':ident['canvas']['bitmap']}}}
+ after=copy.deepcopy(audit);after['draws']=post['currentDraws']
+ proof={'ordinal':pre['ordinal'],'camera':ident['camera'],'canvas':ident['canvas'],'source':'exact source','asset':'shank','context':{'view':'side'}}
+ before={'audit':audit,'proof':proof};latest={'audit':copy.deepcopy(after),'proof':dict(proof,ordinal=post['ordinal'])}
+ return pre,post,before,latest,after,rgb
+for f,m in [(g.latest_visual_frame,g.native_matte),(u.latest_visual_replay,u.native_matte_replay)]:
+ for subsequent in [False,True]:
+  def current(f=f,m=m,subsequent=subsequent):
+   pre,post,before,latest,after,rgb=latest_shape(subsequent);proof=f(pre,post,before,latest,after);assert proof['postDrawAfter']==after['draws'];assert m(post,'dark',rgb)==post['nativeMatte']
+  good('exact latest same or contiguous genuine modeled '+str(subsequent)+' '+f.__module__,current)
+ for case in ['gap22-25','wrong-outer-draws','fractional-outer-draws','bool-proof-ordinal','wrong-last-camera','wrong-last-owner','wrong-current-camera','same-ordinal-changed-matte','same-ordinal-changed-time','noncontiguous-ordinal','noncontiguous-draws','negative-clock','stale-proof','wrong-current-document','wrong-authority','bad-latest-audit','wrong-current-canvas','hidden-current-canvas','wrong-current-phase']:
+  def bad_latest(f=f,m=m,case=case):
+   pre,post,before,latest,after,rgb=latest_shape(case in ('noncontiguous-ordinal','noncontiguous-draws'))
+   if case=='gap22-25':post['currentDraws']=25;after['draws']=25;latest['audit']['draws']=25
+   elif case=='wrong-outer-draws':after['draws']=25;latest['audit']['draws']=25
+   elif case=='fractional-outer-draws':after['draws']=22.0;latest['audit']['draws']=22.0
+   elif case=='bool-proof-ordinal':before['proof']['ordinal']=True;pre['ordinal']=1;post['ordinal']=1;latest['proof']['ordinal']=1
+   elif case=='wrong-last-camera':post['lastDraw']['camera']={'id':'foreign'}
+   elif case=='wrong-last-owner':post['lastDraw']['owner']='foreign'
+   elif case=='wrong-current-camera':post['data']['camera']={'id':'foreign'}
+   elif case=='same-ordinal-changed-matte':post['nativeMatte']['at']=2.5
+   elif case=='same-ordinal-changed-time':post['endedAt']=3.5
+   elif case=='noncontiguous-ordinal':post['ordinal']=12;latest['proof']['ordinal']=12
+   elif case=='noncontiguous-draws':post['drawBefore']=23;post['nativeMatte']['drawOrdinal']=24
+   elif case=='negative-clock':post.update(startedAt=-4.,endedAt=-2.,at=-1.);post['nativeMatte']['at']=-3.
+   elif case=='stale-proof':latest['proof']['ordinal']-=1
+   elif case=='wrong-current-document':after['document']=2;latest['audit']['document']=2
+   elif case=='wrong-authority':after['dom']['authority']='false';latest['audit']['dom']['authority']='false'
+   elif case=='bad-latest-audit':latest['audit']['draws']=23
+   elif case=='wrong-current-canvas':after['dom']['canvas']['bitmap']=[601,450];latest['audit']['dom']['canvas']['bitmap']=[601,450]
+   elif case=='hidden-current-canvas':after['dom']['canvas']['hidden']=True;latest['audit']['dom']['canvas']['hidden']=True
+   elif case=='wrong-current-phase':after['dom']['phase']='unknown';latest['audit']['dom']['phase']='unknown'
+   f(pre,post,before,latest,after);m(post,'dark',rgb)
+  bad('exact latest post custody '+case+' '+f.__module__,bad_latest)
+for key,value in [('at',-2.),('at',False),('timeOrigin',-1.)]:
+ def asset_clock(key=key,value=value):
+  z=asset_events();e=z['steps'][0]['keyEvent'];e[key]=value
+  if key=='timeOrigin':z['after']['timeOrigin']=value
+  asset_check(z)
+ bad('typed asset native clock '+key+' '+str(value),asset_clock)
+for f in [g.same_retained_draw,u.same_retained_draw]:
+ def same_receipt(f=f):
+  z,_=matte_shape();z['lastDraw']={'owner':'exact source'};copy0=copy.deepcopy(z);copy0['at']+=1;f(z,copy0)
+ good('same ordinal exact retained native draw ignoring observation time '+f.__module__,same_receipt)
+ def forged_same_receipt(f=f):
+  z,_=matte_shape();z['lastDraw']={'owner':'exact source'};z['nativeMatte']['drawOrdinal']=1;copy0=copy.deepcopy(z);copy0['nativeMatte']['drawOrdinal']=True;f(z,copy0)
+ bad('same ordinal Bool cannot substitute native sample count '+f.__module__,forged_same_receipt)
 print(json.dumps({'scope':'local QA modeled and genuine isolated HTTP fixture only; no browser/build','rows':rows},indent=2))

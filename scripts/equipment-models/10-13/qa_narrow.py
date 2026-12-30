@@ -15,7 +15,35 @@ def rgb(s):
 def lum(c):return sum((v/255/12.92 if v/255<=.04045 else ((v/255+.055)/1.055)**2.4)*k for v,k in zip(c,[.2126,.7152,.0722]))
 def contrast(a,b):
  lo,hi=sorted((lum(a),lum(b)));return (hi+.05)/(lo+.05)
-def glyph(row,crop):
+PERIOD_PATH='HTML:-1/BODY:1/MAIN:0/SECTION:5/P:4'
+PERIOD_KEY=PERIOD_PATH+'#8:0:0'
+def period_identity(row,native,box):
+ # This exact literal is the terminal text after the final pinned source link;
+ # no other punctuation or ordinary text gets this glyph rule.
+ assert row['key']==PERIOD_KEY and row['text']=='.' and row['kind']=='text' and type(row['nodeIndex'])is type(row['wordStart'])is int and row['nodeIndex']==8 and row['wordStart']==0 and row['element']=={'path':PERIOD_PATH,'id':None,'tag':'P'} and row['owner']==row['element']
+ assert row['horizontal']is row['visible']is row['owned']is True and row['disabled']is False and row['font']=='Arial, sans-serif' and row['fontSize']=='14.08px' and row['opacity']=='1' and row['rect']['w']==3.5625 and row['rect']['h']==16
+ assert native['tokens'].count(row)==1 and native['viewport']['dpr']==1 and native['section']['rootPath']==PERIOD_PATH.rsplit('/',1)[0]
+ p=__import__('pathlib').Path(__file__).resolve().parents[3]/'src/pages/simulations/equipment/10-13/simulator.astro';raw=p.read_bytes();assert sha(raw)=='940ffe9e9161077da48655a72c3d2602e1f8a9cf56e5d16e9b20387a42068f8f' and b'<a href="/models/neuropixels-engineering/README.md">Original package provenance</a>.</p>' in raw
+ nodes=native['nodes'];target={'element':row['element'],'nodeIndex':8,'text':'.','spans':[{'text':'.','start':0,'end':1,'keys':[PERIOD_KEY]}]};assert nodes.count(target)==1;ni=nodes.index(target);assert ni>0 and ni==len(nodes)-1
+ prior=nodes[ni-1];assert prior['element']=={'path':PERIOD_PATH+'/A:3','id':None,'tag':'A'} and prior['nodeIndex']==0 and prior['text']=='Original package provenance'
+ r=row['rect'];assert list(box)==[math.floor(r['x']),math.floor(r['y']),math.ceil(r['x']+r['w']),math.ceil(r['y']+r['h'])]
+ links=[t for t in native['tokens']if t['element']==prior['element']]
+ assert [(t['text'],t['nodeIndex'],t['wordStart'],t['kind'],t['key'])for t in links]==[(w,0,o,'text',PERIOD_PATH+'/A:3#0:'+str(o)+':0')for w,o in [('Original',0),('package',9),('provenance',17)]]
+ return [t['rect']for t in links]
+def exact_period(row,crop,native,box,x,c,bg):
+ links=period_identity(row,native,box);r=row['rect'];direction=lum(c)-lum(bg);points=[]
+ assert crop.width in (4,5) and crop.height==17 and contrast(c,bg)>=3
+ for i,p in enumerate(x):
+  ix,iy=i%crop.width,i//crop.width;X,Y=box[0]+ix+.5,box[1]+iy+.5
+  if not (r['x']<=X<r['x']+r['w'] and r['y']<=Y<r['y']+r['h']):continue
+  if any(t['x']<=X<t['x']+t['w'] and t['y']<=Y<t['y']+t['h']for t in links):continue
+  C=contrast(p,bg)
+  if direction*(lum(p)-lum(bg))>0 and C>=2:points.append({'pixel':[ix,iy],'point':[X,Y],'contrast':C})
+ assert len(points)>=4;xs=[p['pixel'][0]for p in points];ys=[p['pixel'][1]for p in points];bb=[min(xs),min(ys),max(xs),max(ys)]
+ assert bb[2]-bb[0]+1 in (2,3) and bb[3]-bb[1]+1==2 and len(points)==(bb[2]-bb[0]+1)*2
+ assert all(r['y']+r['h']*.625<=p['point'][1]<r['y']+r['h']*.875 for p in points) and max(p['contrast']for p in points)>=8
+ return {'kind':'exact terminal original footer period','bounds':bb,'interiorSupport':points,'strongest':max(p['contrast']for p in points)}
+def glyph(row,crop,native=None,box=None):
  x=list(crop.convert('RGB').getdata());c=rgb(row['color']);bg,n=collections.Counter(x).most_common(1)[0];direction=lum(c)-lum(bg)
  support=[(i%crop.width,i//crop.width)for i,p in enumerate(x)if direction*(lum(p)-lum(bg))>0 and contrast(p,bg)>=2]
  near=sum(max(abs(v-z)for v,z in zip(p,c))<=30 and direction*(lum(p)-lum(bg))>0 and contrast(p,bg)>=2 for p in x)
@@ -24,6 +52,7 @@ def glyph(row,crop):
   # Native control visual is separately tied to real owned border and three
   # actual interior probes; do not claim browser-native option text OCR.
   assert all(p['owned']for p in row['probes']) and len(set(x))>=3 and max(near,len(support))>=2
+ elif row.get('key')==PERIOD_KEY:z['terminalPeriod']=exact_period(row,crop,native,box,x,c,bg)
  elif row['text'] in ('·','/'):
   # Isolated printed punctuation is not a full-width letter: retain exact
   # DOM identity, native color direction, actual shape/support/contrast.
@@ -73,9 +102,15 @@ def narrow_case(q):
      r=row['rect'];box=(math.floor(r['x']),math.floor(r['y']),math.ceil(r['x']+r['w']),math.ceil(r['y']+r['h']))
      if not (0<=box[0]<box[2]<=W and 0<=box[1]<box[3]<=844):continue
      crop=im.crop(box);f=q.out/'narrow'/(name+'-'+str(ti)+'.png');crop.save(f)
-     try:g=glyph(row,crop)
+     try:
+      g=glyph(row,crop,before,box);periodOwners=None
+      if 'terminalPeriod'in g:
+       pts=[v['point']for v in g['terminalPeriod']['interiorSupport']]
+       periodOwners=p.evaluate('''pts=>{const path=e=>{let a=[];for(let n=e;n;n=n.parentElement)a.push(n.tagName+':'+Array.prototype.indexOf.call(n.parentElement?.children??[],n));return a.reverse().join('/')};const p=document.querySelector('#nc-custody p.nc-footer');return pts.map(([x,y])=>{const h=document.elementFromPoint(x,y);return {point:[x,y],path:h?path(h):null,owned:h===p,tag:h?.tagName??null}})}''',pts)
+       assert len(periodOwners)==len(pts) and all(o=={'point':xy,'path':PERIOD_PATH,'owned':True,'tag':'P'}and o['owned']is True for o,xy in zip(periodOwners,pts))
      except AssertionError as e:fail.append({'kind':'glyph','segment':i,'key':row['key'],'crop':str(f.relative_to(q.out)),'reason':str(e)});continue
      qualified[row['key']]={'segment':i,'box':list(box),'crop':str(f.relative_to(q.out)),'sha256':sha(f.read_bytes()),'glyph':g,'row':row}
+     if periodOwners is not None:qualified[row['key']]['periodOwners']=periodOwners
     rec={'askedY':y,'before':before,'after':after,'image':shot,'raw':a['raw'],'writes':a['writes']};records.append(rec);q.save('narrow/'+name+'-receipt.json',rec)
     assert a['raw']==raw and not a['writes'] and a['dom']['authority']=='true'
    missing=sorted(set(roster)-set(qualified));fail.extend({'kind':'coverage-missing','key':x}for x in missing)

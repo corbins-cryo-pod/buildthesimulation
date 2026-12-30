@@ -11,7 +11,7 @@ const frame=new Function('document','devicePixelRatio','rect',slice(' const enco
 function fixture(asset,view,visual=false,height=450){
  canvas.height=height;
  rig.selectAsset(asset);const f=fixedView(asset,view,map[7],0),c=new T.OrthographicCamera(-f.height*(600/height)/2,f.height*(600/height)/2,f.height/2,-f.height/2,f.near,f.far),o=new OrbitControls(c);c.position.fromArray(f.eye);o.target.fromArray(f.target);o.update();scene.updateMatrixWorld(true);c.updateMatrixWorld(true);c.updateProjectionMatrix();
- const lastDraw=frame(renderer,scene,c),data=frame(renderer,scene,c,true);return {geometry:{attached:1,ordinal:1,drawBefore:0,drawAfter:1,currentDraws:1,startedAt:1,endedAt:2,at:3,receiverSame:true,arity:2,nativeLost:false,contextSame:true,lastDraw,data},asset,context:{view,site:7,shift:0,fixed:true,visual},field:f.height,points:[],planSite:view==='site'?7:null};
+ const lastDraw=frame(renderer,scene,c),data=frame(renderer,scene,c,true);return {geometry:{attached:1,ordinal:1,drawBefore:0,drawAfter:1,currentDraws:1,startedAt:1,endedAt:2,at:3,receiverSame:true,arity:2,nativeLost:false,contextSame:true,nativeMatte:{sameContext:true,method:'drawElements',drawOrdinal:1,at:1.5,rgba:[26/255,25/255,23/255,1]},lastDraw,data},asset,context:{view,site:7,shift:0,fixed:true,visual},field:f.height,points:[],planSite:view==='site'?7:null};
 }
 const checker=resolve('scripts/equipment-models/10-13/qa-geometry-check.mjs');
 function run(name,x,ok=true){
@@ -37,18 +37,38 @@ for(const [name,alter]of [
  ['split-original-material-identity',x=>{const r=x.geometry.data.objects.find(o=>o.siteId===7);r.material='forged';x.geometry.lastDraw.objects.find(o=>o.uuid===r.uuid).material='forged'}],
  ['collapsed-original-texture-identity',x=>{const a=x.geometry.data.objects.filter(o=>o.materialRecord?.normalMap),r=a[0],other=a.find(s=>s.materialRecord.normalMap.uuid!==r.materialRecord.normalMap.uuid);assert.ok(r&&other);r.materialRecord.normalMap.uuid=other.materialRecord.normalMap.uuid;x.geometry.lastDraw.objects.find(o=>o.uuid===r.uuid).materialRecord.normalMap.uuid=other.materialRecord.normalMap.uuid}]
 ]){const x=structuredClone(bad);alter(x);rows.push(run(name,x,false))}
+// Exact previous reviewer-shaped negative whole assembly geometry, not only
+// a helper call. Old raw source/camera/arrays remain identical.
+const assemblyClock=fixture('assembly','whole');
+const tied=structuredClone(assemblyClock);Object.assign(tied.geometry,{startedAt:0,endedAt:0,at:0});tied.geometry.nativeMatte.at=0;rows.push(run('native-zero-clock-ties-valid',tied));
+for(const [name,alter]of [
+ ['native-negative-ordered-clocks',x=>{Object.assign(x.geometry,{startedAt:-4,endedAt:-2,at:-1});x.geometry.nativeMatte.at=-3}],
+ ['native-bool-fractional-counters',x=>Object.assign(x.geometry,{drawBefore:false,drawAfter:2.5,currentDraws:2.5})],
+ ['native-negative-draw-before',x=>{x.geometry.drawBefore=-1;x.geometry.nativeMatte.drawOrdinal=0}],
+ ['native-bool-admitted-ordinal',x=>x.geometry.ordinal=true],
+ ['native-fractional-admitted-ordinal',x=>x.geometry.ordinal=.5],
+ ['native-negative-sample-clock',x=>x.geometry.nativeMatte.at=-1],
+ ['native-bool-sample-ordinal',x=>x.geometry.nativeMatte.drawOrdinal=true],
+ ['native-post-unobserved-draw-gap',x=>x.geometry.currentDraws=4]
+]){const x=structuredClone(assemblyClock);alter(x);rows.push(run(name,x,false))}
 const seamSource=slice(' function installGeometry',' if(captureGeometry&&location.pathname===route)');
 const canvas0={},q0={draws:0},calls=[],expected={},err=new Error('original throw');let mode='healthy';
 const original={domElement:canvas0,render(...args){calls.push(['original',this,args]);if(mode==='throw')throw err;if(mode==='healthy'||mode==='observer-throw')q0.draws++;return expected}};
 const api=Object.freeze({other:123,attach(r){calls.push(['attach',this,r]);return r}});
-const makeSeam=new Function('$','q','geometryFrame','performance',`let liveGeometry=null,geometryError=null,geometryAttached=0,geometryOrdinal=0;${seamSource}return {attach:installGeometry,get proof(){return {liveGeometry,geometryError,geometryAttached,geometryOrdinal}}}`);
+const makeSeam=new Function('$','q','geometryFrame','performance',`let liveGeometry=null,geometryError=null,geometryAttached=0,geometryOrdinal=0,activeMatte=null;${seamSource}return {attach:installGeometry,get proof(){return {liveGeometry,geometryError,geometryAttached,geometryOrdinal}}}`);
 const observation=(r,s,c)=>{calls.push(['observation',r,s,c]);if(mode==='observer-throw')throw Error('observer failure');return {s,c}};
 const model=makeSeam(()=>canvas0,q0,observation,performance),wrapped=model.attach(api);assert.equal(wrapped.other,123);assert.equal(wrapped.attach(original),original);assert.deepEqual(calls[0],['attach',wrapped,original]);const S={},C={};
 assert.equal(original.render(S,C),expected);assert.deepEqual(calls.slice(1),[['original',original,[S,C]],['observation',original,S,C]]);assert.equal(model.proof.geometryOrdinal,1);
 mode='no-draw';assert.equal(original.render(S,C),expected);assert.equal(model.proof.geometryOrdinal,1);
 mode='throw';assert.throws(()=>original.render(S,C),e=>e===err);assert.equal(model.proof.geometryOrdinal,1);
 mode='observer-throw';assert.equal(original.render(S,C),expected);assert.equal(model.proof.geometryError,'Error: observer failure');assert.equal(model.proof.liveGeometry,null);
-const seam={scope:'modeled exact extracted QA admitted-inner wrapper (not actual native render)',originalCalls:calls.filter(x=>x[0]==='original').length,observationCalls:calls.filter(x=>x[0]==='observation').length,originalReturnPreserved:true,originalThrowPreserved:true,observerThrowRetiredReceiptOnly:true,noDrawNoObservation:true};
+// Extract the actual native draw observer and admit only first draw of same context.
+const glCode=slice(' let activeMatte=null;',' const clr=WebGL2RenderingContext.prototype.clearColor;');
+const seenDraw=[];class ModelGL{COLOR_CLEAR_VALUE=0x0c22;getParameter(k){assert.equal(k,this.COLOR_CLEAR_VALUE);seenDraw.push('query');return new Float32Array([26/255,25/255,23/255,1])}drawElements(...a){seenDraw.push(['draw',this,a]);return expected}drawArrays(...a){seenDraw.push(['array',this,a]);return expected}}
+const gl=new ModelGL(),foreign=new ModelGL(),qa0={context:gl,draws:0};
+const glModel=new Function('q','WebGL2RenderingContext','performance',glCode+'return {arm(){activeMatte={sample:null}},get sample(){return activeMatte?.sample},retire(){activeMatte=null}}')(qa0,ModelGL,performance);
+glModel.arm();assert.equal(foreign.drawElements(1),expected);assert.equal(qa0.draws,0);assert.equal(glModel.sample,null);assert.equal(gl.drawElements(2),expected);assert.equal(gl.drawArrays(3),expected);assert.equal(qa0.draws,2);assert.equal(glModel.sample.drawOrdinal,1);assert.equal(glModel.sample.method,'drawElements');assert.equal(glModel.sample.sameContext,true);assert.deepEqual(glModel.sample.rgba.map(x=>Math.round(x*255)),[26,25,23,255]);assert.equal(seenDraw.filter(x=>x==='query').length,1);glModel.retire();assert.equal(gl.drawElements(4),expected);assert.equal(qa0.draws,3);assert.equal(seenDraw.filter(x=>x==='query').length,1);
+const seam={scope:'modeled exact extracted QA admitted-inner wrapper (not actual native render)',originalCalls:calls.filter(x=>x[0]==='original').length,observationCalls:calls.filter(x=>x[0]==='observation').length,originalReturnPreserved:true,originalThrowPreserved:true,observerThrowRetiredReceiptOnly:true,noDrawNoObservation:true,nativeMatteModeledFirstDrawOnly:true,foreignContextNoSample:true,originalDrawReturned:true};
 // Exact extracted tail callback, tested with modeled native-shaped event
 // targets. This is not an actual browser event or lifecycle receipt.
 const targetSource=slice(' const targetOf=e=>',' // Passive native-capture qualification');
