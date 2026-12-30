@@ -1,13 +1,13 @@
 name: 07-01 isolated original cabinet fixed archived replay production evidence
 on:
   push:
-    branches: [equipment/qa-07-01-cabinet-blob-chronology-96ae4ec]
+    branches: [equipment/qa-07-01-cabinet-lifecycle-continuation-9629ba3]
     paths:
       - '.github/workflows/equipment-07-01-cabinet-production-qa.yml'
 permissions:
   contents: read
 concurrency:
-  group: equipment-qa-07-01-cabinet-blob-chronology-96ae4ec
+  group: equipment-qa-07-01-cabinet-lifecycle-continuation-9629ba3
   cancel-in-progress: false
 jobs:
   production-qa:
@@ -18,7 +18,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-07-01-cabinet-blob-chronology-96ae4ec"
+          out="$RUNNER_TEMP/bts-07-01-cabinet-lifecycle-continuation-9629ba3"
           mkdir -p "$out"
           printf 'BTS_OUT=%s\n' "$out" >> "$GITHUB_ENV"
           printf 'event=%s\nref=%s\nsha=%s\nrun=%s\nattempt=%s\n' "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$out/run-context.txt"
@@ -34,12 +34,12 @@ jobs:
           exec > >(tee "$BTS_OUT/provenance.log") 2>&1
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = 'refs/heads/equipment/qa-07-01-cabinet-blob-chronology-96ae4ec'
+          test "$GITHUB_REF" = 'refs/heads/equipment/qa-07-01-cabinet-lifecycle-continuation-9629ba3'
           python3 - <<'PY_EVENT'
           import json, os, pathlib, re
           event_path=pathlib.Path(os.environ['GITHUB_EVENT_PATH'])
           source=event_path.read_bytes(); event=json.loads(source)
-          ref='refs/heads/equipment/qa-07-01-cabinet-blob-chronology-96ae4ec'
+          ref='refs/heads/equipment/qa-07-01-cabinet-lifecycle-continuation-9629ba3'
           sha=os.environ['GITHUB_SHA']
           keys=['ref','before','after','created','forced','deleted']
           receipt={k:event.get(k) for k in keys}
@@ -54,7 +54,12 @@ jobs:
           assert event.get('ref')==os.environ['GITHUB_REF']==ref
           PY_EVENT
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          lastqa="$(git rev-parse HEAD^)"
+          lifecycle_source="$(git rev-parse HEAD^)"
+          sixthqa="$(git rev-parse "$lifecycle_source^")"
+          test "$sixthqa" = 'adc2ec9ed8bd79fc08650e46557cf4c6390b7982'
+          test "$(git rev-parse "$sixthqa^{tree}")" = '4e41056cf3d2251cb639c54886ba026d4bf2d3f9'
+          test "$(git rev-parse "$lifecycle_source^{tree}")" = '0a2652b4020e4f2dbbfd70d37cb4006cff8eb030'
+          lastqa="$(git rev-parse "$sixthqa^")"
           previousqa="$(git rev-parse "$lastqa^")"
           test "$lastqa" = '4ea775a3a8e89144c3e28ae907ecbf90112829b4'
           test "$(git rev-parse "$lastqa^{tree}")" = '96ae4ec0f0a521b705a5885cba7d9e104ea2b498' 
@@ -76,7 +81,7 @@ jobs:
           test "$product" = '1763c0a4c9dbb2fee6ee275d5e1046f329c45775'
           test "$held" = '36345ea7ab27808470c190a03ff56b0c130833a6'
           test "$(git rev-parse "$held^")" = "$base"
-          for c in HEAD "$lastqa" "$previousqa" "$newsource" "$priorqa" "$secondqa" "$source" "$oldqa" "$product" "$held"; do test "$(git rev-list --parents -n1 "$c" | wc -w)" = 2; done
+          for c in HEAD "$lifecycle_source" "$sixthqa" "$lastqa" "$previousqa" "$newsource" "$priorqa" "$secondqa" "$source" "$oldqa" "$product" "$held"; do test "$(git rev-list --parents -n1 "$c" | wc -w)" = 2; done
           test "$(git rev-parse "$base^{tree}")" = 'a5c44951e5dce7673ced7994381c229e7c9ee720'
           test "$(git rev-parse "$held^{tree}")" = 'b3c79579b0f4d397f0541a3cfd3f39b24e015bff'
           test "$(git rev-parse "$product^{tree}")" = '5935ba04997dae95bb572af7672de66442e0ad14'
@@ -88,9 +93,9 @@ jobs:
           test "$(git ls-tree -r --name-only "$base" | wc -l)" = 9589
           test "$(git ls-tree -r --name-only "$held" | wc -l)" = 9602
           test "$(git ls-tree -r --name-only "$product" | wc -l)" = 9602
-          for c in "$oldqa" "$source" "$secondqa" "$priorqa" "$newsource" "$previousqa" "$lastqa" HEAD; do test "$(git ls-tree -r --name-only "$c" | wc -l)" = 9606; done
-          git rev-list --parents -n11 HEAD > "$BTS_OUT/actual-lineage.txt"
-          for c in HEAD "$lastqa" "$previousqa" "$newsource" "$priorqa" "$secondqa" "$source" "$oldqa" "$product" "$held" "$base"; do printf '%s %s\n' "$(git rev-parse "$c")" "$(git rev-parse "$c^{tree}")"; done > "$BTS_OUT/actual-trees.txt"
+          for c in "$oldqa" "$source" "$secondqa" "$priorqa" "$newsource" "$previousqa" "$lastqa" "$sixthqa" "$lifecycle_source" HEAD; do test "$(git ls-tree -r --name-only "$c" | wc -l)" = 9606; done
+          git rev-list --parents -n13 HEAD > "$BTS_OUT/actual-lineage.txt"
+          for c in HEAD "$lifecycle_source" "$sixthqa" "$lastqa" "$previousqa" "$newsource" "$priorqa" "$secondqa" "$source" "$oldqa" "$product" "$held" "$base"; do printf '%s %s\n' "$(git rev-parse "$c")" "$(git rev-parse "$c^{tree}")"; done > "$BTS_OUT/actual-trees.txt"
           # Derive the pure approved source tree independently, in a temporary
           # index only; the actual checked-out build uses source-in-history.
           export GIT_INDEX_FILE="$BTS_OUT/pure-product.index"
@@ -105,6 +110,12 @@ jobs:
           pure="$(git write-tree)"
           test "$pure" = 'e7e2b298377e3827b8106c6959d761cf2e91923f'
           printf '%s\n' "$pure" > "$BTS_OUT/actual-pure-approved-source-tree.txt"
+          git update-index --cacheinfo 100644,52c0b544275f9456db876f690385176828ee9dfe,public/equipment-prototypes/07-01/current/app.mjs
+          git update-index --cacheinfo 100644,d4a1399d82a871aab3022cc37a10b58e9131ece8,public/equipment-prototypes/07-01/current/identity.mjs
+          git update-index --cacheinfo 100644,85768dc9cb80c311b12442aaf198502ff45cbb7c,tests/equipment-07-01-fixed-replay.mjs
+          pure="$(git write-tree)"
+          test "$pure" = '9629ba37ae42bebd0c3d0901a5b54552c54a7973'
+          printf '%s\n' "$pure" > "$BTS_OUT/actual-pure-lifecycle-source-tree.txt"
           unset GIT_INDEX_FILE
           git diff --name-status "$base" "$held" | LC_ALL=C sort > "$BTS_OUT/held-paths.txt"
           git diff --name-status "$held" "$product" | LC_ALL=C sort > "$BTS_OUT/product-paths.txt"
@@ -115,7 +126,9 @@ jobs:
           git diff --name-status "$priorqa" "$newsource" | LC_ALL=C sort > "$BTS_OUT/theme-notification-source-paths.txt"
           git diff --name-status "$newsource" "$previousqa" | LC_ALL=C sort > "$BTS_OUT/prior-theme-notification-qa-paths.txt"
           git diff --name-status "$previousqa" "$lastqa" | LC_ALL=C sort > "$BTS_OUT/prior-native-zoom-body-qa-paths.txt"
-          git diff --name-status "$lastqa" HEAD | LC_ALL=C sort > "$BTS_OUT/qa-paths.txt"
+          git diff --name-status "$lastqa" "$sixthqa" | LC_ALL=C sort > "$BTS_OUT/prior-blob-chronology-qa-paths.txt"
+          git diff --name-status "$sixthqa" "$lifecycle_source" | LC_ALL=C sort > "$BTS_OUT/lifecycle-continuation-source-paths.txt"
+          git diff --name-status "$lifecycle_source" HEAD | LC_ALL=C sort > "$BTS_OUT/qa-paths.txt"
           cat > "$BTS_OUT/expected-held-paths.txt" <<'EOF'
           A	docs/equipment-development/07-01-fixed-archived-replay.md
           A	public/equipment-prototypes/07-01/current/app.mjs
@@ -169,9 +182,16 @@ jobs:
           diff -u "$BTS_OUT/expected-theme-notification-source-paths.txt" "$BTS_OUT/theme-notification-source-paths.txt"
           diff -u "$BTS_OUT/expected-qa-paths.txt" "$BTS_OUT/prior-theme-notification-qa-paths.txt"
           diff -u "$BTS_OUT/expected-qa-paths.txt" "$BTS_OUT/prior-native-zoom-body-qa-paths.txt"
+          diff -u "$BTS_OUT/expected-qa-paths.txt" "$BTS_OUT/prior-blob-chronology-qa-paths.txt"
+          cat > "$BTS_OUT/expected-lifecycle-continuation-source-paths.txt" <<'EOF'
+          M	public/equipment-prototypes/07-01/current/app.mjs
+          M	public/equipment-prototypes/07-01/current/identity.mjs
+          M	tests/equipment-07-01-fixed-replay.mjs
+          EOF
+          diff -u "$BTS_OUT/expected-lifecycle-continuation-source-paths.txt" "$BTS_OUT/lifecycle-continuation-source-paths.txt"
           diff -u "$BTS_OUT/expected-qa-paths.txt" "$BTS_OUT/qa-paths.txt"
           cat > "$BTS_OUT/qa-expected-sha256.txt" <<'EOF'
-          5a8edb6204f42fc0acedda202a5c03f7f2be37840d38bef10855b457b535c931  scripts/equipment-models/07-01/browser-qa.py
+          5256026917ccf71dced6b211660a49920b7b482b8446c0d3976a652d27c925c6  scripts/equipment-models/07-01/browser-qa.py
           ba3d77ce1afa56014ff90ca1b8ef3e8f9799cfec675b66ad4816ac4482e76fee  scripts/equipment-models/07-01/cross-runtime-qa.mjs
           47d37b49d07c5251591b8080a870244a3a0b9ead76be006fc33488375bdda903  scripts/equipment-models/07-01/production-gate.py
           EOF
@@ -179,8 +199,8 @@ jobs:
           cp scripts/equipment-models/07-01/browser-qa.py "$BTS_OUT/harness.py"
           cp scripts/equipment-models/07-01/cross-runtime-qa.mjs "$BTS_OUT/cross-runtime-qa.mjs"
           cp scripts/equipment-models/07-01/production-gate.py "$BTS_OUT/production-gate.py"
-          git checkout --detach "$newsource"
-          test "$(git rev-parse HEAD^{tree})" = '4864f71233fd8162fc369c19edcfa776b974ab4e'
+          git checkout --detach "$lifecycle_source"
+          test "$(git rev-parse HEAD^{tree})" = '0a2652b4020e4f2dbbfd70d37cb4006cff8eb030'
           cat > "$BTS_OUT/product-expected-sha256.txt" <<'EOF'
           b015a56e1771f7e0d79582bd2a54daf69f5d97d29af79e1605f35c88e67d1c05  public/equipment/07-01/cabinet.glb
           773b690a62e6620eedbd321c42cfee94f619103b036d9521feeed9bd9dcb9637  public/equipment/07-01/example-input.json
@@ -220,10 +240,10 @@ jobs:
           f8bc3293814586332016d3c2799b61ed326e5e90e3b967f52114ed1e96efdb37  tests/equipment-07-01-session.mjs
           eb588a2043bbdda59ebdae4d489c6a44e254da79c08df31c997d09e006ccc173  tests/equipment-07-01-software-viewer.mjs
           6f4e28589a6f3ef78e7684f91aedc65bb7b6d4d3acd0a4dcbdde45a9672013be  docs/equipment-development/07-01-fixed-archived-replay.md
-          dd7103880ab04436ffd6702250bca597a3ab17180a9840ad70e127c9f5a0a8ec  public/equipment-prototypes/07-01/current/app.mjs
+          d5b58b5c7cc4504a9a247f33d36792fa9d7069d9ba1ce5fae33ee063f638d777  public/equipment-prototypes/07-01/current/app.mjs
           eb3c5997ed9892ad7613c8fbefb80adbf3b6103a008508e623638670318c9c83  public/equipment-prototypes/07-01/current/controller.mjs
           e9fd07f30f3650641605d037b827474124dd91f43e3cc7ae96ad9bebeb9456d6  public/equipment-prototypes/07-01/current/display.mjs
-          67846c51eb584a4a5c44cc0b196ddc9c970b26048aa968b466b63a2c32c10552  public/equipment-prototypes/07-01/current/identity.mjs
+          3ad2c9402dffa58489da0fd4c5b0786c68a2b8cc340bc3e5742b1f36f9b0c4bb  public/equipment-prototypes/07-01/current/identity.mjs
           681b709884f4921f619620db2d5ad6faad3d4c92d900926e7a1b54be94e9a4ab  public/equipment-prototypes/07-01/current/index.html
           a4cd96560256189db0b71f4e9bfffa703e0302d25e1650a285584c93880ab4e5  public/equipment-prototypes/07-01/current/labels.mjs
           d1bea49b458fb921ec1648f403ab351d52bd6c93cc4843b501f6a3eabd654b7a  public/equipment-prototypes/07-01/current/model-manifest.json
@@ -231,7 +251,7 @@ jobs:
           d5915e7787a078b7bdd0978099bd1e37c1dd77440a194704c144c664dc739562  public/equipment-prototypes/07-01/current/state.mjs
           c11a91a24b1fa2d2c9767660dab83291c9392764cc315260817598cc5a6175b0  public/equipment-prototypes/07-01/current/station.css
           a5e87218d504a1b487c4acd5e4640e10343327182848455a2575c5664691cfe2  scripts/equipment-models/07-01/portable-fixtures.mjs
-          58db69e7b99891dd39194c6a2c1c229c388f356511615a975e4a6e629bc03456  tests/equipment-07-01-fixed-replay.mjs
+          4ec5f313312e1be0afe20a57c74c47807ebb5837e6556c8f04a1e8850acf92d7  tests/equipment-07-01-fixed-replay.mjs
           541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1  package.json
           2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d  package-lock.json
           d2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a  astro.config.mjs
@@ -281,10 +301,10 @@ jobs:
           7cbc0c48962870fdd00c5e9faf6d9f47105f6cf2  tests/equipment-07-01-session.mjs
           4e34478f12401ffbd3c7e5daba88ad94b7928daa  tests/equipment-07-01-software-viewer.mjs
           c6d060b5e1185028579420e4bfdead7d84919296  docs/equipment-development/07-01-fixed-archived-replay.md
-          17c03bd4618f07ae29c60b817a50e5c501a7f196  public/equipment-prototypes/07-01/current/app.mjs
+          52c0b544275f9456db876f690385176828ee9dfe  public/equipment-prototypes/07-01/current/app.mjs
           5583dfeaf6358715501f92a9710fda090a1b8a00  public/equipment-prototypes/07-01/current/controller.mjs
           c890883405330758a0971c45998d57c69baf0d64  public/equipment-prototypes/07-01/current/display.mjs
-          2a4e346e5fd0e094d96c41126f612b2ca725228c  public/equipment-prototypes/07-01/current/identity.mjs
+          d4a1399d82a871aab3022cc37a10b58e9131ece8  public/equipment-prototypes/07-01/current/identity.mjs
           12c6762de9273c595ce818358905f5bfe7ea4d56  public/equipment-prototypes/07-01/current/index.html
           1ea471345ced427808bb13bfbef09bf815b8bf6a  public/equipment-prototypes/07-01/current/labels.mjs
           3f2ed6713a545ca57dfd604eb29ca22bafe90bf1  public/equipment-prototypes/07-01/current/model-manifest.json
@@ -292,7 +312,7 @@ jobs:
           f0438991f111304c302dd4497f349c222ae5f5a8  public/equipment-prototypes/07-01/current/state.mjs
           2b6911f9f1922140ea7c0f64ff81255a05fcee37  public/equipment-prototypes/07-01/current/station.css
           9c25b2dfb96ebe91f1ad545e8d15de5a27f980ee  scripts/equipment-models/07-01/portable-fixtures.mjs
-          1730e7b0c31d720be62173421a4f54605c104355  tests/equipment-07-01-fixed-replay.mjs
+          85768dc9cb80c311b12442aaf198502ff45cbb7c  tests/equipment-07-01-fixed-replay.mjs
           afb6053b49e73f0967d71c992ec1227e1cabc73d  package.json
           9176eed8fefe13dd59f4a1b1bfe38203c57b7641  package-lock.json
           8cc659952d6fcb86efb788749df697c3abd08407  astro.config.mjs
@@ -336,8 +356,8 @@ jobs:
           npm --version > "$BTS_OUT/npm-version.txt"
           npm ci 2>&1 | tee "$BTS_OUT/npm-ci.log"
           node --test tests/equipment-07-01-session.mjs tests/equipment-07-01-geometry.mjs tests/equipment-07-01-software-viewer.mjs tests/equipment-07-01-fixed-replay.mjs 2>&1 | tee "$BTS_OUT/node22-tests.log"
-          grep -Fx '# tests 66' "$BTS_OUT/node22-tests.log"
-          grep -Fx '# pass 66' "$BTS_OUT/node22-tests.log"
+          grep -Fx '# tests 71' "$BTS_OUT/node22-tests.log"
+          grep -Fx '# pass 71' "$BTS_OUT/node22-tests.log"
           node scripts/equipment-models/07-01/portable-fixtures.mjs > "$BTS_OUT/runtime-node22.json"
           printf '%s  %s\n' '07e65b20997858c4b3bde94951eb7a6c37a4a24780ba7f14b3006da58e3fb54d' "$BTS_OUT/runtime-node22.json" | sha256sum --check
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -350,8 +370,8 @@ jobs:
           test "$(node --version)" = v24.24.0
           node --version > "$BTS_OUT/node24-version.txt"
           node --test tests/equipment-07-01-session.mjs tests/equipment-07-01-geometry.mjs tests/equipment-07-01-software-viewer.mjs tests/equipment-07-01-fixed-replay.mjs 2>&1 | tee "$BTS_OUT/node24-tests.log"
-          grep -Fx 'ℹ tests 66' "$BTS_OUT/node24-tests.log"
-          grep -Fx 'ℹ pass 66' "$BTS_OUT/node24-tests.log"
+          grep -Fx 'ℹ tests 71' "$BTS_OUT/node24-tests.log"
+          grep -Fx 'ℹ pass 71' "$BTS_OUT/node24-tests.log"
           node scripts/equipment-models/07-01/portable-fixtures.mjs > "$BTS_OUT/runtime-node24.json"
           cmp "$BTS_OUT/runtime-node22.json" "$BTS_OUT/runtime-node24.json"
           node scripts/equipment-models/07-01/portable-fixtures.mjs "$BTS_OUT/runtime-node22.json" | tee "$BTS_OUT/node24-reciprocal.log"
@@ -368,7 +388,7 @@ jobs:
           node "$BTS_OUT/cross-runtime-qa.mjs" v22.15.0 "$BTS_OUT/runtime-node22.json" "$BTS_OUT/runtime-node24.json" --selftest | tee "$BTS_OUT/node22-validator-selftest.log"
           sha256sum --check "$BTS_OUT/product-expected-sha256.txt"
           npm run build 2>&1 | tee "$BTS_OUT/standard-build.log"
-          test "$(git rev-parse HEAD^{tree})" = '4864f71233fd8162fc369c19edcfa776b974ab4e'
+          test "$(git rev-parse HEAD^{tree})" = '0a2652b4020e4f2dbbfd70d37cb4006cff8eb030'
           git diff --exit-code
           git diff --cached --exit-code
           printf 'standard-build-exit=0\nproduct-tree=%s\n' "$(git rev-parse HEAD^{tree})" > "$BTS_OUT/standard-build-complete.txt"
@@ -477,7 +497,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/bts-07-01-cabinet-blob-chronology-96ae4ec"
+          out="$RUNNER_TEMP/bts-07-01-cabinet-lifecycle-continuation-9629ba3"
           mkdir -p "$out"
           printf 'job-status=%s\nrun=%s\nref=%s\nsha=%s\n' '${{ job.status }}' "$GITHUB_RUN_ID" "$GITHUB_REF" "$GITHUB_SHA" > "$out/final-status.txt"
           if [ ! -f "$out/production-byte-gate.json" ] && [ -d dist ]; then
@@ -490,7 +510,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: equipment-07-01-cabinet-blob-chronology-96ae4ec-evidence
-          path: ${{ runner.temp }}/bts-07-01-cabinet-blob-chronology-96ae4ec
+          name: equipment-07-01-cabinet-lifecycle-continuation-9629ba3-evidence
+          path: ${{ runner.temp }}/bts-07-01-cabinet-lifecycle-continuation-9629ba3
           if-no-files-found: error
           retention-days: 14
