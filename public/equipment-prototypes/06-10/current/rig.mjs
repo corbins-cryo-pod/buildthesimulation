@@ -60,7 +60,7 @@ export function buildRig(T,original,installed){
   box("recess long wall "+sign,[OL,H,side],[0,wallY,sign*(W+side)/2],mat.recess,neg);
   box("recess end wall "+sign,[end,H,W],[sign*(L+end)/2,wallY,0],mat.recess,neg);
  }
- label("positive legend","POSITIVE RELIEF*",.34,.032,[mx,.0166,-.30],face,flat);label("negative legend","NEGATIVE RECESS*",.34,.032,[rx,.0166,-.30],face,flat);
+ label("positive legend","POSITIVE RELIEF*",.34,.040,[mx,.0766,-.062],face,flat);label("negative legend","NEGATIVE RECESS*",.34,.040,[rx,.0766,-.062],face,flat);
  label("equal dimensions legend","100 × 28 × 8 · SAME IDEAL DIMENSIONS*",.76,.039,[0,.0167,.006],face,flat);
  // Separate square-outline graph overlay, rigid translation only. Positive
  // area is the graph convention, not actual fluid connectivity or sealing.

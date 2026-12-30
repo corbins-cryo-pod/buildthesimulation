@@ -245,3 +245,22 @@ test("actual early ambiguous event area fails closed; genuine same-page departur
   assert.ok(f.actual.inspect().bootInvalidated||f.actual.inspect().departed);f.unblock();await pending;eq([f.s.reads,f.s.writes.length,f.log.session,f.log.setup,f.log.lease,f.log.reveal],[0,0,0,0,0,0]);assert.equal(f.s.raw,raw(initial));assert.equal(f.log.withdraw.length,1);
  }
 });
+
+// The actual V2 relief macro had both authored label glyphs projected only
+// 11.65464622358 CSS px, and the visible first surfaces were the solids,
+// not the text. Preserve every camera, solid, font and label texture.
+// The two relocated planes occupy the existing front top band only, with
+// actual previous measured glyph fraction 0.375 (not the CPU fallback).
+test("actual-shaped relief label correction: both exact authored passive planes in front band, same 3 cameras, nine true nearest rays each",()=>{
+ const r=rig();r.apply(done.state);const m=r.metrics(),labels=r.labels.filter(o=>["positive legend","negative legend"].includes(o.name));eq(labels.length,2);
+ for(const [i,o] of labels.entries()){
+  const sign=i?1:-1;eq(o.position.toArray(),[sign*.245,.0766,-.062]);eq(o.rotation.toArray().slice(0,3),[-Math.PI/2,0,0]);eq([o.geometry.parameters.width,o.geometry.parameters.height],[.34,.040]);assert.equal(o.userData.labelHeight,.040);eq(o.userData.legend,i?"NEGATIVE RECESS*":"POSITIVE RELIEF*");assert.ok(o.userData.passive&&!o.userData.action);
+  const B=new T.Box3().setFromObject(o),base=i?m.negativeBox:m.masterBox;assert.ok(B.min.x>base.min[0]&&B.max.x<base.max[0]);near(B.min.z,-.082);near(B.max.z,-.042);assert.ok(B.min.z>-.103&&B.max.z<-.025);near(B.min.y,base.max[1]+.0016);near(B.max.y,B.min.y);
+  for(const [view,pred,min] of [["relief",14.568307779476092,12],["abstract-top",20,12],["abstract",9.94953989147774,9]]){
+   const c=cam(view),a=o.localToWorld(new T.Vector3(0,-.02,0)).project(c),b=o.localToWorld(new T.Vector3(0,.02,0)).project(c),projected=Math.hypot((a.x-b.x)*800,(a.y-b.y)*600)*.375;near(projected,pred,1e-7);assert.ok(projected>=min,view+" "+o.name+" "+projected);
+   for(const x of [-.12,0,.12])for(const y of [-.015,0,.015]){
+    const p=o.localToWorld(new T.Vector3(x,y,0)),n=p.clone().project(c),h=cast(r,c,p);assert.ok(Math.abs(n.x)<1&&Math.abs(n.y)<1&&Math.abs(n.z)<1,view+" clipped label "+o.name);assert.ok(h&&h.name===o.name&&h.origin==="authored-abstract-label"&&h.action===null&&!h.source&&!h.authored,view+" "+o.name+" first actual mesh "+JSON.stringify(h));
+   }
+  }
+ }
+});
