@@ -1,6 +1,7 @@
 ---
 import Layout from '../../../../layouts/Layout.astro';
 import '../../../../styles/equipment.css';
+import '../../../../lib/equipment/10-02/passive.css';
 const base='/equipment/10-02/';
 const guide='https://www.moleculardevices.com/sites/default/files/en/assets/user-guide/dd/cns/digidata-1550b-user-guide-5040237c.pdf';
 const maker='https://www.moleculardevices.com/products/axon-patch-clamp-system/digitizers/axon-digidata-1550b-plus-humsilencer';
@@ -53,8 +54,39 @@ const evidence=[['front','Front panel','Rev C, p. 15: three 4-by-2 groups of BNC
 <tr><td>Bare hardware bounds W/H/D</td><td>483 / 109 / 363 mm</td><td>483 / 109 / 363 mm</td><td>1 mm</td></tr>
 </tbody></table></div><p><a href={base+'reference-cases.json'}>Predefined fixtures</a> · <a href={base+'verification.json'}>Verification results</a> · <a href={base+'digidata-1550b.glb'} download>Download metric GLB</a> · <a href={base+'build-model.py'} download>Editable parametric model</a> · <a href={base+'adc.mjs'}>Solver and action interface</a> · <a href={base+'xr-manifest.json'}>VR anchors and complexity</a></p>
 <p class="hint">VR preparation: glTF meters, bench origin at the cabinet floor, +Y up, +Z operator-facing, named control bounds. A compatible immersive browser can request seated/standing local-floor mode. Physical Quest performance, reach and comfort remain unverified.</p>
-</section></article></Layout>
+</section>
+<section id="pc-custody" aria-label="Source-owned virtual Digidata fixture" data-phase="loading" data-authority="false" data-graphics="false" data-motion="false">
+ <h2>Original-source virtual digitization</h2>
+ <p class="pc-deck">Inspect the original metric base 1550B without ANC. This separate exercise uses fixed supplied synthetic voltage knots and the unchanged ideal signed ADC. No actual instrument operation, real wiring, biological measurement, calibration, waveform generation or proprietary file format is simulated.</p>
+ <div class="pc-grid">
+  <div class="pc-pane"><h3>Original rack and context accessories</h3>
+   <div class="pc-camera"><canvas id="pc-model" aria-label="Original interactive Digidata source rack" hidden aria-hidden="true"></canvas></div>
+   <div class="pc-controls">{[['bench','Whole rack'],['front','Front panel'],['inputs','Input bank'],['rear','Rear panel'],['station','Context view']].map(([key,label])=><button type="button" data-pc-view={key} disabled>{label}</button>)}</div>
+   <p class="pc-note">Select the nearest visible original input port or rocker. A static surface refuses action. The steel plug and cable come from the original source; its dry park, flex and rocker pivot are visual inferences only. The context cable and generic workstation remain illustrative.</p>
+   <div class="pc-rail" aria-label="Original source labels"><span>Front analog input bank AI0–AI7</span><span>Power and ready indicators</span><span>Rear USB-B and passive connector groups</span><span>Original steel plug with schematic flex</span></div>
+  </div>
+  <div class="pc-pane"><h3>Inert display controls</h3>
+   <div class="pc-controls pc-group"><button type="button" data-pc-action="power" disabled>Virtual power off</button><button type="button" data-pc-action="usb" disabled>Disconnect host display</button><button type="button" data-pc-action="connected" disabled>Dry park source plug</button></div>
+   <p class="pc-sub">First virtual input</p><div class="pc-controls pc-group">{Array.from({length:8},(_,i)=><button type="button" data-pc-action="map" data-pc-value={String(i)} disabled>{'AI'+i}</button>)}</div>
+   <p class="pc-sub">Fixed synthetic clock</p><div class="pc-controls pc-group">{[1000,2000].map(v=><button type="button" data-pc-action="rate" data-pc-value={String(v)} disabled>{v+' Hz'}</button>)}</div>
+   <p class="pc-sub">Supplied synthetic source knots</p><div class="pc-controls pc-group">{[['ramp','Signed ramp'],['dual','Two-channel knots'],['archive','Archived ideal-circuit file']].map(([k,label])=><button type="button" data-pc-action="profile" data-pc-value={k} disabled>{label}</button>)}<button type="button" data-pc-action="run" disabled>Digitize virtual record</button><button type="button" data-pc-action="park" disabled>Park virtual fixture</button></div>
+   <dl class="pc-state">{[['fixture','Fixture identity'],['power','Display power'],['usb','Host display'],['connector','Dry source plug'],['first','First virtual input'],['rate','Synthetic clock'],['profile','Supplied source'],['revision','Journal revision'],['acquisitions','Virtual acquisitions'],['selection','Source selection']].map(([id,label])=><div><dt>{label}</dt><dd id={'pc-'+id}>—</dd></div>)}</dl>
+   <p class="pc-note" id="pc-source">—</p>
+  </div>
+ </div>
+ <div class="pc-pane pc-plot"><h3 id="pc-plot-title">Nominal digitization</h3><p id="pc-result" class="pc-result">—</p><p id="pc-fit" class="pc-note">—</p>
+  <svg id="pc-chart" viewBox="0 0 700 300" role="img" aria-label="Nominal ADC chart with explicit overload markers" hidden aria-hidden="true"></svg>
+  <div class="pc-legend"><span><i></i>First channel</span><span class="second"><i></i>Second channel if present</span><span>Hollow squares flag overload</span></div>
+  <div id="pc-samples" aria-label="Selected actual nominal output samples"></div>
+  <p class="pc-note">The original signed integer transfer convention and interpolation are unchanged. The first, middle and last samples are listed from the same virtual output. An ideal source may exceed the nominal rails; overload is flagged, not silently rescaled. The downstream scope option is file replay, not an electrical output.</p>
+ </div>
+ <div class="pc-file"><button type="button" id="pc-download" disabled>Download exact journal</button><button type="button" id="pc-report" disabled>Nominal result JSON</button><button type="button" id="pc-csv" disabled>Nominal samples CSV</button><button type="button" id="pc-replay-1" disabled>First channel file replay</button><button type="button" id="pc-replay-2" disabled>Second channel file replay</button><label>Import virtual journal (.utf16le)<input type="file" id="pc-file" accept=".utf16le,application/octet-stream" disabled/></label><button type="button" id="pc-repair" disabled>Repair readable corrupt journal</button></div>
+ <p id="pc-status" role="status" aria-live="polite">Verifying exact original source…</p>
+ <dialog id="pc-consent" aria-label="Confirm virtual journal replacement"><h3>Replace virtual custody?</h3><p id="pc-consent-text"></p><div class="pc-controls"><button type="button" id="pc-cancel" disabled>Cancel</button><button type="button" id="pc-affirm" disabled>Confirm replacement</button></div></dialog>
+</section>
+</article></Layout>
 <script>import '../../../../lib/equipment/10-02/ui.mjs';</script>
+<script>import {startPassive} from '../../../../lib/equipment/10-02/passive-client.mjs';startPassive();</script>
 <style>
 .dd{max-width:80rem}.dd-grid,.results{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(18rem,1fr);gap:1.25rem}.dd section{border-top:1px solid var(--border);margin:1.25rem 0;padding:1rem 0;min-width:0}.dd header h2{margin:.25em 0}.dd h3{margin:.3em 0 .6em;font-size:1.25rem}.dd p{line-height:1.45}.bar{display:flex;gap:.45rem;flex-wrap:wrap;margin:.7rem 0}.config{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}.dd label{display:flex;flex-direction:column;gap:.2rem;min-width:0}.dd button,.dd select,.dd input{font:inherit;border:1px solid var(--border);border-radius:.15em;background:var(--panel);color:var(--text);min-height:2.35rem;padding:.4rem .5rem;min-width:0;max-width:100%}.dd button{cursor:pointer}.dd button:disabled{cursor:default;opacity:.5}.dd button.primary{background:#20464c;color:white;padding:.5rem 1.2rem}.dd #dd-stage{background:#d6dbdd;position:relative;width:100%;height:clamp(260px,32vw,450px);touch-action:none}.dd #dd-stage :global(canvas){width:100%;height:100%;display:block}.dd #dd-plot{width:100%;height:auto;background:#203034;border:1px solid var(--border)}.hint,.dd #dd-view-status,.dd figcaption{font-size:.88rem}.dd .read{display:grid;align-content:start;gap:.6em}.dd .read h4{margin:0}.dd .read output{font-family:monospace;white-space:pre-line}.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}.dd figure{margin:0}.dd img{width:100%;height:auto;display:block}.dd table{border-collapse:collapse;font-size:.88rem}.dd td,.dd th{padding:.5rem;text-align:left;border-bottom:1px solid var(--border)}.dd .scroll{overflow-x:auto}.dd #dd-status.error{color:#a94726}.dd code{overflow-wrap:anywhere}.dd #dd-i{padding:0}.dd [hidden]{display:none!important}@media(max-width:760px){.dd-grid,.results,.figs{grid-template-columns:1fr}.figs img{max-width:35rem}.config{grid-template-columns:1fr 1fr}.dd .results{gap:.5rem}}@media(max-width:425px){.config{grid-template-columns:1fr}}
 </style>
