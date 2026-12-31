@@ -159,7 +159,7 @@ test('current entry retains physical scope and no uncontrolled source import',()
 
 test('native caption ink correction is exact and limited to seven previously thin roles',()=>{
  const dir='public/equipment-prototypes/12-02/current/',css=f(dir+'station.css'),html=f(dir+'index.html');
- const original=css.subarray(0,4527),tail=css.subarray(4527);
+ const original=css.subarray(0,4527),tail=css.subarray(4527,4663);
  assert.equal(sha(original),'624f574300265d3b8b8a956c4d800c5a55ca1d17acc91d3040fe219b40f3d6be');
  assert.equal(git(original),'51c2b669d31a86e540b473bfb9969ec4069920bc');
  assert.equal(tail.toString('utf8'),'.head p,#ti2-chart dt,#ti2-chart dd,.records button,.records label,#scope-footer,#rights-footer{-webkit-text-stroke:.55px currentColor}\n');
@@ -174,4 +174,26 @@ test('native caption ink correction is exact and limited to seven previously thi
  assert.match(dom,/<section id="ti2-chart"[^>]*>[\s\S]*?<dl><dt>Fixture<\/dt><dd id="ti2-fixture">/);
  assert.match(dom,/<div class="records"><h2>[^<]+<\/h2><button[^>]*>[\s\S]*?<label[^>]*>/);
  assert.match(dom,/<footer><p id="scope-footer">/);assert.match(dom,/<p id="rights-footer">/);
+});
+
+test('residual native caption ink correction targets only five exact markup roles',()=>{
+ const dir='public/equipment-prototypes/12-02/current/',css=f(dir+'station.css'),html=f(dir+'index.html');
+ const prior=css.subarray(0,4663),tail=css.subarray(4663).toString('utf8');
+ assert.equal(sha(prior),'11fadc565ccdb9fbfc070a467105fa5041b86a85842156a5ea841a73d1b2b917');
+ assert.equal(git(prior),'62c8a3e1654dde8444c4466db97aff2105a85a3a');
+ const stroke=['.head > p:not(.kicker)','#ti2-chart dt:last-of-type','#ti2-scale','#scope-footer','#rights-footer'];
+ const size=stroke.slice(1);
+ assert.equal(tail,stroke.join(',')+'{-webkit-text-stroke:1px currentColor}\n'+size.join(',')+'{font-size:16px}\n');
+ // The exact original markup establishes the selector inventory; no wording,
+ // data, columns, responsive breakpoints, fonts, palette or geometry is edited.
+ assert.equal(html.length,7315);assert.equal(sha(html),'bf465bf1039b6453ada77fc00b942cfb52cbc48aa3b72833b4262795733e9c38');
+ assert.equal(git(html),'29bd0831eda94ab9bdad9a2bb53d931983186374');
+ const dom=html.toString('utf8'),head=dom.match(/<header class="head">([\s\S]*?)<\/header>/)[1];
+ assert.deepEqual([...head.matchAll(/<p([^>]*)>/g)].map(x=>x[1]),[' class="kicker"','']);
+ const chart=dom.match(/<section id="ti2-chart"[^>]*>([\s\S]*?)<\/section>/)[1];
+ const lists=[...chart.matchAll(/<dl>([\s\S]*?)<\/dl>/g)];assert.equal(lists.length,1);
+ const dt=[...lists[0][1].matchAll(/<dt>([^<]*)<\/dt>/g)].map(x=>x[1]);
+ assert.equal(dt.length,7);assert.equal(dt.at(-1),'Modeled turret angle · Y');
+ assert.match(lists[0][1],/<dt>Nominal sample pixel<\/dt><dd id="ti2-scale">—<\/dd>/);
+ for(const id of ['scope-footer','rights-footer'])assert.equal([...dom.matchAll(new RegExp('<p id="'+id+'">','g'))].length,1);
 });
