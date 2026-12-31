@@ -243,7 +243,8 @@ def validate(root,case):
  if case.startswith('geometry_'):check({g['snapshot']['theme'] for g in d['groups']}=={'light','dark'})
  for receipt in read(p/'downloads.json'):check(receipt['name'] in files and receipt['sha256']==manifest[receipt['name']]['sha256'] and receipt['bytes']==manifest[receipt['name']]['bytes'])
  check(set(n for n in files if n.endswith('.png'))==pngs|{x['name'] for x in read(p/'downloads.json') if x['name'].endswith('.png')})
- runner=read(p/'runner.json');check(runner['QA_CASE']==case and runner['GITHUB_RUN_ATTEMPT']=='1' and runner['GITHUB_REF']=='refs/heads/equipment/qa-12-06-nlo-native-first')
+ prior=read(p/'prior-actual-run.json');check((prior['id'],prior['head_sha'],prior['head_branch'],prior['event'],prior['run_attempt'],prior['status'],prior['conclusion'])==(52957813438,'c5a02d6f4fdedafac7299649de3a08f5b7910513','equipment/qa-12-06-nlo-native-first','push',1,'completed','failure'))
+ runner=read(p/'runner.json');check(runner['QA_CASE']==case and runner['GITHUB_RUN_ATTEMPT']=='1' and runner['GITHUB_REF']=='refs/heads/equipment/qa-12-06-nlo-publication-c5a02d')
  check((p/'source22.log').read_text().count('fail 0')==1 and (p/'source24.log').read_text().count('fail 0')==1)
  return {'case':case,'groups':len(d['groups']),'pngs':len(pngs),'textRows':rows,'glyphs':glyphs,'matteChecks':matte_checks,'geometryQueries':sum(len(g.get('geometry',[])) for g in d['groups']),'runner':runner,'transport':transport}
 def selftest():

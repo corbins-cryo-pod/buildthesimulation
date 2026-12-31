@@ -87,8 +87,21 @@ const args=process.argv.slice(2),mode=args[0];
 if(mode==='seeds'){write(args[1],JSON.stringify({key:KEY,seed,seed2,corrupt,blank:c.blankRaw(),forensic:hex(encodeUnits(corrupt)),modelDraws:EXPECTED,historyOffset:HISTORY_OFFSET,actionCenters},null,2)+'\n')}
 else if(mode==='published'){
  const {adaptStaticDocument,adaptStaticScript}=await import('../../viewer-publication.mjs');
+ const {default:postcss}=await import('postcss');
  const dist=args[1],paths=[qpath+'index.html',...['app.mjs','rig.mjs','session.mjs','pointer.mjs','station.css','model-manifest.json'].map(x=>qpath+x),...Object.values(SOURCES).map(x=>x.path.slice(1)),...['scripts/theme.js','scripts/viewer-theme.js','styles/theme.css','styles/viewer-theme.css','styles/technical-publication.css','vendor/three/three.module.js','vendor/three/three.core.js','vendor/three/OrbitControls.js','fonts/urw-base35/URWGothic-Demi.otf','fonts/urw-base35/C059-Roman.otf','fonts/bodoni/BodoniMT-Compressed.ttf','favicon.ico']];
- const out={};for(const p of paths){const raw=read('public/'+p),served=read(dist+'/'+p);let expected=raw;if(p===qpath+'index.html')expected=Buffer.from(adaptStaticDocument(raw.toString(),p).code);if(p==='vendor/three/three.module.js')expected=Buffer.from(adaptStaticScript(raw.toString(),p).code);assert.equal(hex(served),hex(expected),p);out['/'+p]={bytes:served.length,sha256:sha(served),rawBytes:raw.length,rawSHA256:sha(raw)};if(p==='vendor/three/OrbitControls.js'){const bomless=served.subarray(served[0]===239&&served[1]===187&&served[2]===191?3:0);Object.assign(out['/'+p],{bomlessBytes:bomless.length,bomlessSHA256:sha(bomless)})}}
+ const out={};for(const p of paths){const raw=read('public/'+p),served=read(dist+'/'+p);let expected=raw;if(p===qpath+'index.html')expected=Buffer.from(adaptStaticDocument(raw.toString(),p).code);if(p==='vendor/three/three.module.js')expected=Buffer.from(adaptStaticScript(raw.toString(),p).code);
+ if(p==='styles/technical-publication.css'){
+  // Exact committed brandTechnicalPublication transform; no arbitrary served-byte exception.
+  const canonical=postcss.parse(read('public/styles/theme.css','utf8'));
+  const aliases=canonical.nodes.filter(n=>n.type==='rule'&&[':root','html[data-theme="dark"]'].includes(n.selector)).map(n=>{
+   const rule=n.clone();rule.nodes=rule.nodes.filter(d=>d.type==='decl'&&d.prop.startsWith('--'));
+   rule.walkDecls(d=>{d.prop='--bts-site-'+d.prop.slice(2);d.value=d.value.replaceAll('var(--','var(--bts-site-');});return rule.toString();
+  }).join('\n');
+  assert.equal(Buffer.byteLength(aliases),1233);assert.equal(sha(Buffer.from(aliases)),'647afa39919823ec3bfb037e368a7bec79f21032f0d5dbbdac9c85df6148bdec');
+  assert.equal(raw.length,5799);assert.equal(sha(raw),'c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79');
+  expected=Buffer.concat([Buffer.from(aliases+'\n'),raw]);assert.equal(expected.length,7033);assert.equal(sha(expected),'11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb');
+  assert.equal(JSON.parse(read(dist+'/technical-publication.json','utf8'))['/'+p],sha(expected));
+ }assert.equal(hex(served),hex(expected),p);out['/'+p]={bytes:served.length,sha256:sha(served),rawBytes:raw.length,rawSHA256:sha(raw)};if(p==='vendor/three/OrbitControls.js'){const bomless=served.subarray(served[0]===239&&served[1]===187&&served[2]===191?3:0);Object.assign(out['/'+p],{bomlessBytes:bomless.length,bomlessSHA256:sha(bomless)})}}
  write(args[2],JSON.stringify(out,null,2)+'\n')
 }
 else if(mode==='selftest'){
