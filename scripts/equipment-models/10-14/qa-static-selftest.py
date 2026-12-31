@@ -18,8 +18,8 @@ def namespace(file,names,classes=()):
   elif isinstance(n,(ast.FunctionDef,ast.ClassDef)) and n.name in names:found.append(n)
  env=dict(__builtins__=__builtins__,entry="/equipment-prototypes/10-14/current/index.html",base="http://127.0.0.1:13999",SimpleHTTPRequestHandler=SimpleHTTPRequestHandler,HTTPRedirectHandler=HTTPRedirectHandler,hashlib=hashlib,Path=Path,base64=base64,urlsplit=urlsplit,math=math,time=time,json=json,struct=struct,gzip=gzip,Image=Image,ImageStat=ImageStat,ImageDraw=ImageDraw,lock=threading.Lock(),out=out,prov=lambda x:None,dist=public,fixture_arm=None,fixture_receipts=[],fixture_epochs=[],http_rows=[],http_starts=[])
  exec(compile(ast.Module(body=found,type_ignores=[]),str(file),"exec"),env);return env
-names={"REVIEW","chart_clip","chart_font","chart_anchors","consent_case_valid","local_module_blob","FAVICON","FAVICON_MIME","FAVICON_BYTES","FAVICON_SHA","cdp_auto_icon","match_icon_server","exact_icon_body","cdp_icon_roster","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","cdp_module_roster","verified_initiator_frame","native_source_headers","exact_poison","native_transport_timing","native_extras","native_phase_proof","expected_native_bytes","server_body_match","server_body_candidates","typed_request_fields","icon_server_candidates","completed_server","reserve_http","finish_http","arm_fixture","disarm_fixture","_log_locked","save","server_stream_roster","document_roster","doc_key","expected_preactions","preaction_roster","typed_host_times","finite_pair","exact_roi_rays","exact_offset_points","native_event_times","exact_touch_stream","exact_touch_stream_legacy","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","capture_event_shape","exact_capture_phases","exact_svg_visibility","texture_correspondence","gesture_action","exact_writer_bracket","exact_native_gesture","resize_capture_rects","mesh_owner_matches","historical_frame_bound","FOOTER_TEXT","footer_source_font","footer_pixels"}
-a=namespace(q/"browser-qa.py",names);b=namespace(q/"evidence-check.py",{"chart_clip","chart_font","chart_anchors","consent_case_valid","local_module_blob","exact_icon_gesture","exact_icon_request_headers","ENTRY","SOLVER","SOLVER_SHA","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","MIMES","exact_host_ns","valid_css_point","independently_ordered_roi","independently_ordered_offsets","independent_event_times","independently_typed_touch","independently_typed_touch_legacy","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","matrix_point","independently_visible_svg","hdr","headers","check_cdp_transport","independent_texture_correspondence","verify_texture_receipt","exact_encoded_crop","sha","independent_mesh_owner_matches","independent_historical_frame_bound","independent_gesture_action","independent_writer_bracket","independent_gesture_shape","independent_resize_capture_rects","independent_native_gesture","FOOTER_TEXT","independent_footer_source_font","independent_footer_pixels"})
+names={"REVIEW","chart_clip","chart_font","chart_anchors","consent_case_valid","stale_original_hidden","local_module_blob","FAVICON","FAVICON_MIME","FAVICON_BYTES","FAVICON_SHA","cdp_auto_icon","match_icon_server","exact_icon_body","cdp_icon_roster","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","cdp_module_roster","verified_initiator_frame","native_source_headers","exact_poison","native_transport_timing","native_extras","native_phase_proof","expected_native_bytes","server_body_match","server_body_candidates","typed_request_fields","icon_server_candidates","completed_server","reserve_http","finish_http","arm_fixture","disarm_fixture","_log_locked","save","server_stream_roster","document_roster","doc_key","expected_preactions","preaction_roster","typed_host_times","finite_pair","exact_roi_rays","exact_offset_points","native_event_times","exact_touch_stream","exact_touch_stream_legacy","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","capture_event_shape","exact_capture_phases","exact_svg_visibility","texture_correspondence","gesture_action","exact_writer_bracket","exact_native_gesture","resize_capture_rects","mesh_owner_matches","historical_frame_bound","FOOTER_TEXT","footer_source_font","footer_pixels"}
+a=namespace(q/"browser-qa.py",names);b=namespace(q/"evidence-check.py",{"chart_clip","chart_font","chart_anchors","consent_case_valid","stale_original_hidden","local_module_blob","exact_icon_gesture","exact_icon_request_headers","ENTRY","SOLVER","SOLVER_SHA","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","MIMES","exact_host_ns","valid_css_point","independently_ordered_roi","independently_ordered_offsets","independent_event_times","independently_typed_touch","independently_typed_touch_legacy","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","matrix_point","independently_visible_svg","hdr","headers","check_cdp_transport","independent_texture_correspondence","verify_texture_receipt","exact_encoded_crop","sha","independent_mesh_owner_matches","independent_historical_frame_bound","independent_gesture_action","independent_writer_bracket","independent_gesture_shape","independent_resize_capture_rects","independent_native_gesture","FOOTER_TEXT","independent_footer_source_font","independent_footer_pixels"})
 assert len(a["DEPARTURE_ROUTES"])==24 and len(a["MIMES"])==len(b["MIMES"])==25
 assert {p:(t,a["DEPARTURE_ROUTES"].get(p,"document")) for p,t in a["MIMES"].items()}==b["MIMES"]
 rows=[];negative=0
@@ -399,6 +399,62 @@ for i,v in enumerate(cpu["matrices"]):assert v["matrix"]==H["nodes"][i]["matrix"
 for v in cpu["rows"]:
  for r in v["samples"]:
   best=geom["ray_nearest"](v["camera"],[120,80,800,600],r["point"]);assert best[2]==v["node"]==r["hit"]["sourceNode"] and abs(best[0]-r["hit"]["distance"])<1e-6
+# Exercise the exact original source withdrawal, not a copied native receipt.
+# Modeled visibility snapshots from pinned original mesh, source dimensions,
+# original Three.js transforms and actual applyDocumentary() code only.
+stale_js="""import fs from 'node:fs';import z from 'node:zlib';import * as R from './public/equipment-prototypes/10-14/current/rig.mjs';const b=fs.readFileSync('public/equipment/10-14/dry-fixture.glb'),h=z.gunzipSync(fs.readFileSync('public/simulations/crystal-palace/working-models/10-14.glb.gz')),ab=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),g=R.makeGeometry(ab(b)),old=R.makeGeometry(ab(h),true),src=R.sourceCheck(g,old),T=R.T,scene=new T.Scene(),camera=new T.OrthographicCamera();scene.add(g.root,old.root);old.root.visible=false;const vis=o=>{for(let q=o;q;q=q.parent)if(!q.visible)return false;return true},part=o=>({uuid:o.uuid,world:o.matrixWorld.elements.slice(),localMatrix:o.matrix.elements.slice(),quaternion:o.quaternion.toArray(),position:o.position.toArray(),scale:o.scale.toArray(),visible:vis(o)}),take=known=>{scene.updateMatrixWorld(true);const coverParts=Object.fromEntries(['inert_block','block_display_toggle','baseplate','fixed_clear_dry_endcaps','tag_display_toggle','solid_mock_block'].map(n=>[n,part(g.get(n))])),passiveParts=Object.fromEntries(['contrast_marker','capped_dummy_left_plug','capped_dummy_right_plug','blank_left_label_plate','blank_right_label_plate'].map(n=>[n,part(g.get(n))]));return {sceneUUID:scene.uuid,cameraUUID:camera.uuid,sourceUUID:g.root.uuid,historyUUID:old.root.uuid,sourceRest:part(g.root),cover:coverParts.inert_block,tag:coverParts.tag_display_toggle,coverParts,passiveParts,sourceVisible:vis(g.root),historyVisible:vis(old.root),labelParts:['Authored_left_TAG-A','Authored_left_TAG-B','Authored_right_TAG-A','Authored_right_TAG-B'].map((name,i)=>({name,visible:known&&(i===0||i===3)}))}};R.applyDocumentary(src,{visible:true,parameters:{xMm:0,yMm:0}},'review');const a=take(true);R.applyDocumentary(src,null,'reference');const b0=take(false);console.log(JSON.stringify([a,b0]));"""
+known0,unknown0=json.loads(subprocess.check_output(["node","--input-type=module","-e",stale_js],cwd=repo))
+assert a["stale_original_hidden"](known0,unknown0) and b["stale_original_hidden"](known0,unknown0)
+assert known0["cover"]["visible"] is True and unknown0["cover"]["visible"] is False and unknown0["coverParts"]["solid_mock_block"]["visible"] is False
+for mut in ("old-positive-cover","integer-false-cover","true-solid","integer-false-solid","true-tag","integer-false-tag","wrong-cover-uuid","wrong-solid-uuid","wrong-source-uuid","wrong-root-position","no-original-source","wrong-rest","wrong-child-local","nonnumeric-matrix","missing-tag","wrong-tag-roster","changed-passive","wrong-history"):
+ x,y=copy.deepcopy(known0),copy.deepcopy(unknown0)
+ if mut in ("old-positive-cover","integer-false-cover"):y["cover"]["visible"]=y["coverParts"]["inert_block"]["visible"]=True if mut=="old-positive-cover" else 0
+ elif mut in ("true-solid","integer-false-solid"):y["coverParts"]["solid_mock_block"]["visible"]=True if mut=="true-solid" else 0
+ elif mut in ("true-tag","integer-false-tag"):y["labelParts"][0]["visible"]=True if mut=="true-tag" else 0
+ elif mut=="wrong-cover-uuid":y["cover"]["uuid"]=y["coverParts"]["inert_block"]["uuid"]="foreign"
+ elif mut=="wrong-solid-uuid":y["coverParts"]["solid_mock_block"]["uuid"]="foreign"
+ elif mut=="wrong-source-uuid":y["sourceUUID"]=y["sourceRest"]["uuid"]="foreign"
+ elif mut=="wrong-root-position":y["sourceRest"]["position"]=[1,0,0]
+ elif mut=="no-original-source":y["sourceVisible"]=False
+ elif mut=="wrong-rest":y["cover"]["position"]=y["coverParts"]["inert_block"]["position"]=[0,0,0]
+ elif mut=="wrong-child-local":y["coverParts"]["solid_mock_block"]["localMatrix"][13]=0
+ elif mut=="nonnumeric-matrix":y["cover"]["world"][0]=y["coverParts"]["inert_block"]["world"][0]=True
+ elif mut=="missing-tag":y["labelParts"].pop()
+ elif mut=="wrong-tag-roster":y["labelParts"][0]["name"]="foreign"
+ elif mut=="changed-passive":y["passiveParts"]["contrast_marker"]["visible"]=False
+ else:y["historyVisible"]=True
+ assert not a["stale_original_hidden"](x,y) and not b["stale_original_hidden"](x,y),mut;negative+=2
+# Exact independent frozen raw donor node records corroborate all nine
+# new original static/passive native identity receipt poses.
+static_nodes={"baseplate":0,"block_display_toggle":36,"fixed_clear_dry_endcaps":8,"tag_display_toggle":37}
+passive_nodes={"contrast_marker":38,"capped_dummy_left_plug":25,"capped_dummy_right_plug":31,"blank_left_label_plate":24,"blank_right_label_plate":30}
+for roster,nodes in (("coverParts",static_nodes),("passiveParts",passive_nodes)):
+ for k,i in nodes.items():
+  v=D["nodes"][i];p0=v["translation"];m0=[1,0,0,0,0,1,0,0,0,0,1,0,*p0,1]
+  assert v["name"]==k and not any(z in v for z in ("rotation","scale","matrix")) and all(q0[roster][k]["position"]==p0 and q0[roster][k]["world"]==q0[roster][k]["localMatrix"]==m0 and q0[roster][k]["visible"] is True for q0 in (known0,unknown0))
+# Exact reviewer paired malformed receipts passed the old equality-only
+# scope. Both helper versions must now reject even if both phases agree.
+for mut in ("empty-passive","null-marker","empty-uuid-base","forged-base-position","forged-passive-position","missing-marker","extra-passive","empty-uuid-marker","duplicate-uuid","wrong-passive-world","wrong-static-local","nonnumeric-static-scale","wrong-passive-quaternion","integer-passive-visible","wrong-static-visibility"):
+ x,y=copy.deepcopy(known0),copy.deepcopy(unknown0)
+ for z in (x,y):
+  if mut=="empty-passive":z["passiveParts"]={}
+  elif mut=="null-marker":z["passiveParts"]["contrast_marker"]=None
+  elif mut=="empty-uuid-base":z["coverParts"]["baseplate"]["uuid"]=""
+  elif mut=="forged-base-position":z["coverParts"]["baseplate"]["position"]=[999,999,999]
+  elif mut=="forged-passive-position":z["passiveParts"]["contrast_marker"]["position"]=[999,999,999]
+  elif mut=="missing-marker":del z["passiveParts"]["contrast_marker"]
+  elif mut=="extra-passive":z["passiveParts"]["foreign"]=z["passiveParts"]["contrast_marker"]
+  elif mut=="empty-uuid-marker":z["passiveParts"]["contrast_marker"]["uuid"]=""
+  elif mut=="duplicate-uuid":z["passiveParts"]["contrast_marker"]["uuid"]=z["coverParts"]["baseplate"]["uuid"]
+  elif mut=="wrong-passive-world":z["passiveParts"]["contrast_marker"]["world"][12]=999
+  elif mut=="wrong-static-local":z["coverParts"]["baseplate"]["localMatrix"][13]=999
+  elif mut=="nonnumeric-static-scale":z["coverParts"]["baseplate"]["scale"][0]=True
+  elif mut=="wrong-passive-quaternion":z["passiveParts"]["contrast_marker"]["quaternion"]=[0,1,0,0]
+  elif mut=="integer-passive-visible":z["passiveParts"]["contrast_marker"]["visible"]=1
+  else:z["coverParts"]["baseplate"]["visible"]=False
+ assert not a["stale_original_hidden"](x,y) and not b["stale_original_hidden"](x,y),mut;negative+=2
+# Original product authority, live raw, lease and all older SVG predicates
+# remain unchanged: this is a scoped hidden-body correction, not a bypass.
 # Construct original modeled fixture set, dual post helper tests; not actual browser.
 canon=json.loads(subprocess.check_output(["node","scripts/equipment/10-14/canonical-current.mjs"],cwd=repo));folder=Path(scratch.name)/"post";folder.mkdir();actual=[]
 for v in canon:

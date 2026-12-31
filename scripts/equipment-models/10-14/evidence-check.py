@@ -915,13 +915,45 @@ for q in load("exports.json"):
  if q["kind"]=="original exact archive":assert b==(dist/"equipment/10-14/example-report.json").read_bytes()
  elif q["kind"]=="runtime diagnostic":assert json.loads(b)["schema"]=="bts.dry-mount.runtime-diagnostic.v1" and json.loads(b)["canonicalInput"]==q["rawBefore"] and not any(json.loads(b)["flags"].values())
  else:assert q["kind"]=="canonical input" and b.decode()==q["rawBefore"]
+def stale_original_hidden(before,after):
+ # Only this exact centered original inert-block witness. Unknown canonical
+ # withdraw hides the source block and its effective child visibility, not
+ # the static reference chassis or passive source parts. No source getter.
+ try:
+  def finite(v,n):return type(v) is list and len(v)==n and all(type(x) in (int,float) and math.isfinite(x) for x in v)
+  def same_uuid(a,b):return type(a) is str and bool(a) and a==b
+  def matrix(p):return [1,0,0,0,0,1,0,0,0,0,1,0,*p,1]
+  def pose(a,b,local,world,old,new):
+   if set(a)!=set(b) or not same_uuid(a["uuid"],b["uuid"]) or a["visible"] is not old or b["visible"] is not new:return False
+   for p in (a,b):
+    for k,expected in (("position",local),("world",matrix(world)),("localMatrix",matrix(local)),("quaternion",[0,0,0,1]),("scale",[1,1,1])):
+     if not finite(p[k],len(expected)) or p[k]!=expected:return False
+   return {k:v for k,v in a.items() if k!="visible"}=={k:v for k,v in b.items() if k!="visible"}
+  root0,root1=before["sourceRest"],after["sourceRest"];rest=[-0.07500000298023224,0.04100000113248825,-0.008999999612569809];child=[0,0.007500000298023224,0];child_world=[x+y for x,y in zip(rest,child)]
+  if not all(same_uuid(before[k],after[k]) for k in ("sceneUUID","cameraUUID","sourceUUID","historyUUID")) or root0["uuid"]!=before["sourceUUID"] or root1["uuid"]!=after["sourceUUID"] or not pose(root0,root1,[0,0,0],[0,0,0],True,True):return False
+  if before["sourceVisible"] is not True or after["sourceVisible"] is not True or before["historyVisible"] is not False or after["historyVisible"] is not False:return False
+  a,b=before["coverParts"],after["coverParts"]
+  if before["cover"]!=a["inert_block"] or after["cover"]!=b["inert_block"] or not pose(before["cover"],after["cover"],rest,rest,True,False) or not pose(a["inert_block"],b["inert_block"],rest,rest,True,False) or not pose(a["solid_mock_block"],b["solid_mock_block"],child,child_world,True,False):return False
+  # Exact frozen original direct GLB root-child translations (source node
+  # indices 0/36/8/37 and 38/25/31/24/30). Exact typed native original
+  # transforms and same nonempty per-document UUID, not vacuous equality.
+  static={'baseplate': [0, 0.017999999225139618, 0], 'block_display_toggle': [-0.1120000034570694, 0.03400000184774399, 0.0949999988079071], 'fixed_clear_dry_endcaps': [-0.07500000298023224, 0.07000000029802322, 0.07800000160932541], 'tag_display_toggle': [0.12099999934434891, 0.03400000184774399, 0.0949999988079071]}
+  passive={'contrast_marker': [0, 0.03099999949336052, 0.10499999672174454], 'capped_dummy_left_plug': [0.08500000089406967, 0.08500000089406967, -0.023000000044703484], 'capped_dummy_right_plug': [0.1459999978542328, 0.08500000089406967, -0.023000000044703484], 'blank_left_label_plate': [0.08500000089406967, 0.07999999821186066, 0.02500000037252903], 'blank_right_label_plate': [0.1459999978542328, 0.07999999821186066, 0.02500000037252903]}
+  pa,pb=before["passiveParts"],after["passiveParts"]
+  if type(pa) is not dict or type(pb) is not dict or set(pa)!=set(passive) or set(pb)!=set(passive):return False
+  if set(a)!=set(static)|{"inert_block","solid_mock_block"} or set(b)!=set(a) or any(not pose(a[k],b[k],p,p,True,True) for k,p in static.items()) or any(not pose(pa[k],pb[k],p,p,True,True) for k,p in passive.items()):return False
+  ids=[root0["uuid"],a["inert_block"]["uuid"],a["solid_mock_block"]["uuid"],*[a[k]["uuid"] for k in static],*[pa[k]["uuid"] for k in passive]]
+  if len(set(ids))!=len(ids) or before["tag"]!=after["tag"] or before["tag"]!=a["tag_display_toggle"] or after["tag"]!=b["tag_display_toggle"]:return False
+  roster=["Authored_left_TAG-A","Authored_left_TAG-B","Authored_right_TAG-A","Authored_right_TAG-B"]
+  return all([r["name"] for r in p["labelParts"]]==roster for p in (before,after)) and all(r["visible"] is v for r,v in zip(before["labelParts"],[True,False,False,True])) and all(r["visible"] is False for r in after["labelParts"])
+ except (KeyError,TypeError,ValueError,IndexError):return False
 theme=load("theme-proof.json");assert len(theme)==3
 for q in theme[:2]:
  e=q["evidence"];assert e["callbacks"] and e["held"] and e["passive"]["reviewVisible"] and independently_visible_svg(e["passive"],True)
  for cb in e["callbacks"]:
   b=[x for x in e["boundary"] if x["callbackId"]==cb["id"]];u=[x for x in e["underlying"] if x["callbackId"]==cb["id"]];assert len(b)==len(u)==1 and b[0]["returned"] is True and cb["sequenceAfter"]==cb["sequenceBefore"]+1 and b[0]["after"]["reads"]==b[0]["before"]["reads"]+1 and independently_visible_svg(b[0]["before"],True) and independently_visible_svg(b[0]["after"],True) and independently_visible_svg(u[0],True)
 q=theme[2];d=q["drift"];e=q["evidence"];assert q["name"]=="stale-controlled-actual-peer" and d["sequence"]==e["sequence"] and e["held"]==[] and not [x for x in e["underlying"] if x["callbackId"] is not None] and d["passive"]["reviewVisible"] and e["passive"]["canvasHeld"] and not e["passive"]["reviewVisible"] and q["firstPublicGetters"]["snapshot"] is None and independently_visible_svg(q["pre"]["passive"],True) and independently_visible_svg(d["passive"],True) and independently_visible_svg(e["passive"],False) and independently_visible_svg(q["firstPublicGetters"]["passive"],False)
-cb=e["callbacks"][0];b=next(x for x in e["boundary"] if x["callbackId"]==cb["id"]);assert independently_visible_svg(b["before"],True) and independently_visible_svg(b["after"],False)
+cb=e["callbacks"][0];b=next(x for x in e["boundary"] if x["callbackId"]==cb["id"]);assert independently_visible_svg(b["before"],True) and independently_visible_svg(b["after"],False) and stale_original_hidden(b["before"],b["after"]) and stale_original_hidden(d["passive"],e["passive"])
 peers=load("peers.json");names={q["name"] for q in peers};assert {"stale-consent","getter-before-notification","active-denied","captured-area","stale-file","quota-refusal","denied-read","denied-accessor","poison-first","same-native-buffer-positive","early-no-notify",*["early-"+g+"-"+k for g in ("source","font") for k in ("B-A","clear-A","remove-A")]}<=names
 for q in peers:
  if q["name"] in ("denied-read","denied-accessor"):a=q["after"];assert a["sourceAttempts"]==[] and a["sourceFetches"]==a["blobs"]==a["draws"]==a["writes"]==a["attempts"]==0 and not a["held"] and a["controller"]=="undefined"

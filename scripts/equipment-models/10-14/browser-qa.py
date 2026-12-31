@@ -1053,12 +1053,44 @@ def theme_callback(p,target,read_only=False):
   b=[x for x in o["boundary"] if x["callbackId"]==cb["id"]];u=[x for x in o["underlying"] if x["callbackId"]==cb["id"]]
   assert len(b)==len(u)==1 and b[0]["returned"] is True and b[0]["thrown"] is None and b[0]["before"]["reads"]+1==b[0]["after"]["reads"] and cb["sequenceAfter"]==cb["sequenceBefore"]+1 and cb["rawBefore"]==cb["rawAfter"]==old and exact_svg_visibility(b[0]["before"],True) and exact_svg_visibility(b[0]["after"],True) and exact_svg_visibility(u[0],True)
  step("actual original shared healthy callback")
+def stale_original_hidden(before,after):
+ # Only this exact centered original inert-block witness. Unknown canonical
+ # withdraw hides the source block and its effective child visibility, not
+ # the static reference chassis or passive source parts. No source getter.
+ try:
+  def finite(v,n):return type(v) is list and len(v)==n and all(type(x) in (int,float) and math.isfinite(x) for x in v)
+  def same_uuid(a,b):return type(a) is str and bool(a) and a==b
+  def matrix(p):return [1,0,0,0,0,1,0,0,0,0,1,0,*p,1]
+  def pose(a,b,local,world,old,new):
+   if set(a)!=set(b) or not same_uuid(a["uuid"],b["uuid"]) or a["visible"] is not old or b["visible"] is not new:return False
+   for p in (a,b):
+    for k,expected in (("position",local),("world",matrix(world)),("localMatrix",matrix(local)),("quaternion",[0,0,0,1]),("scale",[1,1,1])):
+     if not finite(p[k],len(expected)) or p[k]!=expected:return False
+   return {k:v for k,v in a.items() if k!="visible"}=={k:v for k,v in b.items() if k!="visible"}
+  root0,root1=before["sourceRest"],after["sourceRest"];rest=[-0.07500000298023224,0.04100000113248825,-0.008999999612569809];child=[0,0.007500000298023224,0];child_world=[x+y for x,y in zip(rest,child)]
+  if not all(same_uuid(before[k],after[k]) for k in ("sceneUUID","cameraUUID","sourceUUID","historyUUID")) or root0["uuid"]!=before["sourceUUID"] or root1["uuid"]!=after["sourceUUID"] or not pose(root0,root1,[0,0,0],[0,0,0],True,True):return False
+  if before["sourceVisible"] is not True or after["sourceVisible"] is not True or before["historyVisible"] is not False or after["historyVisible"] is not False:return False
+  a,b=before["coverParts"],after["coverParts"]
+  if before["cover"]!=a["inert_block"] or after["cover"]!=b["inert_block"] or not pose(before["cover"],after["cover"],rest,rest,True,False) or not pose(a["inert_block"],b["inert_block"],rest,rest,True,False) or not pose(a["solid_mock_block"],b["solid_mock_block"],child,child_world,True,False):return False
+  # Exact frozen original direct GLB root-child translations (source node
+  # indices 0/36/8/37 and 38/25/31/24/30). Exact typed native original
+  # transforms and same nonempty per-document UUID, not vacuous equality.
+  static={'baseplate': [0, 0.017999999225139618, 0], 'block_display_toggle': [-0.1120000034570694, 0.03400000184774399, 0.0949999988079071], 'fixed_clear_dry_endcaps': [-0.07500000298023224, 0.07000000029802322, 0.07800000160932541], 'tag_display_toggle': [0.12099999934434891, 0.03400000184774399, 0.0949999988079071]}
+  passive={'contrast_marker': [0, 0.03099999949336052, 0.10499999672174454], 'capped_dummy_left_plug': [0.08500000089406967, 0.08500000089406967, -0.023000000044703484], 'capped_dummy_right_plug': [0.1459999978542328, 0.08500000089406967, -0.023000000044703484], 'blank_left_label_plate': [0.08500000089406967, 0.07999999821186066, 0.02500000037252903], 'blank_right_label_plate': [0.1459999978542328, 0.07999999821186066, 0.02500000037252903]}
+  pa,pb=before["passiveParts"],after["passiveParts"]
+  if type(pa) is not dict or type(pb) is not dict or set(pa)!=set(passive) or set(pb)!=set(passive):return False
+  if set(a)!=set(static)|{"inert_block","solid_mock_block"} or set(b)!=set(a) or any(not pose(a[k],b[k],p,p,True,True) for k,p in static.items()) or any(not pose(pa[k],pb[k],p,p,True,True) for k,p in passive.items()):return False
+  ids=[root0["uuid"],a["inert_block"]["uuid"],a["solid_mock_block"]["uuid"],*[a[k]["uuid"] for k in static],*[pa[k]["uuid"] for k in passive]]
+  if len(set(ids))!=len(ids) or before["tag"]!=after["tag"] or before["tag"]!=a["tag_display_toggle"] or after["tag"]!=b["tag_display_toggle"]:return False
+  roster=["Authored_left_TAG-A","Authored_left_TAG-B","Authored_right_TAG-A","Authored_right_TAG-B"]
+  return all([r["name"] for r in p["labelParts"]]==roster for p in (before,after)) and all(r["visible"] is v for r,v in zip(before["labelParts"],[True,False,False,True])) and all(r["visible"] is False for r in after["labelParts"])
+ except (KeyError,TypeError,ValueError,IndexError):return False
 def stale_callback(p,other,external):
  old=raw(p);w=writes(p);p.evaluate("()=>{qaResetTheme();qaHoldShared=true;qaSuppress=true}");p.locator("#theme").click();p.wait_for_function("qaCallback.some(x=>x.held&&!x.ran)&&typeof qaSharedResume==='function'");settle(p);pre=actual_theme(p);raw_set(other,external,p);p.wait_for_function("qaStoreEvents.some(x=>x.suppressed&&x.relevant)");drift=actual_theme(p)
  release_gate(p,"original-shared","qaSharedResume()");p.wait_for_function("qaCallback.some(x=>x.ran&&Number.isInteger(x.sequenceAfter))");lease_free(p);o=actual_theme(p)
  row=dict(name="stale-controlled-actual-peer",pre=pre,drift=drift,evidence=o,firstPublicGetters=None);theme_proofs.append(row);save("theme-proof.json",theme_proofs);shot(p,"shared-stale-before-getter")
  assert drift["raw"]==external and drift["passive"]["reviewVisible"] and drift["passive"]["canvasVisible"] and drift["sequence"]==pre["sequence"] and o["raw"]==external and o["writes"]==w and o["held"]==[] and o["sequence"]==drift["sequence"] and len(o["callbacks"])==1 and not [x for x in o["underlying"] if x["callbackId"] is not None] and exact_svg_visibility(pre["passive"],True) and exact_svg_visibility(drift["passive"],True) and exact_svg_visibility(o["passive"],False),row
- cb=o["callbacks"][0];b=next(x for x in o["boundary"] if x["callbackId"]==cb["id"]);a=b["after"];assert b["returned"] is False and b["thrown"] is None and b["before"]["reads"]+1==a["reads"] and cb["rawBefore"]==cb["rawAfter"]==external and a["canvasHeld"] and not a["canvasVisible"] and not a["reviewVisible"] and a["cover"]["visible"] and a["identity"]=="Unknown saved state" and "No recovered nominal report." in a["chart"] and a["resultExportDisabled"] and a["rawExportDisabled"] and a["journalRows"]==0 and exact_svg_visibility(b["before"],True) and exact_svg_visibility(a,False) and a["reportRows"]==0
+ cb=o["callbacks"][0];b=next(x for x in o["boundary"] if x["callbackId"]==cb["id"]);a=b["after"];assert b["returned"] is False and b["thrown"] is None and b["before"]["reads"]+1==a["reads"] and cb["rawBefore"]==cb["rawAfter"]==external and a["canvasHeld"] and not a["canvasVisible"] and not a["reviewVisible"] and a["cover"]["visible"] is False and stale_original_hidden(b["before"],a) and a["identity"]=="Unknown saved state" and "No recovered nominal report." in a["chart"] and a["resultExportDisabled"] and a["rawExportDisabled"] and a["journalRows"]==0 and exact_svg_visibility(b["before"],True) and exact_svg_visibility(a,False) and a["reportRows"]==0
  row["firstPublicGetters"]=unknown(p);save("theme-proof.json",theme_proofs);step("actual original stale shared callback refused before getter")
 def loss(p):
  p.evaluate("()=>{qaGL=[];window.qaLoss=document.querySelector('#instrument').getContext('webgl2').getExtension('WEBGL_lose_context');if(!qaLoss)throw Error('Native context-loss extension unavailable');qaLoss.loseContext()}");p.wait_for_function("document.querySelector('#instrument').getContext('webgl2').isContextLost()&&qaGL.some(e=>e.trusted&&e.type==='webglcontextlost'&&e.lost)");lease_free(p)
