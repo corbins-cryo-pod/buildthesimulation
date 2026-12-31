@@ -191,3 +191,52 @@ test('exact extracted chooser owner cancellation: trusted armed same input only;
  // a controlled state adversary that distinguishes guarding from merely clearing.
  vm.runInContext('fileArmed=false;fileInput=staleFile;',Object.assign(ctx,{staleFile:file}));dispatch('session-file','cancel',ev());assert.deepEqual(snap(),[false,file,true]);assert.equal(reads,2);assert.equal(calls.length,1);
 });
+
+// The detached paper SVG must use its own authored presentation attributes.
+// These are source/CSS-parse regressions, not native browser computed evidence.
+test('detached paper text excludes shared paint and size overrides without raising unrelated SVG specificity',async()=>{
+ const {default:postcss}=await import('postcss'),root=new URL('../public/equipment-prototypes/11-10/current/',import.meta.url);
+ const css=fs.readFileSync(new URL('station.css',root),'utf8'),tree=postcss.parse(css),rules=[];
+ tree.walkRules(r=>rules.push(r));
+ const decl=r=>Object.fromEntries(r.nodes.filter(v=>v.type==='decl').map(v=>[v.prop,v.value]));
+ const exact=selector=>{const rows=rules.filter(r=>r.selector===selector);assert.equal(rows.length,1,selector);return decl(rows[0])};
+ assert.deepEqual(exact('svg text'),{'font-family':"'BTS Century',Georgia,serif"});
+ assert.deepEqual(exact('svg:where(:not(#counter-diagram)) text'),{fill:'var(--ink)','font-size':'19px'});
+ assert.deepEqual(exact('#counter-diagram text'),{'font-family':"'BTS Century',Georgia,serif"});
+ // The zero-specificity :where exclusion is deliberate: keep the original
+ // svg text type selector weight so original svg .label roles still win.
+ assert.equal(exact('svg .label').font,"20px 'BTS Gothic',sans-serif");
+ assert.equal(exact('#counter-diagram .plot-title').font,"17px 'BTS Gothic',Arial,sans-serif");
+ assert.equal(exact('#counter-diagram .plot-text').font,"14px 'BTS Gothic',Arial,sans-serif");
+ assert.equal(exact('#counter-diagram .plot-tick').font,"bold 14px 'BTS Century',Georgia,serif");
+ const direct=rules.filter(r=>r.nodes.some(n=>n.type==='decl'&&['fill','font-size','font','font-family'].includes(n.prop))&&/(?:^|\s)(?:text|svg\s+\*)(?:\s|$)/.test(r.selector));
+ assert.deepEqual(direct.map(r=>r.selector),['svg text','svg:where(:not(#counter-diagram)) text','#counter-diagram text']);
+ for(const r of direct)for(const n of r.nodes)if(n.type==='decl')assert.equal(n.important,undefined);
+});
+test('exact original authored nine paper text colors, sizes and anchors survive SVG generation and match detached texture in both themes and modes',()=>{
+ const previous=globalThis.document;class SVG extends El{constructor(name){super();this.name=name;this.attrs={};this.textContent=''}setAttribute(k,v){this.attrs[k]=String(v)}}
+ globalThis.document={createElementNS:(ns,n)=>{assert.equal(ns,'http://www.w3.org/2000/svg');return new SVG(n)}};
+ const palettes={dark:{ink:'#f2dfbb',mark:'#e5b372'},light:{ink:'#352b23',mark:'#9c542b'}};
+ try{for(const theme of ['dark','light'])for(const mode of ['complete','gap']){
+  const state=act(make(),'select',mode).state,svg=new SVG('svg');renderPaperDiagram(svg,state,theme);
+  const palette=palettes[theme],rows=[
+   ['DETACHED IDEAL PAPER CARD',330,43,32,'middle','bold',palette.ink],
+   [mode==='gap'?'OPEN GAP':'CONTINUOUS SERIES',330,87,32,'middle','bold',palette.mark],
+   ['R1',200,205,26,'middle','bold',palette.ink],['R2',460,205,26,'middle','bold',palette.ink],
+   ['3.3 kΩ',200,151,31,'middle','normal',palette.ink],['6.8 kΩ',460,151,31,'middle','normal',palette.ink],
+   ['1 V',160,285,30,'start','normal',palette.ink],['normalized paper reference',160,316,25,'start','normal',palette.ink],
+   ['NO FIXTURE CONNECTION',330,397,29,'middle','bold',palette.ink]
+  ];
+  const actual=svg.children.filter(o=>o.name==='text');
+  assert.equal(actual.length,9);assert.equal(svg.children.length,mode==='gap'?20:18);
+  for(const [i,[s,x,y,size,anchor,bold,fill]] of rows.entries()){
+   assert.equal(actual[i].textContent,s);
+   assert.deepEqual(actual[i].attrs,{x:String(x),y:String(y),'font-size':String(size),'text-anchor':anchor,fill,'font-weight':bold});
+  }
+  const witness=[],g={setTransform(){},fillRect(){},strokeRect(){},beginPath(){},moveTo(){},lineTo(){},arc(){},stroke(){},fillText(s,x,y){witness.push([s,x,y,this.font,this.textAlign,this.fillStyle])}},canvas={getContext:()=>g};
+  renderPaperTexture(canvas,state,theme);
+  assert.deepEqual(witness,rows.map(([s,x,y,size,anchor,bold,fill])=>[s,x,y,(bold==='bold'?'bold ':'')+size+'px "BTS Century", Georgia, serif',anchor==='middle'?'center':anchor,fill]));
+  assert.equal(canvas.width,1320);assert.equal(canvas.height,872);
+ }
+ }finally{globalThis.document=previous}
+});
