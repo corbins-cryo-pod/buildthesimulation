@@ -50,3 +50,16 @@ test('Only the Flow EZ documentary Layout heading can wrap emergency word breaks
  assert.deepEqual(globalRules,[':global(body.equipment-instrument:has(article#fez) .hero h1.pageTitle){']);
  assert.doesNotMatch(exact,/font(?:-size|-family)?\s*:|overflow(?:-x)?\s*:\s*(?:hidden|clip)\b|word-break\s*:\s*break-all/);
 });
+
+test('Narrow chart ticks remain larger and keep the same exact axes and values (declaration check, not native glyph evidence)',()=>{
+ const source=readFileSync(new URL('../src/components/equipment/FlowEZSynthetic.astro',import.meta.url),'utf8');
+ const chart=source.match(/<svg class="fez-h-chart" viewBox="0 0 350 215"[^>]*>([\s\S]*?)<\/svg>/)?.[1];
+ assert.ok(chart);
+ assert.ok(chart.includes('<path d="M25 22V182H325 M25 22H325 M25 102H325" fill="none" stroke="currentColor" stroke-opacity=".45"/>'));
+ const group=chart.match(/<g font-size="11" fill="currentColor">([\s\S]*?)<\/g>/)?.[1];
+ assert.ok(group);
+ assert.deepEqual([...group.matchAll(/<text x="(\d+)" y="(\d+)">([^<]+)<\/text>/g)].map(x=>x.slice(1)),[['5','25','1'],['0','105','.5'],['5','185','0'],['25','199','0'],['170','199','30'],['310','199','60']]);
+ assert.ok(source.includes('@media(max-width:480px){.fez-h-chart > g > text{font-size:17px}}'));
+ assert.equal((source.match(/\.fez-h-chart > g > text\s*\{/g)||[]).length,1);
+ assert.doesNotMatch(source,/overflow(?:-x)?\s*:\s*(?:hidden|clip)\b/);
+});
