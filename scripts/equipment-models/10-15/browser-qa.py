@@ -208,6 +208,104 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     nonlocal count
     n=outputfile.write(b);assert n==len(b);digest.update(b);count+=n;return n
   array_headers(receipt['responseHeaderArray'],receipt['responseHeaders']);super().copyfile(source,Writer());receipt.update(bodyBytes=count,bodySHA256=digest.hexdigest(),complete=True)
+# Exact prior actual-green V9 native ScrollResult Promise contract; AM2100 passive snapshots only.
+SCROLL_HOST_NATIVE_JS = "async()=>{\n const q=window.__amQA,host=document.getElementById('am-host'),model=document.getElementById('am-model'),station=document.getElementById('am-custody');\n const snap=async()=>{\n  const locks=await navigator.locks.query(),select=rows=>rows.filter(z=>z.name===key).map(z=>({name:z.name,mode:z.mode,clientId:z.clientId})),d=q.dom(),b=host.getBoundingClientRect(),canvas=d.canvas;\n  return q.safe({url:location.href,timeOrigin:performance.timeOrigin,top:window===top,box:{x:b.x,y:b.y,width:b.width,height:b.height},viewport:{width:innerWidth,height:innerHeight,client:document.documentElement.clientWidth,dpr:devicePixelRatio,scrollX,scrollY},\n   owner:{id:host.id,tag:host.tagName,sameHost:host===document.getElementById('am-host'),ownerDocument:host.ownerDocument===document,connected:host.isConnected,sameCanvas:model===document.getElementById('am-model'),canvasOwner:model.ownerDocument===document,canvasConnected:model.isConnected,canvasChild:model.parentElement===host,sameStation:station===document.getElementById('am-custody'),stationOwner:station.ownerDocument===document,stationConnected:station.isConnected,stationContains:station.contains(host),rootScrollOwner:document.scrollingElement===document.documentElement},\n   raw:q.raw(),writes:q.writes,reads:q.reads,draws:q.draws,leases:q.leases,locks:{held:select(locks.held),pending:select(locks.pending)},nativeLost:q.context?.isContextLost()??null,\n   source:{authority:d.authority,phase:d.phase,graphics:d.graphics,status:d.status,values:d.values,asset:d.asset,view:d.view,token:d.token,slot:d.slot,controls:d.controls,dialog:d.dialog,theme:d.theme,canvas:{hidden:canvas.hidden,aria:canvas.aria,ready:canvas.ready,display:canvas.display,visibility:canvas.visibility,bitmap:canvas.bitmap},sources:q.sources.map(v=>({path:v.path,nativeSHA256:v.nativeSHA256??null,appDigestHex:v.appDigestHex??null,nativeResolved:v.nativeResolved,delivered:v.delivered}))},at:performance.now()})\n };\n const key='bts.equipment.10-15.passive-custody.v1',before=await snap(),from=[scrollX,scrollY],requested=[scrollX,scrollY+1],native=window.scrollTo,NativePromise=window.Promise,then=NativePromise.prototype.then,proto=NativePromise.prototype,nativeFunction=Function.prototype.toString.call(native),intrinsicThen=Function.prototype.toString.call(then),events=[],watch=e=>events.push({isTrusted:e.isTrusted,targetDocument:e.target===document,targetWindow:e.target===window,currentWindow:e.currentTarget===window,documentId:performance.timeOrigin,scroll:[scrollX,scrollY],at:performance.now()});\n const b=before.box,v=before.viewport;\n if(host.id!=='am-host'||host!==document.getElementById('am-host')||host.ownerDocument!==document||!host.isConnected||from[0]!==0||from[1]!==v.scrollY||v.dpr!==1||!(b.x>=0&&b.y>=0&&b.width>0&&b.height>0&&b.x+b.width<=v.client&&b.height<=v.height&&0<b.y+b.height-v.height&&b.y+b.height-v.height<=1))throw Error('Exact scoped original host one-pixel bottom spill absent');\n window.addEventListener('scroll',watch,true);\n try{\n  const issuedAt=performance.now(),result=Reflect.apply(native,window,[{left:requested[0],top:requested[1],behavior:'instant'}]),returnedAt=performance.now();\n  const observation={type:typeof result,sameRealmPrototype:result!==null&&typeof result==='object'&&Object.getPrototypeOf(result)===proto,instanceOf:result instanceof NativePromise,intrinsicThen,brandAccepted:false,outcome:'unsupported',fulfilledAt:null,fulfilled:null};\n  const frames=new NativePromise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));\n  const settlement=new NativePromise(done=>{\n   if(!observation.sameRealmPrototype||!observation.instanceOf){done();return}\n   try{\n    Reflect.apply(then,result,[value=>{\n     observation.outcome='fulfilled';observation.fulfilledAt=performance.now();\n     try{\n      const type=typeof value,object=value!==null&&type==='object',keys=object?Reflect.ownKeys(value):[],plain=object&&Object.getPrototypeOf(value)===Object.prototype,desc=object?Object.getOwnPropertyDescriptor(value,'interrupted'):undefined,data=!!desc&&Object.hasOwn(desc,'value'),v=data?desc.value:undefined;\n      observation.fulfilled={type,plain,keys:keys.map(k=>typeof k==='string'?k:null),data,valueType:typeof v,value:typeof v==='boolean'?v:null,writable:data?desc.writable:null,enumerable:data?desc.enumerable:null,configurable:data?desc.configurable:null};\n     }catch(error){observation.outcome='invalid-fulfillment'}finally{done()}\n    },()=>{observation.outcome='rejected';done()}]);\n    observation.brandAccepted=true;\n   }catch(error){observation.outcome='brand-rejected';done()}\n  });\n  await frames;await settlement;\n  const action={documentId:performance.timeOrigin,url:location.href,top:window===top,from,requested,to:[scrollX,scrollY],nativeFunction,returnObservation:observation,issuedAt,returnedAt,settledAt:performance.now(),events};\n const after=await snap();return q.safe({before,action:{...action,events:[...events]},after});\n }finally{window.removeEventListener('scroll',watch,true)}\n}"
+
+def alignment_clock(x):return type(x)in(int,float)and math.isfinite(x)and x>=0
+def alignment_typed(a,b):
+ if type(a)is not type(b):return False
+ if type(a)is dict:return set(a)==set(b)and all(alignment_typed(a[k],b[k])for k in a)
+ if type(a)is list:return len(a)==len(b)and all(alignment_typed(x,y)for x,y in zip(a,b))
+ return a==b
+def host_spill(selector,box,v):
+ if selector!='#am-host' or box is None:return False
+ assert type(box)is dict and set(box)=={'x','y','width','height'} and type(v)is dict and set(v)=={'width','height','client','dpr','scrollX','scrollY'}
+ return all(alignment_clock(x)for x in [*box.values(),*v.values()]) and v['dpr']==1 and v['scrollX']==0 and 0<v['client']<=v['width'] and 0<box['width'] and 0<box['height']<=v['height'] and box['x']+box['width']<=v['client'] and 0<box['y']+box['height']-v['height']<=1
+def verify_native_host_scroll_result(action):
+ o=action['returnObservation'];assert type(o)is dict and set(o)=={'type','sameRealmPrototype','instanceOf','intrinsicThen','brandAccepted','outcome','fulfilledAt','fulfilled'} and o['type']=='object' and o['sameRealmPrototype']is o['instanceOf']is o['brandAccepted']is True and o['intrinsicThen']=='function then() { [native code] }'and o['outcome']=='fulfilled'
+ assert alignment_typed(o['fulfilled'],{'type':'object','plain':True,'keys':['interrupted'],'data':True,'valueType':'boolean','value':False,'writable':True,'enumerable':True,'configurable':True})
+ assert alignment_clock(o['fulfilledAt'])and action['issuedAt']<=action['returnedAt']<=o['fulfilledAt']<=action['settledAt']
+ return True
+def verify_host_alignment(q,initial_box,initial_view,box,view):
+ assert type(q)is dict and set(q)=={'before','action','after'}
+ b,e,a=q['before'],q['action'],q['after'];fields={'url','timeOrigin','top','box','viewport','owner','raw','writes','reads','draws','leases','locks','nativeLost','source','at'}
+ assert all(type(v)is dict and set(v)in (fields,fields|{'rawMalformed'})for v in [b,a])
+ for v in [b,a]:
+  source=v['source'];assert type(source)is dict and set(source)=={'authority','phase','graphics','status','values','asset','view','token','slot','controls','dialog','theme','canvas','sources'} and type(source['values'])is dict and type(source['controls'])is list and type(source['sources'])is list and type(source['dialog'])is bool and source['authority']in ['true','false'] and source['graphics']in ['true','false'] and type(source['phase'])is str and type(source['status'])is str and source['theme']in ['light','dark']
+  canvas=source['canvas'];assert type(canvas)is dict and set(canvas)=={'hidden','aria','ready','display','visibility','bitmap'} and type(canvas['hidden'])is bool and type(canvas['bitmap'])is list and len(canvas['bitmap'])==2 and all(type(i)is int and i>=0 for i in canvas['bitmap'])
+  if 'rawMalformed'in v:assert v['raw']is None and v['rawMalformed']==MARKER
+  else:assert v['raw']is None or type(v['raw'])is str
+ assert host_spill('#am-host',initial_box,initial_view) and alignment_typed(b['box'],initial_box)and alignment_typed(b['viewport'],initial_view)and alignment_typed(a['box'],box)and alignment_typed(a['viewport'],view)
+ assert type(e)is dict and set(e)=={'documentId','url','top','from','requested','to','nativeFunction','returnObservation','issuedAt','returnedAt','settledAt','events'}
+ assert b['top']is a['top']is e['top']is True and (b['timeOrigin'],b['url'])==(a['timeOrigin'],a['url'])==(e['documentId'],e['url']) and all(alignment_clock(x)for x in [b['timeOrigin'],a['timeOrigin'],e['documentId'],b['at'],e['issuedAt'],e['returnedAt'],e['settledAt'],a['at']])and b['at']<=e['issuedAt']<=e['returnedAt']<=e['settledAt']<=a['at']
+ owner={'id':'am-host','tag':'DIV','sameHost':True,'ownerDocument':True,'connected':True,'sameCanvas':True,'canvasOwner':True,'canvasConnected':True,'canvasChild':True,'sameStation':True,'stationOwner':True,'stationConnected':True,'stationContains':True,'rootScrollOwner':True}
+ assert alignment_typed(b['owner'],owner)and alignment_typed(a['owner'],owner)
+ assert all(alignment_typed(b.get(k),a.get(k))for k in ['raw','rawMalformed','writes','leases','locks','nativeLost','source']) and 'raw'in b and 'raw'in a and type(b['writes'])is list and type(b['leases'])is list and (b['nativeLost']is None or type(b['nativeLost'])is bool)
+ assert b['source']['authority']in ['true','false'] and type(b['locks'])is dict and set(b['locks'])=={'held','pending'}
+ for bucket in ['held','pending']:
+  assert type(b['locks'][bucket])is list and all(type(v)is dict and set(v)=={'name','mode','clientId'}and v['name']=='bts.equipment.10-15.passive-custody.v1'and v['mode']=='exclusive'and type(v['clientId'])is str and v['clientId']for v in b['locks'][bucket])
+ if b['source']['authority']=='true':assert len(b['locks']['held'])==1
+ assert all(type(x[k])is int and x[k]>=0 for x in [a,b]for k in ['reads','draws'])and b['reads']<=a['reads']and b['draws']<=a['draws']
+ assert e['nativeFunction']=='function scrollTo() { [native code] }' and alignment_typed(e['from'],[initial_view['scrollX'],initial_view['scrollY']])and alignment_typed(e['requested'],[initial_view['scrollX'],initial_view['scrollY']+1])and alignment_typed(e['to'],e['requested'])and alignment_typed(e['to'],[view['scrollX'],view['scrollY']])
+ assert verify_native_host_scroll_result(e);events=e['events'];assert type(events)is list and len(events)==1;n=events[0];assert set(n)=={'isTrusted','targetDocument','targetWindow','currentWindow','documentId','scroll','at'} and n['isTrusted']is n['targetDocument']is n['currentWindow']is True and n['targetWindow']is False and n['documentId']==e['documentId']and alignment_clock(n['documentId'])and alignment_typed(n['scroll'],e['to'])and alignment_clock(n['at'])and e['issuedAt']<=n['at']<=e['settledAt']
+ assert alignment_typed(view,{**initial_view,'scrollY':initial_view['scrollY']+1})and alignment_typed(box,{**initial_box,'y':initial_box['y']-1})
+ assert box['x']>=0 and box['y']>=0 and box['x']+box['width']<=view['client'] and box['y']+box['height']<=view['height']
+ return True
+
+
+def host_source_projection(a):
+ d=a['dom'];keys=['authority','phase','graphics','status','values','asset','view','token','slot','controls','dialog','theme']
+ return {**{k:d[k]for k in keys},'canvas':{k:d['canvas'][k]for k in ['hidden','aria','ready','display','visibility','bitmap']},'sources':[{k:s.get(k)for k in ['path','nativeSHA256','appDigestHex','nativeResolved','delivered']}for s in a['sources']]}
+
+def host_expected_phase(case,name):
+ if case=='early' and name in ['early-remove','early-clear-A','early-B-A']:return 'early-neutral'
+ if (case,name) in [('shared','shared-prior'),('authority','B-A-prior'),('authority','clear-A-prior'),('consent','consent-before'),('gl','GL-before')]:return 'healthy'
+ if (case,name) in [('shared','shared-neutral'),('authority','B-A-neutral'),('authority','clear-A-neutral'),('authority','retired-theme-neutral'),('consent','consent-stale-neutral'),('gl','GL-neutral')]:return 'neutral'
+ raise AssertionError(('Unknown original host image',case,name))
+
+def verify_host_context(q,own,anchor,receipts,case,name,ready=None):
+ # Separate actual original case audit and passive native lock/attachment
+ # query before the existing alignment. No app getter, draw or geometry claim.
+ h=own['context'];a=h['audit'];n=h['native'];b=q['before'];p=host_expected_phase(case,name)
+ assert set(h)=={'case','image','phase','audit','native','nativeHostBefore','nativeHostAfter'} and (h['case'],h['image'],h['phase'])==(case,name,p)
+ assert (a['page'],a['document'],a['url'],a['timeOrigin'])==(anchor['page'],anchor['document'],anchor['url'],anchor['timeOrigin'])==(own['page'],own['document'],b['url'],b['timeOrigin']) and (n['url'],n['timeOrigin'])==(a['url'],a['timeOrigin'])
+ assert all(alignment_clock(x)for x in [a['observedTime'],anchor['observedTime'],a['hostObservedAt'],anchor['hostObservedAt'],h['nativeHostBefore'],h['nativeHostAfter'],own['hostBefore'],own['hostAfter'],n['at']])and a['observedTime']<=n['at']<=b['at'] and a['hostObservedAt']<=h['nativeHostBefore']<=h['nativeHostAfter']<=own['hostBefore']<=own['hostAfter']
+ assert all(alignment_typed(a.get(k),b.get(k))and alignment_typed(a.get(k),anchor.get(k))for k in ['raw','rawMalformed','writes']) and 'raw'in a and 'raw'in anchor
+ assert alignment_typed(a['leases'],b['leases']) and alignment_typed(a['attachment'],anchor['attachment'])
+ # Retain an actual earlier or later terminal audit without requiring reads
+ # or genuine RAF draw counts to remain fixed across the native scroll.
+ earlier,later=(anchor,a)if (anchor['observedTime'],anchor['hostObservedAt'])<=(a['observedTime'],a['hostObservedAt'])else(a,anchor)
+ assert earlier['hostObservedAt']<=later['hostObservedAt'] and earlier['reads']<=later['reads'] and earlier['draws']<=later['draws'] and alignment_typed(earlier['leases'],later['leases'][:len(earlier['leases'])])
+ assert all(type(a[k])is int and a[k]>=0 and a[k]<=b[k]for k in ['reads','draws'])
+ projected=host_source_projection(a);other=host_source_projection(anchor)
+ assert alignment_typed(projected,b['source'])and alignment_typed({k:v for k,v in projected.items()if k!='theme'},{k:v for k,v in other.items()if k!='theme'})
+ assert set(n)=={'url','timeOrigin','at','locks','attachment','viewport','canvas','nativeLost'} and alignment_typed(n['locks'],b['locks'])and alignment_typed(n['viewport'],b['viewport']) and alignment_typed(n['nativeLost'],b['nativeLost']) and alignment_typed(a['dom']['contextLost'],b['nativeLost'])
+ att=n['attachment'];count=0 if p=='early-neutral'else 1
+ assert alignment_typed(a['attachment'],{'count':count,'contextCount':count}) and a['contexts']==count and alignment_typed(att,{'count':count,'contextCount':count,'rendererCanvas':True if count else None,'contextCanvas':True if count else None})
+ cv=n['canvas'];assert set(cv)=={'id','connected','ownerDocument','rect','bitmap'} and cv['id']=='am-model' and cv['connected']is cv['ownerDocument']is True and alignment_typed(cv['bitmap'],projected['canvas']['bitmap'])
+ assert set(cv['rect'])=={'x','y','width','height'} and all(alignment_clock(x)for x in cv['rect'].values()) and not n['locks']['pending']
+ controls=projected['controls'];assert len(controls)==21 and len({(v['id'],v['asset'],v['view'])for v in controls})==21
+ assert [v['asset']for v in controls[:2]]==['direct','history']and [v['view']for v in controls[2:9]]==['whole','front','rear','side','front-left','front-right','board'] and [v['id']for v in controls[9:]]==['am-'+k for k in ['token','slot','place','remove','reset','report','download','seal','file','repair','affirm','cancel']]
+ assert all(type(v['disabled'])is bool for v in controls)
+ src=projected['sources'];assert len(src)==5 and {v['path']for v in src}==set(SOURCES)
+ for x in src:
+  path=x['path'];expected=SOURCES[path][1];assert x['nativeSHA256']==expected and x['nativeResolved']is x['delivered']is True and x['appDigestHex']==(None if p=='early-neutral'and path==MODEL else expected)
+ assert receipts and all((r['page'],r['document'],r['observerSnapshot']['url'],r['observerSnapshot']['timeOrigin'])==(a['page'],a['document'],a['url'],a['timeOrigin']) and r['binding']['url']==a['url'] and alignment_clock(r['binding']['cdpNavigation']['at']) and r['binding']['cdpNavigation']['at']<=own['hostBefore'] for r in receipts)
+ assert any(r['held']is(p=='early-neutral') and r['valid']is True and r['denied']is False and {x['path']for x in r['matched']}==set(SOURCES) and all(x['sha256']==SOURCES[x['path']][1]for x in r['matched'])and r['completedAt']<=h['nativeHostBefore']for r in receipts)
+ if p=='healthy':
+  assert ready is not None and alignment_typed(ready['audit'],anchor) and (ready['page'],ready['document'])==(a['page'],a['document']);native=ready['hostNative'];assert set(native)=={'receipt','hostBefore','hostAfter'} and all(alignment_clock(x)for x in [native['hostBefore'],native['hostAfter'],native['receipt']['at']])and anchor['hostObservedAt']<=native['hostBefore']<=native['hostAfter']<=h['nativeHostBefore'] and anchor['observedTime']<=native['receipt']['at']<=n['at'] and (native['receipt']['url'],native['receipt']['timeOrigin'])==(a['url'],a['timeOrigin']) and alignment_typed(native['receipt']['locks'],n['locks'])and alignment_typed(native['receipt']['attachment'],n['attachment'])
+  assert any(not r['held'] and alignment_typed(r['observerSnapshot']['raw'],anchor['raw']) and alignment_typed(r['observerSnapshot']['writes'],anchor['writes']) and alignment_typed({k:v for k,v in host_source_projection(r['observerSnapshot']).items()if k!='theme'},{k:v for k,v in other.items()if k!='theme'})for r in receipts)
+  assert projected['authority']==projected['graphics']=='true' and projected['phase']=='ready' and projected['asset']=='direct'and projected['view']=='whole' and not projected['dialog'] and projected['canvas']['hidden']is False and projected['canvas']['ready']=='true' and projected['canvas']['display']!='none' and projected['canvas']['visibility']=='visible'
+  assert cv['rect']==b['box'] and b['nativeLost']is False and a['draws']>0 and len(n['locks']['held'])==1 and any(v['kind']=='delivery'and v['name']==KEY for v in a['leases'])and not any(v['kind']=='returned'for v in a['leases'])
+ else:
+  assert projected['authority']==projected['graphics']=='false' and projected['phase']=='unknown' and projected['asset']is projected['view']is None and not projected['dialog'] and projected['canvas']['hidden']is True and projected['canvas']['ready']is None and projected['canvas']['display']=='none'and projected['canvas']['aria']=='true'and all(v['disabled']for v in controls)and all(v=='—'for v in projected['values'].values())
+  assert not n['locks']['held'] and cv['rect']=={'x':0,'y':0,'width':0,'height':0}
+  if p=='early-neutral':assert a['draws']==0 and not a['leases'] and b['nativeLost']is None
+  else:assert a['draws']>0 and a['leases'] and a['leases'][-1]['kind']=='returned' and b['nativeLost']is(case=='gl')
+ return True
+
+HOST_CONTEXT_NATIVE_JS = """async()=>{const q=window.__amQA,c=document.getElementById('am-model'),locks=await navigator.locks.query(),select=z=>z.filter(v=>v.name==='bts.equipment.10-15.passive-custody.v1').map(v=>({name:v.name,mode:v.mode,clientId:v.clientId})),r=c.getBoundingClientRect();return q.safe({url:location.href,timeOrigin:performance.timeOrigin,at:performance.now(),locks:{held:select(locks.held),pending:select(locks.pending)},attachment:q.hostAttachment(),viewport:{width:innerWidth,height:innerHeight,client:document.documentElement.clientWidth,dpr:devicePixelRatio,scrollX,scrollY},canvas:{id:c.id,connected:c.isConnected,ownerDocument:c.ownerDocument===document,rect:{x:r.x,y:r.y,width:r.width,height:r.height},bitmap:[c.width,c.height]},nativeLost:q.context?.isContextLost()??null})}"""
+
 class QA:
  def __init__(self,browser,base,out,seeds,dist,locator,case,utf8_manifest,nominal):
   self.browser,self.base,self.out,self.seeds,self.dist,self.locator,self.case=browser,base,out,seeds,dist,locator,case;self.utf8_manifest=utf8_manifest
@@ -551,6 +649,8 @@ class QA:
   binding=self.document_binding(p);self.blob_document(p,binding);z=next(x for x in self.blobReceipts if (x['page'],x['document'])==(pid,doc))
   assert not z['downloads'] and len(z['created'])==len(z['native'])==len(z['requests'])==1
   receipt={'page':pid,'document':doc,'label':label,'completedAt':time.monotonic(),'audit':self.audit(p),'blob':z}
+  if self.case in ['authority','shared','consent','gl'] and receipt['audit']['dom']['authority']=='true':
+   t=time.monotonic();v=p.evaluate(HOST_CONTEXT_NATIVE_JS);receipt['hostNative']={'receipt':v,'hostBefore':t,'hostAfter':time.monotonic()}
   self.preActionReceipts.append(receipt);self.save('native-pre-action-blobs.json',self.preActionReceipts)
 
  def ready(self,p,authority=True):
@@ -763,11 +863,20 @@ class QA:
   assert d['asset'] is None and d['view'] is None
   assert all(x['disabled'] for x in d['controls']) and all(v=='—' for v in d['values'].values()) and not any(x['isCanvas'] for x in d['owner'])
 
- def shot(self,p,name,selector=None,full=False):
+ def shot(self,p,name,selector=None,full=False,host_audit=None):
   assert not full;f=self.out/'images'/(name+'.png');f.parent.mkdir(parents=True,exist_ok=True);native=self.out/'images'/(name+'-viewport.png');box=None;post=None;clip=None
   if selector:
    el=p.locator(selector);el.scroll_into_view_if_needed();box=el.bounding_box();assert box and all(type(v)in(int,float)and math.isfinite(v)for v in box.values()) and box['width']>0 and box['height']>0
   viewport=p.evaluate('()=>({width:innerWidth,height:innerHeight,client:document.documentElement.clientWidth,dpr:devicePixelRatio,scrollX,scrollY})');assert viewport['dpr']==1 and viewport['scrollX']==0
+  initialBox=box;initialViewport=viewport;alignment=None;alignmentPath=None;alignmentOwner=None
+  if host_spill(selector,box,viewport):
+   pid=self.pid(p);doc=self.documents[pid];phase=host_expected_phase(self.case,name);assert host_audit is not None and (host_audit['page'],host_audit['document'])==(pid,doc)
+   pre=[r for r in self.preActionReceipts if (r['page'],r['document'])==(pid,doc)];anchor=pre[0]['audit']if phase=='healthy'and len(pre)==1 else host_audit
+   assert phase!='healthy'or len(pre)==1
+   recs=[r for r in self.nativeReceipts if (r['page'],r['document'])==(pid,doc)]
+   nativeStarted=time.monotonic();native=p.evaluate(HOST_CONTEXT_NATIVE_JS);nativeFinished=time.monotonic();context={'case':self.case,'image':name,'phase':phase,'audit':host_audit,'native':native,'nativeHostBefore':nativeStarted,'nativeHostAfter':nativeFinished}
+   started=time.monotonic();alignment=p.evaluate(SCROLL_HOST_NATIVE_JS);finished=time.monotonic();alignmentOwner={'page':pid,'document':doc,'hostBefore':started,'hostAfter':finished,'context':context};assert pid==self.pid(p)and doc==self.documents[pid];alignmentPath='host-alignments/'+name+'.json';self.save(alignmentPath,{'receipt':alignment,'owner':alignmentOwner});verify_host_context(alignment,alignmentOwner,anchor,recs,self.case,name,pre[0]if phase=='healthy'else None)
+   box=el.bounding_box();viewport=p.evaluate('()=>({width:innerWidth,height:innerHeight,client:document.documentElement.clientWidth,dpr:devicePixelRatio,scrollX,scrollY})');verify_host_alignment(alignment,initialBox,initialViewport,box,viewport)
   p.screenshot(path=str(native),full_page=False,animations='allow',timeout=90000)
   after=p.evaluate('()=>({width:innerWidth,height:innerHeight,client:document.documentElement.clientWidth,dpr:devicePixelRatio,scrollX,scrollY})');assert after==viewport
   image=Image.open(native);assert image.format=='PNG' and image.size==(viewport['width'],viewport['height'])
@@ -775,13 +884,13 @@ class QA:
    post=el.bounding_box();assert post==box;assert box['x']>=0 and box['y']>=0 and box['x']+box['width']<=viewport['client'] and box['y']+box['height']<=viewport['height'],('native fully visible clip unavailable',selector,box,viewport)
    clip=[math.floor(box['x']),math.floor(box['y']),math.ceil(box['x']+box['width']),math.ceil(box['y']+box['height'])];image.crop(clip).save(f)
   else:f.write_bytes(native.read_bytes())
-  z={'path':str(f.relative_to(self.out)),'sha256':SHA(f.read_bytes()),'size':list(Image.open(f).size),'viewportPath':str(native.relative_to(self.out)),'viewportSHA':SHA(native.read_bytes()),'viewport':viewport,'afterViewport':after,'selector':selector,'box':box,'postBox':post,'clip':clip};self.images.append(z);self.save('images.json',self.images);return z
+  z={'path':str(f.relative_to(self.out)),'sha256':SHA(f.read_bytes()),'size':list(Image.open(f).size),'viewportPath':str(native.relative_to(self.out)),'viewportSHA':SHA(native.read_bytes()),'viewport':viewport,'afterViewport':after,'selector':selector,'box':box,'postBox':post,'clip':clip,'initialBox':initialBox,'initialViewport':initialViewport,'alignment':alignment,'alignmentPath':alignmentPath,'alignmentOwner':alignmentOwner};self.images.append(z);self.save('images.json',self.images);return z
 
  def pixels(self,shot):
   im=Image.open(self.out/shot['path']).convert('RGB');w,h=im.size;return [list(im.getpixel((int(x*w),int(y*h)))) for x in [.2,.35,.5,.65,.8] for y in [.2,.35,.5,.65,.8]]
 
  def neutral_pixels(self,p,name,prior):
-  self.neutral(self.audit(p));shot=self.shot(p,name,'#am-host');r={'image':shot,'samplePixels':self.pixels(shot),'priorPixels':self.pixels(prior)}
+  a=self.audit(p);self.neutral(a);shot=self.shot(p,name,'#am-host',host_audit=a);r={'image':shot,'samplePixels':self.pixels(shot),'priorPixels':self.pixels(prior),'priorImage':prior}
   self.save(name+'-pixels.json',r);assert len(set(map(tuple,r['samplePixels'])))==1 and len(set(map(tuple,r['priorPixels'])))>1 and shot['sha256']!=prior['sha256'];return r
 
  def theme(self,p):
@@ -822,7 +931,7 @@ class QA:
    p.evaluate('()=>window.__amQA.bootRelease()');p.wait_for_function("()=>window.__amQA.sources.length===5&&window.__amQA.sources.every(x=>x.delivered)");p.evaluate('()=>new Promise(r=>setTimeout(()=>setTimeout(r,0),0))')
    final=self.audit(p);self.neutral(final);assert final['raw']==expected and final['reads']==pending['reads'] and not final['writes'] and final['contexts']==final['draws']==0 and not final['leases']
    m=next(x for x in final['sources']if x['path']==MODEL);assert m['nativeHashAt']<=m['releasedAt']<=m['deliveredAt'] and m['sameNativeBuffer'] and not m['appDigestCalls'] and 'appDigestHex'not in m
-   assert not any(x['type']=='text/javascript'for x in final['blobs']);self.record('early-'+name,expected);self.group('early-native-preflight-exact-body-'+name,fonts=fonts,fontScope='native CSS/font readiness while actual model ArrayBuffer held',native=native,before=a,inert=inert,pending=pending,peer=peer,peerSetupStartedAt=peerSetupStartedAt,peerStartedAt=peerStartedAt,peerFinishedAt=peerFinishedAt,lease=lease,after=final,image=self.shot(p,'early-'+name,'#am-host'));self.close(p)
+   assert not any(x['type']=='text/javascript'for x in final['blobs']);self.record('early-'+name,expected);self.group('early-native-preflight-exact-body-'+name,fonts=fonts,fontScope='native CSS/font readiness while actual model ArrayBuffer held',native=native,before=a,inert=inert,pending=pending,peer=peer,peerSetupStartedAt=peerSetupStartedAt,peerStartedAt=peerStartedAt,peerFinishedAt=peerFinishedAt,lease=lease,after=final,image=self.shot(p,'early-'+name,'#am-host',host_audit=final));self.close(p)
   p=self.open(seed=None,boot=True);p.wait_for_function("()=>window.__amQA.sources.some(x=>x.path.endsWith('/am2100.glb')&&x.nativeHashAt&&x.waiting&&!x.delivered)&&window.__amQA.sources.filter(x=>!x.path.endsWith('/am2100.glb')).length===4&&window.__amQA.sources.filter(x=>!x.path.endsWith('/am2100.glb')).every(x=>x.appDigestHex)");native=self.named_source_http(p,self.audit(p),'early-held-benign',held=True)
   peerSetupStartedAt=time.monotonic();assert native['completedAt']<=peerSetupStartedAt;self.add_peer(p);peerStartedAt=time.monotonic();assert peerSetupStartedAt<=peerStartedAt;peer=p.evaluate('()=>window.__amQA.holdPeerLease()');peerFinishedAt=time.monotonic();assert peer['distinct']and peer['acquired'];before=self.audit(p);assert before['raw'] is None and before['reads']>0 and not before['writes']and not before['leases']and before['contexts']==0
   p.evaluate('()=>window.__amQA.bootRelease()');self.ready(p,False);p.wait_for_function("()=>window.__amQA.leases.some(x=>x.kind==='native-offer'&&x.name===null)");a=self.audit(p);assert a['raw']is None and a['dom']['phase']=='ready' and not a['writes'];p.evaluate('()=>window.__amQA.peerLeaseRelease()');self.record('early-blank-readonly',None);self.group('early-benign-blank-native-peer-readonly',peer=peer,before=before,audit=a,native=native,peerSetupStartedAt=peerSetupStartedAt,peerStartedAt=peerStartedAt,peerFinishedAt=peerFinishedAt);self.close(p)
@@ -851,7 +960,7 @@ class QA:
   if loss:assert x['adversary']['actualLost'] and a['nativeLoss']==b['nativeLoss']==0
 
  def shared(self):
-  p=self.open();self.ready(p);self.add_peer(p);ordinal=self.healthy_shared(p);p.locator('#am-model').scroll_into_view_if_needed();prior=self.shot(p,'shared-prior','#am-host')
+  p=self.open();self.ready(p);self.add_peer(p);ordinal=self.healthy_shared(p);p.locator('#am-model').scroll_into_view_if_needed();prior=self.shot(p,'shared-prior','#am-host',host_audit=self.audit(p))
   B=self.seed('B');a=self.arm_shared(p,ordinal,[{'raw':B}]);self.shared_refusal(a);assert a['adversary']['peer']['rows'][0]['rawAfter']==B
   after=self.audit(p);self.neutral(after);assert after['raw']==B and self.lease(p)['acquired'];self.record('shared-B',after['raw'])
   self.group('actual-original-shared-stale-before-getter',callback=a,after=after,pixels=self.neutral_pixels(p,'shared-neutral',prior));self.close(p)
@@ -859,13 +968,13 @@ class QA:
  def authority(self):
   A,B=self.seed('A'),self.seed('B')
   for name,ops in [('B-A',[{'raw':B},{'raw':A}]),('clear-A',[{'clear':True},{'raw':A}])]:
-   p=self.open();self.ready(p);self.add_peer(p)
+   p=self.open();ready=self.ready(p);self.add_peer(p)
    if name=='clear-A':
     n=len(self.audit(p)['timers']);old=self.audit(p);assert old['dom']['theme']=='light'
     assert self.theme(p)=='dark';p.wait_for_function("n=>window.__amQA.timers.slice(n).some(x=>x.deliveries===1&&x.after)",arg=n,timeout=90000)
     new=self.audit(p);rows=new['timers'][n:];assert new['raw']==old['raw'] and not new['writes'] and new['dom']['authority']=='true' and rows and all(x['error'] is None for x in rows)
     self.group('healthy-deferred-theme-native-task',before=old,after=new,timers=rows)
-   p.locator('#am-model').scroll_into_view_if_needed();prior=self.shot(p,name+'-prior','#am-host');p.evaluate('()=>window.__amQA.installTail()')
+   p.locator('#am-model').scroll_into_view_if_needed();prior=self.shot(p,name+'-prior','#am-host',host_audit=new if name=='clear-A' else ready);p.evaluate('()=>window.__amQA.installTail()')
    denial=p.evaluate('()=>window.__amQA.denyFresh()');assert denial['name']=='SecurityError'
    peer=p.evaluate('ops=>window.__amQA.safe(window.__amQA.peerOps(ops))',ops)
    p.wait_for_function("()=>window.__amQA.dom().phase==='unknown'&&window.__amQA.storageTail.some(x=>x.phase==='noncapture-after-theme'&&x.isTrusted)")
@@ -917,7 +1026,7 @@ class QA:
    b=self.audit(p);assert b['raw']==A and not b['writes'] and not b['dom']['dialog'];self.group('invalid-before-consent-'+str(i),file=r,audit=b)
   r=self.file(p,data,'valid-B.utf16le');expect(p.locator('#am-consent')).to_be_visible();self.click(p,'#am-affirm')
   p.wait_for_function('r=>window.__amQA.raw()===r',arg=B);b=self.audit(p);assert len(b['writes'])==1 and any(x['trusted']and x['id']=='am-affirm'for x in b['events']);self.record('imported-B',B);self.group('actual-trusted-file-affirm',file=r,audit=b);self.close(p)
-  p=self.open();self.ready(p);self.add_peer(p);prior=self.shot(p,'consent-before','#am-host');r=self.file(p,data,'stale-open.utf16le');expect(p.locator('#am-consent')).to_be_visible()
+  p=self.open();ready=self.ready(p);self.add_peer(p);prior=self.shot(p,'consent-before','#am-host',host_audit=ready);r=self.file(p,data,'stale-open.utf16le');expect(p.locator('#am-consent')).to_be_visible()
   peer=p.evaluate('v=>window.__amQA.peerOps([{raw:v}])',C);p.wait_for_function("()=>window.__amQA.dom().phase==='unknown'&&!document.getElementById('am-consent').open");b=self.audit(p);self.neutral(b);assert peer['rows'][-1]['rawAfter']==C and b['raw']==C and not b['writes']and self.lease(p)['acquired'];self.record('consent-peer-C',C);self.group('actual-stale-open-consent-withdraw',file=r,peer=peer,audit=b,pixels=self.neutral_pixels(p,'consent-stale-neutral',prior));self.close(p)
   p=self.open();self.ready(p);self.add_peer(p);p.evaluate('()=>window.__amQA.deferFile=true');r=self.file(p,data,'deferred-B.utf16le');p.wait_for_function('()=>window.__amQA.fileGate!==null')
   peer=p.evaluate('v=>window.__amQA.peerOps([{raw:v}])',C);p.wait_for_function("()=>window.__amQA.dom().phase==='unknown'");p.evaluate('()=>window.__amQA.fileGate()');p.evaluate('()=>new Promise(r=>setTimeout(()=>setTimeout(r,0),0))')
@@ -936,7 +1045,7 @@ class QA:
 
  def gl(self):
   p=self.open();a=self.ready(p);p.evaluate("""()=>{const c=document.getElementById('am-model');c.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));c.dispatchEvent(new Event('webglcontextrestored'))}""");self.healthy_shared(p);b=self.audit(p);assert b['raw']==a['raw'] and b['writes']==a['writes'] and b['dom']['authority']=='true'and b['dom']['contextLost'] is False;self.group('synthetic-loss-inert-native-healthy',audit=b);self.close(p)
-  p=self.open();self.ready(p);self.add_peer(p);ordinal=self.healthy_shared(p);quota=p.evaluate('()=>window.__amQA.fullQuota()');assert quota['next']=='QuotaExceededError';p.locator('#am-model').scroll_into_view_if_needed();prior=self.shot(p,'GL-before','#am-host');x=self.arm_shared(p,ordinal,loss=True);self.shared_refusal(x,True)
+  p=self.open();self.ready(p);self.add_peer(p);ordinal=self.healthy_shared(p);quota=p.evaluate('()=>window.__amQA.fullQuota()');assert quota['next']=='QuotaExceededError';p.locator('#am-model').scroll_into_view_if_needed();prior=self.shot(p,'GL-before','#am-host',host_audit=self.audit(p));x=self.arm_shared(p,ordinal,loss=True);self.shared_refusal(x,True)
   p.wait_for_function("()=>window.__amQA.events.some(e=>e.type==='webglcontextlost'&&e.id==='am-model'&&e.trusted)",timeout=90000)
   a=self.audit(p);self.neutral(a);assert a['raw']==self.seed('A')and not a['writes'] and self.lease(p)['acquired'];self.record('native-loss-A',a['raw']);self.group('true-pre-event-and-native-loss-no-write',quota=quota,callback=x,audit=a,pixels=self.neutral_pixels(p,'GL-neutral',prior))
   p.evaluate('()=>window.__amQA.lossExtension.restoreContext()');p.wait_for_function("()=>window.__amQA.events.some(e=>e.type==='webglcontextrestored'&&e.id==='am-model'&&e.trusted)",timeout=90000)

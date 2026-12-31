@@ -1,5 +1,5 @@
 """Local exact QA controls, no Playwright browser launch or product mutation."""
-import importlib.util,json,pathlib,tempfile,hashlib,subprocess,threading,http.server,urllib.request,urllib.error,os,sys
+import importlib.util,json,pathlib,tempfile,hashlib,subprocess,threading,http.server,urllib.request,urllib.error,os,sys,math
 ROOT=pathlib.Path(__file__).resolve().parents[3];HERE=pathlib.Path(__file__).parent
 def module(name,file):
  s=importlib.util.spec_from_file_location(name,HERE/file);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
@@ -87,7 +87,7 @@ bad('missing nonspace original node',lambda:corrupt_text(lambda x:x['nodes'].pop
 bad('foreign span token',lambda:corrupt_text(lambda x:x['tokens'][0].update(text='foreign')))
 
 def pointer_shape(kind='pointerdown',modality='touch',doc=False):
- a={'page':'page-1','document':1,'url':'http://127.0.0.1:1'+u.ROUTE,'timeOrigin':1000.,'observedTime':2.,'hostObservedAt':10.,'events':[]};e={'type':kind,'id':None if doc else'am-model','target':'Document'if doc else'am-model','targetIsCanvas':not doc,'targetIsCurrentCanvas':not doc,'nativeLost':False,'trusted':True,'primary':True,'currentWindow':True,'pointerType':modality,'pointerId':3,'targetTag':None if doc else'CANVAS','ownerDocument':not doc,'url':a['url'],'timeOrigin':a['timeOrigin'],'button':0,'buttons':0 if kind=='pointerup'else 1,'at':1,'eventTime':.5,'x':-8 if doc else 300,'y':225};return a,e
+ a={'page':'page-1','document':1,'url':'http://127.0.0.1:1'+u.ROUTE,'timeOrigin':1000.,'observedTime':2.,'hostObservedAt':10.,'events':[]};e={'type':kind,'id':None if doc else'am-model','target':'Document'if doc else'am-model','targetIsCanvas':not doc,'targetIsCurrentCanvas':not doc,'targetIsCurrentDocument':doc,'targetIsCurrentRoot':False,'targetConnected':True,'nativeLost':False,'trusted':True,'primary':True,'currentWindow':True,'pointerType':modality,'pointerId':3,'targetTag':None if doc else'CANVAS','ownerDocument':not doc,'url':a['url'],'timeOrigin':a['timeOrigin'],'button':0,'buttons':0 if kind=='pointerup'else 1,'at':1,'eventTime':.5,'x':-8 if doc else 300,'y':225};return a,e
 for target in [False,True]:
  a,e=pointer_shape('pointerup',doc=target);good('exact modeled native terminal '+('Document'if target else'canvas'),lambda a=a,e=e,target=target:(g.pointer(e,'pointerup','touch',a,3,not target),u.pointer_event(e,'pointerup','touch',a,3,not target)))
 for k,v in [('pointerId',True),('button',False),('buttons',False),('at',-1),('nativeLost',True),('nativeLost',None),('target','Document'),('targetTag','BUTTON'),('timeOrigin',999999),('ownerDocument',False),('primary',1)]:
@@ -146,7 +146,7 @@ def pixel_test(speck):
  with tempfile.TemporaryDirectory()as td:
   p=pathlib.Path(td);im=Image.new('RGB',(32,32),(180,180,180));points=[{'x':x+.5,'y':15.5,'hit':{'asset':'direct','index':89,'uuid':'modeled-source'}}for x in [12,15,18]]
   for v in points:im.putpixel((int(v['x']),0 if speck else int(v['y'])),(70,70,70))
-  file=p/'viewport.png';im.save(file);crop=p/'crop.png';im.crop((2,2,30,30)).save(crop);viewport={'width':32,'height':32,'client':32,'dpr':1,'scrollX':0,'scrollY':0};box={'x':2.,'y':2.,'width':28.,'height':28.};shot={'selector':'#am-model','path':'crop.png','sha256':u.SHA(crop.read_bytes()),'size':[28,28],'viewportPath':'viewport.png','viewportSHA':u.SHA(file.read_bytes()),'viewport':viewport,'afterViewport':viewport,'box':box,'postBox':box,'clip':[2,2,30,30]};q=type('Q',(),{'out':p})();pixels=g.pixel_receipt(q,shot,points);u.pixel_proof(p,shot,pixels,{'rect':{'x':2.,'y':2.,'w':28.,'h':28.},'support':points})
+  file=p/'viewport.png';im.save(file);crop=p/'crop.png';im.crop((2,2,30,30)).save(crop);viewport={'width':32,'height':32,'client':32,'dpr':1,'scrollX':0,'scrollY':0};box={'x':2.,'y':2.,'width':28.,'height':28.};shot={'selector':'#am-model','path':'crop.png','sha256':u.SHA(crop.read_bytes()),'size':[28,28],'viewportPath':'viewport.png','viewportSHA':u.SHA(file.read_bytes()),'viewport':viewport,'afterViewport':viewport,'box':box,'postBox':box,'clip':[2,2,30,30],'initialBox':box,'initialViewport':viewport,'alignment':None,'alignmentPath':None,'alignmentOwner':None};q=type('Q',(),{'out':p})();pixels=g.pixel_receipt(q,shot,points);u.pixel_proof(p,shot,pixels,{'rect':{'x':2.,'y':2.,'w':28.,'h':28.},'support':points})
 good('independent exact modeled spatial original-source pixels',lambda:pixel_test(False));bad('unrelated global dark speck cannot prove original source region',lambda:pixel_test(True))
 # Exact previously accepted contradictory native phases and terminal metadata.
 def phase_shape():
@@ -187,7 +187,7 @@ def dimensions(reshape=False,other=False):
  with tempfile.TemporaryDirectory()as td:
   root=pathlib.Path(td);full=root/'viewport.png';crop=root/'crop.png';im=Image.new('RGB',(8,8));im.putdata([(i,i,i)for i in range(64)]);im.save(full)
   out=Image.new('RGB',(16,4)if reshape else (8,8));out.putdata(list(im.getdata()));out.save(crop,format='BMP' if other else'PNG')
-  v={'width':8,'height':8,'client':8,'dpr':1,'scrollX':0};b={'x':0,'y':0,'width':8,'height':8};z={'selector':'#am-model','path':'crop.png','sha256':u.SHA(crop.read_bytes()),'size':list(out.size),'viewportPath':'viewport.png','viewportSHA':u.SHA(full.read_bytes()),'viewport':v,'afterViewport':v,'box':b,'postBox':b,'clip':[0,0,8,8]};u.image_replay(root,z)
+  v={'width':8,'height':8,'client':8,'dpr':1,'scrollX':0};b={'x':0,'y':0,'width':8,'height':8};z={'selector':'#am-model','path':'crop.png','sha256':u.SHA(crop.read_bytes()),'size':list(out.size),'viewportPath':'viewport.png','viewportSHA':u.SHA(full.read_bytes()),'viewport':v,'afterViewport':v,'box':b,'postBox':b,'clip':[0,0,8,8],'initialBox':b,'initialViewport':v,'alignment':None,'alignmentPath':None,'alignmentOwner':None};u.image_replay(root,z)
 good('true native encoded PNG exact derived clip dimensions',dimensions)
 bad('same flattened pixels but reshaped native PNG16x4 not8x8',lambda:dimensions(True));bad('same native pixels wrong encoded format BMP',lambda:dimensions(False,True))
 def blob_local(f,mutate=None):
@@ -268,4 +268,177 @@ def capture_primary_fixture(which='valid'):
  g.primary_source(p,r,300,225,orig)
 good('capture existing original primary point and terminal ray modeled valid',capture_primary_fixture)
 for kind in ['held-point','ray','terminal-hit','missing']:bad('capture primary source contradiction '+kind,lambda kind=kind:capture_primary_fixture(kind))
+# Four exact first-actual stopping conditions; all below are local modeled
+# receipt controls or exact original file bytes, not a second native browser run.
+def original_source_fixture():
+ for path in [c.MODEL,'/simulations/crystal-palace/working-models/10-15.glb.gz']:
+  raw=(ROOT/'public'/path[1:]).read_bytes();assert u.exact_original_source_glb(path,raw)=={}
+good('exact original direct and historical native-shaped source pins absent images textures',original_source_fixture)
+def original_source_adverse(kind):
+ import gzip,struct
+ path=c.MODEL;raw=(ROOT/'public'/path[1:]).read_bytes();g=json.loads(raw[20:20+struct.unpack_from('<I',raw,12)[0]])
+ if kind=='image-field':g['images']=[]
+ if kind=='texture-field':g['textures']=[]
+ if kind=='nested-material-tex':g['materials'][0]['pbrMetallicRoughness']['baseColorTexture']={'index':0}
+ if kind=='other-material-tex':g['materials'][0]['extensions']={'KHR_materials_clearcoat':{'clearcoatTexture':{'index':0}}}
+ if kind=='wrong-count':g['materials'].pop()
+ u.exact_empty_source_materials(path,g)
+for k in ['image-field','texture-field','nested-material-tex','other-material-tex','wrong-count']:bad('exact no authored source image roster contradiction '+k,lambda k=k:original_source_adverse(k))
+def historic_decoded():
+ import gzip
+ path='/simulations/crystal-palace/working-models/10-15.glb.gz';raw=(ROOT/'public'/path[1:]).read_bytes();decoded=gzip.decompress(raw);assert len(decoded)==2046728 and u.SHA(decoded)=='b6057b8a872576dde7826cc075551e8a71255279e83d1bf84b2a61495ef3a3dc'and u.SHA(decoded)!='68c0544b3eda00930b022f26eba4d1f4523190c677072806ac0b80f866c0236b';assert u.exact_original_source_glb(path,raw)=={}
+good('exact preserved gzip and corrected historical decoded original SHA',historic_decoded)
+bad('same length historical compressed source tamper strict refusal',lambda:u.exact_original_source_glb('/simulations/crystal-palace/working-models/10-15.glb.gz',(ROOT/'public/simulations/crystal-palace/working-models/10-15.glb.gz').read_bytes()[:-1]+b'X'))
+
+def outside_receipt(root=True,mutate=None):
+ a,e=pointer_shape('pointerdown');url=a['url'];time=1000.;id=9
+ def event(kind,xy,t,where='canvas'):
+  _,v=pointer_shape(kind,doc=where=='document');v.update(pointerId=id,x=xy[0],y=xy[1],at=t,eventTime=t-.1,primary=True,button=-1 if kind=='pointermove'else 0,buttons=0 if kind=='pointerup'else 1,action=None,asset=None,view=None,targetIsOriginalAction=False,targetIsOriginalAsset=False)
+  if kind in ['gotpointercapture','lostpointercapture']:v['captureMeta']={k:True for k in ['eventIsPointer','targetIsCanvas','sameCurrentCanvas','sameProbeCanvas','ownerDocument','connected']}
+  if where=='root':v.update(id='',target='',targetTag='HTML',ownerDocument=True,targetIsCanvas=False,targetIsCurrentCanvas=False,targetIsCurrentDocument=False,targetIsCurrentRoot=True,targetConnected=True)
+  return v
+ def audit(t,rows):return {'page':'page-1','document':1,'url':url,'timeOrigin':time,'observedTime':t,'hostObservedAt':t+100,'events':copy.deepcopy(rows),'raw':'exact same inert raw','writes':[{'modeled':1}],'dom':{'authority':'true'}}
+ down=event('pointerdown',(532,287),2);got=event('gotpointercapture',(533,287),3);held=event('pointermove',(533,287),3.1);lost=event('lostpointercapture',(-8,287),4);move=event('pointermove',(-8,287),4.1,'root'if root else'document');up=event('pointerup',(-8,287),5,'root'if root else'document')
+ z={'before':audit(1,[]),'down':audit(2.5,[down]),'got':audit(3.5,[down,got,held]),'lost':audit(4.5,[down,got,held,lost,move]),'terminal':audit(5.5,[down,got,held,lost,move,up]),'downEvent':down,'gotEvent':got,'lostEvent':lost,'terminalEvent':up,'outsideMoves':[move],'outside':[-8,287]}
+ if mutate:
+  # Mutate both retained declarations and the corresponding actual-shaped
+  # event prefix so the native target/phase gate, not a missing row, refuses.
+  field,value=mutate
+  up[field]=value;z['terminal']['events'][-1][field]=value
+ return z
+for f in [g.outside_terminal,u.outside_terminal]:
+ good('exact modeled outside native root HTML '+f.__module__,lambda f=f:f(outside_receipt()))
+ good('exact modeled outside native genuine Document '+f.__module__,lambda f=f:f(outside_receipt(False)))
+ for k,v in [('targetIsCurrentRoot',False),('targetIsCurrentRoot',1),('targetIsCurrentDocument',True),('targetConnected',False),('targetTag','DIV'),('target','foreign'),('id','foreign'),('ownerDocument',False),('primary',False),('pointerId',8),('pointerType','mouse'),('x',-7),('y',288),('button',False),('buttons',False),('nativeLost',True),('action','token'),('at',900000)]:
+  bad('outside root typed contradiction '+f.__module__+' '+k+' '+str(v),lambda f=f,k=k,v=v:f(outside_receipt(True,(k,v))))
+
+
+def outside_extra(which):
+ z=outside_receipt();extra=copy.deepcopy(z['terminalEvent']);extra.update(type=which,at=4.75,eventTime=4.65);z['terminal']['events'].insert(-1,extra);return z
+for f in [g.outside_terminal,u.outside_terminal]:
+ for kind in ['pointercancel','pointerdown','pointermove','pointerup','gotpointercapture','lostpointercapture']:
+  bad('outside exact phase additional trusted physical '+f.__module__+' '+kind,lambda f=f,kind=kind:f(outside_extra(kind)))
+ def compatibility(f):
+  z=outside_receipt();e=copy.deepcopy(z['terminalEvent']);e.update(type='mouseup',at=5.1,eventTime=5.);z['terminal']['events'].append(e);f(z)
+ good('outside exact phase separately retained compatibility '+f.__module__,lambda f=f:compatibility(f))
+
+def host_alignment_shape():
+ box={'x':124.6875,'y':540.109375,'width':648.984375,'height':460};v={'width':1440,'height':1000,'client':1425,'dpr':1,'scrollX':0,'scrollY':287};postb={**box,'y':box['y']-1};postv={**v,'scrollY':288}
+ owner={'id':'am-host','tag':'DIV','sameHost':True,'ownerDocument':True,'connected':True,'sameCanvas':True,'canvasOwner':True,'canvasConnected':True,'canvasChild':True,'sameStation':True,'stationOwner':True,'stationConnected':True,'stationContains':True,'rootScrollOwner':True}
+ src={'authority':'true','phase':'ready','graphics':'true','status':'modeled original dry board','values':{},'asset':'direct','view':'whole','token':'round','slot':'round','controls':[],'dialog':False,'theme':'light','canvas':{'hidden':False,'aria':None,'ready':'true','display':'block','visibility':'visible','bitmap':[648,460]},'sources':[]}
+ url='http://127.0.0.1:1234'+u.ROUTE;lease={'name':u.KEY,'mode':'exclusive','clientId':'current-native-shaped'}
+ before={'url':url,'timeOrigin':1000.,'top':True,'box':box,'viewport':v,'owner':owner,'raw':'exact inert raw','writes':[],'reads':10,'draws':20,'leases':[],'locks':{'held':[lease],'pending':[]},'nativeLost':False,'source':src,'at':1.}
+ action={'documentId':1000.,'url':url,'top':True,'from':[0,287],'requested':[0,288],'to':[0,288],'nativeFunction':'function scrollTo() { [native code] }','issuedAt':2.,'returnedAt':3.,'settledAt':5.,'events':[{'isTrusted':True,'targetDocument':True,'targetWindow':False,'currentWindow':True,'documentId':1000.,'scroll':[0,288],'at':3.5}], 'returnObservation':{'type':'object','sameRealmPrototype':True,'instanceOf':True,'intrinsicThen':'function then() { [native code] }','brandAccepted':True,'outcome':'fulfilled','fulfilledAt':4.,'fulfilled':{'type':'object','plain':True,'keys':['interrupted'],'data':True,'valueType':'boolean','value':False,'writable':True,'enumerable':True,'configurable':True}}}
+ after=copy.deepcopy(before);after.update(box=postb,viewport=postv,reads=10,draws=21,at=6.)
+ return {'before':before,'action':action,'after':after},box,v,postb,postv
+def verify_alignment_model(f,mutator=None,neutral=False):
+ q,b,v,postb,postv=host_alignment_shape()
+ if neutral:
+  for s in [q['before'],q['after']]:s['raw']=None;s['source'].update(authority='false',phase='unknown',graphics='false',asset=None,view=None);s['nativeLost']=None;s['locks']['held']=[]
+ if mutator:mutator(q)
+ return f(q,b,v,postb,postv)
+for f in [c.verify_host_alignment,u.verify_host_alignment]:
+ good('exact modeled original host one-pixel native scroll Promise '+f.__module__,lambda f=f:verify_alignment_model(f))
+ good('exact modeled original host no-writer neutral scroll '+f.__module__,lambda f=f:verify_alignment_model(f,neutral=True))
+ for name,fn in [
+ ('wrong-native-method',lambda q:q['action'].update(nativeFunction='function forged() {}')),
+ ('direct-return',lambda q:q['action']['returnObservation'].update(type='undefined')),
+ ('foreign-promise-prototype',lambda q:q['action']['returnObservation'].update(sameRealmPrototype=False)),
+ ('brand-failure',lambda q:q['action']['returnObservation'].update(brandAccepted=False)),
+ ('forged-then',lambda q:q['action']['returnObservation'].update(intrinsicThen='foreign')),
+ ('interrupted',lambda q:q['action']['returnObservation']['fulfilled'].update(value=True)),
+ ('fake-bool',lambda q:q['action']['returnObservation']['fulfilled'].update(value=0)),
+ ('extra-own-key',lambda q:q['action']['returnObservation']['fulfilled'].update(keys=['interrupted','other'])),
+ ('accessor-result',lambda q:q['action']['returnObservation']['fulfilled'].update(data=False)),
+ ('late-fulfillment',lambda q:q['action']['returnObservation'].update(fulfilledAt=99.)),
+ ('foreign-doc',lambda q:q['action'].update(documentId=9999.)),
+ ('fake-window-event',lambda q:q['action']['events'][0].update(targetDocument=False,targetWindow=True)),
+ ('synthetic-scroll',lambda q:q['action']['events'][0].update(isTrusted=False)),
+ ('duplicate-scroll',lambda q:q['action']['events'].append(dict(q['action']['events'][0]))),
+ ('wrong-one-pixel',lambda q:q['action'].update(to=[0,287])),
+ ('changed-owner',lambda q:q['after']['owner'].update(sameCanvas=False)),
+ ('changed-raw',lambda q:q['after'].update(raw='foreign')),
+ ('changed-lease',lambda q:q['after']['locks']['held'][0].update(clientId='foreign')),
+ ('changed-source',lambda q:q['after']['source'].update(asset='history')),
+ ('changed-write',lambda q:q['after']['writes'].append({'foreign':True})),
+ ('changed-layout',lambda q:q['after']['box'].update(y=540.109375)),
+ ]:bad('one-pixel host aligned native receipt contradiction '+f.__module__+' '+name,lambda f=f,fn=fn:verify_alignment_model(f,fn))
+def no_host_spill():
+ q,b,v,_,_=host_alignment_shape();assert c.host_spill('#am-host',b,v)and u.host_spill('#am-host',b,v)
+ for f in [c.host_spill,u.host_spill]:
+  assert not f('#am-model',b,v)and not f('#am-host',{**b,'y':539.109375},v)and not f('#am-host',{**b,'y':541.109375},v)and not f('#am-host',{**b,'x':-1},v)
+good('sole original host one-pixel bottom excess scope no other selector or larger spill',no_host_spill)
+def host_context_shape(phase='healthy'):
+ q,b,v,postb,postv=host_alignment_shape()
+ before=q['before'];src=before['source'];neutral=phase!='healthy';early=phase=='early-neutral';name='early-remove'if early else'B-A-neutral'if neutral else'B-A-prior';case='early'if early else'authority';count=0 if early else 1
+ controls=[{'id':'','action':None,'value':'','asset':k,'view':None,'disabled':neutral,'pressed':None,'tag':'BUTTON'}for k in ['direct','history']]+[{'id':'','action':None,'value':'','asset':None,'view':k,'disabled':neutral,'pressed':None,'tag':'BUTTON'}for k in ['whole','front','rear','side','front-left','front-right','board']]+[{'id':'am-'+k,'action':k,'value':'','asset':None,'view':None,'disabled':neutral,'pressed':None,'tag':'SELECT'if k in ['token','slot']else'INPUT'if k=='file'else'BUTTON'}for k in ['token','slot','place','remove','reset','report','download','seal','file','repair','affirm','cancel']]
+ sources=[{'path':p,'nativeSHA256':h,'appDigestHex':None if early and p==c.MODEL else h,'nativeResolved':True,'delivered':True}for p,(_,h,_)in c.SOURCES.items()]
+ src.update(controls=controls,sources=sources,values={'fixture':'—'if neutral else'INERT-SORT-BOARD-01'})
+ if neutral:
+  src.update(authority='false',phase='unknown',graphics='false',asset=None,view=None);src['canvas'].update(hidden=True,aria='true',ready=None,display='none')
+  before['locks']['held']=[];before['nativeLost']=None if early else False
+ before['raw']=None if early else'exact modeled inert original raw';before['draws']=0 if early else 20
+ before['leases']=[]if early else[{'kind':'request','name':None},{'kind':'native-offer','name':u.KEY},{'kind':'delivery','name':u.KEY}]+([{'kind':'returned','name':u.KEY}]if neutral else[])
+ after=copy.deepcopy(before);after.update(box=postb,viewport=postv,draws=before['draws']+(0 if neutral else 1),at=6.);q['after']=after
+ dom=copy.deepcopy(src);dom.pop('sources');dom['contextLost']=before['nativeLost']
+ a={'page':'page-1','document':1,'url':before['url'],'timeOrigin':1000.,'observedTime':.3,'hostObservedAt':9.2,'raw':before['raw'],'writes':[],'leases':copy.deepcopy(before['leases']),'reads':9,'draws':before['draws'],'contexts':count,'attachment':{'count':count,'contextCount':count},'dom':dom,'sources':copy.deepcopy(sources)}
+ anchor=copy.deepcopy(a);anchor.update(observedTime=.2,hostObservedAt=9.1)
+ n={'url':a['url'],'timeOrigin':1000.,'at':.8,'locks':copy.deepcopy(before['locks']),'attachment':{'count':count,'contextCount':count,'rendererCanvas':True if count else None,'contextCanvas':True if count else None},'viewport':v,'canvas':{'id':'am-model','connected':True,'ownerDocument':True,'rect':{'x':0,'y':0,'width':0,'height':0}if neutral else b,'bitmap':src['canvas']['bitmap']},'nativeLost':before['nativeLost']}
+ owner={'page':'page-1','document':1,'hostBefore':10.,'hostAfter':11.,'context':{'case':case,'image':name,'phase':phase,'audit':a,'native':n,'nativeHostBefore':9.7,'nativeHostAfter':9.8}}
+ receipt={'page':'page-1','document':1,'binding':{'url':a['url'],'cdpNavigation':{'at':9.}},'observerSnapshot':copy.deepcopy(anchor),'valid':True,'held':early,'denied':False,'matched':[{'path':p,'sha256':h}for p,(_,h,_)in c.SOURCES.items()],'completedAt':9.1}
+ ready={'page':'page-1','document':1,'audit':anchor,'blob':{'binding':{'url':a['url']}},'hostNative':{'receipt':dict(copy.deepcopy(n),at=.4),'hostBefore':9.3,'hostAfter':9.4}}if not neutral else None
+ return q,b,v,postb,postv,owner,anchor,[receipt],case,name,ready
+def host_context_control(f,phase='healthy',which=None):
+ q,b,v,pb,pv,own,a,rs,case,name,ready=host_context_shape(phase)
+ if which=='coherent-foreign-raw':
+  for z in q['before'],q['after']:z['raw']='foreign noncanonical'
+  own['context']['audit']['raw']='foreign noncanonical'
+ if which=='coherent-foreign-client':
+  for z in q['before'],q['after'],own['context']['native']:z['locks']['held'][0]['clientId']='foreign'
+ if which=='empty-source-controls':
+  for z in q['before'],q['after']:z['source'].update(sources=[],controls=[])
+  own['context']['audit']['sources']=[];own['context']['audit']['dom']['controls']=[]
+ if which=='foreign-attachment':own['context']['native']['attachment']['contextCanvas']=False
+ if which=='wrong-case':own['context']['case']='gl'
+ if which=='wrong-current-doc':own['context']['audit']['document']=9
+ if which=='wrong-native-viewport':own['context']['native']['viewport']={**v,'scrollY':286}
+ if which=='early-invented-attachment':own['context']['native']['attachment']['rendererCanvas']=True
+ if which=='neutral-active-lease':own['context']['native']['locks']['held']=[{'name':u.KEY,'mode':'exclusive','clientId':'bad'}]
+ return f(q,own,a,rs,case,name,ready)
+for f in [c.verify_host_context,u.verify_host_context]:
+ for phase in ['healthy','neutral','early-neutral']:good('original case-bound host context '+f.__module__+' '+phase,lambda f=f,phase=phase:host_context_control(f,phase))
+ for which in ['coherent-foreign-raw','coherent-foreign-client','empty-source-controls','foreign-attachment','wrong-case','wrong-current-doc','wrong-native-viewport']:
+  bad('original host case-context contradiction '+f.__module__+' '+which,lambda f=f,which=which:host_context_control(f,which=which))
+ bad('early native host cannot invent attachment '+f.__module__,lambda f=f:host_context_control(f,'early-neutral','early-invented-attachment'))
+ bad('neutral native host cannot retain active lease '+f.__module__,lambda f=f:host_context_control(f,'neutral','neutral-active-lease'))
+def exact_host_image(which='valid'):
+ q,b,v,postb,postv,owner,anchor,receipts,case,name,ready=host_context_shape()
+ with tempfile.TemporaryDirectory()as td:
+  root=pathlib.Path(td);(root/'host-alignments').mkdir();im=Image.new('RGB',(1440,1000),(20,40,60));full=root/'viewport.png';im.save(full);clip=[math.floor(postb['x']),math.floor(postb['y']),math.ceil(postb['x']+postb['width']),math.ceil(postb['y']+postb['height'])];crop=root/(name+'.png');im.crop(clip).save(crop)
+  alignment={'receipt':q,'owner':owner};file='host-alignments/'+name+'.json';(root/file).write_text(json.dumps(alignment))
+  if which=='wrong-source-document':receipts[0]['observerSnapshot']['timeOrigin']=9.
+  if which=='wrong-host-chronology':receipts[0]['binding']['cdpNavigation']['at']=12.
+  (root/'named-source-native-receipts.json').write_text(json.dumps(receipts));(root/'native-pre-action-blobs.json').write_text(json.dumps([ready]));(root/'result.json').write_text(json.dumps({'case':case}));(root/'groups.json').write_text('[]')
+  z={'selector':'#am-host','path':name+'.png','sha256':u.SHA(crop.read_bytes()),'size':list(Image.open(crop).size),'viewportPath':'viewport.png','viewportSHA':u.SHA(full.read_bytes()),'viewport':postv,'afterViewport':postv,'box':postb,'postBox':postb,'clip':clip,'initialBox':b,'initialViewport':v,'alignment':q,'alignmentPath':file,'alignmentOwner':owner}
+  if which=='missing-alignment':z.update(alignment=None,alignmentPath=None,alignmentOwner=None)
+  if which=='reused-alignment-path':(root/'host-alignments/other.json').write_text(json.dumps(alignment));z['alignmentPath']='host-alignments/other.json'
+  if which=='coherent-foreign-raw':
+   for w in q['before'],q['after']:w['raw']='foreign'
+   owner['context']['audit']['raw']='foreign';(root/file).write_text(json.dumps(alignment))
+  if which=='coherent-foreign-client':
+   for w in q['before'],q['after'],owner['context']['native']:w['locks']['held'][0]['clientId']='foreign'
+   (root/file).write_text(json.dumps(alignment))
+  terminal=dict(anchor,observedTime=9.,hostObservedAt=12.);(root/'groups.json').write_text(json.dumps([{'group':'captured-B-A','after':terminal,'pixels':{'priorImage':z}}]))
+  u.image_replay(root,z)
+good('actual encoded modeled exact host native alignment and crop receipt',exact_host_image)
+bad('measured host spill cannot omit native alignment receipt',lambda:exact_host_image('missing-alignment'))
+bad('native host alignment cannot borrow wrong current source document',lambda:exact_host_image('wrong-source-document'))
+bad('host alignment must follow actual current native navigation host clock',lambda:exact_host_image('wrong-host-chronology'))
+bad('host alignment receipt cannot be reused by another image name',lambda:exact_host_image('reused-alignment-path'))
+bad('full modeled host image coherent foreign raw cannot replace native case context',lambda:exact_host_image('coherent-foreign-raw'))
+bad('full modeled host image coherent foreign client cannot replace native preaction client',lambda:exact_host_image('coherent-foreign-client'))
+def scroll_source_syntax():
+ text=c.SCROLL_HOST_NATIVE_JS;assert text.count('Reflect.apply(native,window,[{left:requested[0],top:requested[1],behavior:')==1 and text.count('Reflect.apply(then,result,')==1 and 'Object.getPrototypeOf(result)===proto' in text and "Object.getOwnPropertyDescriptor(value,'interrupted')" in text
+ p=subprocess.run(['node','--input-type=module','-e','new Function("return ("+process.argv[1]+")")',text],capture_output=True,text=True);assert p.returncode==0,p.stderr
+good('exact scoped native scroll method continuation static syntax',scroll_source_syntax)
 print(json.dumps({'scope':'local typed and actual loopback QA controls only; no browser or physical claim','cases':rows}))
