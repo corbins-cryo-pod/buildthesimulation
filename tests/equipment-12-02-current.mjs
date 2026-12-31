@@ -156,3 +156,22 @@ test('current entry retains physical scope and no uncontrolled source import',()
  assert(html.includes('Original synthetic 400 × 256 pixel crop'));assert(html.includes('No actual imaging'));assert(html.includes('9 mm documentary spacing'));assert(html.includes('id="ti2-plaque"'));assert(html.includes('input id="ti2-focus" type="range"'));
  assert(app.includes("new Blob([b.solver],{type:'text/javascript'})"));assert(app.includes('await import(url)'));assert(app.includes('URL.revokeObjectURL(url)'));assert(!app.includes('GLTFLoader'));assert(app.includes('sourceStorageEvent(e,storage,session)'));assert(app.includes("if(raw===(p.a.raw??codec.blankRaw()))"));assert(app.includes('installOuterRender(renderer,'));
 });
+
+test('native caption ink correction is exact and limited to seven previously thin roles',()=>{
+ const dir='public/equipment-prototypes/12-02/current/',css=f(dir+'station.css'),html=f(dir+'index.html');
+ const original=css.subarray(0,4527),tail=css.subarray(4527);
+ assert.equal(sha(original),'624f574300265d3b8b8a956c4d800c5a55ca1d17acc91d3040fe219b40f3d6be');
+ assert.equal(git(original),'51c2b669d31a86e540b473bfb9969ec4069920bc');
+ assert.equal(tail.toString('utf8'),'.head p,#ti2-chart dt,#ti2-chart dd,.records button,.records label,#scope-footer,#rights-footer{-webkit-text-stroke:.55px currentColor}\n');
+ const match=/^([^{}]+)\{(-webkit-text-stroke):(\.55px currentColor)\}\n$/.exec(tail.toString('utf8'));
+ assert(match);assert.deepEqual(match[1].split(','),['.head p','#ti2-chart dt','#ti2-chart dd','.records button','.records label','#scope-footer','#rights-footer']);
+ assert.equal(match[2],'-webkit-text-stroke');assert.equal(match[3],'.55px currentColor');
+ // No original markup, font, color, size, layout or controls can change in this correction.
+ assert.equal(html.length,7315);assert.equal(sha(html),'bf465bf1039b6453ada77fc00b942cfb52cbc48aa3b72833b4262795733e9c38');
+ assert.equal(git(html),'29bd0831eda94ab9bdad9a2bb53d931983186374');
+ const dom=html.toString('utf8');
+ assert.match(dom,/<header class="head"><p class="kicker">[^<]+<\/p><h1>[^<]+<\/h1><p>/);
+ assert.match(dom,/<section id="ti2-chart"[^>]*>[\s\S]*?<dl><dt>Fixture<\/dt><dd id="ti2-fixture">/);
+ assert.match(dom,/<div class="records"><h2>[^<]+<\/h2><button[^>]*>[\s\S]*?<label[^>]*>/);
+ assert.match(dom,/<footer><p id="scope-footer">/);assert.match(dom,/<p id="rights-footer">/);
+});
