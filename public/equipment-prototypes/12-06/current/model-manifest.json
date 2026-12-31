@@ -1,0 +1,127 @@
+{
+  "schema": "bts.12-06.current-documentary-source.v1",
+  "equipment": "12-06",
+  "sourceMain": "297db965b87f77216791451dea6f39d837d3f4d6",
+  "sourceTree": "a5c44951e5dce7673ced7994381c229e7c9ee720",
+  "assets": {
+    "direct": {
+      "path": "public/equipment/12-06/lsm980-nlo-display.glb",
+      "bytes": 47332,
+      "sha256": "492c2dc8c0b4525058f66099f5a137b6c5993d0954b2c97468731d8a0392f4ce",
+      "git": "fce51f16a1f829c334fed694ed6a1aa487f4878e",
+      "nodes": 164,
+      "sourceMeshes": 13,
+      "sourceMaterials": 22,
+      "instantiatedPrimitives": 162,
+      "instantiatedVertices": 18624,
+      "instantiatedTriangles": 37056,
+      "originalCommit": "f15c21571ffed7e22ec5e331790a7965aa20e8db",
+      "sourceNormals": "No NORMAL accessor; original indexed POSITION bytes retained and glTF flat-shading fallback used.",
+      "boundsM": {
+        "min": [
+          -1.1400000000000001,
+          0,
+          -0.75
+        ],
+        "max": [
+          1.404,
+          1.6038930503117719,
+          0.75
+        ]
+      }
+    },
+    "history": {
+      "path": "public/simulations/crystal-palace/working-models/12-06.glb.gz",
+      "bytes": 171539,
+      "sha256": "f1a36e5818170c700a26a8499fb17f834630d8ce42a407b261a88b1796bfe2da",
+      "git": "784bdfb5831c3d8a2393fff66dbbaa8b0ffa90d7",
+      "decodedBytes": 859300,
+      "decodedSHA256": "2f7646ff45575fc33dee92f11331f8fbc095d4e084f0a4d927cdb6ceb25b57dc",
+      "nodes": 198,
+      "sourceMeshes": 59,
+      "sourceMaterials": 15,
+      "instantiatedPrimitives": 198,
+      "instantiatedVertices": 95085,
+      "instantiatedTriangles": 49459,
+      "originalCommit": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+      "translationM": [
+        0.0020002770423889,
+        -1.90734863e-8,
+        1.54
+      ],
+      "datum": "Direct NLO_table_1800x1500 node 1 and original historical node 60 table center, no scaling or rotation. All historical surfaces passive."
+    },
+    "solver": {
+      "path": "public/equipment/12-06/stack.mjs",
+      "bytes": 3429,
+      "sha256": "2208b0c050a392afcf3a900ab2c443ed711247b52abe61191871637015dc1aa6",
+      "git": "221066b2442fd96761cf650600075f330e870682"
+    },
+    "interaction": {
+      "path": "public/equipment/12-06/vr-station.json",
+      "bytes": 1456,
+      "sha256": "e353bcc9664df2bbb07cd6834e37e104871bcccc0634dcb732d66f54763908a9",
+      "git": "08cd91bbd9ced12d1a8c2e205387e556c4546949"
+    },
+    "plan": {
+      "path": "public/equipment/12-06/reference-plan.json",
+      "bytes": 694,
+      "sha256": "ab7eb8ce001c41ef0093503bd6d43737fb051fbb89ae30b2994b52a7798f4916",
+      "git": "8dffa12ad178ae8852bb0876e121b627c6c297dc"
+    },
+    "archive": {
+      "path": "public/equipment/12-06/example-section.json",
+      "bytes": 10404,
+      "sha256": "abd927dc4e3f1f54939e878a65d661dfda7310e532cc47ace36f41d4eb11b61a",
+      "git": "06e3c99611520e11f4015da31a9453d4a3b5f437"
+    },
+    "verification": {
+      "path": "public/equipment/12-06/verification.json",
+      "bytes": 2567,
+      "sha256": "a8630c663565acc1feaf6caf81903976b81261bdc6bce9b9ce0bd657cfd931fc",
+      "git": "0499e09c6fbf94f0a9b35caee7ec7e39cae806cb"
+    },
+    "references": {
+      "path": "public/equipment/12-06/references.json",
+      "bytes": 1694,
+      "sha256": "5653c68c6f8e62d8ba438c8f677706e28c59b872446e6dbf2130bc48beae0db7",
+      "git": "665a263d458148452d34084f173956affbf304c0"
+    }
+  },
+  "sourceActions": {
+    "Workstation_monitor_screen": "cyclePlane",
+    "Workstation_stack_button": "measure",
+    "Inert_stack_window": "center"
+  },
+  "separateTheory": {
+    "assumption": "Unsaturated normalized quadratic response; independent illustrative dimensionless transmission; no coupling to stack data or instrument",
+    "relativeIntensity": [
+      0,
+      1,
+      2
+    ],
+    "transmissionDenominators": [
+      1,
+      2,
+      4
+    ],
+    "source": "https://pubmed.ncbi.nlm.nih.gov/2321027/"
+  },
+  "scope": {
+    "documentaryBody": true,
+    "inertDigitalStack": true,
+    "separateDimensionlessTheory": true,
+    "sourceTransformsPreserved": true,
+    "physicalOperation": false,
+    "measuredOpticalPerformance": false,
+    "physicalHeadsetTest": false,
+    "nativePalaceIntegration": false,
+    "formalEngineeringAcceptance": false
+  },
+  "unknown": "Installed configuration and accessories, internal optics, laser parameters, optical acquisition, calibration, biological sample and actual tissue depth are unmodeled. Historical source is documentary, not a functioning optical model. No manufacturer images copied.",
+  "entries": {
+    "standalone": "/equipment-prototypes/12-06/current/",
+    "originalSimulator": "/simulations/equipment/12-06/simulator/"
+  },
+  "rights": "Original user repository assets preserved; manufacturer/institution references and primary scientific paper are linked only; no manufacturer photograph or handbook copied."
+}
