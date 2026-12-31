@@ -68,10 +68,17 @@ class QA:
  def scene(self,p):return p.evaluate('window.lxInspection.scene()')
  def geometry(self,p):return p.evaluate("""()=>{const r=id=>{const b=document.querySelector(id).getBoundingClientRect();return{x:b.left,y:b.top,width:b.width,height:b.height}};return{host:r('#lx-host'),canvas:r('#lx-model'),viewport:[innerWidth,innerHeight,devicePixelRatio]}}""")
  def photo(self,p,name,selector='#lx-model'):
-  l=p.locator(selector);l.scroll_into_view_if_needed();p.wait_for_timeout(120);file=name+'.png';path=self.out/file
+  l=p.locator(selector);l.scroll_into_view_if_needed()
+  if selector=='#lx-model' and self.a.case=='narrow':l.evaluate("e=>e.scrollIntoView({block:'center',inline:'center'})")
+  p.wait_for_timeout(120);file=name+'.png';path=self.out/file
   if selector=='#lx-model':
    s,n=self.info(p);frame=s.send('Page.getFrameTree')['frameTree']['frame'];before=p.evaluate('window.__lxqa.snap()');beforeScene=self.scene(p);beforeGeometry=self.geometry(p)
-  l.screenshot(path=str(path),animations='disabled');im=Image.open(path).convert('RGB')
+  viewportProof=None
+  if selector=='#lx-model' and self.a.case=='narrow':
+   box=beforeGeometry['canvas'];clip=[math.ceil(box['x']),math.ceil(box['y']),math.floor(box['x']+box['width']),math.floor(box['y']+box['height'])]
+   full=p.screenshot(animations='disabled');comp=Image.open(io.BytesIO(full)).convert('RGB');self.need(0<=clip[0]<clip[2]<=comp.width and 0<=clip[1]<clip[3]<=comp.height,'narrow model fully visible native viewport')
+   h=SHA(full);nativeFile=f'model-viewport-{name}-{h}.png';(self.out/nativeFile).write_bytes(full);im=comp.crop(clip);im.save(path);viewportProof={'file':nativeFile,'sha256':h,'bitmap':list(comp.size),'clip':clip}
+  else:l.screenshot(path=str(path),animations='disabled');im=Image.open(path).convert('RGB')
   if selector=='#lx-model':
    after=p.evaluate('window.__lxqa.snap()');afterScene=self.scene(p);afterGeometry=self.geometry(p);afterFrame=s.send('Page.getFrameTree')['frameTree']['frame']
    self.need(frame['id']==afterFrame['id'] and frame['loaderId']==afterFrame['loaderId'] and beforeScene==afterScene and beforeGeometry==afterGeometry and before['raw']==after['raw'] and before['writes']==after['writes'] and before['authority']==after['authority'],'actual model screenshot source/camera/viewport/owner bracket')
@@ -80,7 +87,8 @@ class QA:
    r['scene']=self.scene(p);r['geometry']=self.geometry(p);r['snapshot']=self.snap(p,'image:'+name)
    self.need(r['scene']==afterScene and r['geometry']==afterGeometry,'actual model screenshot reciprocal sample scene')
    r['native']={'page':n['id'],'loader':frame['loaderId'],'frame':frame['id'],'before':before,'after':after,'beforeScene':beforeScene,'afterScene':afterScene,'beforeGeometry':beforeGeometry,'afterGeometry':afterGeometry}
-   g=r['geometry'];g['samples']=p.evaluate("""({w,h})=>{const b=document.querySelector('#lx-model').getBoundingClientRect(),out=[];for(const y of [.08,.185,.29,.395,.5,.605,.71,.815,.92])for(const x of [.08,.185,.29,.395,.5,.605,.71,.815,.92]){const px=Math.round(x*(w-1)),py=Math.round(y*(h-1)),cx=b.left+(px+.5)/w*b.width,cy=b.top+(py+.5)/h*b.height;out.push({px,py,cx,cy,owner:document.elementFromPoint(cx,cy)?.id??null,hit:window.lxInspection.hitAt(cx,cy)})}return out}""",{'w':im.width,'h':im.height})
+   if viewportProof:r['nativeViewport']=viewportProof
+   g=r['geometry'];g['samples']=p.evaluate("""({w,h,clip})=>{const b=document.querySelector('#lx-model').getBoundingClientRect(),out=[];for(const y of [.08,.185,.29,.395,.5,.605,.71,.815,.92])for(const x of [.08,.185,.29,.395,.5,.605,.71,.815,.92]){const px=Math.round(x*(w-1)),py=Math.round(y*(h-1)),cx=clip?clip[0]+px+.5:b.left+(px+.5)/w*b.width,cy=clip?clip[1]+py+.5:b.top+(py+.5)/h*b.height;out.push({px,py,cx,cy,owner:document.elementFromPoint(cx,cy)?.id??null,hit:window.lxInspection.hitAt(cx,cy)})}return out}""",{'w':im.width,'h':im.height,'clip':viewportProof['clip'] if viewportProof else None})
    for x in g['samples']:x['rgb']=list(im.getpixel((x['px'],x['py'])))
    r['matte']=p.evaluate("""()=>({css:getComputedStyle(document.documentElement).getPropertyValue('--viewer-bg').trim(),shared:BTSViewer.color(),clear:window.__lxqa.clears.at(-1),draws:window.__lxqa.draws})""")
   self.images.append(r);self.need(im.width>100 and im.height>18 and len(im.getcolors(im.width*im.height) or [])>8,'empty screenshot '+name)
@@ -139,13 +147,34 @@ class QA:
    l=p.locator(f'[data-lx-edit="{k}"]');self.snap(p,'edit:'+k+':'+v+':before');l.focus();l.press('ArrowDown');l.press('Tab');self.wait(p,f"()=>document.querySelector('[data-lx-edit={k}]').value==={json.dumps(v)}");self.snap(p,'edit:'+k+':'+v+':after')
   for a,b in [('place','placed'),('begin','reviewing'),('next','reviewing'),('next','reviewing'),('next','reviewing'),('next','complete'),('release','released')]:self.action(p,a,b)
   self.snap(p,'alternate-released');self.view(p,'stack');self.photo(p,'alternate-stack')
+ def overview(self,p,name,selector):
+  l=p.locator(selector);p.mouse.move(0,0);s,n=self.info(p);f=s.send('Page.getFrameTree')['frameTree']['frame']
+  # Viewport-sized captures cannot resize the viewport or reflow a tall element.
+  witness='''e=>{const b=e.getBoundingClientRect();return {rect:{x:b.left+scrollX,y:b.top+scrollY,w:b.width,h:b.height},scroll:[scrollX,scrollY],viewport:[innerWidth,innerHeight,devicePixelRatio],doc:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],theme:document.documentElement.dataset.theme,text:e.innerText,owner:{tag:e.tagName,id:e.id,connected:e.isConnected}}}'''
+  initial=l.evaluate(witness);scene=self.scene(p);before=p.evaluate('window.__lxqa.snap()');b=initial['rect'];width,height,dpr=initial['viewport']
+  box=[math.floor(b['x']),math.floor(b['y']),math.ceil(b['x']+b['w']),math.ceil(b['y']+b['h'])]
+  self.need(dpr==1 and 0<=box[0]<box[2]<=width and 0<=box[1]<box[3]<=initial['doc'][1],'overview exact document rectangle')
+  canvas=Image.new('RGB',(box[2]-box[0],box[3]-box[1]));tiles=[];row=box[1]
+  while row<box[3]:
+   p.evaluate('(y)=>window.scrollTo(0,y)',min(row,max(0,initial['doc'][1]-height)));p.wait_for_timeout(50)
+   pre=l.evaluate(witness);preScene=self.scene(p);preSnap=p.evaluate('window.__lxqa.snap()')
+   full=p.screenshot(animations='disabled');im=Image.open(io.BytesIO(full)).convert('RGB');post=l.evaluate(witness);postScene=self.scene(p);postSnap=p.evaluate('window.__lxqa.snap()');ff=s.send('Page.getFrameTree')['frameTree']['frame']
+   self.need(pre==post and preScene==postScene==scene and ff['id']==f['id'] and ff['loaderId']==f['loaderId'] and preSnap['raw']==postSnap['raw']==before['raw'] and preSnap['writes']==postSnap['writes']==before['writes'],'overview native stable tile bracket')
+   self.need(all(pre[k]==initial[k] for k in initial if k!='scroll') and im.size==(width,height),'overview invariant actual layout')
+   sx,sy=pre['scroll'];self.need(sx==0 and type(sy) is int and sy<=row<sy+height,'overview exact viewport row')
+   end=min(box[3],sy+height);clip=[box[0],row-sy,box[2],end-sy];dest=[0,row-box[1]];canvas.paste(im.crop(clip),tuple(dest))
+   h=SHA(full);file=f'overview-tile-{name}-{len(tiles):02d}-{h}.png';(self.out/file).write_bytes(full)
+   tiles.append({'file':file,'sha256':h,'bitmap':list(im.size),'clip':clip,'dest':dest,'before':pre,'after':post,'beforeScene':preScene,'afterScene':postScene,'beforeState':preSnap,'afterState':postSnap,'frame':ff['id'],'loader':ff['loaderId']});row=end
+  file=name+'.png';path=self.out/file;canvas.save(path)
+  self.images.append({'name':name,'file':file,'bitmap':list(canvas.size),'sha256':SHA(path.read_bytes()),'kind':'text-overview','theme':initial['theme'],'viewport':initial['viewport'],'selector':selector,'elementBox':{'x':b['x'],'y':b['y'],'width':b['w'],'height':b['h']},'text':initial['text'],'documentBox':box,'initial':initial,'tiles':tiles,'native':{'page':n['id'],'frame':f['id'],'loader':f['loaderId'],'before':before,'scene':scene}})
  def narrow(self):
   roster=[('kicker','.head .kicker',1),('title','.head h1',1),('intro','.head p:not(.kicker)',1),('section-title','#source-title,#study-title',2),('model-field','#lx-field,#lx-feature,#lx-distance',3),('toolbar','#lx-current > .toolbar button,.visual-grid .toolbar button',22),('edit-label','.edit-grid label',5),('edit-select','.edit-grid select',5),('data-label','.data dt',7),('data-value','.data dd',7),('caption','.mask-grid figcaption',2),('chart-head','#lx-chart thead th',9),('chart-cell','#lx-rows td',36),('records-title','.records h2',1),('records-action','.records button',4),('records-description','.records p',1),('reference-title','.evidence h2',1),('reference-text','.evidence > p',3),('reference-head','.evidence th',3),('reference-cell','.evidence td',12),('footer','footer p',1)]
   for width in [390,768,1024]:
    p=self.page(self.context(self.raw('released'),width,844));self.ready(p)
    for theme in ['light','dark']:
-    self.theme(p,theme);self.view(p,'stack');pref=f'{width}-{theme}';self.photo(p,pref+'-model')
-    for label,selector in [('chart','#lx-chart'),('header','.head'),('controls','.visual-grid > section:nth-child(2)'),('records','.records'),('references','.evidence'),('footer','footer')]:self.photo(p,pref+'-'+label,selector)
+    self.theme(p,theme);self.view(p,'stack');pref=f'{width}-{theme}'
+    for label,selector in [('chart','#lx-chart'),('header','.head'),('controls','.visual-grid > section:nth-child(2)'),('records','.records'),('references','.evidence'),('footer','footer')]:self.overview(p,pref+'-'+label,selector)
+    self.photo(p,pref+'-model')
     for role,selector,n in roster:
      self.need(p.locator(selector).count()==n,'role cardinality '+role)
      for i in range(n):self.role(p,width,theme,role,selector,i)

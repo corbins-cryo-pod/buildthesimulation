@@ -172,10 +172,14 @@ def check_geometry(p,images,rays,docs):
   native=r['native'];a0,b0=native['before'],native['after'];need((native['page'],native['loader'],native['frame'])==(q['page'],q['loader'],q['frame']) and native['beforeScene']==native['afterScene']==s and native['beforeGeometry']==native['afterGeometry']=={k:v for k,v in r['geometry'].items() if k!='samples'} and a0['raw']==b0['raw']==q['raw'] and a0['authority']==b0['authority']==q['authority'] and a0['writes']==b0['writes']==q['writes'] and a0['ready']==b0['ready']==q['ready']=='true' and a0['url']==b0['url']==q['url']==ev['snapshot']['url'] and a0['ordinal']<=b0['ordinal']<=q['ordinal']<=ev['snapshot']['ordinal'] and a0['at']<=b0['at']<=q['at'],'actual screenshot current document/scene/ray geometry/authority before and after')
   matte=bytes.fromhex(r['matte']['shared'][1:]);c=r['matte']['clear'];need(c in ev['clears'] and c['ordinal']<=q['ordinal'] and max(abs(x-y/255) for x,y in zip(c['rgba'][:3],matte))<=2/255 and abs(c['rgba'][3]-1)<1e-6,'actual native clear color')
   samples=r['geometry']['samples'];need(len(samples)==len(g['samples'])==81,'exact reciprocal pixel grid')
+  vp=r.get('nativeViewport');clip=None
+  if vp:
+   box=r['geometry']['canvas'];clip=[math.ceil(box['x']),math.ceil(box['y']),math.floor(box['x']+box['width']),math.floor(box['y']+box['height'])];need(vp['file']==f"model-viewport-{r['name']}-{vp['sha256']}.png" and vp['clip']==clip and vp['bitmap']==r['viewport'][:2] and 0<=clip[0]<clip[2]<=vp['bitmap'][0] and 0<=clip[1]<clip[3]<=vp['bitmap'][1],'exact narrow model native interior clip');comp=png(p,vp);need(im.size==(clip[2]-clip[0],clip[3]-clip[1]) and ImageChops.difference(comp.crop(clip),im).getbbox() is None,'exact narrow model viewport pixel crop')
   fg=bg=fh=bh=0
   for k,(v,h) in enumerate(zip(samples,g['samples'])):
    x=[.08,.185,.29,.395,.5,.605,.71,.815,.92][k%9];y=[.08,.185,.29,.395,.5,.605,.71,.815,.92][k//9];px=round(x*(im.width-1));py=round(y*(im.height-1))
    need(abs(v['px']-px)<=1 and abs(v['py']-py)<=1 and v['owner']=='lx-model' and list(im.getpixel((v['px'],v['py'])))==v['rgb'],'native exact PNG pixel')
+   if clip:need(v['cx']==clip[0]+v['px']+.5 and v['cy']==clip[1]+v['py']+.5,'exact screen pixel for native ray')
    d=max(abs(x-y) for x,y in zip(v['rgb'],matte));need((h is None)==(v['hit'] is None),'actual reciprocal pixel owner')
    if h is not None:fh+=1;fg+=d>5
    else:bh+=1;bg+=d<=3
@@ -214,34 +218,90 @@ def roles_expected():
  'reference-cell':('.evidence td','BTS Century',['Closed enclosure and display','Manufacturer Gen 3 brochure','Original/inferred exterior only; no powered hardware.','Nominal envelope, technology and build field','Manufacturer product page','Published nominal specifications.','Successive projected layer image principle','Manufacturer mechanism description','Conceptual relationship only, no exposure or photoink recipe.','Independent DLP literature','Published LUMEN X+ lattice study','Earlier generation, not Gen 3 specifications; evidence for the layerwise concept only.']),
  'footer':('footer p','BTS Century',['All new tray, mask, outline, sample cells and control keys are authored independent teaching geometry, not observed components of a LUMEN X. No native Palace or physical headset verification is claimed.'])}
 FONT_PATHS={'BTS Gothic':'public/fonts/urw-base35/URWGothic-Demi.otf','BTS Century':'public/fonts/urw-base35/C059-Roman.otf','BTS Condensed':'public/fonts/bodoni/BodoniMT-Compressed.ttf'}
-@functools.lru_cache(maxsize=1024)
-def font_mask(font,text,size,scale=4):
- f=ImageFont.truetype(FONT_PATHS[font],max(12,round(size*scale)));r=f.getbbox(text);im=Image.new('L',(max(1,r[2]-r[0]+8),max(1,r[3]-r[1]+8)));ImageDraw.Draw(im).text((4-r[0],4-r[1]),text,font=f,fill=255);im=im.point(lambda v:255 if v>=112 else 0);b=im.getbbox();need(b,'pinned font member has no glyph '+text);return im.crop(b)
+@functools.lru_cache(maxsize=2048)
+def font_ref(font,text,size,scale):
+ f=ImageFont.truetype(FONT_PATHS[font],max(12,round(size*scale)));r=f.getbbox(text);im=Image.new('L',(max(1,r[2]-r[0]+8),max(1,r[3]-r[1]+8)));ImageDraw.Draw(im).text((4-r[0],4-r[1]),text,font=f,fill=255);im=im.point(lambda v:255 if v>=112 else 0);return im.crop(im.getbbox())
+@functools.lru_cache(maxsize=16384)
+def template_shape(font,text,size):
+ refs=[font_ref(font,text,size,s) for s in [1,2,4]]
+ return [(im.width,im.height,sum(v!=0 for v in im.getdata())/(im.width*im.height),{i for i,v in enumerate(im.resize((9,9),Image.Resampling.BOX).getdata()) if v>=72}) for im in refs]
+def member_glyph_fit(im,box,text,font,size,target,bg):
+ x0,y0,x1,y1=box;region=im.crop(box);pix=list(region.getdata());d=[t-b for t,b in zip(target,bg)]
+ cov=[];back=0;core=0
+ for j,v in enumerate(pix):
+  a=[(x-b)/c for x,b,c in zip(v,bg,d)]; valid=all(-.05<=z<=1.05 for z in a)
+  back+=max(abs(x-b) for x,b in zip(v,bg))<=12
+  core+=valid and max(a)>=.65 and sum(a)>=.6 and abs(j%region.width+.5-region.width/2)<=max(.5,region.width*.35)
+  cov.append(tuple(a) if valid else (0,0,0))
+ if not back or not core: return 'support',core,back
+ # Fit all full outward Range and legal 1pix edge crop variants; use source
+ # channel mean threshold for core silhouette (LCD neighboring fringes have one channel).
+ refs=template_shape(font,text,size)
+ best=0.;md=1.;ma=0.
+ for threshold in [.26,.42,.56]:
+  mask=Image.new('L',region.size);mask.putdata([255 if sum(a)/3>=threshold else 0 for a in cov])
+  for ltrim,rtrim in [(0,0),(1,0),(0,1),(1,1)]:
+   if mask.width-ltrim-rtrim<1:continue
+   mm=mask.crop((ltrim,0,mask.width-rtrim,mask.height))
+   b=mm.getbbox()
+   if not b:continue
+   mm=mm.crop(b);w,h=mm.size;den=sum(v!=0 for v in mm.getdata())/(w*h)
+   if w*h<=8: # require native support and exact real tiny glyph context; aspect compared below
+    pass
+   aa={i for i,v in enumerate(mm.resize((9,9),Image.Resampling.BOX).getdata()) if v>=72}
+   for rw,rh,rd,bb in refs:
+    a=(w/h)/(rw/rh);delta=abs(den-rd)
+    score=len(aa&bb)/len(aa|bb) if aa and bb else 0
+    if .28<=a<=3.6 and delta<=.34:
+     best=max(best,score)
+    md=min(md,delta);ma=max(ma,a)
+ if best<.28 and text in ('.',',','-'):
+  # A tiny punctuation stroke can coexist with adjacent anti-aliased stems
+  # in the outward-rounded DOM Range. Identify its connected native core,
+  # anchored to the member center and expected vertical band, and compare
+  # against the same pinned font shape, never waive the glyph proof.
+  W,H=region.size
+  rw0,rh0,_,_=refs[0]
+  for threshold in (.26,.42,.56):
+   pending={(j%W,j//W) for j,a in enumerate(cov) if sum(a)/3>=threshold}
+   while pending:
+    q=[pending.pop()];component=set(q)
+    while q:
+     x,y=q.pop()
+     for pt in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+      if pt in pending:pending.remove(pt);component.add(pt);q.append(pt)
+    X=min(x for x,y in component);Y=min(y for x,y in component);x2=max(x for x,y in component)+1;y2=max(y for x,y in component)+1;w=x2-X;h=y2-Y
+    cx=(X+x2)/2;cy=(Y+y2)/2/H
+    if abs(cx-W/2)>max(1,W*.35) or not ((.52<=cy<=.94) if text in ('.',',') else (.27<=cy<=.77)):continue
+    if w>max(3,2*rw0+1) or h>max(3,2*rh0+1) or w<max(1,rw0*.25) or h<max(1,rh0*.25) or len(component)<min(2,rw0*rh0):continue
+    mm=Image.new('L',(w,h));mm.putdata([255 if (x+X,y+Y) in component else 0 for y in range(h) for x in range(w)])
+    den=len(component)/(w*h);aa={i for i,v in enumerate(mm.resize((9,9),Image.Resampling.BOX).getdata()) if v>=72}
+    for rw,rh,rd,bb in refs:
+     a=(w/h)/(rw/rh);delta=abs(den-rd);score=len(aa&bb)/len(aa|bb) if aa and bb else 0
+     if .28<=a<=3.6 and delta<=.34:best=max(best,score)
+ if best<.28:return 'shape',best,md,ma
+ return 'ok',best
 def ink_support(im,box,text,font,size,target,bg):
  x0,y0,x1,y1=box;need(0<=x0<x1<=im.width and 0<=y0<y1<=im.height and max(abs(a-b) for a,b in zip(target,bg))>=40,'actual glyph crop and contrast')
- region=im.crop(box);pixels=list(region.getdata());distance=lambda a,b:max(abs(x-y) for x,y in zip(a,b))
- strict=sum(distance(v,target)<=45 and distance(v,bg)>=30 for v in pixels);back=sum(distance(v,bg)<=12 for v in pixels)
- # The exact pinned Century face's small dot and middle-dot can have only
- # antialiased native pixels at 15px (modeled original font evidence). Keep
- # their source-color line and >=65% source contrast, never a blank waiver.
- contrast=distance(target,bg)
- def on_source_line(v):
-  t=sum((a-b)*(c-b) for a,b,c in zip(v,bg,target))/sum((c-b)**2 for b,c in zip(bg,target))
-  return .65<=t<=1.02 and max(abs(a-(b+t*(c-b))) for a,b,c in zip(v,bg,target))<=8
- punctuation=font=='BTS Century' and text in ('.','·','/') and any(on_source_line(v) and distance(v,bg)>=contrast*.65 for v in pixels)
- need((strict>0 or punctuation) and back>0 and strict<len(pixels)*.94,'actual glyph foreground AND background support')
- mask=Image.new('L',region.size);mask.putdata([255 if distance(v,target)<=max(45,max(abs(a-b) for a,b in zip(target,bg))*.42) and distance(v,bg)>=30 else 0 for v in pixels])
- b=mask.getbbox();need(b,'actual member has no visible shape');mask=mask.crop(b);ref=font_mask(font,text,size)
- da=sum(v!=0 for v in mask.getdata())/(mask.width*mask.height);dr=sum(v!=0 for v in ref.getdata())/(ref.width*ref.height)
- # Small punctuation may occupy one native pixel. Every member still needs
- # foreground and contrasting background, even when the reference shape is tiny.
- if mask.width*mask.height>=9 and ref.width*ref.height>=16:
-  need(abs(da-dr)<=.34 and .28<=((mask.width/mask.height)/(ref.width/ref.height))<=3.6,'actual glyph spatial density/aspect '+text)
-  a=mask.resize((9,9),Image.Resampling.BOX);aa={i for i,v in enumerate(a.getdata()) if v>=72}
-  def overlap(reference):
-   bb={i for i,v in enumerate(reference.resize((9,9),Image.Resampling.BOX).getdata()) if v>=72};return len(aa&bb)/len(aa|bb) if aa and bb else 0
-  need(max(overlap(ref),overlap(font_mask(font,text,size,1)))>=.28,'actual native glyph shape vs pinned font '+text)
+ pixels=list(im.crop(box).getdata());distance=lambda a,b:max(abs(x-y) for x,y in zip(a,b));strict=sum(distance(v,target)<=45 and distance(v,bg)>=30 for v in pixels);back=sum(distance(v,bg)<=12 for v in pixels)
+ need(back>0 and strict<len(pixels)*.94 and member_glyph_fit(im,box,text,font,size,target,bg)[0]=='ok','actual native LCD glyph pinned fit/foreground/background '+text)
  return strict,back
+def overview_verify(p,x,model,docs):
+ initial=x['initial'];native=x['native'];q=model['snapshot'];ev=document(docs,native);before=native['before'];scene=model['scene']
+ need((native['page'],native['loader'],native['frame'])==(q['page'],q['loader'],q['frame']) and native['scene']==scene and before['raw']==q['raw'] and before['authority']=='true' and before['writes']==0 and before['ordinal']<=q['ordinal'] and before['at']<=q['at'],'actual overview native source owner')
+ r=initial['rect'];width,height,dpr=initial['viewport'];box=[math.floor(r['x']),math.floor(r['y']),math.ceil(r['x']+r['w']),math.ceil(r['y']+r['h'])]
+ need(x['documentBox']==box and initial['viewport']==x['viewport'] and initial['theme']==x['theme'] and initial['text']==x['text'] and initial['owner']['connected'] is True and dpr==1 and 0<=box[0]<box[2]<=width and 0<=box[1]<box[3]<=initial['doc'][1] and x['elementBox']=={'x':r['x'],'y':r['y'],'width':r['w'],'height':r['h']},'exact native overview invariant rectangle')
+ out=png(p,x);need(out.size==(box[2]-box[0],box[3]-box[1]) and x['tiles'],'actual overview exact full extent')
+ row=box[1];last=before
+ for i,t in enumerate(x['tiles']):
+  need(t['file']==f"overview-tile-{x['name']}-{i:02d}-{t['sha256']}.png" and t['bitmap']==[width,height],'native overview viewport identity')
+  pre,post=t['before'],t['after'];a,b=t['beforeState'],t['afterState'];need(pre==post and all(pre[k]==initial[k] for k in initial if k!='scroll') and t['beforeScene']==t['afterScene']==scene and t['frame']==native['frame'] and t['loader']==native['loader'] and a['raw']==b['raw']==q['raw'] and a['authority']==b['authority']=='true' and a['writes']==b['writes']==0 and a['url']==b['url']==ev['snapshot']['url'] and last['ordinal']<=a['ordinal']<=b['ordinal']<=q['ordinal'] and last['at']<=a['at']<=b['at']<=q['at'],'actual native overview stable tile/layout/current custody')
+  sx,sy=pre['scroll'];need(sx==0 and type(sy)is int and sy<=row<sy+height,'exact native overview scroll row')
+  end=min(box[3],sy+height);clip=[box[0],row-sy,box[2],end-sy];dest=[0,row-box[1]]
+  need(t['clip']==clip and t['dest']==dest and end>row,'exact non-overlapping native overview row coverage')
+  im=png(p,t);want=im.crop(clip);got=out.crop((0,dest[1],out.width,dest[1]+want.height));need(ImageChops.difference(want,got).getbbox() is None,'exact actual viewport pixels compose full overview')
+  row=end;last=b
+ need(row==box[3],'native overview complete bottom extent')
 def role_verify(p,roles,images,docs):
  expected=roles_expected();by={(x['width'],x['mode'],x['role'],x['ordinal']):x for x in roles};need(len(by)==len(roles)==6*sum(len(v[2]) for v in expected.values()),'complete actual narrow role roster')
  signatures={};actual_composed={}
@@ -280,7 +340,11 @@ def role_verify(p,roles,images,docs):
      for m in members:
       need(max(abs(a-b) for a,b in zip(m['ink'],target))<=1 and m['owner']['contained'] is True and isinstance(m['owner']['tag'],str) and m['owner']['rootTag']==identity['tag'] and m['owner']['rootId']==identity['id'] and m['owner']['roleOrdinal']==i,'native role member owner and source palette')
       need(m['kind']==('native-select-band' if role=='edit-select' else 'native-range') and type(m['node']) is int and type(m['begin']) is int and type(m['end']) is int and m['begin']>=previous.get(m['node'],0) and m['end']-m['begin']==len(m['text'].encode('utf-16le'))//2,'native member offset continuity')
-      previous[m['node']]=m['end'];need(m['w']>0 and m['h']>=r['size']*.5 and m['x']>=clip[0]-1 and m['y']>=clip[1]-1 and m['x']+m['w']<=clip[2]+1 and m['y']+m['h']<=clip[3]+1,'native member wholly in actual composed clip')
+      previous[m['node']]=m['end'];need(m['w']>0 and m['h']>=r['size']*.5 and m['x']>=clip[0]-1 and m['x']+m['w']<=clip[2]+1,'native member horizontally within actual composed clip')
+      if m['y']<clip[1]-1 or m['y']+m['h']>clip[3]+1:
+       need(role=='title' and m['y']+m['h']/2>=clip[1] and m['y']+m['h']/2<clip[3] and 0<=math.floor(m['y'])<math.ceil(m['y']+m['h'])<=844,'native title line-height overhang only')
+       outside=[compositor.getpixel((xx,yy)) for yy in range(math.floor(m['y']),math.ceil(m['y']+m['h'])) if not clip[1]<=yy<clip[3] for xx in range(max(0,math.floor(m['x'])),min(width,math.ceil(m['x']+m['w'])))]
+       need(outside and all(max(abs(a-b) for a,b in zip(pixel,bg))<=12 for pixel in outside),'actual title overhang contains background only; no clipped glyph ink')
       box=[max(clip[0],math.floor(m['x'])),max(clip[1],math.floor(m['y'])),min(clip[2],math.ceil(m['x']+m['w'])),min(clip[3],math.ceil(m['y']+m['h']))]
       strict,_=ink_support(compositor,box,m['text'],font,r['size'],target,bg);core+=strict
      need(core>0,'actual role retains original strict 45-color core support')
@@ -294,7 +358,8 @@ def verify_inventory(folder,case,revision,run):
  for p in folder.rglob('*'):
   if p.is_file() and p!=folder/'artifact-inventory.json':
    path=p.relative_to(folder).as_posix();need(not p.is_symlink(),'artifact no linked files');b=p.read_bytes();actual[path]={'bytes':len(b),'sha256':SHA(b)}
- need(m=={'runner':q,'files':actual} and q['QA_CASE']==case and q['GITHUB_RUN_ID']==run and q['GITHUB_RUN_ATTEMPT']=='1' and q['GITHUB_SHA']==revision and q['GITHUB_REF']=='refs/heads/equipment/qa-06-03-lumenx-first-6bb137' and q['GITHUB_JOB']=='capture' and q['RUNNER_OS']=='Linux' and q['RUNNER_ARCH']=='X64' and q['RUNNER_NAME'],'official exact runner/case/complete artifact file roster')
+ need(m=={'runner':q,'files':actual} and q['QA_CASE']==case and q['GITHUB_RUN_ID']==run and q['GITHUB_RUN_ATTEMPT']=='1' and q['GITHUB_SHA']==revision and q['GITHUB_REF']=='refs/heads/equipment/qa-06-03-lumenx-native-tile-4efe70' and q['GITHUB_JOB']=='capture' and q['RUNNER_OS']=='Linux' and q['RUNNER_ARCH']=='X64' and q['RUNNER_NAME'],'official exact runner/case/complete artifact file roster')
+ prior=load(folder/'prior-actual-run.json');jobs=load(folder/'prior-actual-jobs.json');need(prior['id']==52996376975 and prior['head_sha']=='4efe70383621f4642750a974641ceca2f7ab84ad' and prior['head_branch']=='equipment/qa-06-03-lumenx-first-6bb137' and prior['event']=='push' and prior['run_attempt']==1 and prior['status']=='completed' and prior['conclusion']=='failure' and jobs['total_count']==len(jobs['jobs'])==8 and {j['name'] for j in jobs['jobs'] if j['conclusion']=='success'}=={f'capture ({c})' for c in CASES} and {j['name'] for j in jobs['jobs'] if j['conclusion']=='failure'}=={'aggregate'},'exact official actual RED predecessor and seven positive capture jobs')
  return len(actual)
 def verify_case(folder,case,revision):
  p=folder/'browser';status=load(p/'status.json');need(status=={'case':case,'revision':revision,'error':None,'pageerrors':[]},'actual capture status')
@@ -312,7 +377,7 @@ def verify_case(folder,case,revision):
  def events(q):return document(docs,q)['events']
  def raw(k):return seeds[k]['raw']
  images=load(p/'images.json');rays=load(p/'rays.json');roles=load(p/'roles.json');need(len({x['file'] for x in images})==len(images) and all(x['file']==x['name']+'.png' for x in images),'exact named native screenshot roster')
- need({x.name for x in p.glob('*.png')}==({x['file'] for x in images+roles}|{x['composed']['file'] for x in roles}) and len({x['file'] for x in images+roles})==len(images)+len(roles),'exact complete native screenshot inventory')
+ need({x.name for x in p.glob('*.png')}==({x['file'] for x in images+roles}|{x['composed']['file'] for x in roles}|{t['file'] for x in images for t in x.get('tiles',[])}|{x['nativeViewport']['file'] for x in images if 'nativeViewport' in x}) and len({x['file'] for x in images+roles})==len(images)+len(roles),'exact complete native screenshot inventory')
  for x in images:png(p,x)
  models,nr=check_geometry(p,images,rays,docs)
  if case=='normal':
@@ -345,8 +410,10 @@ def verify_case(folder,case,revision):
    f=files[n];need((p/n).read_bytes()==v and f['size']==f['bytes']==len(v) and f['sha256']==SHA(v) and f['selection']==[{'name':n,'size':len(v),'same':True}] and f['ordinal']<f['nativeResolved']<f['delivered'],'actual native file byte and identity')
    for typ in ('input','change'):need(any(e['type']==typ and e['trusted'] and e['id']=='lx-file' and e['files']==[{'name':n,'size':len(v)}] and e['ordinal']<f['ordinal'] for e in q['events']),'trusted native file event '+n)
   for old,new,label,wanted,reject in [('A.json','B.json','B-wins',raw('b'),False),('A2.json','B2.json','B2-wins',raw('released'),True)]:
-   a,b=one(label+':modal'),one(label+':affirmed');f,g=files[old],files[new];need(f['ordinal']<g['ordinal']<g['delivered']<f['delivered']<a['ordinal'] and f['rejected'] is reject and g['rejected'] is False and a['modal'] is True and b['modal'] is False and b['raw']==wanted,'actual chooser order and current modal')
-   w=delta(docs,a,b,selector=lambda e:e['type']=='click' and e['id']=='lx-affirm');need(any(m['type']=='open' and g['delivered']<m['ordinal']<f['delivered'] and m['raw']==a['raw'] for m in q['modal']) and any(m['type']=='close' and a['ordinal']<m['ordinal']<w['ordinal'] for m in q['modal']),'exact native consent open/close timing')
+   a,b=one(label+':modal'),one(label+':affirmed');f,g=files[old],files[new];need(f['ordinal']<g['ordinal']<g['delivered']<f['delivered']<=a['ordinal'] and f['rejected'] is reject and g['rejected'] is False and a['modal'] is True and b['modal'] is False and b['raw']==wanted,'actual chooser order and current modal')
+   stale=one('deliver:'+old+':after');prior=one('deliver:'+old+':before')
+   need(same(prior,stale) and same(stale,a) and prior['ordinal']<f['delivered']<=stale['ordinal']<=a['ordinal'] and prior['at']<stale['at']<a['at'] and prior['raw']==stale['raw']==a['raw'] and prior['writes']==stale['writes']==a['writes'] and prior['modal'] is stale['modal'] is a['modal'] is True,'exact stale native delivery observed before later affirmative modal snapshot')
+   w=delta(docs,a,b,selector=lambda e:e['type']=='click' and e['id']=='lx-affirm');need(any(m['type']=='open'  and g['delivered']<m['ordinal']<f['delivered'] and m['raw']==a['raw'] for m in q['modal']) and any(m['type']=='close' and a['ordinal']<m['ordinal']<w['ordinal'] for m in q['modal']),'exact native consent open/close timing')
   c=one('cancel-retired');f=files['cancel-stale.json'];need(c['raw']==raw('released') and c['writes']==2 and not c['modal'] and any(e['trusted'] and e['type']=='cancel' and e['id']=='lx-file' and f['ordinal']<e['ordinal']<f['delivered'] for e in q['events']),'genuine native chooser cancel retires delayed read')
   d=one('bom-refused');need(d['raw']==c['raw'] and d['writes']==c['writes'] and not d['modal'] and d['status'].startswith('Import refused:') and len([m for m in q['modal'] if m['type']=='open'])==2 and len(q['writes'])==2,'actual BOM refused without mode/write')
  elif case=='gl':
@@ -366,9 +433,9 @@ def verify_case(folder,case,revision):
    w,t,k=x['name'].split('-');need(x['viewport']==[int(w),844,1] and x['theme']==t and x['selector']==selectors[k] and abs(x['elementBox']['width']-x['bitmap'][0])<=2 and abs(x['elementBox']['height']-x['bitmap'][1])<=2,'actual narrow overview viewport/theme/element')
    need(x['kind']==('model' if k=='model' else 'text-overview'),'exact named narrow model role')
    if k!='model':
-    need(firstText[k] in x['text'] and x['sha256'] not in overview,'unique actual overview source text/image');overview[x['sha256']]=x['name']
+    need(firstText[k] in x['text'] and x['sha256'] not in overview,'unique actual overview source text/image');overview[x['sha256']]=x['name'];overview_verify(p,x,next(m for m in images if m['name']==f'{w}-{t}-model'),docs)
   for x in images:
-   if x['kind']=='model':model_role(x,'direct','stack',raw('released'));need(x['scene']['asset']=='direct' and x['scene']['view']=='stack' and x['scene']['raw']==raw('released') and x['snapshot']['raw']==raw('released') and x['snapshot']['authority']=='true' and x['snapshot']['writes']==0,'exact native narrow current view/raw/lease')
+   if x['kind']=='model':model_role(x,'direct','stack',raw('released'));need('nativeViewport' in x and x['scene']['asset']=='direct' and x['scene']['view']=='stack' and x['scene']['raw']==raw('released') and x['snapshot']['raw']==raw('released') and x['snapshot']['authority']=='true' and x['snapshot']['writes']==0,'exact native narrow current view/raw/lease')
   role_verify(p,roles,images,docs)
  elif case=='integrity':
   need(len(images)==models==1 and images[0]['name']=='alternate-stack' and images[0]['scene']['asset']=='direct' and images[0]['scene']['view']=='stack' and images[0]['scene']['raw']==raw('alternate') and not rays and not roles,'exact alternate actual image')
@@ -431,10 +498,11 @@ def main():
   # requires actual composed PNG, Range member and current document receipts.
   glyphs=['A','I','.', 'fi'];bg=[240,233,217];fg=[37,37,34]
   for text in glyphs:
-   f=ImageFont.truetype(FONT_PATHS['BTS Century'],20);im=Image.new('RGB',(64,36),tuple(bg));ImageDraw.Draw(im).text((5,4),text,font=f,fill=tuple(fg));ink_support(im,(0,0,64,36),text,'BTS Century',20,fg,bg)
+   f=ImageFont.truetype(FONT_PATHS['BTS Century'],20);im=Image.new('RGB',(64,36),tuple(bg));ImageDraw.Draw(im).text((5,4),text,font=f,fill=tuple(fg));bbox=f.getbbox(text);ink_support(im,(max(0,5+bbox[0]-2),0,min(64,5+bbox[2]+2),36),text,'BTS Century',20,fg,bg)
   for text in ['.','·']:
-   f=ImageFont.truetype(FONT_PATHS['BTS Century'],15);im=Image.new('RGB',(22,22),tuple(bg));ImageDraw.Draw(im).text((3,1),text,font=f,fill=tuple(fg));ink_support(im,(0,0,22,22),text,'BTS Century',15,fg,bg)
+   f=ImageFont.truetype(FONT_PATHS['BTS Century'],15);im=Image.new('RGB',(22,22),tuple(bg));ImageDraw.Draw(im).text((3,1),text,font=f,fill=tuple(fg));bbox=f.getbbox(text);ink_support(im,(max(0,3+bbox[0]-2),0,min(22,3+bbox[2]+2),22),text,'BTS Century',15,fg,bg)
   invalid=[Image.new('RGB',(64,36),tuple(fg)),Image.new('RGB',(64,36),tuple(bg))]
+  edge=Image.new('RGB',(64,36),tuple(bg));ImageDraw.Draw(edge).text((1,4),'I',font=ImageFont.truetype(FONT_PATHS['BTS Century'],20),fill=tuple(fg));invalid.append(edge);invalid.append(Image.new('RGB',(64,36),tuple(bg)))
   ImageDraw.Draw(invalid[1]).rectangle((8,7,24,26),fill=tuple(fg))
   for im in invalid:
    try:ink_support(im,(0,0,64,36),'A','BTS Century',20,fg,bg)
@@ -493,7 +561,36 @@ def main():
    try:published_pins(x,expected)
    except AssertionError:continue
    raise AssertionError('modeled self-supplied transformed pin accepted')
-  print(json.dumps({'scope':'modeled independent source arithmetic/transport/append/glyph support/role/publication only','positive':len(seeds)+2+1+len(glyphs)+2+3+2+2,'negative':len(bad)+len(bad_transport)+1+len(invalid)+len(tests)+6+11,'narrowRoleNodes':sum(len(v[2]) for v in roles_expected().values())}));return
+  # Synthetic tiled viewport compositing checks. No actual browser claim:
+  # exercise the exact tile geometry, order, native source brackets and pixel
+  # equality while substituting only in-memory PNG decoding.
+  from unittest.mock import patch
+  rect={'x':1,'y':1,'w':5,'h':7};layout={'rect':rect,'scroll':[0,1],'viewport':[10,4,1],'doc':[10,12],'theme':'light','text':'Detached digital mask study','owner':{'tag':'SECTION','id':'','connected':True}}
+  snap={'page':0,'loader':'L','frame':'F','raw':seeds['released']['raw'],'authority':'true','writes':0,'ordinal':1,'at':1,'url':'current'}
+  model={'snapshot':{**snap,'ordinal':8,'at':8},'scene':{'asset':'direct','view':'stack'}};scene=model['scene'];data={}
+  def tile(i,sy,row,end):
+   x=Image.new('RGB',(10,4))
+   for y in range(4):
+    for k in range(10):x.putpixel((k,y),(k,sy+y,1))
+   h=str(i);name=f'overview-tile-demo-{i:02d}-{h}.png';data[name]=x
+   state={**snap,'ordinal':i+2,'at':i+2};l={**layout,'scroll':[0,sy]}
+   return {'file':name,'sha256':h,'bitmap':[10,4],'clip':[1,row-sy,6,end-sy],'dest':[0,row-1],'before':l,'after':l,'beforeScene':scene,'afterScene':scene,'beforeState':state,'afterState':state,'frame':'F','loader':'L'}
+  tiles=[tile(0,1,1,5),tile(1,5,5,8)];out=Image.new('RGB',(5,7))
+  for t in tiles:out.paste(data[t['file']].crop(t['clip']),tuple(t['dest']))
+  data['demo.png']=out
+  overview={'file':'demo.png','name':'demo','bitmap':[5,7],'initial':layout,'native':{'page':0,'loader':'L','frame':'F','before':snap,'scene':scene},'documentBox':[1,1,6,8],'viewport':[10,4,1],'theme':'light','text':layout['text'],'elementBox':{'x':1,'y':1,'width':5,'height':7},'tiles':tiles}
+  def run_overview(x):
+   with patch(__name__+'.png',side_effect=lambda p,r:data[r['file']]):overview_verify(None,x,model,{(0,'L'):{'snapshot':{'url':'current'}}})
+  run_overview(overview)
+  for kind in ('gap','geometry','pixel'):
+   wrong=copy.deepcopy(overview)
+   if kind=='gap':wrong['tiles'][1]['dest']=[0,5]
+   elif kind=='geometry':wrong['tiles'][1]['after']['rect']['w']=4
+   else:data['demo.png']=out.copy();data['demo.png'].putpixel((0,0),(255,255,255))
+   try:run_overview(wrong)
+   except AssertionError:continue
+   raise AssertionError('modeled corrupt native overview tile accepted')
+  print(json.dumps({'scope':'modeled independent source arithmetic/transport/append/glyph support/role/publication/viewport tiling only','positive':len(seeds)+2+1+len(glyphs)+2+3+2+2+1,'negative':len(bad)+len(bad_transport)+1+len(invalid)+len(tests)+6+11+3,'narrowRoleNodes':sum(len(v[2]) for v in roles_expected().values())}));return
  need(a.evidence and a.revision and a.expected_pins and a.run,'actual evidence requires revision/official run and independent published-source expectation');root=pathlib.Path(a.evidence);first=load(root/('lumenx-0603-'+CASES[0])/'dist-pins.json');expected=load(pathlib.Path(a.expected_pins));published_pins(first,expected);out=[]
  for case in CASES:
   folder=root/('lumenx-0603-'+case);n=verify_inventory(folder,case,a.revision,a.run);need(load(folder/'dist-pins.json')==first,'exact cross-case publication pins');out.append({**verify_case(folder,case,a.revision),'inventoryFiles':n})
