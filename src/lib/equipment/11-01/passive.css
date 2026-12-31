@@ -40,7 +40,8 @@
 #doric-custody .doric-bar{display:block;width:0;height:100%;background:currentColor}
 #doric-custody .doric-bar.circle{color:var(--doric-circle)}#doric-custody .doric-bar.square{color:var(--doric-square)}#doric-custody .doric-bar.diamond{color:var(--doric-diamond)}
 #doric-custody .doric-journal{margin-top:1rem;border-top:1px solid var(--doric-line);padding:.75rem 0}
-#doric-custody .doric-file{display:grid;gap:.25rem;font-size:.8rem;max-width:100%;overflow-wrap:anywhere}
+#doric-custody .doric-file{display:grid;gap:.25rem;font-size:.8rem;min-width:0;max-width:100%;overflow-wrap:anywhere}
+#doric-custody #doric-file{width:100%;min-width:0;box-sizing:border-box}
 #doric-custody .doric-dialog{position:fixed;max-width:min(36rem,90vw);background:var(--panel,#e5dfd1);color:inherit;padding:1.2rem;border:1px solid currentColor}
 #doric-custody .doric-dialog::backdrop{background:#0008}
 #doric-custody .refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0}

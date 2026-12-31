@@ -8,7 +8,7 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as solver from '../public/equipment/11-01/solver.mjs';
-import {adaptThreeSource,nativeViewerTheme} from '../scripts/viewer-publication.mjs';
+import {adaptThreeSource,nativeViewerTheme,adaptStaticScript} from '../scripts/viewer-publication.mjs';
 import {KEY,FIXTURE,SOURCES,LIMIT,MAX_BYTES,createCodec,encodeUnits,decodeUnits,createCustody} from '../public/equipment/11-01/passive-session.mjs';
 import {trustedAt,sourceStorageEvent,nativeLoss,installOuterRender,deferredTheme,verifiedBytes,guardCanvasPointers,bindNativeOrbitPointers,pointerCanvasPoint} from '../src/lib/equipment/11-01/passive-boundary.mjs';
 import {buildRig,ASSETS,VIEWS,fixedView} from '../src/lib/equipment/11-01/passive-rig.mjs';
@@ -17,7 +17,7 @@ const part=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i+1);assert.ok(i
 const bytes=k=>readFileSync(new URL('../public'+SOURCES[k].path,import.meta.url)),codec=createCodec(solver,JSON.parse(bytes('archive')),JSON.parse(bytes('example')));
 const A=codec.appendRaw(null,{action:'next',value:null}),B=codec.appendRaw(A,{action:'next',value:null}),ids=['fixture','card-name','total','circle-count','square-count','diamond-count','circle-share','square-share','diamond-share','revision','sequence','source','field','lease-label','feature'];
 function event(target,trust=true,extra={}){return{isTrusted:trust,target,currentTarget:target,stopped:false,prevented:false,preventDefault(){this.prevented=true},stopImmediatePropagation(){this.stopped=true},...extra}}
-function setup({begin=true,ready=true,raw=A,owner=true}={}){
+function setup({begin=true,ready=true,raw=A,owner=true,matte=false,autoAttach=false,initialMode='light'}={}){
  let reads=0,writes=0,draws=0,lock=owner,loss=false;const callbacks=[],listeners=new Map(),themeHandlers=new Map(),dom=new Map();
  const storage={getItem(k){assert.equal(k,KEY);reads++;return raw},setItem(k,v){assert.equal(k,KEY);writes++;raw=v}},session={};
  const el=id=>({id,dataset:{},hidden:false,disabled:false,value:'',textContent:'',replaceChildren(){},setAttribute(k,v){this[k]=k==='hidden'?true:v},removeAttribute(k){if(k==='hidden')this.hidden=false;else delete this[k]},addEventListener(type,h,capture){listeners.set(id+':'+type,{h,capture})}});
@@ -25,24 +25,64 @@ function setup({begin=true,ready=true,raw=A,owner=true}={}){
  const canvas=$('model'),chart=$('chart'),file=$('file'),dialog=$('consent'),docRoot={dataset:{theme:'light'}},document={documentElement:docRoot};canvas.isConnected=true;canvas.ownerDocument=document;canvas.hasAttribute=()=>false;
  dialog.open=false;dialog.close=()=>dialog.open=false;
  const visuals=[canvas,chart],all=[el('operation'),el('export'),el('import')],root={dataset:{}},rig={root:{visible:true}},orbit={enabled:true},context={canvas,isContextLost:()=>loss},scene={background:{isColor:true,clone(){return{setStyle(){return this}}}},children:[]},camera={};
- const renderer={domElement:canvas,getContext:()=>context,getRenderTarget:()=>null,getScissorTest:()=>false,getClearAlpha:()=>1,dispose(){},render(s,c){assert.equal(s,scene);assert.equal(c,camera);draws++}};
+ let savedMode=initialMode,clearColor=new T.Color('#262523'),clearAlpha=.63;const clears=[],paints=[],clearReturn={nativeReturn:true};
+ let renderer={domElement:canvas,getContext:()=>context,getRenderTarget:()=>null,getScissorTest:()=>false,getClearAlpha:()=>matte?clearAlpha:1,getClearColor(target){return target.copy(clearColor)},setClearColor(...args){clears.push({receiver:this,args});if(this===renderer){clearColor.set(args[0]);clearAlpha=args.length===2?args[1]:1}return clearReturn},dispose(){},render(s,c){assert.equal(s,scene);assert.equal(c,camera);draws++;paints.push([clearColor.getHexString(),clearAlpha])}};
+ if(matte)scene.background=null;
  const win={addEventListener(type,fn){if(!themeHandlers.has(type))themeHandlers.set(type,[]);themeHandlers.get(type).push(fn)},removeEventListener(){},dispatchEvent(e){for(const f of themeHandlers.get(e.type)||[])f(e)}};
- const env={window:win,document,MutationObserver:class{constructor(f){this.f=f}observe(){}},getComputedStyle(){return{getPropertyValue(){return '#e4d9c4'}}},Event:class{constructor(type){this.type=type}},requestAnimationFrame:f=>{callbacks.push(f);return callbacks.length},cancelAnimationFrame(){}};
+ const env={window:win,document,MutationObserver:class{constructor(f){this.f=f}observe(){}},getComputedStyle(){return{getPropertyValue(name){if(!matte)return '#e4d9c4';assert.equal(name,'--viewer-bg');return docRoot.dataset.theme==='dark'?'#302f2d':'#e8dfce'}}},Event:class{constructor(type){this.type=type}},requestAnimationFrame:f=>{callbacks.push(f);return callbacks.length},cancelAnimationFrame(){}};
+ if(matte){
+  win.matchMedia=()=>({matches:false,addEventListener(){}});document.querySelectorAll=()=>[];document.addEventListener=()=>{};env.localStorage={getItem(k){assert.equal(k,'bts_theme');return savedMode}};
+  vm.runInNewContext(readFileSync(new URL('../public/scripts/theme.js',import.meta.url),'utf8'),env);assert.equal(docRoot.dataset.theme,initialMode);
+ }
  vm.runInNewContext(shared,env);win.BTSViewer=env.BTSViewer;
+ if(matte){assert.equal(win.BTSViewer.color(),initialMode==='dark'?'#302f2d':'#e8dfce');if(autoAttach){env.fixture=renderer;const adapted=adaptStaticScript('class NativeFixture{constructor(){this.isWebGLRenderer=true;Object.assign(this,fixture)}}globalThis.construct=()=>Reflect.construct(NativeFixture,[])','modeled-published.js');assert.equal(adapted.bundled,1);assert.ok(adapted.code.includes(';globalThis.BTSViewer?.attach(this);'));vm.runInNewContext(adapted.code,env);renderer=env.construct()}}
  const d={canvas,chart,visuals,file,dialog,root,rig,orbit,context,renderer,scene,camera,storage,session,document,window:win,$,all,ids,ready,begin,owner,createCustody,codec,trustedAt,sourceStorageEvent,nativeLoss,installOuterRender,release:()=>lock=false};
  const candidate=new Function('d',`const {canvas,chart,visuals,file,dialog,root,rig,orbit,context,renderer,scene,camera,storage,session,document,window,$,all,ids,createCustody,codec,trustedAt,sourceStorageEvent,nativeLoss,installOuterRender}=d;let terminal=false,sourceOK=d.ready,held=d.owner,release=()=>d.release(),forensic=null,projected={},pending=null,choice=null,arm=null,down=null,viewEpoch=0,observer=null,queue=null,resizeObserver=null,layoutObserver=null,lostObserved=false;let retireOrbit=()=>{},retireLayout=()=>{},feature="";const allControls=()=>all;
  ${part(' function releaseWriter()',' const auth=createCustody')}
  const auth=createCustody({storage,holds:()=>held&&!terminal,onWithdraw:withdraw});if(d.begin){const t=auth.begin();auth.bind(codec,t);}
  ${part(' function fail(',' function say(')}
  ${part(" window.addEventListener('storage'"," function show(")}
- ${part('  window.BTSViewer.attach(renderer);','  const removeGuard=')}
+ ${part('  const originalClear=renderer.setClearColor;','  const removeGuard=')}
  return{auth,gate,grant(){held=true},setTheme(q,o){queue=q;observer=o},get terminal(){return terminal},get lostObserved(){return lostObserved}};`)(d);
- return{candidate,canvas,chart,visuals,root,rig,orbit,all,renderer,scene,camera,storage,session,win,document,docRoot,callbacks,listeners,peer:v=>raw=v,lost:x=>loss=x,get reads(){return reads},get writes(){return writes},get draws(){return draws},get lock(){return lock},get raw(){return raw}};
+ return{candidate,canvas,chart,visuals,root,rig,orbit,all,renderer,scene,camera,storage,session,win,document,docRoot,callbacks,listeners,clears,paints,clearReturn,get clear(){return [clearColor.getHexString(),clearAlpha]},setMode(mode){savedMode=mode;win.dispatchEvent({type:'storage',key:'bts_theme',newValue:mode,isTrusted:true,currentTarget:win,storageArea:storage})},peer:v=>raw=v,lost:x=>loss=x,get reads(){return reads},get writes(){return writes},get draws(){return draws},get lock(){return lock},get raw(){return raw}};
 }
 function neutral(h){assert.equal(h.root.dataset.authority,'false');assert.equal(h.root.dataset.phase,'unknown');assert.ok(h.visuals.every(c=>c.hidden&&c['aria-hidden']==='true'));assert.equal(h.rig.root.visible,false);assert.equal(h.orbit.enabled,false);assert.ok(h.all.every(b=>b.disabled));assert.equal(h.lock,false)}
 test('actual extracted final attached renderer, original shared RAF healthy and stale pre-notification B never draws/writes',()=>{
  const h=setup();h.renderer.render(h.scene,h.camera);assert.equal(h.draws,1);h.docRoot.dataset.theme='dark';h.win.dispatchEvent({type:'bts:themechange'});assert.equal(h.callbacks.length,1);h.callbacks.shift()(12);assert.equal(h.draws,2);
  h.docRoot.dataset.theme='light';h.win.dispatchEvent({type:'bts:themechange'});h.peer(B);h.callbacks.shift()(13);assert.equal(h.draws,2);assert.equal(h.writes,0);assert.equal(h.raw,B);neutral(h);let before=h.reads;h.renderer.render(h.scene,h.camera);assert.equal(h.reads,before);assert.equal(h.draws,2);
+});
+test('exact station-only clear seam keeps original shared cached matte, native restore, RAF and outer authority in explicit and modeled autoattached paths',()=>{
+ const originalCSS=readFileSync(new URL('../public/styles/viewer-theme.css',import.meta.url),'utf8');assert.match(originalCSS,/:root\s*\{\s*--viewer-bg: #e8dfce;/);assert.match(originalCSS,/html\[data-theme="dark"\]\s*\{\s*--viewer-bg: #302f2d;/);
+ const layout=readFileSync(new URL('../src/layouts/Layout.astro',import.meta.url),'utf8');assert.ok(layout.indexOf('/scripts/theme.js?v=3')<layout.indexOf('/scripts/viewer-theme.js')&&layout.indexOf('/scripts/viewer-theme.js')<layout.indexOf('<slot name="head"'));
+ const raw=readFileSync(new URL('../public/vendor/three/three.module.js',import.meta.url),'utf8'),published=adaptStaticScript(raw,'vendor/three/three.module.js');assert.equal(published.bundled,1);assert.equal(published.code.replace(';globalThis.BTSViewer?.attach(this);',''),raw);
+ assert.match(shared,/renderer\.setClearColor\(color\(\),alpha\);/);assert.match(shared,/if \(!matte && originalClear\) renderer\.setClearColor\(originalClear,alpha\);/);
+ for(const autoAttach of [false,true])for(const initialMode of ['light','dark']){
+  const h=setup({matte:true,autoAttach,initialMode}),r=h.renderer,c=h.scene,cam=h.camera;
+  assert.equal(h.win.BTSViewer.color(),initialMode==='dark'?'#302f2d':'#e8dfce');assert.equal(h.clears.length,0);assert.equal(h.draws,0);
+  const before=h.reads;r.render(c,cam);assert.equal(h.reads,before+1);assert.equal(h.draws,1);assert.equal(h.writes,0);assert.deepEqual(h.clear,['262523',.63]);assert.deepEqual(h.paints,[[initialMode==='dark'?'10100f':'e8dfce',.63]]);
+  assert.equal(h.clears.length,2);assert.equal(h.clears[0].receiver,r);assert.deepEqual(h.clears[0].args,[initialMode==='dark'?'#10100f':'#e8dfce',.63]);assert.equal(h.clears[1].receiver,r);assert.equal(h.clears[1].args[0].isColor,true);assert.equal(h.clears[1].args[0].getHexString(),'262523');assert.equal(h.clears[1].args[1],.63);
+  // Both real original shared deferred callbacks remain scheduled, preserving native clear and restore once each.
+  for(const mode of [initialMode==='dark'?'light':'dark',initialMode]){
+   const reads=h.reads,draws=h.draws,calls=h.clears.length;h.setMode(mode);assert.equal(h.callbacks.length,1);assert.equal(h.reads,reads);assert.equal(h.draws,draws);
+   h.callbacks.shift()(12);assert.equal(h.reads,reads+1);assert.equal(h.draws,draws+1);assert.equal(h.clears.length,calls+2);assert.deepEqual(h.paints.at(-1),[mode==='dark'?'10100f':'e8dfce',.63]);assert.deepEqual(h.clear,['262523',.63]);assert.equal(h.raw,A);assert.equal(h.writes,0);assert.equal(h.lock,true);
+  }
+  // Dark cached palette, wrong receiver, other original strings, one-argument station palette and Color identity are untouched.
+  if(h.docRoot.dataset.theme!=='dark'){h.setMode('dark');h.callbacks.shift()(20)}
+  let k=h.clears.length,reads=h.reads,draws=h.draws;const foreign={},color=new T.Color('#302f2d');
+  assert.equal(r.setClearColor.call(foreign,'#302f2d',.35),h.clearReturn);assert.equal(h.clears[k].receiver,foreign);assert.deepEqual(h.clears[k++].args,['#302f2d',.35]);
+  assert.equal(r.setClearColor('#302f2d'),h.clearReturn);assert.deepEqual(h.clears[k++].args,['#302f2d']);
+  assert.equal(r.setClearColor('#302F2D',.4),h.clearReturn);assert.deepEqual(h.clears[k++].args,['#302F2D',.4]);
+  assert.equal(r.setClearColor('#262523',.63),h.clearReturn);assert.deepEqual(h.clears[k++].args,['#262523',.63]);
+  assert.equal(r.setClearColor(color,.72),h.clearReturn);assert.equal(h.clears[k].args[0],color);assert.equal(h.clears[k++].args[1],.72);assert.equal(h.reads,reads);assert.equal(h.draws,draws);assert.equal(h.writes,0);
+  h.setMode('light');assert.equal(h.callbacks.length,1);const lightCalls=h.clears.length;assert.equal(r.setClearColor('#302f2d',.72),h.clearReturn);assert.deepEqual(h.clears[lightCalls].args,['#302f2d',.72]);assert.equal(h.reads,reads);assert.equal(h.draws,draws);h.peer(B);reads=h.reads;draws=h.draws;const count=h.clears.length;h.callbacks.shift()(21);assert.equal(h.reads,reads+1);assert.equal(h.draws,draws);assert.equal(h.clears.length,count);assert.equal(h.raw,B);assert.equal(h.writes,0);neutral(h);
+ }
+});
+test('file input alone can shrink its native replaced control without hiding page or changing its format',()=>{
+ const css=readFileSync(new URL('../src/lib/equipment/11-01/passive.css',import.meta.url),'utf8'),astro=readFileSync(new URL('../src/pages/simulations/equipment/11-01/simulator.astro',import.meta.url),'utf8');
+ assert.match(css,/#doric-custody \.doric-file\{display:grid;gap:\.25rem;font-size:\.8rem;min-width:0;max-width:100%;overflow-wrap:anywhere\}/);
+ assert.match(css,/#doric-custody #doric-file\{width:100%;min-width:0;box-sizing:border-box\}/);
+ assert.equal(css.match(/#doric-custody #doric-file\{/g).length,1);assert.doesNotMatch(css,/(?:html|body|#doric-custody)\s*\{[^}]*overflow\s*:\s*hidden/);
+ assert.match(astro,/<label class="doric-file">Import exact journal<input id="doric-file" type="file" accept="\.utf16le,application\/octet-stream" disabled \/><\/label>/);
 });
 test('actual extracted native loss handler blocks synthetic events before vendor, real pre-event context loss immediately retires with no write',()=>{
  let h=setup(),lost=h.listeners.get('model:webglcontextlost'),restore=h.listeners.get('model:webglcontextrestored');assert.equal(lost.capture,true);assert.equal(restore.capture,true);let e=event(h.canvas,false);lost.h(e);assert.equal(e.stopped,true);assert.equal(h.candidate.terminal,false);

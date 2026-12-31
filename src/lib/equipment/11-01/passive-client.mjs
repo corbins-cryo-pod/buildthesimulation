@@ -154,6 +154,13 @@ export async function startPassive(){
   renderer=Reflect.construct(T.WebGLRenderer,[{canvas,context,alpha:false,antialias:true}]);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=T.SRGBColorSpace;
   scene=new T.Scene();camera=new T.OrthographicCamera(-.25,.25,.25,-.25,.001,5);scene.add(new T.HemisphereLight(0xffffff,0x687674,2.8));const sun=new T.DirectionalLight(0xffffff,3);sun.position.set(.44,.74,.88);const fill=new T.DirectionalLight(0xffffff,.8);fill.position.set(-.46,.35,-.60);scene.add(sun,fill,rig.root);
   if(!bootCurrent())return;if(context.isContextLost())throw Error('Native graphics unavailable before source attachment');if(!window.BTSViewer?.attach)throw Error('Shared viewer unavailable');
+  // The shared viewer keeps its cached theme, original clear/restore and RAF.
+  // Only this instance's exact dark display-matte clear changes; no model material does.
+  const originalClear=renderer.setClearColor;
+  renderer.setClearColor=function(...args){
+   if(this===renderer&&args.length===2&&args[0]==='#302f2d'&&document.documentElement.dataset.theme==='dark')args[0]='#10100f';
+   return Reflect.apply(originalClear,this,args);
+  };
   window.BTSViewer.attach(renderer);installOuterRender(renderer,(s,c)=>s===scene&&c===camera&&!!gate()&&!canvas.hidden&&rig.root.visible,()=>fail('Original source rendering unavailable. Reopen explicitly.'));
   const removeGuard=guardCanvasPointers(canvas);retireOrbit=removeGuard;orbit=new OrbitControls(camera,canvas);const disposeOrbit=bindNativeOrbitPointers(orbit,canvas,retireUnheld);retireOrbit=()=>{orbit.enabled=false;try{disposeOrbit()}finally{removeGuard()}};
   orbit.enableDamping=false;orbit.enablePan=true;orbit.addEventListener('change',orbitChanged);if(!bootCurrent())return;sourceOK=true;
