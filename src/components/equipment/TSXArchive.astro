@@ -1,0 +1,33 @@
+---
+import {items,slots} from '../../lib/equipment/07-14/archive-ledger.mjs';
+---
+<section id="tsx-archive" class="ta" aria-labelledby="tsx-archive-title">
+ <header><p class="eq-meta">Separate teaching tray / Dry record custody</p><h3 id="tsx-archive-title">Fictional archive: find and move a labeled card</h3><p>Eight immutable fictitious card IDs occupy twelve abstract locations. Select a card, select an empty destination, then move the card. Its original identifier and provenance remain unchanged. The tray is not a freezer rack, specimen, or operating procedure.</p></header>
+ <div class="ta-grid"><section class="ta-panel"><h4>01 · Inspect the dry archive</h4><div class="ta-row"><button id="tsx-archive-overview" type="button">Oblique</button><button id="tsx-archive-cards" type="button">Plan</button><button id="tsx-archive-claim" type="button" disabled>Request exclusive writer</button></div>
+ <canvas id="tsx-archive-model" hidden data-bts-preserve-backdrop="" aria-label="Orbitable detached fictional archive of twelve labeled slots and eight movable cards"></canvas>
+ <p>Drag to orbit; scroll or pinch to zoom. Tap a card to select the card, a slot label to select that destination, and the move key to request transfer. The selected card and destination are highlighted.</p>
+ <p><strong id="tsx-archive-authority" role="status">Read only</strong> · <span id="tsx-archive-status" role="status">Loading fictional archive…</span></p>
+ </section><section class="ta-panel"><h4>02 · Change abstract custody</h4>
+ <fieldset id="tsx-archive-controls" disabled><legend>Dry card transfer</legend><div class="ta-controls">
+ <label>Card identity<select id="tsx-archive-item">{items.map(r=><option value={r.id}>{r.id}</option>)}</select></label>
+ <label>Destination slot<select id="tsx-archive-slot">{slots.map(id=><option value={id}>{id}</option>)}</select></label>
+ </div><div class="ta-row"><button id="tsx-archive-move" type="button">Move selected card</button><button id="tsx-archive-reset" type="button">Restore initial layout</button></div></fieldset>
+ <output id="tsx-archive-reading" aria-live="polite">Archive not loaded.</output><p id="tsx-archive-comparison" role="status">No current counts.</p><p id="tsx-archive-selection" role="status">No selected card.</p>
+ <div class="ta-row ta-io"><button id="tsx-archive-save" type="button" disabled>Export state</button><button id="tsx-archive-report" type="button" disabled>Export inventory report</button><label>Import state<input id="tsx-archive-file" type="file" accept=".json,application/json" disabled/></label></div>
+ <dialog id="tsx-archive-consent" aria-labelledby="tsx-archive-import-title"><h4 id="tsx-archive-import-title">Replace dry archive?</h4><p id="tsx-archive-import-note"></p><div class="ta-row"><button id="tsx-archive-accept" type="button">Replace state</button><button id="tsx-archive-reject" type="button">Cancel</button></div></dialog>
+ </section></div>
+ <section class="ta-panel"><h4>03 · Slot map and provenance</h4>
+ <div id="tsx-archive-grid" aria-label="Abstract destination slot map">{slots.map(id=><button type="button" data-slot={id} disabled aria-pressed="false">{id}</button>)}</div>
+ <p id="tsx-archive-provenance" aria-live="polite">No current inventory.</p>
+ <div class="ta-scroll"><table><caption>Stable fictitious source cards, categories and current locations.</caption><thead><tr>{['Card ID','Fictitious source','Nominal class','Slot'].map(t=><th scope="col">{t}</th>)}</tr></thead><tbody id="tsx-archive-record-table"></tbody></table></div>
+ <p>Eight cards and four empty locations are conserved. An occupied destination is rejected, never overwritten. State is private browser-local under an exclusive lease; export canonical state to move it between browsers. Reports are derived, not portable state. No real sample inventory, refrigeration, temperature, preservation or alarms are predicted.</p></section>
+</section>
+<script>import '../../lib/equipment/07-14/archive-client.mjs';</script>
+<style>
+.ta{min-width:0;max-width:100%;--ta-matte:#e8dfce}.ta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.ta-panel{min-width:0;border:1px solid var(--border);padding:.85rem;margin:.65rem 0}.ta-panel h4{margin:.2rem 0 .55rem}.ta-row{display:flex;gap:.45rem;flex-wrap:wrap;align-items:end;margin:.5rem 0}.ta p{overflow-wrap:anywhere}
+:global(html[data-theme=dark]) .ta{--ta-matte:#302f2d}
+#tsx-archive-model{width:100%;height:clamp(320px,35vw,510px);display:block;background:var(--ta-matte);touch-action:none}#tsx-archive-model[hidden]{display:none}.ta button,.ta select,.ta input{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);padding:.45rem;box-sizing:border-box;min-width:0;max-width:100%;min-height:2.45rem;border-radius:3px}.ta button:disabled,.ta fieldset:disabled{opacity:.65}.ta label{display:grid;min-width:0;max-width:100%;gap:.2rem}.ta select,#tsx-archive-file{width:100%;min-width:0;max-width:100%}.ta-io label{flex:1 1 14rem}
+.ta-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.ta fieldset{border:1px solid var(--border);min-width:0;padding:.6rem}.ta dialog{max-width:min(32rem,85vw);background:var(--panel);color:var(--text)}#tsx-archive-reading{display:block;overflow-wrap:anywhere;font-weight:600}.ta-scroll{overflow:auto;max-width:100%}.ta table{border-collapse:collapse;width:100%;font-size:.95rem}.ta caption{text-align:left}.ta td,.ta th{text-align:left;border-bottom:1px solid var(--border);padding:.45rem}.ta :global(tr[data-selected=true]){background:var(--panelStrong);font-weight:600}
+#tsx-archive-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}#tsx-archive-grid button{overflow-wrap:anywhere;font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);font-weight:400}#tsx-archive-grid button[aria-pressed=true]{background:var(--panelStrong);outline:2px solid var(--text)}
+@media(max-width:850px){.ta-grid{grid-template-columns:1fr}}@media(max-width:420px){.ta-controls{grid-template-columns:1fr}.ta-panel{padding:.6rem}#tsx-archive-model{height:320px}#tsx-archive-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
