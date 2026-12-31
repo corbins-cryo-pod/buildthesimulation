@@ -306,11 +306,32 @@ test('Doric technical text strengthening stays within the original station roles
  const css=readFileSync(new URL('../src/lib/equipment/11-01/passive.css',import.meta.url),'utf8');
  const roles=['#doric-custody #doric-field','#doric-custody .series','#doric-custody #doric-sequence','#doric-custody .refs figcaption','#doric-custody .tablewrap :is(th,td)','#doric-custody .doric-chart-row > strong'];
  const rule=roles.join(',\n')+' {\n  -webkit-text-stroke: .6px currentColor;\n}';
- assert.ok(css.trimEnd().endsWith(rule));
- assert.equal((css.match(/text-stroke/g)||[]).length,1);
+ const boundary='/* Improve the legibility of residual small punctuation in the three measured roles. */';
+ const parts=css.split(boundary);assert.equal(parts.length,2);
+ assert.ok(parts[0].trimEnd().endsWith(rule));
+ assert.equal((parts[0].match(/text-stroke/g)||[]).length,1);
+ assert.equal((css.match(/-webkit-text-stroke: \.6px currentColor;/g)||[]).length,1);
  const markup=readFileSync(new URL('../src/pages/simulations/equipment/11-01/simulator.astro',import.meta.url),'utf8');
  for(const id of ['doric-field','doric-sequence','doric-circle-count','doric-square-count','doric-diamond-count'])assert.equal((markup.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
  assert.equal((markup.match(/class="doric-chart-row"/g)||[]).length,3);
  assert.equal((markup.match(/class="tablewrap"/g)||[]).length,2);
  assert.ok(markup.includes('class="series"')&&markup.includes('class="refs"')&&markup.includes('<figcaption>'));
+});
+
+test('Doric residual punctuation legibility changes only the three measured roles',()=>{
+ const css=readFileSync(new URL('../src/lib/equipment/11-01/passive.css',import.meta.url),'utf8');
+ const roles=['#doric-custody #doric-field','#doric-custody .refs figcaption','#doric-custody .refs + .tablewrap tbody td:nth-child(3)'];
+ const tail='\n/* Improve the legibility of residual small punctuation in the three measured roles. */\n'+roles.join(',\n')+' {\n  font-size: 1rem;\n  -webkit-text-stroke: 1px currentColor;\n}\n';
+ assert.ok(css.endsWith(tail));
+ assert.equal(createHash('sha256').update(css.slice(0,-tail.length)).digest('hex'),'1183c16e6998439dc96ca805a6f5822b079b8b3a27a9513be8781379d2710c02');
+ assert.equal((css.match(/text-stroke/g)||[]).length,2);
+ assert.equal((css.match(/-webkit-text-stroke: 1px currentColor;/g)||[]).length,1);
+ const markup=readFileSync(new URL('../src/pages/simulations/equipment/11-01/simulator.astro',import.meta.url),'utf8');
+ assert.equal(createHash('sha256').update(markup).digest('hex'),'e0728d3241d4807c59b974b9e21124f69200bce70a563f9059932c76e5a6f01e');
+ assert.equal((markup.match(/id="doric-field"/g)||[]).length,1);
+ assert.match(markup,/<div class="refs">[\s\S]*?<figcaption>[\s\S]*?<\/figcaption>[\s\S]*?<\/div>\s*<div class="tablewrap"><table><thead><tr><th>Property<\/th><th>Value<\/th><th>Evidence \/ role<\/th><\/tr><\/thead><tbody>/);
+ const body=markup.split('<th>Evidence / role</th></tr></thead><tbody>')[1].split('</tbody>')[0];
+ const rows=[...body.matchAll(/<tr>(.*?)<\/tr>/gs)];
+ assert.equal(rows.length,3);
+ for(const row of rows)assert.equal((row[1].match(/<td>/g)||[]).length,3);
 });

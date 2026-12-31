@@ -59,3 +59,11 @@
 #doric-custody .doric-chart-row > strong {
   -webkit-text-stroke: .6px currentColor;
 }
+
+/* Improve the legibility of residual small punctuation in the three measured roles. */
+#doric-custody #doric-field,
+#doric-custody .refs figcaption,
+#doric-custody .refs + .tablewrap tbody td:nth-child(3) {
+  font-size: 1rem;
+  -webkit-text-stroke: 1px currentColor;
+}
