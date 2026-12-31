@@ -716,7 +716,7 @@ def decide(p,v):
  p.locator("#replacement-consent").wait_for(state="hidden",timeout=30000)
 def upload(p,n,kind="json",answer=None,synthetic=False):
  source=(out/n).resolve();b=source.read_bytes();folder=out/"native-chooser";folder.mkdir(exist_ok=True);path=(folder/(str(len(files)).zfill(2)+"-"+source.name)).resolve();assert not path.exists();path.write_bytes(b);w=writes(p);id="session-file";button={"json":"#import-btn","repair":"#repair-btn"}[kind];prior=codes(p)
- p.evaluate("""([k,id])=>{window.qaFiles=[];for(const type of ['input','change'])document.addEventListener(type,function listener(e){if(e.target.id!==id)return;document.removeEventListener(type,listener,true);const f=[...(e.target.files??[])],s=qaPeek(k),q={type,trusted:e.isTrusted,target:e.target.id,codes:s===null?null:Array.from({length:s.length},(_,i)=>s.charCodeAt(i)),writes:qaWrites,files:f.map(x=>({name:x.name,size:x.size,type:x.type,sha256:null,error:null}))};qaFiles.push(q);f.forEach((x,i)=>Blob.prototype.arrayBuffer.call(x).then(v=>crypto.subtle.digest('SHA-256',v)).then(v=>q.files[i].sha256=[...new Uint8Array(v)].map(z=>z.toString(16).padStart(2,'0')).join(''),err=>q.files[i].error=String(err)))},true)}""",[key,id])
+ p.evaluate("""([k,id])=>{window.qaFiles=[];for(const type of ['input','change'])document.addEventListener(type,function listener(e){if(e.target.id!==id)return;document.removeEventListener(type,listener,true);const f=[...(e.target.files??[])],s=qaPeek(k),q={type,trusted:e.isTrusted,target:e.target.id,targetNode:e.target.nodeName,currentDocument:e.currentTarget===document,nativeTime:e.timeStamp,observedTime:performance.now(),documentURL:location.href,timeOrigin:performance.timeOrigin,attempts:qaAttempts,authority:document.querySelector("#authority").textContent,codes:s===null?null:Array.from({length:s.length},(_,i)=>s.charCodeAt(i)),writes:qaWrites,files:f.map(x=>({name:x.name,size:x.size,type:x.type,sha256:null,error:null}))};qaFiles.push(q);f.forEach((x,i)=>Blob.prototype.arrayBuffer.call(x).then(v=>crypto.subtle.digest('SHA-256',v)).then(v=>q.files[i].sha256=[...new Uint8Array(v)].map(z=>z.toString(16).padStart(2,'0')).join(''),err=>q.files[i].error=String(err)))},true)}""",[key,id])
  with p.expect_file_chooser(timeout=15000) as chooser:p.locator(button).click()
  if synthetic:chooser.value.set_files(dict(name=path.name,mimeType="application/json",buffer=b))
  else:chooser.value.set_files(str(path))
@@ -724,11 +724,88 @@ def upload(p,n,kind="json",answer=None,synthetic=False):
  assert [x["type"] for x in rows]==["input","change"] and all(x["trusted"]!=synthetic and x["target"]==id and x["writes"]==w and x["codes"]==prior and len(x["files"])==1 and x["files"][0]["name"]==path.name and x["files"][0]["size"]==len(b) and x["files"][0]["sha256"]==sha(b) and x["files"][0]["error"] is None for x in rows),q
  assert all(x["files"][0]["type"]=="application/json" for x in rows)
  if answer is not None:decide(p,answer)
+ return q
+def consent_case_valid(q,b,file_row,expected,nominal):
+ try:
+  cases={"duplicate":("fixture-nominal.json","Input refused: Duplicate session; existing record retained"),"cancel":("fixture-shifted.json","Replacement canceled; existing record retained."),"escape":("fixture-swapped.json","Replacement canceled; existing record retained."),"synthetic":("fixture-nominal.json",None)}
+  name=q["name"];fixture,msg=cases[name];a=q["before"];c=q["afterChooser"];z=q["after"];dialog=q.get("openPhase");driver=q.get("afterDriver");ev=file_row["events"];raw=a["evidence"]["raw"];synthetic=name=="synthetic";decision=name in ("cancel","escape")
+  if q["complete"] is not True or "failure" in q or "failureObservation" in q or q["file"]!=file_row or file_row["name"]!=fixture or file_row["kind"]!="json" or file_row["synthetic"] is not synthetic or type(file_row["bytes"]) is not int or file_row["bytes"]!=len(b) or file_row["fileSHA"]!=sha(b):return False
+  # Named source fixtures are bound to the pinned reciprocal canonical seed,
+  # not to merely self-consistent chooser metadata or a distinct raw record.
+  pins={"fixture-nominal.json":(950,"16b3fc0636146c3184bf51597da303e3377c5ead62aba2480063d06347a8807c"),"fixture-shifted.json":(1038,"6abe050920bca43fff0b63e949a0ff5f072a96b1edc21a513835b33814aa287c"),"fixture-swapped.json":(1072,"da01833d4ec79ac5c604921062c76a12d6848ad5f885fbb9e0f64f008b6be0e7")}
+  if type(expected) is not bytes or type(nominal) is not bytes or type(b) is not bytes or (len(expected),sha(expected))!=pins[fixture] or (len(nominal),sha(nominal))!=pins["fixture-nominal.json"] or b!=expected or type(raw) is not str or raw.encode("utf-8")!=nominal or (b==nominal) is not (not decision):return False
+  units=list(struct.unpack("<"+"H"*(len(raw.encode("utf-16-le"))//2),raw.encode("utf-16-le")));ph=[a,c]+([dialog,driver] if decision else [])+[z]
+  if any(p is None for p in ph) or (not decision and (dialog is not None or driver is not None)):return False
+  if [v["type"] for v in ev]!=["input","change"] or not native_event_times(ev):return False
+  for v in ev:
+   f=v["files"]
+   if v["trusted"] is not (not synthetic) or v["target"]!="session-file" or v["targetNode"]!="INPUT" or v["currentDocument"] is not True or v["codes"]!=units or any(type(u) is not int for u in v["codes"]) or type(v["writes"]) is not int or v["writes"]!=a["evidence"]["writes"] or type(v["attempts"]) is not int or v["attempts"]!=a["evidence"]["attempts"] or v["authority"]!="Exclusive writer lease" or v["documentURL"]!=a["dom"]["documentURL"] or v["timeOrigin"]!=a["dom"]["timeOrigin"] or not a["dom"]["observedTime"]<=v["observedTime"]<=c["dom"]["observedTime"] or len(f)!=1 or f[0]["name"]!=file_row["uniquePath"].split("/")[-1] or type(f[0]["size"]) is not int or f[0]["size"]!=len(b) or f[0]["sha256"]!=sha(b) or f[0]["type"]!="application/json" or f[0]["error"] is not None:return False
+  base=a["evidence"];doc=a["document"];d0=a["dom"];
+  if type(doc["receiptCompletedMonotonicNs"]) is not int or doc["receiptCompletedMonotonicNs"]<0:return False
+  keys=("sourceUUID","sceneUUID","cameraUUID","historyUUID","sourceRest","cover","tag","coverParts","passiveParts","labelParts","sourceVisible","reviewVisible","historyVisible")
+  if type(q["chooserPreparedMonotonicNs"]) is not int or type(q["chooserReturnedMonotonicNs"]) is not int or not a["observedMonotonicNs"]<=q["chooserPreparedMonotonicNs"]<=q["chooserReturnedMonotonicNs"]<=c["observedMonotonicNs"]:return False
+  for p in ph:
+   s,d=p["evidence"],p["dom"]
+   if type(d["mutations"]) is not list or any(type(v["open"]) is not bool for v in d["mutations"]):return False
+   if not exact_writer_bracket(a["evidence"],s) or p["document"]!=doc or type(p["observedMonotonicNs"]) is not int or p["observedMonotonicNs"]<doc["receiptCompletedMonotonicNs"] or not all(s[k]==base[k] for k in ("raw","writes","attempts")) or any(s["scene"][k]!=base["scene"][k] for k in keys) or not all(d[k]==base[k] for k in ("raw","writes","attempts","authority")) or any(type(d[k]) is not int for k in ("reads","writes","attempts")) or d["reads"]<s["reads"] or d["sourceUUID"]!=s["scene"]["sourceUUID"] or type(d["open"]) is not bool or type(p["visible"]) is not bool or p["visible"] is not d["open"] or d["hasOpenAttribute"] is not d["open"] or type(d["display"]) is not str or (d["display"]=="none") is d["open"] or type(d["observedTime"]) not in (int,float) or not math.isfinite(d["observedTime"]) or d["observedTime"]<0 or type(d["timeOrigin"]) not in (int,float) or not math.isfinite(d["timeOrigin"]) or d["timeOrigin"]!=d0["timeOrigin"] or d["documentURL"]!=d0["documentURL"] or d["documentURL"]!=doc["documentKey"][3]:return False
+  for p,r in zip(ph,ph[1:]):
+   if p["observedMonotonicNs"]>r["observedMonotonicNs"] or p["dom"]["observedTime"]>r["dom"]["observedTime"] or not exact_writer_bracket(p["evidence"],r["evidence"]):return False
+   for k in ("mutations","native"):
+    x,y=p["dom"][k],r["dom"][k]
+    if type(x) is not list or type(y) is not list or len(x)>len(y) or y[:len(x)]!=x:return False
+    if any(type(v["observedTime"]) not in (int,float) or not math.isfinite(v["observedTime"]) or not p["dom"]["observedTime"]<=v["observedTime"]<=r["dom"]["observedTime"] for v in y[len(x):]):return False
+  if a["dom"]["open"] or z["dom"]["open"] or d0["mutations"]!=[] or d0["native"]!=[] or z["dom"]["event"]!=(msg if msg is not None else d0["event"]):return False
+  mutations=z["dom"]["mutations"];native=z["dom"]["native"]
+  if not decision:return (name!="duplicate" or d0["event"]!=msg) and q["answer"] is None and q["answerIssuedMonotonicNs"] is None and q["answerReturnedMonotonicNs"] is None and not c["dom"]["open"] and mutations==[] and native==[]
+  if q["answer"]!=name or not all(type(q[k]) is int and q[k]>=0 for k in ("answerIssuedMonotonicNs","answerReturnedMonotonicNs")) or not dialog["observedMonotonicNs"]<=q["answerIssuedMonotonicNs"]<=q["answerReturnedMonotonicNs"]<=driver["observedMonotonicNs"] or dialog["dom"]["open"] is not True or dialog["dom"]["active"]!="replacement-cancel" or dialog["dom"]["title"]!="Replace current teaching session" or dialog["dom"]["message"]!="Replace the current teaching session with this validated portable input record?" or dialog["dom"]["confirm"]!="Replace saved session":return False
+  if len(mutations)!=2 or any(type(v["open"]) is not bool for v in mutations) or [(v["oldValue"],v["open"]) for v in mutations]!=[(None,True),("",False)] or mutations[0]["observedTime"]>dialog["dom"]["observedTime"] or mutations[1]["observedTime"]<dialog["dom"]["observedTime"] or dialog["dom"]["mutations"]!=mutations[:1] or dialog["dom"]["native"]!=[]:return False
+  if not native_event_times(native):return False
+  if name=="cancel":
+   if len(native)!=1 or (native[0]["type"],native[0]["target"],native[0]["current"],native[0]["key"])!=("click","replacement-cancel","document",None) or native[0]["targetNode"]!="BUTTON" or type(native[0]["button"]) is not int or native[0]["button"]!=0:return False
+  else:
+   if [(v["type"],v["target"],v["current"],v["key"]) for v in native]!=[("keydown","replacement-cancel","document","Escape"),("cancel","replacement-consent","dialog",None)] or [v["targetNode"] for v in native]!=["BUTTON","DIALOG"]:return False
+  return all(v["trusted"] is True and v["open"] is True and v["documentURL"]==d0["documentURL"] and v["timeOrigin"]==d0["timeOrigin"] and v["raw"]==raw and type(v["writes"]) is int and v["writes"]==base["writes"] and type(v["attempts"]) is int and v["attempts"]==base["attempts"] and v["authority"]==base["authority"] and dialog["dom"]["observedTime"]<=v["observedTime"]<=mutations[1]["observedTime"]<=z["dom"]["observedTime"] for v in native) and all(v["raw"]==raw and v["writes"]==base["writes"] and type(v["writes"]) is int and v["attempts"]==base["attempts"] and type(v["attempts"]) is int and v["documentURL"]==d0["documentURL"] and type(v["timeOrigin"]) in (int,float) and math.isfinite(v["timeOrigin"]) and v["timeOrigin"]==d0["timeOrigin"] and v["authority"]==base["authority"] for v in mutations)
+ except (KeyError,TypeError,IndexError,ValueError,AssertionError,UnicodeError):return False
+
+consent_cases=[]
+def consent_observer(p):
+ p.evaluate("""k=>{if(window.qaConsentTraceStop)qaConsentTraceStop();const d=document.querySelector('#replacement-consent'),cancel=document.querySelector('#replacement-cancel'),ctl=new AbortController(),trace={mutations:[],native:[]};window.qaConsentTrace=trace;
+ const base=()=>({raw:qaPeek(k),reads:qaReads,writes:qaWrites,attempts:qaAttempts,authority:document.querySelector('#authority').textContent,documentURL:location.href,timeOrigin:performance.timeOrigin,observedTime:performance.now(),open:d.open});
+ const observer=new MutationObserver(rows=>{for(const r of rows)trace.mutations.push({...base(),oldValue:r.oldValue})});observer.observe(d,{attributes:true,attributeFilter:['open'],attributeOldValue:true});
+ const take=(e,current)=>trace.native.push({...base(),type:e.type,trusted:e.isTrusted,target:e.target.id??null,targetNode:e.target.nodeName,current,nativeTime:e.timeStamp,key:e.key??null,button:e.button??null});
+ document.addEventListener('click',e=>{if(e.target===cancel)take(e,e.currentTarget===document?'document':'other')},{capture:true,signal:ctl.signal});document.addEventListener('keydown',e=>{if(e.key==='Escape')take(e,e.currentTarget===document?'document':'other')},{capture:true,signal:ctl.signal});d.addEventListener('cancel',e=>take(e,e.currentTarget===d?'dialog':'other'),{capture:true,signal:ctl.signal});
+ window.qaConsentTraceStop=()=>{observer.disconnect();ctl.abort()}}""",key)
+def consent_case_receipt(p):
+ e=early_state(p);doc=binding(p);d=p.evaluate("""k=>{const a=document.querySelector('#replacement-consent'),t=qaConsentTrace,sc=qaFrame.scene.getObjectByName('Original_DRY_MOUNT_metric_source');return {raw:qaPeek(k),reads:qaReads,writes:qaWrites,attempts:qaAttempts,authority:document.querySelector('#authority').textContent,sourceUUID:sc.uuid,documentURL:location.href,timeOrigin:performance.timeOrigin,observedTime:performance.now(),open:a.open,hasOpenAttribute:a.hasAttribute('open'),display:getComputedStyle(a).display,active:document.activeElement?.id??null,event:document.querySelector('#event').textContent,title:document.querySelector('#replacement-consent-title').textContent,message:document.querySelector('#replacement-consent-message').textContent,confirm:document.querySelector('#replacement-confirm').textContent,mutations:t.mutations.slice(),native:t.native.slice()}}""",key)
+ return dict(evidence=e,document=doc,dom=d,visible=p.locator("#replacement-consent").is_visible(),observedMonotonicNs=time.monotonic_ns())
+def native_consent_case(p,name,fixture):
+ consent_observer(p);a=consent_case_receipt(p);q=dict(name=name,complete=False,before=a,openPhase=None,afterDriver=None,answer=None,answerIssuedMonotonicNs=None,answerReturnedMonotonicNs=None);consent_cases.append(q)
+ def retain():save("consent-cases.json",consent_cases)
+ stage="chooser";retain()
+ try:
+  q["chooserPreparedMonotonicNs"]=time.monotonic_ns();f=upload(p,fixture,synthetic=name=="synthetic");q["chooserReturnedMonotonicNs"]=time.monotonic_ns();q["file"]=f;q["afterChooser"]=consent_case_receipt(p);retain()
+  if name=="duplicate":
+   stage="duplicate-source-refusal";message(p,"Input refused: Duplicate session; existing record retained")
+  elif name in ("cancel","escape"):
+   stage="real-consent-open";wait_consent(p);q["openPhase"]=consent_case_receipt(p);retain()
+   stage="real-consent-negative";q["answer"]=name;q["answerIssuedMonotonicNs"]=time.monotonic_ns()
+   if name=="cancel":p.locator("#replacement-cancel").click()
+   else:p.keyboard.press("Escape")
+   q["answerReturnedMonotonicNs"]=time.monotonic_ns();q["afterDriver"]=consent_case_receipt(p);retain()
+   stage="real-consent-closed";p.locator("#replacement-consent").wait_for(state="hidden",timeout=30000);message(p,"Replacement canceled; existing record retained.")
+  else:assert name=="synthetic"
+  stage="passive-final";settle(p);q["after"]=consent_case_receipt(p);q["complete"]=True;retain();assert consent_case_valid(q,(out/f["uniquePath"]).read_bytes(),f,fixtures[fixture.removeprefix("fixture-").removesuffix(".json")]["raw"].encode(),fixtures["nominal"]["raw"].encode()),q
+ except BaseException as e:
+  q["complete"]=False;q["failure"]=repr(e);q["failedStage"]=stage
+  try:q["failureObservation"]=consent_case_receipt(p)
+  except BaseException as x:q["failureObservationError"]=repr(x)
+  retain();raise
+ finally:p.evaluate("qaConsentTraceStop()")
 def probe(p):return p.evaluate("k=>qaNativeLockRequest(k,{ifAvailable:true,mode:'exclusive'},l=>!!l)",key)
 def lease_free(p):p.wait_for_function("async k=>!(await navigator.locks.query()).held.some(l=>l.name===k)",arg=key)
 
 fixture_names=["initial","nominal","closed","tags-hidden","touch","shifted","swapped","repeated","reset","near-cap","cap","cap-inspected"]
-rows=json.loads((out/"node22-canonical.json").read_text());assert len(rows)==len(fixture_names)==12 and (out/"node22-canonical.json").read_bytes()==(out/"node24-canonical.json").read_bytes()
+rows=json.loads((out/"node22-canonical.json").read_text());assert len(rows)==len(fixture_names)==12 and (out/"node22-canonical.json").read_bytes()==(out/"node24-canonical.json").read_bytes() and sha((out/"node22-canonical.json").read_bytes())=="ae971ec968579c3397b1870ffd196f872d6c2f9c60c9ccf461e0fdff776af0a8"
 assert [x["id"] for x in rows]==list(range(12));fixtures=dict(zip(fixture_names,rows))
 for n,x in fixtures.items():(out/("fixture-"+n+".json")).write_bytes(x["raw"].encode())
 def local_module_blob(q,x):
@@ -1379,25 +1456,48 @@ def chart_clip(a,b):
   if w<=0 or h<=0 or min(x+sx,y+sy,sx,sy)<0 or x<0 or y<0 or x+w>vp[0] or y+h>vp[1]:return None
   return [math.floor(x+sx),math.floor(y+sy),math.ceil(x+sx+w),math.ceil(y+sy+h)]
  except (KeyError,TypeError,ValueError):return None
+def chart_anchors(q):
+ try:
+  v=q["text"];a,b=q["captureBefore"],q["captureAfter"];edges=q["absoluteClipEdges"]
+  if [x["text"] for x in v]!=["Nominal 85 × 120 mm seat","+X →","+Y ↑","65 × 80 mm inert drawing block"] or [[x["x"],x["y"]] for x in v]!=[[160,20],[316,139],[12,139],[160,280]] or [x["anchorAttribute"] for x in v]!=["middle","end",None,"middle"] or [x["anchor"] for x in v]!=["middle","end","start","middle"]:return False
+  if not all(type(x[k]) in (int,float) and math.isfinite(x[k]) for x in v for k in ("x","y")):return False
+  def numbers(r,n):return type(r) is list and len(r)==n and all(type(x) in (int,float) and math.isfinite(x) for x in r)
+  label=v[1];r=label["local"];screen=label["screen"];m=q["matrix"]
+  if not numbers(r,4) or not numbers(screen,4) or not numbers(m,6) or not numbers(q["rect"],4) or not (0<=r[0]<r[0]+r[2]<=320 and 0<=r[1]<r[1]+r[3]<=300) or min(screen[2:])<=0 or not (m[0]==m[3]>0 and m[1]==m[2]==0):return False
+  # Exact stable native DOM identity/geometry bracket of the same existing
+  # screenshot. Native CSS float representation need not be bit-identical
+  # between local projection and DOMRect; compare native enclosing pixels.
+  anchor={k:label[k] for k in ("text","x","y","anchorAttribute","anchor","local","screen")}
+  if chart_clip(a,b)!=edges or not numbers(edges,4) or any(type(x) is not int for x in edges) or q["rect"]!=a["rect"] or q["view"]!=[0,0,320,300]:return False
+  for cap in (a,b):
+   g0=cap["anchorGeometry"]
+   if not numbers(cap["matrix"],6) or not numbers(cap["rect"],4) or not numbers(cap["scroll"],2) or not numbers(g0["local"],4) or not numbers(g0["screen"],4) or not numbers([g0["x"],g0["y"]],2) or q["matrix"]!=cap["matrix"] or anchor!=g0:return False
+  sx,sy=a["scroll"];ox,oy=edges[:2]
+  def enclosing(x,y,w,h):return [math.floor(x+sx-ox),math.floor(y+sy-oy),math.ceil(x+w+sx-ox),math.ceil(y+h+sy-oy)]
+  u,t,w,h=r;f,_,_,g,tx,ty=m
+  local_pixels=enclosing(f*u+tx,g*t+ty,f*w,g*h);screen_pixels=enclosing(*screen)
+  return local_pixels==screen_pixels==label["inkBox"] and local_pixels[2]==math.ceil(f*label["x"]+tx+sx-ox) and 0<=local_pixels[0]<local_pixels[2]<=edges[2]-edges[0] and 0<=local_pixels[1]<local_pixels[3]<=edges[3]-edges[1]
+ except (KeyError,TypeError,IndexError,ValueError):return False
 def chart_font(v):
  return v.get("fontAttribute")=="14" and v.get("font")=="19px" and v.get("family")=='"BTS Century", Georgia, serif'
 def check_image(path):
  with Image.open(path) as im:return im.convert("RGB")
 def diagram_proof(p,n):
  d=diagnostic(p);r=d["record"];assert r;old=raw(p);w=writes(p);p.locator("#counter-diagram").scroll_into_view_if_needed();settle(p)
- cap="""()=>{const s=document.querySelector('#counter-diagram'),b=s.getBoundingClientRect();return {rect:[b.x,b.y,b.width,b.height],viewport:[innerWidth,innerHeight],theme:document.documentElement.dataset.theme,scroll:[scrollX,scrollY],pageOffset:[visualViewport.pageLeft,visualViewport.pageTop],visualScale:visualViewport.scale,dpr:devicePixelRatio}}"""
- loc=p.locator("#counter-diagram");before=dict(p.evaluate(cap),locator=loc.bounding_box());scene_before=early_state(p);doc_before=binding(p);before_host=time.monotonic_ns();q=p.evaluate("""()=>{const s=document.querySelector('#counter-diagram'),v=s.viewBox.baseVal,r=s.getBoundingClientRect(),m=s.getScreenCTM(),text=[...s.querySelectorAll('text')].map(o=>{const b=o.getBBox(),c=o.getBoundingClientRect(),style=getComputedStyle(o);return {text:o.textContent,fontAttribute:o.getAttribute("font-size"),font:style.fontSize,family:style.fontFamily,fill:style.fill,x:Number(o.getAttribute('x')),y:Number(o.getAttribute('y')),anchor:style.textAnchor,local:[b.x,b.y,b.width,b.height],screen:[c.x,c.y,c.width,c.height]}}),rects=[...s.querySelectorAll('rect')].map(o=>({x:+o.getAttribute('x'),y:+o.getAttribute('y'),width:+o.getAttribute('width'),height:+o.getAttribute('height'),fill:getComputedStyle(o).fill,stroke:getComputedStyle(o).stroke}));return {view:[v.x,v.y,v.width,v.height],matrix:[m.a,m.b,m.c,m.d,m.e,m.f],rect:[r.x,r.y,r.width,r.height],text,rectangles:rects,theme:document.documentElement.dataset.theme,aria:s.getAttribute('aria-label')}}""")
+ cap="""()=>{const s=document.querySelector('#counter-diagram'),b=s.getBoundingClientRect(),m=s.getScreenCTM(),o=[...s.querySelectorAll('text')][1],l=o.getBBox(),c=o.getBoundingClientRect();return {matrix:[m.a,m.b,m.c,m.d,m.e,m.f],anchorGeometry:{text:o.textContent,x:Number(o.getAttribute('x')),y:Number(o.getAttribute('y')),anchorAttribute:o.getAttribute('text-anchor'),anchor:getComputedStyle(o).textAnchor,local:[l.x,l.y,l.width,l.height],screen:[c.x,c.y,c.width,c.height]},rect:[b.x,b.y,b.width,b.height],viewport:[innerWidth,innerHeight],theme:document.documentElement.dataset.theme,scroll:[scrollX,scrollY],pageOffset:[visualViewport.pageLeft,visualViewport.pageTop],visualScale:visualViewport.scale,dpr:devicePixelRatio}}"""
+ loc=p.locator("#counter-diagram");before=dict(p.evaluate(cap),locator=loc.bounding_box());scene_before=early_state(p);doc_before=binding(p);before_host=time.monotonic_ns();q=p.evaluate("""()=>{const s=document.querySelector('#counter-diagram'),v=s.viewBox.baseVal,r=s.getBoundingClientRect(),m=s.getScreenCTM(),text=[...s.querySelectorAll('text')].map(o=>{const b=o.getBBox(),c=o.getBoundingClientRect(),style=getComputedStyle(o);return {text:o.textContent,fontAttribute:o.getAttribute("font-size"),font:style.fontSize,family:style.fontFamily,fill:style.fill,x:Number(o.getAttribute('x')),y:Number(o.getAttribute('y')),anchorAttribute:o.getAttribute("text-anchor"),anchor:style.textAnchor,local:[b.x,b.y,b.width,b.height],screen:[c.x,c.y,c.width,c.height]}}),rects=[...s.querySelectorAll('rect')].map(o=>({x:+o.getAttribute('x'),y:+o.getAttribute('y'),width:+o.getAttribute('width'),height:+o.getAttribute('height'),fill:getComputedStyle(o).fill,stroke:getComputedStyle(o).stroke}));return {view:[v.x,v.y,v.width,v.height],matrix:[m.a,m.b,m.c,m.d,m.e,m.f],rect:[r.x,r.y,r.width,r.height],text,rectangles:rects,theme:document.documentElement.dataset.theme,aria:s.getAttribute('aria-label')}}""")
  png=shot(p,n+"-diagram","#counter-diagram");after=dict(p.evaluate(cap),locator=loc.bounding_box());scene_after=early_state(p);doc_after=binding(p);after_host=time.monotonic_ns();edges=chart_clip(before,after);q.update(beforeHostMonotonicNs=before_host,afterHostMonotonicNs=after_host,sceneBefore=scene_before,sceneAfter=scene_after,documentBefore=doc_before,documentAfter=doc_after,name=n,rawBefore=old,rawAfter=raw(p),writesBefore=w,writesAfter=writes(p),captureBefore=before,captureAfter=after,absoluteClipEdges=edges,png=png,record=r,revision=d["reportRevision"]);charts.append(q);save("charts.json",charts)
  assert doc_before["receiptCompletedMonotonicNs"]<=before_host<=after_host and before["theme"]==after["theme"]==q["theme"] and exact_writer_bracket(scene_before,scene_after) and doc_before==doc_after and scene_before==scene_after and old==q["rawAfter"] and w==q["writesAfter"] and q["rect"]==before["rect"] and edges and [edges[2]-edges[0],edges[3]-edges[1]]==[png["width"],png["height"]] and q["view"]==[0,0,320,300] and q["aria"]=="Nominal dry rectangle plan in millimetres, not actual clearance"
  p0=r["parameters"];k=1.3;expected=[[0,0,320,300],[160-42.5*k,138-60*k,85*k,120*k],[160+p0["xMm"]*k-32.5*k,138-p0["yMm"]*k-40*k,65*k,80*k]]
  assert len(q["rectangles"])==3 and all(math.dist([v[x] for x in ("x","y","width","height")],v0)<1e-8 for v,v0 in zip(q["rectangles"],expected))
- texts=q["text"];assert [v["text"] for v in texts]==["Nominal 85 × 120 mm seat","+X →","+Y ↑","65 × 80 mm inert drawing block"] and [[v["x"],v["y"]] for v in texts]==[[160,20],[270,139],[12,139],[160,280]]
+ texts=q["text"];assert [v["text"] for v in texts]==["Nominal 85 × 120 mm seat","+X →","+Y ↑","65 × 80 mm inert drawing block"] and [[v["x"],v["y"]] for v in texts]==[[160,20],[316,139],[12,139],[160,280]]
  failures=[];im=check_image(out/(png["name"]+".png"))
  for idx,v in enumerate(texts):
   x0,y0,w0,h0=v["screen"];sx,sy=before["scroll"];box=[math.floor(x0+sx-edges[0]),math.floor(y0+sy-edges[1]),math.ceil(x0+w0+sx-edges[0]),math.ceil(y0+h0+sy-edges[1])];v["inkBox"]=box
   if not (0<=box[0]<box[2]<=im.width and 0<=box[1]<box[3]<=im.height and chart_font(v)):failures.append([v["text"],"bounds or native font"]);continue
   rgb=[int(a) for a in __import__("re").findall(r"\d+",v["fill"])[:3]];assert len(rgb)==3;crop=im.crop(box);hits=[(i,j) for j in range(crop.height) for i in range(crop.width) if max(abs(a-b) for a,b in zip(crop.getpixel((i,j)),rgb))<=30];v["inkCount"]=len(hits);v["inkHeight"]=max((j for i,j in hits),default=-1)-min((j for i,j in hits),default=0)+1
   if v["inkHeight"]<7:failures.append([v["text"],"native ink"])
+ if not chart_anchors(q):failures.append(["+X current source anchor/CTM/native enclosing bounds"])
  for i,a in enumerate(texts):
   ax,ay,aw,ah=a["screen"]
   for b in texts[i+1:]:
@@ -1873,9 +1973,10 @@ def run(browser):
  old=raw(p);w=writes(p);n="runtime-diagnostic.json";name=download(p,"#export-diagnostic",n);obj=json.loads((out/n).read_text());assert obj["schema"]=="bts.dry-mount.runtime-diagnostic.v1" and obj["canonicalInput"]==old and obj["producer"]["userAgent"] and obj["record"]==diagnostic(p)["record"] and not any(obj["flags"].values());exports.append(dict(kind="runtime diagnostic",file=n,sha256=sha((out/n).read_bytes()),bytes=(out/n).stat().st_size,suggested=name,rawBefore=old,rawAfter=raw(p)))
  n="portable-input.json";name=download(p,"#export",n);assert (out/n).read_text()==old and raw(p)==old and writes(p)==w;exports.append(dict(kind="canonical input",file=n,sha256=sha((out/n).read_bytes()),suggested=name,rawBefore=old,rawAfter=raw(p)));save("exports.json",exports)
  remain=raw(p);w=writes(p)
- upload(p,"fixture-nominal.json",answer=False);assert raw(p)==remain and writes(p)==w
- upload(p,"fixture-nominal.json",answer="escape");assert raw(p)==remain and writes(p)==w
- upload(p,"fixture-nominal.json",synthetic=True);settle(p);assert not p.locator("#replacement-consent").is_visible() and writes(p)==w and raw(p)==remain
+ native_consent_case(p,"duplicate","fixture-nominal.json");assert raw(p)==remain and writes(p)==w
+ native_consent_case(p,"cancel","fixture-shifted.json");assert raw(p)==remain and writes(p)==w
+ native_consent_case(p,"escape","fixture-swapped.json");assert raw(p)==remain and writes(p)==w
+ native_consent_case(p,"synthetic","fixture-nominal.json");assert not p.locator("#replacement-consent").is_visible() and writes(p)==w and raw(p)==remain
  for fn,b in (("invalid-extra.json",b'{"extra":true}'),("invalid-bom.json",b'\xef\xbb\xbf'+fixtures["nominal"]["raw"].encode())):
   (out/fn).write_bytes(b);upload(p,fn);message(p,"Input refused");assert raw(p)==remain and writes(p)==w and not p.locator("#replacement-consent").is_visible()
  import_fixture(p,"initial",new=True)
@@ -2047,7 +2148,7 @@ def assert_station_roster():
  assert exact_capture_phases(json.loads((out/"native-capture-phases.json").read_text()))
  names={"desktop-initial","shared-stale-before-getter","gl-clear-hidden-before-restore","stale-consent-before-getter","getter-stale-held","captured-area-before-getter","quota-before-getter","denied-read","denied-accessor","narrow-dark","narrow-light","narrow320-dark","narrow320-light",*["early-"+g+"-"+k for g in ("source","font") for k in ("B-A","clear-A","remove-A")],*[t+"-metric-nominal-"+n for t in ("dark","light") for n in POSES],*[q["name"]+"-diagram" for q in charts]}
  assert len(screens)==len(names)==45 and {v["name"] for v in screens}==names
- assert len(files)==17 and len({v["uniquePath"] for v in files if "uniquePath" in v})==16
+ assert len(files)==18 and len({v["uniquePath"] for v in files if "uniquePath" in v})==17 and [v["name"] for v in consent_cases]==["duplicate","cancel","escape","synthetic"]
 def final_transport_roster():
  assert preaction_roster(action_receipts)
  assert all(typed_host_times(v) for v in (network_events,cdp_events,http_rows,http_starts,fixture_receipts,fixture_epochs,native_documents,native_navigations,network_receipts,cdp_receipts))

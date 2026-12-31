@@ -18,8 +18,8 @@ def namespace(file,names,classes=()):
   elif isinstance(n,(ast.FunctionDef,ast.ClassDef)) and n.name in names:found.append(n)
  env=dict(__builtins__=__builtins__,entry="/equipment-prototypes/10-14/current/index.html",base="http://127.0.0.1:13999",SimpleHTTPRequestHandler=SimpleHTTPRequestHandler,HTTPRedirectHandler=HTTPRedirectHandler,hashlib=hashlib,Path=Path,base64=base64,urlsplit=urlsplit,math=math,time=time,json=json,struct=struct,gzip=gzip,Image=Image,ImageStat=ImageStat,ImageDraw=ImageDraw,lock=threading.Lock(),out=out,prov=lambda x:None,dist=public,fixture_arm=None,fixture_receipts=[],fixture_epochs=[],http_rows=[],http_starts=[])
  exec(compile(ast.Module(body=found,type_ignores=[]),str(file),"exec"),env);return env
-names={"REVIEW","chart_clip","chart_font","local_module_blob","FAVICON","FAVICON_MIME","FAVICON_BYTES","FAVICON_SHA","cdp_auto_icon","match_icon_server","exact_icon_body","cdp_icon_roster","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","cdp_module_roster","verified_initiator_frame","native_source_headers","exact_poison","native_transport_timing","native_extras","native_phase_proof","expected_native_bytes","server_body_match","server_body_candidates","typed_request_fields","icon_server_candidates","completed_server","reserve_http","finish_http","arm_fixture","disarm_fixture","_log_locked","save","server_stream_roster","document_roster","doc_key","expected_preactions","preaction_roster","typed_host_times","finite_pair","exact_roi_rays","exact_offset_points","native_event_times","exact_touch_stream","exact_touch_stream_legacy","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","capture_event_shape","exact_capture_phases","exact_svg_visibility","texture_correspondence","gesture_action","exact_writer_bracket","exact_native_gesture","resize_capture_rects","mesh_owner_matches","historical_frame_bound","FOOTER_TEXT","footer_source_font","footer_pixels"}
-a=namespace(q/"browser-qa.py",names);b=namespace(q/"evidence-check.py",{"chart_clip","chart_font","local_module_blob","exact_icon_gesture","exact_icon_request_headers","ENTRY","SOLVER","SOLVER_SHA","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","MIMES","exact_host_ns","valid_css_point","independently_ordered_roi","independently_ordered_offsets","independent_event_times","independently_typed_touch","independently_typed_touch_legacy","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","matrix_point","independently_visible_svg","hdr","headers","check_cdp_transport","independent_texture_correspondence","verify_texture_receipt","exact_encoded_crop","sha","independent_mesh_owner_matches","independent_historical_frame_bound","independent_gesture_action","independent_writer_bracket","independent_gesture_shape","independent_resize_capture_rects","independent_native_gesture","FOOTER_TEXT","independent_footer_source_font","independent_footer_pixels"})
+names={"REVIEW","chart_clip","chart_font","chart_anchors","consent_case_valid","local_module_blob","FAVICON","FAVICON_MIME","FAVICON_BYTES","FAVICON_SHA","cdp_auto_icon","match_icon_server","exact_icon_body","cdp_icon_roster","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","cdp_module_roster","verified_initiator_frame","native_source_headers","exact_poison","native_transport_timing","native_extras","native_phase_proof","expected_native_bytes","server_body_match","server_body_candidates","typed_request_fields","icon_server_candidates","completed_server","reserve_http","finish_http","arm_fixture","disarm_fixture","_log_locked","save","server_stream_roster","document_roster","doc_key","expected_preactions","preaction_roster","typed_host_times","finite_pair","exact_roi_rays","exact_offset_points","native_event_times","exact_touch_stream","exact_touch_stream_legacy","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","capture_event_shape","exact_capture_phases","exact_svg_visibility","texture_correspondence","gesture_action","exact_writer_bracket","exact_native_gesture","resize_capture_rects","mesh_owner_matches","historical_frame_bound","FOOTER_TEXT","footer_source_font","footer_pixels"}
+a=namespace(q/"browser-qa.py",names);b=namespace(q/"evidence-check.py",{"chart_clip","chart_font","chart_anchors","consent_case_valid","local_module_blob","exact_icon_gesture","exact_icon_request_headers","ENTRY","SOLVER","SOLVER_SHA","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","MIMES","exact_host_ns","valid_css_point","independently_ordered_roi","independently_ordered_offsets","independent_event_times","independently_typed_touch","independently_typed_touch_legacy","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","matrix_point","independently_visible_svg","hdr","headers","check_cdp_transport","independent_texture_correspondence","verify_texture_receipt","exact_encoded_crop","sha","independent_mesh_owner_matches","independent_historical_frame_bound","independent_gesture_action","independent_writer_bracket","independent_gesture_shape","independent_resize_capture_rects","independent_native_gesture","FOOTER_TEXT","independent_footer_source_font","independent_footer_pixels"})
 assert len(a["DEPARTURE_ROUTES"])==24 and len(a["MIMES"])==len(b["MIMES"])==25
 assert {p:(t,a["DEPARTURE_ROUTES"].get(p,"document")) for p,t in a["MIMES"].items()}==b["MIMES"]
 rows=[];negative=0
@@ -644,6 +644,41 @@ chart=dict(rect=[20.25,30.125,200.,250.75],locator=dict(x=20.25,y=30.125,width=2
 assert a["chart_clip"](chart,chart)==b["chart_clip"](chart,chart)==[20,50,221,301]
 for k,v in (("dpr",True),("visualScale",True),("rect",[False,True,200,200]),("scroll",[False,True]),("viewport",[True,844]),("locator",dict(x=-1000,y=30.125,width=200,height=250.75)),("rect",[-1000,30.125,200,250.75])):
  bad=copy.deepcopy(chart);bad[k]=v;assert a["chart_clip"](bad,bad) is None and b["chart_clip"](bad,bad) is None;k0=k;negative+=2
+labels=[dict(text="Nominal 85 × 120 mm seat",x=160,y=20,anchorAttribute="middle",anchor="middle",local=[80,6,160,18]),dict(text="+X →",x=316,y=139,anchorAttribute="end",anchor="end",local=[263.91168212890625,125.2266845703125,52.08831787109375,17.854297637939453]),dict(text="+Y ↑",x=12,y=139,anchorAttribute=None,anchor="start",local=[12,125,45,18]),dict(text="65 × 80 mm inert drawing block",x=160,y=280,anchorAttribute="middle",anchor="middle",local=[70,266,180,18])]
+# Model local-to-screen from actual earlier screenshot geometry, not new Chrome.
+# Use source-corrected expected local text and a separately quantized CSSOM rect.
+native_chart=dict(rect=[60.1875,491.421875,627.3125,588.09375],locator=dict(x=60.1875,y=491.421875,width=627.3125,height=588.09375),scroll=[0,1508],pageOffset=[0,1508],visualScale=1,dpr=1,viewport=[1440,1080],theme="dark",matrix=[1.9603125,0,0,1.9603125,60.193750000000016,491.421875])
+def f32(v):return struct.unpack("<f",struct.pack("<f",v))[0]
+m=native_chart["matrix"];l=labels[1]["local"];label=labels[1];label["screen"]=[f32(m[0]*l[0]+m[4]),f32(m[3]*l[1]+m[5]),f32(m[0]*l[2]),f32(m[3]*l[3])]
+x,y,w,h=label["screen"];label["inkBox"]=[math.floor(x-60),math.floor(y+1508-1999),math.ceil(x+w-60),math.ceil(y+h+1508-1999)]
+native_chart["anchorGeometry"]={k:copy.deepcopy(label[k]) for k in ("text","x","y","anchorAttribute","anchor","local","screen")}
+chart_receipt=dict(text=labels,captureBefore=copy.deepcopy(native_chart),captureAfter=copy.deepcopy(native_chart),absoluteClipEdges=[60,1999,688,2588],matrix=m,rect=native_chart["rect"],view=[0,0,320,300])
+def anchors_accept(q):return a["chart_anchors"](q) and b["chart_anchors"](q)
+def anchors_reject(q):return not a["chart_anchors"](q) and not b["chart_anchors"](q)
+assert anchors_accept(chart_receipt)
+for field,val in (("x",270),("anchorAttribute","start"),("anchor","start"),("local",[270,125.2266845703125,52.08831787109375,17.854297637939453]),("local",[263,125,False,18]),("local",[263,125,52,float("inf")]),("local",[0,0,1,1]),("screen",[0,0,1,1]),("inkBox",[1,2,3,4])):
+ bad=copy.deepcopy(chart_receipt);bad["text"][1][field]=val
+ if field!="inkBox":
+  for z in ("captureBefore","captureAfter"):bad[z]["anchorGeometry"][field]=val
+ assert anchors_reject(bad),field;negative+=2
+for mut in ("matrix-bool","matrix-zero","matrix-after-bool","matrix-after-drift","anchor-after-drift","wrong-projected-right","wrong-clip"):
+ bad=copy.deepcopy(chart_receipt)
+ if mut=="matrix-bool":bad["matrix"][0]=True
+ elif mut=="matrix-zero":bad["matrix"][0]=0
+ elif mut=="matrix-after-bool":bad["captureAfter"]["matrix"][1]=False
+ elif mut=="matrix-after-drift":bad["captureAfter"]["matrix"][4]+=1
+ elif mut=="anchor-after-drift":bad["captureAfter"]["anchorGeometry"]["local"][0]+=1
+ elif mut=="wrong-projected-right":
+  # Self-consistent local and screen geometry but wrong end alignment.
+  v=bad["text"][1];v["local"]=[200,125,40,18];u,t,w,h=v["local"];v["screen"]=[m[0]*u+m[4],m[3]*t+m[5],m[0]*w,m[3]*h];x,y,w,h=v["screen"];v["inkBox"]=[math.floor(x-60),math.floor(y+1508-1999),math.ceil(x+w-60),math.ceil(y+h+1508-1999)]
+  for z in ("captureBefore","captureAfter"):
+   for k in ("local","screen"):bad[z]["anchorGeometry"][k]=copy.deepcopy(v[k])
+ else:bad["absoluteClipEdges"][2]+=1
+ assert anchors_reject(bad),mut;negative+=2
+# The selected actual source file intentionally retains original CSS 19px
+# and the exact original geometry. Only the approved SVG presentation anchor
+# is changed, never a new actual native pixel.
+assert 'make("text",{x:316,y:139,"text-anchor":"end",fill:"var(--ink)","font-size":14},"+X →")' in (public/"equipment-prototypes/10-14/current/diagram.mjs").read_text()
 font=dict(fontAttribute="14",font="19px",family='"BTS Century", Georgia, serif');assert a["chart_font"](font) and b["chart_font"](font)
 for k,v in (("fontAttribute",14),("font","14px"),("family",'"BTS Century fake", Georgia, serif')):
  bad=dict(font,**{k:v});assert not a["chart_font"](bad) and not b["chart_font"](bad);negative+=2
@@ -655,4 +690,109 @@ for k,v in (("receiver",False),("time",True),("timeOrigin",False),("bodySameObje
  bad=copy.deepcopy(bl);bad["all"][0][k]=v;assert not a["local_module_blob"](bad,bad["all"][0]) and not b["local_module_blob"](bad,bad["all"][0]);negative+=2
 for k,v in (("time",1.),("returnType","string"),("stack","wrong"),("timeOrigin",1235.)):
  bad=copy.deepcopy(bl);bad["revokeRows"][0][k]=v;assert not a["local_module_blob"](bad,bad["all"][0]) and not b["local_module_blob"](bad,bad["all"][0]);negative+=2
+# Direct exact original session source proves current nominal is rejected
+# as duplicate before consent and the shifted/swapped fixtures prepare validly.
+script="""import fs from 'node:fs';import assert from 'node:assert/strict';import * as M from './public/equipment/10-14/solver.mjs';import {makeStation} from './public/equipment-prototypes/10-14/current/state.mjs';import {storeSession} from './public/equipment-prototypes/10-14/current/session.mjs';
+const read=n=>JSON.parse(fs.readFileSync('./public/equipment/10-14/'+n+'.json','utf8'));const machine=makeStation(M,read('example-report'),read('reference-cases'),read('verification'),read('xr-manifest'));const rows=JSON.parse(fs.readFileSync(0,'utf8'));const nominal=rows[1].raw,shifted=rows[5].raw,swapped=rows[6].raw;let value=nominal,writes=0;const storage={getItem:()=>value,setItem:(k,v)=>{writes++;value=v}};const s=storeSession(machine,storage);assert.ok(s.acquire());assert.throws(()=>s.prepareImport(s.beginImport(),nominal,{contextReady:()=>true}),/Duplicate session; existing record retained/);for(const raw of [shifted,swapped]){assert.notEqual(raw,nominal);const p=s.prepareImport(s.beginImport(),raw,{contextReady:()=>true});assert.equal(JSON.stringify(p.next),raw)}assert.equal(value,nominal);assert.equal(writes,0);console.log('duplicate refused; distinct shifted/swapped prepared; zero writes');"""
+assert subprocess.check_output(["node","--input-type=module","-e",script],cwd=repo,input=json.dumps(canon),text=True).strip()=="duplicate refused; distinct shifted/swapped prepared; zero writes"
+# Entire modeled native consent receipt. The actual browser is not executed here.
+cbytes={n:canon[i]["raw"].encode() for n,i in (("fixture-nominal.json",1),("fixture-shifted.json",5),("fixture-swapped.json",6))};nominal_bytes=cbytes["fixture-nominal.json"];nominal_raw=nominal_bytes.decode();nominal_units=list(struct.unpack("<"+"H"*(len(nominal_raw.encode("utf-16-le"))//2),nominal_raw.encode("utf-16-le")));base=me();base["raw"]=nominal_raw;base["scene"]=dict(ms,historyUUID="model-history",sourceRest={"uuid":"model-root"},cover={"uuid":"model-cover"},tag={"uuid":"model-tag"},coverParts={},passiveParts={},labelParts=[],sourceVisible=True,historyVisible=False)
+def d0(clock,opened,msg,mut,nat):
+ return dict(raw=nominal_raw,reads=3,writes=2,attempts=2,authority="Exclusive writer lease",sourceUUID=ms["sourceUUID"],documentURL=mu,timeOrigin=1234.,observedTime=clock,open=opened,hasOpenAttribute=opened,display="block" if opened else "none",active="replacement-cancel" if opened else "import-btn",event=msg,title="Replace current teaching session",message="Replace the current teaching session with this validated portable input record?",confirm="Replace saved session",mutations=copy.deepcopy(mut),native=copy.deepcopy(nat))
+def cphase(clock,host,opened=False,msg="previous",mut=(),nat=()):
+ return dict(evidence=copy.deepcopy(base),document=md,dom=d0(clock,opened,msg,list(mut),list(nat)),visible=opened,observedMonotonicNs=host)
+def trace(clock,opened):
+ return dict(raw=nominal_raw,reads=3,writes=2,attempts=2,authority="Exclusive writer lease",documentURL=mu,timeOrigin=1234.,observedTime=clock,open=opened)
+def cevent(kind,target,current,clock,key=None,node="BUTTON",button=None):
+ return dict(trace(clock,True),type=kind,trusted=True,target=target,targetNode=node,current=current,nativeTime=clock-.25,key=key,button=button)
+def ccase(name):
+ choices={"duplicate":("fixture-nominal.json",nominal_bytes,"Input refused: Duplicate session; existing record retained"),"cancel":("fixture-shifted.json",cbytes["fixture-shifted.json"],"Replacement canceled; existing record retained."),"escape":("fixture-swapped.json",cbytes["fixture-swapped.json"],"Replacement canceled; existing record retained."),"synthetic":("fixture-nominal.json",nominal_bytes,"previous")}
+ fixture,data,msg=choices[name];synthetic=name=="synthetic";fsha=hashlib.sha256(data).hexdigest();fp="native-chooser/00-"+fixture
+ f=dict(name=fixture,uniquePath=fp,kind="json",synthetic=synthetic,fileSHA=fsha,bytes=len(data),events=[dict(type=kind,trusted=not synthetic,target="session-file",targetNode="INPUT",currentDocument=True,nativeTime=t,observedTime=t+.25,documentURL=mu,timeOrigin=1234.,attempts=2,authority="Exclusive writer lease",codes=nominal_units,writes=2,files=[dict(name="00-"+fixture,size=len(data),type="application/json",sha256=fsha,error=None)]) for kind,t in (("input",20),("change",21))])
+ q0=dict(name=name,complete=True,file=f,before=cphase(10,100),afterChooser=cphase(30,200),openPhase=None,afterDriver=None,after=cphase(60,400,msg=msg),chooserPreparedMonotonicNs=105,chooserReturnedMonotonicNs=150,answer=None,answerIssuedMonotonicNs=None,answerReturnedMonotonicNs=None)
+ if name in ("cancel","escape"):
+  opened=dict(trace(25,True),oldValue=None);closed=dict(trace(45,False),oldValue="");events=[cevent("click","replacement-cancel","document",40,button=0)] if name=="cancel" else [cevent("keydown","replacement-cancel","document",40,key="Escape"),cevent("cancel","replacement-consent","dialog",41,node="DIALOG")]
+  q0.update(afterChooser=cphase(30,200,True,mut=[opened]),openPhase=cphase(35,250,True,mut=[opened]),afterDriver=cphase(50,300,False,msg,[opened,closed],events),after=cphase(60,400,False,msg,[opened,closed],events),answer=name,answerIssuedMonotonicNs=260,answerReturnedMonotonicNs=280)
+ return q0,data,f
+def ca(which,q0,dt,f,expected=None,nominal=None):
+ return which["consent_case_valid"](q0,dt,f,cbytes[f["name"]] if expected is None else expected,nominal_bytes if nominal is None else nominal)
+for typ in ("duplicate","cancel","escape","synthetic"):
+ q0,data,f=ccase(typ);assert ca(a,q0,data,f) and ca(b,q0,data,f),typ
+ for mut in ("raw","writes","attempts","lease","authority","untrusted","file-sha","bad-host","unknown-doc","native-time","missing-proof","wrong-message","wrong-input-owner"):
+  bad=copy.deepcopy(q0);bf=bad["file"]
+  if mut=="raw":bad["after"]["evidence"]["raw"]="B"
+  elif mut=="writes":bad["after"]["evidence"]["writes"]=False
+  elif mut=="attempts":bad["after"]["evidence"]["attempts"]=3
+  elif mut=="lease":bad["after"]["evidence"]["nativeLease"]={"held":[],"pending":[]}
+  elif mut=="authority":bad["after"]["dom"]["authority"]="Inspection only"
+  elif mut=="untrusted":bf["events"][0]["trusted"]=not bf["events"][0]["trusted"]
+  elif mut=="file-sha":bf["fileSHA"]="forged"
+  elif mut=="bad-host":bad["chooserPreparedMonotonicNs"]=False
+  elif mut=="unknown-doc":bad["after"]["document"]={}
+  elif mut=="native-time":bf["events"][0]["observedTime"]=False
+  elif mut=="missing-proof":del bad["afterChooser"]
+  elif mut=="wrong-message":bad["after"]["dom"]["event"]="forged"
+  else:bf["events"][0]["targetNode"]="DIV"
+  assert not ca(a,bad,data,bf) and not ca(b,bad,data,bf),(typ,mut);negative+=2
+ if typ in ("duplicate","synthetic"):
+  for mut in ("opened","answer","mutation"):
+   bad=copy.deepcopy(q0)
+   if mut=="opened":bad["after"]["visible"]=bad["after"]["dom"]["open"]=True
+   elif mut=="answer":bad["answer"]="cancel"
+   else:bad["after"]["dom"]["mutations"]=[dict(trace(40,False),oldValue="")]
+   assert not ca(a,bad,data,bad["file"]) and not ca(b,bad,data,bad["file"]);negative+=2
+ else:
+  for mut in ("same-file","wrong-distinct-file","wrong-expected","late-native-decision","integer-open","earlier-integer-open","wrong-answer","missing-open","wrong-target","synthetic-answer","extra-mutation","reverse-host"):
+   bad=copy.deepcopy(q0);bd=data;bf=bad["file"]
+   expected=None
+   if mut in ("same-file","wrong-distinct-file","wrong-expected"):
+    bd=nominal_bytes if mut=="same-file" else cbytes["fixture-swapped.json" if typ=="cancel" else "fixture-shifted.json"]
+    bf["fileSHA"]=hashlib.sha256(bd).hexdigest();bf["bytes"]=len(bd)
+    for v in bf["events"]:v["files"][0].update(sha256=bf["fileSHA"],size=len(bd))
+    if mut=="wrong-expected":expected=bd
+   elif mut=="late-native-decision":
+    for k in ("afterDriver","after"):
+     for i,v in enumerate(bad[k]["dom"]["native"]):v.update(observedTime=48+i,nativeTime=47.75+i)
+   elif mut=="integer-open":
+    for k in ("afterChooser","openPhase","afterDriver","after"):
+     for v in bad[k]["dom"]["mutations"]:v["open"]=int(v["open"])
+   elif mut=="earlier-integer-open":bad["openPhase"]["dom"]["mutations"][0]["open"]=1
+   elif mut=="wrong-answer":bad["answer"]="duplicate"
+   elif mut=="missing-open":bad["openPhase"]=None
+   elif mut=="wrong-target":
+    for k in ("afterDriver","after"):bad[k]["dom"]["native"][0]["target"]="replacement-confirm"
+   elif mut=="synthetic-answer":
+    for k in ("afterDriver","after"):bad[k]["dom"]["native"][0]["trusted"]=False
+   elif mut=="extra-mutation":bad["after"]["dom"]["mutations"].append(dict(trace(55,False),oldValue=None))
+   else:bad["answerIssuedMonotonicNs"]=1
+   assert not ca(a,bad,bd,bf,expected) and not ca(b,bad,bd,bf,expected),(typ,mut);negative+=2
+# Exercise the exact wrapper using modeled driver/observer doubles. Ensure
+# duplicate never asks/answers consent, real cancel/Escape use distinct choices,
+# and the original synthetic input gets no dialog or answer. No Chrome run.
+consent_model=namespace(q/"browser-qa.py",{"native_consent_case","consent_cases"})
+croot=Path(scratch.name)/"consent-cases-model";croot.mkdir();(croot/"native-chooser").mkdir()
+for typ in ("duplicate","cancel","escape","synthetic"):
+ q0,bd,f=ccase(typ);(croot/f["uniquePath"]).write_bytes(bd);observations=[q0["before"],q0["afterChooser"]]+([q0["openPhase"],q0["afterDriver"]] if typ in ("cancel","escape") else [])+[q0["after"]];clock=[q0["chooserPreparedMonotonicNs"],q0["chooserReturnedMonotonicNs"]]+([q0["answerIssuedMonotonicNs"],q0["answerReturnedMonotonicNs"]] if typ in ("cancel","escape") else []);calls=[];saved=[]
+ class CModelClock:
+  def monotonic_ns(self):return clock.pop(0)
+ class CModelLocator:
+  def __init__(self,selector):self.selector=selector
+  def click(self):calls.append(("click",self.selector))
+  def wait_for(self,state,timeout):calls.append(("wait",self.selector,state,timeout))
+ class CModelKeyboard:
+  def press(self,k):calls.append(("press",k))
+ class CModelPage:
+  keyboard=CModelKeyboard()
+  def locator(self,s):return CModelLocator(s)
+  def evaluate(self,s):calls.append(("cleanup",s))
+ def choose(p,n,synthetic=False):calls.append(("chooser",n,synthetic));return f
+ def note(p,msg):calls.append(("message",msg))
+ consent_model.update(consent_cases=[],consent_observer=lambda p:calls.append(("observe",)),consent_case_receipt=lambda p:copy.deepcopy(observations.pop(0)),upload=choose,message=note,wait_consent=lambda p:calls.append(("open-wait",)),settle=lambda p:None,time=CModelClock(),save=lambda n,v:saved.append(copy.deepcopy(v)),out=croot,consent_case_valid=a["consent_case_valid"],fixtures={k.removeprefix("fixture-").removesuffix(".json"):{"raw":v.decode()} for k,v in cbytes.items()})
+ consent_model["native_consent_case"](CModelPage(),typ,f["name"])
+ assert not observations and not clock and saved[-1][-1]["complete"] and ca(b,saved[-1][-1],bd,f)
+ expected=[("observe",),("chooser",f["name"],typ=="synthetic")]
+ if typ=="duplicate":expected += [("message","Input refused: Duplicate session; existing record retained")]
+ if typ in ("cancel","escape"):
+  expected += [("open-wait",),("click","#replacement-cancel") if typ=="cancel" else ("press","Escape"),("wait","#replacement-consent","hidden",30000),("message","Replacement canceled; existing record retained.")]
+ expected += [("cleanup","qaConsentTraceStop()")];assert calls==expected,(typ,calls)
 print(json.dumps(dict(scope="local exact HTTP streams and controlled modeled native transport/source validators only; no Chrome or actual native evidence",routes=rows,icon=icon_http,actualLocalHTTP=len(a["http_rows"]),negativeControls=negative,modeledGeometrySamples=sum(len(v["samples"]) for v in cpu["rows"]),canonicalModeledRows=len(result),complete=True),sort_keys=True))

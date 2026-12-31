@@ -709,6 +709,28 @@ def chart_clip(a,b):
   if w<=0 or h<=0 or min(x+sx,y+sy,sx,sy)<0 or x<0 or y<0 or x+w>vp[0] or y+h>vp[1]:return None
   return [math.floor(x+sx),math.floor(y+sy),math.ceil(x+sx+w),math.ceil(y+sy+h)]
  except (KeyError,TypeError,ValueError):return None
+def chart_anchors(q):
+ try:
+  v=q["text"];a,b=q["captureBefore"],q["captureAfter"];edges=q["absoluteClipEdges"]
+  if [x["text"] for x in v]!=["Nominal 85 × 120 mm seat","+X →","+Y ↑","65 × 80 mm inert drawing block"] or [[x["x"],x["y"]] for x in v]!=[[160,20],[316,139],[12,139],[160,280]] or [x["anchorAttribute"] for x in v]!=["middle","end",None,"middle"] or [x["anchor"] for x in v]!=["middle","end","start","middle"]:return False
+  if not all(type(x[k]) in (int,float) and math.isfinite(x[k]) for x in v for k in ("x","y")):return False
+  def numbers(r,n):return type(r) is list and len(r)==n and all(type(x) in (int,float) and math.isfinite(x) for x in r)
+  label=v[1];r=label["local"];screen=label["screen"];m=q["matrix"]
+  if not numbers(r,4) or not numbers(screen,4) or not numbers(m,6) or not numbers(q["rect"],4) or not (0<=r[0]<r[0]+r[2]<=320 and 0<=r[1]<r[1]+r[3]<=300) or min(screen[2:])<=0 or not (m[0]==m[3]>0 and m[1]==m[2]==0):return False
+  # Exact stable native DOM identity/geometry bracket of the same existing
+  # screenshot. Native CSS float representation need not be bit-identical
+  # between local projection and DOMRect; compare native enclosing pixels.
+  anchor={k:label[k] for k in ("text","x","y","anchorAttribute","anchor","local","screen")}
+  if chart_clip(a,b)!=edges or not numbers(edges,4) or any(type(x) is not int for x in edges) or q["rect"]!=a["rect"] or q["view"]!=[0,0,320,300]:return False
+  for cap in (a,b):
+   g0=cap["anchorGeometry"]
+   if not numbers(cap["matrix"],6) or not numbers(cap["rect"],4) or not numbers(cap["scroll"],2) or not numbers(g0["local"],4) or not numbers(g0["screen"],4) or not numbers([g0["x"],g0["y"]],2) or q["matrix"]!=cap["matrix"] or anchor!=g0:return False
+  sx,sy=a["scroll"];ox,oy=edges[:2]
+  def enclosing(x,y,w,h):return [math.floor(x+sx-ox),math.floor(y+sy-oy),math.ceil(x+w+sx-ox),math.ceil(y+h+sy-oy)]
+  u,t,w,h=r;f,_,_,g,tx,ty=m
+  local_pixels=enclosing(f*u+tx,g*t+ty,f*w,g*h);screen_pixels=enclosing(*screen)
+  return local_pixels==screen_pixels==label["inkBox"] and local_pixels[2]==math.ceil(f*label["x"]+tx+sx-ox) and 0<=local_pixels[0]<local_pixels[2]<=edges[2]-edges[0] and 0<=local_pixels[1]<local_pixels[3]<=edges[3]-edges[1]
+ except (KeyError,TypeError,IndexError,ValueError):return False
 def chart_font(v):
  return v.get("fontAttribute")=="14" and v.get("font")=="19px" and v.get("family")=='"BTS Century", Georgia, serif'
 charts=load("charts.json");assert [v["name"] for v in charts]==["centered-dark","centered-light","swapped-dark","swapped-light","narrow-dark","narrow-light","narrow320-dark","narrow320-light"]
@@ -716,7 +738,8 @@ for q in charts:
  im=check_png(q["png"]);a,b=q["captureBefore"],q["captureAfter"];assert a["theme"]==b["theme"]==q["theme"] and chart_clip(a,b)==q["absoluteClipEdges"] and independent_writer_bracket(q["sceneBefore"],q["sceneAfter"]) and q["sceneBefore"]==q["sceneAfter"] and q["documentBefore"]==q["documentAfter"] and q["rawBefore"]==q["rawAfter"] and q["writesBefore"]==q["writesAfter"] and q["view"]==[0,0,320,300]
  x,y,w,h=a["rect"];sx,sy=a["scroll"];edges=[math.floor(x+sx),math.floor(y+sy),math.ceil(x+sx+w),math.ceil(y+sy+h)];assert edges==q["absoluteClipEdges"] and im.size==(edges[2]-edges[0],edges[3]-edges[1])
  p=q["record"]["parameters"];expected=[[0,0,320,300],[160-42.5*1.3,138-60*1.3,85*1.3,120*1.3],[160+p["xMm"]*1.3-32.5*1.3,138-p["yMm"]*1.3-40*1.3,65*1.3,80*1.3]];assert len(q["rectangles"])==3 and all(closevec([v[k] for k in ("x","y","width","height")],b,1e-8) for v,b in zip(q["rectangles"],expected))
- assert [v["text"] for v in q["text"]]==["Nominal 85 × 120 mm seat","+X →","+Y ↑","65 × 80 mm inert drawing block"] and [[v["x"],v["y"]] for v in q["text"]]==[[160,20],[270,139],[12,139],[160,280]]
+ assert [v["text"] for v in q["text"]]==["Nominal 85 × 120 mm seat","+X →","+Y ↑","65 × 80 mm inert drawing block"] and [[v["x"],v["y"]] for v in q["text"]]==[[160,20],[316,139],[12,139],[160,280]]
+ assert chart_anchors(q)
  for v in q["text"]:
   x0,y0,w0,h0=v["screen"];box=[math.floor(x0+sx-edges[0]),math.floor(y0+sy-edges[1]),math.ceil(x0+w0+sx-edges[0]),math.ceil(y0+h0+sy-edges[1])];assert box==v["inkBox"] and 0<=box[0]<box[2]<=im.width and 0<=box[1]<box[3]<=im.height and chart_font(v);rgb=[int(a) for a in __import__("re").findall(r"\d+",v["fill"])[:3]];crop=im.crop(box);hits=[(x,y) for y in range(crop.height) for x in range(crop.width) if max(abs(a-b) for a,b in zip(crop.getpixel((x,y)),rgb))<=30];assert len(hits)==v["inkCount"]>0 and (max(y for x,y in hits)-min(y for x,y in hits)+1)==v["inkHeight"]>=7
  assert q["visualFailures"]==[]
@@ -829,10 +852,58 @@ for q in footers:
  full_encoded=Image.open(file(q["fullFile"]));assert full_encoded.format=="PNG" and full_encoded.size==tuple(q["viewport"]);full=full_encoded.convert("RGB");proof=independent_footer_pixels(q,full);crop=full.crop(proof["cropBox"]);encoded=Image.open(file(q["file"]))
  assert proof["passed"] is True and proof==q["textProof"] and list(crop.size)==q["image"] and encoded.format=="PNG" and encoded.size==crop.size and q["stddev"]==proof["stddev"] and exact_encoded_crop(content(q["file"]),crop)
 same=load("narrow320-same-document.json");assert same["before"]==same["after"]
-files=load("native-files.json");actual=[q for q in files if "uniquePath" in q];assert [q["name"] for q in actual]==["fixture-nominal.json"]*4+["invalid-extra.json","invalid-bom.json","fixture-shifted.json","fixture-swapped.json","fixture-repeated.json","fixture-cap-inspected.json","fixture-cap.json"]+["fixture-nominal.json"]*5
-assert len({q["uniquePath"] for q in actual})==len(actual)==16 and len(files)==17
+def consent_case_valid(q,b,file_row,expected,nominal):
+ try:
+  cases={"duplicate":("fixture-nominal.json","Input refused: Duplicate session; existing record retained"),"cancel":("fixture-shifted.json","Replacement canceled; existing record retained."),"escape":("fixture-swapped.json","Replacement canceled; existing record retained."),"synthetic":("fixture-nominal.json",None)}
+  name=q["name"];fixture,msg=cases[name];a=q["before"];c=q["afterChooser"];z=q["after"];dialog=q.get("openPhase");driver=q.get("afterDriver");ev=file_row["events"];raw=a["evidence"]["raw"];synthetic=name=="synthetic";decision=name in ("cancel","escape")
+  if q["complete"] is not True or "failure" in q or "failureObservation" in q or q["file"]!=file_row or file_row["name"]!=fixture or file_row["kind"]!="json" or file_row["synthetic"] is not synthetic or type(file_row["bytes"]) is not int or file_row["bytes"]!=len(b) or file_row["fileSHA"]!=sha(b):return False
+  # Named source fixtures are bound to the pinned reciprocal canonical seed,
+  # not to merely self-consistent chooser metadata or a distinct raw record.
+  pins={"fixture-nominal.json":(950,"16b3fc0636146c3184bf51597da303e3377c5ead62aba2480063d06347a8807c"),"fixture-shifted.json":(1038,"6abe050920bca43fff0b63e949a0ff5f072a96b1edc21a513835b33814aa287c"),"fixture-swapped.json":(1072,"da01833d4ec79ac5c604921062c76a12d6848ad5f885fbb9e0f64f008b6be0e7")}
+  if type(expected) is not bytes or type(nominal) is not bytes or type(b) is not bytes or (len(expected),sha(expected))!=pins[fixture] or (len(nominal),sha(nominal))!=pins["fixture-nominal.json"] or b!=expected or type(raw) is not str or raw.encode("utf-8")!=nominal or (b==nominal) is not (not decision):return False
+  units=list(struct.unpack("<"+"H"*(len(raw.encode("utf-16-le"))//2),raw.encode("utf-16-le")));ph=[a,c]+([dialog,driver] if decision else [])+[z]
+  if any(p is None for p in ph) or (not decision and (dialog is not None or driver is not None)):return False
+  if [v["type"] for v in ev]!=["input","change"] or not independent_event_times(ev):return False
+  for v in ev:
+   f=v["files"]
+   if v["trusted"] is not (not synthetic) or v["target"]!="session-file" or v["targetNode"]!="INPUT" or v["currentDocument"] is not True or v["codes"]!=units or any(type(u) is not int for u in v["codes"]) or type(v["writes"]) is not int or v["writes"]!=a["evidence"]["writes"] or type(v["attempts"]) is not int or v["attempts"]!=a["evidence"]["attempts"] or v["authority"]!="Exclusive writer lease" or v["documentURL"]!=a["dom"]["documentURL"] or v["timeOrigin"]!=a["dom"]["timeOrigin"] or not a["dom"]["observedTime"]<=v["observedTime"]<=c["dom"]["observedTime"] or len(f)!=1 or f[0]["name"]!=file_row["uniquePath"].split("/")[-1] or type(f[0]["size"]) is not int or f[0]["size"]!=len(b) or f[0]["sha256"]!=sha(b) or f[0]["type"]!="application/json" or f[0]["error"] is not None:return False
+  base=a["evidence"];doc=a["document"];d0=a["dom"];
+  if type(doc["receiptCompletedMonotonicNs"]) is not int or doc["receiptCompletedMonotonicNs"]<0:return False
+  keys=("sourceUUID","sceneUUID","cameraUUID","historyUUID","sourceRest","cover","tag","coverParts","passiveParts","labelParts","sourceVisible","reviewVisible","historyVisible")
+  if type(q["chooserPreparedMonotonicNs"]) is not int or type(q["chooserReturnedMonotonicNs"]) is not int or not a["observedMonotonicNs"]<=q["chooserPreparedMonotonicNs"]<=q["chooserReturnedMonotonicNs"]<=c["observedMonotonicNs"]:return False
+  for p in ph:
+   s,d=p["evidence"],p["dom"]
+   if type(d["mutations"]) is not list or any(type(v["open"]) is not bool for v in d["mutations"]):return False
+   if not independent_writer_bracket(a["evidence"],s) or p["document"]!=doc or type(p["observedMonotonicNs"]) is not int or p["observedMonotonicNs"]<doc["receiptCompletedMonotonicNs"] or not all(s[k]==base[k] for k in ("raw","writes","attempts")) or any(s["scene"][k]!=base["scene"][k] for k in keys) or not all(d[k]==base[k] for k in ("raw","writes","attempts","authority")) or any(type(d[k]) is not int for k in ("reads","writes","attempts")) or d["reads"]<s["reads"] or d["sourceUUID"]!=s["scene"]["sourceUUID"] or type(d["open"]) is not bool or type(p["visible"]) is not bool or p["visible"] is not d["open"] or d["hasOpenAttribute"] is not d["open"] or type(d["display"]) is not str or (d["display"]=="none") is d["open"] or type(d["observedTime"]) not in (int,float) or not math.isfinite(d["observedTime"]) or d["observedTime"]<0 or type(d["timeOrigin"]) not in (int,float) or not math.isfinite(d["timeOrigin"]) or d["timeOrigin"]!=d0["timeOrigin"] or d["documentURL"]!=d0["documentURL"] or d["documentURL"]!=doc["documentKey"][3]:return False
+  for p,r in zip(ph,ph[1:]):
+   if p["observedMonotonicNs"]>r["observedMonotonicNs"] or p["dom"]["observedTime"]>r["dom"]["observedTime"] or not independent_writer_bracket(p["evidence"],r["evidence"]):return False
+   for k in ("mutations","native"):
+    x,y=p["dom"][k],r["dom"][k]
+    if type(x) is not list or type(y) is not list or len(x)>len(y) or y[:len(x)]!=x:return False
+    if any(type(v["observedTime"]) not in (int,float) or not math.isfinite(v["observedTime"]) or not p["dom"]["observedTime"]<=v["observedTime"]<=r["dom"]["observedTime"] for v in y[len(x):]):return False
+  if a["dom"]["open"] or z["dom"]["open"] or d0["mutations"]!=[] or d0["native"]!=[] or z["dom"]["event"]!=(msg if msg is not None else d0["event"]):return False
+  mutations=z["dom"]["mutations"];native=z["dom"]["native"]
+  if not decision:return (name!="duplicate" or d0["event"]!=msg) and q["answer"] is None and q["answerIssuedMonotonicNs"] is None and q["answerReturnedMonotonicNs"] is None and not c["dom"]["open"] and mutations==[] and native==[]
+  if q["answer"]!=name or not all(type(q[k]) is int and q[k]>=0 for k in ("answerIssuedMonotonicNs","answerReturnedMonotonicNs")) or not dialog["observedMonotonicNs"]<=q["answerIssuedMonotonicNs"]<=q["answerReturnedMonotonicNs"]<=driver["observedMonotonicNs"] or dialog["dom"]["open"] is not True or dialog["dom"]["active"]!="replacement-cancel" or dialog["dom"]["title"]!="Replace current teaching session" or dialog["dom"]["message"]!="Replace the current teaching session with this validated portable input record?" or dialog["dom"]["confirm"]!="Replace saved session":return False
+  if len(mutations)!=2 or any(type(v["open"]) is not bool for v in mutations) or [(v["oldValue"],v["open"]) for v in mutations]!=[(None,True),("",False)] or mutations[0]["observedTime"]>dialog["dom"]["observedTime"] or mutations[1]["observedTime"]<dialog["dom"]["observedTime"] or dialog["dom"]["mutations"]!=mutations[:1] or dialog["dom"]["native"]!=[]:return False
+  if not independent_event_times(native):return False
+  if name=="cancel":
+   if len(native)!=1 or (native[0]["type"],native[0]["target"],native[0]["current"],native[0]["key"])!=("click","replacement-cancel","document",None) or native[0]["targetNode"]!="BUTTON" or type(native[0]["button"]) is not int or native[0]["button"]!=0:return False
+  else:
+   if [(v["type"],v["target"],v["current"],v["key"]) for v in native]!=[("keydown","replacement-cancel","document","Escape"),("cancel","replacement-consent","dialog",None)] or [v["targetNode"] for v in native]!=["BUTTON","DIALOG"]:return False
+  return all(v["trusted"] is True and v["open"] is True and v["documentURL"]==d0["documentURL"] and v["timeOrigin"]==d0["timeOrigin"] and v["raw"]==raw and type(v["writes"]) is int and v["writes"]==base["writes"] and type(v["attempts"]) is int and v["attempts"]==base["attempts"] and v["authority"]==base["authority"] and dialog["dom"]["observedTime"]<=v["observedTime"]<=mutations[1]["observedTime"]<=z["dom"]["observedTime"] for v in native) and all(v["raw"]==raw and v["writes"]==base["writes"] and type(v["writes"]) is int and v["attempts"]==base["attempts"] and type(v["attempts"]) is int and v["documentURL"]==d0["documentURL"] and type(v["timeOrigin"]) in (int,float) and math.isfinite(v["timeOrigin"]) and v["timeOrigin"]==d0["timeOrigin"] and v["authority"]==base["authority"] for v in mutations)
+ except (KeyError,TypeError,IndexError,ValueError,AssertionError,UnicodeError):return False
+files=load("native-files.json");actual=[q for q in files if "uniquePath" in q];assert [q["name"] for q in actual]==["fixture-nominal.json","fixture-nominal.json","fixture-shifted.json","fixture-swapped.json","fixture-nominal.json"]+["invalid-extra.json","invalid-bom.json","fixture-shifted.json","fixture-swapped.json","fixture-repeated.json","fixture-cap-inspected.json","fixture-cap.json"]+["fixture-nominal.json"]*5
+assert len({q["uniquePath"] for q in actual})==len(actual)==17 and len(files)==18
 for q in actual:
  b=content(q["uniquePath"]);assert len(b)==q["bytes"] and sha(b)==q["fileSHA"] and [v["type"] for v in q["events"]]==["input","change"] and all(v["trusted"]!=q["synthetic"] and v["target"]=="session-file" and len(v["files"])==1 and v["files"][0]["size"]==len(b) and v["files"][0]["sha256"]==q["fileSHA"] and (v["codes"] is None or all(type(u) is int and 0<=u<=65535 for u in v["codes"])) for v in q["events"]) and q["events"][0]["codes"]==q["events"][1]["codes"] and q["events"][0]["writes"]==q["events"][1]["writes"]
+consent_cases=load("consent-cases.json");assert [v["name"] for v in consent_cases]==["duplicate","cancel","escape","synthetic"]
+consent_seed=content("node22-canonical.json");assert consent_seed==content("node24-canonical.json") and sha(consent_seed)=="ae971ec968579c3397b1870ffd196f872d6c2f9c60c9ccf461e0fdff776af0a8"
+consent_rows=json.loads(consent_seed);assert len(consent_rows)==12 and [v["id"] for v in consent_rows]==list(range(12))
+consent_names={"fixture-nominal.json":1,"fixture-shifted.json":5,"fixture-swapped.json":6}
+consent_bytes={n:consent_rows[i]["raw"].encode() for n,i in consent_names.items()};assert all(content(n)==b for n,b in consent_bytes.items())
+for k,v in enumerate(consent_cases,1):
+ f=actual[k];assert consent_case_valid(v,content(f["uniquePath"]),f,consent_bytes[f["name"]],consent_bytes["fixture-nominal.json"])
 bad=next(q for q in files if q["name"]=="malformed-numeric-units");assert bad["units"]==[98,97,100,0xd800,0,0xdc00,0xffff] and content(bad["file"])==b"".join(x.to_bytes(2,"little") for x in bad["units"])
 reps=load("replacements.json");assert [q["name"] for q in reps]==["nominal","initial","shifted","swapped","repeated","cap-inspected","cap","initial","nominal","nominal"]
 for q in reps:
@@ -1219,6 +1290,9 @@ for n in ("native-unheld-mouse.json","native-unheld-pen.json","native-touch-moti
  for r in ([v["initialPhase"]] if n.startswith("native-unheld") else [])+v["phases"]:verify_action_binding(r["document"],r["observedMonotonicNs"])
  if n.startswith("native-unheld"):
   for r in [v["preparationBefore"]]+[a["after"] for a in v["driverReceipts"]]:verify_action_binding(r["document"],r["observedMonotonicNs"])
+for c0 in load("consent-cases.json"):
+ for k in ("before","afterChooser","openPhase","afterDriver","after"):
+  if c0[k] is not None:verify_action_binding(c0[k]["document"],c0[k]["observedMonotonicNs"])
 for v in load("charts.json"):
  assert all(type(v[k]) is int and v[k]>=0 for k in ("beforeHostMonotonicNs","afterHostMonotonicNs")) and v["beforeHostMonotonicNs"]<=v["afterHostMonotonicNs"]
  verify_action_binding(v["documentBefore"],v["beforeHostMonotonicNs"]);verify_action_binding(v["documentAfter"],v["afterHostMonotonicNs"])
