@@ -1,0 +1,22 @@
+{
+ "schema":"bts.equipment.bounded-station.v1",
+ "equipmentId":"06-12",
+ "identity":"CellScale MicroTester G2",
+ "grade":"P2",
+ "scope":"Exact retained direct documentary geometry and historical installed exterior, original dry spring, and separate dimensionless series compliance.",
+ "source":{
+  "direct":"/equipment/06-12/microtester-g2.glb",
+  "historical":"/simulations/crystal-palace/working-models/06-12.glb.gz",
+  "historicalRigidTranslationM":[0.18,-0.92,0.505],
+  "originalActionManifest":"/equipment/06-12/vr-station.json",
+  "originalSolver":"/equipment/06-12/spring.mjs"
+ },
+ "actions":{
+  "sourceOwned":[{"asset":"direct","nodeIndex":55,"node":"Preview_toggle_key","action":"togglePreview","value":null},{"asset":"direct","nodeIndex":56,"node":"Run_virtual_trace_key","action":"run","value":null}],
+  "independentPanelOnly":["travel","stiffness","reset","step","ratio","advance","rewind","seal"],
+  "historicalPassive":true,"cabinetPassive":true
+ },
+ "fixtures":["BTS-DRY-SPRING-01","BTS-DIMENSIONLESS-SERIES-COMPLIANCE-A"],
+ "limits":{"physicalOperation":false,"manufacturing":false,"calibrated":false,"realForceMeasurement":false,"materialPrediction":false,"biological":false,"immersiveVerified":false,"formalEngineeringAcceptance":false},
+ "evidence":["https://cellscale.com/products/mechanical-testers/microtester/","https://www.cellscale.com/downloads2/MicroTester%20User%20ManualG2.pdf","https://www.wpi-europe.com/downloads/content/MicroTester%20G2%20Brochure.pdf"]
+}
