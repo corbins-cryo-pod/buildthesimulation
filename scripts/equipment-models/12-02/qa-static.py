@@ -241,11 +241,13 @@ yes('lifecycle-native-favicon-two-distinct-doc-loaders',lambda:V.favicon_roster(
 for n,z,lab,path in [('same-loader',[favs[0],{**favs[1],'loader':favs[0]['loader']}],'lifecycle-origin','/favicon.ico'),('different-frame',[favs[0],{**favs[1],'frame':'foreign'}],'lifecycle-origin','/favicon.ico'),('wrong-document',[favs[0],{**favs[1],'document':'/other'}],'lifecycle-origin','/favicon.ico'),('not-lifecycle',favs,'normal','/favicon.ico'),('unknown-path',favs,'lifecycle-origin','/other.ico'),('third-load',favs+[favs[0]],'lifecycle-origin','/favicon.ico')]:
  no('favicon-'+n,lambda z=z,lab=lab,path=path:V.favicon_roster(lab,path,z))
 # Exact prospective first-natural successor branch identity. Old run remains RED.
-identity={'case':'normal','external':{'GITHUB_RUN_ID':'modeled-run','GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':'modeled-head','GITHUB_REF':'refs/heads/equipment/qa-12-02-ti2e-typography-native-second'}}
+identity={'case':'normal','external':{'GITHUB_RUN_ID':'modeled-run','GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':'modeled-head','GITHUB_REF':'refs/heads/equipment/qa-12-02-ti2e-residual-type-5ce42'}}
 yes('inventory-exact-new-natural-branch',lambda:V.inventory_identity(identity,'normal','modeled-run','modeled-head'))
 for name,ref in [('retired-first-branch','refs/heads/equipment/qa-12-02-ti2e-native-first'),('arbitrary-branch','refs/heads/equipment/other'),('missing-branch',None)]:
  z=copy.deepcopy(identity)
  if ref is None:del z['external']['GITHUB_REF']
  else:z['external']['GITHUB_REF']=ref
  no('inventory-'+name,lambda z=z:V.inventory_identity(z,'normal','modeled-run','modeled-head'))
+z=copy.deepcopy(identity);z['external']['GITHUB_REF']='refs/heads/equipment/qa-12-02-ti2e-typography-native-second'
+no('inventory-retired-second-branch',lambda:V.inventory_identity(z,'normal','modeled-run','modeled-head'))
 print(json.dumps({'scope':'modeled typed QA controls and one genuine isolated local loopback HTTP stream; no native Chromium','checks':checks,'negative':sum(not q['accepted']for q in checks),'actualLocalStreams':1},separators=(',',':')))

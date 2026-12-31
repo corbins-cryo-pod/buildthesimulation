@@ -377,7 +377,7 @@ def verify_case(root,case):
  publication=verify_publication(root)
  return {'groups':len(g),'model':len(actual),'network':network_proof(p,r['base'],publication,read(p/'server.json'),case,[*rows,*rasters])}
 def inventory_identity(inv,case,run,head):
- assert inv['case']==case and inv['external']=={'GITHUB_RUN_ID':run,'GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':head,'GITHUB_REF':'refs/heads/equipment/qa-12-02-ti2e-typography-native-second'}
+ assert inv['case']==case and inv['external']=={'GITHUB_RUN_ID':run,'GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':head,'GITHUB_REF':'refs/heads/equipment/qa-12-02-ti2e-residual-type-5ce42'}
  return True
 def main():
  ap=argparse.ArgumentParser();ap.add_argument('root',type=pathlib.Path);ap.add_argument('--run',required=True);ap.add_argument('--head',required=True);a=ap.parse_args()
