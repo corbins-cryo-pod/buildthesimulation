@@ -1,7 +1,7 @@
 name: 12-06 NLO original inert stack and documentary native evidence
 on:
   push:
-    branches: [equipment/qa-12-06-nlo-publication-c5a02d]
+    branches: [equipment/qa-12-06-native-evidence-97446d]
 permissions:
   contents: read
   actions: read
@@ -35,9 +35,9 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
-      - name: Exact publication-only successor of first actual RED and all pinned source bytes
+      - name: Exact native-evidence successor of both actual REDs and all pinned source bytes
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,40 +45,47 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-12-06-nlo-publication-c5a02d
+          test "$GITHUB_REF" = refs/heads/equipment/qa-12-06-native-evidence-97446d
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/52957813438" > "$QA_OUT/prior-actual-run.json"
-          python - "$QA_OUT/prior-actual-run.json" <<'PY'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/52960394286" > "$QA_OUT/prior-second-actual-run.json"
+          python - "$QA_OUT/prior-actual-run.json" "$QA_OUT/prior-second-actual-run.json" <<'PY'
           import json,sys
           r=json.load(open(sys.argv[1]))
           assert (r['id'],r['head_sha'],r['head_branch'],r['event'],r['run_attempt'],r['status'],r['conclusion'])==(52957813438,'c5a02d6f4fdedafac7299649de3a08f5b7910513','equipment/qa-12-06-nlo-native-first','push',1,'completed','failure')
+          r=json.load(open(sys.argv[2]))
+          assert (r['id'],r['head_sha'],r['head_branch'],r['event'],r['run_attempt'],r['status'],r['conclusion'])==(52960394286,'97446d2a3632bb6f4a1d68532317c25da136183f','equipment/qa-12-06-nlo-publication-c5a02d','push',1,'completed','failure')
           PY
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD~1)" = c5a02d6f4fdedafac7299649de3a08f5b7910513
-          test "$(git rev-parse HEAD~1^{tree})" = cc4b06daf4585922d36e01084c95ba582e6acc87
-          test "$(git rev-parse HEAD~2^{tree})" = fc954e33544a73523dd8bb5a8452ab22538a31f0
-          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          for c in HEAD HEAD~1 HEAD~2; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
-          git log -4 --format='%H %T %P' > "$QA_OUT/lineage.txt"
+          test "$(git rev-parse HEAD~1)" = 97446d2a3632bb6f4a1d68532317c25da136183f
+          test "$(git rev-parse HEAD~1^{tree})" = 66ae52eeade4387542511c43c184ec9b183b2d78
+          test "$(git rev-parse HEAD~2)" = c5a02d6f4fdedafac7299649de3a08f5b7910513
+          test "$(git rev-parse HEAD~2^{tree})" = cc4b06daf4585922d36e01084c95ba582e6acc87
+          test "$(git rev-parse HEAD~3^{tree})" = fc954e33544a73523dd8bb5a8452ab22538a31f0
+          test "$(git rev-parse HEAD~4)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~4^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          for c in HEAD HEAD~1 HEAD~2 HEAD~3; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          git log -5 --format='%H %T %P' > "$QA_OUT/lineage.txt"
           python - "$QA_OUT/tree-proof.json" <<'PY'
           import os,sys,json,subprocess as s,hashlib,pathlib
           p=json.load(open('scripts/equipment-models/12-06/qa-pins.json'));e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
           assert e['created'] is True and e['forced'] is False and e['deleted'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           def tree(c):return {x.split(b'\t',1)[1].decode():x.split(b'\t',1)[0].decode() for x in s.check_output(['git','ls-tree','-rz',c]).split(b'\0') if x}
-          a,b,c,d=(tree(x) for x in ['HEAD~3','HEAD~2','HEAD~1','HEAD'])
+          a,b,c,d,f=(tree(x) for x in ['HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD'])
           expected={'.github/workflows/equipment-12-06-nlo-native-qa.yml','scripts/equipment-models/12-06/qa-model.mjs','scripts/equipment-models/12-06/qa-runtime.js','scripts/equipment-models/12-06/browser-qa.py','scripts/equipment-models/12-06/validate-union.py','scripts/equipment-models/12-06/qa-pins.json','docs/equipment-development/12-06-native-qa.md'}
-          assert len(a)==p['baseLeaves']==9589 and len(b)==p['sourceLeaves']==9598 and len(c)==len(d)==9605
+          assert len(a)==p['baseLeaves']==9589 and len(b)==p['sourceLeaves']==9598 and len(c)==len(d)==len(f)==9605
           assert set(c)-set(b)==expected and set(b)<=set(c) and all(c[k]==v for k,v in b.items())
           corrected={'.github/workflows/equipment-12-06-nlo-native-qa.yml','scripts/equipment-models/12-06/qa-model.mjs','scripts/equipment-models/12-06/validate-union.py'}
           assert set(c)==set(d) and {k for k in c if c[k]!=d[k]}==corrected and all(c[k].split()[0]==d[k].split()[0]=='100644' for k in corrected)
+          native={'.github/workflows/equipment-12-06-nlo-native-qa.yml','scripts/equipment-models/12-06/qa-runtime.js','scripts/equipment-models/12-06/browser-qa.py','scripts/equipment-models/12-06/validate-union.py'}
+          assert set(d)==set(f) and {k for k in d if d[k]!=f[k]}==native and all(d[k].split()[0]==f[k].split()[0]=='100644' for k in native)
           changes={x['path']:x for x in p['changes']};assert len(changes)==10 and set(b)-set(a)=={k for k,v in changes.items() if v['status']=='A'}
           assert set(a)<=set(b) and {k for k in a if a[k]!=b[k]}=={k for k,v in changes.items() if v['status']=='M'}
           paths={x['path']:x for x in p['pins']};assert len(paths)==46;paths.update(changes)
           for k,v in paths.items():
            m,kind,oid=b[k].split();assert m==v['mode'] and kind=='blob' and oid==v['git']
            raw=pathlib.Path(k).read_bytes();assert len(raw)==v['bytes'] and hashlib.sha256(raw).hexdigest()==v['sha256']
-           assert s.check_output(['git','show','HEAD~2:'+k])==raw
-          json.dump({'baseLeaves':len(a),'sourceLeaves':len(b),'priorActualQALeaves':len(c),'qaLeaves':len(d),'qaOnlyAdds':sorted(expected),'qaOnlyMods':sorted(corrected),'priorActualCommit':'c5a02d6f4fdedafac7299649de3a08f5b7910513','priorActualTree':'cc4b06daf4585922d36e01084c95ba582e6acc87','pins':len(paths),'sourceTree':p['sourceTree']},open(sys.argv[1],'w'),indent=2)
+           assert s.check_output(['git','show','HEAD~3:'+k])==raw
+          json.dump({'baseLeaves':len(a),'sourceLeaves':len(b),'priorActualQALeaves':len(c),'priorSecondActualQALeaves':len(d),'qaLeaves':len(f),'qaOnlyAdds':sorted(expected),'publicationOnlyMods':sorted(corrected),'qaOnlyMods':sorted(native),'priorActualCommit':'c5a02d6f4fdedafac7299649de3a08f5b7910513','priorActualTree':'cc4b06daf4585922d36e01084c95ba582e6acc87','priorSecondActualCommit':'97446d2a3632bb6f4a1d68532317c25da136183f','priorSecondActualTree':'66ae52eeade4387542511c43c184ec9b183b2d78','pins':len(paths),'sourceTree':p['sourceTree']},open(sys.argv[1],'w'),indent=2)
           PY
       - uses: actions/setup-node@v4
         with:

@@ -15,8 +15,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 class QA:
  def __init__(self,context,out,origin,published,seeds,case):
   self.c=context;self.out=out;self.origin=origin;self.published=published;self.seeds=seeds;self.case=case;self.groups=[];self.pages=[];self.net=[];self.native=[];self.errors=[];self.life=[];self.downloads=[];self.routes=[];self.p=None;self.runtime=P(__file__).with_name('qa-runtime.js').read_text()
-  context.add_init_script(self.runtime);context.expose_binding('nloQALife',lambda source,data:self.life.append({'page':self.pages.index(source['page']) if source['page'] in self.pages else -1,**data}))
-  context.add_init_script("window.addEventListener('pagehide',e=>window.nloQALife({trusted:e.isTrusted,persisted:e.persisted,events:window.nloQA?.events()??[],raw:window.nloQA?.read()??null}),true)")
+  context.expose_binding('nloQALife',lambda source,data:self.life.append({'page':self.pages.index(source['page']) if source['page'] in self.pages else -1,**json.loads(data)}))
+  context.add_init_script("window.addEventListener('pagehide',e=>window.nloQALife(JSON.stringify({trusted:e.isTrusted,persisted:e.persisted,events:window.nloQA?.events()??[],raw:window.nloQA?.read()??null})),true)")
  def page(self,seed=None,delay=False,poison=False):
   p=self.c.new_page();idx=len(self.pages);self.pages.append(p);self.p=p
   session=self.c.new_cdp_session(p);session.send('Network.enable');session.send('Debugger.enable');session.send('Runtime.enable')
@@ -41,7 +41,9 @@ class QA:
     if path.endswith('/OrbitControls.js'): row['bomless']=body.removeprefix(b'\xef\xbb\xbf')==P('public/vendor/three/OrbitControls.js').read_bytes().removeprefix(b'\xef\xbb\xbf')
    except Exception as e: row['bodyError']=str(e)
   p.on('request',request);p.on('response',response);p.on('pageerror',lambda e:self.errors.append({'page':idx,'error':str(e)}));p.on('requestfailed',lambda r:self.errors.append({'page':idx,'request':r.url,'failure':r.failure}))
-  if seed is not None: p.add_init_script("if(!sessionStorage.getItem('nlo.qa.seed')){localStorage.setItem("+json.dumps(KEY)+","+json.dumps(seed)+");sessionStorage.setItem('nlo.qa.seed','1')}")
+  # Observation precedes fixture injection in one native init script; preserve exact escaped UTF-16 units.
+  seed_script="if(!sessionStorage.getItem('nlo.qa.seed')){localStorage.setItem("+json.dumps(KEY)+","+json.dumps(seed)+");sessionStorage.setItem('nlo.qa.seed','1')}" if seed is not None else ''
+  p.add_init_script(self.runtime+'\n'+seed_script)
   if delay:
    p.add_init_script("""(()=>{const native=File.prototype.arrayBuffer,wait=new Map(),receipts=[],releases=[];File.prototype.arrayBuffer=async function(){const data=await Reflect.apply(native,this,arguments),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');return new Promise(done=>{wait.set(this.name,()=>done(data));receipts.push({name:this.name,size:data.byteLength,sha256:hash,type:this.type,lastModified:this.lastModified})})};window.nloQADelay={receipts,releases,release:n=>{const f=wait.get(n);if(!f)return false;wait.delete(n);releases.push({name:n,at:performance.now()});f();return true}}})()""")
   if poison:
@@ -56,14 +58,18 @@ class QA:
   return p,session
  def ready(self,writer=True):
   self.p.wait_for_function("document.getElementById('nlo-custody').dataset.authority==="+json.dumps('true' if writer else 'false'))
- def snap(self): return self.p.evaluate('nloQA.snapshot()')
+ # JS JSON serialization keeps isolated UTF-16 code units escaped across PW's UTF-8 protocol.
+ def snap(self): return json.loads(self.p.evaluate('JSON.stringify(nloQA.snapshot())'))
+ def events(self): return json.loads(self.p.evaluate('JSON.stringify(nloQA.events())'))
+ def horizontal(self):
+  s=self.snap();req(s['viewport'][2]==s['clientWidth'] and 0<s['clientWidth']<=s['viewport'][0] and s['scroll'][0]==s['rootScrollLeft']==0,('horizontal scroll',s['viewport'],s['clientWidth'],s['scroll'],s['rootScrollLeft']))
  def loc(self,id):return self.p.locator('#nlo-'+id)
  def click(self,id):self.loc(id).click()
  def select(self,id,v):
   e=self.loc(id);e.click();self.p.keyboard.press('End');self.p.keyboard.press('Enter');req(e.input_value()==str(v),(id,e.input_value(),v))
  def group(self,name,transition=None,geometry=None,target=None,shot=False):
   self.p.wait_for_timeout(90)
-  s=self.snap();g={'name':name,'page':self.pages.index(self.p),'snapshot':s,'events':self.p.evaluate('nloQA.events()')}
+  s=self.snap();g={'name':name,'page':self.pages.index(self.p),'snapshot':s,'events':self.events()}
   delay=self.p.evaluate('window.nloQADelay?{receipts:nloQADelay.receipts,releases:nloQADelay.releases}:null')
   if delay is not None:g['fileDelay']=delay
   if transition:g['transition']={'before':transition[0],'events':transition[1]}
@@ -105,8 +111,10 @@ class QA:
   d=info.value;path=self.out/name;d.save_as(path);b=path.read_bytes();self.downloads.append({'name':name,'page':self.pages.index(self.p),'suggested':d.suggested_filename,'bytes':len(b),'sha256':sha(b),'groupBefore':self.groups[-1]['name'] if self.groups else None});return b
  def choose(self,name,text=None,content=None):
   if content is None: content=text.encode('utf-8')
+  # PW buffer payload uses scripted untrusted input/change; a real local path uses native Chromium file selection.
+  req(name in ('old-A.json','new-B.json','accepted.json','malformed.json'));fixtures=self.out/'chooser-fixtures';fixtures.mkdir(exist_ok=True);path=fixtures/name;req(not path.exists());path.write_bytes(content)
   with self.p.expect_file_chooser() as info:self.loc('file').click()
-  f=info.value;f.set_files({'name':name,'mimeType':'application/json','buffer':content})
+  f=info.value;req(f.element.evaluate("e=>e===document.getElementById('nlo-file')&&e.ownerDocument===document&&e.isConnected"),'native chooser owner');f.set_files(str(path.resolve()))
  def consent(self,affirm):
   self.loc('consent').wait_for(state='visible');self.click('affirm' if affirm else 'cancel');self.loc('consent').wait_for(state='hidden')
  def normal(self):
@@ -160,26 +168,27 @@ class QA:
   self.p.evaluate('window.nloLose.restoreContext()');self.p.wait_for_function("nloQA.events().some(x=>x.type==='webglcontextrestored'&&x.trusted)",timeout=20000);self.hidden('restored-still-hidden');self.p.reload(wait_until='load');self.ready();self.active('reopened',shot=True);req(self.snap()['raw']==before['snapshot']['raw'])
  def lifecycle(self):
   self.page(seed=self.seeds['corrupt']);self.ready(False);self.p.wait_for_timeout(250)
-  g=self.group('corrupt',shot=True);req(g['snapshot']['phase']=='corrupt' and g['snapshot']['raw']==self.seeds['corrupt'] and g['snapshot']['canvasHidden'])
+  g=self.group('corrupt',shot=True);rawBytes=bytes.fromhex(self.seeds['forensic']);units=[int.from_bytes(rawBytes[i:i+2],'little') for i in range(0,len(rawBytes),2)];req(g['snapshot']['phase']=='corrupt' and g['snapshot']['raw']==self.seeds['corrupt'] and g['snapshot']['rawUnits']==units and g['snapshot']['canvasHidden'])
   b=self.dl('download','forensic.bin');req(b.hex()==self.seeds['forensic']);self.loc('repair').wait_for(state='visible');self.click('repair');self.loc('consent').wait_for(state='visible');self.group('repair-consent',shot=True);self.consent(True);self.ready();self.active('repaired');req(self.snap()['raw']==self.seeds['blank'])
   self.click('measure');g=self.active('before-departure',transition=('repaired',[['measure',None]]));self.p.goto(self.origin+'/equipment/12-06/example-section.json');self.p.wait_for_timeout(150);self.p.goto(self.origin+BASE);self.ready();self.active('reopen-after-departure');req(self.snap()['raw']==g['snapshot']['raw'])
  def narrow(self):
   self.page();self.ready();self.click('measure')
   for phase in ['initial-theme','alternate-theme']:
    if phase=='alternate-theme':self.p.locator('#theme').click();self.p.wait_for_timeout(100)
-   self.view('direct','whole');self.active(phase+'-top',shot=True)
-   self.loc('chart').scroll_into_view_if_needed();self.active(phase+'-chart',shot=True)
-   self.p.locator('#scope-footer').scroll_into_view_if_needed();self.active(phase+'-footer',shot=True)
+   self.view('direct','whole');self.active(phase+'-top',shot=True);self.horizontal()
+   self.loc('chart').scroll_into_view_if_needed();self.active(phase+'-chart',shot=True);self.horizontal()
+   self.p.locator('#scope-footer').scroll_into_view_if_needed();self.active(phase+'-footer',shot=True);self.horizontal()
    rows=[]
    selectors=['h1','.head>p:not(.kicker)','#nlo-status','#nlo-chart h2','#nlo-chart dt','#nlo-chart dd','#nlo-theory-response','.records button','.records label','#scope-footer','#rights-footer']
    for si,sel in enumerate(selectors):
     loc=self.p.locator(sel)
     for i in range(loc.count()):
      owner=loc.nth(i);owner.scroll_into_view_if_needed();self.p.wait_for_timeout(20)
-     row=owner.evaluate("""(e,selector)=>{const st=getComputedStyle(e),r=document.createRange(),nodes=Array.from(e.childNodes).filter(n=>n.nodeType===3&&n.nodeValue.trim()),chars=[],box=e.getBoundingClientRect().toJSON();let offset=0;for(const n of nodes)for(let k=0;k<n.length;k++){r.setStart(n,k);r.setEnd(n,k+1);const b=r.getBoundingClientRect().toJSON();chars.push({i:offset++,ch:n.nodeValue[k],box:b})}let bg=e;while(bg&&getComputedStyle(bg).backgroundColor==='rgba(0, 0, 0, 0)')bg=bg.parentElement;return {text:nodes.map(x=>x.nodeValue).join(''),rect:box,chars,font:st.fontFamily,size:st.fontSize,ink:st.color,opacity:st.opacity,background:bg?getComputedStyle(bg).backgroundColor:null,viewport:[innerWidth,innerHeight],fonts:document.fonts.status,connected:e.isConnected,theme:document.documentElement.dataset.theme??'light',nativeSelector:selector,nativeOrdinal:Array.from(document.querySelectorAll(selector)).indexOf(e),nativeCount:document.querySelectorAll(selector).length,owner:e.ownerDocument===document&&e.matches(selector)}}""",sel)
+     row=owner.evaluate("""(e,selector)=>{const st=getComputedStyle(e),r=document.createRange(),nodes=Array.from(e.childNodes).filter(n=>n.nodeType===3&&n.nodeValue.trim()),chars=[],box=e.getBoundingClientRect().toJSON();let offset=0;for(const n of nodes)for(let k=0;k<n.length;k++){r.setStart(n,k);r.setEnd(n,k+1);const b=r.getBoundingClientRect().toJSON();chars.push({i:offset++,ch:n.nodeValue[k],box:b})}let bg=e;while(bg&&getComputedStyle(bg).backgroundColor==='rgba(0, 0, 0, 0)')bg=bg.parentElement;return {text:nodes.map(x=>x.nodeValue).join(''),rect:box,chars,font:st.fontFamily,size:st.fontSize,ink:st.color,opacity:st.opacity,background:bg?getComputedStyle(bg).backgroundColor:null,viewport:[innerWidth,innerHeight],clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,scrollX,rootScrollLeft:document.documentElement.scrollLeft,fonts:document.fonts.status,connected:e.isConnected,theme:document.documentElement.dataset.theme??'light',nativeSelector:selector,nativeOrdinal:Array.from(document.querySelectorAll(selector)).indexOf(e),nativeCount:document.querySelectorAll(selector).length,owner:e.ownerDocument===document&&e.matches(selector)}}""",sel)
+     req(row['scrollWidth']==row['clientWidth'] and 0<row['clientWidth']<=row['viewport'][0] and row['scrollX']==row['rootScrollLeft']==0,('horizontal role scroll',sel,i,row['viewport'],row['scrollWidth'],row['clientWidth']))
      row.update(selector=sel,ordinal=i,png=f'{phase}-text-{si:02d}-{i:02d}.png');self.p.screenshot(path=str(self.out/row['png']),animations='disabled');rows.append(row)
    self.groups[-1]['textLayout']=rows
-   req(self.snap()['viewport'][2]==self.snap()['viewport'][0],'horizontal scroll')
+   self.horizontal()
  def integrity(self):
   self.page(poison=True);self.hidden('poison-refused',shot=True);req(self.snap()['raw'] is None and len(self.routes)==1)
  def finish(self):
@@ -204,6 +213,12 @@ def main():
    elif a.case=='consent':qa.consent_case()
    else:getattr(qa,a.case)()
    qa.finish();req(not qa.errors,qa.errors)
+  except Exception as e:
+   # A red native gate must leave the current native observations, not just earlier passing groups.
+   state={'exception':repr(e)}
+   try:state.update(snapshot=qa.snap(),events=qa.events(),fileDelay=qa.p.evaluate('window.nloQADelay?{receipts:nloQADelay.receipts,releases:nloQADelay.releases}:null'))
+   except Exception as witness:state['witnessError']=repr(witness)
+   save(out/'failure-state.json',state);raise
   finally:
    qa.finish();context.close();browser.close();server.shutdown()
 if __name__=='__main__':main()

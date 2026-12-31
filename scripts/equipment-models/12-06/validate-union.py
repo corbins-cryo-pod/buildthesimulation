@@ -27,8 +27,15 @@ def rgb(s):
 def inrect(b,x,y):return b['left']<=x<b['right'] and b['top']<=y<b['bottom']
 def image(p,size=None):
  im=Image.open(p);im.load();check(im.format=='PNG' and (size is None or im.size==tuple(size)));return im.convert('RGB')
+def exact_units(raw,units):
+ if raw is None:check(units is None);return
+ check(type(raw) is str and type(units) is list and all(type(x) is int and 0<=x<=65535 for x in units));b=raw.encode('utf-16le','surrogatepass');check(units==[int.from_bytes(b[i:i+2],'little') for i in range(0,len(b),2)])
+def no_horizontal(inner,client,scroll,x,left):
+ check(type(inner) is type(client) is type(scroll) is int and 0<client<=inner and scroll==client and num(x) and num(left) and x==left==0,(inner,client,scroll,x,left))
 def exact_native_group(g):
- s=g['snapshot'];e=g['events'];check([x['i'] for x in e]==list(range(len(e))) and s['eventCount']<=len(e));check(all(num(x['at']) for x in e));check(s['viewport'][3]==1)
+ s=g['snapshot'];e=g['events'];check([x['i'] for x in e]==list(range(len(e))) and s['eventCount']<=len(e));check(all(num(x['at']) for x in e));check(s['viewport'][3]==1);exact_units(s['raw'],s['rawUnits'])
+ for x in e:
+  if x['type']=='native-write':exact_units(x['raw'],x['rawUnits'])
  if s['report'] is not None:
   check(s['scene'] and s['graphics'] and not s['chartHidden'] and not s['canvasHidden']);check(s['raw']==s['inspectionRaw']==s['scene']['raw']);check(s['authority']==s['scene']['authority'])
   check(s['backing'][0]==math.floor(s['host']['width']) and s['backing'][1]==math.floor(s['host']['height']))
@@ -125,6 +132,12 @@ def pointer_action_owner(events,write,kind):
  possible=[x for x in events if x['type']=='pointerup' and x.get('target')=='nlo-model' and x.get('trusted') is True and x.get('kind')==kind]
  check(len(possible)==1 and possible[0]['i']<write['i'] and possible[0]['at']<=write['at'])
  return possible[0]
+def native_files(events,expected,receipts):
+ owned=[x for x in events if x.get('target')=='nlo-file' and x['type'] in ('click','input','change')];check([x['type'] for x in owned]==['click','input','change']*len(expected));check(len(receipts)==len(expected))
+ for i,((name,raw),receipt) in enumerate(zip(expected,receipts)):
+  click,inp,change=owned[i*3:i*3+3];check(click['trusted'] is inp['trusted'] is change['trusted'] is True and click['i']<inp['i']<change['i'] and click['at']<=inp['at']<=change['at'])
+  check(inp['files']==change['files'] and len(change['files'])==1);f=change['files'][0]
+  check((f['name'],f['size'])==(name,len(raw)) and f=={k:receipt[k] for k in ('name','size','type','lastModified')} and receipt['sha256']==sha(raw))
 def native_transitions(groups,case,seeds,model,p):
  by={g['name']:g for g in groups};m={g['name']:g for g in model['groups']}
  expected={
@@ -160,7 +173,8 @@ def native_transitions(groups,case,seeds,model,p):
   delayed=by['malformed-refused']['fileDelay'];expectedFiles=[('old-A.json',seeds['seed'].encode()),('new-B.json',seeds['seed2'].encode()),('accepted.json',seeds['seed2'].encode()),('malformed.json',b'\xef\xbb\xbf'+seeds['seed'].encode())]
   check([(x['name'],x['size'],x['sha256']) for x in delayed['receipts']]==[(name,len(raw),sha(raw)) for name,raw in expectedFiles]);check([x['name'] for x in delayed['releases']]==[x[0] for x in expectedFiles])
   check([x['name'] for x in by['stale-A-refused']['fileDelay']['releases']]==['old-A.json'] and [x['name'] for x in by['stale-A-refused']['fileDelay']['receipts']]==['old-A.json','new-B.json'])
-  events=by['malformed-refused']['events'];check([x['files'][0]['name'] for x in events if x['type']=='change' and x['trusted'] and x.get('files')]==['old-A.json','new-B.json','accepted.json','malformed.json']);check(sum(x['type']=='native-write' for x in events)==1)
+  fixtures=p/'chooser-fixtures';check({f.name for f in fixtures.iterdir()}=={name for name,_ in expectedFiles});check(all((fixtures/name).read_bytes()==raw for name,raw in expectedFiles))
+  events=by['malformed-refused']['events'];native_files(events,expectedFiles,delayed['receipts']);check([x['files'][0]['name'] for x in events if x['type']=='change' and x['trusted'] and x.get('files')]==['old-A.json','new-B.json','accepted.json','malformed.json']);check(sum(x['type']=='native-write' for x in events)==1)
   affirm=[x for x in events if x['type']=='click' and x['trusted'] is True and x['target']=='nlo-affirm'];cancel=[x for x in events if x['type']=='click' and x['trusted'] is True and x['target']=='nlo-cancel'];write=[x for x in events if x['type']=='native-write'];check(len(affirm)==len(cancel)==len(write)==1 and cancel[0]['i']<affirm[0]['i']<write[0]['i'] and affirm[0]['at']<=write[0]['at'] and write[0]['raw']==seeds['seed2'])
  elif case=='authority':
   check(by['writer-start']['snapshot']['authority'] and not by['reader-start']['snapshot']['authority'] and by['reader-start']['snapshot']['disabled']['nlo-measure'])
@@ -171,7 +185,9 @@ def native_transitions(groups,case,seeds,model,p):
   for name,t in [('native-loss','webglcontextlost'),('restored-still-hidden','webglcontextrestored')]:check(any(x['type']==t and x['trusted'] and x['target']=='nlo-model' for x in by[name]['events']))
   check(all(by[n]['snapshot']['canvasHidden'] and not by[n]['snapshot']['authority'] for n in ['native-loss','restored-still-hidden']));check(not any(x['type']=='native-write' for x in by['restored-still-hidden']['events'][by['before-loss']['snapshot']['eventCount']:]))
  elif case=='lifecycle':
-  check(by['corrupt']['snapshot']['raw']==seeds['corrupt'] and by['repair-consent']['snapshot']['dialog']);check((p/'forensic.bin').read_bytes().hex()==seeds['forensic']);check(by['repaired']['snapshot']['raw']==seeds['blank'])
+  corrupt=by['corrupt'];check(corrupt['snapshot']['phase']=='corrupt' and corrupt['snapshot']['canvasHidden'] and corrupt['snapshot']['raw']==seeds['corrupt'] and by['repair-consent']['snapshot']['dialog']);exact_units(seeds['corrupt'],corrupt['snapshot']['rawUnits'])
+  injected=[x for x in corrupt['events'] if x['type']=='native-write'];check(len(injected)==1 and injected[0]['raw']==seeds['corrupt']);exact_units(seeds['corrupt'],injected[0]['rawUnits'])
+  check((p/'forensic.bin').read_bytes().hex()==seeds['forensic'] and (p/'forensic.bin').read_bytes()==seeds['corrupt'].encode('utf-16le','surrogatepass'));check(by['repaired']['snapshot']['raw']==seeds['blank'])
   e=by['repaired']['events'][by['corrupt']['snapshot']['eventCount']:];repair=[x for x in e if x['type']=='click' and x['trusted'] is True and x['target']=='nlo-repair'];affirm=[x for x in e if x['type']=='click' and x['trusted'] is True and x['target']=='nlo-affirm'];writes=[x for x in e if x['type']=='native-write'];check(len(repair)==len(affirm)==len(writes)==1 and repair[0]['i']<affirm[0]['i']<writes[0]['i'] and affirm[0]['at']<=writes[0]['at'] and writes[0]['raw']==seeds['blank'])
   check(by['before-departure']['snapshot']['raw']==by['reopen-after-departure']['snapshot']['raw'])
   check(any(x['trusted'] and x['raw']==by['before-departure']['snapshot']['raw'] for x in read(p/'lifecycle.json')))
@@ -217,18 +233,22 @@ def narrow_contract(case,groups):
  by={g['name']:g for g in groups};seen_png=set()
  for phase in ('initial-theme','alternate-theme'):
   footer=by[phase+'-footer'];theme=footer['snapshot']['theme'];check(theme in ('light','dark') and all(by[phase+'-'+p]['snapshot']['theme']==theme for p in ('top','chart','footer')))
+  for part in ('top','chart','footer'):
+   s=by[phase+'-'+part]['snapshot'];no_horizontal(s['viewport'][0],s['clientWidth'],s['viewport'][2],s['scroll'][0],s['rootScrollLeft'])
   expected=narrow_expected(footer);layout=footer.get('textLayout');check(type(layout) is list and len(layout)==sum(len(x[1]) for x in expected))
   i=0
   for si,(selector,texts) in enumerate(expected):
    for ordinal,value in enumerate(texts):
     row=layout[i];i+=1;png=f'{phase}-text-{si:02d}-{ordinal:02d}.png'
     check(row['selector']==row['nativeSelector']==selector and type(row['ordinal']) is type(row['nativeOrdinal']) is type(row['nativeCount']) is int and row['ordinal']==row['nativeOrdinal']==ordinal and row['nativeCount']==len(texts) and row['owner'] is True and row['text']==value and row['theme']==theme and row['viewport']==footer['snapshot']['viewport'][:2] and row['png']==png and png not in seen_png,(phase,selector,ordinal,row))
+    no_horizontal(row['viewport'][0],row['clientWidth'],row['scrollWidth'],row['scrollX'],row['rootScrollLeft']);check(row['clientWidth']==footer['snapshot']['clientWidth'])
+    check(0<=row['rect']['left']<=row['rect']['right']<=row['clientWidth'] and all(0<=c['box']['left']<=c['box']['right']<=row['clientWidth'] for c in row['chars']))
     seen_png.add(png)
  check(by['initial-theme-footer']['snapshot']['theme']!=by['alternate-theme-footer']['snapshot']['theme'])
  check({g['name'] for g in groups if 'textLayout' in g}=={'initial-theme-footer','alternate-theme-footer'})
 def validate(root,case):
  p=root/('nlo-1206-'+case);check(p.is_dir());manifest=read(p/'inventory.json');files={str(x.relative_to(p)):x for x in p.rglob('*') if x.is_file() and x.name!='inventory.json'};check(set(files)==set(manifest));check(all(files[n].stat().st_size==v['bytes'] and sha(files[n].read_bytes())==v['sha256'] for n,v in manifest.items()))
- d=read(p/'model-input.json');check(d['case']==case and [x['name'] for x in d['groups']]==EXPECTED[case]);check((p/'model22.json').read_bytes()==(p/'model24.json').read_bytes());check((p/'seeds22.json').read_bytes()==(p/'seeds24.json').read_bytes());model=read(p/'model22.json');check(model['case']==case and [x['name'] for x in model['groups']]==EXPECTED[case]);check(read(p/'errors.json')==[])
+ check(not (p/'failure-state.json').exists());d=read(p/'model-input.json');check(d['case']==case and [x['name'] for x in d['groups']]==EXPECTED[case]);check((p/'model22.json').read_bytes()==(p/'model24.json').read_bytes());check((p/'seeds22.json').read_bytes()==(p/'seeds24.json').read_bytes());model=read(p/'model22.json');check(model['case']==case and [x['name'] for x in model['groups']]==EXPECTED[case]);check(read(p/'errors.json')==[])
  survey_contract(case,d['groups'],model);narrow_contract(case,d['groups']);native_transitions(d['groups'],case,read(p/'seeds22.json'),model,p);transport=network(p,case,read(p/'published.json'),d['groups'])
  rows=0;glyphs=0;matte_checks=0;pngs=set()
  for g in d['groups']:
@@ -244,11 +264,12 @@ def validate(root,case):
  for receipt in read(p/'downloads.json'):check(receipt['name'] in files and receipt['sha256']==manifest[receipt['name']]['sha256'] and receipt['bytes']==manifest[receipt['name']]['bytes'])
  check(set(n for n in files if n.endswith('.png'))==pngs|{x['name'] for x in read(p/'downloads.json') if x['name'].endswith('.png')})
  prior=read(p/'prior-actual-run.json');check((prior['id'],prior['head_sha'],prior['head_branch'],prior['event'],prior['run_attempt'],prior['status'],prior['conclusion'])==(52957813438,'c5a02d6f4fdedafac7299649de3a08f5b7910513','equipment/qa-12-06-nlo-native-first','push',1,'completed','failure'))
- runner=read(p/'runner.json');check(runner['QA_CASE']==case and runner['GITHUB_RUN_ATTEMPT']=='1' and runner['GITHUB_REF']=='refs/heads/equipment/qa-12-06-nlo-publication-c5a02d')
+ second=read(p/'prior-second-actual-run.json');check((second['id'],second['head_sha'],second['head_branch'],second['event'],second['run_attempt'],second['status'],second['conclusion'])==(52960394286,'97446d2a3632bb6f4a1d68532317c25da136183f','equipment/qa-12-06-nlo-publication-c5a02d','push',1,'completed','failure'))
+ runner=read(p/'runner.json');check(runner['QA_CASE']==case and runner['GITHUB_RUN_ATTEMPT']=='1' and runner['GITHUB_REF']=='refs/heads/equipment/qa-12-06-native-evidence-97446d')
  check((p/'source22.log').read_text().count('fail 0')==1 and (p/'source24.log').read_text().count('fail 0')==1)
  return {'case':case,'groups':len(d['groups']),'pngs':len(pngs),'textRows':rows,'glyphs':glyphs,'matteChecks':matte_checks,'geometryQueries':sum(len(g.get('geometry',[])) for g in d['groups']),'runner':runner,'transport':transport}
 def selftest():
- s={'report':{'x':1},'scene':{'raw':'exact','authority':True},'raw':'exact','inspectionRaw':'exact','graphics':True,'chartHidden':False,'canvasHidden':False,'plaqueHidden':True,'authority':True,'backing':[320,350],'host':{'width':320.4,'height':350.9},'matte':'#e8dfce','theme':'light','viewport':[320,844,320,1],'raster':{'rgba':'00'},'eventCount':1};g={'snapshot':s,'events':[{'i':0,'at':1}]};exact_native_group(g);tests=['valid native-shaped group']
+ s={'report':{'x':1},'scene':{'raw':'exact','authority':True},'raw':'exact','rawUnits':[101,120,97,99,116],'inspectionRaw':'exact','graphics':True,'chartHidden':False,'canvasHidden':False,'plaqueHidden':True,'authority':True,'backing':[320,350],'host':{'width':320.4,'height':350.9},'matte':'#e8dfce','theme':'light','viewport':[320,844,320,1],'raster':{'rgba':'00'},'eventCount':1};g={'snapshot':s,'events':[{'i':0,'at':1,'type':'pageshow'}]};exact_native_group(g);tests=['valid native-shaped group']
  import copy
  for name,fn in [('false authority',lambda x:x['snapshot']['scene'].update(authority=False)),('foreign raw',lambda x:x['snapshot'].update(inspectionRaw='foreign')),('wrong matte',lambda x:x['snapshot'].update(matte='#000000')),('wrong backing',lambda x:x['snapshot'].update(backing=[319,350])),('counterfeit event identity',lambda x:x['events'][0].update(i=1)),('hidden active chart',lambda x:x['snapshot'].update(chartHidden=True))]:
   x=copy.deepcopy(g);fn(x)
@@ -288,11 +309,11 @@ def selftest():
   groups=[]
   for phase,theme in [('initial-theme','light'),('alternate-theme','dark')]:
    for part in ['top','chart','footer']:
-    g={'name':phase+'-'+part,'snapshot':{'report':report,'theme':theme,'viewport':[320,844,320,1]}};groups.append(g)
+    g={'name':phase+'-'+part,'snapshot':{'report':report,'theme':theme,'viewport':[320,844,305,1],'clientWidth':305,'scroll':[0,0],'rootScrollLeft':0}};groups.append(g)
     if part=='footer':
      rows=[];g['textLayout']=rows
      for si,(selector,values) in enumerate(narrow_expected(g)):
-      for i,value in enumerate(values):rows.append({'selector':selector,'nativeSelector':selector,'ordinal':i,'nativeOrdinal':i,'nativeCount':len(values),'owner':True,'text':value,'theme':theme,'viewport':[320,844],'png':f'{phase}-text-{si:02d}-{i:02d}.png'})
+      for i,value in enumerate(values):rows.append({'selector':selector,'nativeSelector':selector,'ordinal':i,'nativeOrdinal':i,'nativeCount':len(values),'owner':True,'text':value,'theme':theme,'viewport':[320,844],'clientWidth':305,'scrollWidth':305,'scrollX':0,'rootScrollLeft':0,'rect':{'left':0,'right':100},'chars':[{'box':{'left':0,'right':10}}],'png':f'{phase}-text-{si:02d}-{i:02d}.png'})
   return groups
  ev=[{'i':0,'at':1.0,'type':'change','target':'nlo-contrast','trusted':True,'value':'high'},{'i':1,'at':2.0,'type':'native-write'}];action_owner('window','high',ev,ev[-1]);tests.append('typed native change precedes actual write')
  for name,mutate in [('synthetic change',lambda x:x[0].update(trusted=False)),('wrong control',lambda x:x[0].update(target='nlo-slice')),('wrong typed value',lambda x:x[0].update(value='normal')),('late event',lambda x:x[0].update(i=2,at=3)),('missing change',lambda x:x.pop(0)),('duplicate change',lambda x:x.insert(0,copy.deepcopy(x[0])))]:
@@ -301,6 +322,24 @@ def selftest():
  g=narrow_fixture();narrow_contract('narrow_320',g);tests.append('all 52 exact two-theme narrow roles positive')
  for name,fn in [('missing layout',lambda x:x[2].pop('textLayout')),('repeated single text row',lambda x:x[2].update(textLayout=[x[2]['textLayout'][0]]*26)),('wrong native ordinal',lambda x:x[2]['textLayout'][1].update(nativeOrdinal=9)),('false owner',lambda x:x[2]['textLayout'][1].update(owner=False)),('wrong text',lambda x:x[2]['textLayout'][1].update(text='other')),('wrong theme row',lambda x:x[2]['textLayout'][1].update(theme='dark')),('repeated PNG',lambda x:x[2]['textLayout'][1].update(png=x[2]['textLayout'][0]['png'])),('extra layout group',lambda x:x[1].update(textLayout=[])),('same both themes',lambda x:[y['snapshot'].update(theme='light') for y in x[3:]])]:
   g=narrow_fixture();fn(g);rejects(name,lambda:narrow_contract('narrow_320',g))
+ # New modeled observer-bound gates: genuine vertical scrollbar, lone surrogates and file event ownership.
+ for w in (320,390,768):
+  no_horizontal(w,w-15,w-15,0,0);tests.append(str(w)+' native vertical scrollbar is not horizontal overflow')
+ for label,args in [('true horizontal overflow',(320,305,320,0,0)),('horizontal scroll offset',(320,305,305,10,10)),('client larger than inner',(320,321,321,0,0)),('zero client width',(320,0,0,0,0)),('root scroll drift',(320,305,305,0,1)),('boolean client impostor',(320,True,1,0,0))]:
+  rejects(label,lambda:no_horizontal(*args))
+ exact_units('A\x00\ud800B',[65,0,55296,66]);tests.append('exact isolated UTF-16 forensic units')
+ for label,raw,units in [('replacement unit refused','A\x00\ufffdB',[65,0,55296,66]),('counterfeit units refused','A\x00\ud800B',[65,0,65533,66]),('raw missing units refused','A',None),('null raw forged units',None,[])]:
+  rejects(label,lambda:exact_units(raw,units))
+ contents=[('A.json',b'a'),('B.json',b'b')];rs=[];events=[]
+ for i,(name,b) in enumerate(contents):
+  f={'name':name,'size':len(b),'type':'application/json','lastModified':i+1};rs.append({**f,'sha256':sha(b)})
+  events.extend([{'i':3*i+j,'at':3*i+j,'type':kind,'target':'nlo-file','trusted':True,**({'files':[f]} if j else {})} for j,kind in enumerate(('click','input','change'))])
+ native_files(events,contents,rs);tests.append('exact native file click/input/change owner plus bytes')
+ for label,mut in [('synthetic input refused',lambda x:x[1].update(trusted=False)),('wrong element refused',lambda x:x[2].update(target='other')),('wrong native event identity refused',lambda x:x[2].update(i=0)),('foreign native file refused',lambda x:x[2]['files'][0].update(name='foreign')),('missing native change refused',lambda x:x.pop(2)),('extra native file event refused',lambda x:x.append(copy.deepcopy(x[1])))]:
+  e=copy.deepcopy(events);mut(e);rejects(label,lambda:native_files(e,contents,rs))
+ r=copy.deepcopy(rs);r[0]['sha256']='0'*64;rejects('wrong file readback SHA refused',lambda:native_files(events,contents,r))
+ for label,fn in [('group true horizontal overflow',lambda x:x[0]['snapshot']['viewport'].__setitem__(2,320)),('row client mismatch',lambda x:x[2]['textLayout'][0].update(clientWidth=320,scrollWidth=320)),('row behind scrollbar',lambda x:x[2]['textLayout'][0]['chars'][0]['box'].update(right=310))]:
+  g=narrow_fixture();fn(g);rejects(label,lambda:narrow_contract('narrow_320',g))
  print(json.dumps({'scope':'modeled only','tests':tests},indent=2))
 def main():
  if sys.argv[1:]==['--selftest']:selftest();return
