@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Veeco Fiji G2 · Cold transfer</title><link rel="stylesheet" href="./station.css"><script type="importmap">{"imports":{"three":"/vendor/three/three.module.js"}}</script></head>
+<body><main>
+<header><a class="back" href="/simulations/equipment/prototypes/?q=03-06">Equipment register · 03-06</a><p class="eyebrow">Fabrication / Atomic layer deposition</p><h1>Veeco Fiji G2</h1><p class="subtitle">Cold transfer · Carrier custody</p><p class="lede">Follow one inert witness from the external staging pad through the load lock, onto the transfer arm, to the receiver and back. An indexed cutaway of the original digital model, not an actual controller or deposition process.</p></header>
+<div class="work">
+<section class="instrument" aria-label="Interactive instrument">
+ <div class="heading"><h2>Instrument inspection</h2><span class="tag">METRIC SOURCE MODEL</span></div>
+ <nav aria-label="Camera positions"><button data-view="system" aria-pressed="true">System</button><button data-view="lock">Load lock</button><button data-view="transfer">Transfer cutaway</button><button data-view="rear">Rear</button><button id="theme">Theme: system</button></nav>
+ <div id="viewport"><canvas id="model" aria-label="Interactive Fiji G2 source model"></canvas><svg id="leaders" aria-hidden="true"></svg><div id="labels" aria-hidden="true"></div><div id="loading" role="status">Checking original geometry…</div></div>
+ <div class="model-caption"><span id="model-note">Drag to orbit · scroll or pinch to zoom.</span><span>Nominal W × D × H: 1845 × 715 × 1920 mm</span></div>
+ <div class="legend"><span><i class="ochre"></i> Inert 160 mm authored carrier</span><span><i class="slate"></i> Witness</span><span><i class="brass"></i> Retracting support</span></div>
+ <p class="fine">In transfer cutaway, authored covers and lid are hidden for inspection. Use Load lock to watch the lid. Clicking exposed moving parts invokes the same teaching commands as the control panel; the real unit transfers automatically under its software.</p>
+ <article class="schematic" aria-label="Current specimen custody">
+ <h2>Transfer path</h2><div id="path"><span data-owner="none">Staging pad</span><b>→</b><span data-owner="lock">Load-lock seat</span><b>→</b><span data-owner="arm">Transfer arm</span><b>→</b><span data-owner="reactor">Receiver</span><b>→</b><span data-owner="recovered">Recovered</span></div>
+ <div class="meter"><div><span>Source endpoints</span><strong>542 mm</strong></div><div><span>Authored lift</span><strong>18 mm</strong></div><div><span>Nominal drawn gate clearance*</span><strong>4.4 mm</strong></div></div><p class="fine">* From rounded bounds of this model and its imposed gate motion, not real machine measurements. Never use the figures for hardware setup.</p>
+ </article>
+</section>
+<section class="controls" aria-label="Cold transfer controls">
+ <div class="panel">
+ <p class="eyebrow">01 / Session and specimen</p>
+ <p class="custody" id="custody">Staging pad</p><p id="identity" class="small"></p><p id="storage" class="small"></p><p id="status" role="status" aria-live="polite">Checking source and session…</p>
+ <div class="button-row"><button id="example">Example identity</button><label class="file-label">Choose carrier JSON<input id="carrier-file" type="file" accept=".json,application/json"></label></div>
+ </div>
+ <div class="panel">
+ <p class="eyebrow">02 / Logical isolation</p>
+ <dl class="readouts"><div><dt>Load lock</dt><dd id="pressure">Isolated</dd></div><div><dt>Access lid</dt><dd id="lid">Closed</dd></div><div><dt>Inner gate</dt><dd id="gate">Closed</dd></div><div><dt>Support</dt><dd id="axis">Lock / low</dd></div></dl>
+ <div class="button-row"><button data-action="VENT">Logical vent</button><button data-action="PUMP">Logical isolation</button><button id="lid-control" data-toggle="lid">Open access lid</button><button id="gate-control" data-toggle="gate">Open inner gate</button></div>
+ <p class="fine">Binary isolation states only: no pressure, pump duration, gas flow, heaters, power or hardware signals are modeled.</p>
+ </div>
+ <div class="panel">
+ <p class="eyebrow">03 / Indexed virtual axes</p>
+ <div class="button-row"><button id="sample-control" data-toggle="sample">Load carrier</button><button data-action="LIFT">Lift support</button><button data-action="LOWER">Lower support</button><button data-action="EXTEND">Extend arm</button><button data-action="RETRACT">Retract arm</button></div>
+ <p id="motion" class="small">No move in progress.</p><p id="next" class="fine"></p>
+ </div>
+ <div class="panel">
+ <p class="eyebrow">04 / Custody evidence</p>
+ <p id="result">No completed round trip.</p>
+ <div class="button-row"><button id="receipt">Download custody receipt</button><button id="session-export">Export session</button><button id="new-run">New trial</button></div>
+ <label class="file-label">Restore session JSON<input id="session-file" type="file" accept=".json,application/json"></label>
+ <label id="repair-box" hidden><input id="repair" type="checkbox"> Explicitly replace unreadable saved bytes (export them first).</label>
+ <details><summary>Accepted journal <span id="journal-count">0</span></summary><ol id="journal"></ol></details>
+ </div>
+</section>
+</div>
+<section class="evidence">
+ <h2>Source and scope</h2>
+ <table><tbody><tr><th>Registered instrument</th><td>Veeco Fiji G2 plasma ALD system, single-reactor reference</td></tr><tr><th>Manufacturer literature</th><td><a href="https://gammadata.se/wp-content/uploads/2024/01/Fiji-G2-product-sheet-2018.pdf#page=2">Veeco Fiji G2 product sheet, July 2018, p. 2</a> · nominal package dimensions, up to 200 mm substrate, automated Hine load lock.</td></tr><tr><th>Installed configuration</th><td><a href="https://nrf.aux.eng.ufl.edu/_files/documents/19305.pdf#page=2">UF NRF installation overview, p. 2</a> · <a href="https://nrf.aux.eng.ufl.edu/_files/documents/19305.pdf#page=3">Actual software interface, Fig. 1</a> · <a href="https://nrf.aux.eng.ufl.edu/_files/documents/19305.pdf#page=4">Access and isolation, §4.1</a>. Genuine documentation, link-only.</td></tr><tr><th>Original prototype</th><td><a href="../">Archived November cold-transfer demonstration</a> · existing authored GLB copied byte-for-byte (32 named nodes, 15 meshes, 22 materials, 43,712 triangles).</td></tr><tr><th>Geometry boundary</th><td>Exterior package is nominal; the internal teaching fixture, 160 mm carrier, stroke, gate rise and angular motion are authored assumptions. This is not an as-built survey.</td></tr><tr><th>Evidence limit</th><td>A qualifying software receipt requires the same original carrier and witness to undergo six ordered custody changes without a revision change. No film is deposited, no physical clearance or tool performance is established. This isolated desktop candidate does not implement native Palace or physical headset operation.</td></tr></tbody></table>
+</section>
+<footer>Build the Simulation · Equipment development 03-06</footer></main><script type="module" src="./app.mjs"></script></body></html>
