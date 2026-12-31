@@ -1,0 +1,71 @@
+{
+  "schema": "bts.equipment.prototype.current.v1",
+  "station": "07-13",
+  "title": "Worthington LS6000 · Dry fictional inventory",
+  "scope": {
+    "documentaryExterior": true,
+    "independentOriginalArtwork": true,
+    "fictionalDryIndex": true,
+    "physicalOperation": false,
+    "installedInterior": false,
+    "cryogen": false,
+    "biological": false,
+    "headsetTested": false
+  },
+  "sources": {
+    "direct": {
+      "path": "/equipment/07-13/worthington-ls6000-static.glb",
+      "bytes": 250848,
+      "sha256": "f9a6ab3a0ebf48b8493baaf44d13e4c2def9bee8c3fc9374a48ccc51cfc09ddd",
+      "nodes": 18,
+      "meshes": 16,
+      "draws": 16,
+      "triangles": 12024
+    },
+    "poster": {
+      "path": "/equipment/07-13/solver.mjs",
+      "bytes": 3007,
+      "sha256": "b107621354646a7ee4f5e427e5135cc51201bd20a16d44bd3ba590c0a1370913"
+    },
+    "legacyRoute": "/simulations/equipment/07-13/simulator/",
+    "nominalClosedDimensionsMm": [
+      683,
+      991,
+      683
+    ]
+  },
+  "fictionalFixture": {
+    "id": "DRY-INDEX-24",
+    "immutableIds": 24,
+    "batches": 4,
+    "trays": 4,
+    "coordinatesPerTray": 12,
+    "checkedOutCapacity": 1,
+    "scope": "Independent fictional coordinate accounting; not installed rack layout"
+  },
+  "views": [
+    "whole",
+    "vessel",
+    "poster",
+    "desk",
+    "desk-top"
+  ],
+  "journal": {
+    "schema": "bts.07-13.dry-fictional-inventory.v1",
+    "maxEvents": 256,
+    "canonicalBOMFreeUTF8": true,
+    "exclusiveNativeWriter": true,
+    "explicitImportConfirmation": true,
+    "readOnlyReplay": true
+  },
+  "references": [
+    {
+      "title": "Worthington Industries LS Series brochure, 2016, p. 2",
+      "url": "https://www.laboratory-equipment.com/media/asset-library/l/s/ls_series_cryogenic_refrigerators_worthington_industries.pdf#page=2"
+    },
+    {
+      "title": "IC Biomedical LS Series manufacturer reference",
+      "url": "https://icbiomedical.com/products/laboratory-systems/"
+    }
+  ]
+}
