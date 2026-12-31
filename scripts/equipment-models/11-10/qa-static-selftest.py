@@ -942,7 +942,7 @@ def theme_position_fixture(scrolled=True,reader=False):
  prior=[0,2090] if scrolled else [0,0];after=[0,0];root_events=[event("scroll",3,after,root=True)]if scrolled else []
  a=state(1,6,577.984375-prior[1]);b=state(4,6,577.984375);before=state(6,6,577.984375);final=state(13,8,577.984375);final["reads"]=94
  la=layout(2,prior,"dark",[],not scrolled);lb=layout(5,after,"dark",root_events,True);l0=layout(7,after,"dark",root_events,True)
- pt=l0["button"]["point"];physical=[event(kind,t,after,root=False,target="theme",tag="BUTTON",owner=True,point=cp(pt),button=0,buttons=mask,pointerType="mouse",primary=True,pointerId=1)for kind,t,mask in [("pointerdown",8,1),("pointerup",9,0),("click",10,0)]]
+ pt=l0["button"]["point"];physical=[event(kind,t,after,root=False,target="theme",tag="BUTTON",owner=True,point=cp(pt),button=0,buttons=mask,pointerType="mouse",primary=kind!="click",pointerId=1)for kind,t,mask in [("pointerdown",8,1),("pointerup",9,0),("click",10,0)]]
  l1=layout(14,after,"light",root_events+physical,True)
  common=dict(raw=before["raw"],writes=0,attempts=0,authority=authority,contextId=1,documentURL=url,timeOrigin=origin,sceneUUID="modeled-scene",cameraUUID="modeled-camera",sourceUUID="modeled-source")
  ordinary=dict(common,callbackId=None,sequenceBefore=6,sequence=7,localStarted=10.1,localCompleted=10.5,matte={"theme":"light","first":{"clear":[.188,.184,.176,1]}})
@@ -1021,11 +1021,14 @@ for gate in (tp["theme_position_bound"],ti["independent_theme_position_bound"]):
  bad=theme_position_fixture()
  for holder in (bad["preposition"]["layoutAfter"],bad["actionBefore"],bad["actionAfter"]):holder["events"][0]["nativeTime"]=0
  assert not gate(bad);negative+=1
+ # Preserve pointer ownership on genuine pointerdown/up and exact pinned native click default.
+ for idx,field,value in ((1,"primary",False),(2,"primary",False),(3,"primary",True),(3,"primary",0),(3,"primary",None),(3,"pointerId",99),(3,"pointerType","touch"),(3,"buttons",1),(3,"owner",False),(3,"trusted",False),(3,"nativeTime",0)):
+  bad=theme_position_fixture();bad["actionAfter"]["events"][idx][field]=value;assert not gate(bad),(idx,field,value);negative+=1
 # Parse exact browser driver JS locally without a DOM or browser.
 for name in ("theme_position_install","theme_position_layout"):
  node=next(n for n in ast.parse((q/"browser-qa.py").read_text()).body if isinstance(n,ast.FunctionDef)and n.name==name)
  code=next(n.args[0].value for n in ast.walk(node) if isinstance(n,ast.Call)and isinstance(n.func,ast.Attribute)and n.func.attr=="evaluate"and isinstance(n.args[0],ast.Constant))
  subprocess.run(["node","-e","const fs=require('fs');new Function('return ('+fs.readFileSync(0,'utf8')+')')"],input=code,text=True,check=True)
 
-assert negative==2033 # exact prior 1929 plus 52 modeled adversaries per independent gate
+assert negative==2055 # prior 2033 plus 11 focused event-type adversaries per independent gate
 print(json.dumps(dict(scope="Actual local loopback HTTP streams + modeled adversarial native transport, typed source and chart/chooser contracts only; no Chromium actual",routes=rows,icon=icon_http,negative=negative,actualLocalServerStreams=len(hr0),currentSourceActionRoster=6*10,staticSymbolResolution=True,javaScriptSyntaxExpressions=len(jsrows))))

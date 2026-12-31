@@ -1193,7 +1193,8 @@ def independent_theme_position_bound(row):
   if scroll:assert scroll[-1]["scroll"]==m["scroll"]
   assert all(v["kind"]=="scroll" and v["root"] is True and l["observedTime"]<=v["observedTime"]<=m["observedTime"] for v in scroll)
   pt=n["button"]["point"];assert row["actionPoint"]==pt and [v["kind"] for v in clicks]==["pointerdown","pointerup","click"]
-  assert all(v["target"]=="theme" and v["tag"]=="BUTTON" and v["owner"] is True and v["root"] is False and v["scroll"]==n["scroll"] and v["point"]==pt and type(v["button"]) is int and v["button"]==0 and v["pointerType"]=="mouse" and v["primary"] is True and n["observedTime"]<=v["observedTime"]<=z["observedTime"] for v in clicks)
+  # Pinned Chromium 158 click event lacks the explicit isPrimary initializer; down/up have it.
+  assert all(v["target"]=="theme" and v["tag"]=="BUTTON" and v["owner"] is True and v["root"] is False and v["scroll"]==n["scroll"] and v["point"]==pt and type(v["button"]) is int and v["button"]==0 and v["pointerType"]=="mouse" and v["primary"] is (v["kind"]!="click") and n["observedTime"]<=v["observedTime"]<=z["observedTime"] for v in clicks)
   assert [v["buttons"] for v in clicks]==[1,0,0] and all(type(v["buttons"]) is int and type(v["pointerId"]) is int and v["pointerId"]>0 for v in clicks) and len({v["pointerId"] for v in clicks})==1
   draws=stop["underlying"];callbacks=stop["callbacks"];ids=[v["id"] for v in callbacks];ordinaries=[v for v in draws if v["callbackId"] is None];actual=[v["callbackId"] for v in draws if v["callbackId"] is not None]
   assert draws and callbacks and ordinaries and len(ids)==len(set(ids)) and actual==ids and draws[:len(ordinaries)]==ordinaries

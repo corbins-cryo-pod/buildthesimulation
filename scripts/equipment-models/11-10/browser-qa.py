@@ -1128,8 +1128,10 @@ def theme_position_bound(case):
   if not all(v["kind"]=="scroll" and v["root"] is True and l["observedTime"]<=v["observedTime"]<=r["observedTime"] for v in sc):return False
   point=c["button"]["point"]
   if case["actionPoint"]!=point or [v["kind"] for v in act]!=["pointerdown","pointerup","click"]:return False
+  # Pinned Chromium 158 mouse click builds PointerEventInit with pointerId/type but not isPrimary.
+  # The trusted down/up remain primary; the distinct native click has the default false.
   for v in act:
-   if not (v["target"]=="theme" and v["tag"]=="BUTTON" and v["owner"] is True and v["root"] is False and v["scroll"]==c["scroll"] and v["point"]==point and v["button"]==0 and type(v["button"]) is int and v["pointerType"]=="mouse" and v["primary"] is True and c["observedTime"]<=v["observedTime"]<=d["observedTime"]):return False
+   if not (v["target"]=="theme" and v["tag"]=="BUTTON" and v["owner"] is True and v["root"] is False and v["scroll"]==c["scroll"] and v["point"]==point and v["button"]==0 and type(v["button"]) is int and v["pointerType"]=="mouse" and v["primary"] is (v["kind"]!="click") and c["observedTime"]<=v["observedTime"]<=d["observedTime"]):return False
   if [z["buttons"] for z in act]!=[1,0,0] or not all(type(z["buttons"]) is int and type(z["pointerId"]) is int and z["pointerId"]>0 for z in act) or len({z["pointerId"] for z in act})!=1:return False
   under=b["underlying"];cb=b["callbacks"];ids=[z["id"] for z in cb];roster=case["drawRoster"]
   if not under or not cb or len(set(ids))!=len(ids) or roster!=[dict(callbackId=z["callbackId"],before=z["sequenceBefore"],after=z["sequence"]) for z in under]:return False
