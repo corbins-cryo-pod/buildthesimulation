@@ -18,11 +18,31 @@ if(process.argv[2]==='--matrix'){
  const exactURL=x=>{try{return typeof x==='string'&&new URL(x,parent).href===target}catch{return false}},contains=(n,o)=>n.start+o<=point&&point<=n.end+o;
  const attr=(tag,k)=>{const m=tag.match(new RegExp('(?:^|\\s)'+k+'\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')','i'));return m?m[1]??m[2]:null};
  let count=0;
- function walk(n,o){
+ // The one observed Astro island hydration renderer edge. The native
+ // source coordinate is the identifier in import(n), not the caller.
+ // No general identifier resolution, no arbitrary module or attribute.
+ const legacyPath='/simulations/equipment/07-06/simulator/',renderer='/_astro/client.BpK0GUeu.js',component='/_astro/SiteSearch.CyoqXoau.js';
+ const {parse:parseHTML}=await import('parse5');
+ const getAttr=(n,k)=>n?.type==='CallExpression'&&n.callee?.type==='MemberExpression'&&!n.callee.computed&&n.callee.object?.type==='ThisExpression'&&n.callee.property?.name==='getAttribute'&&n.arguments.length===1&&n.arguments[0]?.type==='Literal'&&n.arguments[0].value===k;
+ const isId=(n,x)=>n?.type==='Identifier'&&n.name===x;
+ function exactRenderer(n,o,A){
+  if(mode!=='dynamic'||!path.endsWith('.html')||new URL(parent).pathname!==legacyPath||new URL(parent).search||!exactURL(renderer)||n.source?.type!=='Identifier'||n.source.start+o!==point)return false;
+  const [decl,hydration,awaiting,all,arr,cond]=A.slice(-6),name=n.source.name;
+  if(decl?.type!=='VariableDeclaration'||decl.kind!=='let'||hydration?.type!=='VariableDeclarator'||awaiting?.type!=='AwaitExpression'||hydration.init!==awaiting||all?.type!=='CallExpression'||awaiting.argument!==all||all.callee?.type!=='MemberExpression'||all.callee.computed||!isId(all.callee.object,'Promise')||!isId(all.callee.property,'all')||all.arguments.length!==1||all.arguments[0]!==arr||arr?.type!=='ArrayExpression'||arr.elements.length!==2||arr.elements[1]!==cond||cond?.type!=='ConditionalExpression'||!isId(cond.test,name)||cond.consequent!==n)return false;
+  const first=arr.elements[0],i=decl.declarations.indexOf(hydration),binding=decl.declarations[i-1],destructure=hydration.id,alt=cond.alternate;
+  if(i!==1||destructure?.type!=='ArrayPattern'||destructure.elements.length!==2||destructure.elements[0]?.type!=='Identifier'||destructure.elements[1]?.type!=='ObjectPattern'||destructure.elements[1].properties.length!==1)return false;
+  const prop=destructure.elements[1].properties[0];if(prop.type!=='Property'||prop.computed||!isId(prop.key,'default')||prop.value?.type!=='Identifier'||alt?.type!=='ArrowFunctionExpression'||alt.params.length||alt.async||alt.body?.type!=='ArrowFunctionExpression'||alt.body.params.length||alt.body.async||alt.body.body?.type!=='BlockStatement'||alt.body.body.body.length)return false;
+  if(first?.type!=='ImportExpression'||!getAttr(first.source,'component-url')||i<1||binding?.type!=='VariableDeclarator'||!isId(binding.id,name)||!getAttr(binding.init,'renderer-url')||!decl.declarations.every(x=>x===binding||!isId(x.id,name)))return false;
+  const doc=parseHTML(src,{sourceCodeLocationInfo:true}),matches=[];
+  function visit(q){if(q.tagName==='astro-island'&&q.sourceCodeLocation){const a=Object.fromEntries((q.attrs||[]).map(x=>[x.name,x.value]));if(a['renderer-url']===renderer&&a['component-url']===component&&a['component-export']==='default'&&a.client==='load')matches.push(q)}for(const c of q.childNodes||[])visit(c)}
+  visit(doc);return matches.length===1;
+ }
+ function walk(n,o,A=[]){
   if(!n||typeof n!=='object')return;
   if(mode==='static'&&['ImportDeclaration','ExportNamedDeclaration','ExportAllDeclaration'].includes(n.type)&&n.source&&n.source.start+o===point&&exactURL(n.source.value))count++;
   if(mode==='dynamic'&&contains(n,o)){
    if(n.type==='ImportExpression'){
+    if(exactRenderer(n,o,A))count++;
     if(n.source.type==='Literal'&&exactURL(n.source.value))count++;
     if(n.source.type==='CallExpression'&&n.source.callee?.type==='MemberExpression'&&n.source.callee.property?.name==='getAttribute'&&n.source.arguments.length===1&&['component-url','renderer-url'].includes(n.source.arguments[0]?.value)){
      const k=n.source.arguments[0].value;const islands=[...src.matchAll(/<astro-island\b[^>]*>/gi)].map(x=>attr(x[0],k));if(islands.some(exactURL))count++;
@@ -31,7 +51,7 @@ if(process.argv[2]==='--matrix'){
    if(n.type==='CallExpression'&&['fetch','load','loadAsync'].includes(n.callee?.name??n.callee?.property?.name)&&n.arguments.some(x=>x.type==='Literal'&&exactURL(x.value)))count++;
   }
   if(mode==='image'&&contains(n,o)&&n.type==='AssignmentExpression'&&n.operator==='='&&n.left?.type==='MemberExpression'&&n.left.property?.name==='src'&&n.right.type==='Literal'&&n.right.value===target)count++;
-  for(const [k,x]of Object.entries(n)){if(['loc','start','end'].includes(k))continue;if(Array.isArray(x))for(const y of x)walk(y,o);else if(x&&typeof x==='object')walk(x,o)}
+  for(const [k,x]of Object.entries(n)){if(['loc','start','end'].includes(k))continue;if(Array.isArray(x))for(const y of x)walk(y,o,[...A,n]);else if(x&&typeof x==='object')walk(x,o,[...A,n])}
  }
  function check(code,origin){try{let a;try{a=parse(code,{ecmaVersion:'latest',sourceType:'module',locations:true})}catch{a=parse(code,{ecmaVersion:'latest',sourceType:'script',locations:true})}walk(a,origin)}catch{}}
  if(path.endsWith('.html')){
