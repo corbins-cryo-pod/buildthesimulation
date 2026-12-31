@@ -1,0 +1,16 @@
+{
+  "schema": "bts.equipment.current-inspection.v1",
+  "equipmentId": "07-06",
+  "name": "Eppendorf Centrifuge 5810 R",
+  "sourceMode": "documentary closed exterior and independent teaching fixtures",
+  "originalDirect": {"path":"/equipment/07-06/eppendorf-5810r-static.glb","sha256":"f177f0e6cc871c7f369509c5a868e281469e3efe5c2a9759e2b40613b2ec85a2","bytes":111020,"triangles":1400,"draws":42,"nodes":44,"dimensionsM":[0.7,0.345,0.608],"pose":"unaltered"},
+  "historical": {"path":"/simulations/crystal-palace/working-models/07-06.glb.gz","sha256":"a3ea84ac1a65070d01d2d773d82db8d0578cc8157b9846b9c8a576217ff4315a","decodedSha256":"e119b4acc79126ab8df33c15125b89ae5e33663b3c7ee201aa6739b7248356f4","bytes":91015,"decodedBytes":606876,"triangles":9389,"draws":11,"nodes":11,"rigidTranslationM":[0,-0.9205,1.25],"dimensionsM":[0.699999988079071,0.3449999988079071,0.6088199918229829],"nonIndexedPrimitives":5},
+  "originalActive": {"node":43,"name":"detached_statics_badge","action":"cycle","physicalOperation":false},
+  "originalPassive":"all cabinet surfaces, lid, panel, historical geometry; authored screen plane is separate display overlay",
+  "authoredFixtures":[
+    {"name":"Four cardinal point masses","coordinateUnit":"dimensionless","massUnit":"arbitrary token count","radii":[1,2,3],"massCounts":[0,1,2,3,4,5,6],"slots":["E","N","W","S"],"actions":["cycleE","cycleN","cycleW","cycleS"],"placement":"separate view only","zeroVectorNotSafetyAssertion":true},
+    {"name":"Independent two-tray token accounting","pool":{"ochre":12,"slate":8},"allocation":"arbitrary integer count, independent of rotor diagram","emptyComposition":null}
+  ],
+  "journalSchema":"bts.07-06.detached-statics-balance-fractions-journal.v1",
+  "scope":{"physicalOperation":false,"realRotorDynamics":false,"manufacturing":false,"calibrated":false,"biological":false,"separationPrediction":false,"safetyAssertion":false,"immersiveHeadsetTest":false,"formalAcceptance":false}
+}
