@@ -1,6 +1,7 @@
-import argparse,base64,hashlib,http.server,io,json,math,pathlib,threading,traceback,urllib.parse,urllib.request
+import argparse,base64,hashlib,http.server,io,json,math,pathlib,threading,traceback,urllib.parse,urllib.request,subprocess,re
 from playwright.sync_api import sync_playwright
 from PIL import Image
+FOCUS_IGNORED=['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']
 ROOT='/equipment-prototypes/06-06/current/';LEGACY='/simulations/equipment/06-06/simulator/';KEY='bts.06-06.independent-drawing-sheet-journal.v1'
 CASES=('normal','pointer','focus','authority','consent','gl','lifecycle','integrity','visual','narrow_320','narrow_390','narrow_768')
 PEER=b'<!doctype html><meta charset="utf-8"><title>NS LAB QA peer only</title><p>Independent native storage peer.</p>\n'
@@ -24,7 +25,7 @@ class QA:
  def __init__(self,a,b,server):
   self.a=a;self.b=b;self.server=server;self.origin=f'http://127.0.0.1:{server.server_port}';self.out=pathlib.Path(a.out);self.out.mkdir(parents=True,exist_ok=True)
   self.runtime=pathlib.Path(__file__).with_name('runtime.js').read_text();self.seeds=json.load(open(a.seeds));self.pins=json.load(open(a.pins));self.role_manifest=json.load(open(pathlib.Path(__file__).with_name('roles.json')))
-  self.pages=[];self.contexts=[];self.snapshots=[];self.raws=[];self.images=[];self.rays=[];self.roles=[];self.overviews=[];self.actions=[];self.downloads=[];self.files=[];self.errors=[]
+  self.pages=[];self.contexts=[];self.snapshots=[];self.raws=[];self.images=[];self.rays=[];self.roles=[];self.overviews=[];self.actions=[];self.downloads=[];self.files=[];self.errors=[];self.focus_controls=None;self.file_bounds=[]
  def need(self,q,m):
   if not q:raise AssertionError(m)
  def raw(self,k):return self.seeds[k]['raw']
@@ -32,7 +33,7 @@ class QA:
  def context(self,width=1440,height=1000,touch=False):
   c=self.b.new_context(viewport={'width':width,'height':height},device_scale_factor=1,accept_downloads=True,has_touch=touch,color_scheme='light');self.contexts.append(c);return c
  def page(self,c,label,route=ROOT,seed=None,seedEnabled=True,deny=False,aba=False):
-  p=c.new_page();p.add_init_script('('+self.runtime+')('+json.dumps({'key':KEY,'seed':seed,'seedEnabled':seedEnabled,'denied':deny,'aba':aba})+')')
+  p=c.new_page();p.add_init_script('('+self.runtime+')('+json.dumps({'key':KEY,'seed':seed,'seedEnabled':seedEnabled,'denied':deny,'aba':aba,'focusEvidence':self.a.case=='focus'})+')')
   s=c.new_cdp_session(p);n={'id':len(self.pages),'label':label,'origin':self.origin,'requests':{},'responses':{},'bodies':{},'scripts':[],'live':{},'documents':[],'pagehide':[],'failures':[],'finished':{},'redirects':[],'serverBodies':{}}
   self.pages.append((p,s,n));s.send('Page.enable');s.send('Network.enable',{'maxTotalBufferSize':64000000,'maxResourceBufferSize':12000000});s.send('Network.setCacheDisabled',{'cacheDisabled':True})
   s.on('Runtime.executionContextCreated',lambda e:n['live'].update({e['context']['id']:e['context']}));s.on('Runtime.executionContextDestroyed',lambda e:n['live'].pop(e['executionContextId'],None));s.on('Runtime.executionContextsCleared',lambda e:n['live'].clear());s.send('Runtime.enable');s.send('Debugger.enable')
@@ -152,18 +153,43 @@ class QA:
    self.actions.append({'name':name,'kind':'pointer-inert','before':a,'after':b,'beforeScene':s,'afterScene':z,'geometry':g,'point':[x,y],'hit':h['hit']})
   self.pose(p,'history','front');self.photo(p,'pointer-history','history','front')
  def focus(self):
-  c=self.context(touch=True);p=self.page(c,'focus');self.ready(p);peer=self.page(c,'focus-peer','/qa-peer.html',seedEnabled=False);p.bring_to_front()
+  c=self.context(touch=True);p=self.page(c,'focus');self.ready(p);peer=self.page(c,'focus-peer','/qa-peer.html',seedEnabled=False);browser_session=self.b.new_browser_cdp_session()
+  # Playwright normally turns on Blink focus emulation for each main-frame
+  # CDP session. Retire that override on both actual native page targets.
+  # Neither visibility nor focus is set to an artificial state.
+  target={}
+  for name,page in [('source',p),('peer',peer)]:
+   session,_=self.info(page);disabled=session.send('Emulation.setFocusEmulationEnabled',{'enabled':False})
+   info=session.send('Target.getTargetInfo')['targetInfo'];wid=browser_session.send('Browser.getWindowForTarget',{'targetId':info['targetId']})
+   target[name]={'targetId':info['targetId'],'type':info['type'],'url':info['url'],'browserContextId':info.get('browserContextId'),'windowId':wid['windowId'],'frameId':self.frame(page)['id'],'focusCommand':'Emulation.setFocusEmulationEnabled','focusParams':{'enabled':False},'focusResult':disabled}
+  self.need(target['source']['targetId']!=target['peer']['targetId'] and target['source']['type']==target['peer']['type']=='page' and target['source']['browserContextId'] and target['source']['browserContextId']==target['peer']['browserContextId'] and target['source']['windowId']==target['peer']['windowId'],'exact two native page targets in same browser context and window')
+  argv=browser_session.send('Browser.getBrowserCommandLine')['arguments'];actual_disabled=[x for x in FOCUS_IGNORED if x in argv];self.need(not actual_disabled,'native focus browser must not carry Playwright backgrounding suppressors')
+  self.focus_controls={'targets':target,'ignored':FOCUS_IGNORED,'presentBackgroundSuppressors':actual_disabled,'activations':[],'x11':None}
+  x_window=None
+  def xdo(*args):return subprocess.check_output(['xdotool',*args],text=True,timeout=15).strip()
+  def activate(name,stage):
+   nonlocal x_window
+   page=p if name=='source'else peer;other=peer if name=='source'else p
+   result=browser_session.send('Target.activateTarget',{'targetId':target[name]['targetId']})
+   if stage=='initial':
+    title=page.title();found=xdo('search','--onlyvisible','--name',re.escape(title)).splitlines();self.need(len(found)==1 and found[0].isdigit(),'unique visible native Chrome window for actual source title');x_window=found[0];native_title=xdo('getwindowname',x_window);self.need(native_title.startswith(title),'exact native X11 source window title');xdo('windowfocus','--sync',x_window);focused=xdo('getwindowfocus');self.need(focused==x_window,'actual source native X11 window input focus');self.focus_controls['x11']={'windowId':int(x_window),'sourceTitle':title,'nativeTitle':native_title,'focusedWindow':int(focused),'command':'xdotool windowfocus --sync'}
+   # Hidden documents suspend requestAnimationFrame; use native timer polling.
+   page.wait_for_function("()=>document.hasFocus()&&document.visibilityState==='visible'&&!document.hidden",polling=100,timeout=30000)
+   other.wait_for_function("()=>!document.hasFocus()&&document.visibilityState==='hidden'&&document.hidden",polling=100,timeout=30000)
+   witness=lambda z:lossless(z,"({focused:document.hasFocus(),visibility:document.visibilityState,documentHidden:document.hidden,ordinal:__nslabqa.snap().ordinal})")
+   title=page.title();native_title=xdo('getwindowname',x_window);focused=xdo('getwindowfocus');self.need(focused==x_window and native_title.startswith(title),'actual Chrome native tab title/input focus after Target.activateTarget');self.focus_controls['activations'].append({'stage':stage,'target':name,'targetId':target[name]['targetId'],'command':'Target.activateTarget','result':result,'source':witness(p),'peer':witness(peer),'x11':{'windowId':int(x_window),'focusedWindow':int(focused),'tabTitle':title,'nativeTitle':native_title}})
+  activate('source','initial')
   def native(kind,phase,x,y):
    d=self.info(p)[0]
    if kind=='touch':d.send('Input.dispatchTouchEvent',{'type':'touchStart' if phase=='down' else 'touchEnd','touchPoints':[{'x':x,'y':y,'id':7}] if phase=='down' else []})
    else:d.send('Input.dispatchMouseEvent',{'type':'mousePressed' if phase=='down' else 'mouseReleased','x':x,'y':y,'button':'left','buttons':1 if phase=='down' else 0,'clickCount':1,'pointerType':kind})
   for kind in ['mouse','pen','touch']:
-   p.bring_to_front();self.wait(p,"()=>document.hasFocus()&&document.visibilityState==='visible'");self.pose(p,'direct','detached');h=self.switch_point(p);self.need(h is not None,'native focus scenario exact original panel')
+   activate('source',kind+'-armed');self.pose(p,'direct','detached');h=self.switch_point(p);self.need(h is not None,'native focus scenario exact original panel')
    x,y=h['x'],h['y'];a=self.snap(p,'focus-'+kind+':before');scene=self.scene(p);g=self.geometry(p)
    native(kind,'down',x,y);self.wait(p,f"()=>__nslabqa.events.some(e=>e.ordinal>{a['ordinal']}&&e.type==='pointerdown'&&e.trusted&&e.id==='nslab-model'&&e.pointerType==={json.dumps(kind)})")
-   peer.bring_to_front()
-   self.wait(p,f"()=>__nslabqa.events.some(e=>e.ordinal>{a['ordinal']}&&e.type==='blur'&&e.trusted&&e.targetWindow) && __nslabqa.events.some(e=>e.ordinal>{a['ordinal']}&&e.type==='visibilitychange'&&e.trusted&&e.targetDocument&&e.visibility==='hidden')")
-   mid=self.snap(p,'focus-'+kind+':departed');p.bring_to_front();self.wait(p,"()=>document.hasFocus()&&document.visibilityState==='visible'");native(kind,'up',x,y);p.wait_for_timeout(140);z=self.snap(p,'focus-'+kind+':after');after=self.scene(p)
+   activate('peer',kind+'-departed')
+   p.wait_for_function(f"()=>__nslabqa.events.some(e=>e.ordinal>{a['ordinal']}&&e.type==='blur'&&e.trusted&&e.targetWindow) && __nslabqa.events.some(e=>e.ordinal>{a['ordinal']}&&e.type==='visibilitychange'&&e.trusted&&e.targetDocument&&e.visibility==='hidden'&&e.documentHidden===true)",polling=100,timeout=30000)
+   mid=self.snap(p,'focus-'+kind+':departed');activate('source',kind+'-returned');native(kind,'up',x,y);p.wait_for_timeout(140);z=self.snap(p,'focus-'+kind+':after');after=self.scene(p)
    self.need(a['raw']==z['raw'] and a['writes']==z['writes'],'actual native focus departure cannot append')
    self.actions.append({'name':'focus-'+kind,'kind':'focus-departure','pointerType':kind,'before':a,'departed':mid,'after':z,'beforeScene':scene,'afterScene':after,'geometry':g,'point':[x,y],'hit':h['hit']})
    # An uninterrupted typed native click and modeled untrusted blur remain
@@ -190,13 +216,15 @@ class QA:
   p.evaluate('__nslabqa.loss()');self.wait(p,"()=>document.querySelector('#nslab-model').hidden&&__nslabqa.snap().nativeLost");self.snap(p,'gl-lost');p.wait_for_timeout(250);self.snap(p,'gl-settled')
   p.evaluate('__nslabqa.restore()');self.wait(p,"()=>__nslabqa.snap().nativeLost===false");self.snap(p,'gl-restored-held');self.reload(p);self.snap(p,'gl-reopen')
  def lifecycle(self):
-  p=self.page(self.context(),'lifecycle',seed=self.raw('a'));self.ready(p);before=self.snap(p,'lifecycle-before')
-  self.flush(p);p.goto(self.origin+'/qa-peer.html',wait_until='load');r=json.loads(p.evaluate("()=>sessionStorage.getItem('nslab-qa-last-depart')"));self.need(r and r['trusted'] and r['phase']=='unknown' and r['hidden'] and r['dataHidden'],'native pagehide after source retirement');self.snap(p,'lifecycle-peer')
-  self.wait(p,f"async()=>!(await navigator.locks.query()).held.some(x=>x.name==={json.dumps(KEY)})");self.flush(p);p.goto(self.origin+ROOT,wait_until='load');self.ready(p);after=self.snap(p,'lifecycle-reopen');self.actions.append({'name':'native-pagehide','kind':'lifecycle','before':before,'receipt':r,'after':after})
+  p=self.page(self.context(),'lifecycle',seed=self.raw('a'));self.ready(p)
+  armed=lossless(p,'__nslabqa.installLatePagehide()');before=self.snap(p,'lifecycle-before');self.need(armed['raw']==before['raw'] and armed['phase']=='ready' and armed['authority'] and armed['ordinal']<=before['ordinal'],'actual source-ready late capture installed')
+  self.flush(p);p.goto(self.origin+'/qa-peer.html',wait_until='load');r=json.loads(p.evaluate("()=>sessionStorage.getItem('nslab-qa-last-depart')"));self.need(r and r['trusted'] and r['currentWindow'] and (r['targetDocument']or r['targetWindow']) and r['armedOrdinal']==armed['ordinal'] and r['phase']=='unknown' and r['hidden'] and r['dataHidden'],'actual late same-target capture after source retirement');peer=self.snap(p,'lifecycle-peer')
+  self.wait(p,f"async()=>!(await navigator.locks.query()).held.some(x=>x.name==={json.dumps(KEY)})");lock_query=lossless(p,'navigator.locks.query()');self.need(not any(x['name']==KEY for x in lock_query['held']+lock_query['pending']),'actual native exclusive source lease released before explicit reopen')
+  self.flush(p);p.goto(self.origin+ROOT,wait_until='load');self.ready(p);after=self.snap(p,'lifecycle-reopen');self.actions.append({'name':'native-pagehide','kind':'lifecycle','before':before,'armed':armed,'receipt':r,'peer':peer,'lockQuery':lock_query,'after':after})
  def integrity(self):
   p=self.page(self.context(),'denied',deny=True);self.wait(p,"()=>document.querySelector('#nslab-custody').dataset.phase==='unknown'");self.snap(p,'storage-denied');self.flush(p)
   self.server.poison='/equipment/06-06/solver.mjs';p=self.page(self.context(),'poison');self.wait(p,"()=>document.querySelector('#nslab-custody').dataset.phase==='unknown'");self.snap(p,'poison-refused');self.flush(p);self.server.poison=None
-  p=self.page(self.context(),'corrupt',seed='readable damaged journal\\u0000\\ud800');self.wait(p,"()=>document.querySelector('#nslab-custody').dataset.phase==='corrupt'&&!document.querySelector('#nslab-download').disabled");a=self.snap(p,'forensic-before',model=False);encoded=p.evaluate("()=>JSON.stringify({raw:__nslabqa.snap().raw,rawUnits:__nslabqa.snap().rawUnits})");self.need(json.loads(encoded)=={k:a[k] for k in ['raw','rawUnits']} and '\\\\ud800' in encoded.lower() and '\\\\u0000' in encoded.lower(),'lossless native damaged journal JSON transport');(self.out/'utf16-bridge.json').write_text(json.dumps({'page':a['page'],'loader':a['loader'],'frame':a['frame'],'encoded':encoded})+'\\n')
+  damaged='readable damaged journal'+chr(0)+chr(0xd800);p=self.page(self.context(),'corrupt',seed=damaged);self.wait(p,"()=>document.querySelector('#nslab-custody').dataset.phase==='corrupt'&&!document.querySelector('#nslab-download').disabled");a=self.snap(p,'forensic-before',model=False);encoded=p.evaluate("()=>JSON.stringify({raw:__nslabqa.snap().raw,rawUnits:__nslabqa.snap().rawUnits})");self.need(a['raw']==damaged and a['rawUnits']==[ord(x)for x in damaged] and a['rawUnits'][-2:]==[0,55296] and json.loads(encoded)=={k:a[k] for k in ['raw','rawUnits']} and chr(92)+'ud800' in encoded.lower() and chr(92)+'u0000' in encoded.lower(),'lossless native damaged journal actual NUL and lone U+D800 JSON transport');(self.out/'utf16-bridge.json').write_text(json.dumps({'page':a['page'],'loader':a['loader'],'frame':a['frame'],'encoded':encoded})+chr(10))
   self.download(p,'#nslab-download','forensic.utf16le','06-06-unvalidated-exact.utf16le');self.wait(p,"()=>!document.getElementById('nslab-repair').disabled");self.click(p,'#nslab-repair');self.affirm(p,'repair',self.raw('blank'),corrupt=True);self.ready(p);self.snap(p,'repair-recovered')
  def visual(self):
   p=self.page(self.context(),'visual',seed=self.raw('visual'));self.ready(p)
@@ -230,11 +258,20 @@ class QA:
  def narrow(self):
   width=int(self.a.case.split('_')[1]);p=self.page(self.context(width,844),self.a.case,seed=self.raw('visual'));self.ready(p)
   for t in ['light','dark']:
-   a=self.snap(p,'theme-'+t+':before');changed=self.theme(p,t);b=self.snap(p,'theme-'+t+':after');self.actions.append({'name':'theme-'+t,'kind':'theme','changed':changed,'before':a,'after':b});self.pose(p,'direct','whole');self.photo(p,f'{width}-{t}-model','direct','whole');self.chart(p,f'{width}-{t}-ruler','raster');self.chart(p,f'{width}-{t}-sheet','tile')
+   a=self.snap(p,'theme-'+t+':before');changed=self.theme(p,t);b=self.snap(p,'theme-'+t+':after');self.actions.append({'name':'theme-'+t,'kind':'theme','changed':changed,'before':a,'after':b});self.pose(p,'direct','whole');self.photo(p,f'{width}-{t}-model','direct','whole');self.chart(p,f'{width}-{t}-ruler','raster');self.chart(p,f'{width}-{t}-sheet','tile');self.narrow_file(p,width,t)
    for section in ['#nslab-chart','section[aria-labelledby="title-inspection"]','main > section:last-of-type']:self.overview(p,f'{width}-{t}-'+('chart' if section=='#nslab-chart' else 'model' if 'title-inspection' in section else 'reference'),section)
    for r in self.role_manifest:
     self.need(p.locator(r['selector']).count()==len(r['texts']),'native role cardinality '+r['role'])
     for i in range(len(r['texts'])):self.role(p,width,t,r,i)
+ def narrow_file(self,p,width,theme):
+  l=p.locator('#nslab-file');l.scroll_into_view_if_needed();l.evaluate("e=>e.scrollIntoView({block:'center',inline:'center'})");p.mouse.move(width-1,0);p.wait_for_timeout(100)
+  script="""e=>{const label=e.closest('label'),root=document.documentElement,b=document.body,rect=x=>{const r=x.getBoundingClientRect();return{x:r.left,y:r.top,w:r.width,h:r.height,right:r.right,bottom:r.bottom}},r=rect(e),q=rect(label),css=getComputedStyle(e),hit=document.elementFromPoint(r.x+r.w/2,r.y+r.h/2);return{input:r,label:q,inputId:e.id,inputTag:e.tagName,labelTag:label.tagName,connected:e.isConnected,belongs:label.contains(e),owner:{id:hit?.id??null,tag:hit?.tagName??null},minWidth:css.minWidth,maxWidth:css.maxWidth,scroll:{x:scrollX,y:scrollY,doc:root.scrollWidth,body:b.scrollWidth,client:root.clientWidth,bodyClient:b.clientWidth},viewport:[innerWidth,innerHeight,devicePixelRatio],theme:root.dataset.theme}}"""
+  f=self.frame(p);n=self.info(p)[1];a=lossless(p,'__nslabqa.snap()');scene=self.scene(p);before=l.evaluate(script);png=p.screenshot(animations='disabled');b=lossless(p,'__nslabqa.snap()');afterScene=self.scene(p);after=l.evaluate(script);ff=self.frame(p)
+  self.need(before==after and scene==afterScene and a['raw']==b['raw']and a['writes']==b['writes']and f['id']==ff['id']and f['loaderId']==ff['loaderId'],'native file input stable exact document/layout/source bracket')
+  im=Image.open(io.BytesIO(png)).convert('RGB');name=f'file-bounds-{width}-{theme}';full=self.out/(name+'-viewport.png');full.write_bytes(png);rect=before['label'];clip=[math.floor(rect['x']),math.floor(rect['y']),math.ceil(rect['right']),math.ceil(rect['bottom'])];self.need(0<=clip[0]<clip[2]<=im.width and 0<=clip[1]<clip[3]<=im.height,'actual file control label complete native viewport')
+  crop=im.crop(clip);path=self.out/(name+'.png');crop.save(path)
+  i,q=before['input'],before['label'];client=before['scroll']['client'];self.need(before['scroll']['doc']<=client and before['scroll']['body']<=client and before['scroll']['bodyClient']<=client and i['x']>=q['x']-.5 and i['right']<=q['right']+.5 and i['x']>=-.5 and i['right']<=client+.5 and i['y']>=q['y']-.5 and i['bottom']<=q['bottom']+.5 and i['h']<=q['h']+.5 and i['y']>=-.5 and i['bottom']<=im.height+.5,'actual native file input completely contained by label/viewport and no document horizontal overflow')
+  self.file_bounds.append({'name':name,'width':width,'theme':theme,'layout':before,'afterLayout':after,'full':{'file':full.name,'sha256':SHA(png),'bitmap':list(im.size),'clip':clip},'file':path.name,'sha256':SHA(path.read_bytes()),'bitmap':list(crop.size),'native':{'page':n['id'],'loader':f['loaderId'],'frame':f['id'],'before':a,'after':b,'scene':scene,'afterScene':afterScene}})
  def narrow_320(self):self.narrow()
  def narrow_390(self):self.narrow()
  def narrow_768(self):self.narrow()
@@ -283,14 +320,14 @@ class QA:
    with urllib.request.urlopen(self.origin+'/vendor/three/OrbitControls.js',timeout=10) as response:
     b=response.read();orbit={'url':response.geturl(),'status':response.status,'bytes':len(b),'sha256':SHA(b),'bom':b[:3].hex()}
   except Exception as e:self.errors.append('transport '+str(e));orbit=None
-  for name,obj in [('status.json',{'case':self.a.case,'revision':self.a.revision,'error':error,'pageerrors':self.errors,'browserType':'native-headful','poisonReceipts':self.server.poison_receipts}),('snapshots.json',self.snapshots),('raws.json',self.raws),('images.json',self.images),('rays.json',self.rays),('actions.json',self.actions),('downloads.json',self.downloads),('files.json',self.files),('roles.json',self.roles),('overviews.json',self.overviews),('transport.json',[{k:v for k,v in n.items() if k!='live'} for _,_,n in self.pages]),('orbit-server.json',orbit)]:
+  for name,obj in [('focus-controls.json',self.focus_controls),('file-bounds.json',self.file_bounds),('status.json',{'case':self.a.case,'revision':self.a.revision,'error':error,'pageerrors':self.errors,'browserType':'native-headful','poisonReceipts':self.server.poison_receipts}),('snapshots.json',self.snapshots),('raws.json',self.raws),('images.json',self.images),('rays.json',self.rays),('actions.json',self.actions),('downloads.json',self.downloads),('files.json',self.files),('roles.json',self.roles),('overviews.json',self.overviews),('transport.json',[{k:v for k,v in n.items() if k!='live'} for _,_,n in self.pages]),('orbit-server.json',orbit)]:
    (self.out/name).write_text(json.dumps(obj,indent=2)+'\n')
 def main():
  p=argparse.ArgumentParser();p.add_argument('--case',choices=CASES,required=True)
  for k in ['dist','out','chrome','seeds','pins','revision']:p.add_argument('--'+k,required=True)
  a=p.parse_args();root=pathlib.Path(a.dist).resolve();server=http.server.ThreadingHTTPServer(('127.0.0.1',0),lambda *x,**k:Handler(*x,directory=str(root),**k));server.poison=None;server.poison_receipts=[];threading.Thread(target=server.serve_forever,daemon=True).start()
  with sync_playwright() as w:
-  b=w.chromium.launch(executable_path=a.chrome,headless=False,args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);q=QA(a,b,server);error=None
+  b=w.chromium.launch(executable_path=a.chrome,headless=False,ignore_default_args=FOCUS_IGNORED if a.case=='focus'else None,args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);q=QA(a,b,server);error=None
   try:getattr(q,a.case)()
   except Exception:error=traceback.format_exc();print(error,flush=True)
   finally:q.finish(error);b.close();server.shutdown()

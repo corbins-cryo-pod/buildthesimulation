@@ -3,7 +3,7 @@ import argparse,hashlib,json,math,pathlib,re,urllib.parse,functools,subprocess
 from PIL import Image,ImageFont,ImageDraw,ImageChops
 ROOT='/equipment-prototypes/06-06/current/';KEY='bts.06-06.independent-drawing-sheet-journal.v1';SCHEMA=KEY;FIXTURE='NSL-GEOMETRIC-PLATE-001+BTS-NSLAB-INDEPENDENT-LINE-TILE-001'
 LEGACY='/simulations/equipment/06-06/simulator/index.html';ORBIT='/vendor/three/OrbitControls.js';SOLVER='/equipment/06-06/solver.mjs';PEER='/qa-peer.html';PEER_BYTES=b'<!doctype html><meta charset="utf-8"><title>NS LAB QA peer only</title><p>Independent native storage peer.</p>\n'
-BRANCH='refs/heads/equipment/qa-06-06-elmarco-first-4bb9f4'
+BRANCH='refs/heads/equipment/qa-06-06-elmarco-native-second-60ebbd'
 CASES=('normal','pointer','focus','authority','consent','gl','lifecycle','integrity','visual','narrow_320','narrow_390','narrow_768')
 BOM_SHA='6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48';TEXT_SHA='a5844d3cda630c78ea4f6c55ee11a0bd2172ba9a79cafec6e3fa35ccb3157991'
 FLAGS={'documentaryOnly':True,'independentAuthoredFixturesOnly':True,'physicalOperation':False,'manufacturing':False,'calibrated':False,'biological':False}
@@ -48,9 +48,12 @@ def fmt(v):return str(int(v))if int(v)==v else format(v,'.7g')
 def expected_labels(raw):
  s=state(raw)['checkpoint'];r=independent_report(raw);a,b=r['original'],r['sheet']
  return {'fixture':FIXTURE,'sequence':str(s['sequence'])+' / 160'+(' · sealed'if s['sealed']else''),'drawing-view':a['viewId'],'distance':fmt(a['distanceMm'])+' synthetic mm','delta':', '.join(str(x)for x in a['deltaPx'])+' drawing pixels','segment-count':str(b['count']),'relative-count':str(b['count'])+' / 16','histogram':' · '.join(str(x['degrees'])+'°: '+str(x['count'])for x in b['histogram']),'order':fmt(b['axialOrder']['magnitude'])}
-PUB={ROOT+x for x in ['index.html','app.mjs','session.mjs','rig.mjs','pointer.mjs','original-model.mjs','sheet.mjs','station.css','manifest.json']}|{'/equipment/06-06/ns-lab.glb','/equipment/06-06/solver.mjs','/equipment/06-06/drawing.json','/equipment/06-06/example-ruler.json','/equipment/06-06/interaction.json','/simulations/crystal-palace/working-models/06-06.glb.gz','/vendor/three/three.module.js','/vendor/three/three.core.js','/vendor/three/OrbitControls.js','/scripts/theme.js','/scripts/viewer-theme.js','/styles/theme.css','/styles/viewer-theme.css','/styles/technical-publication.css','/fonts/tex-gyre-schola/texgyreschola-regular.otf','/fonts/tex-gyre-schola/texgyreschola-bold.otf','/fonts/futura/Futura-Book.ttf','/fonts/twentieth-century/Twentieth-Century-Bold.ttf','/favicon.ico','/favicon-16.png','/favicon-32.png'}
-REQUIRED=PUB-{ROOT+'manifest.json','/favicon.ico','/favicon-16.png','/favicon-32.png'}
+PUB={ROOT+x for x in ['index.html','app.mjs','session.mjs','rig.mjs','pointer.mjs','original-model.mjs','sheet.mjs','station.css','manifest.json']}|{'/equipment/06-06/ns-lab.glb','/equipment/06-06/front-quarter.webp','/equipment/06-06/front-elevation.webp','/equipment/06-06/solver.mjs','/equipment/06-06/drawing.json','/equipment/06-06/example-ruler.json','/equipment/06-06/interaction.json','/simulations/crystal-palace/working-models/06-06.glb.gz','/vendor/three/three.module.js','/vendor/three/three.core.js','/vendor/three/OrbitControls.js','/scripts/theme.js','/scripts/viewer-theme.js','/styles/theme.css','/styles/viewer-theme.css','/styles/technical-publication.css','/fonts/tex-gyre-schola/texgyreschola-regular.otf','/fonts/tex-gyre-schola/texgyreschola-bold.otf','/fonts/futura/Futura-Book.ttf','/fonts/twentieth-century/Twentieth-Century-Bold.ttf','/favicon.ico','/favicon-16.png','/favicon-32.png'}
+LEGACY_IMAGES={'/equipment/06-06/front-quarter.webp':(75336,'f820e044b4a021dc06d0cf0460453646f1d2150d79f1364b1104f80f1bdd522d'),'/equipment/06-06/front-elevation.webp':(60608,'62a604385e0031ff1e345b8f0f3cd01461cae7862aa04f32833f0fa3b10b3b21')}
+REQUIRED=(PUB-set(LEGACY_IMAGES))-{ROOT+'manifest.json','/favicon.ico','/favicon-16.png','/favicon-32.png'}
 ICONS={'/favicon.ico','/favicon-16.png','/favicon-32.png','/favicon-48.png','/favicon.svg','/apple-touch-icon.png','/site.webmanifest'}
+def legacy_photo_owner(named,r,v,d,legacy,pin):
+ need(named in LEGACY_IMAGES and legacy is True and d is not None and urllib.parse.urlsplit(d['frame']['url']).path==LEGACY.removesuffix('index.html') and r['type']==v['type']=='Image' and (pin['bytes'],pin['sha256'])==LEGACY_IMAGES[named] and (pin['sourceBytes'],pin['sourceSha256'])==LEGACY_IMAGES[named],'exact legacy loader-owned retained documentary image only')
 def exact_body(origin,r,v,body,w,orbit,legacy=False):
  u=urllib.parse.urlsplit(r['url']);p=u.path+'index.html'if u.path.endswith('/')else u.path
  need(r['url']==v['url']and r['method']=='GET'and v['status']==200 and u.scheme==origin.scheme and u.netloc==origin.netloc and not u.fragment and p==body['path'] and (u.query in ('','viewer-theme=1')or legacy and (p,u.query)in (('/styles/theme.css','v=2'),('/scripts/theme.js','v=3'))),'native exact URL/body owner')
@@ -63,6 +66,7 @@ def transport(p,pins,build,case):
  for k,v in pins.items():
   if k==LEGACY:continue
   s=pathlib.Path('public'+k).read_bytes();need((len(s),SHA(s))==(v['sourceBytes'],v['sourceSha256']),'exact checked-out source pin '+k)
+  if k in LEGACY_IMAGES:need((len(s),SHA(s))==LEGACY_IMAGES[k]==(v['bytes'],v['sha256']),'exact original legacy image source and built pin')
  expected=load(p/'status.json')['poisonReceipts'];poison=(case=='integrity')
  if poison:
   b=pathlib.Path('public'+SOLVER).read_bytes();bad=bytes([b[0]^1])+b[1:]
@@ -86,6 +90,8 @@ def transport(p,pins,build,case):
     if page['label']=='poison'and named==SOLVER:
      need(poison and d is not None and urllib.parse.urlsplit(d['frame']['url']).path==ROOT,'controlled poison only actual current document')
      w={'bytes':expected[0]['servedBytes'],'sha256':expected[0]['servedSha256']}
+    elif named in LEGACY_IMAGES:
+     w=pins[named];legacy_photo_owner(named,r,resp[i],d,legacy,w)
     elif named in pins:w=pins[named]
     else:
      w=page['serverBodies'].get(i);need(w and w['path']==named,'exact retained server file')
@@ -112,9 +118,9 @@ def transport(p,pins,build,case):
    f=d['frame'];u=urllib.parse.urlsplit(f['url']);identity=(page['id'],f['loaderId']);ev=d['evidence'];paths={observed[i]for i in d['ids']if i in observed}
    need(identity not in docs and u.scheme==origin.scheme and u.netloc==origin.netloc and not u.query and not u.fragment and ev['snapshot']['url']==f['url'],'native document identity');docs[identity]=d
    if u.path==LEGACY.removesuffix('index.html'):
-    need(LEGACY in paths and '/equipment/06-06/ns-lab.glb'in paths and d['legacyReady']=='true','genuine legacy model route');legacy_count+=1;continue
+    need(LEGACY in paths and '/equipment/06-06/ns-lab.glb'in paths and set(LEGACY_IMAGES)<=paths and d['legacyReady']=='true','genuine legacy model route');legacy_count+=1;continue
    if u.path==PEER:need(PEER in paths and ev['snapshot']['draws']==0 and not ev['writes'],'explicit QA peer only');continue
-   need(u.path==ROOT and ROOT+'index.html'in paths and all(x in PUB or x in ICONS for x in paths),'exact current source route only')
+   need(u.path==ROOT and ROOT+'index.html'in paths and not(set(LEGACY_IMAGES)&paths) and all(x in PUB or x in ICONS for x in paths),'exact current source route only')
    if page['label']in('denied','poison'):need(ev['snapshot']['draws']==0 and not ev['writes'],'source hold before admitted native drawing');continue
    need(ev['snapshot']['draws']>0 and REQUIRED<=paths,'complete native current source transport '+str(REQUIRED-paths));ready+=1
    ctx={x['id']:x for x in d['contexts']if x.get('auxData',{}).get('isDefault')is True and x.get('auxData',{}).get('frameId')==f['id']and x['origin']==page['origin']};need(len(ctx)==1,'actual default context')
@@ -238,12 +244,13 @@ def member_glyph_fit(im,box,text,font,size,target,bg):
     if .28<=a<=3.6 and delta<=.34:
      best=max(best,score)
     md=min(md,delta);ma=max(ma,a)
- if best<.28 and text in ('.',',','-'):
+ if best<.28 and text in ('.',',','-') or text=='·':
   # A tiny punctuation stroke can coexist with adjacent anti-aliased stems
   # in the outward-rounded DOM Range. Identify its connected native core,
   # anchored to the member center and expected vertical band, and compare
   # against the same pinned font shape, never waive the glyph proof.
   W,H=region.size
+  componentBest=0.
   rw0,rh0,_,_=refs[0]
   for threshold in (.26,.42,.56):
    pending={(j%W,j//W) for j,a in enumerate(cov) if sum(a)/3>=threshold}
@@ -255,13 +262,28 @@ def member_glyph_fit(im,box,text,font,size,target,bg):
       if pt in pending:pending.remove(pt);component.add(pt);q.append(pt)
     X=min(x for x,y in component);Y=min(y for x,y in component);x2=max(x for x,y in component)+1;y2=max(y for x,y in component)+1;w=x2-X;h=y2-Y
     cx=(X+x2)/2;cy=(Y+y2)/2/H
-    if abs(cx-W/2)>max(1,W*.35) or not ((.52<=cy<=.94) if text in ('.',',') else (.27<=cy<=.77)):continue
+    if abs(cx-W/2)>(max(.75,W*.20) if text=='·' else max(1,W*.35)) or not ((.52<=cy<=.94) if text in ('.',',') else (.27<=cy<=.77)):continue
+    if text=='·':
+     # A genuine native middle-dot retains a centered, two-dimensional 2×2
+     # support block at mean palette coverage .40. The exact same four
+     # pixels must own the existing strong-channel core; neighboring ink
+     # cannot supply it, and a centered one-dimensional stripe is no dot.
+     owned_block=False
+     for x,y in component:
+      four=((x,y),(x+1,y),(x,y+1),(x+1,y+1))
+      if not all(pt in component for pt in four):continue
+      if abs(x+1-W/2)>max(.75,W*.20) or not .27<=(y+1)/H<=.77:continue
+      owned=[cov[py*W+px]for px,py in four]
+      if all(sum(a)/3>=.40 for a in owned) and any(max(a)>=.65 and sum(a)>=.6 for a in owned):
+       owned_block=True;break
+     if not owned_block:continue
     if w>max(3,2*rw0+1) or h>max(3,2*rh0+1) or w<max(1,rw0*.25) or h<max(1,rh0*.25) or len(component)<min(2,rw0*rh0):continue
     mm=Image.new('L',(w,h));mm.putdata([255 if (x+X,y+Y) in component else 0 for y in range(h) for x in range(w)])
     den=len(component)/(w*h);aa={i for i,v in enumerate(mm.resize((9,9),Image.Resampling.BOX).getdata()) if v>=72}
     for rw,rh,rd,bb in refs:
      a=(w/h)/(rw/rh);delta=abs(den-rd);score=len(aa&bb)/len(aa|bb) if aa and bb else 0
-     if .28<=a<=3.6 and delta<=.34:best=max(best,score)
+     if .28<=a<=3.6 and delta<=.34:componentBest=max(componentBest,score)
+  best=componentBest if text=='·' else max(best,componentBest)
  if best<.28:return 'shape',best,md,ma
  return 'ok',best
 def ink_support(im,box,text,font,size,target,bg):
@@ -317,6 +339,24 @@ def charts_verify(p,rows,docs,case,seeds):
    grid=back.getpixel((60,8))[:3];avg=tuple(round((a+b)/2)for a,b in zip(rule[:3],paper[:3]));need(grid==rule[:3] or max(abs(a-b)for a,b in zip(grid,avg))<=1,'actual native fractional gridline coverage')
   need(im.width>100 and im.height>100 and abs(im.width/im.height-1)<.03 and im.getpixel((3,3))[:3]==paper[:3],'composed chart square and exact paper')
  return len(rows)
+def exact_file_layout(layout,width,theme):
+ need(layout['inputId']=='nslab-file' and layout['inputTag']=='INPUT' and layout['labelTag']=='LABEL' and layout['connected']is True and layout['belongs']is True and layout['owner']=={'id':'nslab-file','tag':'INPUT'},'exact actual native local file input and containing label owner')
+ need(layout['minWidth']=='0px' and layout['maxWidth']=='100%' and layout['viewport']==[width,844,1] and layout['theme']==theme,'exact actual source CSS file input width correction')
+ client=exact_client_width(layout['scroll'],width);i,q=layout['input'],layout['label']
+ for x in (i,q):need(x['w']>0 and x['h']>0 and abs(x['right']-(x['x']+x['w']))<=1e-6 and abs(x['bottom']-(x['y']+x['h']))<=1e-6,'native actual DOMRect')
+ need(i['x']>=q['x']-.5 and i['right']<=q['right']+.5 and i['x']>=-.5 and i['right']<=client+.5 and q['x']>=-.5 and q['right']<=client+.5 and i['w']<=q['w']+.5 and i['y']>=q['y']-.5 and i['bottom']<=q['bottom']+.5 and i['h']<=q['h']+.5 and i['y']>=-.5 and i['bottom']<=844+.5 and q['y']>=-.5 and q['bottom']<=844+.5,'actual native file input and label fully contained by real client/viewport; no horizontal or vertical clipping')
+ return client
+def verify_file_bounds(p,rows,images,docs,case,seeds):
+ if not case.startswith('narrow_'):need(rows==[],'no unrelated narrow native file control receipts');return 0
+ width=int(case.split('_')[1]);need([(x['width'],x['theme'])for x in rows]==[(width,'light'),(width,'dark')],'exact both-theme narrow native file control receipt')
+ for r in rows:
+  t=r['theme'];name=f'file-bounds-{width}-{t}';need(r['name']==name and r['layout']==r['afterLayout'],'exact native file layout across screenshot')
+  l=r['layout'];exact_file_layout(l,width,t);n=r['native'];a,b=n['before'],n['after'];ev=doc(docs,n)['evidence'];model=next(x for x in images if x['name']==f'{width}-{t}-model');q=model['snapshot']
+  need((n['page'],n['loader'],n['frame'])==(q['page'],q['loader'],q['frame']) and n['scene']==n['afterScene']==model['scene'] and a['raw']==b['raw']==q['raw']==seeds['visual']['raw'] and a['authority'] and b['authority'] and a['writes']==b['writes']==q['writes']==0 and q['ordinal']<=a['ordinal']<=b['ordinal']<=ev['snapshot']['ordinal'],'actual narrow file control same exact native document/source/writer')
+  full=r['full'];rect=l['label'];clip=[math.floor(rect['x']),math.floor(rect['y']),math.ceil(rect['right']),math.ceil(rect['bottom'])]
+  need(full['file']==name+'-viewport.png' and full['bitmap']==[width,844] and full['clip']==clip and 0<=clip[0]<clip[2]<=width and 0<=clip[1]<clip[3]<=844 and r['file']==name+'.png','exact actual file label complete viewport crop')
+  frame=png(p,full);crop=png(p,r);want=frame.crop(clip);need(crop.size==want.size and ImageChops.difference(crop,want).getbbox()is None,'actual native complete file label compositor pixel crop')
+ return len(rows)
 def roles_verify(p,rows,images,docs,case,seeds):
  if not case.startswith('narrow_'):need(rows==[],'no unrelated native roles');return 0
  width=int(case.split('_')[1]);manifest=load(pathlib.Path(__file__).with_name('roles.json'));keys=[(t,r['role'],i)for t in ('light','dark')for r in manifest for i,_ in enumerate(r['texts'])]
@@ -362,6 +402,9 @@ def roles_verify(p,rows,images,docs,case,seeds):
  return len(rows)
 def named_bracket(row,sn,prefix,before='before',after='after'):
  a,z=row[before],row[after];need(a==sn[prefix+':before']and z==sn[prefix+':'+('selected'if after=='selected'else'after')],'exact named native bracket '+prefix);return a,z
+def forensic_json_receipt(data):
+ need(data.endswith(bytes([10])) and not data.endswith(bytes([92,110])),'actual forensic JSON receipt terminates with LF, never literal backslash-n')
+ return json.loads(data)
 def exact_bridge(receipt,snapshot):
  need({k:receipt[k]for k in ('page','loader','frame')}=={k:snapshot[k]for k in ('page','loader','frame')},'exact lossless bridge same document');raw='readable damaged journal\u0000\ud800';encoded=receipt['encoded']
  need(snapshot['raw']==raw and snapshot['rawUnits']==units(raw) and encoded.isascii() and '\\ud800' in encoded.lower() and '\\u0000' in encoded.lower()and json.loads(encoded)=={'raw':raw,'rawUnits':units(raw)},'exact native isolated UTF16 and NUL')
@@ -404,14 +447,92 @@ def consent_commit(docs,a,b,raw,repair=False):
  click=event_match(ev,a,{**b,'ordinal':w['ordinal']-1},lambda x:x['id']=='nslab-affirm'and x['type']=='click'and x['modal']and x['raw']==a['raw']);need(len(click)==1,'actual trusted affirmative source control')
  close=[x for x in ev['modal']if x['type']=='close'and click[0]['ordinal']<x['ordinal']<w['ordinal']];need(len(close)==1,'actual modal closed before exact write');return w
 def exact_names(sn,expected):need(len(sn)==len(expected)and set(sn)==set(expected),'complete exact native named snapshot roster')
-def focus_evidence(ev,a,m,b,kind,point=None):
+def verify_focus_controls(receipt,pages,sn):
+ need(isinstance(receipt,dict) and set(receipt)=={'targets','ignored','presentBackgroundSuppressors','activations','x11'},'actual Chromium activation and suppression receipt')
+ flags=['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']
+ need(receipt['ignored']==flags and receipt['presentBackgroundSuppressors']==[],'actual focus run no browser backgrounding suppression flags')
+ targets=receipt['targets'];need(set(targets)=={'source','peer'},'actual two native targets')
+ a,b=targets['source'],targets['peer'];need(a['targetId']!=b['targetId']and a['browserContextId'] and a['browserContextId']==b['browserContextId'] and type(a['windowId'])is int and a['windowId']==b['windowId'],'actual source and peer in one browser window/context')
+ for name,t,page in [('source',a,pages[0]),('peer',b,pages[1])]:
+  frame=page['documents'][0]['frame'];need(t['type']=='page' and t['url']==frame['url']==page['origin']+(ROOT if name=='source'else PEER) and t['frameId']==frame['id'] and re.fullmatch(r'[a-fA-F0-9]{32}',t['targetId']) and t['focusCommand']=='Emulation.setFocusEmulationEnabled' and t['focusParams']=={'enabled':False} and t['focusParams']['enabled'] is False and t['focusResult']=={},'actual native focus emulation removal from exact same page CDP target')
+ x11=receipt['x11'];need(type(x11['windowId'])is int and x11['windowId']>0 and x11['focusedWindow']==x11['windowId'] and x11['command']=='xdotool windowfocus --sync' and x11['sourceTitle']=='Elmarco NS LAB · Equipment inspection' and x11['nativeTitle'].startswith(x11['sourceTitle']),'actual native X11 focused Chrome window, no DOM event synthesis')
+ expected=[('initial','source')]+[(k+'-'+stage,n)for k in ('mouse','pen','touch')for stage,n in [('armed','source'),('departed','peer'),('returned','source')]]
+ acts=receipt['activations'];need([(x['stage'],x['target'])for x in acts]==expected,'exact native browser target activation order')
+ for x in acts:
+  t=x['target'];need(x['targetId']==targets[t]['targetId']and x['command']=='Target.activateTarget'and x['result']=={},'actual exact Chromium native target activation');native=x['x11'];title='Elmarco NS LAB · Equipment inspection'if t=='source'else'NS LAB QA peer only';need(native['windowId']==native['focusedWindow']==x11['windowId']and native['tabTitle']==title and native['nativeTitle'].startswith(title),'actual native X11 window title follows selected Chromium tab')
+  for name in ('source','peer'):
+   w=x[name];active=name==t;need(w['focused'] is active and w['documentHidden'] is (not active) and w['visibility']==('visible'if active else'hidden') and type(w['ordinal'])is int,'actual genuine native focus/visibility state complementary')
+ for k in ('mouse','pen','touch'):
+  table={x['stage']:x for x in acts};a=sn['focus-'+k+':before'];m=sn['focus-'+k+':departed'];b=sn['focus-'+k+':after']
+  need(table[k+'-armed']['source']['ordinal']<=a['ordinal']<table[k+'-departed']['source']['ordinal']<=m['ordinal']<=table[k+'-returned']['source']['ordinal']<=b['ordinal'],'exact native activation ordinal brackets')
+def finite_number(v):return type(v)in (int,float) and math.isfinite(v)
+def source_canvas(e):return e.get('canvasTarget') is True and e.get('id')=='nslab-model' and e.get('tag')=='CANVAS'
+def valid_pointer(e):return type(e.get('pointerId'))is int and e['pointerId']>=0 and e.get('pointerType')in ('mouse','pen','touch')
+def valid_focus_witness(w):
+ if not isinstance(w,dict)or w.get('asset')!='direct'or w.get('view')!='detached':return False
+ rect=w.get('rect');p=w.get('projection')
+ return isinstance(rect,list)and len(rect)==6 and all(finite_number(x)for x in rect)and rect[4]>=1 and rect[5]>=1 and abs(rect[2]-rect[0]-rect[4])<=1e-6 and abs(rect[3]-rect[1]-rect[5])<=1e-6 and isinstance(p,list)and len(p)==35 and all(finite_number(x)or x=='-0'for x in p)and finite_number(p[0])and p[0]>0 and all(type(x)is int and x>0 for x in p[1:3])
+def native_owned_point(e):
+ if not source_canvas(e)or not valid_pointer(e)or e.get('pointOwner')is not True or not finite_number(e.get('x'))or not finite_number(e.get('y'))or not valid_focus_witness(e.get('witness')):return False
+ l,t,r,b,w,h=e['witness']['rect'];return l<=e['x']<=r and t<=e['y']<=b
+def native_pointer_buttons(e,button,buttons):return type(e.get('button'))is int and e['button']==button and type(e.get('buttons'))is int and e['buttons']==buttons and e.get('primary')is True
+def retired_between_focus(ev,events,d,up):
+ # Product docGuard observes document-level same-owner events, not just
+ # canvas events; canvas pointerdown/wheel and product controls retire too.
+ def same_owner(e):return e.get('pointerId')==d['pointerId']and e.get('pointerType')==d['pointerType']
+ interval=[x for x in events if d['ordinal']<x['ordinal']<up['ordinal']]
+ for x in interval:
+  typ=x['type'];owner=same_owner(x);canvas=source_canvas(x)
+  if x['raw']!=d['raw']:return True
+  if owner and typ in ('pointermove','pointerup','pointercancel')and not canvas:return True
+  if owner and typ in ('pointercancel','lostpointercapture','pointerup'):return True
+  if owner and typ=='pointermove':
+   if d['pointerType']!='touch'and (type(x.get('buttons'))is not int or x['buttons']!=1):return True
+   if not finite_number(x.get('x'))or not finite_number(x.get('y'))or math.hypot(x['x']-d['x'],x['y']-d['y'])>5:return True
+  if typ=='pointerdown'and canvas and valid_pointer(x):return True
+  if typ=='wheel'and canvas:return True
+  if typ in ('click','input','change','cancel')and (x.get('asset') is not None or x.get('view')is not None or x.get('id')in ('nslab-next','nslab-reset','nslab-pair','nslab-count','nslab-orientation','nslab-seal','nslab-file','nslab-affirm','nslab-cancel','nslab-repair')):return True
+  if typ in ('webglcontextlost','webglcontextrestored'):return True
+  if x.get('witness')is not None and x['witness']!=d['witness']:return True
+  if typ in ('pointerdown','pointermove','pointerup','pointercancel','lostpointercapture','wheel','scroll','resize','focus','blur','visibilitychange')and not valid_focus_witness(x.get('witness')):return True
+ if any(x['trusted']is True and x.get('local')is True and x['key']in (None,KEY)and d['ordinal']<x['ordinal']<up['ordinal']for x in ev.get('storage',[])):return True
+ draws=ev.get('focusDraws')
+ if not isinstance(draws,list)or type(d.get('renderCalls'))is not int or type(up.get('renderCalls'))is not int:return True
+ observed=[x for x in draws if d['ordinal']<x['ordinal']<up['ordinal']]
+ if len(observed)!=up['renderCalls']-d['renderCalls']or any(x['witness']!=d['witness']for x in observed):return True
+ return False
+def matches_native_focus_witness(w,scene,geometry):
+ # check_geometry already independently reconstructed this exact beforeScene
+ # from original GLB, source rig, fractional host and native closest ray.
+ # Bind each event to that receipt, not just to another event's witness.
+ if not valid_focus_witness(w):return False
+ c=geometry['canvas'];rect=[c['x'],c['y'],c['x']+c['width'],c['y']+c['height'],c['width'],c['height']]
+ camera=scene['camera'];projection=scene['projection'];backing=scene['backing'];zoom=scene['zoom']
+ if not(len(camera)==len(projection)==16 and all(finite_number(x)for x in camera+projection)and len(backing)==2 and all(type(x)is int and x>0 for x in backing)and finite_number(zoom)and zoom>0 and scene['asset']=='direct'and scene['product']['view']=='detached'and scene['rendererCanvas'] is True):return False
+ # Native event recorder preserves signed zero; JSON beforeScene does not.
+ # Only that exact representation of zero can normalize, nowhere else.
+ pv=w['projection'];matrix=[0 if x=='-0'else x for x in pv[3:]]
+ return w['asset']==scene['asset']and w['view']==scene['product']['view']and w['rect']==rect and pv[:3]==[zoom,*backing]and matrix==projection+camera
+def focus_evidence(ev,a,m,b,kind,point,scene,geometry):
  need(same(a,m)and same(a,b)and a['raw']==m['raw']==b['raw']and a['writes']==m['writes']==b['writes'],'actual focus departure exact no write')
- xs=event_match(ev,a,b,lambda x:x['type'] in ('pointerdown','pointerup','pointercancel','lostpointercapture')and x['id']=='nslab-model'and x['pointerType']==kind)
- ds=[x for x in xs if x['type']=='pointerdown'and x['buttons']==1 and x['primary']is True and x['button']==0];need(len(ds)==1,'actual native original armed owner');d=ds[0];need(point is None or abs(d['x']-point[0])<=1 and abs(d['y']-point[1])<=1,'actual native original armed pointer coordinate')
- bl=event_match(ev,a,m,lambda x:x['type']=='blur' and x['targetWindow'] is True);vs=event_match(ev,a,m,lambda x:x['type']=='visibilitychange'and x['targetDocument'] is True and x['visibility']=='hidden'and x.get('documentHidden') is True)
+ need(a['focused'] is True and a['visibility']=='visible' and m['focused'] is False and m['visibility']=='hidden' and b['focused'] is True and b['visibility']=='visible' and all(x['phase']=='ready'and x['authority']is True and not x['hidden']for x in (a,m,b)),'actual native source focus/hidden/return and unchanged writer snapshots')
+ events=event_match(ev,a,b,lambda x:True);need(all(type(x['ordinal'])is int for x in events)and [x['ordinal']for x in events]==sorted(set(x['ordinal']for x in events)),'exact ordered native event witness ordinal')
+ ds=[x for x in events if x['type']=='pointerdown'and x['pointerType']==kind and native_owned_point(x)and native_pointer_buttons(x,0,1)and (abs(x['x']-point[0])<=1 and abs(x['y']-point[1])<=1)]
+ need(ds,'actual native original armed source owner');d=ds[0]
+ need(matches_native_focus_witness(d['witness'],scene,geometry),'native focus down witness exact independently verified original ray scene/canvas')
+ bl=[x for x in events if x['ordinal']<=m['ordinal']and x['type']=='blur'and x['targetWindow']is True];vs=[x for x in events if x['ordinal']<=m['ordinal']and x['type']=='visibilitychange'and x['targetDocument']is True and x['visibility']=='hidden'and x.get('documentHidden')is True]
  need(bl and vs and d['ordinal']<bl[0]['ordinal']<=m['ordinal'] and d['ordinal']<vs[0]['ordinal']<=m['ordinal'],'genuine actual Window blur and own document hidden after original owner down')
- ups=[x for x in xs if x['type']=='pointerup' and x['pointerId']==d['pointerId'] and x['ordinal']>max(bl[0]['ordinal'],vs[0]['ordinal']) and x['buttons']==0]
- need(all(x['raw']==a['raw']for x in [d,*bl,*vs,*ups]),'actual native focus events exact unchanged raw');return any((point is None or abs(up['x']-point[0])<=1 and abs(up['y']-point[1])<=1)and not any(x['type'] in ('pointercancel','lostpointercapture')and x['pointerId']==d['pointerId']and d['ordinal']<x['ordinal']<up['ordinal']for x in xs)for up in ups)
+ ups=[x for x in events if x['type']=='pointerup'and x.get('pointerId')==d['pointerId']and x.get('pointerType')==kind and x['ordinal']>max(bl[0]['ordinal'],vs[0]['ordinal'])and native_owned_point(x)and native_pointer_buttons(x,0,0)]
+ need(all(x['raw']==a['raw']for x in [d,*bl,*vs,*ups]),'actual native focus events exact unchanged raw')
+ return any(matches_native_focus_witness(up['witness'],scene,geometry)and up['witness']==d['witness']and math.hypot(up['x']-d['x'],up['y']-d['y'])<=5 and (abs(up['x']-point[0])<=1 and abs(up['y']-point[1])<=1)and not retired_between_focus(ev,events,d,up)for up in ups)
+def native_pagehide_order(armed,a,r,events):
+ url=a['url'];path=urllib.parse.urlsplit(url)
+ need(path.scheme=='http'and path.hostname=='127.0.0.1'and path.path==ROOT and not path.query and not path.fragment and armed['url']==r['url']==url,'exact same original native source document URL for arm/before/late departure')
+ need(armed['phase']==a['phase']=='ready'and armed['authority'] is True and a['authority'] is True and armed['ordinal']<=a['ordinal'] and armed['at']<=a['at'] and armed['raw']==a['raw']==r['raw'] and armed['rawUnits']==a['rawUnits']==r['rawUnits']==units(a['raw']) and armed['writes']==a['writes']==r['writes'],'actual source-ready arm and lossless unchanged exact record/writes')
+ def target(z):return z['currentWindow'] is True and type(z['targetWindow'])is bool and type(z['targetDocument'])is bool and z['targetWindow'] is not z['targetDocument'] and type(z['eventPhase'])is int and z['eventPhase'] in (1,2)
+ early=[z for z in events if z['stage']=='before'and z['url']==url and z['trusted'] is True and z['phase']=='ready'and z['authority'] is True and z['raw']==a['raw'] and z['rawUnits']==a['rawUnits']and z['writes']==a['writes']and z['armedOrdinal']==armed['ordinal']and target(z)]
+ need(len(early)==1 and r in events and r['stage']=='after' and r['trusted'] is True and target(r) and r['armedOrdinal']==armed['ordinal']and r['phase']=='unknown'and r['hidden'] and r['dataHidden'] and r['actionDisabled'] and not r['authority'],'actual early source-ready then late same-target source retirement')
+ z=early[0];need(type(z['eventToken'])is int and z['eventToken']>=1 and type(r['eventToken'])is int and z['eventToken']==r['eventToken'] and z['targetWindow'] is r['targetWindow'] and z['targetDocument'] is r['targetDocument'] and z['eventPhase']==r['eventPhase'] and type(z['persisted'])is bool and z['persisted'] is r['persisted'] and a['ordinal']<=z['ordinal']<r['ordinal']and a['at']<=z['at']<=r['at'],'same genuine pagehide Event object WeakMap token, same exclusive target/capture phase, ordered exact source receipt')
 def check_cases(p,case,docs,pages,seeds):
  snaps=load(p/'snapshots.json');sn={x['name']:x for x in snaps};need(len(sn)==len(snaps),'unique named native case snapshots')
  for q in snaps:compare_snapshot(docs,q)
@@ -424,7 +545,7 @@ def check_cases(p,case,docs,pages,seeds):
  for r in rays+actions:
   if r['name']!='native-pagehide':named_bracket(r,sn,r['name'])
  files=verify_files(p,load(p/'files.json'),docs,case,seeds,sn);verify_downloads(p,load(p/'downloads.json'),sn,docs,case,seeds)
- names=[];expected_pages={'normal':['normal'],'pointer':['pointer'],'focus':['focus','focus-peer'],'authority':['owner','reader','aba-owner','aba-reader'],'consent':['consent'],'gl':['gl'],'lifecycle':['lifecycle'],'integrity':['denied','poison','corrupt'],'visual':['visual']}.get(case,[case]);need([p['label']for p in pages]==expected_pages,'exact native case page roster')
+ focus_control=load(p/'focus-controls.json');need(case=='focus' or focus_control is None,'no unrelated focus test instrumentation receipt');focus_classes=[];names=[];expected_pages={'normal':['normal'],'pointer':['pointer'],'focus':['focus','focus-peer'],'authority':['owner','reader','aba-owner','aba-reader'],'consent':['consent'],'gl':['gl'],'lifecycle':['lifecycle'],'integrity':['denied','poison','corrupt'],'visual':['visual']}.get(case,[case]);need([p['label']for p in pages]==expected_pages,'exact native case page roster')
  standard=[f"{r['name']}:{s}"for r in rays+actions if r['name']!='native-pagehide'for s in ('before','after')]+[f"image:{r['name']}:{s}"for r in images for s in ('before','after')]+[f"download:{r['file']}:{s}"for r in load(p/'downloads.json')for s in ('before','after')]
  if case=='normal':
   need(sn['normal-initial']['raw'] is None and sn['normal-initial']['writes']==0,'native legacy entry blank station')
@@ -442,12 +563,13 @@ def check_cases(p,case,docs,pages,seeds):
    else:need(any(x['type']=='pointermove'and x['trusted'] and x['buttons']==(1 if m=='drag'else 2)for x in xs)and r['beforeScene']['camera']!=r['afterScene']['camera'],'native held camera movement no source append')
   names=standard
  elif case=='focus':
+  verify_focus_controls(focus_control,pages,sn)
   need([r['name']for r in actions]==[p+'-'+k for k in ('mouse','pen','touch')for p in ('focus','synthetic-blur')],'exact native focus controls')
   isolated=0
   for r in actions:
    a,b=r['before'],r['after'];ev=doc(docs,a)['evidence'];k=r['pointerType'];need(r['hit']['name']=='detached_drawing_panel / 0','actual native original action ray')
    if r['kind']=='focus-departure':
-    m=r['departed'];need(m==sn[r['name']+':departed'],'exact native focus departure snapshot');isolated+=focus_evidence(ev,a,m,b,k,r['point'])
+    m=r['departed'];need(m==sn[r['name']+':departed'],'exact native focus departure snapshot');isolated_now=focus_evidence(ev,a,m,b,k,r['point'],r['beforeScene'],r['geometry']);isolated+=isolated_now;focus_classes.append({'pointerType':k,'classification':'isolated-same-owner-native-up'if isolated_now else'nonisolated-native-retirement-or-no-qualifying-up'})
    else:
     w=delta(docs,a,b,'next',None);xs=[x for x in ev['events']if a['ordinal']<x['ordinal']<w['ordinal']];ds=[x for x in xs if x['type']=='pointerdown'and x['trusted']and x['id']=='nslab-model' and x['pointerType']==k];up=[x for x in xs if x['type']=='pointerup' and x['trusted'] and x['id']=='nslab-model' and x['pointerType']==k];bl=[x for x in xs if x['type']=='blur'and x['targetWindow']and not x['trusted']];need(len(ds)==len(up)==len(bl)==1 and ds[0]['pointerId']==up[0]['pointerId']and ds[0]['ordinal']<bl[0]['ordinal']<up[0]['ordinal'] and all(abs(x['x']-r['point'][0])<=1 and abs(x['y']-r['point'][1])<=1 for x in ds+up),'actual synthetic Window blur between exact same native owner down/up; legitimate write preserved')
   need(isolated>=1,'at least one genuine focus/hidden departure followed by same native owner up without intervening cancel; other native cancellations retained without isolation claim')
@@ -480,13 +602,16 @@ def check_cases(p,case,docs,pages,seeds):
   a,b=sn['gl-lost'],sn['gl-restored-held'];unchanged(docs,a,b,'same journal unchanged through native restore');need(a['draws']==b['draws'] and a['reads']==b['reads'] and b['hidden'] and not b['nativeLost'] and b['phase']=='unknown'and len(event_match(doc(docs,a)['evidence'],a,b,lambda x:x['type']=='webglcontextrestored'and x['id']=='nslab-model'))==1,'actual loss/restore withdrawn; no latent reads/draws')
   z=sn['gl-reopen'];need(z['loader']!=b['loader']and z['authority']and z['raw']==b['raw']==seeds['visual']['raw']and z['writes']==0,'native explicit reopen same journal')
  elif case=='lifecycle':
-  names=['lifecycle-before','lifecycle-peer','lifecycle-reopen'];need(len(actions)==1 and actions[0]['name']=='native-pagehide','native lifecycle receipt');a,b=sn['lifecycle-before'],sn['lifecycle-reopen'];r=actions[0]['receipt']
-  need(actions[0]['before']==a and actions[0]['after']==b and a['raw']==b['raw']==r['raw']==seeds['a']['raw']and a['authority']and b['authority']and a['loader']!=b['loader']and not b['writes']and r['trusted']and r['stage']=='after'and r['phase']=='unknown'and r['hidden']and r['dataHidden']and r['actionDisabled'],'actual native document departure and same exact saved record on reopen');need(r in pages[0]['pagehide']and any(x['stage']=='before'and x['trusted']and x['raw']==a['raw']for x in pages[0]['pagehide']),'actual pre/post native pagehide receipt')
+  names=['lifecycle-before','lifecycle-peer','lifecycle-reopen'];need(len(actions)==1 and actions[0]['name']=='native-pagehide','native lifecycle receipt');a,b=sn['lifecycle-before'],sn['lifecycle-reopen'];x=actions[0];r=x['receipt'];armed=x['armed'];peer=sn['lifecycle-peer']
+  need(x['before']==a and x['after']==b and x['peer']==peer and armed==doc(docs,a)['evidence']['pagehideArmed'] and armed['phase']=='ready'and armed['authority'] is True and armed['ordinal']<=a['ordinal'] and armed['raw']==a['raw'],'actual source-ready observer installation after product boot and exact named peer')
+  need(a['raw']==b['raw']==peer['raw']==r['raw']==seeds['a']['raw']and a['authority']and b['authority']and a['loader']!=b['loader']and not b['writes']and r['trusted']and r['stage']=='after'and r['phase']=='unknown'and r['hidden']and r['dataHidden']and r['actionDisabled']and not r['authority']and r['armedOrdinal']==armed['ordinal']and r['currentWindow']is True and (r['targetWindow']or r['targetDocument']),'actual late same-target native document departure and same exact saved record on reopen')
+  native_pagehide_order(armed,a,r,pages[0]['pagehide'])
+  query=x['lockQuery'];need(isinstance(query,dict)and set(query)=={'held','pending'} and all(z['name']!=KEY for z in query['held']+query['pending']),'actual native lock query confirms no old exclusive source lease before reopen')
  elif case=='integrity':
   names=standard+['storage-denied','poison-refused','forensic-before','repair:modal','repair:affirmed','repair-recovered'];need(not actions,'integrity exact action roster')
   for k in ('storage-denied','poison-refused'):
    q=sn[k];need(q['phase']=='unknown'and q['hidden']and q['dataHidden']and q['actionDisabled']and q['draws']==q['writes']==0,'native exact startup fail closed')
-  need(doc(docs,sn['storage-denied'])['evidence']['denials'],'controlled native storage read denial');a=sn['forensic-before'];exact_bridge(load(p/'utf16-bridge.json'),a);need(a['phase']=='corrupt'and not a['exportDisabled'],'exact corrupt raw forensic state');consent_commit(docs,sn['repair:modal'],sn['repair:affirmed'],seeds['blank']['raw'],True);need(sn['repair-recovered']['raw']==seeds['blank']['raw']and sn['repair-recovered']['authority'],'native explicit repair')
+  need(doc(docs,sn['storage-denied'])['evidence']['denials'],'controlled native storage read denial');a=sn['forensic-before'];bridge=p/'utf16-bridge.json';exact_bridge(forensic_json_receipt(bridge.read_bytes()),a);need(a['phase']=='corrupt'and not a['exportDisabled'],'exact corrupt raw forensic state');consent_commit(docs,sn['repair:modal'],sn['repair:affirmed'],seeds['blank']['raw'],True);need(sn['repair-recovered']['raw']==seeds['blank']['raw']and sn['repair-recovered']['authority'],'native explicit repair')
  else:
   need([r['name']for r in actions]==['theme-light','theme-dark'],'exact actual theme action roster')
   for t,r in zip(('light','dark'),actions):
@@ -498,11 +623,16 @@ def check_cases(p,case,docs,pages,seeds):
   a=r['before'];ev=doc(docs,a)['evidence'];asset=r['asset']if 'asset'in r else r['scene']['asset'];view=r['view']
   for field,value in [('asset',asset),('view',view)]:
    xs=[x for x in ev['events']if x['trusted']and x['type']=='click'and x[field] is not None and x['ordinal']<=a['ordinal']];need(xs and xs[-1][field]==value and xs[-1]['raw']==a['raw'],'exact actual native fixed source/view choice')
- return len(sn),len(actions)
+ return len(sn),len(actions),focus_classes
 def first_event(row,revision):
  need(row=={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':revision,'ref':BRANCH} and row['created'] is True and row['forced'] is False and row['deleted'] is False,'exact unforced first natural branch creation event')
+PRIOR_RUN={'id':53005364888,'status':'completed','conclusion':'failure','run_attempt':1,'event':'push','head_sha':'7a5d28a1c2ab8f4672eecead590fdc0f14172f96','head_branch':'equipment/qa-06-06-elmarco-first-4bb9f4'}
+PRIOR_JOBS={"capture (authority)":[164121572899,"success"],"capture (consent)":[164121572728,"success"],"capture (focus)":[164121572341,"failure"],"capture (gl)":[164121572716,"success"],"capture (integrity)":[164121572806,"success"],"capture (lifecycle)":[164121572818,"failure"],"capture (narrow_320)":[164121572785,"success"],"capture (narrow_390)":[164121572891,"success"],"capture (narrow_768)":[164121572740,"success"],"capture (normal)":[164121572984,"success"],"capture (pointer)":[164121572765,"success"],"capture (visual)":[164121572845,"success"],"union":[164126415273,"failure"]}
+PRIOR_ARTIFACTS={"nslab-0606-authority":[18345469132,160620],"nslab-0606-consent":[18347650365,220744],"nslab-0606-focus":[18346877937,121627],"nslab-0606-gl":[18346347342,139630],"nslab-0606-integrity":[18347157823,145295],"nslab-0606-lifecycle":[18346962665,125053],"nslab-0606-narrow_320":[18345084991,10937746],"nslab-0606-narrow_390":[18347366065,10348269],"nslab-0606-narrow_768":[18346497157,10420890],"nslab-0606-normal":[18345289581,384140],"nslab-0606-pointer":[18347226120,359057],"nslab-0606-strict-union":[18346398035,49137],"nslab-0606-visual":[18345953439,1464626]}
+def prior_terminal(row):
+ need(row=={'run':PRIOR_RUN,'jobs':PRIOR_JOBS,'artifacts':PRIOR_ARTIFACTS},'exact prior official terminal RED 10 capture green, focus/lifecycle/union failure and all 13 artifact IDs')
 def verify_inventory(folder,case,revision,run):
- first_event(load(folder/'first-natural-event.json'),revision)
+ first_event(load(folder/'first-natural-event.json'),revision);prior_terminal(load(folder/'prior-terminal.json'))
  m=load(folder/'artifact-inventory.json');q=load(folder/'runner.json');actual={}
  for p in folder.rglob('*'):
   if p.is_file()and p!=folder/'artifact-inventory.json':
@@ -518,6 +648,8 @@ def selftest(seeds):
   raise AssertionError('modeled forged evidence accepted: '+name)
  head='a'*40;event={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':head,'ref':BRANCH};pos('exact modeled first natural event',lambda:first_event(event,head))
  for k,v in [('created',False),('forced',True),('deleted',True),('before','b'*40),('after','c'*40),('ref','refs/heads/main'),('created',1)]:neg('counterfeit first event '+k+' '+str(v),lambda k=k,v=v:first_event({**event,k:v},head))
+ prior={'run':PRIOR_RUN,'jobs':PRIOR_JOBS,'artifacts':PRIOR_ARTIFACTS};pos('exact prior terminal official attempt modeled receipt',lambda:prior_terminal(prior))
+ neg('prior official still nonterminal rejected',lambda:prior_terminal({**prior,'run':{**PRIOR_RUN,'status':'in_progress'}}));neg('prior different head rejected',lambda:prior_terminal({**prior,'run':{**PRIOR_RUN,'head_sha':'0'*40}}));neg('prior RED job presented green rejected',lambda:prior_terminal({**prior,'jobs':{**PRIOR_JOBS,'capture (focus)':[164121572341,'success']}}));neg('missing prior official artifact rejected',lambda:prior_terminal({**prior,'artifacts':{k:v for k,v in PRIOR_ARTIFACTS.items()if k!='nslab-0606-strict-union'}}))
  for k,r in seeds.items():pos('exact seed '+k,lambda r=r:need(state(r['raw'])==r['record']and independent_report(r['raw'])==r['report'],'canonical independent arithmetic'))
  raw=seeds['a']['raw'];neg('noncanonical whitespace',lambda:state(raw+' '));neg('source pin forged',lambda:state(raw.replace(SOURCES['model'],'0'*64)));neg('checkpoint forged',lambda:state(raw.replace('"pair":"AC"','"pair":"AB"')))
  neg('invalid action',lambda:state(raw.replace('"action":"pair"','"action":"process"')))
@@ -527,12 +659,44 @@ def selftest(seeds):
  a={'page':0,'loader':'L','frame':'F','raw':None,'ordinal':1,'writes':0,'authority':True};b={**a,'raw':raw,'ordinal':6,'writes':1};w={'before':None,'raw':raw,'readback':raw,'rawUnits':units(raw),'ordinal':5,'authority':True,'stack':ROOT+'app.mjs '+ROOT+'session.mjs'};doc0={(0,'L'):{'frame':{'id':'F'},'evidence':{'writes':[w]}}}
  pos('one owner exact canonical append',lambda:delta(doc0,a,b,'pair','AC'));neg('external stack rejected',lambda:delta({(0,'L'):{'frame':{'id':'F'},'evidence':{'writes':[{**w,'stack':'external'}]}}},a,b,'pair','AC'));neg('mismatched UTF16 write',lambda:delta({(0,'L'):{'frame':{'id':'F'},'evidence':{'writes':[{**w,'rawUnits':[]}]}}},a,b,'pair','AC'))
  neg('rewritten action prefix',lambda:delta(doc0,a,b,'pair','BC'))
- before={**a,'ordinal':1};mid={**a,'ordinal':4};after={**a,'ordinal':7};events=[{'raw':None,'type':'pointerdown','id':'nslab-model','pointerType':'mouse','pointerId':7,'button':0,'buttons':1,'primary':True,'ordinal':2,'trusted':True},{'raw':None,'type':'blur','targetWindow':True,'ordinal':3,'trusted':True},{'raw':None,'type':'visibilitychange','targetDocument':True,'visibility':'hidden','documentHidden':True,'ordinal':4,'trusted':True},{'raw':None,'type':'pointerup','id':'nslab-model','pointerType':'mouse','pointerId':7,'buttons':0,'ordinal':6,'trusted':True}]
- pos('modeled genuine Window plus hidden then same owner up',lambda:need(focus_evidence({'events':events},before,mid,after,'mouse'),'isolated'))
- neg('descendant blur cannot pose as Window',lambda:focus_evidence({'events':[dict(x,targetWindow=False)if x['type']=='blur'else x for x in events]},before,mid,after,'mouse'));neg('synthetic blur cannot pose as native',lambda:focus_evidence({'events':[dict(x,trusted=False)if x['type']=='blur'else x for x in events]},before,mid,after,'mouse'))
- neg('visible change cannot pose as hidden',lambda:focus_evidence({'events':[dict(x,visibility='visible')if x['type']=='visibilitychange'else x for x in events]},before,mid,after,'mouse'))
- neg('different owner up cannot prove isolated departure',lambda:need(focus_evidence({'events':[dict(x,pointerId=8)if x['type']=='pointerup'else x for x in events]},before,mid,after,'mouse'),'isolated'))
- cancel={**events[0],'type':'pointercancel','ordinal':2.5};pos('modeled earlier cancel expressly not isolated',lambda:need(not focus_evidence({'events':events+[cancel]},before,mid,after,'mouse'),'not isolated'))
+ before={**a,'ordinal':1,'phase':'ready','focused':True,'visibility':'visible','hidden':False};mid={**before,'ordinal':45,'focused':False,'visibility':'hidden'};after={**before,'ordinal':70};point=[10,10];witness={'rect':[0,0,20,20,20,20],'projection':[1,20,20]+[0]*32,'asset':'direct','view':'detached'}
+ down={'raw':None,'type':'pointerdown','id':'nslab-model','tag':'CANVAS','canvasTarget':True,'pointOwner':True,'pointerType':'mouse','pointerId':7,'button':0,'buttons':1,'primary':True,'x':10,'y':10,'ordinal':10,'trusted':True,'renderCalls':4,'witness':witness}
+ blur={'raw':None,'type':'blur','targetWindow':True,'ordinal':30,'trusted':True,'witness':witness};hidden={'raw':None,'type':'visibilitychange','targetDocument':True,'visibility':'hidden','documentHidden':True,'ordinal':40,'trusted':True,'witness':witness};up={**down,'type':'pointerup','buttons':0,'ordinal':60};events=[down,blur,hidden,up]
+ beforeScene={'asset':'direct','product':{'view':'detached'},'rendererCanvas':True,'camera':[0]*16,'projection':[0]*16,'zoom':1,'backing':[20,20]};geometry={'canvas':{'x':0,'y':0,'width':20,'height':20}}
+ def focus_test(es=events,kind='mouse',draws=[],storage=[]):return focus_evidence({'events':sorted(es,key=lambda x:x['ordinal']),'focusDraws':draws,'storage':storage},before,mid,after,kind,point,beforeScene,geometry)
+ pos('modeled genuine Window plus hidden then exact same owner up',lambda:need(focus_test(),'isolated'))
+ neg('descendant blur cannot pose as Window',lambda:focus_test([dict(x,targetWindow=False)if x['type']=='blur'else x for x in events]));neg('synthetic blur cannot pose as native',lambda:focus_test([dict(x,trusted=False)if x['type']=='blur'else x for x in events]))
+ neg('visible change cannot pose as hidden',lambda:focus_test([dict(x,visibility='visible')if x['type']=='visibilitychange'else x for x in events]))
+ neg('different owner up cannot prove isolated departure',lambda:need(focus_test([dict(x,pointerId=8)if x['type']=='pointerup'else x for x in events]),'isolated'))
+ cancel={**down,'type':'pointercancel','ordinal':20};pos('modeled earlier cancel expressly not isolated',lambda:need(not focus_test(events+[cancel]),'not isolated'))
+ def forged(event):return need(focus_test(events+[event]),'cannot falsely claim isolated departure')
+ for name,event in [('foreign target same-owner cancellation',{**cancel,'id':'other','canvasTarget':False,'tag':'DIV'}),('foreign target same-owner movement',{**down,'type':'pointermove','id':None,'canvasTarget':False,'tag':'BODY','ordinal':20}),('unheld mouse hover',{**down,'type':'pointermove','buttons':0,'ordinal':20}),('mouse held wrong chord mask',{**down,'type':'pointermove','buttons':3,'ordinal':20}),('mouse movement >5 pixels',{**down,'type':'pointermove','x':30,'ordinal':20}),('nonfinite native movement coordinate',{**down,'type':'pointermove','x':None,'ordinal':20}),('same canvas wheel',{**down,'type':'wheel','ordinal':20}),('second foreign-ID source down',{**down,'pointerId':99,'ordinal':20}),('second same-ID source down',{**down,'ordinal':20}),('matching lost pointer capture',{**down,'type':'lostpointercapture','ordinal':20}),('prior invalid matching pointerup',{**up,'primary':False,'ordinal':20}),('trusted source view control',{**down,'type':'click','id':None,'canvasTarget':False,'tag':'BUTTON','view':'detached','ordinal':20}),('trusted source action control',{**down,'type':'click','id':'nslab-next','canvasTarget':False,'tag':'BUTTON','ordinal':20}),('changed viewport geometry',{**down,'type':'resize','ordinal':20,'witness':{**witness,'rect':[0,0,21,20,21,20]}})]:
+  neg('focus isolation rejects '+name,lambda event=event:forged(event))
+ for k,v in [('primary',False),('button',2),('buttons',1),('pointOwner',False),('canvasTarget',False),('x',None),('witness',{**witness,'asset':'history'})]:
+  neg('focus isolation rejects forged qualifying up '+k,lambda k=k,v=v:need(focus_test([dict(x,**{k:v})if x['type']=='pointerup'else x for x in events]),'must not isolate'))
+ neg('focus isolation rejects changed intermediate native projection even if restored',lambda:need(focus_test([dict(x,renderCalls=5)if x['type']=='pointerup'else x for x in events],draws=[{'ordinal':20,'witness':{**witness,'projection':[1,20,20]+[1]*32}}]),'must not isolate'))
+ neg('focus isolation rejects unaccounted native redraw',lambda:need(focus_test([dict(x,renderCalls=5)if x['type']=='pointerup'else x for x in events]),'must not isolate'))
+ neg('focus isolation rejects genuine relevant peer storage change',lambda:need(focus_test(storage=[{'ordinal':20,'trusted':True,'local':True,'key':KEY}]),'must not isolate'))
+ pos('focus isolation preserves unrelated foreign pointer movement',lambda:need(focus_test(events+[{**down,'type':'pointermove','pointerId':99,'buttons':0,'ordinal':20}]),'other owner inert'))
+ pos('focus isolation preserves synthetic invalidating event',lambda:need(focus_test(events+[{**down,'type':'pointercancel','trusted':False,'ordinal':20}]),'untrusted event inert'))
+ touch=[dict(x,pointerType='touch')if x['type']in ('pointerdown','pointerup')else x for x in events]
+ pos('focus isolation preserves touch buttons0 stationary move',lambda:need(focus_test(touch+[{**down,'type':'pointermove','pointerType':'touch','buttons':0,'ordinal':20}],'touch'),'touch mask exempt'))
+ pos('focus isolation preserves real unchanged native redraw witness',lambda:need(focus_test([dict(x,renderCalls=5)if x['type']=='pointerup'else x for x in events],draws=[{'ordinal':20,'witness':witness}]),'unchanged projection redraw does not retire'))
+ # Exact retained native pointer case source ray scene/canvas values; the
+ # focus event sequence is modeled, not a new native focus observation.
+ nativeScene={'asset':'direct','product':{'view':'detached'},'rendererCanvas':True,'camera':[1,0,0,0,0,1,0,0,0,0,1,0,-1.0199999999999998,1.07,1.5,1],'projection':[1.3668430335097002,0,0,0,0,2.857142857142857,0,0,0,0,-0.1000005000025,0,0,0,-1.0000100000500003,1],'zoom':1,'backing':[1296,620]}
+ nativeGeometry={'canvas':{'x':64.5,'y':380.484375,'width':1296,'height':620}}
+ nativePoint=[712.4999999999998,690.484375]
+ nativeWitness={'rect':[64.5,380.484375,1360.5,1000.484375,1296,620],'projection':[1,1296,620]+['-0'if i==1 else v for i,v in enumerate(nativeScene['projection']+nativeScene['camera'])],'asset':'direct','view':'detached'}
+ def exact_native_focus(w):
+  rows=[{**x,'witness':w,**({'x':712.5,'y':690.484375}if x['type']in ('pointerdown','pointerup')else {})}for x in events]
+  return focus_evidence({'events':rows,'focusDraws':[],'storage':[]},before,mid,after,'mouse',nativePoint,nativeScene,nativeGeometry)
+ pos('retained exact native ray scene binds modeled focus down and up including signed zero',lambda:need(exact_native_focus(nativeWitness),'exact retained ray scene'))
+ for name,idx,value in [('foreign camera translation',31,-.0199999999999998),('foreign projection',3,1.4668430335097002),('foreign zoom',0,1.1),('foreign backing width',1,1297),('foreign backing height',2,621)]:
+  fake={**nativeWitness,'projection':[value if i==idx else x for i,x in enumerate(nativeWitness['projection'])]}
+  neg('focus consistent foreign witness rejects '+name,lambda fake=fake:need(exact_native_focus(fake),'cannot isolate foreign scene'))
+ neg('focus consistent foreign witness rejects displaced fractional canvas',lambda:need(exact_native_focus({**nativeWitness,'rect':[65.5,380.484375,1361.5,1000.484375,1296,620]}),'cannot isolate foreign rect'))
+ neg('focus consistent foreign witness rejects replacing nonzero exact camera entry with signed zero',lambda:need(exact_native_focus({**nativeWitness,'projection':['-0'if i==31 else x for i,x in enumerate(nativeWitness['projection'])]}),'only normalize actual zero'))
  row={'before':a,'after':b};ss={'model:x:before':a,'model:x:after':b};pos('exact named snapshot bracket',lambda:named_bracket(row,ss,'model:x'));neg('forged snapshot bracket',lambda:named_bracket({**row,'after':{**b,'ordinal':8}},ss,'model:x'))
  origin=urllib.parse.urlsplit('http://127.0.0.1:12345');r={'url':'http://127.0.0.1:12345'+SOLVER,'method':'GET','loader':'L','frame':'F'};v={**r,'status':200};body={'path':SOLVER,'bytes':2,'sha256':'x','representation':'decoded-text'};pin={'bytes':2,'sha256':'x'};orb={'bytes':38797,'sha256':BOM_SHA}
  pos('exact native URL body modeled',lambda:need(exact_body(origin,r,v,body,pin,orb)==SOLVER,'exact'));neg('foreign HTTP host',lambda:exact_body(origin,{**r,'url':'https://example.com'+SOLVER},{**v,'url':'https://example.com'+SOLVER},body,pin,orb));neg('body mismatch',lambda:exact_body(origin,r,v,{**body,'sha256':'bad'},pin,orb));neg('loader mismatch',lambda:exact_body(origin,r,{**v,'loader':'X'},body,pin,orb))
@@ -568,6 +732,69 @@ def selftest(seeds):
   try:verify_overview(None,o,model,docs,get)
   finally:blob['overview-demo.png']=overview_image
  for k in ['gap','geometry','missing','source','pixels']:neg('native tile '+k+' tamper rejected',lambda k=k:malformed_tiles(k))
+ # The source middle-dot needs a centered component, not an adjacent letter.
+ dot=Image.new('RGB',(7,19),tuple(bg));ImageDraw.Draw(dot).rectangle((2,8,4,10),fill=tuple(ink));ImageDraw.Draw(dot).rectangle((5,17,6,18),fill=tuple(ink))
+ pos('centered source middle-dot with neighboring stroke',lambda:need(member_glyph_fit(dot,(0,0,7,19),'·','TeX Gyre Schola/400',20,ink,bg)[0]=='ok','true middle dot'))
+ erased=dot.copy();ImageDraw.Draw(erased).rectangle((0,6,6,12),fill=tuple(bg));neg('erased middle-dot with adjacent stroke rejected',lambda:need(member_glyph_fit(erased,(0,0,7,19),'·','TeX Gyre Schola/400',20,ink,bg)[0]=='ok','dot'))
+ adjacent=erased.copy();ImageDraw.Draw(adjacent).rectangle((5,8,6,10),fill=tuple(ink));neg('adjacent-only shifted dot rejected',lambda:need(member_glyph_fit(adjacent,(0,0,7,19),'·','TeX Gyre Schola/400',20,ink,bg)[0]=='ok','dot'))
+ # Same native-shaped core must belong to the four centered support pixels.
+ def dot_fixture(points,extra=None):
+  im=Image.new('RGB',(7,19),tuple(bg))
+  for x,y,v in points+([]if extra is None else[extra]):im.putpixel((x,y),tuple(round(b+v*(t-b))for b,t in zip(bg,ink)))
+  return im
+ def dot_pass(im):return member_glyph_fit(im,(0,0,7,19),'·','TeX Gyre Schola/400',20,ink,bg)[0]=='ok'
+ block=[(2,9),(3,9),(2,10),(3,10)]
+ pos('native-shaped centered 2x2 same-four middle-dot core',lambda:need(dot_pass(dot_fixture([(x,y,v)for (x,y),v in zip(block,[.42,.63,.82,.44])])),'true dot'))
+ neg('centered one-by-two vertical stripe rejected',lambda:need(dot_pass(dot_fixture([(3,9,.90),(3,10,.90)])),'not a dot'))
+ neg('centered two-by-one horizontal stripe rejected',lambda:need(dot_pass(dot_fixture([(2,9,.90),(3,9,.90)])),'not a dot'))
+ neg('faint 0.32 block plus unrelated strong pixel rejected',lambda:need(dot_pass(dot_fixture([(x,y,.32)for x,y in block],(3,14,.90))),'not a dot'))
+ neg('faint 0.42 block plus unrelated strong pixel rejected',lambda:need(dot_pass(dot_fixture([(x,y,.42)for x,y in block],(3,14,.90))),'same four must own strength'))
+ neg('strong pixel in same component but outside qualifying 2x2 rejected',lambda:need(dot_pass(dot_fixture([(x,y,.42)for x,y in block],(3,11,.90))),'same four must own strength'))
+ layout={'inputId':'nslab-file','inputTag':'INPUT','labelTag':'LABEL','connected':True,'belongs':True,'owner':{'id':'nslab-file','tag':'INPUT'},'minWidth':'0px','maxWidth':'100%','viewport':[320,844,1],'theme':'light','scroll':{'x':0,'doc':305,'body':305,'bodyClient':305,'client':305},'input':{'x':10,'y':20,'w':285,'h':40,'right':295,'bottom':60},'label':{'x':10,'y':10,'w':285,'h':50,'right':295,'bottom':60}}
+ pos('modeled actual narrow file rect within label/client',lambda:exact_file_layout(layout,320,'light'))
+ neg('original 337 versus 305 native overflow rejected',lambda:exact_file_layout({**layout,'scroll':{**layout['scroll'],'doc':337}},320,'light'))
+ neg('input wider than parent label rejected',lambda:exact_file_layout({**layout,'input':{**layout['input'],'w':296,'right':306}},320,'light'))
+ neg('unbounded native browser file input CSS rejected',lambda:exact_file_layout({**layout,'maxWidth':'none'},320,'light'))
+ neg('actual input vertical off-label but onscreen rejected',lambda:exact_file_layout({**layout,'input':{**layout['input'],'y':65,'bottom':105}},320,'light'))
+ neg('actual input y900 bottom940 outside viewport rejected',lambda:exact_file_layout({**layout,'input':{**layout['input'],'y':900,'bottom':940}},320,'light'))
+ neg('actual input taller than label rejected',lambda:exact_file_layout({**layout,'input':{**layout['input'],'y':5,'h':60,'bottom':65}},320,'light'))
+ neg('actual input and label clipped below viewport rejected',lambda:exact_file_layout({**layout,'label':{**layout['label'],'y':830,'bottom':880},'input':{**layout['input'],'y':840,'bottom':880}},320,'light'))
+ # Exact two source images cannot be accepted by a current or unrelated loader.
+ legacy_doc={'frame':{'url':'http://127.0.0.1:1'+LEGACY.removesuffix('index.html')}};native_img={'type':'Image'}
+ for path,(n,h)in LEGACY_IMAGES.items():
+  pin={'bytes':n,'sha256':h,'sourceBytes':n,'sourceSha256':h}
+  pos('exact modeled retained legacy photo '+path,lambda path=path,pin=pin:legacy_photo_owner(path,native_img,native_img,legacy_doc,True,pin))
+  neg('current page cannot claim legacy photo '+path,lambda path=path,pin=pin:legacy_photo_owner(path,native_img,native_img,{'frame':{'url':'http://127.0.0.1:1'+ROOT}},False,pin))
+  neg('wrong response role for legacy photo '+path,lambda path=path,pin=pin:legacy_photo_owner(path,native_img,{'type':'Script'},legacy_doc,True,pin))
+  neg('forged legacy photo raw hash '+path,lambda path=path,pin=pin:legacy_photo_owner(path,native_img,native_img,legacy_doc,True,{**pin,'sourceSha256':'0'*64}))
+ neg('unrelated image path cannot claim legacy photo',lambda:legacy_photo_owner('/equipment/06-06/unrelated.png',native_img,native_img,legacy_doc,True,pin))
+ # Retain the actual forensic LF delimiter and isolated UTF16 unit.
+ native_bridge=json.dumps(receipt,ensure_ascii=True).encode()+bytes([10]);pos('exact bridge actual LF and UTF16 delimiter',lambda:need(forensic_json_receipt(native_bridge)==receipt,'exact bridge bytes'));neg('literal backslash-n delimiter rejected',lambda:forensic_json_receipt(native_bridge[:-1]+bytes([92,110])))
+ old_literal='readable damaged journal'+chr(92)+'u0000'+chr(92)+'ud800';neg('old literal backslash-u seed rejected',lambda:exact_bridge({**receipt,'encoded':json.dumps({'raw':old_literal,'rawUnits':units(old_literal)},ensure_ascii=True)},snap))
+ source_url='http://127.0.0.1:1'+ROOT;arm={'phase':'ready','authority':True,'raw':None,'rawUnits':None,'writes':0,'url':source_url,'ordinal':3,'at':0};before={**arm,'ordinal':4,'at':.5}
+ early={'stage':'before','trusted':True,'raw':None,'rawUnits':None,'writes':0,'url':source_url,'phase':'ready','authority':True,'armedOrdinal':3,'eventToken':1,'eventPhase':2,'persisted':False,'currentWindow':True,'targetWindow':False,'targetDocument':True,'ordinal':5,'at':1}
+ late={**early,'stage':'after','phase':'unknown','authority':False,'hidden':True,'dataHidden':True,'actionDisabled':True,'ordinal':6,'at':2}
+ pos('exact late same-target capture after source boot',lambda:native_pagehide_order(arm,before,late,[early,late]))
+ old_after={**early,'stage':'after','ordinal':5,'at':2};neg('old early after observer still ready rejected',lambda:native_pagehide_order(arm,before,old_after,[early,old_after]))
+ neg('pagehide wrong current target rejected',lambda:native_pagehide_order(arm,before,{**late,'currentWindow':False},[early,{**late,'currentWindow':False}]))
+ neg('pagehide observer armed before source ready rejected',lambda:native_pagehide_order({**arm,'phase':'loading'},before,late,[early,late]))
+ for name,changes in [('forged peer URL',{'url':'http://127.0.0.1:1'+PEER}),('different event token',{'eventToken':2}),('dual native targets',{'targetWindow':True}),('mismatched exclusive target',{'targetWindow':True,'targetDocument':False}),('wrong current capture event phase',{'eventPhase':3}),('different capture phase',{'eventPhase':1}),('forged raw units',{'rawUnits':[0]}),('hidden write count change',{'writes':1}),('wrong exact stage',{'stage':'before'})]:
+  forged={**late,**changes};neg('pagehide rejects '+name,lambda forged=forged:native_pagehide_order(arm,before,forged,[early,forged]))
+ # Modeled CDP receipt adversaries exercise the same actual-focus checker.
+ origin='http://127.0.0.1:1';pages=[{'origin':origin,'documents':[{'frame':{'url':origin+ROOT,'id':'S'}}]},{'origin':origin,'documents':[{'frame':{'url':origin+PEER,'id':'P'}}]}];targets={}
+ for name,frame,url,tid in [('source','S',origin+ROOT,'a'*32),('peer','P',origin+PEER,'b'*32)]:
+  targets[name]={'targetId':tid,'type':'page','url':url,'browserContextId':'same','windowId':7,'frameId':frame,'focusCommand':'Emulation.setFocusEmulationEnabled','focusParams':{'enabled':False},'focusResult':{}}
+ def w(active,ordinal):return {'focused':active,'documentHidden':not active,'visibility':'visible'if active else'hidden','ordinal':ordinal}
+ def act(stage,name,o):
+  title='Elmarco NS LAB · Equipment inspection'if name=='source'else'NS LAB QA peer only'
+  return {'stage':stage,'target':name,'targetId':targets[name]['targetId'],'command':'Target.activateTarget','result':{},'source':w(name=='source',o),'peer':w(name=='peer',o),'x11':{'windowId':11,'focusedWindow':11,'tabTitle':title,'nativeTitle':title+' - Chrome'}}
+ acts=[act('initial','source',0)];sn={}
+ for j,k in enumerate(('mouse','pen','touch')):
+  i=10+j*10;acts.extend([act(k+'-armed','source',i),act(k+'-departed','peer',i+3),act(k+'-returned','source',i+5)]);sn['focus-'+k+':before']={'ordinal':i+1};sn['focus-'+k+':departed']={'ordinal':i+4};sn['focus-'+k+':after']={'ordinal':i+6}
+ fc={'targets':targets,'ignored':['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding'],'presentBackgroundSuppressors':[],'activations':acts,'x11':{'windowId':11,'focusedWindow':11,'sourceTitle':'Elmarco NS LAB · Equipment inspection','nativeTitle':'Elmarco NS LAB · Equipment inspection - Chrome','command':'xdotool windowfocus --sync'}}
+ pos('exact modeled real-CDP activation control receipt',lambda:verify_focus_controls(fc,pages,sn))
+ for what,mut in [('emulated focus',lambda v:v['targets']['source']['focusParams'].update(enabled=True)),('suppressed backgrounding',lambda v:v['presentBackgroundSuppressors'].append('--disable-renderer-backgrounding')),('foreign native X window',lambda v:v['activations'][2]['x11'].update(focusedWindow=12)),('source falsely visible after peer activation',lambda v:v['activations'][2]['source'].update(visibility='visible',documentHidden=False)),('wrong CDP target',lambda v:v['activations'][2].update(targetId='c'*32)),('wrong source frame',lambda v:v['targets']['source'].update(frameId='X'))]:
+  bad=copy.deepcopy(fc);mut(bad);neg('modeled focus receipt rejects '+what,lambda bad=bad:verify_focus_controls(bad,pages,sn))
  print(json.dumps(out,separators=(',',':')))
 def main():
  q=argparse.ArgumentParser();q.add_argument('--selftest',action='store_true');q.add_argument('--root',type=pathlib.Path);q.add_argument('--build',type=pathlib.Path);q.add_argument('--seeds',type=pathlib.Path,required=True);q.add_argument('--run');q.add_argument('--head');a=q.parse_args();seeds=load(a.seeds)
@@ -583,11 +810,11 @@ def main():
   for name in ['geo-static22.json','geo-static24.json']:need(load(folder/name)=={'scope':'modeled CPU source/ray evidence only','positive':3,'negative':15},'exact modeled reciprocal geometry receipts')
   need(load(folder/'static-python.json')==fresh and fresh['positive'] and fresh['negative'],'modeled independent adversary receipt')
   for name in ['source22.log','source24.log']:
-   s=(folder/name).read_text();need(re.search(r'(?:#|ℹ) tests 33\b',s) and re.search(r'(?:#|ℹ) pass 33\b',s) and re.search(r'(?:#|ℹ) fail 0\b',s),'exact all 33 original/current source tests')
-  ln=load(folder/'lineage.json');need(ln['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and ln['baseTree']=='a5c44951e5dce7673ced7994381c229e7c9ee720'and ln['sourceTree']=='4bb9f4131cb2685e1136f4fe0549bbdf6c721957'and re.fullmatch(r'[a-f0-9]{40}',ln['sourceCommit'])and ln['sourceCommit'] not in (ln['base'],a.head)and ln['qa']==a.head and [ln[k]for k in ('baseLeaves','sourceLeaves','qaLeaves')]==[9589,9600,9607],'exact base/source/QA lineage');lineages.append(ln)
+   s=(folder/name).read_text();need(re.search(r'(?:#|ℹ) tests 34\b',s) and re.search(r'(?:#|ℹ) pass 34\b',s) and re.search(r'(?:#|ℹ) fail 0\b',s),'exact all 34 source width-corrected original/current tests')
+  ln=load(folder/'lineage.json');need(ln['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and ln['baseTree']=='a5c44951e5dce7673ced7994381c229e7c9ee720'and ln['originalSourceTree']=='4bb9f4131cb2685e1136f4fe0549bbdf6c721957'and re.fullmatch(r'[a-f0-9]{40}',ln['originalSourceCommit'])and ln['priorActualCommit']==PRIOR_RUN['head_sha']and ln['priorActualTree']=='01e14a5a2c4c64b90804c318525cac9f7150a335'and ln['sourceTree']=='60ebbd06a6d67ae0751ed28c0df0e65f81ee381c'and re.fullmatch(r'[a-f0-9]{40}',ln['sourceCommit'])and len({ln['base'],ln['originalSourceCommit'],ln['priorActualCommit'],ln['sourceCommit'],a.head})==5 and ln['qa']==a.head and [ln[k]for k in ('baseLeaves','originalSourceLeaves','priorActualLeaves','sourceLeaves','qaLeaves')]==[9589,9600,9607,9607,9607]and ln['qaPaths']==sorted(['.github/workflows/equipment-06-06-elmarco-native-first.yml']+['scripts/equipment-models/06-06/'+p for p in ('browser.py','fixtures.mjs','runtime.js','union.py')]),'exact original/source-width/QA-only ancestry and exact 5 modified QA paths');lineages.append(ln)
   status=load(p/'status.json');need(status['case']==case and status['revision']==a.head and status['browserType']=='native-headful'and status['error']is None and status['pageerrors']==[],'complete actual native case success')
-  docs,pages,t,labels=transport(p,pub,a.build,case);images=load(p/'images.json');rays=load(p/'rays.json');gi,ra=check_geometry(p,images,rays,docs,case,seeds);snap,act=check_cases(p,case,docs,pages,seeds);charts=charts_verify(p,images,docs,case,seeds);roles=roles_verify(p,load(p/'roles.json'),images,docs,case,seeds);overviews=verify_overviews(p,load(p/'overviews.json'),images,docs,case)
-  result.append({'case':case,'artifactFiles':n,'nativeHTTP':t,'nativeDocuments':len(docs),'modelImages':gi,'sourceOwnedRays':ra,'nativeCharts':charts,'nativeNamedSnapshots':snap,'actions':act,'nativeTextRoles':roles,'nativeTiledOverviews':overviews})
+  docs,pages,t,labels=transport(p,pub,a.build,case);images=load(p/'images.json');rays=load(p/'rays.json');gi,ra=check_geometry(p,images,rays,docs,case,seeds);snap,act,focus_classes=check_cases(p,case,docs,pages,seeds);charts=charts_verify(p,images,docs,case,seeds);roles=roles_verify(p,load(p/'roles.json'),images,docs,case,seeds);file_bounds=verify_file_bounds(p,load(p/'file-bounds.json'),images,docs,case,seeds);overviews=verify_overviews(p,load(p/'overviews.json'),images,docs,case)
+  result.append({'case':case,'artifactFiles':n,'nativeHTTP':t,'nativeDocuments':len(docs),'modelImages':gi,'sourceOwnedRays':ra,'nativeCharts':charts,'nativeNamedSnapshots':snap,'actions':act,'focusDepartureClasses':focus_classes,'nativeTextRoles':roles,'nativeFileGeometry':file_bounds,'nativeTiledOverviews':overviews})
  need(all(x==lineages[0]for x in lineages),'one exact source+QA candidate union')
  print(json.dumps({'run':a.run,'head':a.head,'scope':'Actual native headful standard-dist Chromium software evidence only; no equipment operation, manufacturing, biological, calibration, physical headset or formal engineering acceptance. Browser default link ink is separately identified.','cases':result},indent=2))
 if __name__=='__main__':main()

@@ -1,15 +1,16 @@
-name: 06-06 Elmarco documentary native first
+name: 06-06 Elmarco documentary native second
 on:
   push:
-    branches: [equipment/qa-06-06-elmarco-first-4bb9f4]
+    branches: [equipment/qa-06-06-elmarco-native-second-60ebbd]
     paths:
       - 'public/equipment-prototypes/06-06/current/**'
       - 'scripts/equipment-models/06-06/**'
       - '.github/workflows/equipment-06-06-elmarco-native-first.yml'
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: equipment-06-06-elmarco-native-first-${{ github.ref }}
+  group: equipment-06-06-elmarco-native-second-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   capture:
@@ -21,7 +22,7 @@ jobs:
     timeout-minutes: 55
     env:
       QA_CASE: ${{ matrix.case }}
-      QA_BRANCH: refs/heads/equipment/qa-06-06-elmarco-first-4bb9f4
+      QA_BRANCH: refs/heads/equipment/qa-06-06-elmarco-native-second-60ebbd
     steps:
       - name: Initialize actual runner evidence directory and prove first natural branch creation
         shell: bash
@@ -34,7 +35,7 @@ jobs:
           python - <<'PY'
           import json,os,pathlib
           e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-06-elmarco-first-4bb9f4'}
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-06-elmarco-native-second-60ebbd'}
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
           evidence={k:e[k]for k in expected}
           assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
@@ -42,45 +43,70 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
-      - name: Prove sole approved source parent and first natural exact QA lineage
+          fetch-depth: 5
+      - name: Prove sole approved source-width parent and all earlier exact lineage
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$QA_OUT"
           test "$GITHUB_REF" = "$QA_BRANCH"
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD^1^{tree})" = 4bb9f4131cb2685e1136f4fe0549bbdf6c721957
-          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
-          test "$(git rev-list --parents -n 1 HEAD^ | wc -w)" = 2
+          test "$(git rev-parse HEAD~2)" = 7a5d28a1c2ab8f4672eecead590fdc0f14172f96
+          test "$(git rev-parse HEAD~4)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD^1^{tree})" = 60ebbd06a6d67ae0751ed28c0df0e65f81ee381c
+          test "$(git rev-parse HEAD~2^{tree})" = 01e14a5a2c4c64b90804c318525cac9f7150a335
+          test "$(git rev-parse HEAD~3^{tree})" = 4bb9f4131cb2685e1136f4fe0549bbdf6c721957
+          test "$(git rev-parse HEAD~4^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          for ref in HEAD HEAD^ HEAD~2 HEAD~3; do test "$(git rev-list --parents -n 1 "$ref" | wc -w)" = 2; done
           python - <<'PY'
-          import json,os,subprocess,pathlib,tempfile
+          import json,os,subprocess,pathlib
           out=pathlib.Path(os.environ['QA_OUT'])
-          run=lambda *a,env=None:subprocess.check_output(['git',*a],env=env)
+          run=lambda *a:subprocess.check_output(['git',*a])
           qa=['.github/workflows/equipment-06-06-elmarco-native-first.yml']+['scripts/equipment-models/06-06/'+p for p in ('browser.py','fixtures.mjs','geometry.mjs','roles.json','runtime.js','union.py')]
+          correction=['.github/workflows/equipment-06-06-elmarco-native-first.yml']+['scripts/equipment-models/06-06/'+p for p in ('browser.py','fixtures.mjs','runtime.js','union.py')]
           source=['public/equipment-prototypes/06-06/current/'+p for p in ('app.mjs','index.html','manifest.json','original-model.mjs','pointer.mjs','rig.mjs','session.mjs','sheet.mjs','station.css')]+['tests/equipment-06-06-current.mjs','docs/equipment-development/06-06-current.md','src/pages/simulations/equipment/06-06/simulator.astro']
+          width=['public/equipment-prototypes/06-06/current/station.css','tests/equipment-06-06-current.mjs','docs/equipment-development/06-06-current.md']
           def changes(old,new):
-              diff={}
-              for row in run('diff','--name-status','--no-renames',old,new).decode().splitlines():
-                  kind,path=row.split('\t');diff[path]=kind
-              return diff
+            diff={}
+            for row in run('diff','--name-status','--no-renames',old,new).decode().splitlines():
+              kind,path=row.split('\t');diff[path]=kind
+            return diff
           source_expected={p:'A'for p in source};source_expected[source[-1]]='M'
-          assert changes('HEAD~2','HEAD^')==source_expected
-          assert changes('HEAD^','HEAD')=={p:'A'for p in qa}
-          for p in qa:
-              assert run('ls-tree','HEAD','--',p).decode().startswith('100644 blob ')
-          source_tree=run('rev-parse','HEAD^1^{tree}').decode().strip()
-          assert source_tree=='4bb9f4131cb2685e1136f4fe0549bbdf6c721957'
+          assert changes('HEAD~4','HEAD~3')==source_expected
+          assert changes('HEAD~3','HEAD~2')=={p:'A'for p in qa}
+          assert changes('HEAD~2','HEAD^')=={p:'M'for p in width}
+          assert changes('HEAD^','HEAD')=={p:'M'for p in correction}
+          for p in qa+width:assert run('ls-tree','HEAD','--',p).decode().startswith('100644 blob ')
           leaves=lambda ref:len(run('ls-tree','-r','-z',ref).split(b'\0'))-1
-          assert [leaves('HEAD~2'),leaves('HEAD^'),leaves('HEAD')]==[9589,9600,9607]
-          record={'base':run('rev-parse','HEAD~2').decode().strip(),'baseTree':run('rev-parse','HEAD~2^{tree}').decode().strip(),'sourceCommit':run('rev-parse','HEAD^').decode().strip(),'sourceTree':source_tree,'qa':run('rev-parse','HEAD').decode().strip(),'baseLeaves':9589,'sourceLeaves':9600,'qaLeaves':9607,'qaPaths':sorted(qa)}
+          assert [leaves('HEAD~4'),leaves('HEAD~3'),leaves('HEAD~2'),leaves('HEAD^'),leaves('HEAD')]==[9589,9600,9607,9607,9607]
+          oid=lambda ref:run('rev-parse',ref).decode().strip()
+          record={'base':oid('HEAD~4'),'baseTree':oid('HEAD~4^{tree}'),'originalSourceCommit':oid('HEAD~3'),'originalSourceTree':oid('HEAD~3^{tree}'),'priorActualCommit':oid('HEAD~2'),'priorActualTree':oid('HEAD~2^{tree}'),'sourceCommit':oid('HEAD^'),'sourceTree':oid('HEAD^1^{tree}'),'qa':oid('HEAD'),'baseLeaves':9589,'originalSourceLeaves':9600,'priorActualLeaves':9607,'sourceLeaves':9607,'qaLeaves':9607,'qaPaths':sorted(correction)}
           (out/'lineage.json').write_text(json.dumps(record,indent=2)+'\n')
           keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME')
           (out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
+          PY
+      - name: Verify exact prior official terminal RED and all 13 job/artifact receipts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions/runs/53005364888"
+          gh api "$api" > "$RUNNER_TEMP/nslab-prior-run.json"
+          gh api "$api/jobs?per_page=100" > "$RUNNER_TEMP/nslab-prior-jobs.json"
+          gh api "$api/artifacts?per_page=100" > "$RUNNER_TEMP/nslab-prior-artifacts.json"
+          python - <<'PY'
+          import json,os,pathlib
+          t=pathlib.Path(os.environ['RUNNER_TEMP']);run=json.loads((t/'nslab-prior-run.json').read_text());jobData=json.loads((t/'nslab-prior-jobs.json').read_text());artifactData=json.loads((t/'nslab-prior-artifacts.json').read_text())
+          expectedRun={'id':53005364888,'status':'completed','conclusion':'failure','run_attempt':1,'event':'push','head_sha':'7a5d28a1c2ab8f4672eecead590fdc0f14172f96','head_branch':'equipment/qa-06-06-elmarco-first-4bb9f4'}
+          assert {k:run[k]for k in expectedRun}==expectedRun
+          assert jobData['total_count']==artifactData['total_count']==13 and all(j['run_id']==expectedRun['id'] and j['status']=='completed'for j in jobData['jobs'])
+          jobs={j['name']:[j['id'],j['conclusion']]for j in jobData['jobs']};artifacts={a['name']:[a['id'],a['size_in_bytes']]for a in artifactData['artifacts']}
+          assert jobs=={"capture (authority)":[164121572899,"success"],"capture (consent)":[164121572728,"success"],"capture (focus)":[164121572341,"failure"],"capture (gl)":[164121572716,"success"],"capture (integrity)":[164121572806,"success"],"capture (lifecycle)":[164121572818,"failure"],"capture (narrow_320)":[164121572785,"success"],"capture (narrow_390)":[164121572891,"success"],"capture (narrow_768)":[164121572740,"success"],"capture (normal)":[164121572984,"success"],"capture (pointer)":[164121572765,"success"],"capture (visual)":[164121572845,"success"],"union":[164126415273,"failure"]}
+          assert artifacts=={"nslab-0606-authority":[18345469132,160620],"nslab-0606-consent":[18347650365,220744],"nslab-0606-focus":[18346877937,121627],"nslab-0606-gl":[18346347342,139630],"nslab-0606-integrity":[18347157823,145295],"nslab-0606-lifecycle":[18346962665,125053],"nslab-0606-narrow_320":[18345084991,10937746],"nslab-0606-narrow_390":[18347366065,10348269],"nslab-0606-narrow_768":[18346497157,10420890],"nslab-0606-normal":[18345289581,384140],"nslab-0606-pointer":[18347226120,359057],"nslab-0606-strict-union":[18346398035,49137],"nslab-0606-visual":[18345953439,1464626]}
+          receipt={'run':expectedRun,'jobs':jobs,'artifacts':artifacts}
+          (pathlib.Path(os.environ['QA_OUT'])/'prior-terminal.json').write_text(json.dumps(receipt,indent=2)+'\n')
           PY
       - uses: actions/setup-node@v4
         with:
@@ -129,6 +155,7 @@ jobs:
           "$chrome" --version | tee "$QA_OUT/chrome.txt"
           echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
           if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          if [ "$QA_CASE" = focus ] && ! command -v xdotool >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xdotool; fi
           python scripts/equipment-models/06-06/union.py --selftest --seeds "$QA_OUT/seeds24.json" > "$QA_OUT/static-python.json"
       - name: Capture actual native headful Chromium source and evidence
         shell: bash
@@ -196,7 +223,7 @@ jobs:
           python - <<'PY'
           import json,os,pathlib
           e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-06-elmarco-first-4bb9f4'}
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-06-elmarco-native-second-60ebbd'}
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
           evidence={k:e[k]for k in expected}
           assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
@@ -204,7 +231,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 5
       - uses: actions/setup-node@v4
         with:
           node-version: '24.24.0'

@@ -1,9 +1,9 @@
 // QA-only native observation. Source functions, bytes and native renderer are not replaced.
-({key,seed,seedEnabled=false,denied=false,aba=false})=>{
+({key,seed,seedEnabled=false,denied=false,aba=false,focusEvidence=false})=>{
  if(window!==top||location.origin==='null')return;
  const local=window.localStorage,session=window.sessionStorage,get=Storage.prototype.getItem,set=Storage.prototype.setItem,remove=Storage.prototype.removeItem,raw=()=>get.call(local,key),route='/equipment-prototypes/06-06/current/';
  if(seedEnabled&&location.pathname===route&&!get.call(session,'nslab-qa-seeded')){if(seed!==null)set.call(local,key,seed);else remove.call(local,key);set.call(session,'nslab-qa-seeded','1')}
- const q=window.__nslabqa={seq:0,events:[],writes:[],storage:[],external:[],denials:[],reads:0,files:[],gates:{},modal:[],leases:[],draws:0,clears:[],contexts:[],renderCalls:0,blobs:[]};
+ const q=window.__nslabqa={seq:0,events:[],writes:[],storage:[],external:[],denials:[],reads:0,files:[],gates:{},modal:[],leases:[],draws:0,clears:[],contexts:[],renderCalls:0,blobs:[],focusDraws:[]};
  const ordinal=()=>++q.seq,at=()=>performance.now(),root=()=>document.querySelector('#nslab-custody'),canvas=()=>document.querySelector('#nslab-model'),dialog=()=>document.querySelector('#nslab-consent'),txt=id=>document.getElementById(id)?.textContent??null,units=s=>s===null?null:Array.from({length:s.length},(_,i)=>s.charCodeAt(i));
  const fileIdentity=new WeakMap();
  const sourceIds=['pair','count','orientation','next','reset','seal'].map(x=>'nslab-'+x);
@@ -20,15 +20,20 @@
  q.externalWrite=v=>{q.external.push({before:raw(),raw:v,ordinal:ordinal(),at:at()});return v===null?remove.call(local,key):set.call(local,key,v)};
  Storage.prototype.getItem=function(k){if(this===local&&k===key){q.reads++;if(denied){q.denials.push({key:k,ordinal:ordinal(),at:at()});throw new DOMException('QA saved read denial','SecurityError')}}return get.call(this,k)};
  Storage.prototype.setItem=function(k,v){if(this!==local||k!==key)return set.call(this,k,v);const before=raw(),o=ordinal(),r=set.call(this,k,v),after=raw();q.writes.push({before,raw:String(v),readback:after,rawUnits:units(after),ordinal:o,at:at(),authority:state().authority,modal:dialog()?.open??false,stack:new Error().stack});return r};
- for(const type of ['click','input','change','cancel','focus','blur','pointerdown','pointerup','pointercancel','lostpointercapture','pointermove','wheel','webglcontextlost','webglcontextrestored']){
-  window.addEventListener(type,e=>{const t=e.target,o=ordinal();if(t?.id==='nslab-file'&&type==='change'&&e.isTrusted)for(const [i,f] of [...t.files].entries())fileIdentity.set(f,{ordinal:o,index:i,name:f.name,size:f.size,lastModified:f.lastModified,type:f.type});q.events.push({type,ordinal:o,at:at(),trusted:e.isTrusted,targetWindow:t===window,targetDocument:t===document,id:t?.id??null,tag:t?.tagName??null,asset:t?.dataset?.nslabAsset??null,view:t?.dataset?.nslabView??null,value:t?.id==='nslab-file'?null:t?.value??null,x:e.clientX??null,y:e.clientY??null,pointerId:e.pointerId??null,pointerType:e.pointerType??null,primary:e.isPrimary??null,button:e.button??null,buttons:e.buttons??null,files:t?.id==='nslab-file'?[...t.files].map(f=>({name:f.name,size:f.size,lastModified:f.lastModified,type:f.type})):null,...state()})},true)
+ for(const type of ['click','input','change','cancel','focus','blur','pointerdown','pointerup','pointercancel','lostpointercapture','pointermove','wheel','webglcontextlost','webglcontextrestored',...(focusEvidence?['scroll','resize']:[])]){
+  window.addEventListener(type,e=>{const t=e.target,o=ordinal();if(t?.id==='nslab-file'&&type==='change'&&e.isTrusted)for(const [i,f] of [...t.files].entries())fileIdentity.set(f,{ordinal:o,index:i,name:f.name,size:f.size,lastModified:f.lastModified,type:f.type});q.events.push({type,ordinal:o,at:at(),trusted:e.isTrusted,targetWindow:t===window,targetDocument:t===document,id:t?.id??null,tag:t?.tagName??null,asset:t?.dataset?.nslabAsset??null,view:t?.dataset?.nslabView??null,value:t?.id==='nslab-file'?null:t?.value??null,x:e.clientX??null,y:e.clientY??null,pointerId:e.pointerId??null,pointerType:e.pointerType??null,primary:e.isPrimary??null,button:e.button??null,buttons:e.buttons??null,...(focusEvidence?{canvasTarget:t===canvas()&&t.ownerDocument===document&&t.isConnected,pointOwner:Number.isFinite(e.clientX)&&Number.isFinite(e.clientY)&&document.elementFromPoint(e.clientX,e.clientY)===canvas(),witness:q.focusWitness?.()??null}:{}),files:t?.id==='nslab-file'?[...t.files].map(f=>({name:f.name,size:f.size,lastModified:f.lastModified,type:f.type})):null,...state()})},true)
  }
- document.addEventListener('visibilitychange',e=>q.events.push({type:e.type,ordinal:ordinal(),at:at(),trusted:e.isTrusted,targetDocument:e.target===document,visibility:document.visibilityState,documentHidden:document.hidden,...state()}),true);
+ document.addEventListener('visibilitychange',e=>q.events.push({type:e.type,ordinal:ordinal(),at:at(),trusted:e.isTrusted,targetDocument:e.target===document,visibility:document.visibilityState,documentHidden:document.hidden,...(focusEvidence?{witness:q.focusWitness?.()??null}:{}),...state()}),true);
  window.addEventListener('storage',e=>{const row={ordinal:ordinal(),at:at(),trusted:e.isTrusted,local:e.storageArea===local,key:e.key,oldValue:e.oldValue,newValue:e.newValue,current:raw()};q.storage.push(row);
   if(aba&&Object.hasOwn(q,'restoreRaw')&&row.trusted&&row.local&&row.key===key){const v=q.restoreRaw;delete q.restoreRaw;q.externalWrite(v);row.controlledRestore=raw()}
  },true);
- const pagehide=(stage,e)=>{const row={stage,trusted:e.isTrusted,persisted:e.persisted,...q.snap()};if(stage==='after'&&location.pathname===route)set.call(session,'nslab-qa-last-depart',JSON.stringify(row));console.debug('NSLAB-QA-PAGEHIDE '+JSON.stringify(row))};
- window.addEventListener('pagehide',e=>pagehide('before',e),true);window.addEventListener('pagehide',e=>pagehide('after',e),false);
+ const pagehideTokens=new WeakMap();let pagehideSequence=0;
+ const pagehide=(stage,e)=>{if(!pagehideTokens.has(e))pagehideTokens.set(e,++pagehideSequence);const row={stage,eventToken:pagehideTokens.get(e),eventPhase:e.eventPhase,trusted:e.isTrusted,persisted:e.persisted,targetWindow:e.target===window,targetDocument:e.target===document,currentWindow:e.currentTarget===window,armedOrdinal:q.pagehideArmed?.ordinal??null,...q.snap(),ordinal:ordinal(),at:at()};if(stage==='after'&&location.pathname===route)set.call(session,'nslab-qa-last-depart',JSON.stringify(row));console.debug('NSLAB-QA-PAGEHIDE '+JSON.stringify(row))};
+ // Early capture is installed before product boot. The exact same-target
+ // late capture is armed only after the real source-ready lifecycle listener.
+ window.addEventListener('pagehide',e=>pagehide('before',e),true);
+ q.pagehideArmed=null;q.installLatePagehide=()=>{if(q.pagehideArmed||location.pathname!==route||root()?.dataset.phase!=='ready'||root()?.dataset.authority!=='true'||!window.nslabInspection?.scene())throw Error('Exact source-ready pagehide target unavailable');q.pagehideArmed={...q.snap(),ordinal:ordinal(),at:at()};window.addEventListener('pagehide',e=>pagehide('after',e),true);return q.pagehideArmed};
+
  const open=HTMLDialogElement.prototype.showModal,close=HTMLDialogElement.prototype.close;
  HTMLDialogElement.prototype.showModal=function(...args){const v=open.apply(this,args);if(this.id==='nslab-consent')q.modal.push({type:'open',ordinal:ordinal(),at:at(),text:txt('nslab-consent-text'),...state()});return v};
  HTMLDialogElement.prototype.close=function(...args){const v=close.apply(this,args);if(this.id==='nslab-consent')q.modal.push({type:'close',ordinal:ordinal(),at:at(),...state()});return v};
@@ -53,9 +58,11 @@
  // Observe the actual renderer at the existing shared attach boundary; native
  // constructors, real WebGL and station's outer exact authority guard stay intact.
  let facade,liveScene=null;const captured=new WeakSet();
+ const focusWitness=(renderer,camera)=>{const c=canvas();if(!c||!camera||renderer?.domElement!==c)return null;const b=c.getBoundingClientRect(),values=[camera.zoom,c.width,c.height,...camera.projectionMatrix.elements,...camera.matrixWorld.elements];if(!values.every(Number.isFinite))return null;return{rect:[b.left,b.top,b.right,b.bottom,b.width,b.height],projection:values.map(x=>Object.is(x,-0)?'-0':x),asset:root()?.dataset.asset??null,view:root()?.dataset.view??null}};
+ q.focusWitness=()=>liveScene?focusWitness(liveScene.renderer,liveScene.camera):null;
  Object.defineProperty(window,'BTSViewer',{configurable:true,get(){return facade},set(v){
   if(facade)throw Error('duplicate shared viewer publication');facade=Object.freeze({...v,attach(r){const out=v.attach(r);if(r?.domElement?.id==='nslab-model'&&!captured.has(r)){
-   captured.add(r);const call=r.render.bind(r);r.render=function(scene,camera){const before=q.draws,result=call(scene,camera);q.renderCalls++;if(q.draws>before)liveScene={renderer:r,scene,camera,ordinal:q.seq};return result}
+   captured.add(r);const call=r.render.bind(r);r.render=function(scene,camera){const before=q.draws,result=call(scene,camera);q.renderCalls++;if(q.draws>before){liveScene={renderer:r,scene,camera,ordinal:q.seq};if(focusEvidence)q.focusDraws.push({ordinal:ordinal(),at:at(),witness:focusWitness(r,camera)})}return result}
   }return out}})
  }});
  const selected=()=>{
@@ -78,5 +85,5 @@
  q.project=async v=>{const T=await import('/vendor/three/three.module.js'),n=new T.Vector3(...v).project(liveScene.camera),b=canvas().getBoundingClientRect();return [b.left+(n.x+1)*b.width/2,b.top+(1-n.y)*b.height/2]};
  q.geometry=()=>{const box=e=>{const b=e.getBoundingClientRect();return{x:b.left,y:b.top,width:b.width,height:b.height,clientWidth:e.clientWidth,clientHeight:e.clientHeight}};return{host:box(document.getElementById('nslab-host')),canvas:box(canvas()),viewport:[innerWidth,innerHeight,devicePixelRatio],scroll:[scrollX,scrollY,document.documentElement.scrollWidth,document.body.scrollWidth]}};
  q.plot=async id=>{const o=document.getElementById('nslab-'+id),g=o.getContext('2d');return{width:o.width,height:o.height,rgbaSha256:await digest(g.getImageData(0,0,o.width,o.height).data)}};
- q.evidence=()=>({snapshot:q.snap(),events:q.events,writes:q.writes,storage:q.storage,external:q.external,denials:q.denials,files:q.files,modal:q.modal,leases:q.leases,clears:q.clears,blobs:q.blobs});
+ q.evidence=()=>({snapshot:q.snap(),events:q.events,writes:q.writes,storage:q.storage,external:q.external,denials:q.denials,files:q.files,modal:q.modal,leases:q.leases,clears:q.clears,blobs:q.blobs,pagehideArmed:q.pagehideArmed,focusDraws:q.focusDraws});
 }
