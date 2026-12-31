@@ -1040,8 +1040,90 @@ class QA:
   self.click(p,'#am-repair');expect(p.locator('#am-consent')).to_be_visible();self.click(p,'#am-affirm');p.wait_for_function('r=>window.__amQA.raw()===r',arg=self.seed('blank'))
   b=self.ready(p);assert len(b['writes'])==1 and b['raw']==self.seed('blank');self.record('explicit-repair',b['raw']);self.group('exact-UTF16-forensic-repair',export=export,audit=b);self.close(p)
   p=self.open(seed='cap127');a=self.ready(p);assert a['raw']==self.seed('cap127');expect(p.locator(ACT('place'))).to_be_disabled();b=self.trusted_action(p,'seal');assert b['raw']==self.seed('cap128')and len(b['writes'])==1;expect(p.locator(ACT('place'))).to_be_disabled();self.group('actual-cap127-128-seal-reserve',audit=b);self.close(p)
-  p=self.open();a=self.ready(p);self.add_peer(p);quota=p.evaluate('()=>window.__amQA.fullQuota()');assert quota['next']=='QuotaExceededError';self.click(p,ACT('reset'));p.wait_for_function("()=>document.getElementById('am-status').textContent.includes('Storage write refused')")
-  b=self.audit(p);assert b['raw']==A and b['dom']['authority']=='true' and b['writes'][-1]['error']=='QuotaExceededError';self.record('quota-prior-A',b['raw']);self.group('actual-origin-quota-no-commit',quota=quota,audit=b);self.close(p)
+  self.quota_action('reset',A)
+  self.quota_action('remove',A)
+
+ @staticmethod
+ def quota_native(q,A,initial,before=None):
+  assert set(q)=={'maxChars','actualChars','last','next','raw','native'} and type(q['maxChars'])is type(q['actualChars'])is int and 0<q['maxChars']==q['actualChars']<12000000 and q['last']==q['next']=='QuotaExceededError'and q['raw']==A
+  n=q['native'];p=n['peer'];url=initial['url'];origin=urllib.parse.urlsplit(url);origin=origin.scheme+'://'+origin.netloc
+  assert set(n)=={'url','timeOrigin','startedAt','peer','rows','readback','stationRead','finishedAt'} and (n['url'],n['timeOrigin'])==(url,initial['timeOrigin'])
+  assert p['iframeID']=='qa-am-peer' and p['iframeTag']=='IFRAME' and p['iframeSrc']==p['peerURL']=='about:blank'and p['parentOrigin']==p['peerOrigin']==origin
+  flags=['iframeConnected','iframeOwner','iframeContentWindow','iframeContentDocument','distinctWindow','distinctDocument','parentWindow','peerDocumentWindow','storageDistinct','storageOwnPrototype','setOwnMethod','getOwnMethod']
+  assert all(p[k]is True for k in flags) and set(p)==set(flags)|{'iframeID','iframeTag','iframeSrc','peerURL','parentOrigin','peerOrigin','peerTimeOrigin','setNative','getNative'} and p['setNative']=='function setItem() { [native code] }'and p['getNative']=='function getItem() { [native code] }'
+  clock=lambda x:type(x)in(int,float)and math.isfinite(x)and x>=0
+  assert all(clock(x)for x in [initial['timeOrigin'],n['timeOrigin'],initial['observedTime'],n['startedAt'],n['finishedAt'],p['peerTimeOrigin']]) and initial['timeOrigin']<=p['peerTimeOrigin'] and initial['observedTime']<=n['startedAt']<=n['finishedAt']
+  # Same epoch as the parent: this already-existing peer must have begun
+  # by the first observed fill clock. Exact equality is a valid clock tie.
+  peerUpper=initial['timeOrigin']+n['startedAt'];assert clock(peerUpper) and p['peerTimeOrigin']<=peerUpper
+  if before is not None:assert clock(before['observedTime']) and n['finishedAt']<=before['observedTime']
+  lo,hi,last=0,12000000,None;rows=n['rows'];prev=n['startedAt']
+  assert type(rows)is list and len(rows)>=3
+  for i,r in enumerate(rows,1):
+   assert set(r)=={'ordinal','phase','key','chars','at','finishedAt','error','returnedUndefined'} and type(r['ordinal'])is type(r['chars'])is int and r['ordinal']==i and r['key']=='qa-am-padding' and clock(r['at'])and clock(r['finishedAt'])and prev<=r['at']<=r['finishedAt'];prev=r['finishedAt']
+   if i<=len(rows)-2:
+    assert r['phase']=='search'and lo<hi and r['chars']==(lo+hi+1)//2
+    if r['error']is None:assert r['returnedUndefined']is True;lo=r['chars']
+    else:assert r['error']=='QuotaExceededError'and r['returnedUndefined']is None;last=r['error'];hi=r['chars']-1
+   elif i==len(rows)-1:assert lo==hi==q['maxChars'] and last==q['last'] and r['phase']=='final'and r['chars']==lo and r['error']is None and r['returnedUndefined']is True
+   else:assert r['phase']=='plus-one'and r['chars']==lo+1 and r['error']==q['next']=='QuotaExceededError'and r['returnedUndefined']is None
+  a,b=n['readback'],n['stationRead'];assert set(a)=={'key','at','finishedAt','chars','exactQ'}and a['key']=='qa-am-padding'and type(a['chars'])is int and a['chars']==lo and a['exactQ']is True and set(b)=={'key','at','finishedAt','raw'}and b['key']==KEY and b['raw']==q['raw']==A
+  assert all(clock(x)for x in [a['at'],a['finishedAt'],b['at'],b['finishedAt']]) and prev<=a['at']<=a['finishedAt']<=b['at']<=b['finishedAt']<=n['finishedAt']
+  return True
+
+ @staticmethod
+ def quota_receipt(z,A,action):
+  # Exact original canonical dry transition lengths and hashes are pinned
+  # separately from the actual retained native Storage setter argument.
+  assert action in ('reset','remove') and len(A.encode('utf-16-le'))==1608 and SHA(A.encode())=='729e80acff5da7b318711090f009b3eaf80ff91faac748210dae53db26ed7d01'
+  shrink=action=='reset';page='page-6'if shrink else'page-7';before=z['before'];a=z['audit'];q=z['quota'];initial=z['initial'];n=z['beforeNative'];m=z['afterNative']
+  assert QA.quota_native(q,A,initial,before)
+  doc=(page,1,before['url'],before['timeOrigin'])
+  for v in (initial,before,a):
+   assert type(v['document'])is int and all(type(v['attachment'][k])is int for k in ['count','contextCount']) and all(type(v[k])in(int,float)and math.isfinite(v[k])and v[k]>=0 for k in ['timeOrigin','observedTime','hostObservedAt']) and (v['page'],v['document'],v['url'],v['timeOrigin'])==doc and v['dom']['authority']==v['dom']['graphics']=='true' and v['dom']['phase']=='ready' and v['dom']['contextLost'] is False and v['dom']['dialog'] is False and v['dom']['asset']=='direct' and v['dom']['view']=='whole' and v['attachment']=={'count':1,'contextCount':1}
+   assert len(v['sources'])==len(SOURCES) and {x['path']for x in v['sources']}==set(SOURCES) and all(x['nativeSHA256']==x['appDigestHex']==SOURCES[x['path']][1] and x['delivered']is True for x in v['sources'])
+   assert v['leases']==initial['leases'] and any(x['kind']=='delivery'and x['name']==KEY for x in v['leases']) and not any(x['kind']=='returned'for x in v['leases'])
+   assert type(v['draws'])is int and v['draws']>0 and type(v['reads'])is int and v['reads']>=0
+  assert initial['raw']==before['raw']==A and not initial['writes'] and not before['writes'];assert initial['sources']==before['sources']==a['sources'] and initial['blobs']==before['blobs']==a['blobs']
+  for audit,t in ((before,n),(a,m)):
+   r=t['receipt'];assert (r['url'],r['timeOrigin'])==doc[2:] and r['nativeLost']is False and all(type(r['attachment'][k])is int for k in ['count','contextCount']) and r['attachment']['rendererCanvas']is r['attachment']['contextCanvas']is True and r['attachment']=={'count':1,'contextCount':1,'rendererCanvas':True,'contextCanvas':True}
+   assert r['canvas']['id']=='am-model'and r['canvas']['ownerDocument']is r['canvas']['connected']is True and r['canvas']['bitmap']==audit['dom']['canvas']['bitmap']
+   assert not r['locks']['pending'] and len(r['locks']['held'])==1
+   k=r['locks']['held'][0];assert k['name']==KEY and k['mode']=='exclusive'and type(k['clientId'])is str and k['clientId']
+   assert all(type(x)in(int,float)and math.isfinite(x)and x>=0 for x in [audit['observedTime'],audit['hostObservedAt'],r['timeOrigin'],t['hostBefore'],t['hostAfter'],r['at']]) and audit['hostObservedAt']<=t['hostBefore']<=t['hostAfter'] and audit['observedTime']<=r['at']
+  assert n['receipt']['locks']==m['receipt']['locks'] and initial['hostObservedAt']<=z['fillHostBefore']<=z['fillHostAfter']<=before['hostObservedAt']<=n['hostBefore']<=n['hostAfter']<=z['actionHostBefore']<=z['actionHostAfter']<=a['hostObservedAt']<=m['hostBefore']<=m['hostAfter']
+  assert all(type(z[k])in(int,float)and math.isfinite(z[k])and z[k]>=0 for k in ['fillHostBefore','fillHostAfter','actionHostBefore','actionHostAfter'])
+  assert a['events'][:len(before['events'])]==before['events'];clicks=[x for x in a['events'][len(before['events']):]if x['type']=='click' and x['trusted']is True];assert len(clicks)==1 and QA.actual_action_receipt(clicks[0],action) and clicks[0]['targetConnected']is True and (clicks[0]['url'],clicks[0]['timeOrigin'])==doc[2:]
+  assert len(a['writes'])==1;w=a['writes'][0];raw=w['raw'];expected=((764,'a9d46a3148e1ce3119ec7a88ef5c040cfc66989c2b731234fb4850d3dc9db08f')if shrink else(903,'1ad1e4294ca2bcf1bf973543faa5b9bf0aca235557b48bc1423aff46fdfced7e'))
+  assert (len(raw.encode('utf-16-le'))//2,SHA(raw.encode()))==expected and json.loads(raw)['events']==json.loads(A)['events']+[{'action':action,'value':None}]
+  assert all(type(x)in(int,float)and math.isfinite(x)and x>=0 for x in [clicks[0]['at'],clicks[0]['timeOrigin'],w['at']]) and initial['observedTime']<=q['native']['startedAt']<=q['native']['finishedAt']<=before['observedTime']<=n['receipt']['at']<=clicks[0]['at']<=w['at']<=a['observedTime']<=m['receipt']['at'] and initial['draws']<=before['draws']<=a['draws'] and initial['reads']<=before['reads']<=a['reads']
+  assert all(v['dom']['values'][k]==x for v in [initial,before] for k,x in {'round':'R-TEAL','square':'Empty','revision':'2','sequence':'1 / 128','lease-label':'Exclusive virtual writer'}.items()) and a['dom']['values']['lease-label']=='Exclusive virtual writer'
+  if shrink:assert w['error'] is None and a['raw']==raw and a['dom']['values']['round']==a['dom']['values']['square']=='Empty' and a['dom']['values']['revision']=='1' and a['dom']['values']['sequence']=='2 / 128' and a['dom']['status']=='Dry board only: Original empty board restored in journal.'
+  else:assert w['error']=='QuotaExceededError' and a['raw']==A and a['dom']['values']==before['dom']['values'] and a['dom']['status']=='Storage write refused; prior bytes retained.'
+  return True
+
+ def quota_action(self,action,A):
+  p=self.open();self.ready(p);self.add_peer(p)
+  def native():
+   t=time.monotonic();v=p.evaluate(HOST_CONTEXT_NATIVE_JS);return {'receipt':v,'hostBefore':t,'hostAfter':time.monotonic()}
+  initial=self.audit(p);t=time.monotonic();quota=p.evaluate('()=>window.__amQA.fullQuota(true)');end=time.monotonic()
+  # Save the real physical storage quota attempt independently before click;
+  # neither the previous red nor the model can supply its actual capacity.
+  self.save('quota-'+action+'-fill.json',{'initial':initial,'quota':quota,'fillHostBefore':t,'fillHostAfter':end})
+  assert self.quota_native(quota,A,initial)
+  before=self.audit(p);n=native();z={'initial':initial,'quota':quota,'fillHostBefore':t,'fillHostAfter':end,'before':before,'beforeNative':n};self.save('quota-'+action+'-preaction.json',z)
+  anchor=[x for x in self.preActionReceipts if (x['page'],x['document'])==(before['page'],before['document'])];assert len(anchor)==1;anchor=anchor[0]
+  assert self.quota_native(quota,A,initial,before)
+  sample=anchor['audit'];nv=anchor['hostNative']['receipt'];assert all(type(v['document'])is int and all(type(v['attachment'][k])is int and v['attachment'][k]==1 for k in ['count','contextCount']) and all(type(v[k])in(int,float)and math.isfinite(v[k])and v[k]>=0 for k in ['timeOrigin','observedTime','hostObservedAt']) for v in [sample,initial,before]) and (sample['url'],sample['timeOrigin'])==(nv['url'],nv['timeOrigin'])==(initial['url'],initial['timeOrigin'])==(before['url'],before['timeOrigin']) and sample['observedTime']<=nv['at']<=initial['observedTime']<=before['observedTime'] and all(type(nv['attachment'][k])is int and nv['attachment'][k]==1 for k in ['count','contextCount']) and nv['attachment']['rendererCanvas']is nv['attachment']['contextCanvas']is True
+  assert all(v['dom']['values'][k]==x for v in [sample,initial,before] for k,x in {'round':'R-TEAL','square':'Empty','revision':'2','sequence':'1 / 128','lease-label':'Exclusive virtual writer'}.items())
+  assert (before['page'],before['document'])==(('page-6'if action=='reset'else'page-7'),1) and before['raw']==initial['raw']==anchor['audit']['raw']==A and not before['writes'] and not initial['writes'] and not anchor['audit']['writes'] and before['sources']==initial['sources']==anchor['audit']['sources'] and before['leases']==initial['leases']==anchor['audit']['leases']
+  nativeLock=n['receipt']['locks'];assert before['dom']['authority']==before['dom']['graphics']=='true' and n['receipt']['nativeLost'] is False and (n['receipt']['url'],n['receipt']['timeOrigin'])==(before['url'],before['timeOrigin']) and nativeLock==anchor['hostNative']['receipt']['locks'] and len(nativeLock['held'])==1 and not nativeLock['pending'] and nativeLock['held'][0]['name']==KEY and nativeLock['held'][0]['mode']=='exclusive' and type(nativeLock['held'][0]['clientId'])is str and nativeLock['held'][0]['clientId']
+  z['actionHostBefore']=time.monotonic();self.click(p,ACT(action));z['actionHostAfter']=time.monotonic()
+  z['audit']=self.audit(p);self.save('quota-'+action+'-immediate.json',z);z['afterNative']=native();self.save('quota-'+action+'-complete.json',z)
+  self.quota_receipt(z,A,action)
+  self.record('quota-reset-committed'if action=='reset'else'quota-prior-A',z['audit']['raw'])
+  if action=='remove':self.record('quota-remove-attempt-not-committed',z['audit']['writes'][0]['raw'])
+  self.group('actual-origin-quota-shrink-commit'if action=='reset'else'actual-origin-quota-no-commit',**z);self.close(p)
 
  def gl(self):
   p=self.open();a=self.ready(p);p.evaluate("""()=>{const c=document.getElementById('am-model');c.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));c.dispatchEvent(new Event('webglcontextrestored'))}""");self.healthy_shared(p);b=self.audit(p);assert b['raw']==a['raw'] and b['writes']==a['writes'] and b['dom']['authority']=='true'and b['dom']['contextLost'] is False;self.group('synthetic-loss-inert-native-healthy',audit=b);self.close(p)

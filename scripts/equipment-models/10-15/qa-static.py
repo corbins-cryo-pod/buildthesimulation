@@ -525,4 +525,99 @@ def exact_authored_full_shot_path(row=None):
  if row is None:run(oldShot)
 for row in SHOT_PATH_ACTUAL_NATIVE:good('exact authored whole shot local PNG path old pinned PW MIME refusal new path '+row['case'],lambda row=row:exact_authored_full_shot_path(row))
 good('exact authored original no-spill PNG path both versions unchanged',exact_authored_full_shot_path)
+
+# Model the exact approved source codec/custody, with an artificial capacity
+# equal to A.  Native quota capacity is deliberately NOT asserted by this CPU
+# fixture; it is a separate newly required actual receipt in the browser.
+quota_js="""import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import * as original from './public/equipment/10-15/token-board.mjs';import {createCodec,createCustody,KEY} from './public/equipment/10-15/passive-session.mjs';const codec=createCodec(original,JSON.parse(readFileSync('./public/equipment/10-15/example-board.json'))),A=codec.appendRaw(null,{action:'place',value:null});const all={A};for(const action of ['reset','remove']){let raw=A,writes=[];const h=createCustody({storage:{getItem(k){assert.equal(k,KEY);return raw},setItem(k,v){assert.equal(k,KEY);writes.push(v);if(v.length>A.length)throw new DOMException('modeled capacity','QuotaExceededError');raw=v}},holds:()=>true});h.bind(codec,h.begin());const prior=h.current(),r=h.apply({action,value:null},prior),after=h.current(),target=codec.appendRaw(A,{action,value:null});assert.deepEqual(writes,[target]);if(action==='reset'){assert.equal(r.ok,true);assert.equal(raw,target);assert.equal(after.raw,target)}else{assert.equal(r.ok,false);assert.equal(r.message,'Storage write refused; prior bytes retained.');assert.equal(raw,A);assert.deepEqual(after,prior)}all[action]={raw,target,ok:r.ok,message:r.message??null}}console.log(JSON.stringify(all))"""
+qmodel=json.loads(subprocess.check_output(['node','--input-type=module','-e',quota_js],cwd=ROOT,text=True));A=qmodel['A']
+assert len(A)==804 and c.SHA(A.encode())=='729e80acff5da7b318711090f009b3eaf80ff91faac748210dae53db26ed7d01'
+assert (len(qmodel['reset']['target']),c.SHA(qmodel['reset']['target'].encode()))==(764,'a9d46a3148e1ce3119ec7a88ef5c040cfc66989c2b731234fb4850d3dc9db08f')
+assert (len(qmodel['remove']['target']),c.SHA(qmodel['remove']['target'].encode()))==(903,'1ad1e4294ca2bcf1bf973543faa5b9bf0aca235557b48bc1423aff46fdfced7e')
+good('original exact codec and modeled full-capacity storage shrinking reset commit versus growing remove no commit',lambda:None)
+def quota_model(action):
+ shrink=action=='reset';page='page-6'if shrink else'page-7';url='http://127.0.0.1:12345'+c.ROUTE;origin=2000 if shrink else 3000
+ src=[{'path':p,'nativeSHA256':v[1],'appDigestHex':v[1],'delivered':True}for p,v in c.SOURCES.items()]
+ values={'round':'R-TEAL','square':'Empty','sequence':'1 / 128','revision':'2','lease-label':'Exclusive virtual writer'}
+ def audit(at,host):
+  return {'page':page,'document':1,'url':url,'timeOrigin':origin,'observedTime':at,'hostObservedAt':host,'raw':A,'writes':[],'events':[],'reads':1,'draws':1,'sources':copy.deepcopy(src),'blobs':[{'sha256':c.SOLVER_SHA}],'leases':[{'kind':'delivery','name':c.KEY}],'attachment':{'count':1,'contextCount':1},'dom':{'authority':'true','graphics':'true','phase':'ready','asset':'direct','view':'whole','dialog':False,'contextLost':False,'canvas':{'bitmap':[648,460]},'values':copy.deepcopy(values),'status':'Fictional dry board; cabinet remains static. Exclusive virtual custody.'}}
+ def native(at,h0,h1):
+  return {'hostBefore':h0,'hostAfter':h1,'receipt':{'url':url,'timeOrigin':origin,'at':at,'nativeLost':False,'attachment':{'count':1,'contextCount':1,'rendererCanvas':True,'contextCanvas':True},'canvas':{'id':'am-model','ownerDocument':True,'connected':True,'bitmap':[648,460]},'locks':{'held':[{'name':c.KEY,'mode':'exclusive','clientId':page+'-modeled-native'}],'pending':[]}}}
+ initial=audit(10,100);before=audit(20,120);after=audit(50,150)
+ after['reads']=5;after['draws']=2;after['raw']=qmodel[action]['raw'];after['writes']=[{'raw':qmodel[action]['target'],'at':40,'error':None if shrink else 'QuotaExceededError'}]
+ after['events']=[{'type':'click','trusted':True,'id':'am-'+action,'target':'am-'+action,'targetTag':'BUTTON','action':action,'targetIsOriginalAction':True,'targetConnected':True,'ownerDocument':True,'currentWindow':True,'nativeLost':False,'url':url,'timeOrigin':origin,'at':35}]
+ if shrink:after['dom']['values'].update(round='Empty',sequence='2 / 128',revision='1');after['dom']['status']='Dry board only: Original empty board restored in journal.'
+ else:after['dom']['status']='Storage write refused; prior bytes retained.'
+ # Explicit model of a plausible receipt, not actual peer/native metadata.
+ rows=[];lo,hi=0,12000000
+ def op(phase,v):
+  ok=v<=1000;at=11+len(rows)/20;rows.append({'ordinal':len(rows)+1,'phase':phase,'key':'qa-am-padding','chars':v,'at':at,'finishedAt':at+.01,'error':None if ok else 'QuotaExceededError','returnedUndefined':True if ok else None});return ok
+ while lo<hi:
+  mid=(lo+hi+1)//2
+  if op('search',mid):lo=mid
+  else:hi=mid-1
+ assert lo==1000 and op('final',lo) and not op('plus-one',lo+1)
+ flags=['iframeConnected','iframeOwner','iframeContentWindow','iframeContentDocument','distinctWindow','distinctDocument','parentWindow','peerDocumentWindow','storageDistinct','storageOwnPrototype','setOwnMethod','getOwnMethod']
+ peer={'iframeID':'qa-am-peer','iframeTag':'IFRAME','iframeSrc':'about:blank','peerURL':'about:blank','parentOrigin':'http://127.0.0.1:12345','peerOrigin':'http://127.0.0.1:12345','peerTimeOrigin':origin+1,'setNative':'function setItem() { [native code] }','getNative':'function getItem() { [native code] }',**{k:True for k in flags}}
+ quota={'maxChars':1000,'actualChars':1000,'last':'QuotaExceededError','next':'QuotaExceededError','raw':A,'native':{'url':url,'timeOrigin':origin,'startedAt':10.5,'peer':peer,'rows':rows,'readback':{'key':'qa-am-padding','at':15,'finishedAt':16,'chars':1000,'exactQ':True},'stationRead':{'key':c.KEY,'at':17,'finishedAt':18,'raw':A},'finishedAt':19}}
+ return {'initial':initial,'quota':quota,'fillHostBefore':101,'fillHostAfter':110,'before':before,'beforeNative':native(25,121,122),'actionHostBefore':130,'actionHostAfter':140,'audit':after,'afterNative':native(55,151,152)}
+for name,fn in [('capture',c.QA.quota_receipt),('union',u.quota_replay)]:
+ for action in ('reset','remove'):
+  base=quota_model(action);good('exact modeled quota '+name+' '+action,lambda:fn(base,A,action))
+  negatives=[
+   ('boolean-max',('quota','maxChars'),True),('capacity-not-equal',('quota','actualChars'),999),('no-plus-one-error',('quota','next'),None),
+   ('no-last-error',('quota','last'),None),('foreign-fill-raw',('quota','raw'),'wrong'),('wrong-fresh-page',('before','page'),'page-2'),
+   ('foreign-lease',('afterNative','receipt','locks','held',0,'clientId'),'foreign'),('missing-writer',('beforeNative','receipt','locks','held'),[]),
+   ('wrong-native-owner',('beforeNative','receipt','canvas','ownerDocument'),False),('foreign-source',('audit','sources',0,'nativeSHA256'),'wrong'),
+   ('foreign-doc',('audit','timeOrigin'),9000),('wrong-click',('audit','events',0,'target'),'am-place'),
+   ('synthetic-click',('audit','events',0,'trusted'),False),('write-clock-before-click',('audit','writes',0,'at'),34),('boolean-clock',('actionHostBefore',),True),
+   ('wrong-original-setter-raw',('audit','writes',0,'raw'),qmodel['reset'if action=='remove'else 'remove']['target']),
+   ('wrong-setter-error',('audit','writes',0,'error'),None if action=='remove'else'QuotaExceededError'),
+   ('wrong-final-raw',('audit','raw'),qmodel['remove']['target'] if action=='remove'else A),
+   ('wrong-dom-sequence',('audit','dom','values','sequence'),'0 / 128'),('wrong-status',('audit','dom','status'),'wrong')]
+  for label,path,value in negatives:
+   z=copy.deepcopy(base);r=z
+   for part in path[:-1]:r=r[part]
+   r[path[-1]]=value;bad('quota '+name+' '+action+' '+label,lambda:fn(z,A,action))
+
+
+# Execute the actual authored helper in an explicitly modeled peer realm.
+# Verify the former exact unobserved path, new observed path have exactly
+# the same storage calls and errors; model function text is NOT native.
+def modeled_runtime_quota():
+ source=(HERE/'qa-runtime.js').read_text();a=source.index(' q.fullQuota=');b=source.index(' if(location.pathname===route){const req=',a)
+ authored=source[a:b];assert 'if(!observe)'in authored
+ harness="""import assert from 'node:assert/strict';const q={},key='bts.equipment.10-15.passive-custody.v1',local={},window={origin:'http://127.0.0.1:12345'},location={href:'http://127.0.0.1:12345/simulations/equipment/10-15/simulator/'},document={};let clock=0,ops=[],padding='';const performance={timeOrigin:1000,now:()=>++clock};class Storage{setItem(k,v){assert.equal(this,p.localStorage);ops.push(['set',k,v.length]);if(v.length>1000)throw new DOMException('modeled capacity','QuotaExceededError');padding=v}getItem(k){assert.equal(this,p.localStorage);ops.push(['get',k]);return k===key?'modeled-A':padding}}const pd={URL:'about:blank'},p={document:pd,parent:window,origin:window.origin,performance:{timeOrigin:1001},Storage,localStorage:new Storage()};pd.defaultView=p;const f={id:'qa-am-peer',tagName:'IFRAME',src:'about:blank',isConnected:true,ownerDocument:document,contentWindow:p,contentDocument:pd};document.querySelector=()=>f;const peer=()=>p;"""+authored+"""const old=q.fullQuota();const oldOps=ops;ops=[];padding='';const observed=q.fullQuota(true);assert.deepEqual(ops,oldOps);assert.equal(ops.filter(x=>x[0]==='get').length,2);assert.deepEqual(old,{maxChars:1000,last:'QuotaExceededError',next:'QuotaExceededError',actualChars:1000,raw:'modeled-A'});const {native,...prior}=observed;assert.deepEqual(prior,old);assert.equal(native.rows.length,oldOps.length-2);assert.equal(native.readback.exactQ,true);assert.deepEqual(native.rows.map(r=>['set',r.key,r.chars]),oldOps.slice(0,-2));assert.ok(native.peer.setOwnMethod&&native.peer.getOwnMethod&&native.peer.storageOwnPrototype&&native.peer.distinctWindow&&native.peer.distinctDocument);assert.ok(!native.peer.setNative.includes('[native code]'));console.log('modeled helper exact operation equality, not actual native');"""
+ assert subprocess.check_output(['node','--input-type=module','-e',harness],text=True).strip()=='modeled helper exact operation equality, not actual native'
+good('authored QA quota helper modeled identical original native-call count and old GL result shape with observed receipt',modeled_runtime_quota)
+for name,fn in [('capture',c.QA.quota_receipt),('union',u.quota_replay)]:
+ for action in ('reset','remove'):
+  base=quota_model(action)
+  good('residual quota '+name+' '+action+' exact modeled current peer and typed clock custody',lambda:fn(base,A,action))
+  failures=[
+   ('foreign-origin',('quota','native','peer','peerOrigin'),'https://wrong.test'),('wrong-frame-owner',('quota','native','peer','iframeOwner'),False),('numeric-distinct-window',('quota','native','peer','distinctWindow'),1),('foreign-content-window',('quota','native','peer','iframeContentWindow'),False),('foreign-content-document',('quota','native','peer','iframeContentDocument'),False),('same-peer-doc',('quota','native','peer','distinctDocument'),False),('foreign-peer-url',('quota','native','peer','peerURL'),'about:srcdoc'),('wrong-storage-receiver',('quota','native','peer','storageOwnPrototype'),False),('same-storage-receiver',('quota','native','peer','storageDistinct'),False),('non-native-setter',('quota','native','peer','setNative'),'function setItem() {}'),('foreign-current-fill-doc',('quota','native','url'),'about:blank'),('negative-fill-clock',('quota','native','startedAt'),-1),('fill-after-audit',('quota','native','finishedAt'),100),('bool-peer-clock',('quota','native','peer','peerTimeOrigin'),True),('search-count-contradiction',('quota','native','rows',0,'chars'),6000001),('search-ordinal-bool',('quota','native','rows',0,'ordinal'),True),('search-native-error',('quota','native','rows',0,'error'),'NotAllowedError'),('final-set-not-undefined',('quota','native','rows',-2,'returnedUndefined'),False),('extra-write-not-refused',('quota','native','rows',-1,'error'),None),('plus-one-length-wrong',('quota','native','rows',-1,'chars'),1000),('wrong-pad-pattern',('quota','native','readback','exactQ'),False),('wrong-pad-length',('quota','native','readback','chars'),999),('out-of-order-read',('quota','native','stationRead','at'),15),('wrong-station-raw',('quota','native','stationRead','raw'),'wrong'),('wrong-station-key',('quota','native','stationRead','key'),'foreign'),('initial-observed-future',('initial','observedTime'),1000000000),('initial-observed-bool',('initial','observedTime'),True),('native-attachment-bool-count',('beforeNative','receipt','attachment','count'),True),('native-attachment-numeric-true',('beforeNative','receipt','attachment','rendererCanvas'),1),('initial-revision',('initial','dom','values','revision'),'999'),('before-revision',('before','dom','values','revision'),'999'),('after-revision',('audit','dom','values','revision'),'999'),('wrong-exclusive-caption',('audit','dom','values','lease-label'),'Other')]
+  for label,path,value in failures:
+   z=copy.deepcopy(base);r=z
+   for part in path[:-1]:r=r[part]
+   r[path[-1]]=value;bad('residual quota '+name+' '+action+' '+label,lambda:fn(z,A,action))
+  for label,val in [('coherent-bool-doc',True),('coherent-bool-attachment',True),('coherent-wrong-revision','999')]:
+   z=copy.deepcopy(base)
+   for k in ['initial','before','audit']:
+    if label=='coherent-bool-doc':z[k]['document']=val
+    elif label=='coherent-bool-attachment':z[k]['attachment']['count']=val
+    else:z[k]['dom']['values']['revision']=val
+   bad('residual quota '+name+' '+action+' '+label,lambda:fn(z,A,action))
+  z=copy.deepcopy(base);z['quota']['native']['rows'].insert(0,copy.deepcopy(z['quota']['native']['rows'][0]));bad('residual quota '+name+' '+action+' extra-search-write',lambda:fn(z,A,action))
+
+
+# Peer is already present before quota work starts; both exact clock ties are
+# valid. No tolerance, additional native clock call or browser proof here.
+for name,fn in [('capture',c.QA.quota_receipt),('union',u.quota_replay)]:
+ for action in ('reset','remove'):
+  base=quota_model(action);n=base['quota']['native'];lo=base['initial']['timeOrigin'];hi=lo+n['startedAt'];assert lo<hi
+  for label,epoch in [('parent-epoch-equal',lo),('fill-start-epoch-equal',hi)]:
+   z=copy.deepcopy(base);z['quota']['native']['peer']['peerTimeOrigin']=epoch;good('quota peer epoch '+name+' '+action+' '+label,lambda:fn(z,A,action))
+  for label,epoch in [('future-1e12',1e12),('adjacent-above-fill-start',math.nextafter(hi,math.inf))]:
+   z=copy.deepcopy(base);z['quota']['native']['peer']['peerTimeOrigin']=epoch;bad('quota peer epoch '+name+' '+action+' '+label,lambda:fn(z,A,action))
+
 print(json.dumps({'scope':'local typed and actual loopback QA controls only; no browser or physical claim','cases':rows}))
