@@ -1,0 +1,53 @@
+{
+  "schema": "bts.equipment.bounded-station.v1",
+  "equipmentId": "06-06",
+  "identity": "Elmarco NS LAB",
+  "grade": "P3/B",
+  "scope": "documentary exterior plus two unrelated authored geometric fixtures",
+  "source": {
+    "direct": "/equipment/06-06/ns-lab.glb",
+    "historical": "/simulations/crystal-palace/working-models/06-06.glb.gz",
+    "historicalRigidTranslationM": [
+      0.49000000953674316,
+      0,
+      0
+    ],
+    "originalActionManifest": "/equipment/06-06/interaction.json"
+  },
+  "actions": {
+    "sourceOwned": [
+      {
+        "asset": "direct",
+        "nodeIndex": 1,
+        "node": "detached_drawing_panel",
+        "action": "next",
+        "value": null
+      }
+    ],
+    "syntheticPanelOnly": [
+      "pair",
+      "count",
+      "orientation",
+      "reset",
+      "seal"
+    ],
+    "historicalPassive": true,
+    "cabinetPassive": true
+  },
+  "fixtures": [
+    "NSL-GEOMETRIC-PLATE-001",
+    "BTS-NSLAB-INDEPENDENT-LINE-TILE-001"
+  ],
+  "limits": {
+    "physicalOperation": false,
+    "manufacturing": false,
+    "calibrated": false,
+    "biological": false,
+    "immersiveVerified": false,
+    "formalEngineeringAcceptance": false
+  },
+  "evidence": [
+    "https://www.elmarco.com/product-lines/laboratory-equipment",
+    "https://less.nankai.edu.cn/equipment/content/451"
+  ]
+}

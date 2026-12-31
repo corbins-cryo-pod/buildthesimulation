@@ -1,0 +1,13 @@
+import {sourceGeometry} from './original-model.mjs';
+export const ASSETS=Object.freeze(['direct','history']),VIEWS=Object.freeze(['whole','front','rear','side','top','cabinet','detached']);
+const common=Object.freeze({whole:{eye:[3.4,2.8,4.1],target:[-.15,1.025,0],width:3.1,height:2.65},front:{eye:[-.15,1.025,4],target:[-.15,1.025,0],width:2.9,height:2.4},rear:{eye:[-.15,1.025,-4],target:[-.15,1.025,0],width:2.9,height:2.4},side:{eye:[4,1.025,0],target:[-.15,1.025,0],width:1.6,height:2.4},top:{eye:[-.15,5,.00001],target:[-.15,1.025,0],width:2.9,height:1.65},cabinet:{eye:[2.3,2.2,2.6],target:[.49,1.025,0],width:2.1,height:2.4},detached:{eye:[-1.02,1.07,1.5],target:[-1.02,1.07,.182],width:.6,height:.7}});
+export function fixedView(asset,name){if(!ASSETS.includes(asset)||!VIEWS.includes(name)||asset==='history'&&name==='detached')throw Error('Unknown original view');const v=common[name];return {...v,eye:[...v.eye],target:[...v.target],near:.0001,far:20}}
+export function buildRig(T,d,h,textures){
+ const direct=sourceGeometry(T,d),historical=sourceGeometry(T,h,textures),root=new T.Group();root.add(direct.root,historical.root);let asset='direct';
+ function selectAsset(a){if(!ASSETS.includes(a))throw Error('Unknown original geometry');asset=a;direct.root.visible=a==='direct';historical.root.visible=a==='history';root.updateMatrixWorld(true)}
+ function nearest(ray){const a=asset==='direct'?direct:historical;if(!root.visible||!a.root.visible)return null;for(const hit of ray.intersectObject(a.root,true)){let visible=true;for(let o=hit.object;o;o=o.parent)if(!o.visible){visible=false;break}if(!visible)continue;const tag=a.tags.get(hit.object);if(!tag)throw Error('Unowned scene intersection');return {...tag,sourceUUID:hit.object.uuid,originalName:tag.name,nodeIndex:tag.node,value:null,faceIndex:hit.faceIndex,distance:hit.distance,world:hit.point.toArray()}}return null}
+ const bounds=o=>{o.updateWorldMatrix(true,true);const a=new T.Box3().setFromObject(o,true);return {min:a.min.toArray(),max:a.max.toArray(),size:a.getSize(new T.Vector3()).toArray()}};
+ selectAsset('direct');const sourceBounds={direct:bounds(direct.root),history:bounds(historical.root)},cabinet=bounds(direct.byName.get('nslab_dormant_cabinet')),stand=bounds(direct.byName.get('detached_abstract_drawing_stand'));
+ if(!cabinet.size.every((x,i)=>Math.abs(x-[1.295,2.053,1.045][i])<.0001)||stand.max[0]>=cabinet.min[0]||!sourceBounds.history.size.every((x,i)=>Math.abs(x-[1.295,2.053,1.045][i])<.001))throw Error('Original metric source bounds differ');
+ direct.meshes=[...direct.tags.keys()];historical.meshes=[...historical.tags.keys()];return {root,direct,historical,selectAsset,nearest,sourceBounds,cabinet,stand,get asset(){return asset}};
+}
