@@ -1,3 +1,4 @@
+import re
 """Actual input and native admitted-source pixels. CPU verifier only reads original source and actual retained matrices."""
 import hashlib,json,math,pathlib,subprocess,time
 from PIL import Image
@@ -25,10 +26,27 @@ def keywheel(rows,a):
   assert e['trusted'] is True and e['currentWindow'] is True and e['nativeLost'] is False and (e['url'],e['timeOrigin'])==(a['url'],a['timeOrigin']) and number(e['at']) and number(e['eventTime']) and e['eventTime']<=e['at']<=a['observedTime']
   if e['type']=='wheel':assert e['target']==e['id']=='doric-model' and e['targetTag']=='CANVAS' and e['targetIsCanvas']is e['targetIsCurrentCanvas']is e['ownerDocument']is True and e['ctrlKey'] is True and type(e['deltaY'])in(int,float) and e['deltaY']==-100 and type(e['deltaX'])in(int,float)and e['deltaX']==0 and type(e['deltaMode'])is int and e['deltaMode']==0
   else:assert e['key']=='Control' and ((e['target']=='Document'and e['ownerDocument']is False and e['targetTag']is None)or(e['ownerDocument']is True and type(e['targetTag'])is str))
+def outside_native(e,a):
+ assert e['type'] in ('pointermove','pointerup') and e['pointerType']=='touch'
+ assert e['targetIsCurrentCanvas'] is e['targetIsCanvas'] is False
+ m=e['outsideMeta'];assert set(m)=={'eventIsPointer','targetIsRoot','targetIsDocument','currentDocument','rootConnected','pathStartIsTarget','pathHasDocument','pathEndsWindow','bubbles','windowPhase','delivery'}
+ for k in ('eventIsPointer','currentDocument','rootConnected','pathStartIsTarget','pathHasDocument','pathEndsWindow','bubbles'):assert m[k] is True
+ root=m['targetIsRoot'];doc=m['targetIsDocument']
+ assert type(root)is type(doc)is bool and root is not doc
+ assert type(m['windowPhase'])is int and m['windowPhase']==1
+ if root:assert e['target']==e['id']=='' and e['targetTag']=='HTML' and e['ownerDocument'] is True
+ else:assert e['target']=='Document' and e['id'] is e['targetTag'] is None and e['ownerDocument'] is False
+ d=m['delivery'];assert set(d)=={'sameEvent','currentTargetIsDocument','sameCurrentDocument','sameTarget','targetIsRoot','targetIsDocument','pathStartIsTarget','pathHasDocument','pathEndsWindow','trusted','type','pointerId','eventTime','phase','at'}
+ for k in ('sameEvent','currentTargetIsDocument','sameCurrentDocument','sameTarget','pathStartIsTarget','pathHasDocument','pathEndsWindow','trusted'):assert d[k] is True
+ assert d['targetIsRoot'] is root and d['targetIsDocument'] is doc and d['type']==e['type']
+ assert integer(d['pointerId']) and d['pointerId']==e['pointerId'] and number(d['eventTime']) and d['eventTime']==e['eventTime']
+ assert type(d['phase'])is int and d['phase']==(3 if root else 2)
+ assert number(d['at']) and e['at']<=d['at']<=a['observedTime']
+
 def pointer(e,kind,modality,a,id=None,canvas=True):
  assert e['type']==kind and e['trusted']is True and e['currentWindow']is True and e['nativeLost']is False and e['pointerType']==modality and integer(e['pointerId']) and (id is None or e['pointerId']==id) and number(e['at']) and number(e['eventTime']) and e['eventTime']<=e['at']<=a['observedTime'] and (e['url'],e['timeOrigin'])==(a['url'],a['timeOrigin'])
  if canvas:assert e['targetIsCurrentCanvas']is e['targetIsCanvas']is e['ownerDocument']is True and e['target']==e['id']=='doric-model' and e['targetTag']=='CANVAS'
- else:assert e['target']=='Document' and e['id']is None and e['targetTag']is None and e['ownerDocument']is e['targetIsCurrentCanvas']is e['targetIsCanvas']is False
+ else:outside_native(e,a)
  assert type(e['primary'])is bool and all(type(e[k])in(int,float)and math.isfinite(e[k])for k in ['x','y'])
  if kind in ['pointerdown','pointermove','pointerup','pointercancel']:assert type(e['button'])is int and type(e['buttons'])is int
  return e
@@ -75,6 +93,72 @@ def native_art(q,p,name,frame):
   for col in range(8):
    xy=(218+31*col,144+62*row);rgb=im.getpixel(xy);expected=colors[row]if col<count else(33,72,84);assert rgb==expected,(xy,rgb,expected);samples.append({'row':row,'col':col,'xy':list(xy),'rgb':list(rgb)})
  return {'path':str(f.relative_to(q.out)),'sha256':SHA(raw),'size':[640,370],'native':a,'samples':samples,'index':index}
+def scroll_scene(data):
+ return {**{k:data[k] for k in ('sceneUUID','owner','anchor','groups','history','artwork')},'objects':[{k:o[k] for k in ('uuid','parent','matrix','world','effectiveVisible','geometry')}for o in data['objects']]}
+
+def scroll_finite(x):
+ return type(x) in (int,float) and math.isfinite(x)
+
+def scroll_full(v):
+ r=v['canvas']['rect']
+ return r['x']>=0 and r['y']>=0 and r['x']+r['w']<=v['root'][0] and r['y']+r['h']<=v['viewport'][1]
+
+def scroll_snapshot(v):
+ assert set(v)=={'url','timeOrigin','at','raw','writes','authority','phase','graphics','asset','view','theme','viewport','scroll','root','currentCanvas','canvas','camera','scene','lock','page','document','hostObservedAt'}
+ assert type(v['url'])is str and v['url'] and all(number(v[k])for k in ('timeOrigin','at','hostObservedAt')) and type(v['page'])is str and re.fullmatch(r'page-[1-9][0-9]*',v['page']) and integer(v['document']) and v['document']>0
+ assert v['raw'] is None or type(v['raw'])is str
+ assert type(v['writes'])is list and v['authority']==v['graphics']=='true' and v['phase'] in ('ready','sealed') and v['asset']=='direct' and v['view']=='card' and v['theme']in ('light','dark')
+ vw,vy=v['viewport'];sx,sy=v['scroll'];cw,sw,sh=v['root']
+ assert all(integer(x) for x in (vw,vy,cw,sw,sh)) and 0<cw<=vw and vy>0 and sw==cw and sh>=vy
+ assert type(sx)in(int,float) and sx==0 and number(sy) and sy<=sh-vy
+ assert v['currentCanvas'] is True
+ cv=v['canvas'];assert set(cv)=={'id','rect','hostRect','bitmap','dpr','owner','connected'} and cv['id']=='doric-model' and cv['owner']is cv['connected']is True and type(cv['dpr'])in(int,float)and cv['dpr']==1
+ assert len(cv['bitmap'])==2 and all(integer(x)and x>0 for x in cv['bitmap'])
+ for r in (cv['rect'],cv['hostRect']):assert set(r)=={'x','y','w','h'} and all(scroll_finite(x)for x in r.values()) and r['w']>0 and r['h']>0
+ cam=v['camera'];assert cam['type']=='OrthographicCamera' and type(cam['uuid'])is str and cam['uuid'] and type(cam['zoom'])in(int,float)and cam['zoom']==1
+ assert all(len(cam[k])==n and all(scroll_finite(x)for x in cam[k])for k,n in [('world',16),('projection',16),('position',3),('quaternion',4)])
+ assert all(scroll_finite(cam[k])for k in ('left','right','top','bottom','near','far','zoom')) and cam['left']<cam['right'] and cam['bottom']<cam['top'] and 0<cam['near']<cam['far']
+ scene=v['scene'];assert set(scene)=={'sceneUUID','owner','anchor','groups','history','artwork','objects'} and all(type(scene[k])is str and scene[k]for k in ('sceneUUID','owner','anchor','history','artwork')) and len(scene['groups'])==1 and type(scene['groups'][0])is str and scene['groups'][0]
+ objects=scene['objects'];assert type(objects)is list and len(objects)>0
+ ids=[o['uuid']for o in objects];assert len(ids)==len(set(ids)) and {scene['owner'],scene['anchor'],scene['history'],scene['artwork'],scene['groups'][0]}<=set(ids)
+ for o in objects:
+  assert set(o)=={'uuid','parent','matrix','world','effectiveVisible','geometry'} and type(o['uuid'])is str and o['uuid'] and (o['parent'] is None or type(o['parent'])is str) and (o['geometry'] is None or type(o['geometry'])is str) and type(o['effectiveVisible'])is bool
+  assert all(len(o[k])==16 and all(scroll_finite(x)for x in o[k])for k in ('matrix','world'))
+ lock=v['lock'];assert set(lock)=={'at','held','pending'} and number(lock['at']) and lock['at']<=v['at'] and lock['pending']==[] and type(lock['held'])is list and len(lock['held'])==1
+ l=lock['held'][0];assert set(l)=={'name','mode','clientId'} and l['name']==KEY and l['mode']=='exclusive' and type(l['clientId'])is str and l['clientId']
+
+def card_scroll_proof(scroll,row):
+ assert set(scroll)=={'before','after'};a=scroll['before'];b=scroll['after'];scroll_snapshot(a);scroll_snapshot(b)
+ assert all(a[k]==b[k]for k in ('url','timeOrigin','page','document','raw','writes','authority','phase','graphics','asset','view','theme','viewport','root','currentCanvas','camera','scene'))
+ assert a['at']<=b['lock']['at']<=b['at'] and a['hostObservedAt']<=b['hostObservedAt'] and a['lock']['held']==b['lock']['held']
+ assert all(a['canvas'][k]==b['canvas'][k]for k in ('id','bitmap','dpr','owner','connected'))
+ for k in ('rect','hostRect'):
+  ar=a['canvas'][k];br=b['canvas'][k];assert ar['w']==br['w'] and ar['h']==br['h']
+  assert ar['x']+a['scroll'][0]==br['x']+b['scroll'][0] and ar['y']+a['scroll'][1]==br['y']+b['scroll'][1]
+ assert scroll_full(b) and (scroll_full(a) or a['scroll'][1]!=b['scroll'][1])
+ audit=row['audit'];f=row['frame'];d=f['data'];lease=row['lease']
+ assert row['asset']==b['asset']=='direct' and row['view']==b['view']=='card' and row['fixed']is row['grid']is row['targets']is True
+ assert all(audit[k]==b[k]for k in ('page','document','url','timeOrigin','raw','writes'))
+ assert all(audit['dom'][k]==b[k]for k in ('authority','graphics','phase','asset','view','theme'))
+ assert number(lease['at']) and number(audit['observedTime']) and b['at']<=lease['at']<=audit['observedTime'] and number(audit['hostObservedAt']) and b['hostObservedAt']<=audit['hostObservedAt']
+ assert f['nativeLost'] is False and f['contextSame']is True and f['receiverSame']is True
+ assert d['canvas']==b['canvas'] and d['camera']==b['camera'] and scroll_scene(d)==b['scene']
+ assert lease['held']==b['lock']['held'] and lease['pending']==[]
+
+def card_scroll_measure(q,p):
+ page=q.pid(p)
+ z=p.evaluate("""async key=>{
+ const q=window.__doricQA,l=await navigator.locks.query(),lockAt=performance.now(),g=q.geometry(),a=q.nativeAudit(),d=g.data,c=document.getElementById('doric-model');
+ if(g.error||!d||!(c instanceof HTMLCanvasElement))throw Error('No current actual admitted source');
+ const r=document.documentElement;
+ return q.safe({url:location.href,timeOrigin:performance.timeOrigin,at:performance.now(),raw:a.raw,writes:a.writes,authority:a.dom.authority,phase:a.dom.phase,graphics:a.dom.graphics,asset:a.dom.asset,view:a.dom.view,theme:a.dom.theme,
+ viewport:[innerWidth,innerHeight],scroll:[scrollX,scrollY],root:[r.clientWidth,r.scrollWidth,document.scrollingElement.scrollHeight],
+ currentCanvas:c===document.querySelector('#doric-model')&&c.ownerDocument===document&&c.isConnected===true,
+ canvas:d.canvas,camera:d.camera,scene:{sceneUUID:d.sceneUUID,owner:d.owner,anchor:d.anchor,groups:d.groups,history:d.history,artwork:d.artwork,objects:d.objects.map(o=>({uuid:o.uuid,parent:o.parent,matrix:o.matrix,world:o.world,effectiveVisible:o.effectiveVisible,geometry:o.geometry}))},
+ lock:{at:lockAt,held:l.held.filter(x=>x.name===key),pending:l.pending.filter(x=>x.name===key)}})
+ }""",KEY)
+ z['page']=page;z['document']=q.documents[page];z['hostObservedAt']=time.monotonic();return z
+
 def visual_case(q):
  p=q.open(seed=None);a=q.ready(p);assert a['raw']is None;roster=[]
  for theme in ['light','dark']:
@@ -86,9 +170,13 @@ def visual_case(q):
  assert len(roster)==30
  for theme in ['dark','light']:
   if theme=='light':assert q.theme(p)=='light'
-  choose(q,p,'direct','card');center(p,'#doric-model')
+  choose(q,p,'direct','card')
   for index in range(3):
-   name=theme+'-card-'+str(index);before,g,rec=frame(q,p,name+'-on-pre','direct','card',True,grid=True,targets=True);assert (0 if before['raw']is None else json.loads(before['raw'])['checkpoint']['index'])==index
+   name=theme+'-card-'+str(index);prep0=card_scroll_measure(q,p);center(p,'#doric-model');prep1=card_scroll_measure(q,p);cardScroll={'before':prep0,'after':prep1}
+   q.save('geometry/'+name+'-center-before-assert.json',cardScroll)
+   before,g,rec=frame(q,p,name+'-on-pre','direct','card',True,grid=True,targets=True)
+   retained=(q.out/rec['input']).read_bytes();assert SHA(retained)==rec['sha256'];rows=json.loads(retained);assert len(rows)==1;card_scroll_proof(cardScroll,rows[0])
+   assert (0 if before['raw']is None else json.loads(before['raw'])['checkpoint']['index'])==index
    on=q.shot(p,name+'-on','#doric-model');after,g,post=frame(q,p,name+'-on-post','direct','card',True,grid=True,targets=True);assert camera_equal(rec['replay'],post['replay'])and before['raw']==after['raw']and before['writes']==after['writes'];artOn=native_art(q,p,name+'-native-on',post)
    q.click(p,'#doric-artwork');center(p,'#doric-model');offBefore,h,off=frame(q,p,name+'-off-pre','direct','card',True,grid=True,targets=True);offShot=q.shot(p,name+'-off','#doric-model');offAfter,h,offPost=frame(q,p,name+'-off-post','direct','card',True,grid=True,targets=True);artOff=native_art(q,p,name+'-native-off',offPost)
    assert camera_equal(rec['replay'],off['replay'])and camera_equal(off['replay'],offPost['replay'])and rec['replay']['illustration']==off['replay']['illustration'];assert all(z['raw']==before['raw']and z['writes']==before['writes']for z in [after,offBefore,offAfter]);assert artOn['native']['raw']==artOff['native']['raw'] and artOn['samples']==artOff['samples'] and artOn['sha256']==artOff['sha256'];assert artOn['native']['visible']is True and artOff['native']['visible']is False and artOn['native']['uuid']==artOff['native']['uuid'] and artOn['native']['textureUUID']==artOff['native']['textureUUID'] and artOn['native']['imageID']==artOff['native']['imageID']
@@ -96,7 +184,7 @@ def visual_case(q):
    for v in rec['replay']['illustration']:
     xy=(math.floor(v['x']),math.floor(v['y']));aRGB=A.getpixel(xy);bRGB=B.getpixel(xy);samples.append({**v,'pixel':list(xy),'on':list(aRGB),'off':list(bRGB),'contrast':max(abs(a-b)for a,b in zip(aRGB,bRGB))})
    assert len(samples)==24 and sum(x['contrast']>=24 for x in samples)>=3
-   q.group('native-detached-illustration-'+name,before=before,after=after,pre=rec,post=post,on=on,offBefore=offBefore,offAfter=offAfter,off=off,offPost=offPost,offShot=offShot,artOn=artOn,artOff=artOff,samples=samples)
+   q.group('native-detached-illustration-'+name,before=before,after=after,pre=rec,post=post,on=on,offBefore=offBefore,offAfter=offAfter,off=off,offPost=offPost,offShot=offShot,artOn=artOn,artOff=artOff,samples=samples,cardScroll=cardScroll)
    q.click(p,'#doric-artwork');q.trusted_action(p,'next')
  q.record('visual-final-card',q.raw(p));q.close(p)
 
@@ -197,6 +285,39 @@ def other_pointer(q,p,cdp,x,y,original,reader):
  cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x+1,'y':y,'id':9}]});wait('gotpointercapture',a);c,j,t=snap('outside-touch-got',pts=[(x+1,y)]);ge=next(e for e in event_rows(b,c)if e['type']=='gotpointercapture'and e['trusted']);pointer(ge,'gotpointercapture','touch',c,tid);assert all(v is True for v in ge['captureMeta'].values());lp=native_state(q,p,tid,x+1,y);assert lp['capture'] is True and lp['held']==probe['held']
  release=p.evaluate('id=>{const c=document.getElementById("doric-model"),before=c.hasPointerCapture(id);if(before)c.releasePointerCapture(id);return {id,before,after:c.hasPointerCapture(id),at:performance.now()}}',tid);assert release['before'] is True and release['after'] is False
  # Real outside coordinate beyond viewport border is not an injected event or fake Document target.
- outside=(-8,y);cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':outside[0],'y':outside[1],'id':9}]});wait('lostpointercapture',c);d=q.audit(p);le=next(e for e in event_rows(c,d)if e['type']=='lostpointercapture'and e['trusted']);pointer(le,'lostpointercapture','touch',d,tid);assert all(v is True for v in le['captureMeta'].values());assert ge['at']<=c['observedTime']<=release['at']<=le['at'];cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});wait('pointerup',d);f=q.audit(p);up=next(e for e in event_rows(d,f)if e['type']=='pointerup'and e['trusted']);pointer(up,'pointerup','touch',f,tid,canvas=False);assert up['target']=='Document' and up['ownerDocument']is False and up['nativeLost'] is False and le['at']<=up['at'] and f['raw']==a['raw'] and f['writes']==a['writes'];q.record('native-document-terminal-no-write',f['raw']);q.group('native-touch-canvas-leave-document-terminal',before=a,source=r,down=b,downFrame=s,downEvent=down,got=c,gotFrame=t,gotEvent=ge,leaseBefore=probe,leaseHeld=lp,release=release,lost=d,lostEvent=le,terminal=f,terminalEvent=up,outside=list(outside))
+ outside=(-8,y)
+ cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':outside[0],'y':outside[1],'id':9}]})
+ wait('lostpointercapture',c);d=q.audit(p)
+ rowsLost=event_rows(c,d)
+ lostRows=[e for e in rowsLost if e['type']=='lostpointercapture'and e['trusted'] is True]
+ moveRows=[e for e in rowsLost if e['type']=='pointermove'and e['trusted'] is True]
+ cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+ wait('pointerup',d)
+ finalLease=p.evaluate("""async key=>{const l=await navigator.locks.query();return {url:location.href,timeOrigin:performance.timeOrigin,at:performance.now(),held:l.held.filter(z=>z.name===key),pending:l.pending.filter(z=>z.name===key)}}""",KEY)
+ f=q.audit(p);rowsTerminal=event_rows(d,f)
+ upRows=[e for e in rowsTerminal if e['type']=='pointerup'and e['trusted'] is True]
+ q.save('native-outside-evidence-before-assert.json',{'before':a,'source':r,'down':b,'downFrame':s,'downEvent':down,'got':c,'gotFrame':t,'gotEvent':ge,'leaseBefore':probe,'leaseHeld':lp,'release':release,'lost':d,'lostRows':lostRows,'outsideMoveRows':moveRows,'terminal':f,'terminalRows':upRows,'outside':list(outside),'terminalLease':finalLease})
+ assert len(lostRows)==len(moveRows)==len(upRows)==1
+ le=lostRows[0];move=moveRows[0];up=upRows[0]
+ pointer(le,'lostpointercapture','touch',d,tid);assert all(v is True for v in le['captureMeta'].values())
+ pointer(move,'pointermove','touch',d,tid,canvas=False);pointer(up,'pointerup','touch',f,tid,canvas=False)
+ assert move['primary'] is up['primary'] is True and move['button']==-1 and move['buttons']==1 and up['button']==up['buttons']==0
+ assert [move['x'],move['y']]==[up['x'],up['y']]==list(outside)==[-8,y]
+ assert ge['at']<=c['observedTime']<=release['at']<=le['at']<=move['at']<=up['at'] and rowsLost.index(le)<rowsLost.index(move)
+ assert release['id']==tid and release['before'] is True and release['after'] is False and number(release['at'])
+ assert [down['x'],down['y']]==[x,y] and down['primary'] is True and down['button']==0 and down['buttons']==1
+ assert same_source(r['replay']['hits'][0]['hit'],original) and same_source(s['replay']['hits'][0]['hit'],original) and same_source(t['replay']['hits'][0]['hit'],original)
+ physical_phase(event_rows(a,b),b,[down],'touch',tid)
+ rowsGot=event_rows(b,c);gotMoves=[e for e in rowsGot if e['trusted'] is True and e['type']=='pointermove']
+ assert len(gotMoves)==1;pointer(gotMoves[0],'pointermove','touch',c,tid);assert gotMoves[0]['primary'] is True and gotMoves[0]['buttons']==1 and [gotMoves[0]['x'],gotMoves[0]['y']]==[x+1,y]
+ physical_phase(rowsGot,c,gotMoves,'touch',tid,captures=('gotpointercapture',))
+ assert rowsGot.index(ge)<rowsGot.index(gotMoves[0])
+ physical_phase(rowsLost,d,[move],'touch',tid,captures=('lostpointercapture',))
+ physical_phase(rowsTerminal,f,[up],'touch',tid)
+ assert all(z['raw']==a['raw'] and z['writes']==a['writes'] and z['dom']['authority']=='true' and z['dom']['graphics']=='true' for z in (a,b,c,d,f))
+ assert probe['held']==lp['held']==finalLease['held'] and not (probe['pending'] or lp['pending'] or finalLease['pending']) and lp['capture'] is True
+ assert (finalLease['url'],finalLease['timeOrigin'])==(f['url'],f['timeOrigin']) and number(finalLease['at']) and up['outsideMeta']['delivery']['at']<=finalLease['at']<=f['observedTime']
+ q.record('native-document-terminal-no-write',f['raw'])
+ q.group('native-touch-canvas-leave-document-terminal',before=a,source=r,down=b,downFrame=s,downEvent=down,got=c,gotFrame=t,gotEvent=ge,leaseBefore=probe,leaseHeld=lp,release=release,lost=d,lostEvent=le,outsideMove=move,terminal=f,terminalEvent=up,outside=list(outside),terminalLease=finalLease)
 
 from qa_narrow import narrow_case

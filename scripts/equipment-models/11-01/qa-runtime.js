@@ -103,17 +103,52 @@
  let captureProbeCanvas=null;
  q.captureProbe=async({id,x,y})=>{const c=$('model');if(!(c instanceof HTMLCanvasElement))throw Error('Missing current instrument canvas');if(captureProbeCanvas===null)captureProbeCanvas=c;const r=rect(c),point=Number.isFinite(x)&&Number.isFinite(y)&&document.elementFromPoint(x,y)===c,locks=await navigator.locks.query();const select=rows=>rows.filter(z=>z.name===key).map(z=>({name:z.name,mode:z.mode,clientId:z.clientId}));return q.safe({url:location.href,timeOrigin:performance.timeOrigin,id,x,y,canvasID:c.id,sameCanvas:c===captureProbeCanvas,ownerDocument:c.ownerDocument===document,connected:c.isConnected,canvasCount:document.querySelectorAll('#doric-model').length,pointOwned:point,rect:r,bitmap:[c.width,c.height],dpr:devicePixelRatio,capture:id===null?null:c.hasPointerCapture(id),nativeLost:q.context?.isContextLost()??null,held:select(locks.held),pending:select(locks.pending),geometry:observedGeometry(),at:performance.now()})};
  function retainSession(k,record){try{set.call(session,k,JSON.stringify(q.safe(record)))}catch{}}
+ const outsideNativeRows=new WeakMap();
  for(const type of ['click','pointerdown','pointerup','pointermove','pointercancel','gotpointercapture','lostpointercapture','mousedown','mouseup','wheel','input','change','keydown','keyup','webglcontextlost','webglcontextrestored','pagehide'])addEventListener(type,e=>{
   const t=e.target,inside=t instanceof Element&&!!t.closest('#doric-custody'),theme=t instanceof Element&&!!t.closest('[data-theme-toggle]');
   if(!inside&&!theme&&type!=='pagehide'&&!(type.startsWith('pointer')&&t===document)&&!(['pointermove','pointerup','pointercancel','gotpointercapture','lostpointercapture'].includes(type)&&q.events.some(x=>x.type==='pointerdown'&&x.targetIsCurrentCanvas&&x.pointerId===e.pointerId))&&!(['keydown','keyup'].includes(type)&&e.key==='Control'))return;
   const assetMatches=['direct','history'].includes(t?.dataset?.doricAsset)?[...document.querySelectorAll('#doric-custody [data-doric-asset]')].filter(v=>v.dataset.doricAsset===t.dataset.doricAsset):[];
   const action=t?.dataset?.doricAction??(t?.id?.startsWith('doric-')?t.id.slice(6):null);const row={type,id:t?.id??null,action,targetIsCurrentCanvas:t===$('model'),targetIsCanvas:t instanceof HTMLCanvasElement,targetIsOriginalAction:typeof action==='string'&&t===$(action),targetIsOriginalAsset:assetMatches.length===1&&t===assetMatches[0],key:['keydown','keyup'].includes(type)?e.key:null,value:t?.value??null,asset:t?.dataset?.doricAsset??null,view:t?.dataset?.doricView??null,theme,trusted:e.isTrusted,target:targetOf(e),targetTag:t?.tagName??null,url:location.href,timeOrigin:performance.timeOrigin,ownerDocument:t?.ownerDocument===document,currentWindow:e.currentTarget===window,x:e.clientX??null,y:e.clientY??null,pointerId:e.pointerId??null,pointerType:e.pointerType??null,primary:e.isPrimary??null,button:e.button??null,buttons:e.buttons??null,eventTime:e.timeStamp,at:performance.now(),nativeLost:q.context?.isContextLost()??null};
+  if (['pointermove','pointerup'].includes(type) &&
+      (t===document || t===document.documentElement) &&
+      q.events.some(x=>x.type==='pointerdown' &&
+        x.targetIsCurrentCanvas===true && x.pointerId===e.pointerId)) {
+    const path=e.composedPath();
+    row.outsideMeta={
+      eventIsPointer:e instanceof PointerEvent,
+      targetIsRoot:t===document.documentElement,targetIsDocument:t===document,
+      currentDocument:document.defaultView===window,
+      rootConnected:document.documentElement?.isConnected===true &&
+        document.documentElement.ownerDocument===document,
+      pathStartIsTarget:path[0]===t,pathHasDocument:path.includes(document),
+      pathEndsWindow:path.at(-1)===window,
+      bubbles:e.bubbles,windowPhase:e.eventPhase,delivery:null
+    };
+    outsideNativeRows.set(e,{row,target:t,doc:document,root:document.documentElement});
+  }
   if(type==='wheel')Object.assign(row,{deltaX:e.deltaX,deltaY:e.deltaY,deltaMode:e.deltaMode,ctrlKey:e.ctrlKey});
   if(type==='gotpointercapture'||type==='lostpointercapture')row.captureMeta={eventIsPointer:e instanceof PointerEvent,targetIsCanvas:t instanceof HTMLCanvasElement,sameCurrentCanvas:t===$('model'),sameProbeCanvas:captureProbeCanvas!==null&&t===captureProbeCanvas,ownerDocument:t?.ownerDocument===document,connected:t?.isConnected===true};
   if(q.events.length<10000)q.events.push(row);
   if((type==='input'||type==='change')&&t?.id==='doric-file'&&t.files?.length===1){const f=t.files[0],r={type,trusted:e.isTrusted,name:f.name,fileIdentity:fileID(f),size:f.size,at:performance.now()};q.fileEvents.push(r);q.fileTasks.push(fileRead.call(f).then(async b=>{r.bytes=b.byteLength;r.sha256=await nativeHex(b)}))}
   if(type==='pagehide'){q.pagehide.push({...row,...snap(),leases:q.leases.map(x=>({...x}))});retainSession('qa-doric-pagehide',q.pagehide)}
  },type==='wheel'?{capture:true,passive:true}:true);
+ for(const type of ['pointermove','pointerup']) document.addEventListener(type,e=>{
+   const saved=outsideNativeRows.get(e);
+   if(!saved || saved.row.outsideMeta.delivery!==null)return;
+   const t=e.target,path=e.composedPath();
+   saved.row.outsideMeta.delivery={
+     sameEvent:outsideNativeRows.get(e)===saved,
+     currentTargetIsDocument:e.currentTarget===document,
+     sameCurrentDocument:saved.doc===document &&
+       saved.root===document.documentElement && document.defaultView===window,
+     sameTarget:t===saved.target,
+     targetIsRoot:t===document.documentElement,targetIsDocument:t===document,
+     pathStartIsTarget:path[0]===t,pathHasDocument:path.includes(document),
+     pathEndsWindow:path.at(-1)===window,
+     trusted:e.isTrusted,type:e.type,pointerId:e.pointerId,
+     eventTime:e.timeStamp,phase:e.eventPhase,at:performance.now()
+   };
+ },{capture:false,passive:true});
  let seq=0;const eventIds=new WeakMap(),eventArea=e=>{try{return e.storageArea===local?'local':e.storageArea===session?'session':e.storageArea?'other':'unreadable'}catch{return 'unreadable'}};
  const eventRow=(e,phase)=>({sequence:eventIds.get(e),phase,key:e.key,isTrusted:e.isTrusted,area:eventArea(e),newValue:e.key===key||e.key===null?e.newValue:null,oldValue:e.key===key||e.key===null?e.oldValue:null,eventPhase:e.eventPhase,targetIsWindow:e.target===window,currentTargetIsWindow:e.currentTarget===window,origin:location.origin,...snap()});
  addEventListener('storage',e=>{eventIds.set(e,++seq);if(q.storageEvents.length<3000)q.storageEvents.push(eventRow(e,'capture-before-source'));setTimeout(()=>{if(q.storageAfter.length<3000)q.storageAfter.push({sequence:eventIds.get(e),...snap()})},0)},true);
