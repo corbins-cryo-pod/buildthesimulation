@@ -788,11 +788,11 @@ def exact_paper_elements(mode,theme,elements,text):
    path("282,195 304,195");path("356,195 378,195");path("304,195 352,169",mark)
   else:path("282,195 378,195")
   rect(146,175,108,40,panel,ink,3);rect(406,175,108,40,panel,ink,3)
-  tx("R1",200,205,26,b=True);tx("R2",460,205,26,b=True);tx("3.3 kΩ",200,151,31);tx("6.8 kΩ",460,151,31)
-  el("circle",dict(cx=107,cy=293,r=26,fill="none",stroke=ink,**{"stroke-width":4}));tx("1 V",160,285,30,"start");tx("normalized paper reference",160,316,25,"start");tx("NO FIXTURE CONNECTION",330,397,29,b=True)
+  tx("R1",200,205,26,b=True);tx("R2",460,205,26,b=True);tx("3.3 kΩ",200,151,31,b=True);tx("6.8 kΩ",460,151,31,b=True)
+  el("circle",dict(cx=107,cy=293,r=26,fill="none",stroke=ink,**{"stroke-width":4}));tx("1 V",160,285,30,"start");tx("normalized paper reference",160,316,28,"start",b=True);tx("NO FIXTURE CONNECTION",330,397,29,b=True)
   if not type(elements) is list or elements!=rows:return False
   texts=[r for r in rows if r["tag"]=="text"]
-  return len(text)==len(texts) and all(t["text"]==r["text"] and type(t["x"]) in (float,int) and type(t["y"]) in (float,int) and t["x"]==int(r["attributes"]["x"]) and t["y"]==int(r["attributes"]["y"]) and t["fontAttribute"]==r["attributes"]["font-size"] and t["font"]==r["attributes"]["font-size"]+"px" and t["family"]=='"BTS Century", Georgia, serif' and t["anchorAttribute"]==t["anchor"]==r["attributes"]["text-anchor"] and t["fill"]=="rgb("+", ".join(str(int(r["attributes"]["fill"][n:n+2],16)) for n in (1,3,5))+")" for t,r in zip(text,texts))
+  return len(text)==len(texts) and all(t["text"]==r["text"] and type(t["x"]) in (float,int) and type(t["y"]) in (float,int) and t["x"]==int(r["attributes"]["x"]) and t["y"]==int(r["attributes"]["y"]) and t["fontAttribute"]==r["attributes"]["font-size"] and t["font"]==r["attributes"]["font-size"]+"px" and t["weightAttribute"]==r["attributes"]["font-weight"] and t["weight"]==("700" if r["attributes"]["font-weight"]=="bold" else "400") and t["family"]=='"BTS Century", Georgia, serif' and t["anchorAttribute"]==t["anchor"]==r["attributes"]["text-anchor"] and t["fill"]=="rgb("+", ".join(str(int(r["attributes"]["fill"][n:n+2],16)) for n in (1,3,5))+")" for t,r in zip(text,texts))
  except (KeyError,TypeError,ValueError,AssertionError):return False
 def exact_visibility_plan(q):
  try:
@@ -1037,7 +1037,7 @@ for q in actual:
 consent_cases=load("consent-cases.json");assert [v["name"] for v in consent_cases]==["duplicate","cancel","escape","synthetic"]
 consent_seed=content("node22-canonical.json");assert consent_seed==content("node24-canonical.json") and sha(consent_seed)=="0c57c0eab4e13d27dbe2bc808ba5d1f04882bc8b8d66ac38affa9e2e9ff5e161"
 consent_rows=json.loads(consent_seed);assert len(consent_rows)==12 and [v["id"] for v in consent_rows]==list(range(12))
-consent_names={"fixture-nominal.json":1,"fixture-shifted.json":5,"fixture-swapped.json":6}
+consent_names={"fixture-nominal.json":1,"fixture-shifted.json":4,"fixture-swapped.json":6}
 consent_bytes={n:consent_rows[i]["raw"].encode() for n,i in consent_names.items()};assert all(content(n)==b for n,b in consent_bytes.items())
 for k,v in enumerate(consent_cases,1):
  f=actual[k];assert consent_case_valid(v,content(f["uniquePath"]),f,consent_bytes[f["name"]],consent_bytes["fixture-nominal.json"])
@@ -1915,7 +1915,7 @@ for q in charts:
  a,b=q["before"],q["after"];first,second=q["captureBefore"],q["captureAfter"];edges=chart_clip(first,second);assert edges==q["absoluteClipEdges"] and edges and a==b and independent_writer_bracket(a,b) and q["documentBefore"]==q["documentAfter"] and q["rawBefore"]==q["rawAfter"]==a["raw"]
  assert first["view"]==[0,0,660,436] and first["theme"]==q["name"].rsplit("-",1)[-1] and len(first["matrix"])==6 and first["matrix"][0]==first["matrix"][3]>0 and first["matrix"][1]==first["matrix"][2]==0
  mode=json.loads(a["raw"])["state"]["mode"];assert independently_visible_svg(a["scene"],True) and first["aria"]=="Detached ideal paper circuit, normalized reference only, "+("open series gap" if mode=="gap" else "continuous series")
- expected=[("DETACHED IDEAL PAPER CARD",330,43,"32","middle"),("OPEN GAP" if mode=="gap" else "CONTINUOUS SERIES",330,87,"32","middle"),("R1",200,205,"26","middle"),("R2",460,205,"26","middle"),("3.3 kΩ",200,151,"31","middle"),("6.8 kΩ",460,151,"31","middle"),("1 V",160,285,"30","start"),("normalized paper reference",160,316,"25","start"),("NO FIXTURE CONNECTION",330,397,"29","middle")]
+ expected=[("DETACHED IDEAL PAPER CARD",330,43,"32","middle"),("OPEN GAP" if mode=="gap" else "CONTINUOUS SERIES",330,87,"32","middle"),("R1",200,205,"26","middle"),("R2",460,205,"26","middle"),("3.3 kΩ",200,151,"31","middle"),("6.8 kΩ",460,151,"31","middle"),("1 V",160,285,"30","start"),("normalized paper reference",160,316,"28","start"),("NO FIXTURE CONNECTION",330,397,"29","middle")]
  assert [(x["text"],x["x"],x["y"],x["fontAttribute"],x["anchorAttribute"]) for x in first["text"]]==expected and len(first["elements"])==(20 if mode=="gap" else 18)
  assert exact_paper_elements(mode,first["theme"],first["elements"],first["text"])
  # Reconstruct exact original paper path topology, independent from native summary.

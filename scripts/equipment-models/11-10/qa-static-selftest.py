@@ -408,7 +408,7 @@ except KeyError:negative+=1
 # Narrow modeled corrections: source-derived AST/actual original SVG element
 # roster and exact named native-shaped receipt joins. No Chrome/GPU claim.
 repo=q.resolve().parents[2]
-source_proof="""import fs from 'node:fs';import * as A from 'acorn';import {renderPaperDiagram} from './public/equipment-prototypes/11-10/current/diagram.mjs';import * as T from 'three';const src=fs.readFileSync('public/equipment-prototypes/11-10/current/session.mjs','utf8'),ast=A.parse(src,{sourceType:'module',ecmaVersion:'latest',locations:true});const fn=ast.body.find(x=>x.type==='ExportNamedDeclaration'&&x.declaration?.id?.name==='verifiedModule').declaration,prop=fn.params[2].left.properties.find(x=>x.key.name==='importModule'),arrow=prop.value.right,imp=arrow.body;if(prop.value.type!=='AssignmentPattern'||prop.value.left.name!=='importModule'||arrow.type!=='ArrowFunctionExpression'||arrow.params[0].name!=='url'||imp.type!=='ImportExpression'||imp.source.type!=='Identifier'||imp.source.name!=='url')throw Error('Wrong original import owner');globalThis.document={createElementNS(ns,tag){return{tag,attributes:{},textContent:'',setAttribute(k,v){this.attributes[k]=String(v)}}}};const rows=[];for(const mode of ['complete','gap'])for(const theme of ['dark','light']){const el={items:[],setAttribute(){},replaceChildren(){this.items=[]},append(x){this.items.push(x)}};renderPaperDiagram(el,{mode},theme);rows.push({mode,theme,elements:el.items.map(x=>({tag:x.tag,attributes:x.attributes,text:x.textContent})),text:el.items.filter(x=>x.tag==='text').map(x=>({text:x.textContent,x:+x.attributes.x,y:+x.attributes.y,fontAttribute:x.attributes['font-size'],font:x.attributes['font-size']+'px',family:'"BTS Century", Georgia, serif',anchorAttribute:x.attributes['text-anchor'],anchor:x.attributes['text-anchor'],fill:'rgb('+x.attributes.fill.slice(1).match(/../g).map(v=>parseInt(v,16)).join(', ')+')'}))})}const matte={};for(const [n,h] of [['dark','#302f2d'],['light','#e8dfce']]){const rgb={};new T.Color(h).getRGB(rgb,T.SRGBColorSpace);matte[n]=[...Object.values(rgb).map(Math.fround),1]}console.log(JSON.stringify({operand:imp.source.loc.start,importExpression:imp.loc.start,owner:prop.key.name,rows,matte}));"""
+source_proof="""import fs from 'node:fs';import * as A from 'acorn';import {renderPaperDiagram,renderPaperTexture} from './public/equipment-prototypes/11-10/current/diagram.mjs';import * as T from 'three';const src=fs.readFileSync('public/equipment-prototypes/11-10/current/session.mjs','utf8'),ast=A.parse(src,{sourceType:'module',ecmaVersion:'latest',locations:true});const fn=ast.body.find(x=>x.type==='ExportNamedDeclaration'&&x.declaration?.id?.name==='verifiedModule').declaration,prop=fn.params[2].left.properties.find(x=>x.key.name==='importModule'),arrow=prop.value.right,imp=arrow.body;if(prop.value.type!=='AssignmentPattern'||prop.value.left.name!=='importModule'||arrow.type!=='ArrowFunctionExpression'||arrow.params[0].name!=='url'||imp.type!=='ImportExpression'||imp.source.type!=='Identifier'||imp.source.name!=='url')throw Error('Wrong original import owner');globalThis.document={createElementNS(ns,tag){return{tag,attributes:{},textContent:'',setAttribute(k,v){this.attributes[k]=String(v)}}}};const rows=[];for(const mode of ['complete','gap'])for(const theme of ['dark','light']){const el={items:[],setAttribute(){},replaceChildren(){this.items=[]},append(x){this.items.push(x)}};renderPaperDiagram(el,{mode},theme);const texture=[],g={setTransform(){},fillRect(){},strokeRect(){},beginPath(){},moveTo(){},lineTo(){},arc(){},stroke(){},fillText(s,x,y){texture.push({s,x,y,font:this.font,align:this.textAlign,fill:this.fillStyle})}},canvas={getContext:()=>g};renderPaperTexture(canvas,{mode},theme);rows.push({mode,theme,texture,textureSize:[canvas.width,canvas.height],elements:el.items.map(x=>({tag:x.tag,attributes:x.attributes,text:x.textContent})),text:el.items.filter(x=>x.tag==='text').map(x=>({text:x.textContent,x:+x.attributes.x,y:+x.attributes.y,fontAttribute:x.attributes['font-size'],font:x.attributes['font-size']+'px',weightAttribute:x.attributes['font-weight'],weight:x.attributes['font-weight']==='bold'?'700':'400',family:'"BTS Century", Georgia, serif',anchorAttribute:x.attributes['text-anchor'],anchor:x.attributes['text-anchor'],fill:'rgb('+x.attributes.fill.slice(1).match(/../g).map(v=>parseInt(v,16)).join(', ')+')'}))})}const matte={};for(const [n,h] of [['dark','#302f2d'],['light','#e8dfce']]){const rgb={};new T.Color(h).getRGB(rgb,T.SRGBColorSpace);matte[n]=[...Object.values(rgb).map(Math.fround),1]}console.log(JSON.stringify({operand:imp.source.loc.start,importExpression:imp.loc.start,owner:prop.key.name,rows,matte}));"""
 srcproof=json.loads(subprocess.check_output(["node","--input-type=module","-e",source_proof],cwd=repo,text=True))
 assert srcproof["operand"]==dict(line=21,column=78) and srcproof["importExpression"]==dict(line=21,column=71) and srcproof["owner"]=="importModule"
 for v in srcproof["rows"]:
@@ -1031,4 +1031,36 @@ for name in ("theme_position_install","theme_position_layout"):
  subprocess.run(["node","-e","const fs=require('fs');new Function('return ('+fs.readFileSync(0,'utf8')+')')"],input=code,text=True,check=True)
 
 assert negative==2055 # prior 2033 plus 11 focused event-type adversaries per independent gate
+
+# New authored paper metrics: exact shared SVG/CanvasTexture source witness;
+# no native rendered pixels or actual new browser claimed here.
+for v in srcproof["rows"]:
+ assert v["textureSize"]==[1320,872]
+ labels=[x for x in v["elements"] if x["tag"]=="text"]
+ expected_texture=[dict(s=x["text"],x=int(x["attributes"]["x"]),y=int(x["attributes"]["y"]),font=("bold " if x["attributes"]["font-weight"]=="bold" else "")+x["attributes"]["font-size"]+'px "BTS Century", Georgia, serif',align="center" if x["attributes"]["text-anchor"]=="middle" else x["attributes"]["text-anchor"],fill=x["attributes"]["fill"]) for x in labels]
+ assert v["texture"]==expected_texture
+ for env in (a,b):
+  mode,theme,els,txt=v["mode"],v["theme"],v["elements"],v["text"];gate=env["exact_paper_elements"];assert gate(mode,theme,els,txt)
+  for name,size in (("3.3 kΩ","31"),("6.8 kΩ","31"),("normalized paper reference","28")):
+   i=next(i for i,x in enumerate(txt) if x["text"]==name)
+   j=next(i for i,x in enumerate(els) if x["tag"]=="text" and x["text"]==name)
+   assert txt[i]["fontAttribute"]==size and txt[i]["weightAttribute"]=="bold" and txt[i]["weight"]=="700"
+   for wrong in ("400",700):
+    bad=copy.deepcopy(txt);bad[i]["weight"]=wrong;assert not gate(mode,theme,els,bad);negative+=1
+   bad=copy.deepcopy(txt);wrong_els=copy.deepcopy(els);bad[i]["weightAttribute"]="normal";bad[i]["weight"]="400";wrong_els[j]["attributes"]["font-weight"]="normal"
+   assert not gate(mode,theme,wrong_els,bad);negative+=1
+  i=next(i for i,x in enumerate(txt) if x["text"]=="normalized paper reference");j=next(i for i,x in enumerate(els) if x["tag"]=="text" and x["text"]=="normalized paper reference")
+  bad=copy.deepcopy(txt);wrong_els=copy.deepcopy(els);bad[i]["fontAttribute"]="25";bad[i]["font"]="25px";wrong_els[j]["attributes"]["font-size"]="25"
+  assert not gate(mode,theme,wrong_els,bad);negative+=1
+# Exact independent canonical source seed binding, not assumed fixture index.
+seed_ast=ast.parse((q/"evidence-check.py").read_text());seed_name=next(n for n in seed_ast.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=="consent_names" for t in n.targets))
+seed_map=ast.literal_eval(seed_name.value)
+assert seed_map=={"fixture-nominal.json":1,"fixture-shifted.json":4,"fixture-swapped.json":6}
+seed_expected={"fixture-nominal.json":(883,"fb88c2cb1c3f4fdbe43b5d2fa59f50f341d278ee0f1c741c9bf2d87dc715dda0"),"fixture-shifted.json":(956,"b8c88c45f61bd3bad051a306c8267100e2f41a79e413f466e5b1fc30f50a313c"),"fixture-swapped.json":(948,"f6c600f9d45abb50bd2dbff3d6ce673a3948388a5a1a58da1bdf82d10d362a25")}
+def seed_binding(candidate):
+ return set(candidate)==set(seed_expected) and all(type(i) is int and 0<=i<len(source_rows) and source_rows[i]["id"]==i and (len(source_rows[i]["raw"].encode()),sha(source_rows[i]["raw"].encode()))==seed_expected[n] for n,i in candidate.items())
+assert seed_binding(seed_map)
+for name,bad_index in (("fixture-shifted.json",5),("fixture-nominal.json",6),("fixture-swapped.json",4)):
+ bad=dict(seed_map);bad[name]=bad_index;assert not seed_binding(bad);negative+=1
+assert negative==2138 # 2055 preserved + 80 source weight/size negatives + 3 exact seed negatives
 print(json.dumps(dict(scope="Actual local loopback HTTP streams + modeled adversarial native transport, typed source and chart/chooser contracts only; no Chromium actual",routes=rows,icon=icon_http,negative=negative,actualLocalServerStreams=len(hr0),currentSourceActionRoster=6*10,staticSymbolResolution=True,javaScriptSyntaxExpressions=len(jsrows))))
