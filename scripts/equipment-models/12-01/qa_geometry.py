@@ -237,9 +237,10 @@ def assert_nodes(actual,wanted):
     # applies only to nonauthoritative finite math, never raw or real geometry.
     assert finite(float(a['attrs'][k]))and abs(float(a['attrs'][k])-float(v))<=1e-8
    else:assert a['attrs'][k]==v
-def narrow_case(q):
+def narrow_case(q,width):
  from qa_glyphs import glyph_proof
- for width in [320,390,768,1000]:
+ assert type(width)is int and (q.case,width) in (('narrow_320',320),('narrow_390',390),('narrow_768',768),('narrow_1000',1000))
+ for width in [width]:
   p=q.open(seed=None,size=(width,900));q.ready(p);q.add_peer(p)
   for theme in ['light','dark']:
    if theme=='dark':
@@ -271,4 +272,7 @@ def narrow_case(q):
     rows=event_rows(a,b);pairs=[e for e in rows if e['trusted']and e['type'] in ['pointerdown','pointerup']];assert len(pairs)==2 and [e['type']for e in pairs]==['pointerdown','pointerup'] and all(e['targetChart']==side and e['ownerDocument']is True and str(e['targetTag']).lower()=='svg'and e['pointerType']=='mouse' and e['primary']is True and [e['x'],e['y']]==[x,y] for e in pairs);assert pairs[0]['pointerId']==pairs[1]['pointerId']and [e['buttons']for e in pairs]==[1,0]
     q.record('native-chart-point-'+side,b['raw']);q.group('native-chart-owned-point-'+side,before=a,after=b,events=pairs,rect=r,point=point)
    center(p,'#v12-left');a=q.audit(p);p.evaluate("""()=>{const s=document.getElementById('v12-left'),b=s.getBoundingClientRect();for(const t of ['pointerdown','pointerup'])s.dispatchEvent(new PointerEvent(t,{pointerId:123,pointerType:'mouse',isPrimary:true,button:0,buttons:t==='pointerdown'?1:0,bubbles:true,clientX:b.x+5,clientY:b.y+5}))}""");b=q.audit(p);stable(a,b);assert b['reads']==a['reads'] and b['draws']==a['draws'];rows=event_rows(a,b);assert [x['type']for x in rows if x['trusted']is False and x['targetChart']=='left']==['pointerdown','pointerup'];q.group('native-chart-synthetic-refused',before=a,after=b,events=rows)
-  q.record('narrow-final-'+str(width),q.raw(p));q.close(p)
+  q.record('narrow-final-'+str(width),q.raw(p))
+  from qa_validation_cases import verify_narrow_raws
+  verify_narrow_raws(q.out,{g['group']:g for g in q.groups},q.case)
+  q.close(p)

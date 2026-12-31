@@ -21,7 +21,8 @@ def spec(path,valid=True):
 FAVICONS={'/favicon.ico':{'bytes':2630,'sha256':'6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5','mime':'image/x-icon'},'/favicon-32.png':{'bytes':821,'sha256':'c9c57e4132d54359b0b75fb550778c7d5218f1169bddf8ef9cb930d27b5b0b3e','mime':'image/png'},'/favicon-16.png':{'bytes':438,'sha256':'cbff309e6b2dfd6f36253d92c9f6725f94062ffadbe14dbfa51e032835ff0b58','mime':'image/png'}}
 FAV_REQ=('host','user-agent','accept','referer','sec-fetch-site','sec-fetch-mode','sec-fetch-dest')
 MODEL_REQ=('host','user-agent','accept','referer','origin','sec-fetch-site','sec-fetch-mode','sec-fetch-dest','accept-language','cache-control','pragma')
-VIEWER='/scripts/viewer-theme.js';CASES=['normal', 'early', 'authority', 'shared', 'consent', 'gl', 'visual', 'macros', 'pointer', 'pinch', 'wheel', 'narrow', 'integrity', 'lifecycle']
+VIEWER='/scripts/viewer-theme.js';CASES=['normal', 'early', 'authority', 'shared', 'consent', 'gl', 'visual', 'macros', 'pointer', 'pinch', 'wheel', 'narrow_320','narrow_390','narrow_768','narrow_1000', 'integrity', 'lifecycle']
+NARROW_WIDTHS={'narrow_320':320,'narrow_390':390,'narrow_768':768,'narrow_1000':1000}
 UNITS=[65,0,55296,66,56320,13,10];MARKER={'encoding':'UTF16LE-code-units','units':UNITS}
 SHA=lambda b:hashlib.sha256(b).hexdigest()
 ACT=lambda a,v=None:'#v12-'+a
@@ -307,7 +308,7 @@ class QA(Cases):
   if existing is None:
    ctx=self.browser.new_context(viewport={'width':size[0],'height':size[1]},device_scale_factor=1,color_scheme='light',accept_downloads=True,has_touch=touch)
    self.contexts.append(ctx)
-   ctx.add_init_script(script='('+self.runtime+')('+json.dumps({'key':KEY,'seed':self.seed(seed),'units':units,'bootGate':boot,'delayLease':delay,'traceStorage':self.case in ('authority','early'),'timerSite':self.locator['timerSite'],'denyStartup':deny,'captureGeometry':self.case in ('pointer','pinch','wheel','visual','macros','narrow')})+')')
+   ctx.add_init_script(script='('+self.runtime+')('+json.dumps({'key':KEY,'seed':self.seed(seed),'units':units,'bootGate':boot,'delayLease':delay,'traceStorage':self.case in ('authority','early'),'timerSite':self.locator['timerSite'],'denyStartup':deny,'captureGeometry':self.case in ('pointer','pinch','wheel','visual','macros') or self.case in NARROW_WIDTHS})+')')
   else:ctx=existing
   p=ctx.new_page();pid='page-'+str(len(self.pages)+1);self.pages.append((p,pid));self.documents[pid]=0;self.navigationPlans[pid]=[];self.pwNavigations[pid]=[];self.cdpNavigations[pid]=[];p.on('framenavigated',lambda f:self.pw_navigated(p,pid,f));self.install_network(p,pid);p.on('request',lambda r:self.request(r,pid));p.on('response',lambda r:self.response(r,pid));p.on('requestfinished',lambda r:self.requestfinished(r,pid));p.on('requestfailed',lambda r:self.requestfailed(r,pid))
   if touch:self.nativeSessions[pid].send('Emulation.setTouchEmulationEnabled',{'enabled':True,'maxTouchPoints':5})
@@ -876,7 +877,10 @@ class QA(Cases):
  def pointer(self):pointer_case(self)
  def pinch(self):pinch_case(self)
  def wheel(self):wheel_case(self)
- def narrow(self):narrow_case(self)
+ def narrow_320(self):narrow_case(self,320)
+ def narrow_390(self):narrow_case(self,390)
+ def narrow_768(self):narrow_case(self,768)
+ def narrow_1000(self):narrow_case(self,1000)
  def finish(self,ok,error):
   for p,pid in self.pages:
    if not p.is_closed():

@@ -186,4 +186,156 @@ with tempfile.TemporaryDirectory() as td:
  for key,value in [('ordinal',True),('sourceRoot',None),('cameraUUID',1),('sceneUUID',False)]:
   forged=copy.deepcopy(attempt);forged['audit']['frameCustody'][key]=value;ap.write_text(json.dumps(forged))
   no('geometry-attempt-wrong-type-'+key,lambda:verify_native_frames(root,roster))
+from qa_validation_cases import NARROW_WIDTHS,REQUIRED,verify_narrow_identity
+partitions={}
+for case,w in NARROW_WIDTHS.items():
+ rawcount=12 if w==390 else 10
+ partitions[case]={'names':list(REQUIRED[case]),'images':26,'raws':rawcount,'extra':{'nativeGeometryRecords':4,'metricViews':0,'nativeCharts':20,'nativeFooters':4,'nativeRawRows':rawcount}}
+assert V.verify_narrow_union(partitions)=={'nativeCharts':80,'nativeFooters':16,'nativeGeometryRecords':16,'nativeRawRows':42,'semanticGroups':59,'nativeBodies':8,'nativeActionGroups':3,'shots':104}
+yes('modeled-exact-original-width-partition-coverage')
+for label,change in [
+ ('missing-shard',lambda p:p.pop('narrow_1000')),
+ ('extra-old-shard',lambda p:p.update(narrow=copy.deepcopy(p['narrow_320']))),
+ ('duplicate-group',lambda p:p['narrow_320']['names'].append(p['narrow_320']['names'][0])),
+ ('missing-1000-dark-body',lambda p:p['narrow_1000']['names'].remove('native-narrow-body-1000-dark')),
+ ('wrong-shard-point',lambda p:p['narrow_320']['names'].append('native-chart-owned-point-left')),
+ ('missing-point',lambda p:p['narrow_390']['names'].remove('native-chart-owned-point-left')),
+ ('swapped-shards',lambda p:p.update(narrow_320=p['narrow_768'],narrow_768=p['narrow_320'])),
+ ('missing-image',lambda p:p['narrow_320'].update(images=25)),
+ ('boolean-image',lambda p:p['narrow_320'].update(images=True)),
+ ('missing-source-geometry',lambda p:p['narrow_1000']['extra'].update(nativeGeometryRecords=3)),
+ ('wrong-panel-count',lambda p:p['narrow_390']['extra'].update(nativeCharts=19))]:
+ x=copy.deepcopy(partitions);change(x);no('narrow-coverage-'+label,lambda x=x:V.verify_narrow_union(x))
+
+def modeled_narrow(case):
+ w=NARROW_WIDTHS[case];doc={'url':base+Q.ROUTE,'timeOrigin':1000,'page':'page-1','document':1};g={}
+ for name in REQUIRED[case]:
+  parts=name.split('-')
+  theme=parts[4] if name.startswith('native-narrow-') else 'dark'
+  a={**doc,'dom':{'theme':theme,'scroll':{'inner':w,'root':w,'client':w,'body':w,'x':0,'documentX':0}}}
+  def shot():return {'viewport':{'width':w},'afterViewport':{'width':w},'documentBefore':dict(doc),'documentAfter':dict(doc)}
+  z={'before':copy.deepcopy(a),'after':copy.deepcopy(a)}
+  if name.startswith('native-narrow-chart-'):z.update(width=w,theme=theme,index=int(parts[5]),charts=[{'shot':shot()},{'shot':shot()}])
+  elif name.startswith('native-narrow-footer-'):z['footers']=[{'shot':shot()},{'shot':shot()}]
+  elif name.startswith('native-narrow-body-'):z['shot']=shot()
+  g[name]=z
+ return g
+for case in NARROW_WIDTHS:
+ verify_narrow_identity(modeled_narrow(case),case);yes('modeled-exact-native-width-doc-'+case)
+for label,change in [
+ ('wrong-chart-index',lambda g:g['native-narrow-chart-390-light-0'].update(index=1)),
+ ('wrong-chart-width',lambda g:g['native-narrow-chart-390-light-0'].update(width=320)),
+ ('wrong-chart-theme',lambda g:g['native-narrow-chart-390-light-0'].update(theme='dark')),
+ ('wrong-observed-width',lambda g:g['native-narrow-chart-390-light-0']['after']['dom']['scroll'].update(inner=320)),
+ ('wrong-observed-theme',lambda g:g['native-narrow-body-390-dark']['before']['dom'].update(theme='light')),
+ ('wrong-viewport',lambda g:g['native-narrow-footer-390-dark']['footers'][0]['shot']['viewport'].update(width=320)),
+ ('wrong-native-shot-owner',lambda g:g['native-narrow-body-390-dark']['shot']['documentAfter'].update(document=2)),
+ ('wrong-point-owner',lambda g:g['native-chart-owned-point-left']['after'].update(page='page-2')),
+ ('wrong-native-owner-timeorigin',lambda g:g['native-narrow-footer-390-dark']['after'].update(timeOrigin=1001))]:
+ z=modeled_narrow('narrow_390');change(z);no('narrow-identity-'+label,lambda z=z:verify_narrow_identity(z,'narrow_390'))
+
+# Exact pinned source seed material used by existing original qa_cases.py.
+seeds=json.loads(subprocess.check_output(['node',str(ROOT/'qa-seeds.mjs')]))
+A=seeds['records']['finite-zoom-1'];B=seeds['records']['point'].encode('utf-8')
+hostile=[b'\xef\xbb\xbf'+B,b'\xc3\x28',b' '+B,b'{"schema":"wrong",'+B[1:]]
+statuses=['Import refused: Use exact BOM-free canonical UTF-8 journal bytes',"Import refused: Failed to execute 'decode' on 'TextDecoder': The encoded data was not valid.",'Import refused: Journal must be canonical and replay exactly','Import refused: Journal must be canonical and replay exactly']
+with tempfile.TemporaryDirectory()as td:
+ b=pathlib.Path(td);(b/'native-inputs').mkdir()
+ def fixture():
+  G={}
+  for i,data in enumerate(hostile):
+   name='bad-'+str(i)+'.json';rel='native-inputs/'+name;(b/rel).write_bytes(data)
+   shared={'name':name,'size':len(data),'fileIdentity':i+2,'bytes':len(data),'sha256':H(data)}
+   n=[dict(shared,type='input',trusted=True,at=2),dict(shared,type='change',trusted=True,at=3)]
+   app=dict(shared,at=4,deferred=False,nativeResolvedAt=5)
+   click={'type':'click','target':'v12-file','id':'v12-file','action':'file','nativeLost':False,'targetTag':'INPUT','targetIsOriginalAction':True,'ownerDocument':True,'currentWindow':True,'trusted':True,'at':1,'url':base+Q.ROUTE,'timeOrigin':1000}
+   audit={'url':base+Q.ROUTE,'timeOrigin':1000,'page':'page-1','document':1,'raw':A,'writes':[],'dom':{'dialog':False,'status':statuses[i]},'observedTime':6,'fileEvents':copy.deepcopy(n),'files':[copy.deepcopy(app)],'events':[copy.deepcopy(click)]}
+   G['invalid-before-consent-'+str(i)]={'file':{'input':rel,'bytes':len(data),'sha256':H(data),'native':n,'app':[app],'clicks':[click]},'audit':audit}
+  (b/'marker.json').write_text(json.dumps({'raw':None,'rawMalformed':V.MARKER}))
+  return G
+ G=fixture();assert V.verify_markers_for_case(b,G,'consent',seeds)==1;yes('modeled-exact-two-hostile-marker-exceptions-only')
+ for label,change in [
+  ('renamed-path',lambda g:g['invalid-before-consent-0']['file'].update(input='native-inputs/bad-1.json')),
+  ('wrong-native-receipt',lambda g:g['invalid-before-consent-1']['file']['native'][0].update(trusted=False)),
+  ('wrong-file-id',lambda g:g['invalid-before-consent-1']['file']['app'][0].update(fileIdentity=999)),
+  ('foreign-click',lambda g:g['invalid-before-consent-1']['file']['clicks'][0].update(targetIsOriginalAction=False)),
+  ('wrong-chronology',lambda g:g['invalid-before-consent-1']['file']['app'][0].update(nativeResolvedAt=999)),
+  ('wrong-raw',lambda g:g['invalid-before-consent-1']['audit'].update(raw='wrong')),
+  ('wrong-write',lambda g:g['invalid-before-consent-1']['audit'].update(writes=[{'raw':'wrong'}])),
+  ('wrong-dialog',lambda g:g['invalid-before-consent-1']['audit']['dom'].update(dialog=True)),
+  ('wrong-refusal',lambda g:g['invalid-before-consent-1']['audit']['dom'].update(status='Unknown')),
+  ('missing-native-join',lambda g:g['invalid-before-consent-1']['audit'].update(files=[]))]:
+  z=fixture();change(z);no('hostile-marker-'+label,lambda z=z:V.verify_markers_for_case(b,z,'consent',seeds))
+ z=fixture();(b/'native-inputs/bad-0.json').unlink();no('hostile-marker-missing-file',lambda:V.verify_markers_for_case(b,z,'consent',seeds))
+ z=fixture();(b/'native-inputs/bad-1.json').write_bytes(b'\xc3\x29');no('hostile-marker-changed-bytes',lambda:V.verify_markers_for_case(b,z,'consent',seeds))
+ z=fixture();no('hostile-marker-foreign-case',lambda:V.verify_markers_for_case(b,z,'normal',seeds))
+ for name,data in [('native-inputs/bad-4.json',b'\xc3\x28'),('unrelated.json',b'\xef\xbb\xbf{}')]:
+  z=fixture();p=b/name;p.write_bytes(data);no('hostile-marker-not-generic-exemption-'+name,lambda z=z:V.verify_markers_for_case(b,z,'consent',seeds));p.unlink()
+ z=fixture();(b/'native-inputs/bad-2.json').write_bytes(b'\xc3\x28');no('hostile-marker-parseable-source-bad2-still-exact',lambda:V.verify_markers_for_case(b,z,'consent',seeds))
+ z=fixture();(b/'marker.json').write_text(json.dumps({'raw':None,'rawMalformed':{'encoding':'UTF16LE-code-units','units':[1]}}));no('hostile-marker-wrong-existing-marker',lambda:V.verify_markers_for_case(b,z,'consent',seeds))
+
+from qa_validation_cases import narrow_raw_ledger
+# Actual original deterministic canonical source exercised, not actual browser.
+prefix=(ROOT/'qa-seeds.mjs').read_text().split('const portable=',1)[0]
+tail="""const actions=[{action:'select',value:1},{action:'select',value:2},{action:'select',value:3},{action:'select',value:4},{action:'cycle',value:null},{action:'select',value:1},{action:'select',value:2},{action:'select',value:3},{action:'select',value:4},{action:'point',value:[182,141]},{action:'point',value:[302,141]}];let r=null;console.log(JSON.stringify(actions.map(a=>r=codec.appendRaw(r,a))));"""
+canonical=json.loads(subprocess.check_output(['node','--input-type=module','-'],input=(prefix+tail).encode(),cwd=ROOT));assert len(canonical)==11
+def modeled_raw_shard(case):
+ w=NARROW_WIDTHS[case];clock=100;seq=0;raw=None;ev=[];writes=[];actions={};G={};rows=[]
+ doc={'url':'http://127.0.0.1:12345/equipment-prototypes/12-01/current/','timeOrigin':1000,'page':'page-1','document':1}
+ def snap(theme,index,frameTheme=None):
+  nonlocal clock
+  clock+=10
+  frame={'sourceRoot':'original-root','cameraUUID':'original-camera','sceneUUID':'original-scene','direct':'original-direct','history':'original-history','documentURL':doc['url'],'timeOrigin':1000,'authority':'true','phase':'ready','asset':'direct','view':'whole','theme':frameTheme or theme,'ordinal':seq+1,'writes':len(writes),'drawAfter':32*(seq+1),'reads':100+seq,'startedAt':seq*10+1,'returnedAt':seq*10+2}
+  return {**doc,'observedTime':clock,'hostObservedAt':clock,'raw':raw,'writes':copy.deepcopy(writes),'events':copy.deepcopy(ev),'canvasEvents':[],'eventFrames':{},'reads':100+seq,'draws':32*(seq+1),'frameCustody':frame,'dom':{'scroll':{'inner':w},'authority':'true','graphics':'true','phase':'ready','asset':'direct','view':'whole','theme':theme,'card':str(index)}}
+ def native(kind,label,tag,value,trust=True,chart=None,x=None,y=None,buttons=0):
+  clock0=clock+len(ev)-native.baseline+1
+  return {'nativeEventID':len(ev)+1,'type':kind,'action':label,'id':'v12-'+label,'target':'v12-'+label,'targetIsOriginalAction':True,'targetTag':tag,'ownerDocument':True,'currentWindow':True,'nativeLost':False,'trusted':trust,'value':value,'url':doc['url'],'timeOrigin':doc['timeOrigin'],'eventTime':clock0,'at':clock0,'targetChart':chart,'pointerType':'mouse','primary':True,'pointerId':7,'buttons':buttons,'x':x,'y':y}
+ def control(theme,index,oldindex,action,value):
+  nonlocal raw,seq
+  a=snap(theme,oldindex,'light'if seq==4 else None);native.baseline=len(ev)
+  ev.append(native('change'if action=='select'else'click','card'if action=='select'else'cycle','SELECT'if action=='select'else'BUTTON',str(value)if action=='select'else''))
+  raw=canonical[seq];seq+=1;writes.append({'raw':raw,'error':None,'at':clock+3});f=snap(theme,index)
+  actions[seq]={'before':a,'after':f,'action':action,'value':value};rows.append({'name':'page-1-doc-1-'+action+'-'+str(seq),'kind':'canonical','raw':raw})
+ def group(kind,theme,index=None):
+  a=snap(theme,4 if index is None else index);f=snap(theme,4 if index is None else index);name='native-narrow-'+kind+'-'+str(w)+'-'+theme+(''if index is None else '-'+str(index));G[name]={'before':a,'after':f}
+ for theme in ['light','dark']:
+  if theme=='dark':control(theme,0,4,'cycle',None)
+  for index in range(5):
+   if index:control(theme,index,index-1,'select',index)
+   group('chart',theme,index)
+  for kind in ['footer','body']:group(kind,theme)
+ if w==390:
+  for side,pt in [('left',[182,141]),('right',[302,141])]:
+   a=snap('dark',4);native.baseline=len(ev);d=native('pointerdown',side,'svg',None,chart=side,x=pt[0],y=pt[1],buttons=1);ev.append(d);u=native('pointerup',side,'svg',None,chart=side,x=pt[0],y=pt[1],buttons=0);ev.append(u)
+   raw=canonical[seq];seq+=1;writes.append({'raw':raw,'error':None,'at':clock+3});f=snap('dark',4)
+   G['native-chart-owned-point-'+side]={'before':a,'after':f,'events':copy.deepcopy([d,u]),'rect':{'x':0,'y':0,'width':480,'height':320},'point':pt}
+   rows.append({'name':'native-chart-point-'+side,'kind':'canonical','raw':raw})
+  a=snap('dark',4);native.baseline=len(ev);d=native('pointerdown','left','svg',None,trust=False,chart='left',x=5,y=5,buttons=1);ev.append(d);u=native('pointerup','left','svg',None,trust=False,chart='left',x=5,y=5,buttons=0);ev.append(u);f=snap('dark',4)
+  G['native-chart-synthetic-refused']={'before':a,'after':f,'events':copy.deepcopy([d,u])}
+ rows.append({'name':'narrow-final-'+str(w),'kind':'canonical','raw':raw});return G,rows,actions
+for case in NARROW_WIDTHS:
+ G,rr,ar=modeled_raw_shard(case);assert narrow_raw_ledger(G,case,rr,ar)==(12 if case=='narrow_390'else 10);yes('modeled-exact-current-native-narrow-raw-ledger-'+case)
+for label,change in [
+ ('old-foreign-page-single-row',lambda G,r,a:r.__setitem__(slice(None),[{'name':'page-2-doc-1-select-1','kind':'canonical','raw':r[0]['raw']}])),
+ ('same-page-single-row',lambda G,r,a:r.__setitem__(slice(None),r[:1])),
+ ('duplicate-row',lambda G,r,a:r.append(copy.deepcopy(r[0]))),
+ ('wrong-row-order',lambda G,r,a:r.__setitem__(slice(0,2),[r[1],r[0]])),
+ ('wrong-row-kind',lambda G,r,a:r[0].update(kind='corrupt')),
+ ('wrong-row-raw',lambda G,r,a:r[0].update(raw=r[1]['raw'])),
+ ('wrong-group-chart-raw',lambda G,r,a:G['native-narrow-chart-390-light-1']['before'].update(raw=r[1]['raw'])),
+ ('wrong-final-row-raw',lambda G,r,a:r[-1].update(raw=r[0]['raw'])),
+ ('wrong-final-row-name',lambda G,r,a:r[-1].update(name='narrow-final-320')),
+ ('missing-action-receipt',lambda G,r,a:a.pop(4)),
+ ('wrong-action-value',lambda G,r,a:a[1].update(value=True)),
+ ('foreign-action-source',lambda G,r,a:a[1]['after']['frameCustody'].update(sourceRoot='foreign')),
+ ('foreign-action-owner',lambda G,r,a:a[1]['after'].update(page='page-2')),
+ ('wrong-action-phase',lambda G,r,a:a[1]['after']['dom'].update(phase='unknown')),
+ ('untrusted-native-action',lambda G,r,a:a[1]['after']['events'][-1].update(trusted=False)),
+ ('wrong-native-point-raw',lambda G,r,a:G['native-chart-owned-point-left']['after'].update(raw=r[0]['raw']))]:
+ G,rr,ar=modeled_raw_shard('narrow_390');change(G,rr,ar);no('narrow-exact-raw-'+label,lambda G=G,rr=rr,ar=ar:narrow_raw_ledger(G,'narrow_390',rr,ar))
+# Existing updated partitions fixture already includes raw counts and nativeRawRows
+# extra; two new independent aggregate conditions (both exact same case).
+x=copy.deepcopy(partitions);x['narrow_320']['raws']=1;no('narrow-coverage-too-small-raw-shard',lambda:V.verify_narrow_union(x))
+x=copy.deepcopy(partitions);x['narrow_390']['extra']['nativeRawRows']=10;no('narrow-coverage-missing-native-point-raws',lambda:V.verify_narrow_union(x))
+
 print(json.dumps({'scope':'modeled QA controls and genuine local HTTP fixture only; no actual Chrome','allPassed':True,'negativeCount':sum(not q['accepted']for q in checks),'checks':checks},indent=2))

@@ -22,7 +22,12 @@ REQUIRED={
  'narrow':[n for w in [320,390,768,1000]for t in ['light','dark']for n in [*['native-narrow-chart-'+str(w)+'-'+t+'-'+str(i)for i in range(5)],'native-narrow-footer-'+str(w)+'-'+t,'native-narrow-body-'+str(w)+'-'+t]]+['native-chart-owned-point-left','native-chart-owned-point-right','native-chart-synthetic-refused'],
  'integrity':['one-exact-direct-source-and-solver-Blob','same-length-poison-fail-closed'],
  'lifecycle':['native-pagehide-and-exact-reentry','native-pending-offer-pagehide-no-observed-delivery']}
-EXPECTED_DOCUMENTS={k:{('page-'+str(i+1),1)for i in range(n)}for k,n in {'early':6,'authority':3,'shared':1,'consent':6,'gl':2,'visual':1,'macros':1,'pointer':1,'pinch':1,'wheel':1,'narrow':4,'integrity':2}.items()}
+NARROW_WIDTHS={'narrow_320':320,'narrow_390':390,'narrow_768':768,'narrow_1000':1000}
+NARROW_ORIGINAL=tuple(REQUIRED.pop('narrow'))
+for case,w in NARROW_WIDTHS.items():
+ REQUIRED[case]=[n for t in ['light','dark']for n in [*['native-narrow-chart-'+str(w)+'-'+t+'-'+str(i)for i in range(5)],'native-narrow-footer-'+str(w)+'-'+t,'native-narrow-body-'+str(w)+'-'+t]]+(['native-chart-owned-point-left','native-chart-owned-point-right','native-chart-synthetic-refused']if w==390 else [])
+assert sorted(n for c in NARROW_WIDTHS for n in REQUIRED[c])==sorted(NARROW_ORIGINAL) and len(set(NARROW_ORIGINAL))==len(NARROW_ORIGINAL)==59
+EXPECTED_DOCUMENTS={k:{('page-'+str(i+1),1)for i in range(n)}for k,n in {'early':6,'authority':3,'shared':1,'consent':6,'gl':2,'visual':1,'macros':1,'pointer':1,'pinch':1,'wheel':1,'narrow_320':1,'narrow_390':1,'narrow_768':1,'narrow_1000':1,'integrity':2}.items()}
 EXPECTED_DOCUMENTS['normal']={('page-1',1),('page-1',2)};EXPECTED_DOCUMENTS['lifecycle']={('page-1',1),('page-1',2),('page-1',3),('page-2',1),('page-2',2)}
 def typed(a,b):
  if type(a)is not type(b):return False
@@ -109,7 +114,7 @@ def expected_images(G,case):
   pixels('shared-neutral'if case=='shared'else'GL-neutral','shared-prior'if case=='shared'else'GL-before',z['pixels'],G[keys[-1]]['callback']['after'])
  elif case=='consent':
   z=G['actual-stale-open-consent-withdraw'];pixels('consent-stale-neutral','consent-before',z['pixels'],z['priorAudit'])
- elif case in ['visual','macros','narrow']:
+ elif (case in ['visual','macros'] or case in NARROW_WIDTHS):
   for name in REQUIRED[case]:
    z=G[name]
    if 'pixels'in z and 'pre'in z:
@@ -346,10 +351,122 @@ def verify_pointer(b,G,case):
    e=z['events'];assert [x['type']for x in e]==['keydown','wheel','keyup']and all(x['trusted']is True and x['currentWindow']is True and x['nativeLost']is False for x in e)and e[0]['key']==e[2]['key']=='Control'and e[1]['targetIsCurrentCanvas']is True and e[1]['ctrlKey']is True and e[1]['deltaY']==-100
   else:raise AssertionError(n)
  return {'nativeGeometryRecords':cnt}
+def verify_narrow_identity(G,case):
+ w=NARROW_WIDTHS[case];owner=None
+ for name in REQUIRED[case]:
+  z=G[name]
+  if name.startswith('native-narrow-chart-'):
+   _,_,_,width,theme,index=name.split('-');assert typed(z['width'],w) and int(width)==w and typed(z['theme'],theme) and typed(z['index'],int(index))
+   shots=[x['shot']for x in z['charts']]
+  elif name.startswith('native-narrow-footer-'):
+   _,_,_,width,theme=name.split('-');assert int(width)==w;shots=[x['shot']for x in z['footers']]
+  elif name.startswith('native-narrow-body-'):
+   _,_,_,width,theme=name.split('-');assert int(width)==w;shots=[z['shot']]
+  else:
+   assert w==390 and name in ('native-chart-owned-point-left','native-chart-owned-point-right','native-chart-synthetic-refused');theme='dark';shots=[]
+  a,f=z['before'],z['after'];assert identity(a)==identity(f) and (a['page'],a['document'])==('page-1',1)
+  assert owner is None or typed(list(owner),list(identity(a)));owner=identity(a)
+  for u in [a,f]:
+   d=u['dom'];sc=d['scroll'];assert typed(sc['inner'],w) and typed(d['theme'],theme)
+  if name.startswith('native-narrow-chart-'):
+   sc=a['dom']['scroll'];assert sc['root']==sc['client'] and sc['body']<=sc['client'] and sc['x']==sc['documentX']==0
+  for shot in shots:
+   assert typed(shot['viewport']['width'],w) and typed(shot['afterViewport']['width'],w)
+   for k in ['documentBefore','documentAfter']:
+    v=shot[k];assert typed([v['url'],v['timeOrigin'],v['page'],v['document']],list(owner))
+ assert owner is not None
+
+def narrow_raw_ledger(G,case,raws,actions):
+ w=NARROW_WIDTHS[case]
+ assert type(raws)is list and type(actions)is dict and set(actions)==set(range(1,10)) and all(type(k)is int for k in actions)
+ def group(kind,theme,index=None):
+  return G['native-narrow-'+kind+'-'+str(w)+'-'+theme+(''if index is None else '-'+str(index))]
+ start=group('chart','light',0)['before'];owner=identity(start);assert (start['page'],start['document'])==('page-1',1) and start['raw']is None and typed(start['writes'],[])
+ frameKeys=('sourceRoot','cameraUUID','sceneUUID','direct','history')
+ root=[start['frameCustody'][k]for k in frameKeys]
+ assert all(type(k)is str and k for k in root) and len(set(root))==len(root)==5
+ expected=[]
+ def audit(a,theme,index,allow_pre_theme=False):
+  d=a['dom'];f=a['frameCustody']
+  assert typed(list(identity(a)),list(owner)) and typed(a['document'],1) and a['page']=='page-1'
+  assert typed(d['scroll']['inner'],w) and d['authority']==d['graphics']=='true' and d['phase']=='ready' and d['asset']=='direct' and d['view']=='whole' and d['theme']==theme and typed(d['card'],str(index))
+  assert type(f)is dict and typed([f[k]for k in frameKeys],root) and f['documentURL']==a['url'] and typed(f['timeOrigin'],a['timeOrigin']) and f['authority']=='true' and f['phase']=='ready' and f['asset']=='direct' and f['view']=='whole'
+  assert f['theme']in (['light','dark']if allow_pre_theme else [theme])
+  assert integer(f['ordinal']) and f['ordinal']>0 and typed(f['writes'],len(a['writes'])) and typed(f['drawAfter'],a['draws']) and integer(f['reads']) and f['reads']<=a['reads']
+  assert finite(f['startedAt']) and finite(f['returnedAt']) and finite(a['observedTime']) and finite(a['hostObservedAt']) and f['startedAt']<=f['returnedAt']<=a['observedTime']
+  assert type(a['writes'])is list
+ def same(a,b):
+  # Original stable raw/write and source authority; monotone actual observed
+  # audits and immutable global/canvas/event frame prefixes, no fake time.
+  stable(a,b);events(a,b)
+ def row(name,a):return {'name':name,'kind':'canonical','raw':a['raw']}
+ def same_group(name,z,prev,theme,index):
+  a,f=z['before'],z['after'];audit(a,theme,index);audit(f,theme,index);same(prev,a);same(a,f)
+  return f
+ def native_control(n,prev,nextgroup,theme,index,oldindex,action,value):
+  r=actions[n];assert type(r)is dict and set(r)=={'before','after','action','value'} and typed(r['action'],action) and typed(r['value'],value)
+  a,f=r['before'],r['after'];audit(a,theme,oldindex,allow_pre_theme=(n==5));audit(f,theme,index)
+  same(prev,a);transition(a,f,action,value)
+  trail=events(a,f);label='card'if action=='select'else 'cycle'
+  valid=[e for e in trail if e['trusted']is True and e['action']==label and e['id']==e['target']=='v12-'+label and e['targetIsOriginalAction']is True and e['targetTag']==('SELECT'if action=='select'else'BUTTON') and e['ownerDocument']is e['currentWindow']is True and e['nativeLost']is False and e['type']==('change'if action=='select'else'click') and (typed(e['value'],str(value)) if action=='select' else typed(e['value'],''))]
+  assert len(valid)==1 and integer(valid[0]['nativeEventID']) and finite(valid[0]['eventTime']) and valid[0]['eventTime']<=valid[0]['at']
+  e=valid[0];last=f['writes'][-1];assert typed(last['raw'],f['raw']) and last['error']is None and finite(last['at']) and a['observedTime']<=e['at']<=last['at']<=f['observedTime']
+  # Bind both the raw action and current epoch to its actual chart group;
+  # use real original raw bytes, not independently normalized/reconstructed.
+  c=nextgroup['before'];audit(c,theme,index);same(f,c)
+  expected.append(row('page-1-doc-1-'+action+'-'+str(n),c));return c
+ prev=start
+ for theme in ['light','dark']:
+  if theme=='dark':
+   z=group('chart','dark',0);prev=native_control(5,prev,z,'dark',0,4,'cycle',None)
+  for index in range(5):
+   z=group('chart',theme,index)
+   if index:
+    n=index if theme=='light'else index+5
+    prev=native_control(n,prev,z,theme,index,index-1,'select',index)
+   # For n1..9 prev is literally chart-before; do not call events
+   # with equal snapshot if unnecessary (same prefix allowed).
+   prev=same_group('chart',z,prev,theme,index)
+  for kind in ['footer','body']:
+   z=group(kind,theme);prev=same_group(kind,z,prev,theme,4)
+ if w==390:
+  for side in ['left','right']:
+   z=G['native-chart-owned-point-'+side];a,f=z['before'],z['after'];audit(a,'dark',4);audit(f,'dark',4);same(prev,a);transition(a,f,'point',z['point'])
+   trail=events(a,f);pairs=[e for e in trail if e['trusted']is True and e['type']in ['pointerdown','pointerup']]
+   assert len(pairs)==2 and typed(pairs,z['events']) and [e['type']for e in pairs]==['pointerdown','pointerup']
+   d,u=pairs;assert all(e['targetChart']==side and e['ownerDocument']is e['currentWindow']is True and e['nativeLost']is False and str(e['targetTag']).lower()=='svg' and e['pointerType']=='mouse' and e['primary']is True and integer(e['pointerId']) for e in pairs)
+   assert typed(d['pointerId'],u['pointerId']) and typed([d['buttons'],u['buttons']],[1,0]) and typed([d['x'],d['y']],[u['x'],u['y']]) and all(finite(e['eventTime'])and e['eventTime']<=e['at']for e in pairs)
+   r=z['rect'];assert typed(z['point'],[math.floor((u['x']-r['x'])*480/r['width']+.5),math.floor((u['y']-r['y'])*320/r['height']+.5)])
+   last=f['writes'][-1];assert typed(last['raw'],f['raw']) and last['error']is None and finite(last['at']) and u['at']<=last['at']<=f['observedTime']
+   expected.append(row('native-chart-point-'+side,f));prev=f
+  z=G['native-chart-synthetic-refused'];a,f=z['before'],z['after'];audit(a,'dark',4);audit(f,'dark',4);same(prev,a);same(a,f)
+  trail=events(a,f);assert typed(trail,z['events']) and [e['type']for e in trail if e['trusted']is False and e['targetChart']=='left']==['pointerdown','pointerup'] and not any(e['trusted']is True and e['type']in ['pointerdown','pointerup']for e in trail)
+  assert a['reads']==f['reads'] and a['draws']==f['draws'];prev=f
+ expected.append(row('narrow-final-'+str(w),prev))
+ assert len(expected)==(12 if w==390 else 10) and len({x['name']for x in expected})==len(expected)
+ assert all(type(x['raw'])is str and x['raw'] for x in expected) and typed(raws,expected)
+ # Existing dual canonical replay verifies every exact row; these strictly
+ # pair them to real current native group/receipt and complete final raw.
+ assert len(json.loads(prev['raw'])['events'])==(11 if w==390 else 9) and len(prev['writes'])==(11 if w==390 else 9)
+ return len(expected)
+
+def verify_narrow_raws(b,G,case):
+ want={f'native-action-page-1-doc-1-{n}.json'for n in range(1,10)}
+ assert {p.name for p in b.glob('native-action-*.json')}==want
+ actions={n:read(b/f'native-action-page-1-doc-1-{n}.json')for n in range(1,10)}
+ rows=read(b/'raws.json')
+ count=narrow_raw_ledger(G,case,rows,actions)
+ return count,actions
+
 def verify_case(b,G,case,seed):
  if case in ['pointer','pinch','wheel']:return verify_pointer(b,G,case)
- if case in ['visual','macros','narrow']:
-  cnt=verify_native_frames(b,G);metrics=[];charts=footers=0
+ if (case in ['visual','macros'] or case in NARROW_WIDTHS):
+  nativeRawRows=None
+  if case in NARROW_WIDTHS:
+   nativeRawRows,actionReceipts=verify_narrow_raws(b,G,case)
+   cnt=verify_native_frames(b,{**G,'native-narrow-raw-action-receipts':list(actionReceipts.values())})
+  else:cnt=verify_native_frames(b,G)
+  metrics=[];charts=footers=0
   for name in REQUIRED[case]:
    z=G[name]
    if 'pixels'in z and 'pre'in z:
@@ -375,6 +492,9 @@ def verify_case(b,G,case,seed):
    for theme in ['light','dark']:
     for view in VIEWS:
      d=G['matched-common-metric-'+theme+'-direct-'+view]['post'];h=G['matched-common-metric-'+theme+'-history-'+view]['post'];assert projection(d,h)and max(abs(a-b)for a,b in zip(camera(d)['world'],camera(h)['world']))<=1e-12
-  if case=='narrow':assert charts==80 and footers==16
-  return {'nativeGeometryRecords':cnt,'metricViews':len(metrics),'nativeCharts':charts,'nativeFooters':footers}
+  if case in NARROW_WIDTHS:assert charts==20 and footers==4 and cnt==4 and len(REQUIRED[case])==(17 if NARROW_WIDTHS[case]==390 else 14)
+  if case in NARROW_WIDTHS:verify_narrow_identity(G,case)
+  result={'nativeGeometryRecords':cnt,'metricViews':len(metrics),'nativeCharts':charts,'nativeFooters':footers}
+  if case in NARROW_WIDTHS:result['nativeRawRows']=nativeRawRows
+  return result
  case_records(b,G,case,seed);return None

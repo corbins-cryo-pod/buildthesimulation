@@ -2,8 +2,8 @@
 """Independent evidence replay: exact files, native HTTP/Blob/body, canonical custody, visuals and ideal science."""
 import argparse,base64,collections,csv,hashlib,io,json,math,os,pathlib,re,struct,urllib.parse
 from PIL import Image
-CASES=['normal', 'early', 'authority', 'shared', 'consent', 'gl', 'visual', 'macros', 'pointer', 'pinch', 'wheel', 'narrow', 'integrity', 'lifecycle']
-BRANCH='refs/heads/equipment/qa-12-01-current-v4-original-owner-matte-poison-history';ROUTE='/equipment-prototypes/12-01/current/'
+CASES=['normal', 'early', 'authority', 'shared', 'consent', 'gl', 'visual', 'macros', 'pointer', 'pinch', 'wheel', 'narrow_320','narrow_390','narrow_768','narrow_1000', 'integrity', 'lifecycle']
+BRANCH='refs/heads/equipment/qa-12-01-current-v6-width-shards-hostile-marker';ROUTE='/equipment-prototypes/12-01/current/'
 MODEL='/equipment/12-01/zeiss-discovery-v12.glb';MODEL_SHA='ddbe57602e80ed06cdc4cf10aeed7b3b31d2720810c7f79a9f7d40bdca7eff13'
 POISON_SHA='538b6efa3a312f50eef4c4b406a85a295f6d5e8a89bd9f4dc614621211df8fce'
 TECH_PATH='/styles/technical-publication.css';TECH_SHA='11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb'
@@ -15,7 +15,7 @@ def spec(path,valid=True):
  size,digest,mime=SOURCES[path];return size,(POISON_SHA if path==MODEL and not valid else digest),mime
 KEY='bts.12-01.inert-stereo-journal.v1';UNITS=[65,0,55296,66,56320,13,10];MARKER={'encoding':'UTF16LE-code-units','units':UNITS}
 SHA=lambda b:hashlib.sha256(b).hexdigest();read=lambda p:json.loads(p.read_text())
-from qa_validation_cases import REQUIRED, EXPECTED_DOCUMENTS, verify_case,image_verify,verify_image_roster
+from qa_validation_cases import REQUIRED, EXPECTED_DOCUMENTS, verify_case,image_verify,verify_image_roster,NARROW_WIDTHS,NARROW_ORIGINAL,native_file,typed,finite,integer
 from qa_orbit import PATH as ORBIT,RAW_SIZE as ORBIT_SIZE,RAW_SHA as ORBIT_SHA,STRIPPED_SHA as ORBIT_STRIPPED,is_orbit
 def digest_file(root,row,key='path'):
  p=root/row[key];assert p.is_file()and not p.is_symlink()and SHA(p.read_bytes())==row['sha256'];return p
@@ -39,6 +39,48 @@ def markers(x,path=()):
  if isinstance(x,list):return sum(markers(v,path+(i,))for i,v in enumerate(x))
  if isinstance(x,str):assert not any(0xd800<=ord(v)<=0xdfff for v in x),path
  return 0
+
+HOSTILE_MARKER_PATHS=frozenset({'native-inputs/bad-0.json','native-inputs/bad-1.json'})
+def exact_hostile_marker_paths(b,G,case,seed):
+ if case!='consent':
+  assert all(not (b/p).exists() for p in HOSTILE_MARKER_PATHS)
+  return set()
+ A=seed['records']['finite-zoom-1'];B=seed['records']['point'].encode('utf-8')
+ expected=[b'\xef\xbb\xbf'+B,b'\xc3\x28',b' '+B,b'{"schema":"wrong",'+B[1:]]
+ # Exact original V5 pinned seed bytes; not read from a substituted fixture.
+ assert (len(expected[0]),SHA(expected[0]))==(942,'d403f4f370ca59b7ee6b7ef7ffd9b207b255de5d46225bb123ad44447e336e7d')
+ assert (len(expected[1]),SHA(expected[1]))==(2,'eddf68639913a3cb8331cdfe7f87559e0beccf2c289c0d90ac4d89b3204004f8')
+ statuses=['Import refused: Use exact BOM-free canonical UTF-8 journal bytes',"Import refused: Failed to execute 'decode' on 'TextDecoder': The encoded data was not valid.",'Import refused: Journal must be canonical and replay exactly','Import refused: Journal must be canonical and replay exactly']
+ ids=set();owner=None;seen=set()
+ for i,raw in enumerate(expected):
+  z=G['invalid-before-consent-'+str(i)];r=z['file'];a=z['audit'];name='bad-'+str(i)+'.json';rel='native-inputs/'+name;path=b/rel
+  assert r['input']==rel and path.is_file() and not path.is_symlink() and path.read_bytes()==raw
+  assert typed(r['bytes'],len(raw)) and r['sha256']==SHA(raw) and native_file(b,r)==raw
+  native1,native2=r['native'];app=r['app'][0];click=r['clicks'][0]
+  assert all(x['name']==name and typed(x['size'],len(raw)) for x in [native1,native2,app]) and app['deferred']is False
+  fid=app['fileIdentity'];assert integer(fid) and fid not in ids and typed(native1['fileIdentity'],fid) and typed(native2['fileIdentity'],fid);ids.add(fid)
+  assert all(any(typed(x,v)for v in a['fileEvents'])for x in [native1,native2]) and any(typed(app,v)for v in a['files']) and any(typed(click,v)for v in a['events'])
+  assert click['action']=='file' and click['targetTag']=='INPUT' and click['nativeLost']is False and click['url']==a['url'] and typed(click['timeOrigin'],a['timeOrigin'])
+  same=[a['url'],a['timeOrigin'],a['page'],a['document']];assert owner is None or typed(owner,same);owner=same
+  assert all(finite(v)for v in [click['at'],native1['at'],native2['at'],app['at'],app['nativeResolvedAt'],a['observedTime']]) and click['at']<=native1['at']<=native2['at']<=app['at']<=app['nativeResolvedAt']<=a['observedTime']
+  assert typed(a['raw'],A) and typed(a['writes'],[]) and a['dom']['dialog']is False and a['dom']['status']==statuses[i]
+  if i in (0,1):seen.add(rel)
+ assert seen==HOSTILE_MARKER_PATHS
+ return seen
+def verify_markers_for_case(b,G,case,seed):
+ # Existing main strictly verifies inventory, original case native receipts,
+ # body provenance and original consent before reaching this call.
+ allowed=exact_hostile_marker_paths(b,G,case,seed);actually_skipped=set();count=0
+ for f in sorted(b.rglob('*.json')):
+  rel=f.relative_to(b).as_posix()
+  if rel in allowed:
+   assert f.is_file() and not f.is_symlink() and rel not in actually_skipped;actually_skipped.add(rel)
+  elif rel=='exact-utf8-mime-manifest.json':
+   read(f) # existing separate strict MIME manifest parse/body-proof unchanged
+  else:
+   count+=markers(read(f))
+ assert actually_skipped==allowed and ((count>0)==(case=='consent'))
+ return count
 
 # Independent route/type derivation; no import of capture helper or MIME inference.
 NO_REQUEST=('if-none-match','if-modified-since','if-match','if-unmodified-since','if-range','range')
@@ -615,22 +657,42 @@ def verify_static(p,case):
  pins=(p/'pins.sha256').read_text().splitlines();assert len(pins)==len(set(pins))==70
  for line in pins:
   sha,path=line.split('  ',1);assert SHA((repo/path).read_bytes())==sha
- tree=read(p/'recursive-tree.json');assert tree['baseLeaves']==9589 and tree['productLeaves']==9600 and tree['qaLeaves']==9619 and tree['sourceInheritedExact']==9589 and tree['qaInheritedExact']==9600 and tree['qaPriorLeaves']==9619 and tree['qaPriorUnchanged']==9609 and len(tree['qaChanged'])==10
+ tree=read(p/'recursive-tree.json');assert tree['baseLeaves']==9589 and tree['productLeaves']==9600 and tree['qaLeaves']==9619 and tree['sourceInheritedExact']==9589 and tree['qaInheritedExact']==9600 and tree['qaPriorLeaves']==9619 and tree['qaPriorUnchanged']==9613 and len(tree['qaChanged'])==6 and tree['qaFirstActualLeaves']==9619 and tree['qaSecondActualUnchanged']==9609 and len(tree['qaSecondActualChanged'])==10
  assert set(row['path']for row in manifest)|{p for p in tree['qaAdds']if not p.startswith('.github/workflows/')}=={x.split('  ',1)[1]for x in pins}
- static=read(p/'qa-static-python.json');assert static['scope']=='modeled QA controls and genuine local HTTP fixture only; no actual Chrome'and static['allPassed']is True and static['negativeCount']==91 and len(static['checks'])==116
+ static=read(p/'qa-static-python.json');assert static['scope']=='modeled QA controls and genuine local HTTP fixture only; no actual Chrome'and static['allPassed']is True and static['negativeCount']==146 and len(static['checks'])==181
  if case=='normal':
   for n in ['qa-static22.json','qa-static24.json']:assert read(p/n)['scope']=='modeled original geometry and adversarial local QA only'and read(p/n)['allPassed']is True and len(read(p/n)['checks'])==48
   assert(p/'qa-static22.json').read_bytes()==(p/'qa-static24.json').read_bytes()
+def verify_narrow_union(partitions):
+ assert set(partitions)==set(NARROW_WIDTHS)
+ names=[];totals={'nativeCharts':0,'nativeFooters':0,'nativeGeometryRecords':0,'nativeRawRows':0}
+ for case in NARROW_WIDTHS:
+  p=partitions[case];assert set(p)=={'names','extra','images','raws'} and type(p['names'])is list
+  assert len(p['names'])==len(set(p['names'])) and set(p['names'])==set(REQUIRED[case]) and typed(p['images'],26)
+  rawcount=12 if NARROW_WIDTHS[case]==390 else 10
+  assert typed(p['raws'],rawcount)
+  extra=p['extra'];assert typed(extra,{'nativeGeometryRecords':4,'metricViews':0,'nativeCharts':20,'nativeFooters':4,'nativeRawRows':rawcount})
+  names.extend(p['names'])
+  for k in totals:totals[k]+=extra[k]
+ assert len(names)==len(set(names))==59 and set(names)==set(NARROW_ORIGINAL)
+ assert totals=={'nativeCharts':80,'nativeFooters':16,'nativeGeometryRecords':16,'nativeRawRows':42}
+ assert sum(n.startswith('native-narrow-chart-')for n in names)==40 and sum(n.startswith('native-narrow-footer-')for n in names)==8 and sum(n.startswith('native-narrow-body-')for n in names)==8
+ assert {n for n in names if n.startswith('native-chart-')}=={'native-chart-owned-point-left','native-chart-owned-point-right','native-chart-synthetic-refused'}
+ return {**totals,'semanticGroups':59,'nativeBodies':8,'nativeActionGroups':3,'shots':104}
+
 def main():
  ap=argparse.ArgumentParser();ap.add_argument('root',type=pathlib.Path);ap.add_argument('--run',required=True);ap.add_argument('--head',required=True);ap.add_argument('--ref',default=BRANCH);a=ap.parse_args();assert re.fullmatch('[0-9a-f]{40}',a.head)and a.ref==BRANCH and a.run.isdigit()
  external={'GITHUB_RUN_ID':a.run,'GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':a.head,'GITHUB_REF':a.ref};expected={f'zeiss-v12-1201-{c}'for c in CASES};assert{x.name for x in a.root.iterdir()if x.is_dir()}==expected
- result={}
+ result={};partitions={}
  for case in CASES:
   p=a.root/f'zeiss-v12-1201-{case}';b=p/'browser';inv=verify_inventory(p,case,external);verify_static(p,case);r=read(b/'result.json');assert r['case']==case and r['verified']is True and r['error']is None and not r['visualFailures']and not read(b/'visual-failures.json');groups=read(b/'groups.json');assert [x['group']for x in groups]==r['groups'];G=group_roster(groups,case,read(p/'actual-compiled-locator.json')['path']);direct_reference(p,b,G)
   n,receipts,blobs=body_proof(p,b,case);raw,seed=raw_proof(p,b);assert raw==r['raws']and n==r['requests']==r['responses']==r['finished'];images=read(b/'images.json');assert len(images)==r['images']and len({x['path']for x in images})==len(images)
   verify_image_roster(b,G,case,images)
-  marker=sum(markers(read(f))for f in b.rglob('*.json')if f.name!='exact-utf8-mime-manifest.json');assert(marker>0)==(case=='consent')
   cls=read(b/'console-classification.json');con=read(b/'console.json');assert cls['messages']==con and cls['byType']==dict(collections.Counter(x['type']for x in con))and cls['byType']==r['consoleLevels']
-  extra=verify_case(b,G,case,seed);result[case]={'files':inv,'groups':len(groups),'raws':raw,'nativeRequests':n,'namedSourceReceipts':receipts,'blobRequests':blobs,'images':len(images),'malformedMarkers':marker,'consoleLevels':cls['byType'],'extra':extra}
- print(json.dumps({'status':'actual bounded standalone original documentary geometry and separate finite inert ideal stereo diagram evidence verified','sourceScope':'no physical operation, acquired image, optics calibration, measurement, biological sample, native Palace, Quest, formal engineering or deployment claim','external':external,'caseCount':len(result),'cases':result},indent=2))
+  extra=verify_case(b,G,case,seed);marker=verify_markers_for_case(b,G,case,seed);result[case]={'files':inv,'groups':len(groups),'raws':raw,'nativeRequests':n,'namedSourceReceipts':receipts,'blobRequests':blobs,'images':len(images),'malformedMarkers':marker,'consoleLevels':cls['byType'],'extra':extra}
+  if case in NARROW_WIDTHS:
+   assert typed(raw,extra['nativeRawRows'])
+   partitions[case]={'names':[x['group']for x in groups if x['group']in REQUIRED[case]],'extra':extra,'images':len(images),'raws':raw}
+ narrowCoverage=verify_narrow_union(partitions);assert len(result)==17
+ print(json.dumps({'status':'actual bounded standalone original documentary geometry and separate finite inert ideal stereo diagram evidence verified','sourceScope':'no physical operation, acquired image, optics calibration, measurement, biological sample, native Palace, Quest, formal engineering or deployment claim','external':external,'caseCount':len(result),'cases':result,'narrowCoverage':narrowCoverage},indent=2))
 if __name__=='__main__':main()
