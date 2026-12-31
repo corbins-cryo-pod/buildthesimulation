@@ -1,0 +1,279 @@
+import argparse,base64,hashlib,http.server,io,json,math,pathlib,threading,traceback,urllib.parse,urllib.request
+from playwright.sync_api import sync_playwright
+from PIL import Image
+ROOT='/equipment-prototypes/06-04/current/';LEGACY='/simulations/equipment/06-04/simulator/';KEY='bts.instrument.06-04.current.v1'
+CASES=('normal','pointer','authority','consent','gl','lifecycle','integrity','visual','narrow_320','narrow_390','narrow_768')
+PEER=b'<!doctype html><meta charset="utf-8"><title>Form4 QA peer only</title><p>Independent native storage peer.</p>\n'
+SHA=lambda b:hashlib.sha256(b).hexdigest()
+def lossless(p,expression):
+ # The browser's JSON.stringify escapes isolated UTF-16 surrogates before the Playwright bridge.
+ return json.loads(p.evaluate('async()=>JSON.stringify(await ('+expression+'))'))
+class Handler(http.server.SimpleHTTPRequestHandler):
+ def end_headers(self):self.send_header('Cache-Control','no-store');super().end_headers()
+ def log_message(self,*args):pass
+ def do_GET(self):
+  p=urllib.parse.urlsplit(self.path).path
+  if p=='/qa-peer.html' or p==self.server.poison:
+   if p=='/qa-peer.html':b=PEER;ty='text/html; charset=utf-8'
+   else:
+    original=(pathlib.Path(self.directory)/p.lstrip('/')).read_bytes();b=bytes([original[0]^1])+original[1:];ty='text/javascript; charset=utf-8'
+    self.server.poison_receipts.append({'path':p,'rawBytes':len(original),'rawSha256':SHA(original),'servedBytes':len(b),'servedSha256':SHA(b)})
+   self.send_response(200);self.send_header('Content-Type',ty);self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
+  return super().do_GET()
+class QA:
+ def __init__(self,a,b,server):
+  self.a=a;self.b=b;self.server=server;self.origin=f'http://127.0.0.1:{server.server_port}';self.out=pathlib.Path(a.out);self.out.mkdir(parents=True,exist_ok=True)
+  self.runtime=pathlib.Path(__file__).with_name('runtime.js').read_text();self.seeds=json.load(open(a.seeds));self.pins=json.load(open(a.pins));self.role_manifest=json.load(open(pathlib.Path(__file__).with_name('roles.json')))
+  self.pages=[];self.contexts=[];self.snapshots=[];self.raws=[];self.images=[];self.rays=[];self.roles=[];self.overviews=[];self.actions=[];self.downloads=[];self.files=[];self.errors=[]
+ def need(self,q,m):
+  if not q:raise AssertionError(m)
+ def raw(self,k):return self.seeds[k]['raw']
+ def wait(self,p,e,t=30000):p.wait_for_function(e,timeout=t)
+ def context(self,width=1440,height=1000,touch=False):
+  c=self.b.new_context(viewport={'width':width,'height':height},device_scale_factor=1,accept_downloads=True,has_touch=touch,color_scheme='light');self.contexts.append(c);return c
+ def page(self,c,label,route=ROOT,seed=None,seedEnabled=True,deny=False,aba=False):
+  p=c.new_page();p.add_init_script('('+self.runtime+')('+json.dumps({'key':KEY,'seed':seed,'seedEnabled':seedEnabled,'denied':deny,'aba':aba})+')')
+  s=c.new_cdp_session(p);n={'id':len(self.pages),'label':label,'origin':self.origin,'requests':{},'responses':{},'bodies':{},'scripts':[],'live':{},'documents':[],'pagehide':[],'failures':[],'finished':{},'redirects':[],'serverBodies':{}}
+  self.pages.append((p,s,n));s.send('Page.enable');s.send('Network.enable',{'maxTotalBufferSize':64000000,'maxResourceBufferSize':12000000});s.send('Network.setCacheDisabled',{'cacheDisabled':True})
+  s.on('Runtime.executionContextCreated',lambda e:n['live'].update({e['context']['id']:e['context']}));s.on('Runtime.executionContextDestroyed',lambda e:n['live'].pop(e['executionContextId'],None));s.on('Runtime.executionContextsCleared',lambda e:n['live'].clear());s.send('Runtime.enable');s.send('Debugger.enable')
+  def request(e):
+   if 'redirectResponse'in e:n['redirects'].append(e['redirectResponse'])
+   n['requests'][e['requestId']]={'url':e['request']['url'],'method':e['request']['method'],'loader':e.get('loaderId'),'frame':e.get('frameId'),'type':e.get('type')}
+  s.on('Network.requestWillBeSent',request)
+  s.on('Network.responseReceived',lambda e:n['responses'].update({e['requestId']:{'url':e['response']['url'],'status':e['response']['status'],'loader':e.get('loaderId'),'frame':e.get('frameId'),'type':e.get('type')}}))
+  s.on('Network.loadingFinished',lambda e:n['finished'].update({e['requestId']:{'encodedDataLength':e['encodedDataLength'],'timestamp':e['timestamp']}}));s.on('Network.loadingFailed',lambda e:n['failures'].append(e));s.on('Debugger.scriptParsed',lambda e:n['scripts'].append({k:e.get(k) for k in ['scriptId','url','isModule','executionContextId','executionContextAuxData','hash']}))
+  p.on('pageerror',lambda e:self.errors.append(str(e)));p.on('console',lambda e:n['pagehide'].append(json.loads(e.text.removeprefix('F4-QA-PAGEHIDE '))) if e.text.startswith('F4-QA-PAGEHIDE ') else None)
+  p.goto(self.origin+route,wait_until='load',timeout=45000);return p
+ def info(self,p):return next((s,n) for x,s,n in self.pages if x is p)
+ def frame(self,p):return self.info(p)[0].send('Page.getFrameTree')['frameTree']['frame']
+ def snap(self,p,name,model=True):
+  n=self.info(p)[1];f=self.frame(p);q=lossless(p,'__f4qa.snap()');q.update({'name':name,'page':n['id'],'loader':f['loaderId'],'frame':f['id']});self.snapshots.append(q)
+  if model:self.raws.append({k:q[k] for k in ['name','page','loader','raw']})
+  return q
+ def flush(self,p):
+  s,n=self.info(p);p.wait_for_timeout(180);f=self.frame(p)
+  if any(z['frame']['loaderId']==f['loaderId'] for z in n['documents']):return
+  ids=[i for i,v in n['requests'].items() if v['loader']==f['loaderId'] and v['frame']==f['id']]
+  icons={'/favicon.ico','/favicon-16.png','/favicon-32.png','/favicon-48.png','/favicon.svg','/apple-touch-icon.png','/site.webmanifest'}
+  for i in dict.fromkeys(ids+[i for i,row in n['requests'].items() if urllib.parse.urlparse(row['url']).path in icons]):
+   if i in n['bodies'] or i not in n['responses']:continue
+   r=n['responses'][i];u=urllib.parse.urlparse(r['url']);path=u.path+'index.html' if u.path.endswith('/') else u.path
+   if not r['url'].startswith(self.origin+'/'):continue
+   if path not in self.pins:
+    if path=='/qa-peer.html':raw=PEER
+    else:
+     dest=(pathlib.Path(self.a.dist).resolve()/path.lstrip('/')).resolve()
+     if not dest.is_relative_to(pathlib.Path(self.a.dist).resolve()) or not dest.is_file():continue
+     raw=dest.read_bytes()
+    n['serverBodies'][i]={'path':path,'bytes':len(raw),'sha256':SHA(raw),'bom':raw[:3].hex()}
+   try:
+    b=s.send('Network.getResponseBody',{'requestId':i});raw=base64.b64decode(b['body']) if b['base64Encoded'] else b['body'].encode('utf-8');n['bodies'][i]={'path':path,'bytes':len(raw),'sha256':SHA(raw),'representation':'base64-bytes' if b['base64Encoded'] else 'decoded-text'}
+   except Exception as e:n['bodies'][i]={'path':path,'error':str(e)}
+  p.evaluate('()=>__f4qa.blobSettled()');live=list(n['live'].values());liveids={x['id'] for x in live}
+  for x in n['scripts']:
+   if x['executionContextId'] in liveids and x['url'].startswith('blob:'+self.origin+'/') and 'bytes' not in x:
+    try:b=s.send('Debugger.getScriptSource',{'scriptId':x['scriptId']})['scriptSource'].encode();x.update(bytes=len(b),sha256=SHA(b))
+    except Exception as e:x['sourceError']=str(e)
+  n['documents'].append({'frame':f,'ids':ids,'contexts':live,'evidence':lossless(p,'__f4qa.evidence()'),'legacyReady':p.locator('#f4-view').get_attribute('data-ready') if f['url']==self.origin+LEGACY else None})
+ def reload(self,p):self.flush(p);p.reload(wait_until='load');self.ready(p)
+ def ready(self,p,writer=True):
+  own="&&__f4qa.snap().authority===true" if writer else "&&__f4qa.snap().authorityText==='Known read-only virtual record'"
+  self.wait(p,"()=>document.querySelector('#custody')?.dataset.phase==='ready'&&!document.querySelector('#f4-model').hidden&&__f4qa.draws>0"+own)
+ def click(self,p,s):l=p.locator(s);self.need(l.is_enabled(),'disabled '+s);l.click()
+ def pose(self,p,a,v):self.click(p,f'[data-asset="{a}"]');self.click(p,f'[data-view="{v}"]');p.locator('#f4-model').scroll_into_view_if_needed();p.wait_for_timeout(120)
+ def theme(self,p,v):
+  before=p.locator('html').get_attribute('data-theme') or 'light'
+  if before!=v:self.click(p,'#theme')
+  self.wait(p,f"()=>document.documentElement.dataset.theme==={json.dumps(v)}");return before!=v
+ def scene(self,p):return lossless(p,'__f4qa.scene()')
+ def geometry(self,p):return lossless(p,'__f4qa.geometry()')
+ def action(self,p,name,id,typ,payload=None,key=None):
+  a=self.snap(p,name+':before');l=p.locator('#'+id);self.need(l.is_enabled(),'disabled control '+id)
+  if key is None:l.click()
+  else:l.focus();l.press(key);l.press('Tab')
+  self.wait(p,f'()=>__f4qa.snap().writes==={a["writes"]+1}');b=self.snap(p,name+':after');self.need(json.loads(b['raw'])['events'][-1]=={'type':typ,'payload':payload},'exact source action '+name);self.actions.append({'name':name,'id':id,'type':typ,'payload':payload,'key':key,'before':a,'after':b});return b
+ def photo(self,p,name,asset,view):
+  l=p.locator('#f4-model');l.scroll_into_view_if_needed();p.wait_for_timeout(140);file=name+'.png';path=self.out/file
+  f=self.frame(p);n=self.info(p)[1];a=self.snap(p,'image:'+name+':before');s=self.scene(p);g=self.geometry(p);self.need(s and s['asset']==asset,'native active source')
+  l.screenshot(path=str(path),animations='disabled');im=Image.open(path).convert('RGB');b=self.snap(p,'image:'+name+':after');z=self.scene(p);afterGeometry=self.geometry(p);ff=self.frame(p)
+  self.need(f['id']==ff['id'] and f['loaderId']==ff['loaderId'] and s==z and g==afterGeometry and a['raw']==b['raw'] and a['writes']==b['writes'] and a['authority']==b['authority'],'native model immutable screenshot bracket')
+  samples=p.evaluate("""async ({w,h})=>{const b=document.getElementById('f4-model').getBoundingClientRect(),out=[];for(const y of [.08,.185,.29,.395,.5,.605,.71,.815,.92])for(const x of [.08,.185,.29,.395,.5,.605,.71,.815,.92]){const px=Math.round(x*(w-1)),py=Math.round(y*(h-1)),cx=b.left+(px+.5)/w*b.width,cy=b.top+(py+.5)/h*b.height;out.push({px,py,cx,cy,owner:document.elementFromPoint(cx,cy)?.id??null,hit:await __f4qa.hitAt(cx,cy)})}return out}""",{'w':im.width,'h':im.height})
+  for q in samples:q['rgb']=list(im.getpixel((q['px'],q['py'])))
+  self.need(im.width>100 and im.height>100 and len(im.getcolors(im.width*im.height) or [])>8,'native PNG empty')
+  self.images.append({'name':name,'kind':'model','file':file,'bitmap':list(im.size),'sha256':SHA(path.read_bytes()),'asset':asset,'view':view,'theme':a['theme'],'scene':s,'geometry':g,'samples':samples,'snapshot':b,'before':a,'afterScene':z,'afterGeometry':afterGeometry,'native':{'page':n['id'],'loader':f['loaderId'],'frame':f['id']},'matte':p.evaluate("()=>({css:getComputedStyle(document.documentElement).getPropertyValue('--viewer-bg').trim(),shared:BTSViewer.color(),clear:__f4qa.clears.at(-1)})")})
+ def switch_point(self,p):
+  return p.evaluate("""async()=>{const [x,y]=await __f4qa.project([.466,.048,.116]);for(const [dx,dy]of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2]]){const a=x+dx,b=y+dy,h=await __f4qa.hitAt(a,b);if(h?.asset==='direct'&&h.name==='detached_position_switch / 0'&&document.elementFromPoint(a,b)?.id==='f4-model')return{x:a,y:b,hit:h}}return null}""")
+ def ray(self,p,name,kind='mouse'):
+  self.pose(p,'direct','detached');h=self.switch_point(p);self.need(h is not None,'source switch native ray unavailable');s=self.scene(p);g=self.geometry(p);focus=p.evaluate("()=>({view:document.activeElement?.dataset?.view??null,tag:document.activeElement?.tagName??null})");self.need(name!='normal-source-switch' or focus=={'view':'detached','tag':'BUTTON'},'actual focused detached view before mouse switch');a=self.snap(p,name+':before')
+  if kind=='mouse':p.mouse.click(h['x'],h['y'])
+  elif kind=='touch':p.touchscreen.tap(h['x'],h['y'])
+  elif kind=='pen':
+   q=self.info(p)[0];q.send('Input.dispatchMouseEvent',{'type':'mousePressed','x':h['x'],'y':h['y'],'button':'left','buttons':1,'clickCount':1,'pointerType':'pen'});q.send('Input.dispatchMouseEvent',{'type':'mouseReleased','x':h['x'],'y':h['y'],'button':'left','buttons':0,'clickCount':1,'pointerType':'pen'})
+  self.wait(p,f'()=>__f4qa.snap().writes==={a["writes"]+1}');p.wait_for_timeout(90);b=self.snap(p,name+':after');z=self.scene(p);afterG=self.geometry(p)
+  self.rays.append({'name':name,'kind':kind,'focus':focus,'scene':s,'geometry':g,'before':a,**h,'after':b,'theme':a['theme'],'view':'detached','afterScene':z,'afterGeometry':afterG,'afterHit':p.evaluate('([x,y])=>__f4qa.hitAt(x,y)',[h['x'],h['y']])})
+ def file(self,p,name,data,defer=False,oversize=False):
+  a=self.snap(p,'file:'+name+':before',model=p.evaluate('__f4qa.snap().phase')!='corrupt');path=self.out/name;path.write_bytes(data.encode() if isinstance(data,str) else data)
+  if defer:p.evaluate('(n)=>__f4qa.gates[n]="arm"',name)
+  with p.expect_file_chooser() as d:self.click(p,'#import')
+  fc=d.value;self.need(fc.element.evaluate("e=>e===document.getElementById('import')&&e.ownerDocument===document&&e.isConnected"),'exact native chooser element')
+  fc.set_files(str(path.resolve()))
+  if defer:self.wait(p,f"()=>typeof __f4qa.gates[{json.dumps(name)}]?.resolve==='function'")
+  elif not oversize:self.wait(p,f"()=>__f4qa.files.some(x=>x.name==={json.dumps(name)}&&x.delivered)")
+  p.wait_for_timeout(80);b=self.snap(p,'file:'+name+':selected',model=p.evaluate('__f4qa.snap().phase')!='corrupt')
+  self.files.append({'name':name,'bytes':len(path.read_bytes()),'sha256':SHA(path.read_bytes()),'before':a,'selected':b,'defer':defer,'oversize':oversize});return b
+ def deliver(self,p,name,reject=False):
+  a=self.snap(p,'deliver:'+name+':before');p.evaluate('([n,r])=>__f4qa.release(n,r)',[name,reject]);self.wait(p,f"()=>__f4qa.files.some(x=>x.name==={json.dumps(name)}&&x.delivered)");p.wait_for_timeout(150);b=self.snap(p,'deliver:'+name+':after');return a,b
+ def affirm(self,p,name,expected,corrupt=False):
+  self.wait(p,"()=>document.querySelector('#consent').open");a=self.snap(p,name+':modal',model=not corrupt);self.click(p,'#affirm');self.wait(p,"()=>!document.querySelector('#consent').open");b=self.snap(p,name+':affirmed');self.need(b['raw']==expected and b['writes']==a['writes']+(a['raw']!=expected),'exact source consent');return a,b
+ def download(self,p,s,name,suggested):
+  a=self.snap(p,'download:'+name+':before',model=name!='forensic.utf16le')
+  plot=p.evaluate('()=>__f4qa.plot()') if name.endswith('.png') else None
+  with p.expect_download() as d:self.click(p,s)
+  self.need(d.value.suggested_filename==suggested,'exact native suggested filename');path=self.out/name;d.value.save_as(path);b=self.snap(p,'download:'+name+':after',model=name!='forensic.utf16le');self.downloads.append({'file':name,'selector':s,'suggested':suggested,'bytes':len(path.read_bytes()),'sha256':SHA(path.read_bytes()),'before':a,'after':b,'plot':plot});return path
+ def normal(self):
+  p=self.page(self.context(),'normal',LEGACY);self.wait(p,"()=>document.querySelector('#f4-view')?.dataset.ready==='true'");self.flush(p);p.locator('a[href="'+ROOT+'"]').first.click();p.wait_for_url(self.origin+ROOT);self.ready(p);self.snap(p,'normal-initial')
+  self.pose(p,'direct','whole');self.photo(p,'normal-direct','direct','whole');self.ray(p,'normal-source-switch')
+  self.action(p,'clearance-inspect1','clearance-inspect','clearance-inspect')
+  self.action(p,'clearance-offset','clearance-select','clearance-select','offset','End')
+  self.action(p,'clearance-inspect2','clearance-inspect','clearance-inspect')
+  for name,id,typ,payload,key in [
+    ('edge-x','slice-orientation','slice-orientation','edge-x','ArrowDown'),('spacing-200','slice-spacing','slice-spacing',200,'End'),('outside','slice-placement','slice-placement','right-outside','End'),('raised','slice-elevation','slice-elevation','raised','End'),('gap','slice-support','slice-support','gap','End'),('last-layer','slice-index','slice-index',54,'End')]:self.action(p,name,id,typ,payload,key)
+  self.action(p,'slice-inspect','slice-inspect','slice-inspect');a=self.snap(p,'normal-final');self.need(a['raw']==self.raw('normal'),'canonical normal record')
+  self.pose(p,'history','cabinet');self.photo(p,'normal-history','history','cabinet');self.pose(p,'build','build');self.photo(p,'normal-build','build','build');self.pose(p,'coupon','coupon');self.photo(p,'normal-coupon','coupon','coupon')
+  for s,n,original in [('#download','normal-journal.json','06-04-geometry-journal.json'),('#clearance-report','normal-clearance.json','06-04-clearance-report.json'),('#slice-report','normal-slice.json','06-04-slice-report.json'),('#csv','normal.csv','06-04-synthetic-slices.csv'),('#png','normal.png','06-04-synthetic-layer.png')]:self.download(p,s,n,original)
+  p.wait_for_timeout(2250);self.reload(p);self.snap(p,'normal-reload')
+ def pointer(self):
+  p=self.page(self.context(touch=True),'pointer');self.ready(p);self.ray(p,'mouse-switch');self.ray(p,'pen-switch','pen');self.ray(p,'touch-switch','touch')
+  for name in ['synthetic','drag','right-pan','wheel','chord']:
+   self.pose(p,'direct','detached');h=self.switch_point(p);self.need(h is not None,'pointer source owner');x,y=h['x'],h['y'];a=self.snap(p,name+':before');s=self.scene(p)
+   if name=='synthetic':p.evaluate("""([x,y])=>{const c=document.getElementById('f4-model');c.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:99,pointerType:'mouse',isPrimary:true,button:0,buttons:1,clientX:x,clientY:y}));c.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:99,pointerType:'mouse',isPrimary:true,button:0,buttons:0,clientX:x,clientY:y}));}""",[x,y])
+   elif name=='drag':p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+36,y+14,steps=4);p.mouse.up()
+   elif name=='right-pan':p.mouse.move(x,y);p.mouse.down(button='right');p.mouse.move(x+28,y+10,steps=4);p.mouse.up(button='right')
+   elif name=='wheel':p.mouse.move(x,y);p.mouse.wheel(0,-100)
+   elif name=='chord':p.mouse.move(x,y);p.mouse.down(button='left');p.mouse.down(button='right');p.mouse.up(button='right');p.mouse.up(button='left')
+   p.wait_for_timeout(120);b=self.snap(p,name+':after');z=self.scene(p);self.need(a['raw']==b['raw'] and a['writes']==b['writes'],'pointer must not commit '+name)
+   self.actions.append({'name':name,'kind':'pointer-inert','before':a,'after':b,'beforeScene':s,'afterScene':z,'point':[x,y],'hit':h['hit']})
+  self.pose(p,'history','front');self.photo(p,'pointer-history','history','front')
+ def authority(self):
+  c=self.context();p=self.page(c,'owner',seed=self.raw('a'));self.ready(p);q=self.page(c,'reader',seedEnabled=False);self.ready(q,False);self.snap(p,'owner-before');self.snap(q,'reader-before');q.evaluate('(v)=>__f4qa.externalWrite(v)',self.raw('b'));self.wait(p,"()=>document.querySelector('#custody').dataset.phase==='held'");self.snap(p,'owner-withdrawn')
+  self.theme(q,'dark');self.wait(q,"()=>document.querySelector('#custody').dataset.phase==='held'");self.snap(q,'reader-withdrawn');self.reload(p);self.snap(p,'successor')
+  c=self.context();p=self.page(c,'aba-owner',seed=self.raw('a'),aba=True);self.ready(p);q=self.page(c,'aba-reader',seedEnabled=False);self.ready(q,False);self.snap(p,'aba-owner-before');self.snap(q,'aba-peer-before');p.evaluate('(v)=>__f4qa.restoreRaw=v',self.raw('a'));q.evaluate('(v)=>__f4qa.externalWrite(v)',self.raw('b'));self.wait(p,"()=>document.querySelector('#custody').dataset.phase==='held'");self.snap(p,'aba-owner-withdrawn');self.snap(q,'aba-peer-after')
+ def consent(self):
+  p=self.page(self.context(),'consent');self.ready(p);A,B=self.raw('a'),self.raw('b')
+  self.file(p,'A.json',A,True);self.file(p,'B.json',B,True);self.deliver(p,'B.json');self.wait(p,"()=>document.querySelector('#consent').open");self.deliver(p,'A.json');self.affirm(p,'B-wins',B)
+  self.file(p,'A2.json',A,True);self.file(p,'B2.json',self.raw('visual'),True);self.deliver(p,'B2.json');self.wait(p,"()=>document.querySelector('#consent').open");self.deliver(p,'A2.json',True);self.affirm(p,'B2-wins',self.raw('visual'))
+  self.file(p,'cancel-stale.json',A,True);s,_=self.info(p);before=self.snap(p,'native-chooser-cancel:before');s.send('Page.setInterceptFileChooserDialog',{'enabled':True,'cancel':True});self.click(p,'#import');self.wait(p,f"()=>__f4qa.events.some(e=>e.id==='import'&&e.type==='cancel'&&e.trusted&&e.ordinal>{before['ordinal']})");s.send('Page.setInterceptFileChooserDialog',{'enabled':False});self.deliver(p,'cancel-stale.json');self.snap(p,'native-chooser-cancel:after')
+  for name,data,oversize in [('bom.json',b'\xef\xbb\xbf'+A.encode(),False),('malformed.json',b'\xc3\x28',False),('noncanonical.json',A+' ',False),('oversize.json',b' '*131073,True)]:
+   self.file(p,name,data,oversize=oversize);self.snap(p,'refused:'+name)
+  self.file(p,'dialog-cancel.json',A);self.wait(p,"()=>document.querySelector('#consent').open");a=self.snap(p,'dialog-cancel:modal');self.click(p,'#cancel');self.snap(p,'dialog-cancel:after')
+  self.file(p,'dialog-escape.json',A);self.wait(p,"()=>document.querySelector('#consent').open");self.snap(p,'dialog-escape:modal');p.keyboard.press('Escape');self.wait(p,"()=>!document.querySelector('#consent').open");self.snap(p,'dialog-escape:after')
+  self.file(p,'identical.json',self.raw('visual'));self.affirm(p,'identical',self.raw('visual'))
+ def gl(self):
+  c=self.context();p=self.page(c,'gl',seed=self.raw('visual'));self.ready(p);self.snap(p,'gl-before')
+  p.evaluate("()=>document.getElementById('f4-model').dispatchEvent(new Event('webglcontextlost',{bubbles:true,cancelable:true}))");self.snap(p,'gl-synthetic')
+  p.evaluate('__f4qa.loss()');self.wait(p,"()=>document.querySelector('#f4-model').hidden&&__f4qa.snap().nativeLost");self.snap(p,'gl-lost');p.wait_for_timeout(250);self.snap(p,'gl-settled')
+  p.evaluate('__f4qa.restore()');self.ready(p);self.snap(p,'gl-restored')
+  p.evaluate('__f4qa.loss()');self.wait(p,"()=>document.querySelector('#f4-model').hidden&&__f4qa.snap().nativeLost");self.snap(p,'gl-loss2')
+  q=self.page(c,'gl-peer','/qa-peer.html',seedEnabled=False);self.snap(q,'gl-peer-before');q.evaluate('(v)=>__f4qa.externalWrite(v)',self.raw('b'));self.snap(q,'gl-peer-after');self.wait(p,"()=>document.querySelector('#custody').dataset.phase==='held'");self.snap(p,'gl-withdrawn');p.evaluate('__f4qa.restore()');self.wait(p,"()=>__f4qa.snap().nativeLost===false");self.snap(p,'gl-restored-held')
+ def lifecycle(self):
+  p=self.page(self.context(),'lifecycle',seed=self.raw('a'));self.ready(p);before=self.snap(p,'lifecycle-before')
+  self.flush(p);p.goto(self.origin+'/qa-peer.html',wait_until='load');r=json.loads(p.evaluate("()=>sessionStorage.getItem('f4-qa-last-depart')"));self.need(r and r['trusted'] and r['phase']=='departed' and r['hidden'] and r['dataHidden'],'native pagehide after source retirement');self.snap(p,'lifecycle-peer')
+  self.wait(p,f"async()=>!(await navigator.locks.query()).held.some(x=>x.name==={json.dumps(KEY)})");self.flush(p);p.goto(self.origin+ROOT,wait_until='load');self.ready(p);after=self.snap(p,'lifecycle-reopen');self.actions.append({'name':'native-pagehide','kind':'lifecycle','before':before,'receipt':r,'after':after})
+ def integrity(self):
+  p=self.page(self.context(),'denied',deny=True);self.wait(p,"()=>document.querySelector('#custody').dataset.phase==='held'");self.snap(p,'storage-denied');self.flush(p)
+  self.server.poison='/equipment/06-04/solver.mjs';p=self.page(self.context(),'poison');self.wait(p,"()=>document.querySelector('#custody').dataset.phase==='held'");self.snap(p,'poison-refused');self.flush(p);self.server.poison=None
+  p=self.page(self.context(),'corrupt',seed='readable damaged journal\u0000\ud800');self.wait(p,"()=>document.querySelector('#custody').dataset.phase==='corrupt'&&!document.querySelector('#new').disabled&&!document.querySelector('#forensic').disabled");a=self.snap(p,'forensic-before',model=False);encoded=p.evaluate("()=>JSON.stringify({raw:__f4qa.snap().raw,rawUnits:__f4qa.snap().rawUnits})");self.need(json.loads(encoded)=={k:a[k] for k in ['raw','rawUnits']} and '\\ud800' in encoded.lower() and '\\u0000' in encoded.lower(),'lossless native damaged journal JSON transport');(self.out/'utf16-bridge.json').write_text(json.dumps({'page':a['page'],'loader':a['loader'],'frame':a['frame'],'encoded':encoded})+'\n');self.download(p,'#forensic','forensic.utf16le','06-04-unvalidated-exact.utf16le');self.file(p,'repair.json',self.raw('a'));self.affirm(p,'repair',self.raw('a'),corrupt=True);self.ready(p);self.snap(p,'repair-recovered')
+ def visual(self):
+  p=self.page(self.context(),'visual',seed=self.raw('visual'));self.ready(p)
+  for t in ['light','dark']:
+   a=self.snap(p,'theme-'+t+':before');changed=self.theme(p,t);b=self.snap(p,'theme-'+t+':after');self.actions.append({'name':'theme-'+t,'kind':'theme','changed':changed,'before':a,'after':b})
+   for asset,views in [('direct',['whole','cabinet','front','rear','detached']),('history',['whole','cabinet','front','rear']),('build',['build']),('coupon',['coupon'])]:
+    for v in views:self.pose(p,asset,v);self.photo(p,f'{t}-{asset}-{v}',asset,v)
+ def overview(self,p,name,selector):
+  l=p.locator(selector);p.mouse.move(0,0);n=self.info(p)[1];f=self.frame(p)
+  witness="""e=>{const b=e.getBoundingClientRect(),r=document.documentElement;return {rect:{x:b.left+scrollX,y:b.top+scrollY,w:b.width,h:b.height},scroll:[scrollX,scrollY],viewport:[innerWidth,innerHeight,devicePixelRatio],doc:[r.scrollWidth,r.scrollHeight,r.clientWidth,document.body.scrollWidth,document.body.clientWidth],theme:r.dataset.theme,text:e.innerText,owner:{tag:e.tagName,id:e.id,connected:e.isConnected}}}"""
+  initial=l.evaluate(witness);scene=self.scene(p);before=lossless(p,'__f4qa.snap()');b=initial['rect'];width,height,dpr=initial['viewport'];client=initial['doc'][2]
+  box=[math.floor(b['x']),math.floor(b['y']),math.ceil(b['x']+b['w']),math.ceil(b['y']+b['h'])]
+  self.need(dpr==1 and 0<=box[0]<box[2]<=client<=width and 0<=box[1]<box[3]<=initial['doc'][1],'overview exact real client document rectangle')
+  canvas=Image.new('RGB',(box[2]-box[0],box[3]-box[1]));tiles=[];row=box[1]
+  while row<box[3]:
+   p.evaluate('(y)=>window.scrollTo(0,y)',min(row,max(0,initial['doc'][1]-height)));p.wait_for_timeout(50)
+   pre=l.evaluate(witness);preScene=self.scene(p);preSnap=lossless(p,'__f4qa.snap()')
+   full=p.screenshot(animations='disabled');im=Image.open(io.BytesIO(full)).convert('RGB');post=l.evaluate(witness);postScene=self.scene(p);postSnap=lossless(p,'__f4qa.snap()');ff=self.frame(p)
+   self.need(pre==post and preScene==postScene==scene and ff['id']==f['id'] and ff['loaderId']==f['loaderId'] and preSnap['raw']==postSnap['raw']==before['raw'] and preSnap['writes']==postSnap['writes']==before['writes'],'overview native stable tile bracket')
+   self.need(all(pre[k]==initial[k] for k in initial if k!='scroll') and im.size==(width,height),'overview invariant actual layout')
+   sx,sy=pre['scroll'];self.need(sx==0 and type(sy) is int and sy<=row<sy+height,'overview exact viewport row')
+   end=min(box[3],sy+height);clip=[box[0],row-sy,box[2],end-sy];dest=[0,row-box[1]];canvas.paste(im.crop(clip),tuple(dest))
+   h=SHA(full);file=f'overview-tile-{name}-{len(tiles):02d}-{h}.png';(self.out/file).write_bytes(full)
+   tiles.append({'file':file,'sha256':h,'bitmap':list(im.size),'clip':clip,'dest':dest,'before':pre,'after':post,'beforeScene':preScene,'afterScene':postScene,'beforeState':preSnap,'afterState':postSnap,'frame':ff['id'],'loader':ff['loaderId']});row=end
+  file='overview-'+name+'.png';path=self.out/file;canvas.save(path)
+  after=lossless(p,'__f4qa.snap()');self.overviews.append({'name':name,'file':file,'bitmap':list(canvas.size),'sha256':SHA(path.read_bytes()),'theme':initial['theme'],'viewport':initial['viewport'],'selector':selector,'elementBox':b,'text':initial['text'],'documentBox':box,'initial':initial,'tiles':tiles,'native':{'page':n['id'],'frame':f['id'],'loader':f['loaderId'],'before':before,'after':after,'scene':scene}})
+ def narrow(self):
+  width=int(self.a.case.split('_')[1]);p=self.page(self.context(width,844),self.a.case,seed=self.raw('visual'));self.ready(p)
+  for t in ['light','dark']:
+   a=self.snap(p,'theme-'+t+':before');changed=self.theme(p,t);b=self.snap(p,'theme-'+t+':after');self.actions.append({'name':'theme-'+t,'kind':'theme','changed':changed,'before':a,'after':b});self.pose(p,'coupon','coupon');self.photo(p,f'{width}-{t}-model','coupon','coupon')
+   for section in ['#data','.reference']:self.overview(p,f'{width}-{t}-'+('data' if section=='#data' else 'reference'),section)
+   for r in self.role_manifest:
+    self.need(p.locator(r['selector']).count()==len(r['texts']),'native role cardinality '+r['role'])
+    for i in range(len(r['texts'])):self.role(p,width,t,r,i)
+ def narrow_320(self):self.narrow()
+ def narrow_390(self):self.narrow()
+ def narrow_768(self):self.narrow()
+ def role(self,p,width,theme,r,i):
+  selector=r['selector'];role=r['role'];l=p.locator(selector).nth(i);l.scroll_into_view_if_needed();l.evaluate("e=>e.scrollIntoView({block:'center',inline:'center'})");p.mouse.move(width-1,0);p.wait_for_timeout(60)
+  script=r"""e=>{
+   const b=e.getBoundingClientRect(),cs=getComputedStyle(e),paper=getComputedStyle(document.querySelector('main')).backgroundColor,norm=s=>s.trim().replace(/\s+/g,' '),members=[];
+   const rgb=s=>s.match(/[\d.]+/g).map(Number).slice(0,3),bg=rgb(e.matches('button,select')?cs.backgroundColor:paper),base=rgb(paper);
+   const ink=n=>{let a=n.nodeType===3?n.parentElement:n,o=1;const color=rgb(getComputedStyle(a).color);for(let x=a;x;x=x.parentElement)o*=Number(getComputedStyle(x).opacity);return color.map((v,i)=>Math.round(v*o+base[i]*(1-o)))};
+   const owner=(x,y)=>{const t=document.elementFromPoint(x,y);return{contained:!!t&&(t===e||e.contains(t)),tag:t?.tagName??null,id:t?.id??null,rootTag:e.tagName,rootId:e.id,roleOrdinal:[...document.querySelectorAll(SELECTOR)].indexOf(e)}};
+   const add=(text,r,n,node,begin,end,kind)=>{const x=r.left,y=r.top,w=r.width,h=r.height;members.push({text,x,y,w,h,node,begin,end,kind,ink:ink(n),owner:owner(x+w/2,y+h/2)})};
+   let text;
+   if(e.tagName==='SELECT'){
+    text=e.selectedOptions[0]?.textContent??'';const x=b.left+parseFloat(cs.paddingLeft)+parseFloat(cs.borderLeftWidth),y=b.top+Math.max(1,(b.height-parseFloat(cs.fontSize)*1.25)/2);
+    const cv=document.createElement('canvas'),g=cv.getContext('2d');g.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;const measured=g.measureText(text).width;
+    add(text,{left:x,top:y,width:Math.min(measured+4,b.width-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-15),height:parseFloat(cs.fontSize)*1.25},e,0,0,text.length,'native-select-band')
+   }else{
+    text=e.tagName==='LABEL'?[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' '):e.innerText;
+    const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let node=0;
+    for(let n=walker.nextNode();n;n=walker.nextNode()){
+     if(!n.textContent.trim()||e.tagName==='LABEL'&&n.parentElement!==e||n.parentElement.closest('select,option')||getComputedStyle(n.parentElement).display==='none')continue;
+     const t=n.textContent;let i=0;
+     while(i<t.length){const c=String.fromCodePoint(t.codePointAt(i));if(/\s/u.test(c)){i+=c.length;continue}
+      const lig=t.slice(i).match(/^(ffi|ffl|ff|fi|fl)/),member=lig?lig[0]:c,range=document.createRange();
+      range.setStart(n,i);range.setEnd(n,i+member.length);const rects=[...range.getClientRects()].filter(x=>x.width>0&&x.height>0);
+      if(rects.length===1)add(member,rects[0],n,node,i,i+member.length,'native-range');else for(let j=i;j<i+member.length;){const ch=String.fromCodePoint(t.codePointAt(j)),a=document.createRange();a.setStart(n,j);a.setEnd(n,j+ch.length);for(const r of a.getClientRects())if(r.width>0&&r.height>0)add(ch,r,n,node,j,j+ch.length,'native-range');j+=ch.length}
+      i+=member.length
+     }node++
+    }
+   }
+   return{text:norm(text),font:cs.fontFamily,size:parseFloat(cs.fontSize),weight:cs.fontWeight,rect:{x:b.left,y:b.top,w:b.width,h:b.height},members,viewport:[innerWidth,innerHeight,devicePixelRatio],scroll:{x:scrollX,y:scrollY,doc:document.documentElement.scrollWidth,body:document.body.scrollWidth,client:document.documentElement.clientWidth,bodyClient:document.body.clientWidth},theme:document.documentElement.dataset.theme,identity:{tag:e.tagName,id:e.id,ordinal:[...document.querySelectorAll(SELECTOR)].indexOf(e),connected:e.isConnected,selected:e.getAttribute('aria-pressed'),disabled:!!e.disabled},cssBackground:bg,paper:base}
+  }""".replace('SELECTOR',json.dumps(selector))
+  n=self.info(p)[1];f=self.frame(p);a=lossless(p,'__f4qa.snap()');s=self.scene(p);d=l.evaluate(script);full=p.screenshot(animations='disabled');im=Image.open(io.BytesIO(full)).convert('RGB');h=SHA(full);fullName=f'role-composed-{width}-{theme}-{h}.png';fullPath=self.out/fullName
+  if not fullPath.exists():fullPath.write_bytes(full)
+  b=lossless(p,'__f4qa.snap()');afterS=self.scene(p);afterD=l.evaluate(script);ff=self.frame(p)
+  self.need(d==afterD and s==afterS and f['id']==ff['id'] and f['loaderId']==ff['loaderId'],'current native role stable screenshot bracket')
+  rect=d['rect'];bounds=[rect,*d['members']];clip=[max(0,math.floor(min(x['x']for x in bounds))),max(0,math.floor(min(x['y']for x in bounds))),min(im.width,math.ceil(max(x['x']+x['w']for x in bounds))),min(im.height,math.ceil(max(x['y']+x['h']for x in bounds)))]
+  self.need(clip[2]>clip[0] and clip[3]>clip[1] and im.size==(width,844),'native composed role clip')
+  crop=im.crop(clip);name=f'role-{width}-{theme}-{role}-{i:02d}.png';path=self.out/name;crop.save(path)
+  d.update({'role':role,'selector':selector,'ordinal':i,'width':width,'mode':theme,'file':name,'bitmap':list(crop.size),'sha256':SHA(path.read_bytes()),'composed':{'file':fullName,'sha256':h,'bitmap':list(im.size),'clip':clip},'native':{'page':n['id'],'loader':f['loaderId'],'frame':f['id'],'before':a,'after':b,'scene':s}})
+  self.roles.append(d);self.need(d['text'] and d['members'] and all(q['owner']['contained'] for q in d['members']),'actual native role member ownership '+name)
+ def finish(self,error):
+  try:
+   for p,s,n in self.pages:
+    p.wait_for_timeout(2300);self.flush(p)
+   with urllib.request.urlopen(self.origin+'/vendor/three/OrbitControls.js',timeout=10) as response:
+    b=response.read();orbit={'url':response.geturl(),'status':response.status,'bytes':len(b),'sha256':SHA(b),'bom':b[:3].hex()}
+  except Exception as e:self.errors.append('transport '+str(e));orbit=None
+  for name,obj in [('status.json',{'case':self.a.case,'revision':self.a.revision,'error':error,'pageerrors':self.errors,'browserType':'native-headful','poisonReceipts':self.server.poison_receipts}),('snapshots.json',self.snapshots),('raws.json',self.raws),('images.json',self.images),('rays.json',self.rays),('actions.json',self.actions),('downloads.json',self.downloads),('files.json',self.files),('roles.json',self.roles),('overviews.json',self.overviews),('transport.json',[{k:v for k,v in n.items() if k!='live'} for _,_,n in self.pages]),('orbit-server.json',orbit)]:
+   (self.out/name).write_text(json.dumps(obj,indent=2)+'\n')
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--case',choices=CASES,required=True)
+ for k in ['dist','out','chrome','seeds','pins','revision']:p.add_argument('--'+k,required=True)
+ a=p.parse_args();root=pathlib.Path(a.dist).resolve();server=http.server.ThreadingHTTPServer(('127.0.0.1',0),lambda *x,**k:Handler(*x,directory=str(root),**k));server.poison=None;server.poison_receipts=[];threading.Thread(target=server.serve_forever,daemon=True).start()
+ with sync_playwright() as w:
+  b=w.chromium.launch(executable_path=a.chrome,headless=False,args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);q=QA(a,b,server);error=None
+  try:getattr(q,a.case)()
+  except Exception:error=traceback.format_exc();print(error,flush=True)
+  finally:q.finish(error);b.close();server.shutdown()
+  if error or q.errors:raise SystemExit(1)
+if __name__=='__main__':main()

@@ -1,0 +1,494 @@
+[
+  {
+    "role": "nav",
+    "selector": ".mast a",
+    "font": "BTS Gothic",
+    "tag": "A",
+    "texts": [
+      "Equipment 06-04",
+      "Equipment register"
+    ],
+    "ids": [
+      null,
+      null
+    ]
+  },
+  {
+    "role": "theme",
+    "selector": "#theme",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "__theme__"
+    ],
+    "ids": [
+      "theme"
+    ]
+  },
+  {
+    "role": "kicker",
+    "selector": ".head .kicker",
+    "font": "BTS Gothic",
+    "tag": "P",
+    "texts": [
+      "06-04 · ADDITIVE MANUFACTURING · STANDARD FORM 4 CANDIDATE"
+    ],
+    "ids": [
+      null
+    ]
+  },
+  {
+    "role": "title",
+    "selector": ".head h1",
+    "font": "BTS Headline",
+    "tag": "H1",
+    "texts": [
+      "Formlabs Form 4"
+    ],
+    "ids": [
+      null
+    ]
+  },
+  {
+    "role": "intro",
+    "selector": ".head p:not(.kicker)",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Inspect the stationary original enclosure and its more detailed historical source. In a separate geometric workroom, examine the original independent clearance block and an authored rectangular coupon sliced within the published nominal maximum envelope."
+    ],
+    "ids": [
+      null
+    ]
+  },
+  {
+    "role": "asset",
+    "selector": "#custody > .toolbar [data-asset]",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Original metric source",
+      "Historical detailed source",
+      "Nominal build envelope",
+      "Magnified coupon ×10"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "role": "view",
+    "selector": "#custody > .toolbar [data-view]",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Whole source",
+      "Cabinet common scale",
+      "Front",
+      "Rear",
+      "Original detached block",
+      "Envelope",
+      "Coupon"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "role": "scope-title",
+    "selector": ".scope-row strong",
+    "font": "BTS Gothic",
+    "tag": "STRONG",
+    "texts": [
+      "Authored coupon · magnified ×10",
+      "Source geometry",
+      "Separate authored geometry"
+    ],
+    "ids": [
+      "asset-label",
+      null,
+      null
+    ]
+  },
+  {
+    "role": "scope-text",
+    "selector": ".scope-row p",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Drag to orbit, scroll to zoom. The original teal switch moves only its separate teaching block. The closed opaque hood, inert touchscreen, rear port marks and historical enclosure are stationary. The model does not reconstruct verified printer internals.",
+      "The nominal envelope is displayed at true scale; coupon mode magnifies all world dimensions uniformly ten times. Both are geometric demonstrations, not the actual vat, a print job, or a representation of the printer's motion."
+    ],
+    "ids": [
+      null,
+      null
+    ]
+  },
+  {
+    "role": "feature",
+    "selector": "#feature",
+    "font": "BTS Century",
+    "tag": "SPAN",
+    "texts": [
+      "Select a visible source component to inspect its name and scope."
+    ],
+    "ids": [
+      "feature"
+    ]
+  },
+  {
+    "role": "statusbar",
+    "selector": ".statusbar span",
+    "font": "BTS Gothic",
+    "tag": "SPAN",
+    "texts": [
+      "Exclusive virtual writer lease",
+      "Journal events 6"
+    ],
+    "ids": [
+      "authority",
+      "sequence"
+    ]
+  },
+  {
+    "role": "status",
+    "selector": "#status",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "—"
+    ],
+    "ids": [
+      "status"
+    ]
+  },
+  {
+    "role": "section",
+    "selector": ".data h2",
+    "font": "BTS Gothic",
+    "tag": "H2",
+    "texts": [
+      "Original detached clearance",
+      "Nominal-envelope synthetic slice"
+    ],
+    "ids": [
+      null,
+      null
+    ]
+  },
+  {
+    "role": "clearance-label",
+    "selector": ".data > label",
+    "font": "BTS Gothic",
+    "tag": "LABEL",
+    "texts": [
+      "Fixed independent position"
+    ],
+    "ids": [
+      null
+    ]
+  },
+  {
+    "role": "control-label",
+    "selector": ".controls label",
+    "font": "BTS Gothic",
+    "tag": "LABEL",
+    "texts": [
+      "Orthogonal orientation",
+      "Virtual spacing",
+      "Envelope placement",
+      "Logical elevation",
+      "Authored posts",
+      "Logical layer"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "role": "select",
+    "selector": ".data select",
+    "font": "BTS Gothic",
+    "tag": "SELECT",
+    "texts": [
+      "Touches right face",
+      "Flat, 1 mm high",
+      "100 µm",
+      "Centered",
+      "Raised 1 mm",
+      "Four: 100 µm overlap"
+    ],
+    "ids": [
+      "clearance-select",
+      "slice-orientation",
+      "slice-spacing",
+      "slice-placement",
+      "slice-elevation",
+      "slice-support"
+    ]
+  },
+  {
+    "role": "index",
+    "selector": "#slice-index-label",
+    "font": "BTS Gothic",
+    "tag": "OUTPUT",
+    "texts": [
+      "11 / 20"
+    ],
+    "ids": [
+      "slice-index-label"
+    ]
+  },
+  {
+    "role": "small",
+    "selector": ".data .small",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Authored 10 × 8 × 1 mm rectangular block. Nominal Form 4 maximum 200 × 125 × 210 mm. These integer geometry samples are unrelated to exposure or material settings."
+    ],
+    "ids": [
+      null
+    ]
+  },
+  {
+    "role": "caption",
+    "selector": "figure figcaption",
+    "font": "BTS Century",
+    "tag": "FIGCAPTION",
+    "texts": [
+      "128 × 96 × 120 mm window; 106 × 72 × 88 mm block. This is unrelated to the printer envelope.",
+      "Solid green part, brass support rectangles, dashed nominal boundary when in view. Layer sample is the exact midpoint of each half-open bin.",
+      "Original front-quarter rendering, not a photograph.",
+      "Original rear rendering, not a photograph."
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "role": "action",
+    "selector": ".data .toolbar button",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Cycle positions",
+      "Inspect clearances",
+      "Reset clearance",
+      "Next logical layer",
+      "Inspect geometry",
+      "Reset slice"
+    ],
+    "ids": [
+      "clearance-cycle",
+      "clearance-inspect",
+      "clearance-reset",
+      "slice-next",
+      "slice-inspect",
+      "slice-reset"
+    ]
+  },
+  {
+    "role": "readout-label",
+    "selector": ".readout dt",
+    "font": "BTS Gothic",
+    "tag": "DT",
+    "texts": [
+      "Current signed clearance",
+      "Negative / positive face gaps",
+      "Original report",
+      "Signed envelope result",
+      "Negative / positive face gaps (mm)",
+      "Occupied midpoint slices",
+      "Selected midpoint",
+      "Selected XY areas",
+      "Support/fixture intersections",
+      "Synthetic report"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "role": "readout-value",
+    "selector": ".readout dd",
+    "font": "BTS Century",
+    "tag": "DD",
+    "texts": [
+      "TOUCHING · minimum 0 mm",
+      "X: 22 mm / 0 mm Y: 12 mm / 12 mm Z: 16 mm / 16 mm",
+      "Original detached report R1",
+      "TOUCHING · minimum 0 mm",
+      "X: 95 mm / 95 mm Y: 58.5 mm / 58.5 mm Z: 0 mm / 208 mm",
+      "10 part slices · 11 support slices",
+      "1.05 mm above nominal base",
+      "80 mm² part · 0.64 mm² supports",
+      "post-0: overlap · gap -0.1 mm · overlap 0.016 mm³ post-1: overlap · gap -0.1 mm · overlap 0.016 mm³ post-2: overlap · gap -0.1 mm · overlap 0.016 mm³ post-3: overlap · gap -0.1 mm · overlap 0.016 mm³",
+      "Synthetic geometric report R1"
+    ],
+    "ids": [
+      "clearance-status",
+      "clearance-faces",
+      "clearance-revision",
+      "envelope-limit",
+      "envelope-faces",
+      "occupied",
+      "slice-mid",
+      "section-area",
+      "contacts",
+      "revision"
+    ]
+  },
+  {
+    "role": "records-title",
+    "selector": ".records h3",
+    "font": "BTS Gothic",
+    "tag": "H3",
+    "texts": [
+      "Exact virtual record",
+      "Record replacement"
+    ],
+    "ids": [
+      null,
+      null
+    ]
+  },
+  {
+    "role": "records-button",
+    "selector": ".records button",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Export journal",
+      "Clearance JSON",
+      "Synthetic slice JSON",
+      "Slice CSV",
+      "Layer PNG",
+      "New blank journal",
+      "Exact forensic UTF-16LE"
+    ],
+    "ids": [
+      "download",
+      "clearance-report",
+      "slice-report",
+      "csv",
+      "png",
+      "new",
+      "forensic"
+    ]
+  },
+  {
+    "role": "records-import",
+    "selector": ".records label",
+    "font": "BTS Gothic",
+    "tag": "LABEL",
+    "texts": [
+      "Import canonical journal"
+    ],
+    "ids": [
+      null
+    ]
+  },
+  {
+    "role": "reference-title",
+    "selector": ".reference h2",
+    "font": "BTS Gothic",
+    "tag": "H2",
+    "texts": [
+      "Instrument documentation and limits"
+    ],
+    "ids": [
+      null
+    ]
+  },
+  {
+    "role": "reference-label",
+    "selector": ".reference dt",
+    "font": "BTS Gothic",
+    "tag": "DT",
+    "texts": [
+      "Form 4 standard",
+      "Manufacturer manual",
+      "Components",
+      "LFD and preparation",
+      "Original records"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "role": "reference-value",
+    "selector": ".reference dd",
+    "font": "BTS Century",
+    "tag": "DD",
+    "texts": [
+      "OEM technical comparison. Nominal exterior 398 × 367 × 554 mm. Nominal part envelope 200 × 125 × 210 mm. Listed general layer range 25–200 µm; actual permitted settings depend on material. Standard Form 4 is not the Form 4B biocompatible-material variant.",
+      "Form 4 instructions, Rev 02 (December 2025), PDF. Sections 2.2–2.4 specifications and components, 4.8–4.10 consumables, 5.2–5.5 print setup and finishing. Original manufacturer information, not a virtual operating manual.",
+      "OEM component illustration: cover, touchscreen, platform, resin cartridge, vat and mixer, camera and latches; rear filter and ports. Only exterior parts present in retained models may be selected; internal relationships are not physically reconstructed.",
+      "OEM LFD description; OEM PreForm support description. No optical output, release forces, proprietary algorithm, material behavior or hardware setup is simulated. Four authored posts only illustrate geometric contact, gap or overlap.",
+      "Original metric model · Original clearance example · Original numerical checks · Original passive interaction contract."
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "role": "reference-text",
+    "selector": ".reference > p",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "See the manufacturer product and component illustrations for photographs and verified component placement. The original model intentionally has an opaque cover and visually simplified/closed ports; local geometry is inferred and does not establish an installed configuration."
+    ],
+    "ids": [
+      null
+    ]
+  },
+  {
+    "role": "footer",
+    "selector": "footer p",
+    "font": "BTS Gothic",
+    "tag": "P",
+    "texts": [
+      "Dry authored geometry only. No live printer, resin, optical dose, cure, release-force model, printability, specimen, implant safety, calibration, actual fabrication, manufacturing file or headset validation. This is not PreForm."
+    ],
+    "ids": [
+      "scope-footer"
+    ]
+  }
+]
