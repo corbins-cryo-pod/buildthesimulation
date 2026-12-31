@@ -412,3 +412,23 @@ test('actual pinned r182 modeled descendant blur preserves source tap and armed 
   h.binding.dispose();assert.equal(h.doc.count('keyup'),0);
  }
 });
+
+test('exact source retired custody publishes held authority synchronously during native-shaped second graphics loss',()=>{
+ const src=appSource(),body=sourceBlock(src,'function retireSurface(why){','function viewButtons()')+sourceBlock(src,'function syncAuthority(){','function labelProjection()');
+ const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,{dataset:{},textContent:''});return nodes.get(id)};
+ let stored=raw(e('clearance-select','tangent')),reads=0,writes=0,releases=0,loss=false,holds=[],queued=[],phase=()=>el('custody').dataset.phase,authority=()=>el('authority').textContent;
+ el('custody').dataset.phase='ready';el('authority').textContent='Exclusive virtual writer lease';
+ const area={},txt=(id,v)=>el(id).textContent=v;
+ let controller;
+ const f=new Function('$','txt','hold','queueMicrotask','gl','getCustody','let custody=null;const attach=()=>custody=getCustody();'+body+'\nreturn{retireSurface,syncAuthority,attach}') (el,txt,why=>holds.push(why),fn=>queued.push(fn),{isContextLost:()=>loss},()=>controller);
+ controller=createCustody(c,{read:()=>{reads++;return stored},write:v=>{writes++;stored=v}},f.retireSurface);f.attach();assert(controller.init());assert(controller.grantWriter(()=>releases++));
+ // First lost interval/restoration then second loss and foreign raw.
+ loss=true;assert(controller.lost());loss=false;assert(controller.restored());loss=true;assert(controller.lost());const n=reads,prior=stored;
+ assert.equal(phase(),'ready');assert.equal(authority(),'Exclusive virtual writer lease');assert.equal(releases,0);
+ stored=raw(e('clearance-select','offset'));assert.notEqual(stored,prior);
+ controller.notifyStorage({isTrusted:true,storageArea:area,key:KEY},area);
+ assert.equal(phase(),'held');assert.equal(authority(),'held');assert.equal(releases,1);assert.equal(holds.length,1);assert.equal(queued.length,1);assert.equal(reads,n);assert.equal(writes,0);
+ f.syncAuthority();queued.shift()();assert.equal(phase(),'held');assert.equal(authority(),'held');assert.equal(reads,n);assert.equal(writes,0);assert.equal(releases,1);
+ loss=false;assert.equal(controller.restored(),false);assert.equal(controller.status().phase,'held');assert.equal(controller.status().writer,false);assert.equal(reads,n);
+ assert(src.includes('},retireSurface);'));
+});

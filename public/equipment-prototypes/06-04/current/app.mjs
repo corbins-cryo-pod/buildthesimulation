@@ -55,6 +55,10 @@ function invalidateImport(){importGeneration++;const old=pendingRead;pendingRead
 function closeConsent(){invalidateImport();proposal=null;if($('consent').open)$('consent').close()}
 function hold(why){live=false;surfaceReady=false;pointerBinding?.cancel();if(orbit)orbit.enabled=false;lastHit=null;canvas.hidden=true;$('data').hidden=true;$('plaque').hidden=true;$('hold').hidden=false;txt('hold',why);disableAll();closeConsent()}
 function fail(why){hold(why);txt('authority','Unavailable');$('custody').dataset.phase='held'}
+// The custody controller calls this only after permanent retirement and
+// releasing its writer. Publish that terminal status even when GL is lost;
+// the normal authority synchronizer intentionally avoids storage while lost.
+function retireSurface(why){$('custody').dataset.phase='held';txt('authority','held');hold(why);queueMicrotask(syncAuthority)}
 function viewButtons(){for(const el of document.querySelectorAll('[data-view]'))el.disabled=!live||!assetViews[asset].includes(el.dataset.view)}
 function syncAuthority(){
  if(!custody)return;
@@ -197,7 +201,7 @@ async function boot(){
   if(image.width!==TEXTURE.width||image.height!==TEXTURE.height){image.close();throw Error('Original historical label dimensions differ.')}
   bitmap=image;texture=new T.Texture(bitmap);texture.colorSpace=T.SRGBColorSpace;texture.flipY=false;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;texture.wrapS=texture.wrapT=T.ClampToEdgeWrapping;texture.needsUpdate=true;
   codec=createCodec(solver);let first=true;
-  custody=createCustody(codec,{read:()=>{const v=nativeGet.call(area,KEY);if(first){first=false;if(v!==bootRaw)throw Error('Current source startup raw changed.')}return v},write:v=>nativeSet.call(area,KEY,v)},why=>{hold(why);queueMicrotask(syncAuthority)});
+  custody=createCustody(codec,{read:()=>{const v=nativeGet.call(area,KEY);if(first){first=false;if(v!==bootRaw)throw Error('Current source startup raw changed.')}return v},write:v=>nativeSet.call(area,KEY,v)},retireSurface);
   if(!custody.init()||departed){cleanupSurface();return syncAuthority()}
   if(document.fonts){await document.fonts.load('bold 30px "BTS Century"');await document.fonts.ready}
   if(!startupCurrent()){cleanupSurface();return}
