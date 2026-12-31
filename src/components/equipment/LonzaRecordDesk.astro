@@ -1,0 +1,54 @@
+---
+import {conditions} from '../../lib/equipment/07-09/ledger.mjs';
+---
+<section id="lonza-record-desk" class="lonza-record">
+ <p class="lr-kicker">Detached exhibit / Fictional source records</p>
+ <h3>Opaque record comparison</h3>
+ <p>These six opaque identifiers are invented source-record keys, not instrument conditions or settings. Each supplied label is nominal. One record has no observation; it stays unknown. Compare two records without ranking them or inventing a result.</p>
+ <div class="lr-grid">
+  <section class="lr-card">
+   <h4>01 · Record tray in 3D</h4>
+   <div class="lr-row"><button type="button" id="lonza-record-overview">Overview</button><button type="button" id="lonza-record-cards">Cards</button></div>
+   <canvas id="lonza-record-model" aria-label="Separate orbitable fictional record cards with left/right and source selection keys"></canvas>
+   <p class="lr-note">Drag to orbit or pinch to zoom. Select the active left/right slot, then select a card. The lower keys swap the pair or switch between labels and provenance. The authorial tray is not part of the machine.</p>
+   <ul class="lr-legend"><li><i class="lr-left"></i>Left selection marker</li><li><i class="lr-right"></i>Right selection marker</li><li><i class="lr-k"></i>Label K</li><li><i class="lr-l"></i>Label L</li><li><i class="lr-unknown"></i>Unknown</li></ul>
+  </section>
+  <section class="lr-card">
+   <h4>02 · Compare source records</h4>
+   <p><strong id="lonza-record-authority" role="status">Read only</strong> · <button id="lonza-record-claim" type="button" disabled>Request exclusive writer</button></p>
+   <fieldset id="lonza-record-controls" disabled>
+    <legend>Fictional comparison</legend>
+    <label>Active comparison slot <select id="lonza-record-focus"><option value="left">Left</option><option value="right">Right</option></select></label>
+    <label>Opaque condition ID <select id="lonza-record-condition">{conditions.map(c=><option value={c}>{c}</option>)}</select></label>
+    <label>Readout <select id="lonza-record-view"><option value="labels">Supplied labels</option><option value="provenance">Record provenance</option></select></label>
+    <div class="lr-row"><button type="button" id="lonza-record-swap">Swap left and right</button><button type="button" id="lonza-record-reset">Reset fictional comparison</button></div>
+   </fieldset>
+   <p id="lonza-record-status" role="status">Loading read-only comparison…</p>
+   <output id="lonza-record-reading" aria-live="polite">No current pair.</output>
+   <p id="lonza-record-comparison" role="status"></p><p id="lonza-record-provenance"></p>
+   <div class="lr-io"><button id="lonza-record-save" type="button" disabled>Export canonical state</button><button id="lonza-record-report" type="button" disabled>Export fictional report</button><label>Import canonical state <input id="lonza-record-file" type="file" accept=".json,application/json" disabled /></label></div>
+   <dialog id="lonza-record-consent"><h4>Replace fictional state?</h4><p id="lonza-record-import-note"></p><div class="lr-row"><button id="lonza-record-reject" type="button">Cancel</button><button id="lonza-record-accept" type="button">Replace</button></div></dialog>
+  </section>
+ </div>
+ <h4>03 · Complete fictional archive</h4>
+ <div class="lr-scroll"><table><caption>Six fixed record IDs: five supplied labels, one unknown observation. No input is an actual setting; no label is a measurement or score.</caption><thead><tr>{['Opaque ID','Record ID','Fictional item','Supplied observation','Provenance','Compared slot'].map(x=><th scope="col">{x}</th>)}</tr></thead><tbody id="lonza-record-record-table"></tbody></table></div>
+ <p class="lr-note">A comparison is unknown if either observation is absent. Equal or different labels do not imply preference, quality, yield, biological delivery, or experimental outcome. No device program, material, sample, setup or operating procedure is represented.</p>
+</section>
+<script>import '../../lib/equipment/07-09/ledger-client.mjs';</script>
+<style>
+.lonza-record{margin:2rem 0;min-width:0;max-width:100%;--lr-rule:color-mix(in srgb,currentColor 26%,transparent)}
+.lr-kicker{font-family:var(--font-heading,Arial,sans-serif);font-size:.9rem;letter-spacing:.04em}
+.lr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.lr-card{min-width:0;border:1px solid var(--lr-rule);padding:.8rem}
+.lr-row{display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0}.lr-note{font-size:.95rem}
+#lonza-record-model{display:block;width:100%;height:clamp(300px,37vw,470px);background:var(--viewer-bg);touch-action:none;min-width:0}
+.lonza-record button,.lonza-record select,.lonza-record input{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);padding:.4rem;box-sizing:border-box;min-width:0;max-width:100%;min-height:2.45rem;border-radius:3px}
+.lonza-record button:disabled{opacity:.52}#lonza-record-controls{display:grid;gap:.5rem;min-width:0;max-width:100%;margin-inline:0}
+.lonza-record label{display:grid;gap:.2rem;font-size:1rem;min-width:0;max-width:100%}.lonza-record select,#lonza-record-file{width:100%;min-width:0;max-width:100%}
+.lr-io{display:grid;gap:.5rem;min-width:0}#lonza-record-consent{background:var(--panel);color:var(--text);border:1px solid var(--border);max-width:min(90vw,34rem)}
+#lonza-record-reading{display:block;overflow-wrap:anywhere;font-weight:600}.lr-scroll{overflow:auto;max-width:100%}
+.lr-scroll table{border-collapse:collapse;width:100%;font-size:.9rem}.lr-scroll caption{text-align:left}
+.lr-scroll :is(th,td){text-align:left;border-bottom:1px solid var(--lr-rule);padding:.45rem;white-space:nowrap}
+.lr-legend{display:flex;flex-wrap:wrap;gap:.5rem 1rem;list-style:none;padding:0;font-size:.9rem}.lr-legend i{display:inline-block;width:.9em;height:.9em;margin-right:.35em;border:1px solid var(--border)}
+.lr-left{background:#d6ad6a}.lr-right{background:#737e79}.lr-k{background:#ae8251}.lr-l{background:#5c625f}.lr-unknown{background:#8e8a81}
+@media(max-width:850px){.lr-grid{grid-template-columns:minmax(0,1fr)}.lr-grid>*{min-width:0;max-width:100%}}
+</style>
