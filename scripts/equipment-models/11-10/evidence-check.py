@@ -1566,6 +1566,26 @@ def independent_chord_driver_host(q,phases):
    if any(type(v) is not int or v<0 for v in h) or h!=sorted(h) or h[-2]!=h[-1]:return False
   return True
  except (KeyError,TypeError,IndexError):return False
+def coherent_pinch_sample_bound(sample,phase):
+ # The raw q/f/document/event operands were synchronously retained before
+ # any compound validation. This is not a second observation of them.
+ try:
+  if type(sample) is not dict or set(sample)!={"name","issueMonotonicNs","capturedMonotonicNs","documentObservedMonotonicNs","raw","document"} or sample["name"]!=phase["name"] or sample["name"] not in ("returned-immediate","returned"):return False
+  raw=sample["raw"];doc=sample["document"];q=raw["evidence"];f=raw["frame"];nd=raw["nativeDocument"];pw=doc["actualPW"];anchor=doc["cdpAnchor"]
+  if type(raw) is not dict or set(raw)!={"evidence","frame","native","nativeDocument","localObservedTime"} or type(raw["native"]) is not list or not native_frame_valid(f):return False
+  if type(q["draws"]) is not int or q["draws"]!=f["sequence"] or not all(type(q["scene"][k]) is str and bool(q["scene"][k]) and q["scene"][k]==f[k] for k in ("sceneUUID","cameraUUID","sourceUUID")):return False
+  if type(nd) is not dict or set(nd)!={"documentURL","timeOrigin","topDocument","rendererUUIDOwner"} or type(nd["documentURL"]) is not str or type(nd["timeOrigin"]) not in (int,float) or not math.isfinite(nd["timeOrigin"]) or nd["timeOrigin"]<0 or nd["topDocument"] is not True or nd["rendererUUIDOwner"] is not True:return False
+  if nd["documentURL"]!=f["documentURL"] or nd["timeOrigin"]!=f["timeOrigin"] or f["topDocument"] is not True or f["rendererUUIDOwner"] is not True:return False
+  if nd["documentURL"]!=doc["documentKey"][3] or nd["documentURL"]!=anchor["url"] or anchor["main"] is not True or pw["key"]!=doc["documentKey"] or pw["frameURL"]!=nd["documentURL"] or pw["main"] is not True or pw["sameActualPage"] is not True or pw["attached"] is not True:return False
+  # JSON equality preserves native boolean-vs-number and all nested operands.
+  for k in ("evidence","frame","native","localObservedTime"):
+   if json.dumps(raw[k],sort_keys=True)!=json.dumps(phase[k],sort_keys=True):return False
+  if json.dumps(doc,sort_keys=True)!=json.dumps(phase["document"],sort_keys=True):return False
+  if type(raw["localObservedTime"]) not in (int,float) or not math.isfinite(raw["localObservedTime"]) or not f["observedTime"]<=raw["localObservedTime"]:return False
+  h=[doc["cdpCompletedMonotonicNs"],doc["receiptCompletedMonotonicNs"],sample["issueMonotonicNs"],sample["capturedMonotonicNs"],sample["documentObservedMonotonicNs"],phase["observedMonotonicNs"]]
+  return all(type(v) is int and v>=0 for v in h) and h==sorted(h) and h[-2]==h[-1]
+ except (KeyError,TypeError,IndexError,ValueError,AssertionError):return False
+
 def pinch_return_bound(q):
  # The return driver and its immediate passive sample are not the completion
  # boundary. Require the observed, already-recorded native return move and
@@ -1576,6 +1596,11 @@ def pinch_return_bound(q):
   if d["name"]!="returned" or i["name"]!="returned-immediate" or r["name"]!="returned" or not pointer_phase_prefix([*ph[:4],i,r],roster):return False
   h=[c["observedMonotonicNs"],d["issueMonotonicNs"],d["returnedMonotonicNs"],i["observedMonotonicNs"],w["issueMonotonicNs"],w["observedMonotonicNs"],r["observedMonotonicNs"]]
   if any(type(v) is not int or v<0 for v in h) or h!=sorted(h):return False
+  samples=w["samples"]
+  if type(samples) is not dict or set(samples)!={"returned-immediate","returned"}:return False
+  si,sr=samples["returned-immediate"],samples["returned"]
+  if not coherent_pinch_sample_bound(si,i) or not coherent_pinch_sample_bound(sr,r):return False
+  if not d["returnedMonotonicNs"]<=si["issueMonotonicNs"]<=i["observedMonotonicNs"]<=w["issueMonotonicNs"]<=w["observedMonotonicNs"]<=sr["issueMonotonicNs"]<=r["observedMonotonicNs"]:return False
   if len(ph)>5 and (d["observedMonotonicNs"]!=h[-1] or type(q["drivers"][4]["issueMonotonicNs"]) is not int or h[-1]>q["drivers"][4]["issueMonotonicNs"]):return False
   # The primary stays on the original badge. The only newly observed return
   # move is the same secondary native touch to its declared original point.

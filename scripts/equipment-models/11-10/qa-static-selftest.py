@@ -560,9 +560,9 @@ for z in (dict(drivers=[]),dict(drivers=dr["drivers"]+[dr["drivers"][0]])):
 # retrofitted native frame from either immutable actual RED. Old immediate
 # sample can have current native move but still hold the previous admitted
 # sequence/zoom; the ready frame must actually advance before touch release.
-return_model_names={"pinch_return_bound","pointer_phase_prefix","native_phase_valid","native_phase_event","native_frame_valid","native_event_times","independent_event_times","exact_writer_bracket","independent_writer_bracket","mesh_owner_matches","independent_mesh_owner_matches"}
+return_model_names={"coherent_pinch_sample_bound","capture_coherent_pinch_phase","COHERENT_PINCH_SNAPSHOT","pinch_return_bound","pointer_phase_prefix","native_phase_valid","native_phase_event","native_frame_valid","native_event_times","independent_event_times","exact_writer_bracket","independent_writer_bracket","mesh_owner_matches","independent_mesh_owner_matches"}
 bp=namespace(q/"browser-qa.py",return_model_names);ip=namespace(q/"evidence-check.py",return_model_names)
-pd=dict(documentKey=["p",1,1,document],receiptCompletedMonotonicNs=1,cdpAnchor=dict(url=document))
+pd=dict(documentKey=["p",1,1,document],receiptCompletedMonotonicNs=1,cdpCompletedMonotonicNs=1,cdpAnchor=dict(url=document,main=True,frameId="modeled-frame",loaderId="modeled-loader"),actualPW=dict(key=["p",1,1,document],main=True,frameURL=document,sameActualPage=True,attached=True))
 ps=dict(scene,reviewVisible=True,canvasVisible=True)
 pl=dict(held=[dict(name="bts.instrument.11-10.current.v1",mode="exclusive",clientId="modeled-pinch-owner")],pending=[])
 own0=dict(uuid="badge",index=33,originalName="detached_card_select_badge",nodeName="detached_card_select_badge",rootUUID="g",world=ident)
@@ -580,35 +580,104 @@ def pm_event(kind,pid,primary,x,t,seq,cam):
 m0=pm_event("pointerdown",7,True,681,2,10,cam0);m1=pm_event("pointerdown",8,False,741,4,10,cam0);m2=pm_event("pointermove",8,False,745,6,10,cam0);m3=pm_event("pointermove",8,False,741,9.9,11,camp)
 p0=pm_phase("before",10,cam0,1,10,[]);p1=pm_phase("primary",10,cam0,3,30,[m0]);p2=pm_phase("compatible",10,cam0,5,50,[m0,m1]);p3=pm_phase("pinch",11,camp,8,80,[m0,m1,m2]);imm=pm_phase("returned-immediate",11,camp,10,100,[m0,m1,m2,m3]);p4=pm_phase("returned",12,cam0,13,130,[m0,m1,m2,m3])
 prq=dict(kind="pinch",projection=dict(point=[681.052632,455.590641]),roster=ro,phases=[p0,p1,p2,p3,p4],drivers=[{}, {}, {}, dict(name="returned",before="pinch",description="modeled return",issueMonotonicNs=81,returnedMonotonicNs=82,observedMonotonicNs=130)],returnWait=dict(immediate=imm,issueMonotonicNs=101,observedMonotonicNs=120,ready=dict(event=m3,frame=pm_frame(12,cam0,11),localObservedTime=11.1)))
+def with_coherent_model_samples(q):
+ q=copy.deepcopy(q);w=q["returnWait"];i=w["immediate"];r=q["phases"][4]
+ def sample(p,issue,captured):
+  f=p["frame"]
+  raw=dict(evidence=p["evidence"],frame=f,native=p["native"],localObservedTime=p["localObservedTime"],nativeDocument={k:f[k] for k in ("documentURL","timeOrigin","topDocument","rendererUUIDOwner")})
+  return dict(name=p["name"],issueMonotonicNs=issue,capturedMonotonicNs=captured,documentObservedMonotonicNs=p["observedMonotonicNs"],raw=copy.deepcopy(raw),document=copy.deepcopy(p["document"]))
+ w["samples"]={"returned-immediate":sample(i,83,99),"returned":sample(r,121,129)}
+ return q
 for env in (bp,ip):
- fn=env["pinch_return_bound"];assert fn(prq)
+ fn=env["pinch_return_bound"];assert fn(with_coherent_model_samples(prq))
  # Ready and returned are observations of the same admitted frame, so even
  # coherent finite position/quaternion changes are not admissible.
  for part,index,delta in ((0,0,100),(1,0,.05)):
-  bad=copy.deepcopy(prq);bad["returnWait"]["ready"]["frame"]["camera"][part][index]+=delta;assert not fn(bad);negative+=1
+  bad=copy.deepcopy(prq);bad["returnWait"]["ready"]["frame"]["camera"][part][index]+=delta;assert not fn(with_coherent_model_samples(bad));negative+=1
  # A legitimately newer admitted frame may move in orientation/position:
  # preserve the original frame ordering and exact restored zoom/projection.
- distinct=copy.deepcopy(prq);distinct["phases"][4]["frame"]["sequence"]=13;distinct["phases"][4]["evidence"]["draws"]=13;distinct["phases"][4]["frame"]["camera"][0][0]+=.001;distinct["phases"][4]["frame"]["camera"][1]=[0,math.sin(.001),0,math.cos(.001)];assert fn(distinct)
+ distinct=copy.deepcopy(prq);distinct["phases"][4]["frame"]["sequence"]=13;distinct["phases"][4]["evidence"]["draws"]=13;distinct["phases"][4]["frame"]["camera"][0][0]+=.001;distinct["phases"][4]["frame"]["camera"][1]=[0,math.sin(.001),0,math.cos(.001)];assert fn(with_coherent_model_samples(distinct))
 
  # If immediate sample is already at restored frame, do not require another
  # draw: ready remains the same existing admitted frame newer than pinch.
- same=copy.deepcopy(prq);same["returnWait"]["immediate"]["frame"]=pm_frame(12,cam0,9.95);same["returnWait"]["immediate"]["evidence"]["draws"]=12;assert fn(same)
+ same=copy.deepcopy(prq);same["returnWait"]["immediate"]["frame"]=pm_frame(12,cam0,9.95);same["returnWait"]["immediate"]["evidence"]["draws"]=12;assert fn(with_coherent_model_samples(same))
  # Modeled event delivery after immediate sample is also permitted.
- early=copy.deepcopy(prq);early["returnWait"]["immediate"]["native"]=early["phases"][3]["native"];early["returnWait"]["immediate"]["frame"]["observedTime"]=9.7;early["returnWait"]["immediate"]["localObservedTime"]=9.8;assert fn(early)
+ early=copy.deepcopy(prq);early["returnWait"]["immediate"]["native"]=early["phases"][3]["native"];early["returnWait"]["immediate"]["frame"]["observedTime"]=9.7;early["returnWait"]["immediate"]["localObservedTime"]=9.8;assert fn(with_coherent_model_samples(early))
  for path,value in ((("returnWait","ready","frame","sequence"),11),(("returnWait","ready","frame","sequence"),True),(("returnWait","ready","frame","camera"),camp),(("phases",4,"frame","sequence"),11),(("phases",4,"frame","camera"),camp),(("returnWait","ready","frame","sourceUUID"),"foreign"),(("returnWait","ready","frame","documentURL"),"foreign"),(("returnWait","ready","frame","observedTime"),9.8),(("returnWait","ready","localObservedTime"),False),(("returnWait","issueMonotonicNs"),99),(("returnWait","observedMonotonicNs"),131),(("returnWait","observedMonotonicNs"),True),(("returnWait","immediate","evidence","raw"),"wrong"),(("returnWait","immediate","evidence","attempts"),False),(("returnWait","immediate","evidence","authority"),"wrong"),(("returnWait","immediate","native"),[]),(("returnWait","ready","event","pointerId"),7),(("returnWait","ready","event","trusted"),False),(("returnWait","ready","event","x"),745),(("returnWait","ready","event","buttons"),0),(("returnWait","ready","event","targetNode"),"DIV"),(("returnWait","ready","event","ray","hit","uuid"),"foreign"),(("returnWait","ready","event","observedTime"),99),(("returnWait","immediate","observedMonotonicNs"),131)):
   bad=copy.deepcopy(prq);v=bad
   for n in path[:-1]:v=v[n]
-  v[path[-1]]=value;assert not fn(bad),path;negative+=1
+  v[path[-1]]=value;assert not fn(with_coherent_model_samples(bad)),path;negative+=1
  bad=copy.deepcopy(prq);bad.pop("returnWait");assert not fn(bad);negative+=1
  # Coherent wrong secondary ID, wrong return coordinate or owner across
  # all retained prefixes is still rejected by the fixed original touch plan.
  for field,val in (("pointerId",7),("x",745),("y",457),("primary",True),("trusted",False),("buttons",0),("targetInstrument",False)):
   bad=copy.deepcopy(prq);event=bad["returnWait"]["ready"]["event"];event[field]=val
   for phh in (bad["returnWait"]["immediate"],bad["phases"][4]):phh["native"][-1]=copy.deepcopy(event)
-  assert not fn(bad),field;negative+=1
+  assert not fn(with_coherent_model_samples(bad)),field;negative+=1
+for env in (bp,ip):
+ full=with_coherent_model_samples(prq);bound=env["coherent_pinch_sample_bound"];fn=env["pinch_return_bound"]
+ assert fn(full) and bound(full["returnWait"]["samples"]["returned-immediate"],full["returnWait"]["immediate"]) and bound(full["returnWait"]["samples"]["returned"],full["phases"][4])
+ old=copy.deepcopy(full);old["returnWait"].pop("samples");assert not fn(old);negative+=1
+ for phase_name in ("returned-immediate","returned"):
+  for path,val in ((("raw","evidence","draws"),999),(("raw","evidence","draws"),True),(("raw","evidence","scene","sourceUUID"),"foreign"),(("raw","evidence","scene","sceneUUID"),"foreign"),(("raw","evidence","scene","cameraUUID"),"foreign"),(("raw","evidence","raw"),"foreign"),(("raw","evidence","authority"),"foreign"),(("raw","nativeDocument","documentURL"),"foreign"),(("raw","nativeDocument","timeOrigin"),False),(("raw","nativeDocument","topDocument"),False),(("raw","nativeDocument","rendererUUIDOwner"),False),(("raw","native"),[]),(("capturedMonotonicNs",),-1),(("issueMonotonicNs",),True),(("document","actualPW","attached"),False)):
+   bad=copy.deepcopy(full);s=bad["returnWait"]["samples"][phase_name];v=s
+   for k in path[:-1]:v=v[k]
+   v[path[-1]]=val;assert not fn(bad),path;negative+=1
+  # Coherent forged q/frame evidence and phase alias must still fail the
+  # original direct equality, not merely the duplicate sample equality.
+  for field,val in (("draws",999),("draws",True)):
+   bad=copy.deepcopy(full);sample=bad["returnWait"]["samples"][phase_name];phh=bad["returnWait"]["immediate"] if phase_name=="returned-immediate" else bad["phases"][4]
+   sample["raw"]["evidence"][field]=val;phh["evidence"][field]=val;assert not bound(sample,phh) and not fn(bad);negative+=1
+  for k in ("sceneUUID","cameraUUID","sourceUUID"):
+   bad=copy.deepcopy(full);sample=bad["returnWait"]["samples"][phase_name];phh=bad["returnWait"]["immediate"] if phase_name=="returned-immediate" else bad["phases"][4]
+   sample["raw"]["evidence"]["scene"][k]="wrong";phh["evidence"]["scene"][k]="wrong";assert not bound(sample,phh) and not fn(bad);negative+=1
+early_ast=next(n for n in ast.parse(prog).body if isinstance(n,ast.FunctionDef) and n.name=="early_state")
+early_js=early_ast.body[0].value.args[0].value
+early_q=early_js.split("return ",1)[1][:-1]
+expr=bp["COHERENT_PINCH_SNAPSHOT"]
+assert "const evidence="+early_q+";" in expr and expr.count("await navigator.locks.query()")==1 and expr.count("await ")==1
+coherent_mock_js="""import fs from 'node:fs';const {expr,frameExpr,url}=JSON.parse(fs.readFileSync(0,'utf8')),SOURCE='Original_MICROLED_CONCEPT_metric_source',key='bts.instrument.11-10.current.v1',window={},top=window,location={href:url},innerWidth=1600,innerHeight=1000;let tick=20,queries=0,peeks=0,passes=0,qaRenderSeq=1,qaReads=23,qaWrites=0,qaAttempts=0;const performance={timeOrigin:1,now:()=>{tick+=.125;return tick}},cn={width:800,height:600,dataset:{unrecoveredGraphics:'ready'},getBoundingClientRect:()=>({x:120,y:80,width:800,height:600})},qaRenderer={domElement:cn},authority={textContent:'Exclusive writer lease'},identity={textContent:'SYNTHETIC-PAPER-SERIES-01'},document={querySelector(s){if(s==='#instrument')return cn;if(s==='#authority')return authority;if(s==='#fixture')return identity;throw Error(s)}},getComputedStyle=x=>({visibility:'visible'}),makeFrame=n=>({sequence:n,scene:{uuid:'scene',getObjectByName(s){if(s!==SOURCE)throw Error(s);return {uuid:'source'}}},camera:{uuid:'cam',position:{toArray:()=>[n,1,2]},quaternion:{toArray:()=>[0,0,0,1]},zoom:1,projectionMatrix:{elements:[2,0,0,0,0,3,0,0,0,0,-1,0,0,0,0,1]}}});let qaFrame=makeFrame(1);window.qaPointer=[{kind:'pointerdown',frame:1}];const navigator={locks:{query:async()=>{queries++;await Promise.resolve();qaRenderSeq=2;qaFrame=makeFrame(2);window.qaPointer.push({kind:'pointermove',frame:2});return {held:[{name:key,mode:'exclusive',clientId:'modeled-native-client'}],pending:[]}}}},qaPassive=()=>{passes++;return {sceneUUID:qaFrame.scene.uuid,cameraUUID:qaFrame.camera.uuid,sourceUUID:'source',reviewVisible:true,canvasVisible:true}},qaPeek=k=>{peeks++;if(k!==key)throw Error(k);return 'modeled-raw'},qaBlobs=[],qaSourceAttempts=[],qaSourceFetches=1,qaSourceBody=null,qaStoreEvents=[],qaLockEntered=0,qaLockPassed=0,qaFontWait=false,qaFontReleased=false,qaFileWaiting=0,qaSourceWait=false,seriesCardInspection={},qaNativeFrame=eval('('+frameExpr+')'),capture=eval('('+expr+')');const result=await capture([key,'qaPointer']);window.qaPointer.push({kind:'later-mutation'});console.log(JSON.stringify({result,queries,peeks,passes,qaReads,qaWrites,qaAttempts}));"""
+emitted_phase=json.loads(subprocess.check_output(["node","--input-type=module","-e",coherent_mock_js],input=json.dumps(dict(expr=expr,frameExpr=frame_expr,url=document)),text=True))
+em=emitted_phase["result"]
+assert {k:emitted_phase[k] for k in ("queries","peeks","passes","qaReads","qaWrites","qaAttempts")}==dict(queries=1,peeks=1,passes=1,qaReads=23,qaWrites=0,qaAttempts=0)
+assert em["evidence"]["draws"]==em["frame"]["sequence"]==2 and em["frame"]["camera"][0]==[2,1,2] and em["evidence"]["raw"]=="modeled-raw" and len(em["native"])==2 and em["native"][-1]==dict(kind="pointermove",frame=2)
+assert em["nativeDocument"]=={k:em["frame"][k] for k in ("documentURL","timeOrigin","topDocument","rendererUUIDOwner")} and em["frame"]["observedTime"]<=em["localObservedTime"] and all(em["evidence"]["scene"][k]==em["frame"][k] for k in ("sceneUUID","cameraUUID","sourceUUID"))
+# Actual Python producer wrapper retains raw before binding and compound. Use
+# simple modeled fixture inputs, separate from the emitted JS model above.
+class CoherentModelPage:
+ def __init__(self,raw):self.raw=raw;self.calls=0
+ def evaluate(self,got,args):
+  self.calls+=1;assert got==expr and args==["bts.instrument.11-10.current.v1","qaPointer"];return copy.deepcopy(self.raw)
+class CoherentModelClock:
+ def __init__(self):self.values=iter((83,99,100))
+ def monotonic_ns(self):return next(self.values)
+def model_binding_failure(_p):raise RuntimeError("modeled binding failure")
+bp["key"]="bts.instrument.11-10.current.v1"
+for wrong in ("draws","sourceUUID","cameraUUID","sceneUUID","binding"):
+ raw=copy.deepcopy(with_coherent_model_samples(prq)["returnWait"]["samples"]["returned-immediate"]["raw"])
+ if wrong=="draws":raw["evidence"]["draws"]=999
+ elif wrong!="binding":raw["evidence"]["scene"][wrong]="foreign"
+ page=CoherentModelPage(raw);proof=dict(returnWait=dict(samples={}),phases=[]);kept=[]
+ bp["time"]=CoherentModelClock();bp["binding"]=model_binding_failure if wrong=="binding" else lambda _p:copy.deepcopy(pd)
+ try:bp["capture_coherent_pinch_phase"](page,proof,"returned-immediate",lambda:kept.append(copy.deepcopy(proof)))
+ except (AssertionError,RuntimeError):pass
+ else:raise AssertionError("wrong coherent sample accepted")
+ assert page.calls==1 and len(kept)>=2
+ assert kept[1]["returnWait"]["samples"]["returned-immediate"]["raw"]==raw and "document" not in kept[1]["returnWait"]["samples"]["returned-immediate"]
+ if wrong!="binding":
+  assert kept[-1]["returnWait"]["immediate"]["evidence"]==raw["evidence"] and kept[-1]["returnWait"]["immediate"]["frame"]==raw["frame"]
+ else:assert "immediate" not in kept[-1]["returnWait"]
+ negative+=1
+# Optional positive wrapper smoke in same controlled model, exact actual q/f
+# contract and retained raw. No browser.
+raw=with_coherent_model_samples(prq)["returnWait"]["samples"]["returned-immediate"]["raw"]
+page=CoherentModelPage(raw);proof=dict(returnWait=dict(samples={}),phases=[]);kept=[]
+bp["time"]=CoherentModelClock();bp["binding"]=lambda _p:copy.deepcopy(pd)
+p0coherent=bp["capture_coherent_pinch_phase"](page,proof,"returned-immediate",lambda:kept.append(copy.deepcopy(proof)))
+assert page.calls==1 and bp["coherent_pinch_sample_bound"](proof["returnWait"]["samples"]["returned-immediate"],p0coherent) and len(kept)==4
 # Exact static JavaScript syntax of all native observer and constant driver
 # expressions; no browser, DOM emulation or actual input executed.
-jsrows=[]
+jsrows=[dict(line=0,source=expr,kind="expr")]
 for e in ast.walk(ast.parse(prog)):
  if isinstance(e,ast.Assign) and any(isinstance(k,ast.Name) and k.id=="INIT" for k in e.targets):jsrows.append(dict(line=e.lineno,source=ast.literal_eval(e.value),kind="script"))
  if isinstance(e,ast.Call) and isinstance(e.func,ast.Attribute) and e.func.attr in ("evaluate","wait_for_function") and e.args and isinstance(e.args[0],ast.Constant) and isinstance(e.args[0].value,str):jsrows.append(dict(line=e.lineno,source=e.args[0].value,kind="expr"))

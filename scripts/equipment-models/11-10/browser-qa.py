@@ -2176,6 +2176,45 @@ def chord_driver_host(q,phases):
   if [v["name"] for v in q["drivers"]]!=[v["name"] for v in phases[1:]]:return False
   return all(v["before"]==x["name"] and type(v["description"]) is str and bool(v["description"]) and all(type(v[k]) is int and v[k]>=0 for k in ("issueMonotonicNs","returnedMonotonicNs","observedMonotonicNs")) and type(x["observedMonotonicNs"]) is type(y["observedMonotonicNs"]) is int and 0<=x["observedMonotonicNs"]<=v["issueMonotonicNs"]<=v["returnedMonotonicNs"]<=v["observedMonotonicNs"]==y["observedMonotonicNs"] for v,x,y in zip(q["drivers"],phases,phases[1:]))
  except (KeyError,TypeError,IndexError):return False
+COHERENT_PINCH_SNAPSHOT="""async ([k,e])=>{const nativeLease=await navigator.locks.query();const evidence={raw:qaPeek(k),writes:qaWrites,attempts:qaAttempts,reads:qaReads,draws:qaRenderSeq,controller:typeof seriesCardInspection,blobs:qaBlobs.length,sourceAttempts:qaSourceAttempts,sourceFetches:qaSourceFetches,body:qaSourceBody,events:qaStoreEvents,authority:document.querySelector('#authority').textContent,identity:document.querySelector('#fixture').textContent,canvas:document.querySelector('#instrument').dataset.unrecoveredGraphics,visible:getComputedStyle(document.querySelector('#instrument')).visibility==='visible',scene:qaPassive(),held:nativeLease.held.filter(l=>l.name===k).map(l=>({name:l.name,mode:l.mode})),nativeLease:{held:nativeLease.held.filter(l=>l.name===k),pending:nativeLease.pending.filter(l=>l.name===k)},lockEntered:qaLockEntered,lockPassed:qaLockPassed,fontWait:qaFontWait,fontReleased:qaFontReleased,fileWaiting:qaFileWaiting,sourceWait:qaSourceWait};const frame=qaNativeFrame(),native=window[e],nativeDocument={documentURL:location.href,timeOrigin:performance.timeOrigin,topDocument:window===top,rendererUUIDOwner:qaRenderer.domElement===document.querySelector('#instrument')};return structuredClone({evidence,frame,native,nativeDocument,localObservedTime:performance.now()})}"""
+def capture_coherent_pinch_phase(p,proof,name,retain):
+ # Save each actually returned component BEFORE a possible strict failure;
+ # the prior actual third RED lost both compound operands at this exact point.
+ s=dict(name=name,issueMonotonicNs=time.monotonic_ns());proof["returnWait"]["samples"][name]=s;retain()
+ raw=p.evaluate(COHERENT_PINCH_SNAPSHOT,[key,"qaPointer"])
+ s.update(raw=raw,capturedMonotonicNs=time.monotonic_ns());retain()
+ # Named CDP/PW host document receipt remains a separate host observation
+ # after native sampling; actual native document is in the same-task raw.
+ doc=binding(p);s.update(document=doc,documentObservedMonotonicNs=time.monotonic_ns());retain()
+ q=raw["evidence"];f=raw["frame"];phase=dict(name=name,evidence=q,frame=f,document=doc,native=raw["native"],localObservedTime=raw["localObservedTime"],observedMonotonicNs=s["documentObservedMonotonicNs"])
+ if name=="returned-immediate":proof["returnWait"]["immediate"]=phase
+ elif name=="returned":proof["phases"].append(phase)
+ else:raise AssertionError(name)
+ retain()
+ assert q["draws"]==f["sequence"] and all(q["scene"][k]==f[k] for k in ("sceneUUID","cameraUUID","sourceUUID"))
+ assert coherent_pinch_sample_bound(s,phase),s
+ return phase
+
+def coherent_pinch_sample_bound(sample,phase):
+ # The raw q/f/document/event operands were synchronously retained before
+ # any compound validation. This is not a second observation of them.
+ try:
+  if type(sample) is not dict or set(sample)!={"name","issueMonotonicNs","capturedMonotonicNs","documentObservedMonotonicNs","raw","document"} or sample["name"]!=phase["name"] or sample["name"] not in ("returned-immediate","returned"):return False
+  raw=sample["raw"];doc=sample["document"];q=raw["evidence"];f=raw["frame"];nd=raw["nativeDocument"];pw=doc["actualPW"];anchor=doc["cdpAnchor"]
+  if type(raw) is not dict or set(raw)!={"evidence","frame","native","nativeDocument","localObservedTime"} or type(raw["native"]) is not list or not native_frame_valid(f):return False
+  if type(q["draws"]) is not int or q["draws"]!=f["sequence"] or not all(type(q["scene"][k]) is str and bool(q["scene"][k]) and q["scene"][k]==f[k] for k in ("sceneUUID","cameraUUID","sourceUUID")):return False
+  if type(nd) is not dict or set(nd)!={"documentURL","timeOrigin","topDocument","rendererUUIDOwner"} or type(nd["documentURL"]) is not str or type(nd["timeOrigin"]) not in (int,float) or not math.isfinite(nd["timeOrigin"]) or nd["timeOrigin"]<0 or nd["topDocument"] is not True or nd["rendererUUIDOwner"] is not True:return False
+  if nd["documentURL"]!=f["documentURL"] or nd["timeOrigin"]!=f["timeOrigin"] or f["topDocument"] is not True or f["rendererUUIDOwner"] is not True:return False
+  if nd["documentURL"]!=doc["documentKey"][3] or nd["documentURL"]!=anchor["url"] or anchor["main"] is not True or pw["key"]!=doc["documentKey"] or pw["frameURL"]!=nd["documentURL"] or pw["main"] is not True or pw["sameActualPage"] is not True or pw["attached"] is not True:return False
+  # JSON equality preserves native boolean-vs-number and all nested operands.
+  for k in ("evidence","frame","native","localObservedTime"):
+   if json.dumps(raw[k],sort_keys=True)!=json.dumps(phase[k],sort_keys=True):return False
+  if json.dumps(doc,sort_keys=True)!=json.dumps(phase["document"],sort_keys=True):return False
+  if type(raw["localObservedTime"]) not in (int,float) or not math.isfinite(raw["localObservedTime"]) or not f["observedTime"]<=raw["localObservedTime"]:return False
+  h=[doc["cdpCompletedMonotonicNs"],doc["receiptCompletedMonotonicNs"],sample["issueMonotonicNs"],sample["capturedMonotonicNs"],sample["documentObservedMonotonicNs"],phase["observedMonotonicNs"]]
+  return all(type(v) is int and v>=0 for v in h) and h==sorted(h) and h[-2]==h[-1]
+ except (KeyError,TypeError,IndexError,ValueError,AssertionError):return False
+
 def pinch_return_bound(q):
  # The return driver and its immediate passive sample are not the completion
  # boundary. Require the observed, already-recorded native return move and
@@ -2186,6 +2225,11 @@ def pinch_return_bound(q):
   if d["name"]!="returned" or i["name"]!="returned-immediate" or r["name"]!="returned" or not pointer_phase_prefix([*ph[:4],i,r],roster):return False
   h=[c["observedMonotonicNs"],d["issueMonotonicNs"],d["returnedMonotonicNs"],i["observedMonotonicNs"],w["issueMonotonicNs"],w["observedMonotonicNs"],r["observedMonotonicNs"]]
   if any(type(v) is not int or v<0 for v in h) or h!=sorted(h):return False
+  samples=w["samples"]
+  if type(samples) is not dict or set(samples)!={"returned-immediate","returned"}:return False
+  si,sr=samples["returned-immediate"],samples["returned"]
+  if not coherent_pinch_sample_bound(si,i) or not coherent_pinch_sample_bound(sr,r):return False
+  if not d["returnedMonotonicNs"]<=si["issueMonotonicNs"]<=i["observedMonotonicNs"]<=w["issueMonotonicNs"]<=w["observedMonotonicNs"]<=sr["issueMonotonicNs"]<=r["observedMonotonicNs"]:return False
   if len(ph)>5 and (d["observedMonotonicNs"]!=h[-1] or type(q["drivers"][4]["issueMonotonicNs"]) is not int or h[-1]>q["drivers"][4]["issueMonotonicNs"]):return False
   # The primary stays on the original badge. The only newly observed return
   # move is the same secondary native touch to its declared original point.
@@ -2249,12 +2293,14 @@ def native_chord_pinch(p,kind):
    secondary=next(v for v in previous["native"] if v["kind"]=="pointerdown" and v["primary"] is False)
    entry=dict(name="returned",description="CDP genuine touchMove with declared source-compatible positions",before=previous["name"],issueMonotonicNs=time.monotonic_ns());proof["drivers"].append(entry);retain()
    cdp.send("Input.dispatchTouchEvent",dict(type="touchMove",touchPoints=[touch(x,1),touch(x+60,2)]));entry["returnedMonotonicNs"]=time.monotonic_ns();retain()
-   immediate=dict(name="returned-immediate",**native_phase(p,"qaPointer"));proof["returnWait"]=dict(immediate=immediate,issueMonotonicNs=time.monotonic_ns());retain()
+   proof["returnWait"]=dict(samples={});retain()
+   immediate=capture_coherent_pinch_phase(p,proof,"returned-immediate",retain)
+   proof["returnWait"]["issueMonotonicNs"]=time.monotonic_ns();retain()
    # Do not request a render or new input; poll only the existing native
    # recorder and existing admitted frame. The actual ready value is retained.
    observed=p.wait_for_function("""a=>{const rows=qaPointer.slice(a.count);if(rows.length!==1)return false;const e=rows[0],f=qaNativeFrame();if(e.kind!=='pointermove'||e.trusted!==true||e.primary!==false||e.pointerType!=='touch'||e.pointerId!==a.id||e.x!==a.x||e.y!==a.y||e.targetInstrument!==true||e.currentDocument!==true||e.targetNode!=='CANVAS'||e.buttons!==1||f.sequence<=a.seq||f.sequence<=e.frame.sequence||f.camera[2]!==a.zoom||JSON.stringify(f.camera[3])!==JSON.stringify(a.projection))return false;return {event:e,frame:f,localObservedTime:performance.now()}}""",arg=dict(count=len(previous["native"]),id=secondary["pointerId"],x=x+60,y=y,seq=previous["frame"]["sequence"],zoom=start["frame"]["camera"][2],projection=start["frame"]["camera"][3]))
    proof["returnWait"]["ready"]=observed.json_value();proof["returnWait"]["observedMonotonicNs"]=time.monotonic_ns();retain()
-   q=phase("returned");entry["observedMonotonicNs"]=q["observedMonotonicNs"];retain()
+   q=capture_coherent_pinch_phase(p,proof,"returned",retain);entry["observedMonotonicNs"]=q["observedMonotonicNs"];retain()
    assert pinch_return_bound(proof) and original_pose_same(start["evidence"]["scene"],immediate["evidence"]["scene"]),proof
    drive("terminal","CDP genuine touchEnd all active points",lambda:(cdp.send("Input.dispatchTouchEvent",dict(type="touchEnd",touchPoints=[])),settle(p)))
   proof["complete"]=True;retain();assert exact_chord_or_pinch(proof),proof
