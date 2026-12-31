@@ -3,7 +3,7 @@ import json,math,hashlib,types,base64
 from PIL import Image
 from qa_glyphs import glyph_proof
 from qa_scroll import verify_scroll,spill,verify_alignment_scope,check_scope,scope_chain
-from qa_geometry import run_geometry,pixel_support,replay_raw,assert_nodes
+from qa_geometry import run_geometry,pixel_support,replay_raw,assert_nodes,geometry_payload
 SHA=lambda b:hashlib.sha256(b).hexdigest();read=lambda p:json.loads(p.read_text())
 KEY='bts.12-01.inert-stereo-journal.v1';UNITS=[65,0,55296,66,56320,13,10];MARKER={'encoding':'UTF16LE-code-units','units':UNITS}
 VIEWS=['whole','front','rear','side','top'];MACROS=['oculars','controls','ruler','focus']
@@ -210,8 +210,16 @@ def verify_native_frames(b,G):
   elif isinstance(x,list):
    for v in x:walk(v)
  walk(list(G.values()));assert set(paths)=={str(p.relative_to(b))for p in (b/'geometry').glob('*.json')}
+ assert {str(p.relative_to(b))for p in (b/'geometry-attempts').glob('*.json')}=={p.replace('geometry/','geometry-attempts/',1)for p in paths}
  for p,w in paths.items():
   r=read(b/p);assert typed(r['replay'],w);assert typed(run_geometry(r['request']),w);observed(r['request']['geometry']['frame'])
+  import base64
+  q=read(b/p.replace('geometry/','geometry-attempts/',1));g=r['request']['geometry'];a=q['audit'];f=g['frame']
+  assert set(q)=={'audit','request','input','inputSHA256','status','returncode','stdoutBase64','stderrBase64'} and q['status']=='completed'and type(q['returncode'])is int and q['returncode']==0 and typed(q['request'],r['request']) and q['input']==geometry_payload(r['request'])and SHA(q['input'].encode())==q['inputSHA256'] and typed(json.loads(base64.b64decode(q['stdoutBase64'],validate=True)),w)
+  base64.b64decode(q['stderrBase64'],validate=True)
+  assert (a['url'],a['timeOrigin'])==(f['documentURL'],f['timeOrigin']) and typed(a['raw'],g['raw']) and len(a['writes'])==g['writes'] and a['draws']==g['draws'] and a['reads']==g['reads'] and a['dom']['authority']=='true' and a['dom']['graphics']=='true' and typed(a['frameCustody']['matte'],f['nativeMatte'])
+  assert all(typed(a['frameCustody'][k],v)for k,v in {'sourceRoot':f['owner'],'cameraUUID':f['cameraUUID'],'sceneUUID':f['sceneUUID'],'ordinal':f['admitted']['ordinal']}.items())
+  assert typed(a['dom']['asset'],r['request']['asset']) and typed(a['dom']['asset'],f['admitted']['asset']) and typed(a['dom']['view'],r['request']['view']) and typed(a['dom']['view'],f['admitted']['view']) and typed(a['dom']['theme'],f['admitted']['theme'])
  return len(paths)
 def events(a,b):
  assert identity(a)==identity(b)and a['observedTime']<=b['observedTime']and a['hostObservedAt']<=b['hostObservedAt']and typed(b['events'][:len(a['events'])],a['events'])and typed(b['canvasEvents'][:len(a['canvasEvents'])],a['canvasEvents'])

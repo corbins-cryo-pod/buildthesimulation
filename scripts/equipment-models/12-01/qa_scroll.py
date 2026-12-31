@@ -1,5 +1,7 @@
 """Exact prospective native one-pixel alignment; never a visibility tolerance."""
-import math,struct
+import math
+# Exact pinned Three r182 Color.getRGB(...,SRGBColorSpace) -> native float32.
+MATTE={'light':[0.9098052978515625,0.8745116591453552,0.8078458905220032,1],'dark':[0.18824100494384766,0.184319406747818,0.17647621035575867,1]}
 ALLOWED={'#v12-host','#v12-model','#v12-left','#v12-right','#scope-footer','#rights-footer','.records'}
 KEY='bts.12-01.inert-stereo-journal.v1'
 def finite(x):return type(x)in(int,float)and math.isfinite(x)and x>=0
@@ -43,7 +45,7 @@ def check_scope(z,identity):
   f=z['frame'];assert type(f)is dict and all(type(f[k])is str and bool(f[k])for k in ['sceneUUID','cameraUUID','sourceRoot','direct','history'])and len({f[k]for k in ['sceneUUID','cameraUUID','sourceRoot','direct','history']})==5
   assert f['documentURL']==identity['url']and typed(f['timeOrigin'],identity['timeOrigin'])and f['theme']==d['theme']and f['asset']==d['asset']and f['view']==d['view']and f['authority']=='true'and f['phase']==d['phase']
   assert all(type(f[k])is int and f[k]>=0 for k in ['ordinal','reads','writes','drawBefore','drawAfter'])and f['ordinal']>0 and f['drawBefore']<f['drawAfter']==z['draws']and f['reads']<=z['reads']and f['writes']==len(z['writes'])and finite(f['startedAt'])and finite(f['returnedAt'])and f['startedAt']<=f['returnedAt']<=z['at']
-  m=f['matte'];palette={'light':'#e8dfce','dark':'#302f2d'}[f['theme']];rgba=[struct.unpack('<f',struct.pack('<f',int(palette[i:i+2],16)/255))[0]for i in [1,3,5]]+[1];assert type(m)is dict and set(m)=={'drawOrdinal','at','method','sameContext','theme','palette','rgba'} and m['sameContext']is True and type(m['drawOrdinal'])is int and m['drawOrdinal']==f['drawBefore']+1 and finite(m['at']) and f['startedAt']<=m['at']<=f['returnedAt'] and m['theme']==f['theme'] and m['palette']==palette and m['method']=='drawElements' and typed(m['rgba'],rgba)
+  m=f['matte'];palette={'light':'#e8dfce','dark':'#302f2d'}[f['theme']];rgba=MATTE[f['theme']];assert type(m)is dict and set(m)=={'drawOrdinal','at','method','sameContext','theme','palette','rgba'} and m['sameContext']is True and type(m['drawOrdinal'])is int and m['drawOrdinal']==f['drawBefore']+1 and finite(m['at']) and f['startedAt']<=m['at']<=f['returnedAt'] and m['theme']==f['theme'] and m['palette']==palette and m['method']=='drawElements' and typed(m['rgba'],rgba)
  else:
   assert d['phase']=='unknown'and d['graphics']=='false'and z['frame']is None and d['asset']is d['view']is None and d['canvas']['hidden'] is True and d['canvas']['ready']is None and d['dialog']is False and all(v=='—'for v in d['values'].values())
   assert z['nativeLost']is None or type(z['nativeLost'])is bool

@@ -3,7 +3,7 @@
 import argparse,base64,collections,csv,hashlib,io,json,math,os,pathlib,re,struct,urllib.parse
 from PIL import Image
 CASES=['normal', 'early', 'authority', 'shared', 'consent', 'gl', 'visual', 'macros', 'pointer', 'pinch', 'wheel', 'narrow', 'integrity', 'lifecycle']
-BRANCH='refs/heads/equipment/qa-12-01-current-v3-case-image-canvas-clock';ROUTE='/equipment-prototypes/12-01/current/'
+BRANCH='refs/heads/equipment/qa-12-01-current-v4-original-owner-matte-poison-history';ROUTE='/equipment-prototypes/12-01/current/'
 MODEL='/equipment/12-01/zeiss-discovery-v12.glb';MODEL_SHA='ddbe57602e80ed06cdc4cf10aeed7b3b31d2720810c7f79a9f7d40bdca7eff13'
 POISON_SHA='538b6efa3a312f50eef4c4b406a85a295f6d5e8a89bd9f4dc614621211df8fce'
 TECH_PATH='/styles/technical-publication.css';TECH_SHA='11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb'
@@ -481,7 +481,7 @@ def body_proof(root,b,case):
  for path,(size,digest,mime) in SOURCES.items():
   if not path.endswith(('.glb','.glb.gz')):continue
   original=(b/'native-bodies'/str(digest+'.bin')).read_bytes();assert len(original)==size and SHA(original)==digest
-  if path.endswith('.gz'):original=gzip.decompress(original);assert SHA(original)=='aa01f7e57fffb82466884673e678d05b01ce15859c646473e1047a3f9a846868'
+  if path.endswith('.gz'):original=gzip.decompress(original);assert len(original)==890088 and SHA(original)=='3b40d943c02388b856d6a00909600b7cc505f641c457cf64b3e6d165d1edf651'
   magic,version,total,n,jtype=struct.unpack_from('<IIIII',original);assert (magic,version,total,jtype)==(0x46546c67,2,len(original),0x4e4f534a)
   glb=json.loads(original[20:20+n]);blen,btype=struct.unpack_from('<II',original,20+n);assert btype==0x004e4942 and 28+n+blen==len(original)
   for img in glb.get('images',[]):
@@ -615,11 +615,11 @@ def verify_static(p,case):
  pins=(p/'pins.sha256').read_text().splitlines();assert len(pins)==len(set(pins))==70
  for line in pins:
   sha,path=line.split('  ',1);assert SHA((repo/path).read_bytes())==sha
- tree=read(p/'recursive-tree.json');assert tree['baseLeaves']==9589 and tree['productLeaves']==9600 and tree['qaLeaves']==9619 and tree['sourceInheritedExact']==9589 and tree['qaInheritedExact']==9600
+ tree=read(p/'recursive-tree.json');assert tree['baseLeaves']==9589 and tree['productLeaves']==9600 and tree['qaLeaves']==9619 and tree['sourceInheritedExact']==9589 and tree['qaInheritedExact']==9600 and tree['qaPriorLeaves']==9619 and tree['qaPriorUnchanged']==9609 and len(tree['qaChanged'])==10
  assert set(row['path']for row in manifest)|{p for p in tree['qaAdds']if not p.startswith('.github/workflows/')}=={x.split('  ',1)[1]for x in pins}
- static=read(p/'qa-static-python.json');assert static['scope']=='modeled QA controls and genuine local HTTP fixture only; no actual Chrome'and static['allPassed']is True and static['negativeCount']==76 and len(static['checks'])==91
+ static=read(p/'qa-static-python.json');assert static['scope']=='modeled QA controls and genuine local HTTP fixture only; no actual Chrome'and static['allPassed']is True and static['negativeCount']==91 and len(static['checks'])==116
  if case=='normal':
-  for n in ['qa-static22.json','qa-static24.json']:assert read(p/n)['scope']=='modeled original geometry and adversarial local QA only'and read(p/n)['allPassed']is True and len(read(p/n)['checks'])==44
+  for n in ['qa-static22.json','qa-static24.json']:assert read(p/n)['scope']=='modeled original geometry and adversarial local QA only'and read(p/n)['allPassed']is True and len(read(p/n)['checks'])==48
   assert(p/'qa-static22.json').read_bytes()==(p/'qa-static24.json').read_bytes()
 def main():
  ap=argparse.ArgumentParser();ap.add_argument('root',type=pathlib.Path);ap.add_argument('--run',required=True);ap.add_argument('--head',required=True);ap.add_argument('--ref',default=BRANCH);a=ap.parse_args();assert re.fullmatch('[0-9a-f]{40}',a.head)and a.ref==BRANCH and a.run.isdigit()

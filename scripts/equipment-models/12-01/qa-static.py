@@ -1,7 +1,7 @@
 """Controlled native-shaped receipt adversaries and genuine loopback HTTP only; no browser."""
 import copy,struct,http.server,importlib.util,json,pathlib,tempfile,threading,urllib.request,subprocess,sys
 from qa_orbit import *
-from qa_scroll import verify_scroll,verify_alignment_scope,check_scope,scope_chain
+from qa_scroll import verify_scroll,verify_alignment_scope,check_scope,scope_chain,MATTE
 ROOT=pathlib.Path(__file__).resolve().parent
 def module(name,file):
  spec=importlib.util.spec_from_file_location(name,file);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory()as t:
 # Previously approved native Promise shape, prospective modeled controls only.
 selector='#v12-host';box={'x':5,'y':20.5,'width':100,'height':80};v={'width':320,'height':100,'client':305,'dpr':1,'scrollX':0,'scrollY':10};afterbox=box|{'y':19.5};av=v|{'scrollY':11};owner={'selector':selector,'unique':True,'current':True,'ownerDocument':True,'connected':True,'sameCanvas':True,'canvasOwner':True,'sameStation':True,'stationOwner':True,'rootScrollOwner':True}
 source={'authority':'true','phase':'ready','graphics':'true','status':'Exact inert source','values':{},'asset':'direct','view':'whole','controls':[],'card':'0','dialog':False,'theme':'light','canvas':{'hidden':False,'aria':'false','ready':'true','bitmap':[320,100]},'diagrams':[]}
-matte={'drawOrdinal':6,'at':7,'method':'drawElements','sameContext':True,'theme':'light','palette':'#e8dfce','rgba':[struct.unpack('<f',struct.pack('<f',n/255))[0]for n in [232,223,206]]+[1]}
+matte={'drawOrdinal':6,'at':7,'method':'drawElements','sameContext':True,'theme':'light','palette':'#e8dfce','rgba':MATTE['light'][:]}
 frame={'ordinal':1,'documentURL':base+Q.ROUTE,'timeOrigin':1000,'sceneUUID':'scene','cameraUUID':'camera','sourceRoot':'root','direct':'direct','history':'history','asset':'direct','view':'whole','theme':'light','authority':'true','phase':'ready','reads':4,'writes':0,'drawBefore':5,'drawAfter':8,'startedAt':6,'returnedAt':8,'matte':matte}
 b={'url':base+Q.ROUTE,'timeOrigin':1000,'top':True,'box':box,'viewport':v,'owner':owner,'raw':None,'writes':[],'reads':4,'draws':8,'leases':[],'locks':{'held':[{'name':Q.KEY,'mode':'exclusive','clientId':'controlled'}],'pending':[]},'nativeLost':False,'source':source,'frame':frame,'at':10}
 obs={'type':'object','sameRealmPrototype':True,'instanceOf':True,'intrinsicThen':'function then() { [native code] }','brandAccepted':True,'outcome':'fulfilled','fulfilledAt':13,'fulfilled':{'type':'object','plain':True,'keys':['interrupted'],'data':True,'valueType':'boolean','value':False,'writable':True,'enumerable':True,'configurable':True}}
@@ -125,4 +125,65 @@ with tempfile.TemporaryDirectory()as root:
  p=copy.deepcopy(a);p['events']=[];p['canvasEvents'][0]['type']='pointerleave';assert verify_native_frames(td,{'controlled':p})==0;yes('native-shaped-separate-pointerleave-clock')
  p['canvasEvents'][0]['at']=99999;no('separate-pointerleave-future',lambda:verify_native_frames(td,{'controlled':p}));p['canvasEvents'][0]['at']=2;p['canvasEvents'][0]['documentURL']=base+'/foreign';no('separate-pointerleave-foreign-document',lambda:verify_native_frames(td,{'controlled':p}))
  w=event_audit(d);w['canvasEvents'][0]['at']=99999;no('selected-native-canvas-event-future',lambda:primary_stationary(w,d,'pointerdown',[200,300],7,0,1))
+# Exact historical source decoding and same-length poisoned last byte, controlled.
+import gzip,base64
+from unittest.mock import patch
+from qa_geometry import run_geometry,geometry_payload
+import qa_cases
+rawHistory=(repo/'public/simulations/crystal-palace/working-models/12-01.glb.gz').read_bytes()
+decoded=gzip.decompress(rawHistory)
+yes('exact-original-compressed-history-and-decoded-byte-hash',H(rawHistory)=='30325c06e9ab44ef868d1bc4667421ef641675831f5703a8e676f0d8efdc8563'and len(decoded)==890088 and H(decoded)=='3b40d943c02388b856d6a00909600b7cc505f641c457cf64b3e6d165d1edf651')
+yes('same-precise-poison-literal-all-three-bound',qa_cases.POISON_SHA==Q.POISON_SHA==V.POISON_SHA)
+old=(repo/'public/equipment/12-01/zeiss-discovery-v12.glb').read_bytes();poison=old[:-1]+bytes([old[-1]^1]);V.poison_exact(old,poison);yes('exact-poison-byte-mutation')
+no('wrong-poison-body',lambda:V.poison_exact(old,old))
+# Actual closed/disarm method, isolated modeled exact closing receipt.
+from types import SimpleNamespace
+p=SimpleNamespace(is_closed=lambda:True);final={'page':'page-1','document':1,'phase':'final','group':'final','final':{'snapshot':{'pending':[],'failed':[],'faviconPending':[]}}}
+class FakeClosed:
+ pid=lambda self,p:'page-1'
+ documents={'page-1':1};pages=[(p,None)];nativeOnlyReceipts=[final]
+ model_transport_multiset=lambda self:[]
+ nativeReceipts=[{'page':'page-1','document':1,'valid':False,'held':False,'label':'test','matched':[{'path':qa_cases.MODEL,'native':{'id':'one'},'sha256':qa_cases.POISON_SHA}]}]
+assert qa_cases.Cases.closed_model_document(FakeClosed(),p,3,False)['closed']is True;yes('modeled-exact-poison-closed-document')
+wrong=FakeClosed();wrong.nativeReceipts=copy.deepcopy(wrong.nativeReceipts);wrong.nativeReceipts[0]['matched'][0]['sha256']=qa_cases.MODEL_SHA
+no('wrong-closed-poison-hash',lambda:qa_cases.Cases.closed_model_document(wrong,p,3,False))
+# Same exact pinned Three-derived native matte; old hex normalization rejected.
+for theme,palette,hexdata in [('light','#e8dfce',[232,223,206]),('dark','#302f2d',[48,47,45])]:
+ z=copy.deepcopy(b);z['source']['theme']=z['frame']['theme']=theme;z['frame']['matte'].update(theme=theme,palette=palette,rgba=MATTE[theme][:]);assert check_scope(z,ident)=='true';yes('modeled-exact-r182-matte-'+theme)
+ z['frame']['matte']['rgba']=[struct.unpack('<f',struct.pack('<f',n/255))[0]for n in hexdata]+[1];no('old-naive-matte-'+theme,lambda z=z:check_scope(z,ident))
+# Exact real child exit and timeout pathways; controlled child, not Chrome.
+payload={'native-shaped':True};seen=[]
+with patch('qa_geometry.subprocess.run',return_value=subprocess.CompletedProcess(['node'],0,b'{"ok":true}',b'warning\n')) as child:
+ assert run_geometry(payload,seen.append)=={'ok':True};assert child.call_count==1 and child.call_args.kwargs['input']==geometry_payload(payload).encode() and seen==[{'status':'completed','returncode':0,'stdoutBase64':'eyJvayI6dHJ1ZX0=','stderrBase64':'d2FybmluZwo='}]
+yes('modeled-child-success-exact-input-output')
+for label,response,exception in [('red',subprocess.CompletedProcess(['node'],1,b'partial',b'actual error'),subprocess.CalledProcessError),('timeout',subprocess.TimeoutExpired(['node'],120,output=b'partial',stderr=b'actual error'),subprocess.TimeoutExpired)]:
+ seen=[];kwargs={'side_effect':response}if label=='timeout'else{'return_value':response}
+ with patch('qa_geometry.subprocess.run',**kwargs):
+  try:run_geometry(payload,seen.append)
+  except exception:pass
+  else:raise AssertionError('child refusal improperly accepted')
+ assert len(seen)==1 and seen[0]['status']==('timeout'if label=='timeout'else'completed') and seen[0]['returncode']==(None if label=='timeout'else 1) and base64.b64decode(seen[0]['stdoutBase64'])==b'partial' and base64.b64decode(seen[0]['stderrBase64'])==b'actual error';yes('modeled-preserve-'+label+'-before-refusal')
+# Real exact pinned source CPU model + existing verifier/child, no browser.
+# Load unchanged original QA modeled shape definition, not its full test runner.
+shape_source=(ROOT/'qa-static.mjs').read_text().split('const run=x=>',1)[0]
+request=json.loads(subprocess.check_output(['node','--input-type=module','-'],input=(shape_source+"console.log(JSON.stringify(shape('direct','whole')));").encode(),cwd=ROOT))
+g=request['geometry'];f=g['frame'];receipts=[]
+replay=run_geometry(request,receipts.append)
+assert replay['meshCount']==202 and replay['drawCount']==32 and len(receipts)==1 and receipts[0]['returncode']==0
+audit={'url':f['documentURL'],'timeOrigin':f['timeOrigin'],'raw':g['raw'],'writes':[],'draws':g['draws'],'reads':g['reads'],'dom':{'authority':'true','graphics':'true','asset':request['asset'],'view':request['view'],'theme':f['admitted']['theme']},'frameCustody':{'sourceRoot':f['owner'],'cameraUUID':f['cameraUUID'],'sceneUUID':f['sceneUUID'],'ordinal':f['admitted']['ordinal'],'matte':f['nativeMatte']}}
+inp=geometry_payload(request)
+attempt={'audit':audit,'request':request,'input':inp,'inputSHA256':H(inp.encode()),**receipts[0]}
+with tempfile.TemporaryDirectory() as td:
+ root=pathlib.Path(td);(root/'geometry').mkdir();(root/'geometry-attempts').mkdir()
+ (root/'geometry/direct-whole.json').write_text(json.dumps({'request':request,'replay':replay}))
+ ap=root/'geometry-attempts/direct-whole.json';ap.write_text(json.dumps(attempt))
+ roster={'modeled':{'file':'geometry/direct-whole.json','replay':replay}}
+ assert verify_native_frames(root,roster)==1;yes('modeled-exact-geometry-attempt-current-frame-source')
+ for section,key,value in [('frameCustody','sourceRoot','other'),('frameCustody','cameraUUID','foreign'),('frameCustody','sceneUUID','other'),('frameCustody','ordinal',999999),('dom','asset','history'),('dom','view','focus'),('dom','theme','dark')]:
+  forged=copy.deepcopy(attempt);forged['audit'][section][key]=value;ap.write_text(json.dumps(forged))
+  no('geometry-attempt-foreign-'+key,lambda:verify_native_frames(root,roster))
+ # Type confusion cannot identify the current same ordinal or owner.
+ for key,value in [('ordinal',True),('sourceRoot',None),('cameraUUID',1),('sceneUUID',False)]:
+  forged=copy.deepcopy(attempt);forged['audit']['frameCustody'][key]=value;ap.write_text(json.dumps(forged))
+  no('geometry-attempt-wrong-type-'+key,lambda:verify_native_frames(root,roster))
 print(json.dumps({'scope':'modeled QA controls and genuine local HTTP fixture only; no actual Chrome','allPassed':True,'negativeCount':sum(not q['accepted']for q in checks),'checks':checks},indent=2))

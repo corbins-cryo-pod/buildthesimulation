@@ -25,12 +25,33 @@ def owner(q,p,x,y,id=None):
  z=p.evaluate("arg=>window.__v12QA.captureProbe(arg)",{'id':id,'x':x,'y':y});assert z['canvasID']=='v12-model'and z['canvasCount']==1 and z['sameCanvas']is z['ownerDocument']is z['connected']is True and z['nativeLost']is False and z['dpr']==1 and z['pointOwned']is True
  assert z['pending']==[]and len(z['held'])==1;check_lock(z,z);return z
 def input_geometry(q,p,name,asset,view,fixed=True,points=(),grid=False,target=None):
- a=q.audit(p);g=p.evaluate('()=>window.__v12QA.geometry()');assert 'error'not in g and g['frame']['admitted']['asset']==asset and g['frame']['admitted']['view']==view
+ a=q.audit(p);g=p.evaluate('()=>window.__v12QA.geometry()')
+ req={'geometry':g,'asset':asset,'view':view,'isFixed':fixed,'queries':[list(x)for x in points],'grid':grid,'target':target}
+ attempt='geometry-attempts/'+name+'.json'
+ payload=geometry_payload(req)
+ details={'audit':a,'request':req,'input':payload,'inputSHA256':SHA(payload.encode()),'status':'before-checker'}
+ q.save(attempt,details)
+ assert 'error'not in g and g['frame']['admitted']['asset']==asset and g['frame']['admitted']['view']==view
  assert (a['url'],a['timeOrigin'])==(g['frame']['documentURL'],g['frame']['timeOrigin']) and a['raw']==g['raw'] and len(a['writes'])==g['writes'] and a['draws']==g['draws'] and a['reads']==g['reads'] and a['dom']['authority']=='true' and a['dom']['graphics']=='true' and a['dom']['asset']==asset and a['dom']['view']==view and a['dom']['theme']==g['frame']['admitted']['theme'] and a['frameCustody']['sourceRoot']==g['frame']['owner'] and a['frameCustody']['cameraUUID']==g['frame']['cameraUUID'] and a['frameCustody']['sceneUUID']==g['frame']['sceneUUID'] and a['frameCustody']['ordinal']==g['frame']['admitted']['ordinal'] and exact(a['frameCustody']['matte'],g['frame']['nativeMatte'])
- req={'geometry':g,'asset':asset,'view':view,'isFixed':fixed,'queries':[list(x)for x in points],'grid':grid,'target':target};record=run_geometry(req);q.save('geometry/'+name+'.json',{'request':req,'replay':record})
+ record=run_geometry(req,lambda result:q.save(attempt,{**details,**result}));q.save('geometry/'+name+'.json',{'request':req,'replay':record})
  return a,{'file':'geometry/'+name+'.json','replay':record}
-def run_geometry(req):
- return json.loads(subprocess.run(['node',str(ROOT/'qa-geometry-check.mjs')],input=json.dumps(req,separators=(',',':')),text=True,capture_output=True,check=True,timeout=120).stdout)
+def geometry_payload(req):return json.dumps(req,separators=(',',':'))
+def run_geometry(req,retain=None):
+ payload=geometry_payload(req).encode()
+ def output(status,returncode,stdout,stderr):
+  # Binary transport of actual child bytes, including partial timeout output.
+  import base64
+  if retain is not None:retain({'status':status,'returncode':returncode,'stdoutBase64':base64.b64encode(stdout or b'').decode('ascii'),'stderrBase64':base64.b64encode(stderr or b'').decode('ascii')})
+ try:
+  r=subprocess.run(['node',str(ROOT/'qa-geometry-check.mjs')],input=payload,capture_output=True,timeout=120)
+ except subprocess.TimeoutExpired as e:
+  output('timeout',None,e.stdout,e.stderr);raise
+ except OSError as e:
+  if retain is not None:retain({'status':'spawn-error','errorType':type(e).__name__,'message':str(e)})
+  raise
+ output('completed',r.returncode,r.stdout,r.stderr)
+ r.check_returncode()
+ return json.loads(r.stdout)
 def stable(a,b):
  assert a['raw']==b['raw'] and a['writes']==b['writes'] and a['dom']['authority']==b['dom']['authority']=='true' and a['dom']['graphics']==b['dom']['graphics']=='true' and (a['url'],a['timeOrigin'])==(b['url'],b['timeOrigin'])
 def same_camera(a,b):return a['replay']['camera']==b['replay']['camera'] and a['replay']['bitmap']==b['replay']['bitmap']

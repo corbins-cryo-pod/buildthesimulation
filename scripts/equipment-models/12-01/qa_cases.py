@@ -4,6 +4,7 @@ KEY="bts.12-01.inert-stereo-journal.v1"
 ROUTE="/equipment-prototypes/12-01/current/"
 MODEL="/equipment/12-01/zeiss-discovery-v12.glb"
 MODEL_SHA="ddbe57602e80ed06cdc4cf10aeed7b3b31d2720810c7f79a9f7d40bdca7eff13"
+POISON_SHA='538b6efa3a312f50eef4c4b406a85a295f6d5e8a89bd9f4dc614621211df8fce'
 SOLVER_SHA="ce6d4e45d96c62f89fc574f5267785177e38b15610a4c42daf87b61877bf5471"
 UNITS=[65,0,55296,66,56320,13,10]
 MARKER={"encoding":"UTF16LE-code-units","units":UNITS}
