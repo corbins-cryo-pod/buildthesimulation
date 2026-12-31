@@ -1566,6 +1566,35 @@ def independent_chord_driver_host(q,phases):
    if any(type(v) is not int or v<0 for v in h) or h!=sorted(h) or h[-2]!=h[-1]:return False
   return True
  except (KeyError,TypeError,IndexError):return False
+def pinch_return_bound(q):
+ # The return driver and its immediate passive sample are not the completion
+ # boundary. Require the observed, already-recorded native return move and
+ # a subsequent admitted renderer frame before either native touch release.
+ try:
+  if q["kind"]!="pinch":return False
+  ph=q["phases"];z,c,r=ph[0],ph[3],ph[4];w=q["returnWait"];i=w["immediate"];ready=w["ready"];f=ready["frame"];d=q["drivers"][3];roster=q["roster"]
+  if d["name"]!="returned" or i["name"]!="returned-immediate" or r["name"]!="returned" or not pointer_phase_prefix([*ph[:4],i,r],roster):return False
+  h=[c["observedMonotonicNs"],d["issueMonotonicNs"],d["returnedMonotonicNs"],i["observedMonotonicNs"],w["issueMonotonicNs"],w["observedMonotonicNs"],r["observedMonotonicNs"]]
+  if any(type(v) is not int or v<0 for v in h) or h!=sorted(h):return False
+  if len(ph)>5 and (d["observedMonotonicNs"]!=h[-1] or type(q["drivers"][4]["issueMonotonicNs"]) is not int or h[-1]>q["drivers"][4]["issueMonotonicNs"]):return False
+  # The primary stays on the original badge. The only newly observed return
+  # move is the same secondary native touch to its declared original point.
+  downs=[v for v in c["native"] if v["kind"]=="pointerdown" and v["primary"] is False];moves=r["native"][len(c["native"]):]
+  if len(downs)!=1 or len(moves)!=1:return False
+  down,e=downs[0],moves[0];x,y=map(round,q["projection"]["point"])
+  if e["kind"]!="pointermove" or e["primary"] is not False or e["pointerType"]!="touch" or type(e["pointerId"]) is not int or e["pointerId"]!=down["pointerId"] or e["x"]!=x+60 or e["y"]!=y or down["x"]!=x+60 or down["y"]!=y or type(e["button"]) is not int or e["button"]!=-1 or type(e["buttons"]) is not int or e["buttons"]!=1 or not native_phase_event(e,c,r,roster):return False
+  if e["ray"]["hit"]["sourceNode"]!="detached_card_pedestal" or e["ray"]["hit"]["action"] is not None or e["ray"]["hit"]["uuid"]!=down["ray"]["hit"]["uuid"] or json.dumps(ready["event"],sort_keys=True)!=json.dumps(e,sort_keys=True):return False
+  # Actual ready value was returned by a passive predicate observing existing
+  # qaPointer and admitted renderer refs; no input or source getter/draw.
+  if not native_frame_valid(f) or not all(f[k]==c["frame"][k]==r["frame"][k] for k in ("sceneUUID","cameraUUID","sourceUUID","documentURL","timeOrigin","rect","backing","viewport")):return False
+  if not c["frame"]["sequence"]<f["sequence"]<=r["frame"]["sequence"] or not e["frame"]["sequence"]<f["sequence"] or not i["frame"]["sequence"]<=f["sequence"]:return False
+  if not c["frame"]["camera"][2:]!=z["frame"]["camera"][2:]==f["camera"][2:]==r["frame"]["camera"][2:]:return False
+  # Identical admitted sequence means identical full camera, not just zoom/projection.
+  if f["sequence"]==r["frame"]["sequence"] and f["camera"]!=r["frame"]["camera"]:return False
+  t=[i["localObservedTime"],f["observedTime"],ready["localObservedTime"],r["frame"]["observedTime"],r["localObservedTime"]]
+  if any(type(v) not in (int,float) or not math.isfinite(v) or v<0 for v in t) or t!=sorted(t):return False
+  return c["localObservedTime"]<=e["observedTime"]<=e["frame"]["observedTime"]<=f["observedTime"] and e["frame"]["observedTime"]<=r["frame"]["observedTime"]
+ except (KeyError,TypeError,IndexError,ValueError,AssertionError):return False
 for kind in ("chord","pinch"):
  q=load("native-"+kind+"-ABA.json");ph=q["phases"];a,b=ph[0],ph[-1];r=q["roster"];exact_source_roster(r)
  assert q["complete"] is True and q["kind"]==kind and q["plannedPhaseNames"]==([ "before","down","chord","restored","terminal"] if kind=="chord" else ["before","primary","compatible","pinch","returned","terminal"]) and [v["name"] for v in ph]==q["plannedPhaseNames"] and pointer_phase_prefix(ph,r)
@@ -1583,6 +1612,8 @@ for kind in ("chord","pinch"):
  else:
   assert all(v["pointerType"]=="touch" for v in actual);downs=[v for v in actual if v["kind"]=="pointerdown"];ups=[v for v in actual if v["kind"]=="pointerup"];assert len(downs)==len(ups)==2 and {v["pointerId"] for v in downs}=={v["pointerId"] for v in ups} and len({v["pointerId"] for v in downs})==2 and {v["primary"] for v in downs}=={True,False}
   assert ph[3]["frame"]["camera"][2:]!=ph[0]["frame"]["camera"][2:]==ph[4]["frame"]["camera"][2:] and ph[3]["frame"]["sequence"]<ph[4]["frame"]["sequence"]
+  assert pinch_return_bound(q)
+  immediate=q["returnWait"]["immediate"];assert independent_static_original(a["evidence"]["scene"],immediate["evidence"]["scene"]);verify_action_binding(immediate["document"],immediate["observedMonotonicNs"])
 charts=load("charts.json");assert [q["name"] for q in charts]==["gap-dark","gap-light","continuous-dark","continuous-light","narrow-dark","narrow-light","narrow320-dark","narrow320-light"]
 assert sorted(v.name for v in o.glob("*-measured-scroll.json"))==sorted(q["measuredScroll"] for q in charts if q["measuredScroll"] is not None)
 for q in charts:

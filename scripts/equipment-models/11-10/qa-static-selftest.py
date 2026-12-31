@@ -556,6 +556,56 @@ for k,v in (("issueMonotonicNs",-1),("returnedMonotonicNs",False),("observedMono
  z=copy.deepcopy(dr);z["drivers"][0][k]=v;assert not bh(z,ph) and not ih(z,ph);negative+=2
 for z in (dict(drivers=[]),dict(drivers=dr["drivers"]+[dr["drivers"][0]])):
  assert not bh(z,ph) and not ih(z,ph);negative+=2
+# Controlled native-shaped return-phase contract: strictly modeled, not a
+# retrofitted native frame from either immutable actual RED. Old immediate
+# sample can have current native move but still hold the previous admitted
+# sequence/zoom; the ready frame must actually advance before touch release.
+return_model_names={"pinch_return_bound","pointer_phase_prefix","native_phase_valid","native_phase_event","native_frame_valid","native_event_times","independent_event_times","exact_writer_bracket","independent_writer_bracket","mesh_owner_matches","independent_mesh_owner_matches"}
+bp=namespace(q/"browser-qa.py",return_model_names);ip=namespace(q/"evidence-check.py",return_model_names)
+pd=dict(documentKey=["p",1,1,document],receiptCompletedMonotonicNs=1,cdpAnchor=dict(url=document))
+ps=dict(scene,reviewVisible=True,canvasVisible=True)
+pl=dict(held=[dict(name="bts.instrument.11-10.current.v1",mode="exclusive",clientId="modeled-pinch-owner")],pending=[])
+own0=dict(uuid="badge",index=33,originalName="detached_card_select_badge",nodeName="detached_card_select_badge",rootUUID="g",world=ident)
+own1=dict(uuid="pedestal",index=28,originalName="detached_card_pedestal",nodeName="detached_card_pedestal",rootUUID="g",world=ident)
+ro=dict(**scene,meshes=[own0,own1])
+cam0=copy.deepcopy(frame["camera"]);camp=copy.deepcopy(cam0);camp[2]=16/15;camp[3]=[v*(16/15) if i in (0,5) else v for i,v in enumerate(camp[3])]
+def pm_frame(seq,cam,t):return dict(copy.deepcopy(frame),sequence=seq,camera=copy.deepcopy(cam),observedTime=t)
+def pm_phase(name,seq,cam,t,host,ev):
+ e=dict(raw="modeled-pinch-raw",reads=1,writes=0,attempts=0,draws=seq,authority="Exclusive writer lease",scene=ps,nativeLease=pl,held=[dict(name=pl["held"][0]["name"],mode="exclusive")])
+ return dict(name=name,evidence=e,frame=pm_frame(seq,cam,t-.1),document=pd,native=ev,localObservedTime=t,observedMonotonicNs=host)
+def pm_event(kind,pid,primary,x,t,seq,cam):
+ o=own0 if primary else own1;hit=dict(node=o["nodeName"],sourceNode=o["originalName"],uuid=o["uuid"],action=dict(type="cycle",p=None) if primary else None,point=[0,0,0],distance=1)
+ ray=dict(**scene,hit=hit,owner=o,owned=True,rayOrigin=[0,0,1],rayDirection=[0,0,-1],frameSequence=seq,camera=cam,rect=frame["rect"])
+ return dict(**scene,kind=kind,pointerId=pid,primary=primary,pointerType="touch",x=x,y=456,button=0 if kind=="pointerdown" else -1,buttons=1,trusted=True,nativeTime=t-.1,observedTime=t,frame=pm_frame(seq,cam,t+.01),ray=ray,targetDocument=False,targetNode="CANVAS",targetInstrument=True,target="instrument",currentDocument=True,raw="modeled-pinch-raw",authority="Exclusive writer lease",reads=1,writes=0,attempts=0)
+m0=pm_event("pointerdown",7,True,681,2,10,cam0);m1=pm_event("pointerdown",8,False,741,4,10,cam0);m2=pm_event("pointermove",8,False,745,6,10,cam0);m3=pm_event("pointermove",8,False,741,9.9,11,camp)
+p0=pm_phase("before",10,cam0,1,10,[]);p1=pm_phase("primary",10,cam0,3,30,[m0]);p2=pm_phase("compatible",10,cam0,5,50,[m0,m1]);p3=pm_phase("pinch",11,camp,8,80,[m0,m1,m2]);imm=pm_phase("returned-immediate",11,camp,10,100,[m0,m1,m2,m3]);p4=pm_phase("returned",12,cam0,13,130,[m0,m1,m2,m3])
+prq=dict(kind="pinch",projection=dict(point=[681.052632,455.590641]),roster=ro,phases=[p0,p1,p2,p3,p4],drivers=[{}, {}, {}, dict(name="returned",before="pinch",description="modeled return",issueMonotonicNs=81,returnedMonotonicNs=82,observedMonotonicNs=130)],returnWait=dict(immediate=imm,issueMonotonicNs=101,observedMonotonicNs=120,ready=dict(event=m3,frame=pm_frame(12,cam0,11),localObservedTime=11.1)))
+for env in (bp,ip):
+ fn=env["pinch_return_bound"];assert fn(prq)
+ # Ready and returned are observations of the same admitted frame, so even
+ # coherent finite position/quaternion changes are not admissible.
+ for part,index,delta in ((0,0,100),(1,0,.05)):
+  bad=copy.deepcopy(prq);bad["returnWait"]["ready"]["frame"]["camera"][part][index]+=delta;assert not fn(bad);negative+=1
+ # A legitimately newer admitted frame may move in orientation/position:
+ # preserve the original frame ordering and exact restored zoom/projection.
+ distinct=copy.deepcopy(prq);distinct["phases"][4]["frame"]["sequence"]=13;distinct["phases"][4]["evidence"]["draws"]=13;distinct["phases"][4]["frame"]["camera"][0][0]+=.001;distinct["phases"][4]["frame"]["camera"][1]=[0,math.sin(.001),0,math.cos(.001)];assert fn(distinct)
+
+ # If immediate sample is already at restored frame, do not require another
+ # draw: ready remains the same existing admitted frame newer than pinch.
+ same=copy.deepcopy(prq);same["returnWait"]["immediate"]["frame"]=pm_frame(12,cam0,9.95);same["returnWait"]["immediate"]["evidence"]["draws"]=12;assert fn(same)
+ # Modeled event delivery after immediate sample is also permitted.
+ early=copy.deepcopy(prq);early["returnWait"]["immediate"]["native"]=early["phases"][3]["native"];early["returnWait"]["immediate"]["frame"]["observedTime"]=9.7;early["returnWait"]["immediate"]["localObservedTime"]=9.8;assert fn(early)
+ for path,value in ((("returnWait","ready","frame","sequence"),11),(("returnWait","ready","frame","sequence"),True),(("returnWait","ready","frame","camera"),camp),(("phases",4,"frame","sequence"),11),(("phases",4,"frame","camera"),camp),(("returnWait","ready","frame","sourceUUID"),"foreign"),(("returnWait","ready","frame","documentURL"),"foreign"),(("returnWait","ready","frame","observedTime"),9.8),(("returnWait","ready","localObservedTime"),False),(("returnWait","issueMonotonicNs"),99),(("returnWait","observedMonotonicNs"),131),(("returnWait","observedMonotonicNs"),True),(("returnWait","immediate","evidence","raw"),"wrong"),(("returnWait","immediate","evidence","attempts"),False),(("returnWait","immediate","evidence","authority"),"wrong"),(("returnWait","immediate","native"),[]),(("returnWait","ready","event","pointerId"),7),(("returnWait","ready","event","trusted"),False),(("returnWait","ready","event","x"),745),(("returnWait","ready","event","buttons"),0),(("returnWait","ready","event","targetNode"),"DIV"),(("returnWait","ready","event","ray","hit","uuid"),"foreign"),(("returnWait","ready","event","observedTime"),99),(("returnWait","immediate","observedMonotonicNs"),131)):
+  bad=copy.deepcopy(prq);v=bad
+  for n in path[:-1]:v=v[n]
+  v[path[-1]]=value;assert not fn(bad),path;negative+=1
+ bad=copy.deepcopy(prq);bad.pop("returnWait");assert not fn(bad);negative+=1
+ # Coherent wrong secondary ID, wrong return coordinate or owner across
+ # all retained prefixes is still rejected by the fixed original touch plan.
+ for field,val in (("pointerId",7),("x",745),("y",457),("primary",True),("trusted",False),("buttons",0),("targetInstrument",False)):
+  bad=copy.deepcopy(prq);event=bad["returnWait"]["ready"]["event"];event[field]=val
+  for phh in (bad["returnWait"]["immediate"],bad["phases"][4]):phh["native"][-1]=copy.deepcopy(event)
+  assert not fn(bad),field;negative+=1
 # Exact static JavaScript syntax of all native observer and constant driver
 # expressions; no browser, DOM emulation or actual input executed.
 jsrows=[]

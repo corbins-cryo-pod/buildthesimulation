@@ -2176,6 +2176,35 @@ def chord_driver_host(q,phases):
   if [v["name"] for v in q["drivers"]]!=[v["name"] for v in phases[1:]]:return False
   return all(v["before"]==x["name"] and type(v["description"]) is str and bool(v["description"]) and all(type(v[k]) is int and v[k]>=0 for k in ("issueMonotonicNs","returnedMonotonicNs","observedMonotonicNs")) and type(x["observedMonotonicNs"]) is type(y["observedMonotonicNs"]) is int and 0<=x["observedMonotonicNs"]<=v["issueMonotonicNs"]<=v["returnedMonotonicNs"]<=v["observedMonotonicNs"]==y["observedMonotonicNs"] for v,x,y in zip(q["drivers"],phases,phases[1:]))
  except (KeyError,TypeError,IndexError):return False
+def pinch_return_bound(q):
+ # The return driver and its immediate passive sample are not the completion
+ # boundary. Require the observed, already-recorded native return move and
+ # a subsequent admitted renderer frame before either native touch release.
+ try:
+  if q["kind"]!="pinch":return False
+  ph=q["phases"];z,c,r=ph[0],ph[3],ph[4];w=q["returnWait"];i=w["immediate"];ready=w["ready"];f=ready["frame"];d=q["drivers"][3];roster=q["roster"]
+  if d["name"]!="returned" or i["name"]!="returned-immediate" or r["name"]!="returned" or not pointer_phase_prefix([*ph[:4],i,r],roster):return False
+  h=[c["observedMonotonicNs"],d["issueMonotonicNs"],d["returnedMonotonicNs"],i["observedMonotonicNs"],w["issueMonotonicNs"],w["observedMonotonicNs"],r["observedMonotonicNs"]]
+  if any(type(v) is not int or v<0 for v in h) or h!=sorted(h):return False
+  if len(ph)>5 and (d["observedMonotonicNs"]!=h[-1] or type(q["drivers"][4]["issueMonotonicNs"]) is not int or h[-1]>q["drivers"][4]["issueMonotonicNs"]):return False
+  # The primary stays on the original badge. The only newly observed return
+  # move is the same secondary native touch to its declared original point.
+  downs=[v for v in c["native"] if v["kind"]=="pointerdown" and v["primary"] is False];moves=r["native"][len(c["native"]):]
+  if len(downs)!=1 or len(moves)!=1:return False
+  down,e=downs[0],moves[0];x,y=map(round,q["projection"]["point"])
+  if e["kind"]!="pointermove" or e["primary"] is not False or e["pointerType"]!="touch" or type(e["pointerId"]) is not int or e["pointerId"]!=down["pointerId"] or e["x"]!=x+60 or e["y"]!=y or down["x"]!=x+60 or down["y"]!=y or type(e["button"]) is not int or e["button"]!=-1 or type(e["buttons"]) is not int or e["buttons"]!=1 or not native_phase_event(e,c,r,roster):return False
+  if e["ray"]["hit"]["sourceNode"]!="detached_card_pedestal" or e["ray"]["hit"]["action"] is not None or e["ray"]["hit"]["uuid"]!=down["ray"]["hit"]["uuid"] or json.dumps(ready["event"],sort_keys=True)!=json.dumps(e,sort_keys=True):return False
+  # Actual ready value was returned by a passive predicate observing existing
+  # qaPointer and admitted renderer refs; no input or source getter/draw.
+  if not native_frame_valid(f) or not all(f[k]==c["frame"][k]==r["frame"][k] for k in ("sceneUUID","cameraUUID","sourceUUID","documentURL","timeOrigin","rect","backing","viewport")):return False
+  if not c["frame"]["sequence"]<f["sequence"]<=r["frame"]["sequence"] or not e["frame"]["sequence"]<f["sequence"] or not i["frame"]["sequence"]<=f["sequence"]:return False
+  if not c["frame"]["camera"][2:]!=z["frame"]["camera"][2:]==f["camera"][2:]==r["frame"]["camera"][2:]:return False
+  # Identical admitted sequence means identical full camera, not just zoom/projection.
+  if f["sequence"]==r["frame"]["sequence"] and f["camera"]!=r["frame"]["camera"]:return False
+  t=[i["localObservedTime"],f["observedTime"],ready["localObservedTime"],r["frame"]["observedTime"],r["localObservedTime"]]
+  if any(type(v) not in (int,float) or not math.isfinite(v) or v<0 for v in t) or t!=sorted(t):return False
+  return c["localObservedTime"]<=e["observedTime"]<=e["frame"]["observedTime"]<=f["observedTime"] and e["frame"]["observedTime"]<=r["frame"]["observedTime"]
+ except (KeyError,TypeError,IndexError,ValueError,AssertionError):return False
 def exact_chord_or_pinch(q):
  try:
   phases=q["phases"];assert q["complete"] is True and [v["name"] for v in phases]==q["plannedPhaseNames"] and all(type(v["observedMonotonicNs"]) is int and v["observedMonotonicNs"]>=0 for v in phases)
@@ -2189,7 +2218,7 @@ def exact_chord_or_pinch(q):
    moves=[v for v in actual if v["kind"]=="pointermove"];assert any(v["buttons"]==3 for v in moves) and any(v["buttons"]==1 for v in moves) and d["buttons"]==1 and u["buttons"]==0
    assert next(i for i,v in enumerate(moves) if v["buttons"]==3)<max(i for i,v in enumerate(moves) if v["buttons"]==1)
   else:
-   assert q["kind"]=="pinch" and all(v["pointerType"]=="touch" for v in actual)
+   assert q["kind"]=="pinch" and all(v["pointerType"]=="touch" for v in actual) and pinch_return_bound(q) and original_pose_same(a["evidence"]["scene"],q["returnWait"]["immediate"]["evidence"]["scene"])
    downs=[v for v in actual if v["kind"]=="pointerdown"];ups=[v for v in actual if v["kind"]=="pointerup"]
    assert len(downs)==len(ups)==2 and len({v["pointerId"] for v in downs})==2 and {v["pointerId"] for v in downs}=={v["pointerId"] for v in ups} and {v["primary"] for v in downs}=={True,False}
    c=phases[3]["frame"]["camera"];r=phases[4]["frame"]["camera"];z=phases[0]["frame"]["camera"]
@@ -2214,7 +2243,19 @@ def native_chord_pinch(p,kind):
    drive("primary","CDP genuine touchStart with declared source-compatible positions",lambda:cdp.send("Input.dispatchTouchEvent",dict(type="touchStart",touchPoints=[touch(x,1)])))
    drive("compatible","CDP genuine touchStart with declared source-compatible positions",lambda:cdp.send("Input.dispatchTouchEvent",dict(type="touchStart",touchPoints=[touch(x,1),touch(x+60,2)])))
    drive("pinch","CDP genuine touchMove with declared source-compatible positions",lambda:cdp.send("Input.dispatchTouchEvent",dict(type="touchMove",touchPoints=[touch(x,1),touch(x+64,2)])))
-   drive("returned","CDP genuine touchMove with declared source-compatible positions",lambda:cdp.send("Input.dispatchTouchEvent",dict(type="touchMove",touchPoints=[touch(x,1),touch(x+60,2)])))
+   # The unchanged native return input is issued once. Preserve the immediate
+   # post-driver sample even when it still refers to the pinched admitted frame.
+   previous=proof["phases"][-1];start=proof["phases"][0]
+   secondary=next(v for v in previous["native"] if v["kind"]=="pointerdown" and v["primary"] is False)
+   entry=dict(name="returned",description="CDP genuine touchMove with declared source-compatible positions",before=previous["name"],issueMonotonicNs=time.monotonic_ns());proof["drivers"].append(entry);retain()
+   cdp.send("Input.dispatchTouchEvent",dict(type="touchMove",touchPoints=[touch(x,1),touch(x+60,2)]));entry["returnedMonotonicNs"]=time.monotonic_ns();retain()
+   immediate=dict(name="returned-immediate",**native_phase(p,"qaPointer"));proof["returnWait"]=dict(immediate=immediate,issueMonotonicNs=time.monotonic_ns());retain()
+   # Do not request a render or new input; poll only the existing native
+   # recorder and existing admitted frame. The actual ready value is retained.
+   observed=p.wait_for_function("""a=>{const rows=qaPointer.slice(a.count);if(rows.length!==1)return false;const e=rows[0],f=qaNativeFrame();if(e.kind!=='pointermove'||e.trusted!==true||e.primary!==false||e.pointerType!=='touch'||e.pointerId!==a.id||e.x!==a.x||e.y!==a.y||e.targetInstrument!==true||e.currentDocument!==true||e.targetNode!=='CANVAS'||e.buttons!==1||f.sequence<=a.seq||f.sequence<=e.frame.sequence||f.camera[2]!==a.zoom||JSON.stringify(f.camera[3])!==JSON.stringify(a.projection))return false;return {event:e,frame:f,localObservedTime:performance.now()}}""",arg=dict(count=len(previous["native"]),id=secondary["pointerId"],x=x+60,y=y,seq=previous["frame"]["sequence"],zoom=start["frame"]["camera"][2],projection=start["frame"]["camera"][3]))
+   proof["returnWait"]["ready"]=observed.json_value();proof["returnWait"]["observedMonotonicNs"]=time.monotonic_ns();retain()
+   q=phase("returned");entry["observedMonotonicNs"]=q["observedMonotonicNs"];retain()
+   assert pinch_return_bound(proof) and original_pose_same(start["evidence"]["scene"],immediate["evidence"]["scene"]),proof
    drive("terminal","CDP genuine touchEnd all active points",lambda:(cdp.send("Input.dispatchTouchEvent",dict(type="touchEnd",touchPoints=[])),settle(p)))
   proof["complete"]=True;retain();assert exact_chord_or_pinch(proof),proof
  except BaseException as err:
