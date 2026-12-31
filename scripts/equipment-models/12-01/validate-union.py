@@ -3,7 +3,7 @@
 import argparse,base64,collections,csv,hashlib,io,json,math,os,pathlib,re,struct,urllib.parse
 from PIL import Image
 CASES=['normal', 'early', 'authority', 'shared', 'consent', 'gl', 'visual', 'macros', 'pointer', 'pinch', 'wheel', 'narrow_320','narrow_390','narrow_768','narrow_1000', 'integrity', 'lifecycle']
-BRANCH='refs/heads/equipment/qa-12-01-current-v6-width-shards-hostile-marker';ROUTE='/equipment-prototypes/12-01/current/'
+BRANCH='refs/heads/equipment/qa-12-01-current-v7-retained-source-surveys';ROUTE='/equipment-prototypes/12-01/current/'
 MODEL='/equipment/12-01/zeiss-discovery-v12.glb';MODEL_SHA='ddbe57602e80ed06cdc4cf10aeed7b3b31d2720810c7f79a9f7d40bdca7eff13'
 POISON_SHA='538b6efa3a312f50eef4c4b406a85a295f6d5e8a89bd9f4dc614621211df8fce'
 TECH_PATH='/styles/technical-publication.css';TECH_SHA='11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb'
@@ -657,9 +657,9 @@ def verify_static(p,case):
  pins=(p/'pins.sha256').read_text().splitlines();assert len(pins)==len(set(pins))==70
  for line in pins:
   sha,path=line.split('  ',1);assert SHA((repo/path).read_bytes())==sha
- tree=read(p/'recursive-tree.json');assert tree['baseLeaves']==9589 and tree['productLeaves']==9600 and tree['qaLeaves']==9619 and tree['sourceInheritedExact']==9589 and tree['qaInheritedExact']==9600 and tree['qaPriorLeaves']==9619 and tree['qaPriorUnchanged']==9613 and len(tree['qaChanged'])==6 and tree['qaFirstActualLeaves']==9619 and tree['qaSecondActualUnchanged']==9609 and len(tree['qaSecondActualChanged'])==10
+ tree=read(p/'recursive-tree.json');assert tree['baseLeaves']==9589 and tree['productLeaves']==9600 and tree['qaLeaves']==9619 and tree['sourceInheritedExact']==9589 and tree['qaInheritedExact']==9600 and tree['qaPriorLeaves']==9619 and tree['qaPriorUnchanged']==9614 and len(tree['qaChanged'])==5 and tree['qaThirdActualLeaves']==9619 and tree['qaThirdActualUnchanged']==9613 and len(tree['qaThirdActualChanged'])==6 and tree['qaFirstActualLeaves']==9619 and tree['qaSecondActualUnchanged']==9609 and len(tree['qaSecondActualChanged'])==10
  assert set(row['path']for row in manifest)|{p for p in tree['qaAdds']if not p.startswith('.github/workflows/')}=={x.split('  ',1)[1]for x in pins}
- static=read(p/'qa-static-python.json');assert static['scope']=='modeled QA controls and genuine local HTTP fixture only; no actual Chrome'and static['allPassed']is True and static['negativeCount']==146 and len(static['checks'])==181
+ static=read(p/'qa-static-python.json');assert static['scope']=='modeled QA controls and genuine local HTTP fixture only; no actual Chrome'and static['allPassed']is True and static['negativeCount']==168 and len(static['checks'])==206
  if case=='normal':
   for n in ['qa-static22.json','qa-static24.json']:assert read(p/n)['scope']=='modeled original geometry and adversarial local QA only'and read(p/n)['allPassed']is True and len(read(p/n)['checks'])==48
   assert(p/'qa-static22.json').read_bytes()==(p/'qa-static24.json').read_bytes()

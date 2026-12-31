@@ -273,8 +273,74 @@ def capture_roster(a,f,wanted,pt,mod='mouse'):
   state=seen.setdefault(e['pointerId'],[]);state.append(e['type']);assert state in [['gotpointercapture'],['gotpointercapture','lostpointercapture']]
  assert all(x==['gotpointercapture','lostpointercapture']for x in seen.values())
  return rows
+# The native producer performs these original grid surveys before each
+# separately recorded target query. Require a one-to-one named group join,
+# not an unreferenced-file exception or an inferred target from its filename.
+SURVEY_ROSTER={
+ 'pointer':{'native-original-zoom':('zoom','direct','controls',10,'cycle'),'native-original-oculars':('oculars','direct','oculars',8,'view'),'native-original-ruler':('ruler','direct','ruler',12,'center'),'native-original-focus-passive':('focus-passive','direct','focus',6,None),'native-original-history-passive':('history-passive','history','whole',None,None),'native-untrusted-canvas-and-document-inert':('synthetic','direct','controls',10,'cycle'),'native-view-ABA-retired':('aba-view','direct','controls',10,'cycle'),'native-resize-ABA-retired':('aba-resize','direct','controls',10,'cycle')},
+ 'pinch':{**{'native-touch-'+n:(n,'direct','controls',10,'cycle')for n in ['single','compatible','pinch','pinch-ABA']},'native-touch-document-or-root-terminal':('touch-document','direct','controls',10,'cycle')},
+ 'wheel':{'native-right-source-refusal':('button-right','direct','controls',10,'cycle'),'native-middle-source-refusal':('button-middle','direct','controls',10,'cycle'),'native-got-release-lost-before-up':('lost','direct','controls',10,'cycle'),'native-mixed-mask-ABA-retired':('chord','direct','controls',10,'cycle'),'genuine-wheel-Control-and-untrusted-refusal':('wheel','direct','controls',10,'cycle')}}
+assert sum(len(x)for x in SURVEY_ROSTER.values())==18 and all(set(x)<=set(REQUIRED[c])for c,x in SURVEY_ROSTER.items())
+
+def survey_pair(z,plan,s,t,sa,ta):
+ prefix,asset,view,node,action=plan
+ assert set(z['survey'])==set(z['initial'])=={'file','replay'}
+ assert z['survey']['file']=='geometry/'+prefix+'-survey.json' and z['initial']['file']=='geometry/'+prefix+'-target.json'
+ assert typed(z['survey']['replay'],s['replay'])and typed(z['initial']['replay'],t['replay'])
+ # The original attempt audits must be the exact retained group observations,
+ # not a reconstructed raw or a separately reissued native sample.
+ a,f=z['surveyAudit'],z['before'];assert typed(a,sa['audit'])and typed(f,ta['audit'])and typed(sa['request'],s['request'])and typed(ta['request'],t['request'])
+ stable(a,f);assert not events(a,f) and typed(a['leases'],f['leases'])
+ sg,tg=s['request'],t['request'];sr,tr=s['replay'],t['replay']
+ assert set(sg)==set(tg)=={'geometry','asset','view','isFixed','queries','grid','target'}
+ assert sg['grid']is True and typed(sg['queries'],[])and typed(sg['target'],node)and tg['grid']is False and tg['target']is None
+ assert sg['isFixed']is tg['isFixed']is sr['isFixed']is tr['isFixed']is True
+ assert all(typed(sg[k],v)and typed(tg[k],v)and typed(sr[k],v)and typed(tr[k],v)for k,v in [('asset',asset),('view',view)])
+ assert len(sr['samples'])==441 and not sr['queries'] and not tr['samples'] and not tr['targets']
+ if node is None:
+  assert asset=='history' and not sr['targets'];passive=[r for r in sr['samples']if r['hit']and r['hit']['action']is None];assert passive
+  selected=passive[len(passive)//2];pt=[round(selected[k])for k in ('x','y')]
+ else:
+  assert len(sr['targets'])>0;selected=sr['targets'][0];pt=[selected[k]for k in ('x','y')];assert typed(selected['hit']['node'],node)
+ assert all(integer(v)for v in pt) and typed(tg['queries'],[pt])and typed(point(z['initial']),pt)
+ target=ray(z['initial']);same_source(selected['hit'],target);assert typed(target,z['source'])and typed(target['action'],action)
+ if node is not None:assert typed(selected['hit'],target)
+ # Same native canvas/source camera/layout across the survey and query.
+ # A later admitted frame is permitted only with all exact same state and
+ # camera fields; no current raw/lease/source changes or cross-page reuse.
+ assert all(typed(sr[k],tr[k])for k in ('sourceRoot','sceneUUID','cameraUUID','camera','rect','bitmap'))
+ assert integer(sr['frame'])and integer(tr['frame'])and 0<sr['frame']<=tr['frame']
+ own=z['owner'];locks([own]);owned_point(own,z['initial'],f,pt)
+ assert typed(own['rect'],tr['rect'])and typed(own['bitmap'],tr['bitmap'])
+ g,h,o=sg['geometry'],tg['geometry'],own['geometry'];gf,hf,of=g['frame'],h['frame'],o['frame']
+ assert all(typed(gf[k],hf[k])and typed(hf[k],of[k])for k in ('documentURL','timeOrigin'))
+ assert all(typed(gf[k],hf[k])and typed(hf[k],of[k])for k in ('owner','sceneUUID','cameraUUID','direct','anchor','history','camera','nativeMatte'))
+ assert gf['admitted']['ordinal']==sr['frame'] and hf['admitted']['ordinal']==tr['frame'] and integer(of['admitted']['ordinal'])and of['admitted']['ordinal']>=tr['frame']
+ for au,geo in [(a,g),(f,h)]:
+  fr=geo['frame'];ad=fr['admitted'];assert au['dom']['phase']==ad['phase']=='ready'and au['dom']['asset']==ad['asset']==asset and au['dom']['view']==ad['view']==view and au['dom']['theme']==ad['theme']
+  assert au['dom']['authority']==ad['authority']=='true'and au['dom']['graphics']=='true'and ad['raw']==au['raw']==geo['raw'] and typed(geo['writes'],len(au['writes'])) and typed(geo['reads'],au['reads'])and typed(geo['draws'],au['draws'])
+  assert typed(au['frameCustody']['sourceRoot'],fr['owner'])and typed(au['frameCustody']['ordinal'],ad['ordinal'])and typed(geo['bitmap'],tr['bitmap'])and typed(geo['currentRect'],tr['rect'])
+  assert geo['nativeLost']is False and geo['contextSame']is True
+ assert of['admitted']['phase']=='ready'and of['admitted']['asset']==asset and of['admitted']['view']==view and of['admitted']['theme']==f['dom']['theme'] and of['admitted']['raw']==o['raw']==f['raw'] and of['admitted']['authority']=='true'and o['nativeLost']is False and o['contextSame']is True and typed(o['currentRect'],tr['rect'])and typed(o['bitmap'],tr['bitmap'])
+ clocks=[a['observedTime'],g['at'],f['observedTime'],h['at'],o['at'],own['at']];assert all(finite(v)for v in clocks)and clocks==sorted(clocks)
+ return pt
+
+def verify_survey_pairs(b,G,case):
+ plans=SURVEY_ROSTER[case];assert {n for n,z in G.items()if 'survey'in z or 'surveyAudit'in z}==set(plans)
+ used=set()
+ for n,plan in plans.items():
+  z=G[n];prefix=plan[0];paths=['geometry/'+prefix+'-survey.json','geometry/'+prefix+'-target.json']
+  assert all(p not in used for p in paths);used.update(paths)
+  files=[b/p for p in paths];attempts=[b/p.replace('geometry/','geometry-attempts/',1)for p in paths]
+  assert all(p.is_file()and not p.is_symlink()for p in files+attempts)
+  survey_pair(z,plan,*[read(p)for p in files+attempts])
+ assert len(used)==2*len(plans)
+ return len(plans)
+
 def verify_pointer(b,G,case):
+ surveys=verify_survey_pairs(b,G,case)
  cnt=verify_native_frames(b,G)
+ assert surveys==len(SURVEY_ROSTER[case]) and cnt=={'pointer':38,'pinch':26,'wheel':25}[case]
  for n in REQUIRED[case]:
   z=G[n];a=z['before'];f=z['after'];rows=events(a,f)
   if n.startswith('native-original-'):

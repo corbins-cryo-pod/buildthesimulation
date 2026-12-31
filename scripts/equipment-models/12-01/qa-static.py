@@ -338,4 +338,77 @@ for label,change in [
 x=copy.deepcopy(partitions);x['narrow_320']['raws']=1;no('narrow-coverage-too-small-raw-shard',lambda:V.verify_narrow_union(x))
 x=copy.deepcopy(partitions);x['narrow_390']['extra']['nativeRawRows']=10;no('narrow-coverage-missing-native-point-raws',lambda:V.verify_narrow_union(x))
 
+# New exact survey custody tests. These are deterministic modeled shapes
+# of the retained native file/audit join, not actual browser evidence.
+from qa_validation_cases import SURVEY_ROSTER,verify_survey_pairs
+def modeled_survey_pair(plan):
+ prefix,asset,view,node,action=plan;url='http://127.0.0.1:12345/equipment-prototypes/12-01/current/';raw=canonical[0]
+ pt=[200,301] if node is None else [210,302]
+ source={'asset':asset,'node':120 if node is None else node,'primitive':0,'uuid':'source-'+prefix,'source':True,'authored':False,'name':prefix,'action':action,'value':None,'face':1,'world':[0,0,0]}
+ selected={'x':200.4,'y':300.6,'hit':copy.deepcopy(source)}if node is None else {'x':pt[0],'y':pt[1],'hit':copy.deepcopy(source)}
+ rect={'x':30,'y':40,'w':800,'h':600};bitmap=[800,600];camera={'projection':[1,2,3],'zoom':1}
+ frame={'documentURL':url,'timeOrigin':1000,'owner':'original-root','sceneUUID':'original-scene','cameraUUID':'original-camera','direct':'original-direct','anchor':'original-anchor','history':'original-history','camera':camera,'nativeMatte':[0.4,0.5,0.6,1],'admitted':{'ordinal':7,'phase':'ready','theme':'light','authority':'true','asset':asset,'view':view,'raw':raw}}
+ audit=lambda t:{'url':url,'timeOrigin':1000,'page':'page-1','document':1,'observedTime':t,'hostObservedAt':t+100,'raw':raw,'reads':16,'draws':7,'writes':[],'events':[],'canvasEvents':[],'eventFrames':{},'leases':[{'kind':'acquired','at':5}], 'dom':{'authority':'true','graphics':'true','asset':asset,'view':view,'theme':'light','phase':'ready'},'frameCustody':{'sourceRoot':'original-root','ordinal':7}}
+ geom=lambda t:{'frame':copy.deepcopy(frame),'raw':raw,'reads':16,'draws':7,'writes':0,'bitmap':bitmap[:],'currentRect':copy.deepcopy(rect),'at':t,'nativeLost':False,'contextSame':True}
+ survey_geo=geom(11);target_geo=geom(21);owner_geo=geom(22)
+ req=lambda g,grid,target,queries:{'geometry':g,'asset':asset,'view':view,'isFixed':True,'queries':queries,'grid':grid,'target':target}
+ common={'asset':asset,'view':view,'isFixed':True,'sourceRoot':'original-root','sceneUUID':'original-scene','cameraUUID':'original-camera','frame':7,'camera':camera,'rect':rect,'bitmap':bitmap}
+ samples=[{'x':i,'y':i,'hit':None}for i in range(441)];samples[220]=selected
+ if node is None:
+  samples[110]={'x':110.2,'y':110.7,'hit':copy.deepcopy(source)};samples[330]={'x':330.2,'y':330.7,'hit':copy.deepcopy(source)}
+ sr={**common,'samples':samples,'targets':[]if node is None else [selected],'queries':[]}
+ tr={**common,'samples':[],'targets':[],'queries':[{'x':pt[0],'y':pt[1],'hit':copy.deepcopy(source)}]}
+ s={'request':req(survey_geo,True,node,[]),'replay':sr};t={'request':req(target_geo,False,None,[pt]),'replay':tr}
+ a,f=audit(10),audit(20);sa={'audit':a,'request':s['request']};ta={'audit':f,'request':t['request']}
+ own={'url':url,'timeOrigin':1000,'x':pt[0],'y':pt[1],'id':None,'sameCanvas':True,'ownerDocument':True,'connected':True,'pointOwned':True,'nativeLost':False,'canvasID':'v12-model','canvasCount':1,'held':[{'name':'bts.12-01.inert-stereo-journal.v1','mode':'exclusive','clientId':'native-client'}],'pending':[],'dpr':1,'bitmap':bitmap,'rect':rect,'geometry':owner_geo,'at':23}
+ z={'survey':{'file':'geometry/'+prefix+'-survey.json','replay':sr},'initial':{'file':'geometry/'+prefix+'-target.json','replay':tr},'surveyAudit':a,'before':f,'owner':own,'source':source}
+ return copy.deepcopy((z,s,t,sa,ta))
+def modeled_survey_case(b,case):
+ b.mkdir(exist_ok=True);(b/'geometry').mkdir(exist_ok=True);(b/'geometry-attempts').mkdir(exist_ok=True)
+ for d in ['geometry','geometry-attempts']:
+  for f in (b/d).glob('*.json'):f.unlink()
+ G={}
+ for n,plan in SURVEY_ROSTER[case].items():
+  z,s,t,sa,ta=modeled_survey_pair(plan);G[n]=z
+  for k,r,attempt in [('survey',s,sa),('initial',t,ta)]:
+   path=z[k]['file'];(b/path).write_text(json.dumps(r));(b/path.replace('geometry/','geometry-attempts/',1)).write_text(json.dumps(attempt))
+ return G
+with tempfile.TemporaryDirectory()as tmp:
+ b=pathlib.Path(tmp)
+ for c in SURVEY_ROSTER:
+  G=modeled_survey_case(b,c);yes('modeled-exact-survey-target-roster-'+c,verify_survey_pairs(b,G,c)==len(SURVEY_ROSTER[c]))
+ case='pointer';label='native-original-zoom'
+ for name,mutate in [
+  ('missing-survey',lambda G:G[label].pop('survey')),
+  ('missing-survey-audit',lambda G:G[label].pop('surveyAudit')),
+  ('wrong-survey-name',lambda G:G[label]['survey'].update(file=G['native-original-oculars']['survey']['file'])),
+  ('cross-survey-complete',lambda G:G[label].update(survey=G['native-original-oculars']['survey'],surveyAudit=G['native-original-oculars']['surveyAudit'])),
+  ('duplicate-survey-group',lambda G:G.update(extra=G[label])),
+  ('wrong-owner-projection',lambda G:G[label]['owner']['geometry']['frame'].update(camera={'projection':[3,2,1],'zoom':1})),
+  ('wrong-native-lookup',lambda G:G[label]['owner'].update(pointOwned=False)),
+  ('wrong-native-coordinate',lambda G:G[label]['owner'].update(x=211)),
+  ('wrong-native-owner',lambda G:G[label]['owner']['geometry']['frame'].update(owner='foreign')),
+  ('wrong-native-lock',lambda G:G[label]['owner']['held'][0].update(mode='shared')),
+  ('missing-original-source',lambda G:G[label].pop('source')),
+  ('missing-native-owner',lambda G:G[label].pop('owner')),
+  ('false-source-identity',lambda G:G[label]['source'].update(uuid='foreign'))]:
+  G=modeled_survey_case(b,case);mutate(G);no('survey-exact-'+name,lambda G=G:verify_survey_pairs(b,G,case))
+ for name,path in [('missing-survey-file','geometry/zoom-survey.json'),('missing-survey-attempt','geometry-attempts/zoom-survey.json'),('missing-target-attempt','geometry-attempts/zoom-target.json')]:
+  G=modeled_survey_case(b,case);(b/path).unlink();no('survey-exact-'+name,lambda G=G:verify_survey_pairs(b,G,case))
+ def file_mutation(kind,mut):
+  G=modeled_survey_case(b,case);z=G[label];path=z[kind]['file'];attempt=path.replace('geometry/','geometry-attempts/',1);v=json.loads((b/path).read_text());a=json.loads((b/attempt).read_text())
+  mut(z,v,a);(b/path).write_text(json.dumps(v));(b/attempt).write_text(json.dumps(a));return G
+ def coherent_raw(z,v,a):
+  wrong=canonical[1];z['surveyAudit']['raw']=wrong;a['audit']['raw']=wrong;v['request']['geometry']['raw']=wrong;v['request']['geometry']['frame']['admitted']['raw']=wrong;a['request']=v['request']
+ def coherent_source(z,v,a):
+  v['replay']['sourceRoot']='foreign';z['survey']['replay']['sourceRoot']='foreign';v['request']['geometry']['frame']['owner']='foreign';a['request']=v['request'];z['surveyAudit']['frameCustody']['sourceRoot']='foreign';a['audit']['frameCustody']['sourceRoot']='foreign'
+ def coherent_point(z,v,a):
+  v['replay']['targets'][0]['x']=211;z['survey']['replay']['targets'][0]['x']=211
+ def coherent_lease(z,v,a):
+  a['audit']['leases']=[];z['surveyAudit']['leases']=[]
+ def wrong_grid(z,v,a):
+  v['request']['grid']=False;a['request']=v['request']
+ for name,mut in [('cross-raw-coherent',coherent_raw),('cross-source-coherent',coherent_source),('wrong-coordinate-coherent',coherent_point),('cross-lease-coherent',coherent_lease),('wrong-survey-grid',wrong_grid)]:
+  G=file_mutation('survey',mut);no('survey-exact-'+name,lambda G=G:verify_survey_pairs(b,G,case))
+ G=modeled_survey_case(b,case);z=G['native-original-history-passive'];p=b/z['survey']['file'];v=json.loads(p.read_text());v['replay']['samples'][220]['x']=201.4;z['survey']['replay']['samples'][220]['x']=201.4;p.write_text(json.dumps(v));no('survey-exact-history-middle-rounding',lambda:verify_survey_pairs(b,G,case))
 print(json.dumps({'scope':'modeled QA controls and genuine local HTTP fixture only; no actual Chrome','allPassed':True,'negativeCount':sum(not q['accepted']for q in checks),'checks':checks},indent=2))
