@@ -1,0 +1,59 @@
+{
+  "schema": "bts.equipment.documentary-fictional-source.v1",
+  "equipment": "07-11",
+  "title": "SpectraMax i3x",
+  "scope": "Closed documentary exterior plus original detached authored abstract chart and independent fictional coordinate review only.",
+  "source": {
+    "direct": {
+      "path": "/equipment/07-11/spectramax-i3x.glb",
+      "bytes": 311104,
+      "sha256": "af3cae2fb9374356ee34df1024a154774ca333983c69ab38cd815231c883ab5b",
+      "nodes": 45,
+      "primitives": 42,
+      "triangles": 4703
+    },
+    "history": {
+      "path": "/simulations/crystal-palace/working-models/07-11.glb.gz",
+      "bytes": 73389,
+      "sha256": "1b9838194626170d10a9be9cd502a045a65527c804d160dd8a871833f0b6ee65",
+      "decodedBytes": 520600,
+      "decodedSHA256": "37700816ba73f6a14db5960e9aecf19e0ffe3bf44408fefb6e43554f2102528a",
+      "nodes": 10,
+      "triangles": 7276
+    },
+    "chart": {
+      "path": "/equipment/07-11/chart.mjs",
+      "sha256": "5f66842d7af00753f537779030abe3f9ead9ab5ea4167788015320e794ecfa6c"
+    }
+  },
+  "states": {
+    "original": [
+      "A",
+      "B",
+      "U"
+    ],
+    "fictional": [
+      "P",
+      "Q",
+      "U"
+    ],
+    "displayCeilings": [
+      25,
+      50,
+      75
+    ],
+    "dimensions": [
+      4,
+      6
+    ]
+  },
+  "limitations": {
+    "physicalOperation": false,
+    "assay": false,
+    "measurement": false,
+    "biological": false,
+    "calibrated": false,
+    "physicalHeadset": false,
+    "formalAcceptance": false
+  }
+}
