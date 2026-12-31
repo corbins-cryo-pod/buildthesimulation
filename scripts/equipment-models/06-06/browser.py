@@ -1,4 +1,4 @@
-import argparse,base64,hashlib,http.server,io,json,math,pathlib,threading,traceback,urllib.parse,urllib.request,subprocess,re
+import argparse,base64,hashlib,http.server,io,json,math,pathlib,threading,traceback,urllib.parse,urllib.request,subprocess,re,os,inspect
 from playwright.sync_api import sync_playwright
 from PIL import Image
 FOCUS_IGNORED=['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']
@@ -154,9 +154,18 @@ class QA:
   self.pose(p,'history','front');self.photo(p,'pointer-history','history','front')
  def focus(self):
   c=self.context(touch=True);p=self.page(c,'focus');self.ready(p);peer=self.page(c,'focus-peer','/qa-peer.html',seedEnabled=False);browser_session=self.b.new_browser_cdp_session()
-  # Playwright normally turns on Blink focus emulation for each main-frame
-  # CDP session. Retire that override on both actual native page targets.
-  # Neither visibility nor focus is set to an artificial state.
+  # The focus-only isolated, wheel-authenticated Playwright driver never
+  # enables focus emulation on its owning main-frame CDP session. A false
+  # command on the independent QA session alone cannot release that handle.
+  import playwright
+  from playwright._impl._driver import compute_driver_executable
+  from playwright._repo_version import version
+  driverRoot=pathlib.Path(os.environ['NSLAB_FOCUS_DRIVER_ROOT']).resolve();package=pathlib.Path(inspect.getfile(playwright)).resolve().parent
+  node,cli=map(lambda x:pathlib.Path(x).resolve(),compute_driver_executable());compiled=package/'driver/package/lib/server/chromium/crPage.js'
+  self.need(version=='1.57.0' and package==driverRoot/'playwright' and node==package/'driver/node' and cli==package/'driver/package/cli.js' and (len(compiled.read_bytes()),SHA(compiled.read_bytes()))==(46642,'13b187fcf0558fb182751ada23d5864f5ba1daba7a7b5b585cfd7a7b974c63cd'),'actual Python library and driver CLI resolve to exact focus-only patched package')
+  driver={'version':version,'root':str(driverRoot),'package':str(package),'node':str(node),'cli':str(cli),'compiledBytes':46642,'compiledSHA256':SHA(compiled.read_bytes())}
+  # Neither visibility nor focus is set to an artificial state. Independent
+  # auxiliary session explicitly keeps its own focus emulation disabled.
   target={}
   for name,page in [('source',p),('peer',peer)]:
    session,_=self.info(page);disabled=session.send('Emulation.setFocusEmulationEnabled',{'enabled':False})
@@ -164,7 +173,7 @@ class QA:
    target[name]={'targetId':info['targetId'],'type':info['type'],'url':info['url'],'browserContextId':info.get('browserContextId'),'windowId':wid['windowId'],'frameId':self.frame(page)['id'],'focusCommand':'Emulation.setFocusEmulationEnabled','focusParams':{'enabled':False},'focusResult':disabled}
   self.need(target['source']['targetId']!=target['peer']['targetId'] and target['source']['type']==target['peer']['type']=='page' and target['source']['browserContextId'] and target['source']['browserContextId']==target['peer']['browserContextId'] and target['source']['windowId']==target['peer']['windowId'],'exact two native page targets in same browser context and window')
   argv=browser_session.send('Browser.getBrowserCommandLine')['arguments'];actual_disabled=[x for x in FOCUS_IGNORED if x in argv];self.need(not actual_disabled,'native focus browser must not carry Playwright backgrounding suppressors')
-  self.focus_controls={'targets':target,'ignored':FOCUS_IGNORED,'presentBackgroundSuppressors':actual_disabled,'activations':[],'x11':None}
+  self.focus_controls={'targets':target,'ignored':FOCUS_IGNORED,'presentBackgroundSuppressors':actual_disabled,'activations':[],'x11':None,'driver':driver}
   x_window=None
   def xdo(*args):return subprocess.check_output(['xdotool',*args],text=True,timeout=15).strip()
   def activate(name,stage):

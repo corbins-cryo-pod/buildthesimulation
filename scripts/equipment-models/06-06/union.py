@@ -3,7 +3,7 @@ import argparse,hashlib,json,math,pathlib,re,urllib.parse,functools,subprocess
 from PIL import Image,ImageFont,ImageDraw,ImageChops
 ROOT='/equipment-prototypes/06-06/current/';KEY='bts.06-06.independent-drawing-sheet-journal.v1';SCHEMA=KEY;FIXTURE='NSL-GEOMETRIC-PLATE-001+BTS-NSLAB-INDEPENDENT-LINE-TILE-001'
 LEGACY='/simulations/equipment/06-06/simulator/index.html';ORBIT='/vendor/three/OrbitControls.js';SOLVER='/equipment/06-06/solver.mjs';PEER='/qa-peer.html';PEER_BYTES=b'<!doctype html><meta charset="utf-8"><title>NS LAB QA peer only</title><p>Independent native storage peer.</p>\n'
-BRANCH='refs/heads/equipment/qa-06-06-elmarco-native-second-60ebbd'
+BRANCH='refs/heads/equipment/qa-06-06-elmarco-native-third-783c41'
 CASES=('normal','pointer','focus','authority','consent','gl','lifecycle','integrity','visual','narrow_320','narrow_390','narrow_768')
 BOM_SHA='6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48';TEXT_SHA='a5844d3cda630c78ea4f6c55ee11a0bd2172ba9a79cafec6e3fa35ccb3157991'
 FLAGS={'documentaryOnly':True,'independentAuthoredFixturesOnly':True,'physicalOperation':False,'manufacturing':False,'calibrated':False,'biological':False}
@@ -447,8 +447,94 @@ def consent_commit(docs,a,b,raw,repair=False):
  click=event_match(ev,a,{**b,'ordinal':w['ordinal']-1},lambda x:x['id']=='nslab-affirm'and x['type']=='click'and x['modal']and x['raw']==a['raw']);need(len(click)==1,'actual trusted affirmative source control')
  close=[x for x in ev['modal']if x['type']=='close'and click[0]['ordinal']<x['ordinal']<w['ordinal']];need(len(close)==1,'actual modal closed before exact write');return w
 def exact_names(sn,expected):need(len(sn)==len(expected)and set(sn)==set(expected),'complete exact native named snapshot roster')
+FOCUS_WHEEL=(45975252,'284ed5a706b7c389a06caa431b2f0ba9ac4130113c3a779767dda758c2497bb1')
+FOCUS_MEMBER='playwright/driver/package/lib/server/chromium/crPage.js'
+FOCUS_PRE=(46641,'71aab16b0912f23cb9aa3095b8072bfc6fbd6e47e4e13a7be3684b796aa1cd28')
+FOCUS_POST=(46642,'13b187fcf0558fb182751ada23d5864f5ba1daba7a7b5b585cfd7a7b974c63cd')
+FOCUS_OLD=b'promises.push(this._client.send("Emulation.setFocusEmulationEnabled", { enabled: true }));'
+FOCUS_NEW=FOCUS_OLD.replace(b'true',b'false')
+def verify_driver_identity(d):
+ root=pathlib.PurePosixPath(d['root']);pkg=root/'playwright'
+ need(root.is_absolute()and root.name=='nslab-focus-driver'and d=={'version':'1.57.0','root':str(root),'package':str(pkg),'node':str(pkg/'driver/node'),'cli':str(pkg/'driver/package/cli.js'),'compiledBytes':FOCUS_POST[0],'compiledSHA256':FOCUS_POST[1]},'exact actual isolated driver resolution')
+def verify_driver_bytes(pre,post,manifest,driver):
+ verify_driver_identity(driver)
+ need((len(pre),SHA(pre))==FOCUS_PRE and(len(post),SHA(post))==FOCUS_POST and pre.count(FOCUS_OLD)==1 and post==pre.replace(FOCUS_OLD,FOCUS_NEW),'exact pinned original and single-call patched compiled driver bytes')
+ need(manifest=={'version':'1.57.0','root':driver['root'],'wheel':'playwright-1.57.0-py3-none-manylinux1_x86_64.whl','wheelBytes':FOCUS_WHEEL[0],'wheelSHA256':FOCUS_WHEEL[1],'member':FOCUS_MEMBER,'originalBytes':FOCUS_PRE[0],'originalSHA256':FOCUS_PRE[1],'patchedBytes':FOCUS_POST[0],'patchedSHA256':FOCUS_POST[1],'replacements':1},'exact focus-only wheel and patch manifest')
+def protocol_rows(text):
+ result=[]
+ for line in text.splitlines():
+  m=re.search(r'pw:protocol (SEND ►|◀ RECV)\s+',line)
+  if not m:continue
+  raw=line[m.end():]
+  try:obj=json.JSONDecoder().raw_decode(raw)[0]
+  except ValueError:
+   need(not any(k in raw for k in ('Emulation.setFocusEmulationEnabled','Target.attachedToTarget','Target.attachToTarget','Target.attachToBrowserTarget','Target.setAutoAttach','Runtime.runIfWaitingForDebugger','Page.enable')),'malformed relevant native protocol frame')
+   continue
+  result.append(('send'if m[1]=='SEND ►'else'recv',obj))
+ return result
+def verify_focus_protocol(rows,targets):
+ attached={};sent={};received={}
+ for i,(direction,m)in enumerate(rows):
+  if direction=='recv'and m.get('method')=='Target.attachedToTarget':
+   p=m['params'];key=p['sessionId'];need(isinstance(key,str)and key and key not in attached,'unique native attachment event per session');attached[key]=(i,m)
+  if type(m.get('id'))is not int:continue
+  dst=sent if direction=='send'else received;need(m['id']not in dst,'unique native protocol command/response IDs');dst[m['id']]=(i,m)
+ def ack(cid,i,m,result=None):
+  need(cid in received,'actual native command acknowledgment');j,r=received[cid]
+  need(j>i and r.get('sessionId')==m.get('sessionId')and 'error'not in r and isinstance(r.get('result'),dict)and(result is None or r['result']==result),'actual exact command response and chronology')
+  return j,r['result']
+ def commands(method,session=None):
+  return [(cid,i,m)for cid,(i,m)in sent.items()if m.get('method')==method and (session is None or m.get('sessionId')==session)]
+ # Root auto-attach is the precise Playwright native owner creation path.
+ setup=[(cid,i,m)for cid,i,m in commands('Target.setAutoAttach')if not m.get('sessionId')]
+ need(len(setup)==1 and setup[0][2].get('params')=={'autoAttach':True,'waitForDebuggerOnStart':True,'flatten':True},'actual root native auto-attach waits for debugger')
+ setup_ack,_=ack(*setup[0],{})
+ focus=commands('Emulation.setFocusEmulationEnabled')
+ need(len(focus)==4,'exact two owning and two auxiliary focus commands')
+ for cid,i,m in focus:
+  s=m.get('sessionId');need(m.get('params')=={'enabled':False}and m['params']['enabled'] is False and s in attached and attached[s][0]<i,'actual attached target and no enabled:true focus emulation')
+  ack(cid,i,m,{})
+ for target in targets.values():
+  matches=[(cid,i,m)for cid,i,m in focus if attached[m['sessionId']][1]['params']['targetInfo']['targetId']==target['targetId']]
+  need(len(matches)==2 and len({m['sessionId']for _,_,m in matches})==2,'each exact page has distinct owning and auxiliary focus sessions')
+  owners=[];auxiliaries=[]
+  for cid,i,m in matches:
+   s=m['sessionId'];ai,ev=attached[s];p=ev['params'];info=p['targetInfo']
+   need(info.get('type')=='page'and info.get('browserContextId')==target['browserContextId'] and type(p.get('waitingForDebugger'))is bool,'native attached exact same page/context and debugger status')
+   resumes=commands('Runtime.runIfWaitingForDebugger',s)
+   if resumes:
+    need(p['waitingForDebugger'] is True and not ev.get('sessionId')and setup_ack<ai,'native root auto-attached page waiting for debugger before owner commands')
+    need(len(resumes)==1,'one initialization debugger resume')
+    rc,ri,rm=resumes[0];ra,_=ack(rc,ri,rm,{})
+    enables=commands('Page.enable',s);initial=[e for e in enables if e[1]<ri];later=[e for e in enables if e[1]>ri]
+    need(len(initial)==1 and ai<initial[0][1]<i<ri,'one initial Page.enable before owning false before debugger resume')
+    pa,_=ack(*initial[0],{});fa,_=ack(cid,i,m,{})
+    need(all(e[1]>max(ra,pa,fa) for e in later),'ordinary later Page.enable only after completed owning initialization')
+    for e in later:ack(*e,{})
+    owners.append((s,ai,max(ra,pa,fa)))
+   else:
+    # The client browser CDP session is distinct from the root auto-attach
+    # and from both page sessions. Manual attach may emit event before or
+    # after response, but both must be observed before any focus command.
+    parent=ev.get('sessionId');need(parent and parent!=s and p['waitingForDebugger'] is False,'actual explicit non-waiting auxiliary attachment from client browser session')
+    attaches=[(ac,aj,am)for ac,aj,am in commands('Target.attachToTarget')if am.get('params',{}).get('targetId')==target['targetId']]
+    need(len(attaches)==1,'one exact explicit auxiliary native attachment per page')
+    ac,aj,am=attaches[0];rr,result=ack(ac,aj,am,{'sessionId':s})
+    need(am.get('sessionId')==parent and am.get('params')=={'targetId':target['targetId'],'flatten':True} and am['params']['flatten'] is True and aj<ai<i and rr<i,'exact chronological explicit auxiliary command/event/response before false')
+    browser_sessions=[]
+    for bc,bj,bm in commands('Target.attachToBrowserTarget'):
+     if bc in received and received[bc][1].get('result',{}).get('sessionId')==parent:
+      ba,_=ack(bc,bj,bm,{'sessionId':parent})
+      need(not bm.get('sessionId')and ba<aj,'actual root-created client browser session before auxiliary attach');browser_sessions.append(parent)
+    need(len(browser_sessions)==1,'exact client browser target session')
+    auxiliaries.append((s,ai,aj,parent))
+  need(len(owners)==len(auxiliaries)==1 and owners[0][2]<auxiliaries[0][2] and len({owners[0][0],auxiliaries[0][0],auxiliaries[0][3]})==3,'one native owning initialization completed before exact independent auxiliary attach')
+def verify_focus_driver(folder,receipt):
+ verify_driver_bytes((folder/'focus-crPage-original.js').read_bytes(),(folder/'focus-crPage-patched.js').read_bytes(),load(folder/'focus-driver.json'),receipt['driver'])
+ verify_focus_protocol(protocol_rows((folder/'browser.log').read_text(errors='strict')),receipt['targets'])
 def verify_focus_controls(receipt,pages,sn):
- need(isinstance(receipt,dict) and set(receipt)=={'targets','ignored','presentBackgroundSuppressors','activations','x11'},'actual Chromium activation and suppression receipt')
+ need(isinstance(receipt,dict) and set(receipt)=={'targets','ignored','presentBackgroundSuppressors','activations','x11','driver'},'actual Chromium activation and suppression receipt')
+ verify_driver_identity(receipt['driver'])
  flags=['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']
  need(receipt['ignored']==flags and receipt['presentBackgroundSuppressors']==[],'actual focus run no browser backgrounding suppression flags')
  targets=receipt['targets'];need(set(targets)=={'source','peer'},'actual two native targets')
@@ -563,7 +649,7 @@ def check_cases(p,case,docs,pages,seeds):
    else:need(any(x['type']=='pointermove'and x['trusted'] and x['buttons']==(1 if m=='drag'else 2)for x in xs)and r['beforeScene']['camera']!=r['afterScene']['camera'],'native held camera movement no source append')
   names=standard
  elif case=='focus':
-  verify_focus_controls(focus_control,pages,sn)
+  verify_focus_controls(focus_control,pages,sn);verify_focus_driver(p.parent,focus_control)
   need([r['name']for r in actions]==[p+'-'+k for k in ('mouse','pen','touch')for p in ('focus','synthetic-blur')],'exact native focus controls')
   isolated=0
   for r in actions:
@@ -631,8 +717,11 @@ PRIOR_JOBS={"capture (authority)":[164121572899,"success"],"capture (consent)":[
 PRIOR_ARTIFACTS={"nslab-0606-authority":[18345469132,160620],"nslab-0606-consent":[18347650365,220744],"nslab-0606-focus":[18346877937,121627],"nslab-0606-gl":[18346347342,139630],"nslab-0606-integrity":[18347157823,145295],"nslab-0606-lifecycle":[18346962665,125053],"nslab-0606-narrow_320":[18345084991,10937746],"nslab-0606-narrow_390":[18347366065,10348269],"nslab-0606-narrow_768":[18346497157,10420890],"nslab-0606-normal":[18345289581,384140],"nslab-0606-pointer":[18347226120,359057],"nslab-0606-strict-union":[18346398035,49137],"nslab-0606-visual":[18345953439,1464626]}
 def prior_terminal(row):
  need(row=={'run':PRIOR_RUN,'jobs':PRIOR_JOBS,'artifacts':PRIOR_ARTIFACTS},'exact prior official terminal RED 10 capture green, focus/lifecycle/union failure and all 13 artifact IDs')
+SECOND={'run': {'id': 53011822462, 'status': 'completed', 'conclusion': 'failure', 'run_attempt': 1, 'event': 'push', 'head_sha': '783c41930c52866fba8594fc7a09a1a42571d68f', 'head_branch': 'equipment/qa-06-06-elmarco-native-second-60ebbd'}, 'jobs': {'capture (gl)': [164143283110, 'success'], 'capture (narrow_320)': [164143283332, 'success'], 'capture (integrity)': [164143283454, 'success'], 'capture (narrow_390)': [164143283455, 'success'], 'capture (consent)': [164143283513, 'success'], 'capture (lifecycle)': [164143283515, 'success'], 'capture (visual)': [164143283527, 'success'], 'capture (normal)': [164143283539, 'success'], 'capture (focus)': [164143283562, 'failure'], 'capture (pointer)': [164143283577, 'success'], 'capture (authority)': [164143283649, 'success'], 'capture (narrow_768)': [164143283694, 'success'], 'union': [164147275704, 'failure']}, 'artifacts': {'nslab-0606-normal': [18350365664, 388363, 'sha256:6f032985da4d19c857777c785dbff35edf33653c61df07d59fcfb9d9b8b2a435'], 'nslab-0606-strict-union': [18350310651, 48962, 'sha256:78388d649086313f7258d5d88435f0ba5ea85790e9d37ff6ff5e14130fc79f72'], 'nslab-0606-gl': [18350275061, 143568, 'sha256:dd5b22d0cad5568e2ae61565424475a2110dc831e2737c942aec44156922f7d9'], 'nslab-0606-authority': [18350156121, 165168, 'sha256:2c958e24f26ef8e47637363e4ba5a275425c55d78575c40e21e5cadd223d8dc0'], 'nslab-0606-visual': [18349256840, 1464508, 'sha256:d75d8d0bc9f7f251497ead8247055742e6465b5b0af9fc1096a12625a6d625ff'], 'nslab-0606-focus': [18349137753, 122712, 'sha256:39068629de1ee406b29650bddf81dbfb4c7ce759e73bc311899a28d95c2ec272'], 'nslab-0606-narrow_390': [18349127699, 10606665, 'sha256:663a4a7161d854a4ca4bda77b3091d145a0dc6860f032aae97d22ca0176825a9'], 'nslab-0606-consent': [18349017273, 222180, 'sha256:9fd9e522abe9593448f5110af738d12493a4bd0728ce5a70291d3e8643a2303a'], 'nslab-0606-integrity': [18348927619, 148153, 'sha256:0f37f936af917e7993a68ab174d0a0e9e74277f54424ee9733f57ceabe2f9429'], 'nslab-0606-narrow_320': [18348919681, 10590630, 'sha256:fac8ad4d1f91de3d353fc1d1b564817e833ca44b80d3b1e7a859c95651923f3e'], 'nslab-0606-lifecycle': [18348159901, 142839, 'sha256:5641118da2c57effb1332ed3734bd5751bb73a527744dc963961f6d2330d0253'], 'nslab-0606-pointer': [18348159726, 361787, 'sha256:c977f5b8abd5c41034b67f297de6e53cd3ada63a44abe2abdcf2421532436a98'], 'nslab-0606-narrow_768': [18347824758, 10808015, 'sha256:579778dc8ea8a8570d2ad6e8571777a5499b18940be93f7619608815ccce6f6d']}}
+def second_terminal(row):
+ need(row==SECOND,"exact second terminal RED focus-only and union, all 13 official jobs and artifacts including SHA256")
 def verify_inventory(folder,case,revision,run):
- first_event(load(folder/'first-natural-event.json'),revision);prior_terminal(load(folder/'prior-terminal.json'))
+ first_event(load(folder/'first-natural-event.json'),revision);prior_terminal(load(folder/'prior-terminal.json'));second_terminal(load(folder/'second-terminal.json'))
  m=load(folder/'artifact-inventory.json');q=load(folder/'runner.json');actual={}
  for p in folder.rglob('*'):
   if p.is_file()and p!=folder/'artifact-inventory.json':
@@ -650,6 +739,11 @@ def selftest(seeds):
  for k,v in [('created',False),('forced',True),('deleted',True),('before','b'*40),('after','c'*40),('ref','refs/heads/main'),('created',1)]:neg('counterfeit first event '+k+' '+str(v),lambda k=k,v=v:first_event({**event,k:v},head))
  prior={'run':PRIOR_RUN,'jobs':PRIOR_JOBS,'artifacts':PRIOR_ARTIFACTS};pos('exact prior terminal official attempt modeled receipt',lambda:prior_terminal(prior))
  neg('prior official still nonterminal rejected',lambda:prior_terminal({**prior,'run':{**PRIOR_RUN,'status':'in_progress'}}));neg('prior different head rejected',lambda:prior_terminal({**prior,'run':{**PRIOR_RUN,'head_sha':'0'*40}}));neg('prior RED job presented green rejected',lambda:prior_terminal({**prior,'jobs':{**PRIOR_JOBS,'capture (focus)':[164121572341,'success']}}));neg('missing prior official artifact rejected',lambda:prior_terminal({**prior,'artifacts':{k:v for k,v in PRIOR_ARTIFACTS.items()if k!='nslab-0606-strict-union'}}))
+ pos('exact second official terminal receipt',lambda:second_terminal(SECOND))
+ for field,value in [('status','in_progress'),('head_sha','0'*40)]:
+  neg('second prior terminal rejects '+field,lambda field=field,value=value:second_terminal({**SECOND,'run':{**SECOND['run'],field:value}}))
+ neg('second prior focus RED altered',lambda:second_terminal({**SECOND,'jobs':{**SECOND['jobs'],'capture (focus)':[164143283562,'success']}}))
+ neg('second prior artifact digest forged',lambda:second_terminal({**SECOND,'artifacts':{**SECOND['artifacts'],'nslab-0606-focus':[18349137753,122712,'sha256:'+'0'*64]}}))
  for k,r in seeds.items():pos('exact seed '+k,lambda r=r:need(state(r['raw'])==r['record']and independent_report(r['raw'])==r['report'],'canonical independent arithmetic'))
  raw=seeds['a']['raw'];neg('noncanonical whitespace',lambda:state(raw+' '));neg('source pin forged',lambda:state(raw.replace(SOURCES['model'],'0'*64)));neg('checkpoint forged',lambda:state(raw.replace('"pair":"AC"','"pair":"AB"')))
  neg('invalid action',lambda:state(raw.replace('"action":"pair"','"action":"process"')))
@@ -791,10 +885,90 @@ def selftest(seeds):
  acts=[act('initial','source',0)];sn={}
  for j,k in enumerate(('mouse','pen','touch')):
   i=10+j*10;acts.extend([act(k+'-armed','source',i),act(k+'-departed','peer',i+3),act(k+'-returned','source',i+5)]);sn['focus-'+k+':before']={'ordinal':i+1};sn['focus-'+k+':departed']={'ordinal':i+4};sn['focus-'+k+':after']={'ordinal':i+6}
- fc={'targets':targets,'ignored':['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding'],'presentBackgroundSuppressors':[],'activations':acts,'x11':{'windowId':11,'focusedWindow':11,'sourceTitle':'Elmarco NS LAB · Equipment inspection','nativeTitle':'Elmarco NS LAB · Equipment inspection - Chrome','command':'xdotool windowfocus --sync'}}
+ driver={'version':'1.57.0','root':'/tmp/nslab-focus-driver','package':'/tmp/nslab-focus-driver/playwright','node':'/tmp/nslab-focus-driver/playwright/driver/node','cli':'/tmp/nslab-focus-driver/playwright/driver/package/cli.js','compiledBytes':FOCUS_POST[0],'compiledSHA256':FOCUS_POST[1]}
+ fc={'driver':driver,'targets':targets,'ignored':['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding'],'presentBackgroundSuppressors':[],'activations':acts,'x11':{'windowId':11,'focusedWindow':11,'sourceTitle':'Elmarco NS LAB · Equipment inspection','nativeTitle':'Elmarco NS LAB · Equipment inspection - Chrome','command':'xdotool windowfocus --sync'}}
  pos('exact modeled real-CDP activation control receipt',lambda:verify_focus_controls(fc,pages,sn))
  for what,mut in [('emulated focus',lambda v:v['targets']['source']['focusParams'].update(enabled=True)),('suppressed backgrounding',lambda v:v['presentBackgroundSuppressors'].append('--disable-renderer-backgrounding')),('foreign native X window',lambda v:v['activations'][2]['x11'].update(focusedWindow=12)),('source falsely visible after peer activation',lambda v:v['activations'][2]['source'].update(visibility='visible',documentHidden=False)),('wrong CDP target',lambda v:v['activations'][2].update(targetId='c'*32)),('wrong source frame',lambda v:v['targets']['source'].update(frameId='X'))]:
   bad=copy.deepcopy(fc);mut(bad);neg('modeled focus receipt rejects '+what,lambda bad=bad:verify_focus_controls(bad,pages,sn))
+ # Authentic modeled command schedule follows pinned native driver source:
+ # root autoattach, owner async initialization, client browser target,
+ # explicit aux attach event/response, then false and later Page.enable.
+ rows=[];cid=0
+ def packet(session,method,params=None,result=None):
+  nonlocal cid
+  cid+=1;m={'id':cid,'method':method};r={'id':cid,'result':{}if result is None else result}
+  if session:m['sessionId']=r['sessionId']=session
+  if params is not None:m['params']=params
+  return ('send',m),('recv',r)
+ def send(*a,**k):rows.extend(packet(*a,**k))
+ def event(session,target,waiting,parent=None):
+  m={'method':'Target.attachedToTarget','params':{'sessionId':session,'targetInfo':{'targetId':target['targetId'],'type':'page','browserContextId':target['browserContextId']},'waitingForDebugger':waiting}}
+  if parent:m['sessionId']=parent
+  return 'recv',m
+ send(None,'Target.setAutoAttach',{'autoAttach':True,'waitForDebuggerOnStart':True,'flatten':True})
+ parent='client-browser'
+ send(None,'Target.attachToBrowserTarget',result={'sessionId':parent})
+ for i,t in enumerate(targets.values()):
+  own='owner'+str(i);aux='aux'+str(i)
+  rows.append(event(own,t,True))
+  page=packet(own,'Page.enable');false=packet(own,'Emulation.setFocusEmulationEnabled',{'enabled':False});resume=packet(own,'Runtime.runIfWaitingForDebugger')
+  rows.extend([page[0],false[0],resume[0],page[1],false[1],resume[1]])
+  pair=packet(parent,'Target.attachToTarget',{'targetId':t['targetId'],'flatten':True},{'sessionId':aux})
+  rows.extend([pair[0],event(aux,t,False,parent),pair[1]]);send(aux,'Page.enable');send(aux,'Emulation.setFocusEmulationEnabled',{'enabled':False})
+  send(own,'Page.enable');send(own,'Page.enable')
+ protocol=lambda r:'\n'.join('2026-01-01T00:00:00.000Z pw:protocol '+('SEND ► 'if d=='send'else'◀ RECV ')+json.dumps(m)for d,m in r)
+ pos('exact two owning and two auxiliary native focus disables and post-resume epilogues',lambda:verify_focus_protocol(protocol_rows(protocol(rows)),targets))
+ pos('exact focus isolated driver package identity',lambda:verify_driver_identity(driver))
+ neg('forged driver CLI location',lambda:verify_driver_identity({**driver,'cli':'/tmp/other/cli.js'}))
+ neg('forged compiled driver hash',lambda:verify_driver_identity({**driver,'compiledSHA256':'0'*64}))
+ def identify(r,d,method=None,session=None,attached=None,which=0):
+  a=[i for i,(di,m)in enumerate(r)if di==d and(method is None or m.get('method')==method)and(session is None or m.get('sessionId')==session)and(attached is None or m.get('params',{}).get('sessionId')==attached)]
+  return a[which]
+ def own_false(r):return identify(r,'send','Emulation.setFocusEmulationEnabled','owner0')
+ def response(r,index):
+  cid=r[index][1]['id'];return next(i for i,(di,m)in enumerate(r)if di=='recv'and m.get('id')==cid)
+ def own_event(r):return identify(r,'recv','Target.attachedToTarget',attached='owner0')
+ def aux_event(r):return identify(r,'recv','Target.attachedToTarget',attached='aux0')
+ def attach(r):return identify(r,'send','Target.attachToTarget','client-browser')
+ def remove_pair(r,index):
+  ri=response(r,index)
+  for j in sorted((index,ri),reverse=True):del r[j]
+ def reorder(r,index,after):r.insert(after,r.pop(index))
+ def duplicate_initial(r):
+  j=identify(r,'send','Page.enable','owner0');m=copy.deepcopy(r[j][1]);rr=copy.deepcopy(r[response(r,j)][1]);m['id']=rr['id']=99001;r[j:j]=[('send',m),('recv',rr)]
+ def epilogue_bad_ack(r):
+  j=identify(r,'send','Page.enable','owner0',which=1);r[response(r,j)][1]['sessionId']='aux0'
+ def response_before_event(r):
+  j=aux_event(r);k=response(r,attach(r));r[j],r[k]=r[k],r[j]
+ good=copy.deepcopy(rows);response_before_event(good);pos('explicit auxiliary paired event and response in either native order before false',lambda:verify_focus_protocol(protocol_rows(protocol(good)),targets))
+ for what,mut in [
+  ('true',lambda r:r[own_false(r)][1]['params'].update(enabled=True)),
+  ('missing owner disable',lambda r:remove_pair(r,own_false(r))),
+  ('missing acknowledgment',lambda r:r.__delitem__(response(r,own_false(r)))),
+  ('misbound target',lambda r:r[own_event(r)][1]['params']['targetInfo'].update(targetId='c'*32)),
+  ('wrong response session',lambda r:r[response(r,own_false(r))][1].update(sessionId='aux0')),
+  ('late owner disable',lambda r:reorder(r,own_false(r),identify(r,'send','Runtime.runIfWaitingForDebugger','owner0')+1)),
+  ('future owning attachment',lambda r:reorder(r,own_event(r),response(r,own_false(r))+1)),
+  ('future auxiliary attachment',lambda r:reorder(r,aux_event(r),identify(r,'send','Emulation.setFocusEmulationEnabled','aux0')+2)),
+  ('no explicit auxiliary proof',lambda r:remove_pair(r,attach(r))),
+  ('explicit auxiliary response after false',lambda r:reorder(r,response(r,attach(r)),identify(r,'send','Emulation.setFocusEmulationEnabled','aux0')+1)),
+  ('explicit auxiliary wrong result session',lambda r:r[response(r,attach(r))][1]['result'].update(sessionId='forged')),
+  ('explicit auxiliary wrong parent',lambda r:r[aux_event(r)][1].update(sessionId='foreign-parent')),
+  ('explicit auxiliary not flattened',lambda r:r[attach(r)][1]['params'].update(flatten=False)),
+  ('owner waiting false',lambda r:r[own_event(r)][1]['params'].update(waitingForDebugger=False)),
+  ('missing owner waiting',lambda r:r[own_event(r)][1]['params'].pop('waitingForDebugger')),
+  ('wrong attached type',lambda r:r[own_event(r)][1]['params']['targetInfo'].update(type='worker')),
+  ('wrong attached context',lambda r:r[own_event(r)][1]['params']['targetInfo'].update(browserContextId='other')),
+  ('missing client browser target proof',lambda r:remove_pair(r,identify(r,'send','Target.attachToBrowserTarget'))),
+  ('duplicate pre-init Page.enable',duplicate_initial),
+  ('late initial Page.enable',lambda r:reorder(r,identify(r,'send','Page.enable','owner0'),own_false(r)+1)),
+  ('post-resume epilogue wrong response',epilogue_bad_ack),
+  ('post-resume epilogue missing acknowledgment',lambda r:r.__delitem__(response(r,identify(r,'send','Page.enable','owner0',which=1)))),
+  ('root autoattach wait false',lambda r:r[identify(r,'send','Target.setAutoAttach')][1]['params'].update(waitForDebuggerOnStart=False)),
+  ('owner debugger resume acknowledgment absent',lambda r:r.__delitem__(response(r,identify(r,'send','Runtime.runIfWaitingForDebugger','owner0'))))
+ ]:
+  bad=copy.deepcopy(rows);mut(bad);neg('native owning focus protocol rejects '+what,lambda bad=bad:verify_focus_protocol(protocol_rows(protocol(bad)),targets))
+ neg('malformed native focus protocol frame',lambda:protocol_rows('pw:protocol SEND ► {"method":"Emulation.setFocusEmulationEnabled"'))
  print(json.dumps(out,separators=(',',':')))
 def main():
  q=argparse.ArgumentParser();q.add_argument('--selftest',action='store_true');q.add_argument('--root',type=pathlib.Path);q.add_argument('--build',type=pathlib.Path);q.add_argument('--seeds',type=pathlib.Path,required=True);q.add_argument('--run');q.add_argument('--head');a=q.parse_args();seeds=load(a.seeds)
@@ -811,7 +985,7 @@ def main():
   need(load(folder/'static-python.json')==fresh and fresh['positive'] and fresh['negative'],'modeled independent adversary receipt')
   for name in ['source22.log','source24.log']:
    s=(folder/name).read_text();need(re.search(r'(?:#|ℹ) tests 34\b',s) and re.search(r'(?:#|ℹ) pass 34\b',s) and re.search(r'(?:#|ℹ) fail 0\b',s),'exact all 34 source width-corrected original/current tests')
-  ln=load(folder/'lineage.json');need(ln['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and ln['baseTree']=='a5c44951e5dce7673ced7994381c229e7c9ee720'and ln['originalSourceTree']=='4bb9f4131cb2685e1136f4fe0549bbdf6c721957'and re.fullmatch(r'[a-f0-9]{40}',ln['originalSourceCommit'])and ln['priorActualCommit']==PRIOR_RUN['head_sha']and ln['priorActualTree']=='01e14a5a2c4c64b90804c318525cac9f7150a335'and ln['sourceTree']=='60ebbd06a6d67ae0751ed28c0df0e65f81ee381c'and re.fullmatch(r'[a-f0-9]{40}',ln['sourceCommit'])and len({ln['base'],ln['originalSourceCommit'],ln['priorActualCommit'],ln['sourceCommit'],a.head})==5 and ln['qa']==a.head and [ln[k]for k in ('baseLeaves','originalSourceLeaves','priorActualLeaves','sourceLeaves','qaLeaves')]==[9589,9600,9607,9607,9607]and ln['qaPaths']==sorted(['.github/workflows/equipment-06-06-elmarco-native-first.yml']+['scripts/equipment-models/06-06/'+p for p in ('browser.py','fixtures.mjs','runtime.js','union.py')]),'exact original/source-width/QA-only ancestry and exact 5 modified QA paths');lineages.append(ln)
+  ln=load(folder/'lineage.json');need(ln['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and ln['baseTree']=='a5c44951e5dce7673ced7994381c229e7c9ee720'and ln['originalSourceTree']=='4bb9f4131cb2685e1136f4fe0549bbdf6c721957'and re.fullmatch(r'[a-f0-9]{40}',ln['originalSourceCommit'])and ln['priorActualCommit']==PRIOR_RUN['head_sha']and ln['priorActualTree']=='01e14a5a2c4c64b90804c318525cac9f7150a335'and ln['sourceTree']=='60ebbd06a6d67ae0751ed28c0df0e65f81ee381c'and re.fullmatch(r'[a-f0-9]{40}',ln['sourceCommit'])and ln['secondActualCommit']==SECOND['run']['head_sha'] and ln['secondActualTree']=='2ce1429b04a292c519c9ac9269beb4af1f8d2850' and len({ln['base'],ln['originalSourceCommit'],ln['priorActualCommit'],ln['sourceCommit'],ln['secondActualCommit'],a.head})==6 and ln['qa']==a.head and [ln[k]for k in ('baseLeaves','originalSourceLeaves','priorActualLeaves','sourceLeaves','secondActualLeaves','qaLeaves')]==[9589,9600,9607,9607,9607,9607]and ln['qaPaths']==sorted(['.github/workflows/equipment-06-06-elmarco-native-first.yml']+['scripts/equipment-models/06-06/'+p for p in ('browser.py','union.py')]),'exact original/source-width/QA-only ancestry and exact 3 modified QA paths');lineages.append(ln)
   status=load(p/'status.json');need(status['case']==case and status['revision']==a.head and status['browserType']=='native-headful'and status['error']is None and status['pageerrors']==[],'complete actual native case success')
   docs,pages,t,labels=transport(p,pub,a.build,case);images=load(p/'images.json');rays=load(p/'rays.json');gi,ra=check_geometry(p,images,rays,docs,case,seeds);snap,act,focus_classes=check_cases(p,case,docs,pages,seeds);charts=charts_verify(p,images,docs,case,seeds);roles=roles_verify(p,load(p/'roles.json'),images,docs,case,seeds);file_bounds=verify_file_bounds(p,load(p/'file-bounds.json'),images,docs,case,seeds);overviews=verify_overviews(p,load(p/'overviews.json'),images,docs,case)
   result.append({'case':case,'artifactFiles':n,'nativeHTTP':t,'nativeDocuments':len(docs),'modelImages':gi,'sourceOwnedRays':ra,'nativeCharts':charts,'nativeNamedSnapshots':snap,'actions':act,'focusDepartureClasses':focus_classes,'nativeTextRoles':roles,'nativeFileGeometry':file_bounds,'nativeTiledOverviews':overviews})

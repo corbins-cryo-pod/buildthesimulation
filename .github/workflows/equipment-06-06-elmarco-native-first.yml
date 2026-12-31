@@ -1,7 +1,7 @@
-name: 06-06 Elmarco documentary native second
+name: 06-06 Elmarco documentary native third
 on:
   push:
-    branches: [equipment/qa-06-06-elmarco-native-second-60ebbd]
+    branches: [equipment/qa-06-06-elmarco-native-third-783c41]
     paths:
       - 'public/equipment-prototypes/06-06/current/**'
       - 'scripts/equipment-models/06-06/**'
@@ -10,7 +10,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: equipment-06-06-elmarco-native-second-${{ github.ref }}
+  group: equipment-06-06-elmarco-native-third-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   capture:
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 55
     env:
       QA_CASE: ${{ matrix.case }}
-      QA_BRANCH: refs/heads/equipment/qa-06-06-elmarco-native-second-60ebbd
+      QA_BRANCH: refs/heads/equipment/qa-06-06-elmarco-native-third-783c41
     steps:
       - name: Initialize actual runner evidence directory and prove first natural branch creation
         shell: bash
@@ -35,7 +35,7 @@ jobs:
           python - <<'PY'
           import json,os,pathlib
           e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-06-elmarco-native-second-60ebbd'}
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-06-elmarco-native-third-783c41'}
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
           evidence={k:e[k]for k in expected}
           assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
@@ -43,7 +43,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 5
+          fetch-depth: 6
       - name: Prove sole approved source-width parent and all earlier exact lineage
         shell: bash
         run: |
@@ -52,19 +52,22 @@ jobs:
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD~2)" = 7a5d28a1c2ab8f4672eecead590fdc0f14172f96
-          test "$(git rev-parse HEAD~4)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD^1^{tree})" = 60ebbd06a6d67ae0751ed28c0df0e65f81ee381c
-          test "$(git rev-parse HEAD~2^{tree})" = 01e14a5a2c4c64b90804c318525cac9f7150a335
-          test "$(git rev-parse HEAD~3^{tree})" = 4bb9f4131cb2685e1136f4fe0549bbdf6c721957
-          test "$(git rev-parse HEAD~4^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          for ref in HEAD HEAD^ HEAD~2 HEAD~3; do test "$(git rev-list --parents -n 1 "$ref" | wc -w)" = 2; done
+          test "$(git rev-parse HEAD^)" = 783c41930c52866fba8594fc7a09a1a42571d68f
+          test "$(git rev-parse HEAD~3)" = 7a5d28a1c2ab8f4672eecead590fdc0f14172f96
+          test "$(git rev-parse HEAD~5)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD^1^{tree})" = 2ce1429b04a292c519c9ac9269beb4af1f8d2850
+          test "$(git rev-parse HEAD~2^{tree})" = 60ebbd06a6d67ae0751ed28c0df0e65f81ee381c
+          test "$(git rev-parse HEAD~3^{tree})" = 01e14a5a2c4c64b90804c318525cac9f7150a335
+          test "$(git rev-parse HEAD~4^{tree})" = 4bb9f4131cb2685e1136f4fe0549bbdf6c721957
+          test "$(git rev-parse HEAD~5^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          for ref in HEAD HEAD^ HEAD~2 HEAD~3 HEAD~4; do test "$(git rev-list --parents -n 1 "$ref" | wc -w)" = 2; done
           python - <<'PY'
           import json,os,subprocess,pathlib
           out=pathlib.Path(os.environ['QA_OUT'])
           run=lambda *a:subprocess.check_output(['git',*a])
           qa=['.github/workflows/equipment-06-06-elmarco-native-first.yml']+['scripts/equipment-models/06-06/'+p for p in ('browser.py','fixtures.mjs','geometry.mjs','roles.json','runtime.js','union.py')]
           correction=['.github/workflows/equipment-06-06-elmarco-native-first.yml']+['scripts/equipment-models/06-06/'+p for p in ('browser.py','fixtures.mjs','runtime.js','union.py')]
+          driver=['.github/workflows/equipment-06-06-elmarco-native-first.yml']+['scripts/equipment-models/06-06/'+p for p in ('browser.py','union.py')]
           source=['public/equipment-prototypes/06-06/current/'+p for p in ('app.mjs','index.html','manifest.json','original-model.mjs','pointer.mjs','rig.mjs','session.mjs','sheet.mjs','station.css')]+['tests/equipment-06-06-current.mjs','docs/equipment-development/06-06-current.md','src/pages/simulations/equipment/06-06/simulator.astro']
           width=['public/equipment-prototypes/06-06/current/station.css','tests/equipment-06-06-current.mjs','docs/equipment-development/06-06-current.md']
           def changes(old,new):
@@ -73,15 +76,16 @@ jobs:
               kind,path=row.split('\t');diff[path]=kind
             return diff
           source_expected={p:'A'for p in source};source_expected[source[-1]]='M'
-          assert changes('HEAD~4','HEAD~3')==source_expected
-          assert changes('HEAD~3','HEAD~2')=={p:'A'for p in qa}
-          assert changes('HEAD~2','HEAD^')=={p:'M'for p in width}
-          assert changes('HEAD^','HEAD')=={p:'M'for p in correction}
+          assert changes('HEAD~5','HEAD~4')==source_expected
+          assert changes('HEAD~4','HEAD~3')=={p:'A'for p in qa}
+          assert changes('HEAD~3','HEAD~2')=={p:'M'for p in width}
+          assert changes('HEAD~2','HEAD^')=={p:'M'for p in correction}
+          assert changes('HEAD^','HEAD')=={p:'M'for p in driver}
           for p in qa+width:assert run('ls-tree','HEAD','--',p).decode().startswith('100644 blob ')
           leaves=lambda ref:len(run('ls-tree','-r','-z',ref).split(b'\0'))-1
-          assert [leaves('HEAD~4'),leaves('HEAD~3'),leaves('HEAD~2'),leaves('HEAD^'),leaves('HEAD')]==[9589,9600,9607,9607,9607]
+          assert [leaves('HEAD~5'),leaves('HEAD~4'),leaves('HEAD~3'),leaves('HEAD~2'),leaves('HEAD^'),leaves('HEAD')]==[9589,9600,9607,9607,9607,9607]
           oid=lambda ref:run('rev-parse',ref).decode().strip()
-          record={'base':oid('HEAD~4'),'baseTree':oid('HEAD~4^{tree}'),'originalSourceCommit':oid('HEAD~3'),'originalSourceTree':oid('HEAD~3^{tree}'),'priorActualCommit':oid('HEAD~2'),'priorActualTree':oid('HEAD~2^{tree}'),'sourceCommit':oid('HEAD^'),'sourceTree':oid('HEAD^1^{tree}'),'qa':oid('HEAD'),'baseLeaves':9589,'originalSourceLeaves':9600,'priorActualLeaves':9607,'sourceLeaves':9607,'qaLeaves':9607,'qaPaths':sorted(correction)}
+          record={'base':oid('HEAD~5'),'baseTree':oid('HEAD~5^{tree}'),'originalSourceCommit':oid('HEAD~4'),'originalSourceTree':oid('HEAD~4^{tree}'),'priorActualCommit':oid('HEAD~3'),'priorActualTree':oid('HEAD~3^{tree}'),'sourceCommit':oid('HEAD~2'),'sourceTree':oid('HEAD~2^{tree}'),'secondActualCommit':oid('HEAD^'),'secondActualTree':oid('HEAD^1^{tree}'),'qa':oid('HEAD'),'baseLeaves':9589,'originalSourceLeaves':9600,'priorActualLeaves':9607,'sourceLeaves':9607,'secondActualLeaves':9607,'qaLeaves':9607,'qaPaths':sorted(driver)}
           (out/'lineage.json').write_text(json.dumps(record,indent=2)+'\n')
           keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME')
           (out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
@@ -107,6 +111,27 @@ jobs:
           assert artifacts=={"nslab-0606-authority":[18345469132,160620],"nslab-0606-consent":[18347650365,220744],"nslab-0606-focus":[18346877937,121627],"nslab-0606-gl":[18346347342,139630],"nslab-0606-integrity":[18347157823,145295],"nslab-0606-lifecycle":[18346962665,125053],"nslab-0606-narrow_320":[18345084991,10937746],"nslab-0606-narrow_390":[18347366065,10348269],"nslab-0606-narrow_768":[18346497157,10420890],"nslab-0606-normal":[18345289581,384140],"nslab-0606-pointer":[18347226120,359057],"nslab-0606-strict-union":[18346398035,49137],"nslab-0606-visual":[18345953439,1464626]}
           receipt={'run':expectedRun,'jobs':jobs,'artifacts':artifacts}
           (pathlib.Path(os.environ['QA_OUT'])/'prior-terminal.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          PY
+      - name: Verify exact second official terminal RED and all 13 job/artifact digests
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions/runs/53011822462"
+          gh api "$api" > "$RUNNER_TEMP/nslab-second-run.json"
+          gh api "$api/jobs?per_page=100" > "$RUNNER_TEMP/nslab-second-jobs.json"
+          gh api "$api/artifacts?per_page=100" > "$RUNNER_TEMP/nslab-second-artifacts.json"
+          python - <<'PY'
+          import json,os,pathlib
+          t=pathlib.Path(os.environ['RUNNER_TEMP']);run=json.loads((t/'nslab-second-run.json').read_text());jobData=json.loads((t/'nslab-second-jobs.json').read_text());artifactData=json.loads((t/'nslab-second-artifacts.json').read_text())
+          expectedRun={'id': 53011822462, 'status': 'completed', 'conclusion': 'failure', 'run_attempt': 1, 'event': 'push', 'head_sha': '783c41930c52866fba8594fc7a09a1a42571d68f', 'head_branch': 'equipment/qa-06-06-elmarco-native-second-60ebbd'}
+          assert {k:run[k]for k in expectedRun}==expectedRun
+          assert jobData['total_count']==artifactData['total_count']==len(jobData['jobs'])==len(artifactData['artifacts'])==13 and all(j['run_id']==expectedRun['id'] and j['status']=='completed'for j in jobData['jobs'])
+          jobs={j['name']:[j['id'],j['conclusion']]for j in jobData['jobs']};artifacts={a['name']:[a['id'],a['size_in_bytes'],a['digest']]for a in artifactData['artifacts']}
+          assert jobs=={'capture (gl)': [164143283110, 'success'], 'capture (narrow_320)': [164143283332, 'success'], 'capture (integrity)': [164143283454, 'success'], 'capture (narrow_390)': [164143283455, 'success'], 'capture (consent)': [164143283513, 'success'], 'capture (lifecycle)': [164143283515, 'success'], 'capture (visual)': [164143283527, 'success'], 'capture (normal)': [164143283539, 'success'], 'capture (focus)': [164143283562, 'failure'], 'capture (pointer)': [164143283577, 'success'], 'capture (authority)': [164143283649, 'success'], 'capture (narrow_768)': [164143283694, 'success'], 'union': [164147275704, 'failure']}
+          assert artifacts=={'nslab-0606-normal': [18350365664, 388363, 'sha256:6f032985da4d19c857777c785dbff35edf33653c61df07d59fcfb9d9b8b2a435'], 'nslab-0606-strict-union': [18350310651, 48962, 'sha256:78388d649086313f7258d5d88435f0ba5ea85790e9d37ff6ff5e14130fc79f72'], 'nslab-0606-gl': [18350275061, 143568, 'sha256:dd5b22d0cad5568e2ae61565424475a2110dc831e2737c942aec44156922f7d9'], 'nslab-0606-authority': [18350156121, 165168, 'sha256:2c958e24f26ef8e47637363e4ba5a275425c55d78575c40e21e5cadd223d8dc0'], 'nslab-0606-visual': [18349256840, 1464508, 'sha256:d75d8d0bc9f7f251497ead8247055742e6465b5b0af9fc1096a12625a6d625ff'], 'nslab-0606-focus': [18349137753, 122712, 'sha256:39068629de1ee406b29650bddf81dbfb4c7ce759e73bc311899a28d95c2ec272'], 'nslab-0606-narrow_390': [18349127699, 10606665, 'sha256:663a4a7161d854a4ca4bda77b3091d145a0dc6860f032aae97d22ca0176825a9'], 'nslab-0606-consent': [18349017273, 222180, 'sha256:9fd9e522abe9593448f5110af738d12493a4bd0728ce5a70291d3e8643a2303a'], 'nslab-0606-integrity': [18348927619, 148153, 'sha256:0f37f936af917e7993a68ab174d0a0e9e74277f54424ee9733f57ceabe2f9429'], 'nslab-0606-narrow_320': [18348919681, 10590630, 'sha256:fac8ad4d1f91de3d353fc1d1b564817e833ca44b80d3b1e7a859c95651923f3e'], 'nslab-0606-lifecycle': [18348159901, 142839, 'sha256:5641118da2c57effb1332ed3734bd5751bb73a527744dc963961f6d2330d0253'], 'nslab-0606-pointer': [18348159726, 361787, 'sha256:c977f5b8abd5c41034b67f297de6e53cd3ada63a44abe2abdcf2421532436a98'], 'nslab-0606-narrow_768': [18347824758, 10808015, 'sha256:579778dc8ea8a8570d2ad6e8571777a5499b18940be93f7619608815ccce6f6d']}
+          (pathlib.Path(os.environ['QA_OUT'])/'second-terminal.json').write_text(json.dumps({'run':expectedRun,'jobs':jobs,'artifacts':artifacts},indent=2)+'\n')
           PY
       - uses: actions/setup-node@v4
         with:
@@ -162,6 +187,39 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$QA_OUT/browser"
+          if [ "$QA_CASE" = focus ]; then
+            driver_root="$RUNNER_TEMP/nslab-focus-driver"
+            wheel_dir="$RUNNER_TEMP/nslab-focus-wheel"
+            mkdir -p "$wheel_dir"
+            python -m pip download --no-deps --only-binary=:all: --dest "$wheel_dir" playwright==1.57.0
+            wheel="$wheel_dir/playwright-1.57.0-py3-none-manylinux1_x86_64.whl"
+            python - "$wheel" <<'PY'
+          import sys,pathlib,hashlib
+          b=pathlib.Path(sys.argv[1]).read_bytes()
+          assert (len(b),hashlib.sha256(b).hexdigest())==(45975252,'284ed5a706b7c389a06caa431b2f0ba9ac4130113c3a779767dda758c2497bb1')
+          PY
+            python -m pip install --no-deps --no-index --target "$driver_root" "$wheel"
+            python - "$wheel" "$driver_root" "$QA_OUT" <<'PY'
+          import sys,pathlib,hashlib,json,zipfile
+          wheel,root,out=map(pathlib.Path,sys.argv[1:]);root=root.resolve()
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          member='playwright/driver/package/lib/server/chromium/crPage.js'
+          wb=wheel.read_bytes();assert (len(wb),sha(wb))==(45975252,'284ed5a706b7c389a06caa431b2f0ba9ac4130113c3a779767dda758c2497bb1')
+          with zipfile.ZipFile(wheel) as z:pre=z.read(member)
+          path=root/member;assert path.read_bytes()==pre and (len(pre),sha(pre))==(46641,'71aab16b0912f23cb9aa3095b8072bfc6fbd6e47e4e13a7be3684b796aa1cd28')
+          old=b'promises.push(this._client.send("Emulation.setFocusEmulationEnabled", { enabled: true }));'
+          assert pre.count(old)==1
+          post=pre.replace(old,old.replace(b'true',b'false'))
+          assert (len(post),sha(post))==(46642,'13b187fcf0558fb182751ada23d5864f5ba1daba7a7b5b585cfd7a7b974c63cd')
+          path.write_bytes(post)
+          (out/'focus-crPage-original.js').write_bytes(pre);(out/'focus-crPage-patched.js').write_bytes(post)
+          manifest={'version':'1.57.0','root':str(root),'wheel':wheel.name,'wheelBytes':len(wb),'wheelSHA256':sha(wb),'member':member,'originalBytes':len(pre),'originalSHA256':sha(pre),'patchedBytes':len(post),'patchedSHA256':sha(post),'replacements':1}
+          (out/'focus-driver.json').write_text(json.dumps(manifest,indent=2)+'\n')
+          PY
+            export PYTHONPATH="$driver_root${PYTHONPATH:+:$PYTHONPATH}"
+            export NSLAB_FOCUS_DRIVER_ROOT="$driver_root"
+            export DEBUG=pw:protocol DEBUG_COLORS=0
+          fi
           xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/06-06/browser.py --case "$QA_CASE" --dist "$GITHUB_WORKSPACE/dist" --out "$QA_OUT/browser" --chrome "$QA_CHROME" --seeds "$QA_OUT/seeds24.json" --pins "$QA_OUT/published24.json" --revision "$GITHUB_SHA" 2>&1 | tee "$QA_OUT/browser.log"
       - name: Independently regenerate native canonical and reciprocal geometry receipts Node 24
         shell: bash
@@ -223,7 +281,7 @@ jobs:
           python - <<'PY'
           import json,os,pathlib
           e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-06-elmarco-native-second-60ebbd'}
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-06-elmarco-native-third-783c41'}
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
           evidence={k:e[k]for k in expected}
           assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
@@ -231,7 +289,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 5
+          fetch-depth: 6
       - uses: actions/setup-node@v4
         with:
           node-version: '24.24.0'
