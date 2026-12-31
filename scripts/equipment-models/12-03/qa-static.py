@@ -9,7 +9,7 @@ def bad(name,f):
  except (AssertionError,KeyError,TypeError,ValueError):tests.append(name);return
  raise AssertionError('adverse accepted: '+name)
 def inv():
- return {'case':'normal','external':{'GITHUB_RUN_ID':'42','GITHUB_SHA':'a'*40,'GITHUB_RUN_ATTEMPT':'1','GITHUB_REF':'refs/heads/equipment/qa-12-03-lsm980-native-first','GITHUB_JOB':'capture','RUNNER_NAME':'runner'}}
+ return {'case':'normal','external':{'GITHUB_RUN_ID':'42','GITHUB_SHA':'a'*40,'GITHUB_RUN_ATTEMPT':'1','GITHUB_REF':'refs/heads/equipment/qa-12-03-lsm980-runner-env-a99f54','GITHUB_JOB':'capture','RUNNER_NAME':'runner'}}
 good('exact first natural inventory',lambda:inventory_identity(inv(),'normal','42','a'*40))
 for key,value in [('GITHUB_RUN_ATTEMPT','2'),('GITHUB_REF','refs/heads/main'),('GITHUB_JOB','union'),('GITHUB_RUN_ID','other'),('GITHUB_SHA','other'),('RUNNER_NAME','')]:
  def altered(k=key,v=value):

@@ -511,14 +511,19 @@ def verify_case(root,case):
  pub=verify_publication(root);net=network_proof(p,r['base'],pub,read(p/'server.json'),case,gs)
  return {'case':case,'groups':len(gs),'models':len(models),'network':net,'images':len(list((p/'images').glob('*.png')))}
 def inventory_identity(inv,case,run,head):
- assert inv['case']==case and inv['external']['GITHUB_RUN_ID']==run and inv['external']['GITHUB_SHA']==head and inv['external']['GITHUB_RUN_ATTEMPT']=='1'and inv['external']['GITHUB_REF']=='refs/heads/equipment/qa-12-03-lsm980-native-first'and inv['external']['GITHUB_JOB']=='capture'and inv['external']['RUNNER_NAME']
+ assert inv['case']==case and inv['external']['GITHUB_RUN_ID']==run and inv['external']['GITHUB_SHA']==head and inv['external']['GITHUB_RUN_ATTEMPT']=='1'and inv['external']['GITHUB_REF']=='refs/heads/equipment/qa-12-03-lsm980-runner-env-a99f54'and inv['external']['GITHUB_JOB']=='capture'and inv['external']['RUNNER_NAME']
 def inventory(root,case,run,head):
  inv=read(root/'inventory.json');inventory_identity(inv,case,run,head);actual={}
  for f in root.rglob('*'):
   assert not f.is_symlink()
   if f.is_file()and f!=root/'inventory.json':b=f.read_bytes();actual[str(f.relative_to(root))]={'bytes':len(b),'sha256':H(b)}
  assert actual==inv['files']
- lineage=read(root/'lineage.json');assert lineage['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and lineage['sourceTree']=='c67bdb6be2980f5c34290524a105867660b4ee3a'and lineage['qa']==head and [lineage[k]for k in ['baseLeaves','sourceLeaves','qaLeaves']]==[9589,9600,9610]
+ previous=read(root/'prior-actual-run.json');jobs=read(root/'prior-actual-jobs.json')
+ assert (previous['id'],previous['head_sha'],previous['head_branch'],previous['event'],previous['run_attempt'],previous['status'],previous['conclusion'])==(52960489739,'a99f5485c420e9197632ac6091f317206ae98291','equipment/qa-12-03-lsm980-native-first','push',1,'completed','failure')
+ assert jobs['total_count']==0 and jobs['jobs']==[]
+ lineage=read(root/'lineage.json');assert lineage['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and lineage['source']=='b3c8586be67780bf10bd39a4e08d7b62cf6dc762'and lineage['sourceTree']=='c67bdb6be2980f5c34290524a105867660b4ee3a'and lineage['qa']==head and lineage['priorActual']=='a99f5485c420e9197632ac6091f317206ae98291'and lineage['priorActualTree']=='f6f6c45ce92afd881bb91b0e20703afdddf11d81'and lineage['priorActualRun']==52960489739 and [lineage[k]for k in ['baseLeaves','sourceLeaves','priorActualQALeaves','qaLeaves']]==[9589,9600,9610,9610]
+ assert set(lineage['qaPaths'])=={'.github/workflows/equipment-12-03-lsm980-native-first.yml','scripts/equipment-models/12-03/browser-qa.py','scripts/equipment-models/12-03/qa-runtime.js','scripts/equipment-models/12-03/qa-published.mjs','scripts/equipment-models/12-03/qa-science.mjs','scripts/equipment-models/12-03/qa-geometry.mjs','scripts/equipment-models/12-03/qa-seeds.mjs','scripts/equipment-models/12-03/qa-static.mjs','scripts/equipment-models/12-03/qa-static.py','scripts/equipment-models/12-03/validate.py'} and len(lineage['qaPaths'])==10
+ assert sorted(lineage['qaMods'])==sorted(['.github/workflows/equipment-12-03-lsm980-native-first.yml','scripts/equipment-models/12-03/qa-static.py','scripts/equipment-models/12-03/validate.py'])
  for name in ['node22-tests.log','node24-tests.log']:
   s=(root/name).read_text().splitlines();assert '# pass 49'in s and '# fail 0'in s
  for name in ['node22-canonical.json','node24-canonical.json']:assert H((root/name).read_bytes())=='9e8ebc1e35a6551f9a02bb6a58dc554d897f5d1f9eb2880e970765054a38954a'
