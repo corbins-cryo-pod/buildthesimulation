@@ -3,7 +3,7 @@ import argparse,hashlib,json,math,pathlib,re,urllib.parse,functools,subprocess
 from PIL import Image,ImageFont,ImageDraw,ImageChops
 ROOT='/equipment-prototypes/06-11/current/';KEY='bts.06-11.independent-projection-exchange-journal.v1';SCHEMA=KEY;FIXTURE='OF12G-OPTICAL-ILLUSTRATION-001+BTS-OF12G-INDEPENDENT-EXCHANGE-001'
 LEGACY='/simulations/equipment/06-11/simulator/index.html';ORBIT='/vendor/three/OrbitControls.js';SOLVER='/equipment/06-11/solver.mjs';PEER='/qa-peer.html';PEER_BYTES=b'<!doctype html><meta charset="utf-8"><title>OF-12G QA peer only</title><p>Independent native storage peer.</p>\n'
-BRANCH='refs/heads/equipment/qa-06-11-jeio-first-e00368'
+BRANCH='refs/heads/equipment/qa-06-11-jeio-viewport-2cb547'
 CASES=('normal','pointer','focus','authority','consent','gl','lifecycle','integrity','viewport','visual','narrow_320','narrow_390','narrow_768')
 BOM_SHA='6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48';TEXT_SHA='a5844d3cda630c78ea4f6c55ee11a0bd2172ba9a79cafec6e3fa35ccb3157991'
 FLAGS={'documentaryOnly':True,'independentAuthoredFixturesOnly':True,'physicalOperation':False,'manufacturing':False,'calibrated':False,'biological':False,'airflowPrediction':False,'physicalThermalPrediction':False}
@@ -127,6 +127,52 @@ def initiator_urls(initiator):
    out.extend(x.get('url')for x in s.get('callFrames',[]));s=s.get('parent')
   return out
  return []
+def static_literal(line,col,target,parent):
+ if type(col)is not int or col<0:return False
+ u=line.encode('utf-16-le');truncate=col*2
+ if truncate+2>len(u):return False
+ try:before=u[:truncate].decode('utf-16-le');after=u[truncate:].decode('utf-16-le')
+ except UnicodeDecodeError:return False
+ # Exact native source coordinate of a static module specifier; dynamic
+ # import(), arbitrary strings, comments and unrelated URLs never qualify.
+ if not re.search(r'(?:\bfrom\s*|^\s*import\s*)$',before):return False
+ m=re.match(r"""(['"])([^'"\\\r\n]+)\1""",after)
+ return bool(m and m[2].startswith(('./','../','/')) and urllib.parse.urljoin(parent,m[2])==target)
+STATIC_LEGACY={
+ '/_astro/three.module.CPZQEbcc.js':('/_astro/simulator.astro_astro_type_script_index_0_lang.DktcgSr1.js',0,18),
+ '/_astro/GLTFLoader.DEQ_xH2x.js':('/_astro/simulator.astro_astro_type_script_index_0_lang.DktcgSr1.js',0,74),
+ '/_astro/OrbitControls.CvX0IEyR.js':('/_astro/simulator.astro_astro_type_script_index_0_lang.DktcgSr1.js',0,131),
+ '/_astro/three.core.NlUKceL7.js':('/_astro/simulator.astro_astro_type_script_index_0_lang.DktcgSr1.js',0,286),
+ '/_astro/BufferGeometryUtils.C2ZuqmFE.js':('/_astro/simulator.astro_astro_type_script_index_0_lang.DktcgSr1.js',0,319),
+ '/_astro/hooks.module.Dtm_W4Ov.js':('/_astro/SiteSearch.CyoqXoau.js',0,41),
+ '/_astro/jsxRuntime.module.DyQSt29u.js':('/_astro/SiteSearch.CyoqXoau.js',0,88),
+ '/_astro/preact.module.D9mvYqus.js':('/_astro/SiteSearch.CyoqXoau.js',0,140),
+ '/_astro/preload-helper.BlTxHScW.js':('/_astro/client.BpK0GUeu.js',1,18)}
+STATIC_CURRENT={
+ '/vendor/three/three.module.js':(ROOT+'app.mjs',0,19),ORBIT:(ROOT+'app.mjs',1,28),
+ ROOT+'session.mjs':(ROOT+'app.mjs',2,94),ROOT+'original-model.mjs':(ROOT+'app.mjs',3,52),
+ ROOT+'rig.mjs':(ROOT+'app.mjs',5,46),ROOT+'pointer.mjs':(ROOT+'app.mjs',6,200),
+ ROOT+'charts.mjs':(ROOT+'app.mjs',8,27),ROOT+'thermal.mjs':(ROOT+'app.mjs',9,26),
+ '/vendor/three/three.core.js':('/vendor/three/three.module.js',5,3515)}
+def exact_static_import(origin,r,path,legacy,paths,build):
+ ini=r['initiator']
+ if set(ini)!= {'type','url','lineNumber','columnNumber'} or ini['type']!='script' or r['type']!='Script':return False
+ parent=source_path(ini['url'],origin);line=ini['lineNumber'];col=ini['columnNumber'];roster=STATIC_LEGACY if legacy else STATIC_CURRENT
+ if parent not in paths or path not in paths or type(line)is not int or type(col)is not int or roster.get(path)!=(parent,line,col):return False
+ if not query_allowed(parent,urllib.parse.urlsplit(ini['url']).query,legacy):return False
+ dest=(build/parent.lstrip('/')).resolve()
+ if not dest.is_relative_to(build.resolve())or not dest.is_file():return False
+ lines=dest.read_bytes().decode('utf-8-sig').split('\n')
+ return 0<=line<len(lines) and static_literal(lines[line],col,r['url'],ini['url'])
+def current_lazy_image(path,ini,paths,build):
+ if path not in LEGACY_IMAGES or ini!={'type':'other'} or not {CURRENT_DOC,path}<=paths:return False
+ # These two retained current HTML images are the only native lazy-other
+ # exception. Both exact raw and exact rebuilt HTML must own the tag.
+ raw=pathlib.Path('public'+CURRENT_DOC);served=(build/CURRENT_DOC.lstrip('/')).resolve()
+ if not served.is_relative_to(build.resolve())or not served.is_file():return False
+ tag=rb'<img src="'+re.escape(path.encode())+rb'" alt="[^"]+" width="780" height="580" loading="lazy">'
+ a=raw.read_bytes();b=served.read_bytes()
+ return len(re.findall(tag,a))==len(re.findall(tag,b))==1 and re.findall(tag,a)==re.findall(tag,b)
 def exact_dependency(origin,r,v,path,d,legacy,paths,build):
  need(r['type']==v['type'],'actual native request/response resource type')
  typ=r['type'];ini=r['initiator'];kind=ini.get('type');owner=source_path(d['frame']['url'],origin)if d else None
@@ -142,11 +188,11 @@ def exact_dependency(origin,r,v,path,d,legacy,paths,build):
  need(owner!=PEER,'QA peer cannot own product dependencies')
  if not legacy:
   if path in CURRENT_FETCH:
-   frames=initiator_frames(ini);need(typ=='Fetch'and kind=='script'and len(frames)>=2 and source_path(frames[0].get('url'),origin)==ROOT+'pointer.mjs'and frames[0].get('functionName')=='verifiedBytes'and frames[0].get('lineNumber')==79 and any(source_path(x.get('url'),origin)==ROOT+'app.mjs'and x.get('lineNumber')==184 for x in frames[1:]),'exact current verified source fetch dependency and pinned source stack');return
-  if path in CURRENT_IMPORTS:need(typ=='Script'and kind in ('parser','script')and bool(actual&CURRENT_IMPORTS[path]),'exact current module dependency');return
+   frames=initiator_frames(ini);need(typ=='Fetch'and kind=='script'and len(frames)>=2 and source_path(frames[0].get('url'),origin)==ROOT+'pointer.mjs'and frames[0].get('functionName')=='verifiedBytes'and frames[0].get('lineNumber')==79 and any(source_path(x.get('url'),origin)==ROOT+'app.mjs'and x.get('lineNumber')==185 for x in frames[1:]),'exact current verified source fetch dependency and pinned source stack');return
+  if path in CURRENT_IMPORTS:need(typ=='Script'and kind in ('parser','script')and (bool(actual&CURRENT_IMPORTS[path])or exact_static_import(origin,r,path,False,paths,build)),'exact current module dependency');return
   if path in ('/scripts/theme.js','/scripts/viewer-theme.js'):need(typ=='Script'and kind=='parser'and actual=={CURRENT_DOC},'exact current document script');return
   if path in {ROOT+'station.css','/styles/theme.css','/styles/viewer-theme.css','/styles/technical-publication.css'}:need(typ=='Stylesheet'and kind=='parser'and actual=={CURRENT_DOC},'exact current document stylesheet');return
-  if path in LEGACY_IMAGES:need(typ=='Image'and kind=='parser'and actual=={CURRENT_DOC},'exact current source documentary image');return
+  if path in LEGACY_IMAGES:need(typ=='Image'and (kind=='parser'and actual=={CURRENT_DOC} or current_lazy_image(path,ini,paths,build)),'exact current source documentary image');return
   if path.startswith('/fonts/'):
    styles={ROOT+'station.css','/styles/technical-publication.css','/styles/theme.css','/styles/viewer-theme.css'}
    need(typ=='Font'and kind=='parser'and any(x in styles and path.encode() in pathlib.Path('public'+x).read_bytes()for x in actual),'exact current font source CSS URL');return
@@ -171,7 +217,7 @@ def exact_dependency(origin,r,v,path,d,legacy,paths,build):
  if path.startswith('/fonts/')or path.endswith(('.woff','.woff2')):
   need(typ=='Font'and kind=='parser'and any(literal(x,path)for x in actual),'actual legacy font CSS source dependency');return
  if generated(path)or path.startswith('/vendor/three/'):
-  need(typ==('Stylesheet'if path.endswith('.css')else'Script')and kind in ('parser','script')and any(literal(x,path)for x in actual),'actual legacy generated literal dependency');return
+  need(typ==('Stylesheet'if path.endswith('.css')else'Script')and kind in ('parser','script')and (any(literal(x,path)for x in actual)or exact_static_import(origin,r,path,True,paths,build)),'actual legacy generated literal dependency');return
  raise AssertionError('unrecognized legacy resource dependency '+path)
 def exact_local_data(origin,r,d,paths,build):
  need(d and r['type']=='Image'and r['url'].startswith('data:image/')and r['documentURL']==d['frame']['url'],'native local image exact frame role')
@@ -954,7 +1000,7 @@ def selftest(seeds):
  neg('native read-only export falsely claims local grant',lambda:continuous_lease({'leases':[lease]},1,6,False))
  eurl='http://127.0.0.1:12345'+ROOT;dr={'file':'reader-journal.json','url':'blob:http://127.0.0.1:12345/unique','bytes':5,'sha256':'a'*64};bl={'url':dr['url'],'size':5,'bytes':5,'sha256':dr['sha256'],'mime':'application/json','ordinal':3,'revoked':5,'stack':eurl+'app.mjs?viewer-theme=1:125:40'}
  pos('exact modeled native read-only export Blob identity',lambda:export_blob({'blobs':[bl]},dr,{'ordinal':2},{'url':eurl},{'ordinal':6}))
- for label,change in [('foreign URL',{'url':'blob:http://evil/other'}),('wrong MIME',{'mime':'image/png'}),('wrong source stack',{'stack':eurl+'app.mjs:124:40'}),('late revocation',{'revoked':7}),('prior Blob',{'ordinal':1})]:
+ for label,change in [('foreign URL',{'url':'blob:http://evil/other'}),('wrong MIME',{'mime':'image/png'}),('wrong source stack',{'stack':eurl+'app.mjs:126:40'}),('late revocation',{'revoked':7}),('prior Blob',{'ordinal':1})]:
   neg('native download rejects '+label,lambda change=change:export_blob({'blobs':[{**bl,**change}]},dr,{'ordinal':2},{'url':eurl},{'ordinal':6}))
  # Complete terminal roster: an extra source-owned write after the last
  # named snapshot must be rejected even when the original action was valid.
@@ -979,9 +1025,9 @@ def selftest(seeds):
  origin=urllib.parse.urlsplit('http://127.0.0.1:12345');r={'url':'http://127.0.0.1:12345'+SOLVER,'method':'GET','loader':'L','frame':'F','type':'Fetch'};v={**r,'status':200};body={'path':SOLVER,'bytes':2,'sha256':'x','representation':'decoded-text'};pin={'bytes':2,'sha256':'x'};orb={'bytes':38797,'sha256':BOM_SHA}
  pos('exact native URL body modeled',lambda:need(exact_body(origin,r,v,body,pin,orb)==SOLVER,'exact'));neg('foreign HTTP host',lambda:exact_body(origin,{**r,'url':'https://example.com'+SOLVER},{**v,'url':'https://example.com'+SOLVER},body,pin,orb));neg('body mismatch',lambda:exact_body(origin,r,v,{**body,'sha256':'bad'},pin,orb));neg('loader mismatch',lambda:exact_body(origin,r,{**v,'loader':'X'},body,pin,orb))
  fake={**r,'type':'Image','url':r['url']+'?viewer-theme=1'};neg('solver viewer-theme image forged',lambda:exact_body(origin,fake,{**fake,'status':200},body,pin,orb))
- d={'frame':{'url':origin.geturl()+ROOT}};rq={**r,'type':'Fetch','documentURL':d['frame']['url'],'initiator':{'type':'script','stack':{'callFrames':[{'url':origin.geturl()+ROOT+'pointer.mjs','functionName':'verifiedBytes','lineNumber':79},{'url':origin.geturl()+ROOT+'app.mjs','lineNumber':184}]}}}
+ d={'frame':{'url':origin.geturl()+ROOT}};rq={**r,'type':'Fetch','documentURL':d['frame']['url'],'initiator':{'type':'script','stack':{'callFrames':[{'url':origin.geturl()+ROOT+'pointer.mjs','functionName':'verifiedBytes','lineNumber':79},{'url':origin.geturl()+ROOT+'app.mjs','lineNumber':185}]}}}
  pos('modeled exact native verified solver fetch class',lambda:exact_dependency(origin,rq,rq,SOLVER,d,False,{SOLVER},pathlib.Path('public')))
- for label,wrong in [('image',{**rq,'type':'Image'}),('parser',{**rq,'initiator':{'type':'parser','url':d['frame']['url']}}),('foreign stack',{**rq,'initiator':{'type':'script','stack':{'callFrames':[{'url':'https://example.com'+ROOT+'pointer.mjs'}]}}}),('foreign document',{**rq,'documentURL':origin.geturl()+PEER}),('wrong source stack line',{**rq,'initiator':{'type':'script','stack':{'callFrames':[{'url':origin.geturl()+ROOT+'pointer.mjs','functionName':'verifiedBytes','lineNumber':78},{'url':origin.geturl()+ROOT+'app.mjs','lineNumber':184}]}}})]:
+ for label,wrong in [('image',{**rq,'type':'Image'}),('parser',{**rq,'initiator':{'type':'parser','url':d['frame']['url']}}),('foreign stack',{**rq,'initiator':{'type':'script','stack':{'callFrames':[{'url':'https://example.com'+ROOT+'pointer.mjs'}]}}}),('foreign document',{**rq,'documentURL':origin.geturl()+PEER}),('wrong source stack line',{**rq,'initiator':{'type':'script','stack':{'callFrames':[{'url':origin.geturl()+ROOT+'pointer.mjs','functionName':'verifiedBytes','lineNumber':78},{'url':origin.geturl()+ROOT+'app.mjs','lineNumber':185}]}}})]:
   neg('verified solver rejects '+label,lambda wrong=wrong:exact_dependency(origin,wrong,wrong,SOLVER,d,False,{SOLVER},pathlib.Path('public')))
  pos('exact standard publisher app query',lambda:need(query_allowed(ROOT+'app.mjs','viewer-theme=1',False),'query'))
  neg('unpublished app URL without expected query',lambda:need(query_allowed(ROOT+'app.mjs','',False),'query'))
@@ -1099,14 +1145,38 @@ def selftest(seeds):
  d=events[0];u=events[-1]
  for item in [{**d,'type':'pointercancel','id':'foreign','ordinal':2.5},{**d,'type':'pointermove','buttons':0,'ordinal':2.5},{**d,'type':'pointermove','id':'foreign','ordinal':2.5},{**d,'type':'wheel','ordinal':2.5},{**d,'pointerId':99,'ordinal':2.5}]:
   neg('other native source gesture retirement '+item['type']+str(item.get('id'))+str(item.get('buttons'))+str(item.get('pointerId')),lambda item=item:need(focus_evidence({'events':events+[item]},before_focus,mid,after,'mouse'),'not isolated'))
+ # Exact actual static Chrome import shapes and current lazy documentary
+ # images from previous immutable RED native run, with targeted forgery guards.
+ so=urllib.parse.urlsplit('http://127.0.0.1:33045');base='http://127.0.0.1:33045'
+ for child,(parent,line,col)in STATIC_CURRENT.items():
+  u=base+parent+('?viewer-theme=1'if parent==ROOT+'app.mjs'else'')
+  req={'type':'Script','url':base+child,'initiator':{'type':'script','url':u,'lineNumber':line,'columnNumber':col}}
+  paths={parent,child};build=pathlib.Path('public')
+  pos('exact actual-shaped current static import '+child,lambda:need(exact_static_import(so,req,child,False,paths,build),'static current'))
+  for label,change in [('foreign parent',{'url':u.replace('127.0.0.1','example.invalid')}),('unapproved parent query',{'url':u.split('?')[0]+'?fake=1'}),('wrong coordinate',{'columnNumber':col+1}),('wrong line',{'lineNumber':line+1}),('bool coordinate',{'columnNumber':False}),('extra stack',{'stack':{}})]:
+   neg('static current '+child+' rejects '+label,lambda change=change:need(exact_static_import(so,{**req,'initiator':{**req['initiator'],**change}},child,False,paths,build),'static current'))
+  neg('static current rejects unowned parent '+child,lambda:need(exact_static_import(so,req,child,False,{child},build),'static current'))
+  neg('static current rejects wrong target '+child,lambda:need(exact_static_import(so,{**req,'url':base+child+'?evil=1'},child,False,paths,build),'static current'))
+ for child,(parent,line,col)in STATIC_LEGACY.items():
+  literal='./'+child.rsplit('/',1)[-1];u=base+parent;prefix='import{a as '+('b'*(col-19))+'}from' if col>=19 else 'import{a as b}from'
+  prefix='import{a}from'+(' '*(col-len('import{a}from')))
+  actual=prefix+'"'+literal+'";'
+  pos('legacy static coordinate and literal '+child,lambda:need(static_literal(actual,col,base+child,u),'static legacy'))
+  neg('legacy static rejects arbitrary string '+child,lambda:need(static_literal('const a='+(' '*(col-8))+'"'+literal+'";',col,base+child,u),'static legacy'))
+  neg('legacy static rejects wrong child '+child,lambda:need(static_literal(actual,col,base+child+'?evil=1',u),'static legacy'))
+ for child in LEGACY_IMAGES:
+  pos('exact current native lazy Image other '+child,lambda:need(current_lazy_image(child,{'type':'other'},{CURRENT_DOC,child},pathlib.Path('public')),'exact lazy current'))
+  for ini,paths in [({'type':'other','url':base+CURRENT_DOC},{CURRENT_DOC,child}),({'type':'parser'},{CURRENT_DOC,child}),({'type':'other'},{child})]:
+   neg('current lazy rejects foreign/unowned '+child+str(ini)+str(len(paths)),lambda:need(current_lazy_image(child,ini,paths,pathlib.Path('public')),'exact lazy current'))
+ neg('current lazy rejects arbitrary image',lambda:need(current_lazy_image('/equipment/06-11/other.webp',{'type':'other'},{CURRENT_DOC,'/equipment/06-11/other.webp'},pathlib.Path('public')),'exact lazy current'))
  print(json.dumps(out,separators=(',',':')))
 def main():
  q=argparse.ArgumentParser();q.add_argument('--selftest',action='store_true');q.add_argument('--root',type=pathlib.Path);q.add_argument('--build',type=pathlib.Path);q.add_argument('--seeds',type=pathlib.Path,required=True);q.add_argument('--run');q.add_argument('--head');a=q.parse_args();seeds=load(a.seeds)
  if a.selftest:return selftest(seeds)
  need(a.root and a.build and a.run and re.fullmatch(r'[a-f0-9]{40}',a.head),'official actual union args')
  oid=lambda ref:subprocess.check_output(['git','rev-parse',ref],text=True).strip()
- need(oid('HEAD')==a.head and oid('HEAD~2')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~2^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720' and oid('HEAD~1^{tree}')=='e003684b32adf0d76e6216bf4d086028a58dd49b','fresh actual union checkout independent exact source lineage')
- for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2')]:need(subprocess.check_output(['git','rev-list','--parents','-n','1',ref],text=True).split()==[oid(ref),oid(parent)],'exact introduced parent chain, excluding main shallow boundary')
+ need(oid('HEAD')==a.head and oid('HEAD~4')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~4^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720' and oid('HEAD~3^{tree}')=='e003684b32adf0d76e6216bf4d086028a58dd49b' and oid('HEAD~2')=='2cb54716bf84ca98cbce5a7b8cec9e69d2dad2a2' and oid('HEAD~2^{tree}')=='e8a8af23ada3b912a35932c85cc9cc158076b78b' and oid('HEAD~1^{tree}')=='1b3abcc433ee8ba60f7dd87711ebb18493606975','fresh actual union checkout independent exact source lineage')
+ for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3'),('HEAD~3','HEAD~4')]:need(subprocess.check_output(['git','rev-list','--parents','-n','1',ref],text=True).split()==[oid(ref),oid(parent)],'exact introduced parent chain, excluding main shallow boundary')
  expected=json.loads(subprocess.check_output(['node','scripts/equipment-models/06-11/fixtures.mjs','--dist',str(a.build)],text=True));independent=json.loads(subprocess.check_output(['node','scripts/equipment-models/06-11/fixtures.mjs','--expected'],text=True));need(independent=={k:v for k,v in expected.items()if k!=LEGACY},'fresh exact publication transformation')
  need(sorted(x.name for x in a.root.iterdir())==sorted('of12g-0611-'+c for c in CASES),'exact complete official natural native case artifact roster')
  fresh=json.loads(subprocess.check_output(['python','scripts/equipment-models/06-11/union.py','--selftest','--seeds',str(a.seeds)],text=True));result=[];lineages=[]
@@ -1117,8 +1187,8 @@ def main():
   for name in ['geo-static22.json','geo-static24.json']:need(load(folder/name)=={'scope':'modeled CPU source/ray evidence only','positive':3,'negative':15},'exact modeled reciprocal geometry receipts')
   need(load(folder/'static-python.json')==fresh and fresh['positive'] and fresh['negative'],'modeled independent adversary receipt')
   for name in ['source22.log','source24.log']:
-   s=(folder/name).read_text();need(re.search(r'(?:#|ℹ) tests 32\b',s) and re.search(r'(?:#|ℹ) pass 32\b',s) and re.search(r'(?:#|ℹ) fail 0\b',s),'exact all 32 approved original/current tests')
-  ln=load(folder/'lineage.json');need(ln['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and ln['baseTree']=='a5c44951e5dce7673ced7994381c229e7c9ee720'and ln['sourceTree']=='e003684b32adf0d76e6216bf4d086028a58dd49b'and re.fullmatch(r'[a-f0-9]{40}',ln['sourceCommit'])and len({ln['base'],ln['sourceCommit'],a.head})==3 and ln['qa']==a.head and ln['qaTree']==oid('HEAD^{tree}') and ln['sourceCommit']==oid('HEAD~1') and [ln[k]for k in ('baseLeaves','sourceLeaves','qaLeaves')]==[9589,9601,9609]and ln['qaPaths']==sorted(['.github/workflows/equipment-06-11-jeio-native-first.yml']+['scripts/equipment-models/06-11/'+p for p in ('browser.py','fixtures.mjs','geometry.mjs','roles.json','runtime.js','union.py','source-pins.json')]),'exact source and sole eight-path additive QA ancestry');lineages.append(ln)
+   s=(folder/name).read_text();need(re.search(r'(?:#|ℹ) tests 33\b',s) and re.search(r'(?:#|ℹ) pass 33\b',s) and re.search(r'(?:#|ℹ) fail 0\b',s),'exact all 33 approved original/current tests')
+  ln=load(folder/'lineage.json');need(ln['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and ln['baseTree']=='a5c44951e5dce7673ced7994381c229e7c9ee720'and ln['sourceTree']=='3b53f6abb48bea3e56508b2b50b87126e35347b4'and ln['sourceCombinedTree']=='1b3abcc433ee8ba60f7dd87711ebb18493606975'and ln['priorRedCommit']=='2cb54716bf84ca98cbce5a7b8cec9e69d2dad2a2'and ln['priorRedTree']=='e8a8af23ada3b912a35932c85cc9cc158076b78b'and re.fullmatch(r'[a-f0-9]{40}',ln['sourceCommit'])and len({ln['base'],ln['sourceCommit'],a.head})==3 and ln['qa']==a.head and ln['qaTree']==oid('HEAD^{tree}') and ln['sourceCommit']==oid('HEAD~1') and [ln[k]for k in ('baseLeaves','sourceLeaves','qaLeaves')]==[9589,9601,9609]and ln['qaPaths']==sorted(['.github/workflows/equipment-06-11-jeio-native-first.yml']+['scripts/equipment-models/06-11/'+p for p in ('union.py','source-pins.json')])and ln['sourcePaths']==sorted(['public/equipment-prototypes/06-11/current/app.mjs','tests/equipment-06-11-current.mjs','docs/equipment-development/06-11-current.md']),'exact source corrective ancestry and sole three-path QA substitution');lineages.append(ln)
   sourcePins=load(pathlib.Path(__file__).with_name('source-pins.json'));need(load(folder/'source-pins.json')==sourcePins and len(sourcePins)==61,'exact source pin receipt')
   for r in sourcePins:
    b=pathlib.Path(r['path']).read_bytes();need((len(b),SHA(b),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git']),'independent source pin '+r['path'])

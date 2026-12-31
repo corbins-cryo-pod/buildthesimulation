@@ -16,9 +16,9 @@
   {
     "path": "docs/equipment-development/06-11-current.md",
     "mode": "100644",
-    "bytes": 6272,
-    "git": "138e5c2b34a1d5433382dc7d9552129ed53b6ff1",
-    "sha256": "0bb65284d17d081b4b58db24941af966342818efe47b00b7bc3d34df879179bc"
+    "bytes": 7338,
+    "git": "e4b12f08f68f6739037e4aa3db8fd75a8adf5079",
+    "sha256": "d300347980f1a4f3cd6c9773766e42f61eda83621d0ad957d47a1e20933587c3"
   },
   {
     "path": "package-lock.json",
@@ -37,9 +37,9 @@
   {
     "path": "public/equipment-prototypes/06-11/current/app.mjs",
     "mode": "100644",
-    "bytes": 30470,
-    "git": "8449cbc0573080ada9cfea71be3617f59cf17933",
-    "sha256": "c72b2ddb643494d00e7794a85c339dfc955bfd8a8c37abbbe94ad7db6512be5d"
+    "bytes": 30469,
+    "git": "f572205b0dfc12d69a2b2261f581ee632ee9e512",
+    "sha256": "b0621a7a10abc3ff61efa5362d886caab68e6bfc14682f0ae70dd51586b50dda"
   },
   {
     "path": "public/equipment-prototypes/06-11/current/charts.mjs",
@@ -408,9 +408,9 @@
   {
     "path": "tests/equipment-06-11-current.mjs",
     "mode": "100644",
-    "bytes": 35367,
-    "git": "c1705aef95c07e58c4298914ba4b7f41bec93d21",
-    "sha256": "487faa382768fb3faa5164348497f2ade4e61a764b5ab99324a7db0e3ad9171d"
+    "bytes": 38744,
+    "git": "42f0af63eb7ad97052839de5740622af8cc48589",
+    "sha256": "831395fe90776779e51aba3b3e57599d88d1c9ec87e0779ea99e9e8b4bc651b0"
   },
   {
     "path": "tests/equipment-06-11-of12g.mjs",

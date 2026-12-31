@@ -1,7 +1,7 @@
 name: 06-11 Jeio OF-12G bounded native first
 on:
   push:
-    branches: [equipment/qa-06-11-jeio-first-e00368]
+    branches: [equipment/qa-06-11-jeio-viewport-2cb547]
     paths:
       - 'scripts/equipment-models/06-11/**'
       - '.github/workflows/equipment-06-11-jeio-native-first.yml'
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 60
     env:
       QA_CASE: ${{ matrix.case }}
-      QA_BRANCH: refs/heads/equipment/qa-06-11-jeio-first-e00368
+      QA_BRANCH: refs/heads/equipment/qa-06-11-jeio-viewport-2cb547
     steps:
       - name: Initialize actual runner evidence directory and prove first natural branch creation
         shell: bash
@@ -35,7 +35,7 @@ jobs:
           python - <<'PY'
           import json,os,pathlib
           e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-11-jeio-first-e00368'}
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-11-jeio-viewport-2cb547'}
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
           evidence={k:e[k]for k in expected}
           assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
@@ -43,9 +43,9 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 5
           persist-credentials: false
-      - name: Prove exact immutable source parent and sole additive QA scope
+      - name: Prove immutable prior RED and exact source and QA corrective scopes
         shell: bash
         run: |
           set -euo pipefail
@@ -54,26 +54,31 @@ jobs:
           out=pathlib.Path(os.environ['QA_OUT']);git=lambda *a:subprocess.check_output(['git',*a])
           oid=lambda ref:git('rev-parse',ref).decode().strip()
           assert oid('HEAD')==os.environ['GITHUB_SHA'] and os.environ['GITHUB_REF']==os.environ['QA_BRANCH']
-          assert oid('HEAD~2')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~2^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
-          assert oid('HEAD~1^{tree}')=='e003684b32adf0d76e6216bf4d086028a58dd49b'
-          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2')]:
+          assert oid('HEAD~4')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~4^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
+          assert oid('HEAD~3^{tree}')=='e003684b32adf0d76e6216bf4d086028a58dd49b'
+          assert oid('HEAD~2')=='2cb54716bf84ca98cbce5a7b8cec9e69d2dad2a2' and oid('HEAD~2^{tree}')=='e8a8af23ada3b912a35932c85cc9cc158076b78b'
+          assert oid('HEAD~1^{tree}')=='1b3abcc433ee8ba60f7dd87711ebb18493606975'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3'),('HEAD~3','HEAD~4')]:
            assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
           qa=['.github/workflows/equipment-06-11-jeio-native-first.yml']+['scripts/equipment-models/06-11/'+p for p in ('browser.py','fixtures.mjs','geometry.mjs','roles.json','runtime.js','union.py','source-pins.json')]
           source=['public/equipment-prototypes/06-11/current/'+p for p in ('app.mjs','charts.mjs','index.html','manifest.json','original-model.mjs','pointer.mjs','rig.mjs','session.mjs','station.css','thermal.mjs')]+['tests/equipment-06-11-current.mjs','docs/equipment-development/06-11-current.md','src/pages/simulations/equipment/06-11/simulator.astro']
           def changes(old,new):
            return dict((p,k)for k,p in (line.split('\t') for line in git('diff','--name-status','--no-renames',old,new).decode().splitlines()))
           expected={p:'A'for p in source};expected[source[-1]]='M'
-          assert changes('HEAD~2','HEAD~1')==expected and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          sourceFix=['public/equipment-prototypes/06-11/current/app.mjs','tests/equipment-06-11-current.mjs','docs/equipment-development/06-11-current.md']
+          qaFix=['.github/workflows/equipment-06-11-jeio-native-first.yml','scripts/equipment-models/06-11/union.py','scripts/equipment-models/06-11/source-pins.json']
+          assert changes('HEAD~4','HEAD~3')==expected and changes('HEAD~3','HEAD~2')=={p:'A'for p in qa}
+          assert changes('HEAD~2','HEAD~1')=={p:'M'for p in sourceFix} and changes('HEAD~1','HEAD')=={p:'M'for p in qaFix}
           for p in qa+source:assert git('ls-tree','HEAD','--',p).decode().startswith('100644 blob ')
           leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
-          assert [leaves(x)for x in ('HEAD~2','HEAD~1','HEAD')]==[9589,9601,9609]
+          assert [leaves(x)for x in ('HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD')]==[9589,9601,9609,9609,9609]
           pins=json.loads(pathlib.Path('scripts/equipment-models/06-11/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==61
           for r in pins:
            p=pathlib.Path(r['path']);b=p.read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
            assert git('ls-tree','HEAD~1','--',r['path']).decode().split('\t')[0]==r['mode']+' blob '+r['git']
            assert git('ls-tree','HEAD','--',r['path']).decode().split('\t')[0]==r['mode']+' blob '+r['git']
           (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
-          record={'base':oid('HEAD~2'),'baseTree':oid('HEAD~2^{tree}'),'baseLeaves':leaves('HEAD~2'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'sourceLeaves':leaves('HEAD~1'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaLeaves':leaves('HEAD'),'qaPaths':sorted(qa)}
+          record={'base':oid('HEAD~4'),'baseTree':oid('HEAD~4^{tree}'),'baseLeaves':leaves('HEAD~4'),'priorRedCommit':oid('HEAD~2'),'priorRedTree':oid('HEAD~2^{tree}'),'sourceCommit':oid('HEAD~1'),'sourceTree':'3b53f6abb48bea3e56508b2b50b87126e35347b4','sourceCombinedTree':oid('HEAD~1^{tree}'),'sourceLeaves':leaves('HEAD~3'),'sourcePaths':sorted(sourceFix),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaLeaves':leaves('HEAD'),'qaPaths':sorted(qaFix)}
           (out/'lineage.json').write_text(json.dumps(record,indent=2)+'\n')
           keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME')
           (out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
@@ -196,7 +201,7 @@ jobs:
           python - <<'PY'
           import json,os,pathlib
           e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-11-jeio-first-e00368'}
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-11-jeio-viewport-2cb547'}
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
           evidence={k:e[k]for k in expected}
           assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
@@ -204,7 +209,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 5
       - uses: actions/setup-node@v4
         with:
           node-version: '24.24.0'
