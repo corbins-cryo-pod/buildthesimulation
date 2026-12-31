@@ -400,3 +400,15 @@ test('standalone entry contains unique controls and links, retained route stays 
  assert(!/<script[^>]+src="https?:/.test(html));
  const route=read(new URL('../src/pages/simulations/equipment/06-04/simulator.astro',import.meta.url),'utf8');assert(route.includes('/equipment-prototypes/06-04/current/'));assert(route.includes('../../../../lib/equipment/06-04/browser.mjs'));assert(route.includes('First-pass display')||route.includes('retained first-pass display'));
 });
+
+// A captured descendant blur is not a Window focus loss; the focused fixed-view
+// button can blur between a valid source pointerdown and pointerup.
+test('actual pinned r182 modeled descendant blur preserves source tap and armed Control; only trusted Window blur retires',()=>{
+ for(const [target,trusted,selected] of [['other',true,1],['win',true,0],['other',false,1],['win',false,1],['none',true,1]]){
+  const h=formHarness();h.emit('keydown',h.doc,{key:'Control'});assert.equal(h.orbit._controlActive,true);assert.equal(h.doc.count('keyup'),1);
+  h.mouseDown();const before=h.frame();if(target!=='none')h.emit('blur',h[target],{isTrusted:trusted});
+  const trueWindow=target==='win'&&trusted;assert.equal(h.orbit._controlActive,!trueWindow);assert.equal(h.doc.count('keyup'),trueWindow?0:1);assert.deepEqual(h.frame(),before);
+  h.up();assert.equal(h.selected,selected);assert.equal(h.orbit._pointers.length,0);assert.equal(h.captured.size,0);assert.equal(h.record===null,selected===0);if(selected)assert.equal(c.parseRaw(h.record).state.clearance.mode,'tangent');
+  h.binding.dispose();assert.equal(h.doc.count('keyup'),0);
+ }
+});

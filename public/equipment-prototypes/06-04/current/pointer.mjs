@@ -115,7 +115,7 @@ export function bindStationPointers(orbit,canvas,api){
  // Any real pinned camera change makes a down/up gesture nonstationary,
  // including a later coordinate/projection ABA back to the original pose.
  const onChange=()=>{if(pending&&!sameFrame(pending.frame))pending=null};
- const onBlur=e=>{if(e?.isTrusted===true&&e.currentTarget===win){pending=null;orbit._controlActive=false;doc.removeEventListener('keyup',orbit._interceptControlUp,{capture:true})}};
+ const onBlur=e=>{if(e?.isTrusted===true&&e.currentTarget===win&&e.target===win){pending=null;orbit._controlActive=false;doc.removeEventListener('keyup',orbit._interceptControlUp,{capture:true})}};
  canvas.addEventListener('pointerdown',onDown,true);doc.addEventListener('pointermove',onMove,true);doc.addEventListener('pointerup',onUp,true);doc.addEventListener('pointercancel',onCancel,true);canvas.addEventListener('lostpointercapture',onLost,true);win.addEventListener('blur',onBlur,true);orbit.addEventListener('change',onChange);
  return Object.freeze({
   cancel(){pending=null},
