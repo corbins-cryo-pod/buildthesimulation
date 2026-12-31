@@ -1,0 +1,185 @@
+{
+  "schema": "bts.ks4523d-session.v2",
+  "stationId": "08-02",
+  "sampleId": "old-exact-touch",
+  "revision": 0,
+  "padMap": {
+    "schema": "bts.wedge-pad-map.v1",
+    "units": "um",
+    "coordinateFrame": "package-local-z-up",
+    "sampleId": "old-exact-touch",
+    "revision": 0,
+    "history": [],
+    "marginUm": 15,
+    "pads": [
+      {
+        "id": "PAD-A",
+        "netId": "SENSE-1",
+        "centerUm": [
+          0,
+          0,
+          0
+        ],
+        "sizeUm": [
+          200,
+          180
+        ]
+      },
+      {
+        "id": "PAD-B",
+        "netId": "SENSE-1",
+        "centerUm": [
+          500,
+          0,
+          0
+        ],
+        "sizeUm": [
+          200,
+          180
+        ]
+      }
+    ],
+    "keepouts": [
+      {
+        "id": "close-block",
+        "minUm": [
+          40,
+          -20
+        ],
+        "maxUm": [
+          60,
+          20
+        ],
+        "topUm": 85
+      }
+    ]
+  },
+  "operations": [],
+  "orientationWitnesses": [],
+  "setup": {
+    "power": true,
+    "mounted": true,
+    "ids": [
+      "PAD-A",
+      "PAD-B"
+    ],
+    "turnDeg": 90,
+    "offset": [
+      1.5308084989341916e-14,
+      250
+    ],
+    "apex": 160,
+    "phase": "reset",
+    "panel": {
+      "mode": "semi",
+      "searchUm": [
+        85,
+        90
+      ],
+      "channel": 0,
+      "resetHigh": false,
+      "light": false,
+      "clampOpen": false
+    }
+  },
+  "events": [
+    {
+      "index": 1,
+      "sampleId": "old-exact-touch",
+      "action": "power",
+      "epoch": 0,
+      "payload": {
+        "type": "power",
+        "now": 1000
+      },
+      "ok": true,
+      "phaseBefore": "reset",
+      "phaseAfter": "reset",
+      "revisionBefore": 0,
+      "revisionAfter": 0,
+      "notice": "Virtual panel on. Seat the inert coupon."
+    },
+    {
+      "index": 2,
+      "sampleId": "old-exact-touch",
+      "action": "mount",
+      "epoch": 0,
+      "payload": {
+        "type": "mount",
+        "now": 2000
+      },
+      "ok": true,
+      "phaseBefore": "reset",
+      "phaseAfter": "reset",
+      "revisionBefore": 0,
+      "revisionAfter": 0,
+      "notice": "Coupon seated. Align the first pad."
+    },
+    {
+      "index": 3,
+      "sampleId": "old-exact-touch",
+      "action": "aim",
+      "epoch": 0,
+      "payload": {
+        "type": "aim",
+        "now": 3000,
+        "index": 0
+      },
+      "ok": true,
+      "phaseBefore": "reset",
+      "phaseAfter": "reset",
+      "revisionBefore": 0,
+      "revisionAfter": 0,
+      "notice": "Fine stage positioned."
+    },
+    {
+      "index": 4,
+      "sampleId": "old-exact-touch",
+      "action": "press",
+      "epoch": 0,
+      "payload": {
+        "type": "press",
+        "now": 4000
+      },
+      "ok": true,
+      "phaseBefore": "reset",
+      "phaseAfter": "search1",
+      "revisionBefore": 0,
+      "revisionAfter": 0,
+      "notice": "At search height. Fine-align, then release the Multi Mouse."
+    },
+    {
+      "index": 5,
+      "sampleId": "old-exact-touch",
+      "action": "searchDelta",
+      "epoch": 0,
+      "payload": {
+        "type": "searchDelta",
+        "now": 5000,
+        "deltaUm": -5
+      },
+      "ok": true,
+      "phaseBefore": "search1",
+      "phaseAfter": "search1",
+      "revisionBefore": 0,
+      "revisionAfter": 0,
+      "notice": "Bond 1 search set to 85 µm."
+    },
+    {
+      "index": 6,
+      "sampleId": "old-exact-touch",
+      "action": "cancel",
+      "epoch": 0,
+      "payload": {
+        "type": "cancel",
+        "now": 6000
+      },
+      "ok": true,
+      "phaseBefore": "search1",
+      "phaseAfter": "reset",
+      "revisionBefore": 0,
+      "revisionAfter": 0,
+      "notice": "Cycle canceled; no tentative bond was committed."
+    }
+  ]
+}

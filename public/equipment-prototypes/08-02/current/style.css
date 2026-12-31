@@ -1,0 +1,42 @@
+@font-face{font-family:"Bodoni MT Compressed";src:url("/fonts/bodoni/BodoniMT-Compressed.ttf") format("truetype");font-display:swap}
+@font-face{font-family:"Twentieth Century";src:url("/fonts/twentieth-century/Twentieth-Century-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:"TeX Gyre Schola";src:url("/fonts/tex-gyre-schola/texgyreschola-regular.otf") format("opentype");font-display:swap}
+:root{--technical:"Twentieth Century","TeX Gyre Schola",Arial,sans-serif;--manual:"TeX Gyre Schola",Georgia,serif;--title:"Bodoni MT Compressed",Georgia,serif;--error:#972c25;--viewer-bg:#e8dfce}
+html[data-theme="dark"]{--error:#ffb39c;--viewer-bg:#302f2d}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--outer);font:16px/1.48 var(--manual)}
+header{max-width:1520px;margin:auto;padding:20px clamp(12px,3vw,32px) 14px;background:var(--paper);border-bottom:1px solid var(--rule)}
+header h1{font:400 clamp(46px,6vw,84px)/.98 var(--title);margin:5px 0}
+header nav{font-size:.9rem;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+p{margin:7px 0}
+.stamp{font:700 .76rem/1.4 var(--technical);letter-spacing:.09em}
+main{padding:12px clamp(8px,2vw,24px);max-width:1520px;margin:auto}
+.work{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:12px;align-items:start}
+.stage,.card,.paper{border-top:1px solid var(--rule);background:var(--paper)}
+.card{padding:12px}.paper{margin-top:14px;padding:16px clamp(12px,3vw,30px)}
+aside{display:grid;gap:8px;min-width:0}#scene{position:relative;height:clamp(390px,64vh,680px);background:var(--viewer-bg);display:grid;place-items:center;color:var(--ink)}
+#scene canvas{width:100%;height:100%;display:block;touch-action:none;position:absolute;inset:0}
+.toolbar,.buttons{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:6px 0}.toolbar{padding:6px}
+button{border:1px solid var(--rule);border-radius:0;background:var(--paper);color:var(--ink);font:700 .83rem/1.25 var(--technical);padding:7px 9px;min-height:36px;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+button:disabled{opacity:.48;cursor:default}
+a{color:var(--ink);text-decoration:underline;text-underline-offset:.15em}
+label{display:block;margin-top:4px;font-family:var(--technical);font-size:.86rem}
+input[type=number]{width:76px;padding:5px}input[type=file]{max-width:100%;font-size:.82rem}
+#status,.card small{display:block;min-height:1.1em;color:var(--muted)}#status.error{color:var(--error)}
+#phase,#result{font-weight:650}#profile{display:block;max-width:100%;width:100%;height:auto}
+h2{font:400 clamp(27px,3vw,36px)/1.06 var(--title)}aside h2{font:700 1.06rem/1.25 var(--technical);margin:0 0 .25rem}
+#evidence table{width:100%;border-collapse:collapse}#evidence th,#evidence td{text-align:left;padding:6px;border-bottom:1px solid var(--rule);vertical-align:top}
+#evidence th{font:700 .83rem/1.2 var(--technical)}
+select{max-width:100%;padding:.3rem}#archives{max-width:12rem}
+#persistence{font-size:.85rem;border-left:2px solid var(--rule);padding-left:.5rem}
+@media(max-width:850px){.work{grid-template-columns:1fr}#scene{height:min(62dvh,450px)}}
+
+#scope-view-note,#macro-view-note,#source-view-note{padding:5px 8px;margin:0;border-bottom:1px solid var(--rule);font:700 .77rem/1.35 var(--technical);color:var(--ink);background:var(--paper)}
+
+#source-tools{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:6px 0}#source-map,#source-pick{font-size:.84rem}.source-layers{display:flex;flex-wrap:wrap;gap:0 12px}.source-layers label{white-space:normal}
+
+#source-pick:empty,#compat-source-status:empty{display:none}
+
+#source-tools [hidden]{display:none!important}#source-part-note{font:700 .78rem/1.4 var(--technical);color:var(--muted)}
