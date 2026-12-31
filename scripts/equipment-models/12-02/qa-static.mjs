@@ -1,6 +1,7 @@
 // Independently compare exact approved source buildRig CPU model with prospective QA verifier.
 // Actual-shaped synthetic receipts only, no browser, GPU or physical claim.
 import * as T from '../../../public/vendor/three/three.module.js';
+import {OrbitControls} from '../../../public/vendor/three/OrbitControls.js';
 import {readFileSync as r} from 'node:fs';import {gunzipSync}from'node:zlib';import assert from'node:assert/strict';
 import * as solver from '../../../public/equipment/12-02/reticle.mjs';
 import {buildRig,fixedView} from '../../../public/equipment-prototypes/12-02/current/rig.mjs';
@@ -8,14 +9,14 @@ import {createCodec} from '../../../public/equipment-prototypes/12-02/current/se
 import {proof,replay} from './qa-model.mjs';
 const inputs=['reference-plan.json','example-pitch.json','verification.json','vr-station.json','references.json'].map(n=>JSON.parse(r('public/equipment/12-02/'+n)));
 const codec=createCodec(solver,...inputs),rows=[];const bytes=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength).toString('base64');
-function fixture(asset='direct',raw=null){
+function fixture(asset='direct',raw=null,view='controls'){
  const q=buildRig(T,r('public/equipment/12-02/nikon-ti2-optical.glb'),gunzipSync(r('public/simulations/crystal-palace/working-models/12-02.glb.gz')),inputs[3]);q.setPose(solver.pose(codec.parseRaw(raw).state));
- const scene=new T.Scene();scene.add(q.root);q.selectAsset(asset);const f=fixedView(asset,'controls'),aspect=802/642,w=Math.max(f.width,f.height*aspect),cam=new T.OrthographicCamera(-w/2,w/2,w/aspect/2,-w/aspect/2,f.near,f.far);cam.position.fromArray(f.eye);cam.lookAt(...f.target);cam.updateMatrixWorld(true);scene.updateMatrixWorld(true);
+ const scene=new T.Scene();scene.add(q.root);q.selectAsset(asset);const f=fixedView(asset,view),aspect=802/642,w=Math.max(f.width,f.height*aspect),cam=new T.OrthographicCamera(-w/2,w/2,w/aspect/2,-w/aspect/2,f.near,f.far);const orbit=new OrbitControls(cam);orbit.enableDamping=false;orbit.enablePan=true;cam.position.fromArray(f.eye);orbit.target.fromArray(f.target);orbit.minZoom=.5;orbit.maxZoom=10;cam.updateProjectionMatrix();orbit.update();cam.updateMatrixWorld(true);scene.updateMatrixWorld(true);
  const attrs={},meshes=[],groups=[];
  q.root.traverse(o=>{const e={name:o.name,uuid:o.uuid,parent:o.parent.uuid,world:o.matrixWorld.toArray(),local:o.matrix.toArray(),visible:o.visible};if(o.isMesh){const g=o.geometry;meshes.push({...e,geometry:g.uuid,material:{name:o.material.name,color:o.material.color.toArray(),opacity:o.material.opacity,flatShading:o.material.flatShading,transparent:o.material.transparent,side:o.material.side,depthWrite:o.material.depthWrite,metalness:o.material.metalness,roughness:o.material.roughness}});attrs[g.uuid]={attributes:Object.fromEntries(Object.entries(g.attributes).map(([k,a])=>[k,{dtype:a.array.constructor.name,itemSize:a.itemSize,count:a.count,bytes:bytes(a.array)}])),index:{dtype:g.index.array.constructor.name,count:g.index.count,bytes:bytes(g.index.array)}}}else groups.push(e)});
  const frame={host:{rect:[119,79,802,642],owner:true,contains:true,className:'host',border:['1px','1px','1px','1px']},theme:'light',canvas:{id:'ti2-model',same:true,owner:true,connected:true,rect:[120,80,800,640],backing:[802,642],dpr:1},camera:{uuid:cam.uuid,type:cam.type,matrix:cam.matrixWorld.toArray(),projection:cam.projectionMatrix.toArray(),position:cam.position.toArray(),quaternion:cam.quaternion.toArray(),zoom:1,left:cam.left,right:cam.right,top:cam.top,bottom:cam.bottom,near:cam.near,far:cam.far},contextLost:false,draw:1,scene:scene.uuid};
  const ray=new T.Raycaster(),hits=[];for(const a of [.02,.5,.98])for(const b of [.02,.5,.98]){const point=[Math.round(120+800*a),Math.round(80+640*b)];ray.setFromCamera({x:2*(point[0]-120)/800-1,y:1-2*(point[1]-80)/640},cam);hits.push({point,owned:true,hit:q.nearest(ray)})}
- assert(hits.some(x=>x.hit));return {name:'modeled-'+asset,raw,asset,view:'controls',theme:'light',whole:false,geometry:{frame,meshes,groups,attrs},hits};
+ assert(hits.some(x=>x.hit));return {name:'modeled-'+asset,raw,asset,view,theme:'light',whole:view==='top',geometry:{frame,meshes,groups,attrs},hits};
 }
 const a=fixture(),h=fixture('history'),raw20=codec.appendRaw(codec.appendRaw(null,{action:'toggle',value:null}),{action:'focus',value:1}),t=fixture('direct',raw20);
 function yes(name,f){f();rows.push({name,accepted:true})}
@@ -55,4 +56,10 @@ const cases=[
  ['wrong-whole-flag',z=>z.whole=true],['wrong-named-grid-pixel',z=>z.hits[0].point[0]+=1],['missing-grid-pixel',z=>z.hits.pop()],['duplicate-grid-pixel',z=>z.hits[0].point=z.hits[1].point]
 ];
 for(const [name,mut]of cases)no(name,()=>{const z=structuredClone(a);mut(z);proof(z)});
+// Exact above-source polar safety normalization observed in first actual,
+// independent fixture real vendor controller. No tolerance widened.
+const top=fixture('direct',null,'top'),htop=fixture('history',null,'top');
+yes('pinned-vendor-top-polar-normalized-direct',()=>{assert.deepEqual(top.geometry.frame.camera.position,[.04,1.449999999999891,.0020011150000000004]);proof(top)});
+yes('pinned-vendor-top-polar-normalized-history',()=>proof(htop));
+no('unclamped-literal-top-eye-rejected',()=>{const z=structuredClone(top),f=fixedView('direct','top'),c=z.geometry.frame.camera,cam=new T.OrthographicCamera(c.left,c.right,c.top,c.bottom,c.near,c.far);cam.position.fromArray(f.eye);cam.lookAt(...f.target);cam.updateMatrixWorld(true);Object.assign(c,{position:cam.position.toArray(),quaternion:cam.quaternion.toArray(),matrix:cam.matrixWorld.toArray()});proof(z)});
 console.log(JSON.stringify({scope:'modeled exact approved source geometry and typed independent QA controls only; no Chromium or physical operation',checks:rows,negative:rows.filter(x=>!x.accepted).length}));

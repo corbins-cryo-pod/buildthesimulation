@@ -208,4 +208,44 @@ for case in V.CASES:
  g,m=V.rosters(case);assert g and m and len(set(g))==len(g)and len(set(m))==len(m)
  assert len(g)==(30 if case.startswith('visual_')else 24 if case.startswith('narrow_')else len(g))
 yes('all-12-exact-modeled-case-rosters',lambda:None)
+# Actual first run revealed a narrow JS JSON cross-decoder zero representation.
+fa=copy.deepcopy(frame);fb=copy.deepcopy(frame);fa['camera']['projection']=[-0.0];fb['camera']['projection']=[0]
+yes('model-frame-js-negative-zero-exact',lambda:V.current_frame(fa,fb,model=True))
+no('native-native-frame-no-zero-type-waiver',lambda:V.current_frame(fa,fb))
+fz=copy.deepcopy(fb);fz['host']['rect'][0]=0.0;fw=copy.deepcopy(fb);fw['host']['rect'][0]=0;no('model-noncamera-no-zero-type-waiver',lambda:V.current_frame(fz,fw,model=True))
+for name,v in [('boolean-zero',False),('nonzero',1e-20),('string-zero','0')]:
+ z=copy.deepcopy(fb);z['camera']['projection']=[v];no('model-frame-'+name,lambda z=z:V.current_frame(fa,z,model=True))
+# Exact pinned browser text-body BOM representation; no generic MIME/body bypass.
+orbit=(V.ROOT/'public/vendor/three/OrbitControls.js').read_bytes();suffix=orbit[3:]
+yes('orbit-native-cdp-exact-decoded-bom',lambda:V.native_orbit_body(V.ORBIT_ROUTE,suffix,str(len(orbit)),False,cdp=True))
+yes('orbit-native-pw-exact-decoded-bom',lambda:V.native_orbit_body(V.ORBIT_ROUTE,suffix,str(len(orbit))))
+for name,raw,length,encoding in [('wrong-suffix',suffix[:-1]+b'x',str(len(orbit)),False),('wrong-length',suffix,str(len(suffix)),False),('wrong-encoding',suffix,str(len(orbit)),True),('boolean-not-false',suffix,str(len(orbit)),0),('full-body-not-decoded',orbit,str(len(orbit)),False)]:
+ no('orbit-'+name,lambda raw=raw,length=length,encoding=encoding:V.native_orbit_body(V.ORBIT_ROUTE,raw,length,encoding,cdp=True))
+def assert_same_other():assert V.native_orbit_body('/other.js',suffix,str(len(orbit)),False,cdp=True)==suffix
+yes('other-routes-body-not-transformed',assert_same_other)
+# Real callback helper modeled reentrant header resolution with retained
+# response entry observed before a nested finish callback.
+def callback_probe():
+ rows=[{'kind':'request','id':1,'atNs':0}];request=object()
+ class R:
+  url='http://127.0.0.1/example';status=200
+  def all_headers(self):
+   assert [x['kind']for x in rows]==['request','response'] and type(rows[1]['atNs'])is int
+   rows.append({'kind':'finished','id':1,'atNs':rows[1]['atNs']+1});return {'content-type':'text/plain'}
+ r=R();r.request=request;mod.record_pw_response(rows,{request:1},r)
+ assert [x['kind']for x in rows]==['request','response','finished']and rows[1]['headers']=={'content-type':'text/plain'}
+yes('pw-response-entry-before-reentrant-header-completion',callback_probe)
+# Separate verified main-frame loaders only for optional native favicon retry.
+favs=[{'loader':'station-loader','frame':'main','document':V.ENTRY},{'loader':'peer-loader','frame':'main','document':'/qa-peer.html'}]
+yes('lifecycle-native-favicon-two-distinct-doc-loaders',lambda:V.favicon_roster('lifecycle-origin','/favicon.ico',favs))
+for n,z,lab,path in [('same-loader',[favs[0],{**favs[1],'loader':favs[0]['loader']}],'lifecycle-origin','/favicon.ico'),('different-frame',[favs[0],{**favs[1],'frame':'foreign'}],'lifecycle-origin','/favicon.ico'),('wrong-document',[favs[0],{**favs[1],'document':'/other'}],'lifecycle-origin','/favicon.ico'),('not-lifecycle',favs,'normal','/favicon.ico'),('unknown-path',favs,'lifecycle-origin','/other.ico'),('third-load',favs+[favs[0]],'lifecycle-origin','/favicon.ico')]:
+ no('favicon-'+n,lambda z=z,lab=lab,path=path:V.favicon_roster(lab,path,z))
+# Exact prospective first-natural successor branch identity. Old run remains RED.
+identity={'case':'normal','external':{'GITHUB_RUN_ID':'modeled-run','GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':'modeled-head','GITHUB_REF':'refs/heads/equipment/qa-12-02-ti2e-typography-native-second'}}
+yes('inventory-exact-new-natural-branch',lambda:V.inventory_identity(identity,'normal','modeled-run','modeled-head'))
+for name,ref in [('retired-first-branch','refs/heads/equipment/qa-12-02-ti2e-native-first'),('arbitrary-branch','refs/heads/equipment/other'),('missing-branch',None)]:
+ z=copy.deepcopy(identity)
+ if ref is None:del z['external']['GITHUB_REF']
+ else:z['external']['GITHUB_REF']=ref
+ no('inventory-'+name,lambda z=z:V.inventory_identity(z,'normal','modeled-run','modeled-head'))
 print(json.dumps({'scope':'modeled typed QA controls and one genuine isolated local loopback HTTP stream; no native Chromium','checks':checks,'negative':sum(not q['accepted']for q in checks),'actualLocalStreams':1},separators=(',',':')))

@@ -1,6 +1,7 @@
 // Independent reconstruction of original source primitives from immutable GLB bytes.
 // Browser actual geometry and camera matrices are evidence inputs, not generated here.
 import * as T from '../../../public/vendor/three/three.module.js';
+import {OrbitControls} from '../../../public/vendor/three/OrbitControls.js';
 import * as solver from '../../../public/equipment/12-02/reticle.mjs';
 import {createCodec} from '../../../public/equipment-prototypes/12-02/current/session.mjs';
 import {readFileSync as read} from 'node:fs';import {gunzipSync} from 'node:zlib';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
@@ -39,7 +40,9 @@ function fixedCamera(row,f){
  const p=preset(row.asset,row.view),aspect=r[2]/r[3],w=Math.max(p.width,p.height*aspect),expected=new T.OrthographicCamera(-w/2,w/2,w/aspect/2,-w/aspect/2,.00004,6);
  assert(f.camera.zoom===1&&f.camera.near===expected.near&&f.camera.far===expected.far);
  close([f.camera.left,f.camera.right,f.camera.top,f.camera.bottom],[expected.left,expected.right,expected.top,expected.bottom],1e-11);
- expected.position.fromArray(p.eye);expected.lookAt(...p.target);expected.updateMatrixWorld(true);expected.updateProjectionMatrix();
+ // Source's pinned OrbitControls normalizes camera/target and clamps an exact
+ // polar singularity through Spherical.makeSafe; never enlarge comparison tolerances.
+ const orbit=new OrbitControls(expected);orbit.enableDamping=false;orbit.enablePan=true;expected.position.fromArray(p.eye);orbit.target.fromArray(p.target);orbit.minZoom=.5;orbit.maxZoom=10;expected.updateProjectionMatrix();orbit.update();expected.updateMatrixWorld(true);
  close(f.camera.position,expected.position.toArray(),1e-10);
  const q=f.camera.quaternion,eq=expected.quaternion.toArray(),sign=q.reduce((v,x,i)=>v+x*eq[i],0)>=0?1:-1;
  close(q,eq.map(v=>v*sign),1e-9);close(f.camera.matrix,expected.matrixWorld.toArray(),1e-9);close(f.camera.projection,expected.projectionMatrix.toArray(),1e-10);

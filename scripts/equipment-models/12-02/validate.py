@@ -30,15 +30,22 @@ def exclusive(a):
 def action(a,b,kind,value):
  rows=native_events(a,b);assert exclusive(a)==exclusive(b);base=[]if a['raw']is None else json.loads(a['raw'])['events'];assert exact(json.loads(b['raw'])['events'],base+[{'action':kind,'value':value}])
  assert len(b['writes'])==len(a['writes'])+1 and exact(a['writes'],b['writes'][:-1]);w=b['writes'][-1];assert w['prior']==a['raw']and w['raw']==b['raw']and w['error']is None and number(w['at'])and a['at']<=w['at']<=b['at'];return rows,w
-def current_frame(a,b):
- assert all(exact(a[k],b[k])for k in ('url','timeOrigin','camera','scene','canvas','host','theme','contextLost')) and integer(a['draw'])and integer(b['draw'])and a['draw']<=b['draw'] and number(a['at'])and number(b['at'])and a['at']<=b['at'];return True
+def exact_model_frame_number(a,b):
+ # Node JSON.stringify writes JavaScript -0 as 0. Accept only numeric zero
+ # representations at the cross-decoder frame boundary, not booleans/other values.
+ if type(a)is not type(b):return type(a)in (int,float) and type(b)in (int,float) and a==b==0
+ if type(a)is dict:return set(a)==set(b)and all(exact_model_frame_number(v,b[k])for k,v in a.items())
+ if type(a)is list:return len(a)==len(b)and all(exact_model_frame_number(x,y)for x,y in zip(a,b))
+ return exact(a,b)
+def current_frame(a,b,model=False):
+ assert all((exact_model_frame_number if model and k=='camera' else exact)(a[k],b[k])for k in ('url','timeOrigin','camera','scene','canvas','host','theme','contextLost')) and integer(a['draw'])and integer(b['draw'])and a['draw']<=b['draw'] and number(a['at'])and number(b['at'])and a['at']<=b['at'];return True
 def source_tap(g,model):
  a,b=g['before'],g['after'];h0=g['approach'];aa,ab=h0['before'],h0['after'];approach=same(aa,ab);assert exact(ab,a)and exact(approach,h0['events']);assert exclusive(aa)==exclusive(ab) and len(approach)==1;hover=approach[0];assert hover['trusted']is hover['primary']is hover['canvas']is hover['owner']is True and hover['type']=='pointermove'and hover['pointerType']=='mouse'and hover['target']=='ti2-model'and hover['tag']=='CANVAS'and integer(hover['pointerId'])and hover['buttons']==0 and type(hover['buttons'])is int and hover['button']==-1 and type(hover['button'])is int and exact([hover['x'],hover['y']],g['point']);assert current_frame(aa['frame'],hover['frame'])and current_frame(hover['frame'],ab['frame']);hs=[h0['issueNs'],h0['returnedNs'],h0['observedNs'],*[g['drivers'][k]for k in ('downIssueNs','downReturnNs','upIssueNs','upReturnNs','observedNs')]];assert all(integer(x)for x in hs) and hs==sorted(hs);rows,w=action(a,b,g['action'],None);assert exact(rows,g['events']);r=[x for x in rows if x['trusted']and x['type']in ['pointerdown','pointermove','pointerup','pointercancel']];assert [x['type']for x in r]==['pointerdown','pointerup'];p,q=r
  for x,mask in [(p,1),(q,0)]:assert x['primary']is True and x['canvas']is x['owner']is True and x['tag']=='CANVAS'and x['target']=='ti2-model'and x['pointerType']=='mouse'and integer(x['pointerId'])and integer(x['buttons'])and x['buttons']==mask and integer(x['button'])and x['button']==0 and exact([x['x'],x['y']],g['point']) and x['frame']['canvas']['same']is True
  assert p['pointerId']==q['pointerId']==hover['pointerId']and p['at']<=q['at']<=w['at'];assert g['hit']['action']==g['action'];m=model[g['geometry']];assert m['asset']=='direct' and m['view']==('reticle' if g['geometry']=='before-Sealed_reticle' else 'controls') and m['theme']==a['dom']['theme'] and m['whole']is False;h=m['hits'][-1];assert m['raw']==aa['raw']==a['raw'] and exact(h['point'],g['point']) and h['uuid']==g['hit']['sourceUUID']and h['source']==g['hit']['originalName']and h['action']==g['action'] and h['asset']==g['hit']['asset']=='direct' and all(exact(h[k],g['hit'][k])for k in ('world','nodeIndex','primitive','faceIndex','distance'))
- assert current_frame(aa['frame'],m['frame']) and current_frame(m['frame'],hover['frame']) and current_frame(a['frame'],p['frame']) and current_frame(p['frame'],q['frame']);return True
+ assert current_frame(aa['frame'],m['frame'],model=True) and current_frame(m['frame'],hover['frame'],model=True) and current_frame(a['frame'],p['frame']) and current_frame(p['frame'],q['frame']);return True
 def visual_geometry(g,model):
- a=g['audit'];exclusive(a);m=model[g['geometry']];parts=g['name'].split('-');assert len(parts)==4 and parts[0]=='visual';theme,asset,view=parts[1:];assert g['geometry']=='-'.join(parts[1:]) and m['raw']==a['raw'] and m['asset']==a['dom']['asset']==asset and m['view']==a['dom']['view']==view and m['theme']==a['dom']['theme']==theme and m['whole']is (view in ('whole','front','rear','side','top'));assert a['frame']['canvas']['same']is True and len(m['hits'])==9 and any(z is not None for z in m['hits']);s=g['shot'];assert current_frame(a['frame'],m['frame']) and current_frame(m['frame'],s['before']) and current_frame(s['before'],s['after']);assert s['rawBefore']==s['rawAfter']==a['raw'] and exact(s['writesBefore'],a['writes'])and exact(s['writesAfter'],a['writes'])and exact(s['leaseBefore'],a['lease'])and exact(s['leaseAfter'],a['lease']) and s['authorityBefore']==s['authorityAfter']==a['dom']['authority']
+ a=g['audit'];exclusive(a);m=model[g['geometry']];parts=g['name'].split('-');assert len(parts)==4 and parts[0]=='visual';theme,asset,view=parts[1:];assert g['geometry']=='-'.join(parts[1:]) and m['raw']==a['raw'] and m['asset']==a['dom']['asset']==asset and m['view']==a['dom']['view']==view and m['theme']==a['dom']['theme']==theme and m['whole']is (view in ('whole','front','rear','side','top'));assert a['frame']['canvas']['same']is True and len(m['hits'])==9 and any(z is not None for z in m['hits']);s=g['shot'];assert current_frame(a['frame'],m['frame'],model=True) and current_frame(m['frame'],s['before'],model=True) and current_frame(s['before'],s['after']);assert s['rawBefore']==s['rawAfter']==a['raw'] and exact(s['writesBefore'],a['writes'])and exact(s['writesAfter'],a['writes'])and exact(s['leaseBefore'],a['lease'])and exact(s['leaseAfter'],a['lease']) and s['authorityBefore']==s['authorityAfter']==a['dom']['authority']
 def image(p,s):
  b=(p/s['file']).read_bytes();assert H(b)==s['sha256'];im=Image.open(io.BytesIO(b));assert im.format=='PNG'and im.size==(s['viewport']['width'],s['viewport']['height']);return im.convert('RGB')
 def pixel_canvas(p,g,model):
@@ -91,7 +98,16 @@ PAGE_ROSTERS={'normal':['normal'],'pointer':['pointer'],'consent':['consent'],'c
 STATIC_ROUTES=[ENTRY,ENTRY+'app.mjs?viewer-theme=1',ENTRY+'session.mjs',ENTRY+'rig.mjs',ENTRY+'pointer.mjs','/vendor/three/three.module.js','/vendor/three/three.core.js','/vendor/three/OrbitControls.js','/scripts/theme.js?viewer-theme=1','/scripts/viewer-theme.js','/scripts/viewer-theme.js?viewer-theme=1','/styles/theme.css','/styles/viewer-theme.css','/styles/technical-publication.css',ENTRY+'station.css','/fonts/bodoni/BodoniMT-Compressed.ttf','/fonts/urw-base35/C059-Roman.otf','/fonts/urw-base35/URWGothic-Demi.otf']
 SOURCE_ROUTES=['/equipment/12-02/nikon-ti2-optical.glb','/simulations/crystal-palace/working-models/12-02.glb.gz','/equipment/12-02/reticle.mjs','/equipment/12-02/vr-station.json','/equipment/12-02/reference-plan.json','/equipment/12-02/example-pitch.json','/equipment/12-02/verification.json','/equipment/12-02/references.json']
 FAV={'/favicon.ico','/favicon-16.png','/favicon-32.png'}
-def route_roster(label,paths):
+def favicon_roster(label,path,rows):
+ # Two independent navigations share one main frame in lifecycle-origin;
+ # known favicon duplication is permitted only once per actual loader.
+ assert path in FAV and rows and all(type(r['loader'])is str and r['loader'] and type(r['frame'])is str and r['frame'] and r['document'] in (ENTRY,'/qa-peer.html') for r in rows)
+ if len(rows)==1:return True
+ assert label=='lifecycle-origin'and path in FAV and len(rows)==2
+ assert len({r['loader']for r in rows})==2 and len({r['frame']for r in rows})==1
+ assert {r['document']for r in rows}=={ENTRY,'/qa-peer.html'}
+ return True
+def route_roster(label,paths,fav=None):
  expected=(['/qa-peer.html']if label=='peer' else [x for x in STATIC_ROUTES if not x.startswith('/fonts/')]+SOURCE_ROUTES[:1]if label=='poison' else STATIC_ROUTES+SOURCE_ROUTES+(['/qa-peer.html']if label=='lifecycle-origin'else[]))
  c=collections.Counter(paths);required=collections.Counter(expected)
  assert not required-c,(label,'missing exact source/native route',required-c)
@@ -99,7 +115,7 @@ def route_roster(label,paths):
  # The served document has the same viewer stylesheet twice. Native browser
  # can share it or request twice; no other route can duplicate. Favicons are
  # named optional exact original binary bodies, never unverified glue requests.
- assert all((name in FAV and count==1)or(name=='/styles/viewer-theme.css'and count==1 and label!='peer')or(label=='poison'and name.startswith('/fonts/')and name in STATIC_ROUTES and count==1)for name,count in extra.items()),(label,'unexpected route',extra)
+ assert all((name in FAV and (count==1 or fav is not None and len(fav.get(name,[]))==count and favicon_roster(label,name,fav[name])))or(name=='/styles/viewer-theme.css'and count==1 and label!='peer')or(label=='poison'and name.startswith('/fonts/')and name in STATIC_ROUTES and count==1)for name,count in extra.items()),(label,'unexpected route',extra)
  return True
 def audit_join(value,pages):
  if isinstance(value,dict):
@@ -110,6 +126,15 @@ def audit_join(value,pages):
   for v in value.values():audit_join(v,pages)
  elif isinstance(value,list):
   for v in value:audit_join(v,pages)
+ORBIT_ROUTE='/vendor/three/OrbitControls.js'
+def native_orbit_body(path,raw,full_length,encoding=None,cdp=False):
+ if path!=ORBIT_ROUTE:return raw
+ source=(ROOT/'public/vendor/three/OrbitControls.js').read_bytes()
+ assert len(source)==38797 and H(source)=='6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48'
+ assert source.startswith(b'\xef\xbb\xbf') and full_length==str(len(source))
+ if cdp:assert encoding is False
+ assert raw==source[3:] and H(raw)=='a5844d3cda630c78ea4f6c55ee11a0bd2172ba9a79cafec6e3fa35ccb3157991'
+ return source
 def network_proof(p,base,published,server,case=None,groups=None):
  page_rows=read(p/'network.json');ordinary=[];total=0;blob_count=0
  assert page_rows and len({x['label']for x in page_rows})==len(page_rows);assert [x['label']for x in page_rows]==(PAGE_ROSTERS[case]if case is not None else ['peer'])
@@ -121,7 +146,7 @@ def network_proof(p,base,published,server,case=None,groups=None):
   dl=n.get('downloads',[]);wanted_dl=['#ti2-image-out','#ti2-image-out','#ti2-report','#ti2-image-out','#ti2-report','#ti2-download']if n['label']=='normal'else ['#ti2-download']if n['label']=='corrupt-reopen'else []
   assert [z['selector']for z in dl]==wanted_dl and len({z['url']for z in dl})==len(dl)
   known_dl={z['url']:z for z in dl};assert all(download_proof(p,z,z['selector'])for z in dl)
-  nw=[];nb={x['id']:x for x in n['nativeBodies']};pw={x['id']:x for x in n['pwBodies']}
+  nw=[];fav=collections.defaultdict(list);nb={x['id']:x for x in n['nativeBodies']};pw={x['id']:x for x in n['pwBodies']}
   docs=[x for x in cdp if x['kind']=='Page.frameNavigated'and 'parentId'not in x['value']['frame']]
   scripts={x['scriptId']:x for x in n['scripts']};blob_urls=[]
   for id,rows in events.items():
@@ -147,13 +172,16 @@ def network_proof(p,base,published,server,case=None,groups=None):
    def headers(d):
     assert type(d)is dict and all(type(k)is type(v)is str for k,v in d.items());z={k.lower():v for k,v in d.items()};assert len(z)==len(d);return z
    h=headers(extra[0]['headers']);rh=headers(b['response']['headers']);qh=headers(reqx[0]['headers']);headers(a['request']['headers']);assert 'content-type'in h and 'content-length'in h and h['content-type']==rh['content-type'] and h['content-length']==rh['content-length'] and qh
-   assert integer(nb[id]['observedNs'])and done[0]['atNs']<=nb[id]['observedNs'];bb=body(p,nb[id]);assert re.fullmatch(r'[0-9]+',h['content-length']) and int(h['content-length'])==len(bb) and b['response']['mimeType']==h['content-type'].split(';')[0]
+   assert integer(nb[id]['observedNs'])and done[0]['atNs']<=nb[id]['observedNs'];bb=body(p,nb[id]);bb=native_orbit_body(pth,bb,h['content-length'],nb[id].get('encoding'),cdp=True);assert re.fullmatch(r'[0-9]+',h['content-length']) and int(h['content-length'])==len(bb) and b['response']['mimeType']==h['content-type'].split(';')[0]
    if pth=='/qa-peer.html':assert bb==b'<!doctype html><html><title>Independent same-origin peer</title></html>'
    else:
     ref=published[pth[1:]]
     if n['label']=='poison'and pth=='/equipment/12-02/nikon-ti2-optical.glb':
      source=(ROOT/'public'/pth[1:]).read_bytes();assert bb==bytes([source[0]^1])+source[1:]
     else:assert len(bb)==ref['bytes']and H(bb)==ref['sha256']
+   if pth in FAV:
+    assert a['type']=='Other'and a['documentURL']==d[0]['value']['frame']['url']
+    fav[pth].append({'loader':a['loaderId'],'frame':a['frameId'],'document':a['documentURL'][len(base):]})
    kind=b['type'];nw.append((url,kind,len(bb),H(bb),h['content-type']));ordinary.append((url[len(base):],len(bb),H(bb),h['content-type']))
   # PW actual body equivalents; native-only favicon genuine native Other must have complete body and server type.
   by=collections.defaultdict(list)
@@ -169,9 +197,13 @@ def network_proof(p,base,published,server,case=None,groups=None):
    assert [x['kind']for x in rows]==['request','response','finished'];a,b,c=rows;assert all(integer(x['atNs'])for x in rows)and a['atNs']<=b['atNs']<=c['atNs'] and a['url']==b['url'] and a['method']=='GET'and type(b['status'])is int and b['status']==200 and a['frameMain']is a['frameParentNull']is a['framePageSame']is True
    if a['url'].startswith('blob:'+base):pwblob.append((a['url'],id,c['atNs']));continue
    assert integer(pw[id]['observedNs'])and c['atNs']<=pw[id]['observedNs'];bb=body(p,pw[id]);assert pw[id]['sameRequest']is True
+   if path_of(a['url'],base)==ORBIT_ROUTE:
+    assert b['headers']['content-type']=='text/javascript; charset=utf-8'
+    bb=native_orbit_body(ORBIT_ROUTE,bb,b['headers']['content-length'])
    pwrows.append((a['url'],a['type'].lower(),len(bb),H(bb),b['headers']['content-type']))
   native=collections.Counter((u,t.lower(),s,h,m)for u,t,s,h,m in nw);actual=collections.Counter(pwrows);delta=native-actual;assert not actual-native
-  for (u,t,s,h,m),count in delta.items():assert urllib.parse.urlparse(u).path in ('/favicon.ico','/favicon-16.png','/favicon-32.png') and t=='other'and count==1
+  for (u,t,s,h,m),count in delta.items():
+   fp=urllib.parse.urlparse(u).path;assert fp in FAV and t=='other'and count<=len(fav[fp])and favicon_roster(n['label'],fp,fav[fp])
   # Blob source native ScriptParsed is current default execution context, exact source body and actual URL lifecycle.
   audit=n['finalAudit'];blobs=[x for z in [*n.get('priorAudits',[]),audit]for x in z['blobs']if x['type']=='text/javascript'];module=[x['value']for x in cdp if x['kind']=='Debugger.scriptParsed'and x['value'].get('url','').startswith('blob:'+base)]
   if n['label'] not in ('peer','poison'):
@@ -188,7 +220,7 @@ def network_proof(p,base,published,server,case=None,groups=None):
    assert [x for x in nw if path_of(x[0],base)=='/equipment/12-02/reticle.mjs'] and sum(path_of(x[0],base)=='/equipment/12-02/reticle.mjs'for x in nw)==1
    blob_count+=1
   else:assert not blobs and not module and not scripts and not blob_urls and not pwblob
-  paths=[u[len(base):]for u,*_ in nw];label=n['label'];assert route_roster(label,paths)
+  paths=[u[len(base):]for u,*_ in nw];label=n['label'];assert all(favicon_roster(label,k,v)for k,v in fav.items());assert route_roster(label,paths,fav)
   wantdocs=['/qa-peer.html']if label=='peer'else [ENTRY]+(['/qa-peer.html']if label=='lifecycle-origin'else [])
   gotdocs=[d['value']['frame']['url'][len(base):]for d in docs if d['value']['frame']['url'].startswith(base+'/')];assert gotdocs==wantdocs
   got_source=[path for path in paths if path in SOURCE_ROUTES];assert got_source==([]if label=='peer'else SOURCE_ROUTES[:1]if label=='poison'else SOURCE_ROUTES)
@@ -305,7 +337,7 @@ def verify_case(root,case):
  elif case=='pointer':
   for n in ['actual-drag-no-write','actual-right-no-write','actual-history-passive']:
    a,b=g[n]['before'],g[n]['after'];r0=same(a,b);assert exclusive(a)==exclusive(b);physical=[x for x in r0 if x['trusted']and x['type']in ['pointerdown','pointermove','pointerup','pointercancel']];p0=g[n]['point'];drag=n=='actual-drag-no-write';right=n=='actual-right-no-write';button=2 if right else 0;mask=2 if right else 1
-   pm=model['pointer-source'if drag else 'pointer-right-source'if right else 'historical-passive'];assert pm['raw']==a['raw'] and pm['view']=='controls'and current_frame(pm['frame'],a['frame'])
+   pm=model['pointer-source'if drag else 'pointer-right-source'if right else 'historical-passive'];assert pm['raw']==a['raw'] and pm['view']=='controls'and current_frame(pm['frame'],a['frame'],model=True)
    ph=pm['hits'][-1]if drag or right else next(h for h in pm['hits']if h is not None);assert ph is not None and exact(ph['point'],p0) and (pm['asset']=='direct'and ph['source']=='Controller_magnification_dial'and ph['action']=='toggle'if drag or right else pm['asset']=='history'and ph['action']is None)
    want=[('pointerdown',button,mask,p0)]+([('pointermove',-1,mask,[p0[0]+30,p0[1]+10]),('pointermove',-1,mask,p0)]if drag else [])+[('pointerup',button,0,p0)];assert len(physical)==len(want)
    for e,(kind,key,buttons,point) in zip(physical,want):
@@ -344,11 +376,14 @@ def verify_case(root,case):
   want=18 if case.startswith('visual_')else 12;assert len([x for x in rows if x['name'].startswith('visual-')])==want
  publication=verify_publication(root)
  return {'groups':len(g),'model':len(actual),'network':network_proof(p,r['base'],publication,read(p/'server.json'),case,[*rows,*rasters])}
+def inventory_identity(inv,case,run,head):
+ assert inv['case']==case and inv['external']=={'GITHUB_RUN_ID':run,'GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':head,'GITHUB_REF':'refs/heads/equipment/qa-12-02-ti2e-typography-native-second'}
+ return True
 def main():
  ap=argparse.ArgumentParser();ap.add_argument('root',type=pathlib.Path);ap.add_argument('--run',required=True);ap.add_argument('--head',required=True);a=ap.parse_args()
  result={};assert {p.name for p in a.root.iterdir()if p.is_dir()}=={'ti2e-1202-'+c for c in CASES}
  for c in CASES:
-  root=a.root/('ti2e-1202-'+c);inv=read(root/'inventory.json');assert inv['case']==c and inv['external']=={'GITHUB_RUN_ID':a.run,'GITHUB_RUN_ATTEMPT':'1','GITHUB_SHA':a.head,'GITHUB_REF':'refs/heads/equipment/qa-12-02-ti2e-native-first'}
+  root=a.root/('ti2e-1202-'+c);inv=read(root/'inventory.json');assert inventory_identity(inv,c,a.run,a.head)
   got={str(p.relative_to(root)):{'bytes':p.stat().st_size,'sha256':H(p.read_bytes())}for p in root.rglob('*')if p.is_file()and p!=root/'inventory.json'};assert got==inv['files'];result[c]=verify_case(root,c)
  print(json.dumps({'scope':'Actual bounded standalone documentary Ti2-E and original separate synthetic raster; not physical/Palace/Quest/formal engineering or deployment','cases':result},indent=2))
 if __name__=='__main__':main()

@@ -8,6 +8,11 @@ CASES=['normal','pointer','consent','custody','gl','integrity','visual_direct','
 SHA=lambda b:hashlib.sha256(b).hexdigest()
 MIMES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.glb':'model/gltf-binary','.gz':'application/gzip','.ttf':'font/ttf','.otf':'font/otf','.ico':'image/x-icon','.png':'image/png'}
 def write(p,v):p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(v,ensure_ascii=True,separators=(',',':'))+'\n')
+def record_pw_response(rows,requests,r):
+ # all_headers() can synchronously re-enter the Playwright dispatcher.
+ # Retain actual callback-entry order/time first; do not fabricate a timestamp.
+ row={'kind':'response','id':requests[r.request],'url':r.url,'status':r.status,'atNs':time.monotonic_ns()}
+ rows.append(row);row['headers']=r.all_headers()
 class Server:
  def __init__(self,dist):
   self.dist=dist.resolve();self.rows=[];self.lock=threading.Lock();self.poison=False;self.target='/equipment/12-02/nikon-ti2-optical.glb'
@@ -51,7 +56,7 @@ class Runner:
    try:row.update(frameMain=r.frame is p.main_frame,frameURL=r.frame.url,frameParentNull=r.frame.parent_frame is None,framePageSame=r.frame.page is p)
    except BaseException as e:row['frameError']=repr(e)
    n['pw'].append(row)
-  def response(r):n['pw'].append({'kind':'response','id':n['_requests'][r.request],'url':r.url,'status':r.status,'headers':r.all_headers(),'atNs':time.monotonic_ns()})
+  def response(r):record_pw_response(n['pw'],n['_requests'],r)
   def finished(r):n['pw'].append({'kind':'finished','id':n['_requests'][r],'atNs':time.monotonic_ns()})
   p.on('request',req);p.on('response',response);p.on('requestfinished',finished);p.on('requestfailed',lambda r:n['pw'].append({'kind':'failed','id':n['_requests'][r],'failure':r.failure,'atNs':time.monotonic_ns()}))
   p.on('framenavigated',lambda f:n['nav'].append({'url':f.url,'main':f is p.main_frame,'atNs':time.monotonic_ns()}))
