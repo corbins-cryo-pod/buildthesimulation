@@ -1,0 +1,216 @@
+name: 06-08 Flow EZ native bounded comparison
+on:
+  push:
+    branches: [equipment/qa-06-08-flowez-first-b4a86f]
+    paths:
+      - 'scripts/equipment-models/06-08/**'
+      - '.github/workflows/equipment-06-08-flowez-native-first.yml'
+permissions:
+  contents: read
+concurrency:
+  group: equipment-06-08-flowez-native-first-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [normal, pointer, authority, consent, gl, lifecycle, visual, narrow_320, narrow_390, narrow_768]
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      QA_CASE: ${{ matrix.case }}
+    steps:
+      - name: Establish first natural branch event
+        shell: bash
+        run: |
+          set -euo pipefail
+          export QA_OUT="$RUNNER_TEMP/flowez-0608-evidence"
+          printf 'QA_OUT=%s\n' "$QA_OUT" >> "$GITHUB_ENV"
+          mkdir -p "$QA_OUT"
+          python - <<'PY'
+          import json,os,pathlib
+          e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-08-flowez-first-b4a86f'}
+          assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
+          got={k:e[k]for k in expected};assert got==expected and all(e[k] is expected[k] for k in ('created','forced','deleted'))
+          pathlib.Path(os.environ['QA_OUT'],'first-natural-event.json').write_text(json.dumps(got,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - name: Verify immutable approved parent and QA-only exact scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD^1^{tree})" = b4a86f66be48ec814399d0efc0b9b42daaef71a3
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
+          test "$(git rev-list --parents -n 1 HEAD^ | wc -w)" = 2
+          python - <<'PY'
+          import json,os,pathlib,subprocess
+          run=lambda *a:subprocess.check_output(['git',*a]).decode()
+          source=json.load(open('scripts/equipment-models/06-08/pins.json'))['source']
+          expected={p['path']:'M' if p['path'].endswith('simulator.astro') else 'A' for p in source}
+          qa=['.github/workflows/equipment-06-08-flowez-native-first.yml']+['scripts/equipment-models/06-08/'+x for x in ('browser.py','runtime.js','union.py','geometry.mjs','publication.py','pins.json')]
+          changes=lambda a,b:{p:k for k,p in (x.split('\t') for x in run('diff','--name-status','--no-renames',a,b).splitlines())}
+          assert changes('HEAD~2','HEAD^')==expected and changes('HEAD^','HEAD')=={p:'A' for p in qa}
+          assert [len(run('ls-tree','-r','--name-only',r).splitlines()) for r in ('HEAD~2','HEAD^','HEAD')]==[9589,9596,9603]
+          for p in source:assert run('rev-parse','HEAD^:'+p['path']).strip()==p['git']
+          for p in qa:assert run('ls-tree','HEAD','--',p).startswith('100644 blob ')
+          record={'base':run('rev-parse','HEAD~2').strip(),'baseTree':run('rev-parse','HEAD~2^{tree}').strip(),'source':run('rev-parse','HEAD^').strip(),'sourceTree':run('rev-parse','HEAD^1^{tree}').strip(),'head':run('rev-parse','HEAD').strip(),'headTree':run('rev-parse','HEAD^{tree}').strip(),'qaPaths':sorted(qa),'sourceLeaves':9596,'headLeaves':9603}
+          out=pathlib.Path(os.environ['QA_OUT']);(out/'lineage.json').write_text(json.dumps(record,indent=2)+'\n')
+          keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME','GITHUB_EVENT_NAME','GITHUB_WORKFLOW')
+          (out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify source and build exact Astro publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci
+          node --test --test-reporter=tap tests/equipment-06-08.test.mjs tests/equipment-06-08-synthetic.test.mjs tests/equipment-06-08-synthetic-client.test.mjs | tee "$QA_OUT/source.tap"
+          grep -Fx '# pass 32' "$QA_OUT/source.tap"
+          grep -Fx '# fail 0' "$QA_OUT/source.tap"
+          npm run build --ignore-scripts
+          python scripts/equipment-models/06-08/publication.py dist "$QA_OUT/publication.json"
+      - name: Native headful Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chromium.txt"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/06-08/browser.py --case "$QA_CASE" --dist dist --out "$QA_OUT" --chrome "$chrome" 2>&1 | tee "$QA_OUT/capture.log"
+      - name: Exact complete artifact inventory
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,pathlib,hashlib
+          root=pathlib.Path(os.environ['QA_OUT'])
+          rows=[]
+          for p in sorted(root.rglob('*')):
+           if p.is_file() and p.name!='inventory.json':
+            b=p.read_bytes();rows.append({'path':str(p.relative_to(root)),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()})
+          (root/'inventory.json').write_text(json.dumps(rows,indent=2)+'\n')
+          PY
+      - name: Retain actual and partial receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flowez-0608-${{ matrix.case }}
+          path: ${{ env.QA_OUT }}
+          if-no-files-found: error
+          retention-days: 14
+  union:
+    needs: capture
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Rebuild independent publication and prove source tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          export QA_OUT="$RUNNER_TEMP/flowez-0608-union"
+          printf 'QA_OUT=%s\n' "$QA_OUT" >> "$GITHUB_ENV"
+          mkdir -p "$QA_OUT"
+          npm ci
+          node --test --test-reporter=tap tests/equipment-06-08.test.mjs tests/equipment-06-08-synthetic.test.mjs tests/equipment-06-08-synthetic-client.test.mjs | tee "$QA_OUT/source22.tap"
+          grep -Fx '# pass 32' "$QA_OUT/source22.tap"
+          grep -Fx '# fail 0' "$QA_OUT/source22.tap"
+          npm run build --ignore-scripts
+          python scripts/equipment-models/06-08/publication.py dist "$QA_OUT/publication.json"
+          python -m pip install Pillow==12.1.0
+          python scripts/equipment-models/06-08/union.py --selftest | tee "$QA_OUT/selftest.json"
+          node scripts/equipment-models/06-08/geometry.mjs --selftest | tee "$QA_OUT/geometry-selftest.json"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: flowez-0608-*
+          path: ${{ runner.temp }}/flowez-cases
+      - name: Independent union of native evidence and exact publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,pathlib,subprocess,hashlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'],'flowez-cases');out=pathlib.Path(os.environ['QA_OUT'])
+          cases=('normal','pointer','authority','consent','gl','lifecycle','visual','narrow_320','narrow_390','narrow_768')
+          assert {p.name for p in root.iterdir()}=={'flowez-0608-'+x for x in cases}
+          own=json.loads((out/'publication.json').read_text());lineages=[]
+          for case in cases:
+           p=root/('flowez-0608-'+case);run=json.loads((p/'runner.json').read_text());event=json.loads((p/'first-natural-event.json').read_text());lineage=json.loads((p/'lineage.json').read_text())
+           assert set(run)=={'QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME','GITHUB_EVENT_NAME','GITHUB_WORKFLOW'}
+           assert run['QA_CASE']==case and run['GITHUB_RUN_ID']==os.environ['GITHUB_RUN_ID'] and run['GITHUB_SHA']==os.environ['GITHUB_SHA'] and run['GITHUB_RUN_ATTEMPT']=='1' and run['GITHUB_REF']==os.environ['GITHUB_REF'] and run['GITHUB_JOB']=='capture' and run['RUNNER_OS']=='Linux' and run['RUNNER_ARCH']=='X64' and bool(run['RUNNER_NAME']) and run['GITHUB_EVENT_NAME']=='push' and run['GITHUB_WORKFLOW']==os.environ['GITHUB_WORKFLOW']
+           inventory=json.loads((p/'inventory.json').read_text());files={x['path']:x for x in inventory};assert len(files)==len(inventory) and set(files)=={str(q.relative_to(p))for q in p.rglob('*')if q.is_file()and q.name!='inventory.json'}
+           for k,v in files.items():
+            b=(p/k).read_bytes();assert v=={'path':k,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+           tap=(p/'source.tap').read_text().splitlines();assert tap.count('# pass 32')==tap.count('# fail 0')==1
+           assert event=={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-08-flowez-first-b4a86f'} and all(type(event[k]) is bool for k in ('created','forced','deleted'))
+           assert json.loads((p/'publication.json').read_text())==own
+           git=lambda *a:subprocess.check_output(['git',*a]).decode().strip()
+           qa=['.github/workflows/equipment-06-08-flowez-native-first.yml']+['scripts/equipment-models/06-08/'+x for x in ('browser.py','runtime.js','union.py','geometry.mjs','publication.py','pins.json')]
+           assert lineage=={'base':'297db965b87f77216791451dea6f39d837d3f4d6','baseTree':'a5c44951e5dce7673ced7994381c229e7c9ee720','source':git('rev-parse','HEAD^'),'sourceTree':'b4a86f66be48ec814399d0efc0b9b42daaef71a3','head':os.environ['GITHUB_SHA'],'headTree':git('rev-parse','HEAD^{tree}'),'qaPaths':sorted(qa),'sourceLeaves':9596,'headLeaves':9603}
+           lineages.append(lineage)
+          assert all(x==lineages[0] for x in lineages)
+          (out/'lineage.json').write_text(json.dumps(lineages[0],indent=2)+'\n')
+          PY
+          python scripts/equipment-models/06-08/union.py --artifacts "$RUNNER_TEMP/flowez-cases" --dist dist | tee "$QA_OUT/union.json"
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Recheck immutable source on Node 24
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test --test-reporter=tap tests/equipment-06-08.test.mjs tests/equipment-06-08-synthetic.test.mjs tests/equipment-06-08-synthetic-client.test.mjs | tee "$QA_OUT/source24.tap"
+          grep -Fx '# pass 32' "$QA_OUT/source24.tap"
+          grep -Fx '# fail 0' "$QA_OUT/source24.tap"
+      - name: Independent actual geometry replay on Node 24
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          receipts=()
+          for case in normal pointer authority consent gl lifecycle visual narrow_320 narrow_390 narrow_768; do
+            receipts+=("$RUNNER_TEMP/flowez-cases/flowez-0608-$case/receipt.json")
+          done
+          node scripts/equipment-models/06-08/geometry.mjs "${receipts[@]}" | tee "$QA_OUT/geometry24.json"
+          python - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['QA_OUT']);n22=json.loads((p/'union.json').read_text().splitlines()[0]);n24=json.loads((p/'geometry24.json').read_text())
+          assert n22==n24 and n24['scenes']>0 and n24['rays']==3 and n24['samples']>0
+          PY
+      - name: Retain independent union evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flowez-0608-union
+          path: ${{ env.QA_OUT }}
+          if-no-files-found: warn
+          retention-days: 14

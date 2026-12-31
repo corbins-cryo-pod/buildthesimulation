@@ -1,0 +1,348 @@
+{
+  "inherited": [
+    {
+      "path": ".gitattributes",
+      "git": "cf8522444938654dc4856c89b7c535624f8e92d1",
+      "sha256": "cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a",
+      "bytes": 249
+    },
+    {
+      "path": "astro.config.mjs",
+      "git": "8cc659952d6fcb86efb788749df697c3abd08407",
+      "sha256": "d2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a",
+      "bytes": 5849
+    },
+    {
+      "path": "package-lock.json",
+      "git": "9176eed8fefe13dd59f4a1b1bfe38203c57b7641",
+      "sha256": "2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d",
+      "bytes": 218828
+    },
+    {
+      "path": "package.json",
+      "git": "afb6053b49e73f0967d71c992ec1227e1cabc73d",
+      "sha256": "541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1",
+      "bytes": 860
+    },
+    {
+      "path": "public/equipment/06-08/example-comparison.json",
+      "git": "f8a07c1492eef29697f89126d43da7a29d3bb6da",
+      "sha256": "41c7714465f9a61db47b826cd37d738dc4f769633164a4f0d4e929971fa03bfb",
+      "bytes": 568
+    },
+    {
+      "path": "public/equipment/06-08/fluigent-flow-ez.glb",
+      "git": "339d58ec2d9f56e127c508e8ec2d298521659f83",
+      "sha256": "1b79410f83956153900c9217e92426725dc30b977c51031464dff92a40821e4c",
+      "bytes": 100016
+    },
+    {
+      "path": "public/equipment/06-08/geometry-source.mjs",
+      "git": "901fb7af9b09b4f528ad9a1644f0ae0d14dfcc99",
+      "sha256": "d86709b9f79ccf31173cbbe1917111d255b1cdd3bef563c05b274f9d7f230bdb",
+      "bytes": 2641
+    },
+    {
+      "path": "public/equipment/06-08/interactions.json",
+      "git": "357c80961da1dfb47a31a17dfd531cf113fa04b4",
+      "sha256": "d2d906b2a98eec42457b9347c7d3288f6f587ec4de5f8f58e138d3e6aa1ff07e",
+      "bytes": 1625
+    },
+    {
+      "path": "public/equipment/06-08/make-model.mjs",
+      "git": "542e69daf4d81771cbee31c5e243882b7b09c506",
+      "sha256": "7b2e80ba483624324b258169259e441d943ef6558d81058eb87f57982bc3295e",
+      "bytes": 413
+    },
+    {
+      "path": "public/equipment/06-08/mesh-writer.mjs",
+      "git": "bbc03e43116b106e757089b8b38bb225d6b78a11",
+      "sha256": "663aed7faef4c91126c6ba70252c76447b18be2a6fba0bcbc67654a36c154cb5",
+      "bytes": 6942
+    },
+    {
+      "path": "public/equipment/06-08/original-front.svg",
+      "git": "987eaaefa4724563da57d710d5f1eeb36cd9431c",
+      "sha256": "897e12f04a5eecdcc3500268205244d7a547c5882ec8a59be6eafadbc1b1337d",
+      "bytes": 24869
+    },
+    {
+      "path": "public/equipment/06-08/original-work.svg",
+      "git": "e5f1bbffdc5412ad9a5fdfbc296f1613cbd54464",
+      "sha256": "dbbbd296b41890375b447d1e2d34e974e990941bbab9edc43a25945972c6c256",
+      "bytes": 19847
+    },
+    {
+      "path": "public/equipment/06-08/reference-plan.json",
+      "git": "4fe5ca0bcb4ee6f1dcf1d723437dfc99c79b1507",
+      "sha256": "e5c523d5617181c8708b763e8b9d85552fc7a7ecfe987681517df59ebcc5dcd5",
+      "bytes": 814
+    },
+    {
+      "path": "public/equipment/06-08/solver.mjs",
+      "git": "6cfad3bc3488d755d1e793240b99d4a31cedbf4f",
+      "sha256": "8c0c7bdffa67ff5d444eeace88329d9203f22d96af2a1dc6e383bcef815a2cee",
+      "bytes": 1454
+    },
+    {
+      "path": "public/equipment/06-08/verification.json",
+      "git": "46179d2fb0b415cbef09b22c221c79b8158e74db",
+      "sha256": "6c5d97597234d1d94b5df8b0391fec45473c770968211e35c396d1d21ed66865",
+      "bytes": 979
+    },
+    {
+      "path": "public/favicon-16.png",
+      "git": "59da6a617087cff482fa3448d9156a9d6e27a6df",
+      "sha256": "cbff309e6b2dfd6f36253d92c9f6725f94062ffadbe14dbfa51e032835ff0b58",
+      "bytes": 438
+    },
+    {
+      "path": "public/favicon-32.png",
+      "git": "2fb6164bea54de4a25c8c52fd47daef541a508b8",
+      "sha256": "c9c57e4132d54359b0b75fb550778c7d5218f1169bddf8ef9cb930d27b5b0b3e",
+      "bytes": 821
+    },
+    {
+      "path": "public/favicon.ico",
+      "git": "e8da43bf72c3ef25e07126aa67b28fd3f01d99c7",
+      "sha256": "6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5",
+      "bytes": 2630
+    },
+    {
+      "path": "public/fonts/bodoni/BodoniMT-Compressed.ttf",
+      "git": "2dd7db5253491207e8e65014f3c9f9186b0fc47e",
+      "sha256": "0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843",
+      "bytes": 80580
+    },
+    {
+      "path": "public/fonts/futura/Futura-Book.ttf",
+      "git": "50e634b8a5a436fd6a7c82cece8d5889a3baa868",
+      "sha256": "d3683a0e512f269edbebda9e095db4de44e77d016579cab3902b6b5779a02447",
+      "bytes": 64136
+    },
+    {
+      "path": "public/fonts/tex-gyre-schola/texgyreschola-bold.otf",
+      "git": "821fcb84df25b46d8d762cc013a3634a0179440e",
+      "sha256": "d15c819163f73e502c3b57e077e23a39d41215e80d8432daada6e1cf009713bb",
+      "bytes": 208840
+    },
+    {
+      "path": "public/fonts/tex-gyre-schola/texgyreschola-regular.otf",
+      "git": "62761b3de40f7fd71c8322a7d7a59577d6556d6f",
+      "sha256": "c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c",
+      "bytes": 206044
+    },
+    {
+      "path": "public/fonts/twentieth-century/Twentieth-Century-Bold.ttf",
+      "git": "ce0f287a7dd413999ef7bc5c6a59fca3eaf84f7a",
+      "sha256": "67114ab11789f15f2ea6c7437ba2085bc311b04d16f01f0f071afc7ea8e147a7",
+      "bytes": 45328
+    },
+    {
+      "path": "public/fonts/urw-base35/C059-Roman.otf",
+      "git": "310713a8e691890a86ea7a99da9c3a58c47fc13d",
+      "sha256": "e00cc7b88f0cf25ae43f0e48de39d0043fe042b55719a3ac32669ab3369542ec",
+      "bytes": 97476
+    },
+    {
+      "path": "public/fonts/urw-base35/URWGothic-Demi.otf",
+      "git": "14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e",
+      "sha256": "5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae",
+      "bytes": 83580
+    },
+    {
+      "path": "public/scripts/theme.js",
+      "git": "826c0b6fac0d8a86ca46b5ca3541f8dd3d5f00ee",
+      "sha256": "fb8bd7a0862e98ba4463983569a948ea9961025adca6ca35637f52ad1495c0e9",
+      "bytes": 1801
+    },
+    {
+      "path": "public/scripts/viewer-theme.js",
+      "git": "672f4c6c1284474c5ccd99e40e187baecc88e3af",
+      "sha256": "abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6",
+      "bytes": 4093
+    },
+    {
+      "path": "public/simulations/crystal-palace/working-models/06-08.glb.gz",
+      "git": "22afde848370dc3eaafb0ceb94684ce3e4b1e524",
+      "sha256": "a6210bf61e3a2b81028f086c238d8d8737e409821cccca8f72d0393c64b1f09f",
+      "bytes": 37489
+    },
+    {
+      "path": "public/styles/technical-publication.css",
+      "git": "559cd14f138131a66a6ca776ec2c7f21fa0a8123",
+      "sha256": "c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79",
+      "bytes": 5799
+    },
+    {
+      "path": "public/styles/theme.css",
+      "git": "5b6c8c409e978855ef0c50f532dfeebc162d6d00",
+      "sha256": "8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b",
+      "bytes": 1496
+    },
+    {
+      "path": "public/styles/viewer-theme.css",
+      "git": "7499b77c6046f66c9f8eb7da74b131be8eb7b02b",
+      "sha256": "a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61",
+      "bytes": 1283
+    },
+    {
+      "path": "public/vendor/three/OrbitControls.js",
+      "git": "26fa6c874463439ff90d211fd91d1882af7286fe",
+      "sha256": "6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48",
+      "bytes": 38797
+    },
+    {
+      "path": "public/vendor/three/three.core.js",
+      "git": "7116812350e046ca1bdbcd4cfc1db831446980ca",
+      "sha256": "283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90",
+      "bytes": 1408569
+    },
+    {
+      "path": "public/vendor/three/three.module.js",
+      "git": "08dd84044224ad57e10b3edbe7dcaf3a99c89341",
+      "sha256": "d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f",
+      "bytes": 631039
+    },
+    {
+      "path": "scripts/technical-publication.mjs",
+      "git": "a6f1f9ac6514352108ad535f9c4e8b0f5beb1f3f",
+      "sha256": "98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b",
+      "bytes": 11472
+    },
+    {
+      "path": "scripts/viewer-publication.mjs",
+      "git": "92c5d50cf7681f42f104b8e3082eb6132abdffaf",
+      "sha256": "390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29",
+      "bytes": 9389
+    },
+    {
+      "path": "src/data/equipment-model-history.json",
+      "git": "89419d90f8382edd9bba5331cb8aa48b71289a71",
+      "sha256": "7496b2e4b0053749719ba4f80aceb721f8d3b465fd31f7cfd0b24c8fca6ff74d",
+      "bytes": 127255
+    },
+    {
+      "path": "src/data/equipment-program/ledger.json",
+      "git": "27db2fcd83e93d0fe37d27b322540afe13940dc2",
+      "sha256": "1955a012a0be863de4ced78a7ea35aac140b230066376e98dd73f94047f616ab",
+      "bytes": 7419
+    },
+    {
+      "path": "src/data/equipment/publication.mjs",
+      "git": "43edabb3359f6eac41413e8f5781309c23f2a67e",
+      "sha256": "fb30ecba1477e82dc3993b166cf87fddef37fd399f4db72ac1098d09f090e91d",
+      "bytes": 394
+    },
+    {
+      "path": "src/data/equipment/sources.json",
+      "git": "86b69dc7c8ce7dab13cfc649d52bc16493ccd796",
+      "sha256": "cb0a28e39af11155f0465824944f4384dcbc2b61ff1b8e34894516df3080e8b0",
+      "bytes": 11769
+    },
+    {
+      "path": "src/data/equipment/zones/06.json",
+      "git": "2a9298389e9a80b0534f65139008a4e7e4bd8f01",
+      "sha256": "57b51d92594b159192114beb09597443965c8262c27b26208cf0e307444c9ded",
+      "bytes": 15118
+    },
+    {
+      "path": "src/layouts/Layout.astro",
+      "git": "20c1cba43d6f8384763bb5d4aa2f219d30d80632",
+      "sha256": "ef3304cf7db973fd7e6a1dca0b59257ca9f9e963053dd3ba72f16ea0e75e7a69",
+      "bytes": 13267
+    },
+    {
+      "path": "src/lib/equipment/06-08/client.mjs",
+      "git": "cbd3e9669b702f8e94652785813e54e928baa8d9",
+      "sha256": "24b4ab2f1b83d4f3e5a2ee5e31a3e853660aa3da9174b8549fa033a5fc13b46b",
+      "bytes": 6077
+    },
+    {
+      "path": "src/lib/equipment/06-08/solver.mjs",
+      "git": "6cfad3bc3488d755d1e793240b99d4a31cedbf4f",
+      "sha256": "8c0c7bdffa67ff5d444eeace88329d9203f22d96af2a1dc6e383bcef815a2cee",
+      "bytes": 1454
+    },
+    {
+      "path": "src/styles/equipment.css",
+      "git": "1aabf48932be96d0b4e5880984907da5f674c59f",
+      "sha256": "0f302068f352a4d58afe39302250a1e2682ba0cca768fbdf2acae7f43949a106",
+      "bytes": 4014
+    },
+    {
+      "path": "src/styles/site.css",
+      "git": "b70787f417ed57e2d174f228129453bef98d6d9a",
+      "sha256": "06c47ec9a278b7de6c27247a5e1ef8069e8fb8ef8ddf749ce862780796655746",
+      "bytes": 3747
+    },
+    {
+      "path": "src/styles/title-typography.css",
+      "git": "4d30418047e2bcc0e9dad84d7f22e3961a984eec",
+      "sha256": "5d273fcd01d613dca3eadedf532ab032bcdc8a52ef15fea02a8a9888603f6ee0",
+      "bytes": 2311
+    },
+    {
+      "path": "tests/equipment-06-08.test.mjs",
+      "git": "933ec666985b3e2314e6b7b1ba68c3d37e909601",
+      "sha256": "9daf703119b478d3b98aeb8a62ef5578f0d65b272cbe6a46c1f6ae542a97345c",
+      "bytes": 5909
+    },
+    {
+      "path": "tsconfig.json",
+      "git": "8bf91d3bb997dfb0ea4a592b849545656f0fcebe",
+      "sha256": "b5b0a5b04a14cddd7713c5e1c82e86c79c17c2f86b170e26e9b170b3d5e01cd9",
+      "bytes": 109
+    }
+  ],
+  "source": [
+    {
+      "path": "src/lib/equipment/06-08/synthetic.mjs",
+      "git": "b4ba16297198a2288234264aba2475b020b0bae8",
+      "sha256": "f412c68111d4907168976b8a24a7bcc7a2301717e025812f4c0adde6700c34fe",
+      "bytes": 3256
+    },
+    {
+      "path": "src/lib/equipment/06-08/synthetic-client.mjs",
+      "git": "555021f26a507a3830537de0b0fd8ad69f106984",
+      "sha256": "1c16b217737733bb0c3d81b69a6285a771bb5018d41cbaa7f991a3d1f34bd4cb",
+      "bytes": 9826
+    },
+    {
+      "path": "src/lib/equipment/06-08/synthetic-rig.mjs",
+      "git": "2d2324e01c0b98ff865d132237cbee7aec0eaaaf",
+      "sha256": "01504e4d6a17d51b548e61ae810d79910d21f983ef79b2dc6db68c9f41501f2a",
+      "bytes": 8631
+    },
+    {
+      "path": "src/components/equipment/FlowEZSynthetic.astro",
+      "git": "64408bcd2e7617374178c3c2b44fb94164439c2f",
+      "sha256": "89e545d0339de3a461f39af8d2e033503d6c175fd6971b6226a6cb1516765976",
+      "bytes": 6134
+    },
+    {
+      "path": "src/pages/simulations/equipment/06-08/simulator.astro",
+      "git": "bb342da21f62252fd906ee3a22e7d0262c1be659",
+      "sha256": "31e18a54818f5cd1e21f86d2c6770a2fba2b7153833274e9bb302b08fd9605a1",
+      "bytes": 7572
+    },
+    {
+      "path": "tests/equipment-06-08-synthetic.test.mjs",
+      "git": "1062b2d2a4851ccd3afdbc56601463c5d76b36cb",
+      "sha256": "e638f2f40c108b41ec2970cf57290f603fe7aaa6eaee3e9902996ea0acfad5ba",
+      "bytes": 4143
+    },
+    {
+      "path": "docs/equipment-development/06-08-current-source.md",
+      "git": "663a3a93334300f967cd8a09f1c9229513d92f4e",
+      "sha256": "449621ba8308f6fc5d81b7526ab1e8610c5a0f7deb10e4fea0c7df2e92212e4d",
+      "bytes": 5311
+    },
+    {
+      "path": "tests/equipment-06-08-synthetic-client.test.mjs",
+      "git": "be7a9d20c0e4838831c827dfab8702bcaf47ce4e",
+      "sha256": "be415453a85081b8db774cb7039600642462d9ed826e721f78592b990a0987bb",
+      "bytes": 12629
+    }
+  ]
+}
