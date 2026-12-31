@@ -1,0 +1,17 @@
+# 06-03 CELLINK LUMEN X Gen 3 — current documentary and detached mask exhibit
+
+Source-only local reconstruction. The original 06-03 P2/B register, original dormant Astro simulation, source GLB, geometry generator, solver, interaction archive, verification and historical installed gzip remain immutable. The old page gains one navigation link only. No calibrated engineering, physical, Palace, native Quest or scientific acceptance claim follows from this source candidate.
+
+## Documentary evidence
+- [Manufacturer product](https://www.cellink.com/product/lumen-x/): nominal cabinet 414 × 373 × 451 mm, nominal XY pitch 35 µm, nominal build field 68 × 38 × 100 mm. Product specifications are not measured outcomes.
+- [Manufacturer Gen 3 brochure](https://www.cellink.com/wp-content/uploads/2022/03/LUMEN-X_Gen-3_Brochure.pdf): fixed outer enclosure, amber hood and front façade reference. No authentic public Gen 3 operator manual verified. Brochure must not be passed off as handbook.
+- [Manufacturer mechanism description](https://www.cellink.com/bioprinting/lumen-x/): successive layer-image principle only.
+- [Published earlier-generation LUMEN X+ report](https://pmc.ncbi.nlm.nih.gov/articles/PMC12060093/): generalized layerwise concept, not Gen 3 specifications or operation; no experimental recipes transcribed.
+
+Source direct 47,892 B, SHA-256 366472d666703e547a781ceff8b61fd0a35f90bebaf75b23b2b305de16d89de2; 9 nodes, 16 materials, 9 meshes, 24 draws, 580 triangles, 1,104 vertices. Source historical gzip 35,281 B SHA-256 02701f50d97e251369cb72aec56fc8abae888a20cb98e2bd036ed29c8b0daf17; decoded 103,048 B SHA-256 866df8126c8aa64ced27834bb41a526d897f9e905762ef9d360653739ff511fa; 40 nodes, 17 materials, 27 meshes, 40 draws, 9,532 triangles, 7,150 vertices. Two embedded unlit PNG label textures preserved. Historical cabinet separate, passive; rigid installed alignment -0.132, -0.760, -0.015 m. Never substitute source cabinet geometry with made-up interiors. Original detached P-01/02/03 coordinate solver and point targets preserved.
+
+## Separate teaching geometry
+Independent table, mask lattice, three occupied-layer outlines, fourth dark layer, rising carrier and eight detached virtual keys. An ideal binary image and unitless integer five-neighbor picture score compare mask arithmetic, NOT optical transport, exposure, material response or tissue behavior. Spacing and displayed cells are abstract samples, visually exaggerated. Independent ideal staircase occupied counts 56, 78, 100, 0; intended empty line gaps 1, 2, 3; alternate aperture 130, 118, 106, 0. Explicit digital carrier custody, begin/step/pause/resume/recover/release/clear and stable original point readouts. No actual commands, preparation, fabrication, dose, chemistry, cells or biological outcome.
+
+## Source lifecycle
+Exact-byte source validation, scene ownership and trusted pointer selection, cooperative single Web Locks writer, per-observation exact raw rereads, trusted storage drift/ABA invalidation, exact UTF-8 canonical JSON and explicit one-use import consent, exact UTF-16 units for readable damaged raw; independent deterministic report. Reload retains completed released tray, staged work requires explicit recovery. Authority withdraw or graphics loss hides active view and prevents stale selection. Physical device, native browser, headset and instrument-driven scientific validation are distinct future gates.
