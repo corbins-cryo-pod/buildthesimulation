@@ -1,0 +1,43 @@
+<section id="fez-hydraulic" class="fez-hydraulic">
+ <h3>04 · Independent hydraulic teaching circuit</h3>
+ <p>Pressure and flow are related by hydraulic resistance. Flow EZ can regulate pressure alone; vendor flow feedback requires a separate FLOW UNIT. This detached, dimensionless network is not connected to the documentary shell and does not reproduce Fluigent firmware, sensor calibration, pressure ranges, fluid properties, biological conditions, or actual timing.</p>
+ <div class="fez-h-grid">
+  <div><canvas id="fez-h-model" aria-label="Orbitable synthetic hydraulic series network with pressure boundary, two resistances, junction, observation and outlet"></canvas><p>Drag to orbit. Select a labeled fixture key on the board or use the controls. The board is an invented teaching layout, not measured plumbing. Pressure zero is a synthetic boundary command.</p></div>
+  <div><p id="fez-h-authority" role="status">Read only</p><button id="fez-h-claim" disabled type="button">Claim writer</button><fieldset id="fez-h-controls" disabled>
+   <legend>Synthetic inputs</legend>
+   <label>Fixture <select id="fez-h-profile"><option value="reachable">Reachable</option><option value="limited">Limited</option><option value="alternate">Alternate series</option></select></label>
+   <label>Control <select id="fez-h-mode"><option value="flow">Flow feedback</option><option value="pressure">Pressure boundary</option></select></label>
+   <label><input id="fez-h-sensor" type="checkbox" checked/> Virtual sensor present</label>
+   <label>Target Q (normalized) <input id="fez-h-target" type="number" min="0" max="1" step=".01" value=".2"/></label>
+   <label>Prescribed P (normalized) <input id="fez-h-pressure" type="number" min="0" max="1" step=".01" value="1"/></label>
+   <div><button id="fez-h-zero" type="button">P zero</button><button id="fez-h-reset" type="button">Reset synthetic circuit</button></div>
+  </fieldset><p id="fez-h-status" role="status">Preparing read-only circuit…</p><output id="fez-h-reading" aria-live="polite"></output>
+  <div class="fez-h-io"><button id="fez-h-save" disabled type="button">Export inputs</button><label>Import inputs <input id="fez-h-file" disabled type="file" accept="application/json,.json"/></label></div>
+  <dialog id="fez-h-consent"><h4>Replace synthetic inputs?</h4><p id="fez-h-import-note"></p><button id="fez-h-reject" type="button">Cancel</button><button id="fez-h-accept" type="button">Replace</button></dialog>
+  </div>
+ </div>
+ <h4>Predicted normalized values by computational step</h4>
+ <p>These are model predictions, not samples from an instrument. Solid pressure, dashed flow, dotted junction. Pressure and flow share a normalized ordinate only to compare solver behavior; this does not imply identical units.</p>
+ <svg class="fez-h-chart" viewBox="0 0 350 215" role="img" aria-label="Normalized predicted pressure, flow and junction by computational step">
+  <path d="M25 22V182H325 M25 22H325 M25 102H325" fill="none" stroke="currentColor" stroke-opacity=".45"/>
+  <g font-size="11" fill="currentColor"><text x="5" y="25">1</text><text x="0" y="105">.5</text><text x="5" y="185">0</text><text x="25" y="199">0</text><text x="170" y="199">30</text><text x="310" y="199">60</text></g>
+  <polyline id="fez-h-p-line" stroke="#b97d49" stroke-width="2.5" fill="none"/>
+  <polyline id="fez-h-q-line" stroke="#528c9a" stroke-width="2.5" stroke-dasharray="8 4" fill="none"/>
+  <polyline id="fez-h-node-line" stroke="currentColor" stroke-width="2.5" stroke-dasharray="2 4" fill="none"/>
+ </svg>
+ <details><summary>Complete predicted trace (61 rows)</summary><div class="e-over"><table><thead><tr>{['Step','P','Q','Junction','Target error','Limited'].map(x=><th>{x}</th>)}</tr></thead><tbody id="fez-h-trace"></tbody></table></div></details>
+ <h4>Model and limits</h4><p>For two series resistances, Q = P/(R1 + R2); junction pressure is Q × R2. In feedback mode, each step adjusts P by 0.65 × (R1 + R2) × (target − Q), clipped to [0, 1]. The reachable fixture (1, 2; Q target .2) converges to P .6; the limited fixture (3, 2; Q target .9) clips at P 1 and Q .2. There is no time or absolute pressure mapping. Pressure mode predicts Q from the same ideal model whether or not the observation is present.</p>
+ <p>Primary documentation: <a href="https://www.fluigent.com/research/instruments/pressure-flow-controllers/flow-ez/">Flow EZ specifications</a>; <a href="https://www.fluigent.com/research/instruments/sensors/flow-unit/">FLOW UNIT</a>; <a href="https://www.fluigent.com/resources-support/support-tools/downloads/user-manuals/">LineUp user manuals</a>; <a href="https://www.fluigent.com/resources-support/expertise/video/tutorials/">OEM tutorial videos</a>. The separate network is not an operational substitute.</p>
+</section>
+<script>import '../../lib/equipment/06-08/synthetic-client.mjs';</script>
+<style>
+.fez-h-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem}.fez-h-grid>div{min-width:0}
+#fez-h-model{display:block;width:100%;height:clamp(280px,36vw,460px);background:var(--panel);touch-action:none}
+#fez-h-controls{display:grid;gap:.55rem;min-width:0;border:1px solid var(--border);padding:.75rem}
+#fez-h-controls label,.fez-h-io label{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}
+#fez-h-controls input[type=number],#fez-h-controls select,#fez-h-file{min-width:0;max-width:100%;font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);padding:.4rem}
+.fez-h-io{display:grid;gap:.5rem;margin-top:.6rem}#fez-h-consent{background:var(--panel);color:var(--text);border:1px solid var(--border);max-width:min(90vw,34rem)}
+.fez-hydraulic .e-over{overflow:auto}.fez-hydraulic table{border-collapse:collapse;width:100%;font-size:.85rem}.fez-hydraulic th,.fez-hydraulic td{padding:.35rem;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+.fez-h-chart{display:block;width:min(100%,42rem);height:auto;color:var(--text)}#fez-h-reading{display:block;overflow-wrap:anywhere}
+@media(max-width:820px){.fez-h-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
