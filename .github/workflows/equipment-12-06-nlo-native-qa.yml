@@ -1,0 +1,196 @@
+name: 12-06 NLO original inert stack and documentary native evidence
+on:
+  push:
+    branches: [equipment/qa-12-06-nlo-native-first]
+permissions:
+  contents: read
+concurrency:
+  group: nlo-12-06-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [normal, geometry_direct, geometry_history, pointer, consent, authority, gl, lifecycle, integrity, narrow_320, narrow_390, narrow_768]
+    steps:
+      - name: Record natural runner identity
+        shell: bash
+        env:
+          QA_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/nlo-1206-$QA_CASE"
+          mkdir -p "$out"
+          echo "QA_OUT=$out" >> "$GITHUB_ENV"
+          python - "$out/runner.json" <<'PY'
+          import os,sys,json,platform
+          q={k:os.environ.get(k) for k in ['QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','RUNNER_NAME','RUNNER_OS','RUNNER_ARCH','ImageOS','ImageVersion']}
+          q['uname']=list(platform.uname())
+          open(sys.argv[1],'w').write(json.dumps(q,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact first natural parent and all pinned source bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/equipment/qa-12-06-nlo-native-first
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD~1^{tree})" = fc954e33544a73523dd8bb5a8452ab22538a31f0
+          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          for c in HEAD HEAD~1; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          git log -3 --format='%H %T %P' > "$QA_OUT/lineage.txt"
+          python - "$QA_OUT/tree-proof.json" <<'PY'
+          import os,sys,json,subprocess as s,hashlib,pathlib
+          p=json.load(open('scripts/equipment-models/12-06/qa-pins.json'));e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
+          assert e['created'] is True and e['forced'] is False and e['deleted'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
+          def tree(c):return {x.split(b'\t',1)[1].decode():x.split(b'\t',1)[0].decode() for x in s.check_output(['git','ls-tree','-rz',c]).split(b'\0') if x}
+          a,b,c=(tree(x) for x in ['HEAD~2','HEAD~1','HEAD'])
+          expected={'.github/workflows/equipment-12-06-nlo-native-qa.yml','scripts/equipment-models/12-06/qa-model.mjs','scripts/equipment-models/12-06/qa-runtime.js','scripts/equipment-models/12-06/browser-qa.py','scripts/equipment-models/12-06/validate-union.py','scripts/equipment-models/12-06/qa-pins.json','docs/equipment-development/12-06-native-qa.md'}
+          assert len(a)==p['baseLeaves']==9589 and len(b)==p['sourceLeaves']==9598 and len(c)==9605
+          assert set(c)-set(b)==expected and set(b)<=set(c) and all(c[k]==v for k,v in b.items())
+          changes={x['path']:x for x in p['changes']};assert len(changes)==10 and set(b)-set(a)=={k for k,v in changes.items() if v['status']=='A'}
+          assert set(a)<=set(b) and {k for k in a if a[k]!=b[k]}=={k for k,v in changes.items() if v['status']=='M'}
+          paths={x['path']:x for x in p['pins']};assert len(paths)==46;paths.update(changes)
+          for k,v in paths.items():
+           m,kind,d=b[k].split();assert m==v['mode'] and kind=='blob' and d==v['git']
+           raw=pathlib.Path(k).read_bytes();assert len(raw)==v['bytes'] and hashlib.sha256(raw).hexdigest()==v['sha256']
+           assert s.check_output(['git','show','HEAD~1:'+k])==raw
+          json.dump({'baseLeaves':len(a),'sourceLeaves':len(b),'qaLeaves':len(c),'qaOnlyAdds':sorted(expected),'pins':len(paths),'sourceTree':p['sourceTree']},open(sys.argv[1],'w'),indent=2)
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Exact Node 22 tests and project production build
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node22.txt"
+          test "$(node --version)" = v22.15.0
+          npm ci
+          node --test --test-reporter=tap tests/equipment-12-06-nlo-stack.mjs tests/equipment-12-06-current.mjs | tee "$QA_OUT/source22.log"
+          grep -Fx '# tests 19' "$QA_OUT/source22.log"
+          grep -Fx '# pass 19' "$QA_OUT/source22.log"
+          grep -Fx '# fail 0' "$QA_OUT/source22.log"
+          node scripts/equipment-models/12-06/qa-model.mjs selftest "$QA_OUT/static22.json"
+          node scripts/equipment-models/12-06/qa-model.mjs seeds "$QA_OUT/seeds22.json"
+          npm run build --ignore-scripts 2>&1 | tee "$QA_OUT/build.log"
+          node scripts/equipment-models/12-06/qa-model.mjs published dist "$QA_OUT/published.json"
+          test -s dist/technical-publication.json
+          test -s dist/simulations/equipment/12-06/simulator/index.html
+          grep -F 'href="/equipment-prototypes/12-06/current/"' dist/simulations/equipment/12-06/simulator/index.html
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Exact Node 24 tests and same canonical seeds
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node24.txt"
+          test "$(node --version)" = v24.24.0
+          node --test --test-reporter=tap tests/equipment-12-06-nlo-stack.mjs tests/equipment-12-06-current.mjs | tee "$QA_OUT/source24.log"
+          grep -Fx '# tests 19' "$QA_OUT/source24.log"
+          grep -Fx '# pass 19' "$QA_OUT/source24.log"
+          grep -Fx '# fail 0' "$QA_OUT/source24.log"
+          node scripts/equipment-models/12-06/qa-model.mjs selftest "$QA_OUT/static24.json"
+          cmp "$QA_OUT/static22.json" "$QA_OUT/static24.json"
+          node scripts/equipment-models/12-06/qa-model.mjs seeds "$QA_OUT/seeds24.json"
+          cmp "$QA_OUT/seeds22.json" "$QA_OUT/seeds24.json"
+          node scripts/equipment-models/12-06/qa-model.mjs published dist "$QA_OUT/published24.json"
+          cmp "$QA_OUT/published.json" "$QA_OUT/published24.json"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - name: Native runner browser and actual standard-dist capture
+        shell: bash
+        env:
+          QA_CASE: ${{ matrix.case }}
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0
+          python scripts/equipment-models/12-06/validate-union.py --selftest > "$QA_OUT/static-python.json"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome.txt"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/12-06/browser-qa.py --case "$QA_CASE" --dist dist --out "$QA_OUT" --chrome "$chrome" 2>&1 | tee "$QA_OUT/browser.log"
+          node scripts/equipment-models/12-06/qa-model.mjs replay "$QA_OUT/model-input.json" "$QA_OUT/model24.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+      - name: Reciprocal independent Node 22 replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/equipment-models/12-06/qa-model.mjs replay "$QA_OUT/model-input.json" "$QA_OUT/model22.json"
+          cmp "$QA_OUT/model22.json" "$QA_OUT/model24.json"
+      - name: Exact partial or complete native evidence file inventory
+        if: always()
+        shell: bash
+        run: |
+          python - "$QA_OUT" <<'PY'
+          import hashlib,pathlib,json,sys
+          p=pathlib.Path(sys.argv[1]);j={str(x.relative_to(p)):{'bytes':x.stat().st_size,'sha256':hashlib.sha256(x.read_bytes()).hexdigest()} for x in sorted(p.rglob('*')) if x.is_file() and x.name!='inventory.json'}
+          (p/'inventory.json').write_text(json.dumps(j,indent=2)+'\n')
+          PY
+      - name: Retain complete or partial case evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nlo-1206-${{ matrix.case }}
+          path: ${{ env.QA_OUT }}
+          if-no-files-found: error
+          retention-days: 14
+  strict-union:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    needs: capture
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nlo-1206-*
+          path: case-evidence
+          merge-multiple: false
+      - name: Replay independently from exact native inputs and union all case evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p union-evidence
+          test "$(node --version)" = v22.15.0
+          npm ci
+          python -m pip install Pillow==12.1.0
+          for p in case-evidence/nlo-1206-*; do
+           name="$(basename "$p")"
+           node scripts/equipment-models/12-06/qa-model.mjs replay "$p/model-input.json" "union-evidence/$name-model.json"
+           cmp "union-evidence/$name-model.json" "$p/model22.json"
+          done
+          python scripts/equipment-models/12-06/validate-union.py --root case-evidence --out union-evidence/union.json | tee union-evidence/union.log
+          test '${{ needs.capture.result }}' = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nlo-1206-strict-union
+          path: union-evidence
+          if-no-files-found: warn
+          retention-days: 14
