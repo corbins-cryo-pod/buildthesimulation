@@ -1678,10 +1678,93 @@ for q in [load("native-unheld-mouse.json"),load("native-unheld-pen.json"),touch]
 for q in load("replacements.json"):
  a,b=q["immediate"],q["nextRAF"]
  assert independent_static_original(q["before"],a["scene"],False) and independent_static_original(a["scene"],b["scene"]) and independently_visible_svg(a["scene"],True) and independently_visible_svg(b["scene"],True)
-cancel=load("native-file-cancel.json");a,b=cancel["before"],cancel["after"];assert independent_writer_bracket(a,b) and all(a[k]==b[k] for k in ("raw","writes","attempts")) and cancel["dialog"] is False and cancel["documentBefore"]==cancel["documentAfter"] and [x["trusted"] for x in cancel["events"]]==[False,True]
-assert all(v["owner"] is v["currentOwner"] is True and v["node"]=="INPUT" and v["raw"]==a["raw"] and type(v["writes"]) is type(v["attempts"]) is int and v["writes"]==a["writes"] and v["attempts"]==a["attempts"] and v["documentURL"]==cancel["documentBefore"]["documentKey"][3] and all(type(v[k]) in (int,float) and math.isfinite(v[k]) and v[k]>=0 for k in ("time","observed","timeOrigin")) and v["time"]<=v["observed"] for v in cancel["events"])
-assert cancel["events"][0]["observed"]<=cancel["events"][1]["observed"] and len(cancel["host"])==5 and all(type(x) is int and x>=cancel["documentBefore"]["receiptCompletedMonotonicNs"] for x in cancel["host"]) and cancel["host"]==sorted(cancel["host"])
-verify_action_binding(cancel["documentBefore"],cancel["host"][0]);verify_action_binding(cancel["documentAfter"],cancel["host"][-1])
+def independent_native_cancel_bound(q):
+ try:
+  assert q["complete"]is True and q["stage"]=="complete" and q["error"] is None and not any(k in q for k in ("failedStage","failureObservation","failureObservationError","cleanupError"))
+  assert q["scope"]=="pinned Chrome renderer-native chooser cancel; OS modal suppressed, not physical" and q["dialog"]is False
+  version=q["version"];assert version["playwrightBrowser"]=="158.0.8127.88" and version["runner"]=="Google Chrome 158.0.8127.88" and version["cdp"]["product"]=="Chrome/158.0.8127.88"
+  a,b=q["before"],q["after"];doc=q["documentBefore"];assert doc==q["documentAfter"] and all(a[k]==b[k] for k in ("raw","writes","attempts","scene"))
+  int0=lambda x:type(x)is int and x>=0
+  num=lambda x:type(x)in (int,float) and math.isfinite(x) and x>=0
+  assert type(a["raw"])is str and a["authority"]==b["authority"]=="Exclusive writer lease" and all(int0(a[k]) and int0(b[k]) and a[k]<=b[k] for k in ("reads","writes","attempts","draws"))
+  lease=a["nativeLease"];assert lease==b["nativeLease"] and len(lease["held"])==1 and lease["pending"]==[]
+  owner=lease["held"][0];assert owner["name"]=="bts.instrument.11-10.current.v1" and owner["mode"]=="exclusive" and type(owner["clientId"])is str and owner["clientId"]
+  assert a["held"]==b["held"]==[dict(name=owner["name"],mode="exclusive")] and a["scene"]["reviewVisible"]is a["scene"]["canvasVisible"]is True
+  scene=a["scene"];names=("proposed_fixture_anchor","nominal_baseplate","fixed_upper_bridge_shroud","sealed_central_cover","detached_display_glass","circuit_card_display_anchor","detached_card_select_badge")
+  body=dict(root=scene["sourceUUID"],history=scene["historyUUID"],groups={k:scene["original"][n]["uuid"] for k,n in zip(("fixture","base","bridge","cover","screen","anchor","badge"),names)},paper=scene["paper"]["uuid"])
+  ids=[body["root"],body["history"],*body["groups"].values(),body["paper"]];assert len(set(ids))==10 and all(type(x)is str and x for x in ids)
+  for row in (q["bodyBefore"],q["bodyAfter"]):
+   assert set(row)=={"root","history","groups","paper"} and row["root"]==scene["sourceUUID"] and row["history"]==scene["historyUUID"] and row["paper"]==scene["paper"]["uuid"] and row["groups"]==body["groups"]
+  key=doc["documentKey"];url=key[3];anchor=doc["cdpAnchor"];assert len(key)==4 and doc["actualPW"]["sameActualPage"]is doc["actualPW"]["attached"]is True and anchor["main"]is True and anchor["url"]==url
+  assert all(type(anchor[k])is str and anchor[k] for k in ("frameId","loaderId")) and type(key[0])is str and key[0]
+  h=q["host"];e,d=q["enable"],q["disable"]
+  for x,bit in ((e,True),(d,False)):
+   assert x["method"]=="Page.setInterceptFileChooserDialog" and set(x["params"])=={"enabled","cancel"} and x["params"]["enabled"]is x["params"]["cancel"]is bit and x["response"]=={} and "error"not in x
+  host=[doc["receiptCompletedMonotonicNs"],h["preparedNs"],e["issueNs"],e["returnedNs"],h["clickIssueNs"],h["clickReturnNs"],h["observedNs"],h["afterObservedNs"],d["issueNs"],d["returnedNs"]]
+  assert all(int0(x)for x in host)and host==sorted(host)
+  def backend(w):
+   root=w["root"]["root"];n=w["node"]["node"];live=w["live"]["node"];query=w["query"]["nodeId"];r=w["runtime"];obj=r["result"]
+   assert w["frameTree"]==doc["frameTree"] and root["nodeType"]==9 and type(root["nodeType"])is int and root["nodeName"]=="#document" and root["documentURL"]==url and int0(root["nodeId"]) and root["nodeId"]>0
+   assert int0(query)and query>0 and n["nodeId"]==query and type(n["nodeId"])is int and w["released"]=={} and "exceptionDetails"not in r
+   assert obj["type"]=="object" and obj["subtype"]=="node" and obj["className"]=="HTMLInputElement" and type(obj["objectId"])is str and obj["objectId"]
+   for node in (n,live):
+    assert type(node["nodeType"])is int and node["nodeType"]==1 and node["nodeName"]=="INPUT" and node["localName"]=="input" and type(node["backendNodeId"])is int and node["backendNodeId"]>0
+    attrs=node["attributes"];assert type(attrs)is list and len(attrs)%2==0 and all(type(v)is str for v in attrs) and len(set(attrs[::2]))==len(attrs)//2
+    at=dict(zip(attrs[::2],attrs[1::2]));assert at["id"]=="session-file" and at["type"]=="file"
+   assert n["backendNodeId"]==live["backendNodeId"] and n["attributes"]==live["attributes"]
+   assert w["commands"]==[dict(method="DOM.getDocument",params={"depth":0,"pierce":False}),dict(method="DOM.querySelector",params={"nodeId":root["nodeId"],"selector":"#session-file"}),dict(method="DOM.describeNode",params={"nodeId":query}),dict(method="Runtime.evaluate",params={"expression":"document.getElementById('session-file')","returnByValue":False}),dict(method="DOM.describeNode",params={"objectId":obj["objectId"]}),dict(method="Runtime.releaseObject",params={"objectId":obj["objectId"]}),dict(method="Page.getFrameTree",params={})]
+   assert type(w["commands"][0]["params"]["depth"])is int and w["commands"][0]["params"]["pierce"]is False and w["commands"][3]["params"]["returnByValue"]is False
+   return n["backendNodeId"]
+  bid=backend(q["nodeBefore"]);assert bid==backend(q["nodeAfter"])
+  opened=q["opened"];assert type(opened)is list and len(opened)==1;op=opened[0];v=op["params"]
+  assert op["page"]==key[0] and op["method"]=="Page.fileChooserOpened" and set(v)=={"frameId","backendNodeId","mode"} and v["frameId"]==anchor["frameId"] and type(v["backendNodeId"])is int and v["backendNodeId"]==bid and v["mode"]=="selectSingle" and int0(op["observedNs"]) and h["clickIssueNs"]<=op["observedNs"]<=h["afterObservedNs"]
+  ini=q["initial"];p=q["probe"];assert ini["rows"]==ini["clicks"]==[] and ini["injected"]is False and p["injected"]is True
+  rows=p["rows"];clicks=p["clicks"];assert type(rows)is type(clicks)is list and len(rows)==4 and len(clicks)==2 and q["events"]==[rows[0],rows[2]]
+  first=ini["state"];final=p["state"];origin=first["timeOrigin"];assert num(origin)
+  f0=first["frame"];framekeys=("sceneUUID","cameraUUID","sourceUUID","camera","backing","viewport")
+  def snapshot(s,empty):
+   assert all(s[k]==a[k] for k in ("raw","writes","attempts","authority")) and all(int0(s[k]) for k in ("writes","attempts","reads")) and a["reads"]<=s["reads"]<=b["reads"]
+   assert s["sameInput"]is s["inputConnected"]is s["inputDocument"]is True and s["inputType"]=="file" and s["dialog"]is False and s["documentURL"]==url and s["timeOrigin"]==origin and num(s["at"])
+   assert type(s["value"])is str and type(s["files"])is list
+   if empty:assert s["value"]=="" and s["files"]==[]
+   f=s["frame"];assert f["topDocument"]is f["rendererUUIDOwner"]is True and f["documentURL"]==url and f["timeOrigin"]==origin and num(f["observedTime"]) and s["at"]<=f["observedTime"] and int0(f["sequence"]) and a["draws"]<=f["sequence"]<=b["draws"] and all(f[k]==f0[k] for k in framekeys) and all(f[k]==scene[k] for k in ("sceneUUID","cameraUUID","sourceUUID"))
+   vec=lambda x,n:type(x)is list and len(x)==n and all(type(t)in(int,float)and math.isfinite(t)for t in x)
+   c=f["camera"];assert type(c)is list and len(c)==4 and vec(c[0],3) and vec(c[1],4) and num(c[2])and c[2]>0 and vec(c[3],16) and vec(f["rect"],4)and f["rect"][2:]==f0["rect"][2:] and all(v>0 for v in f["rect"][2:]) and all(type(x)is list and len(x)==2 and all(type(t)is int and t>0 for t in x)for x in (f["backing"],f["viewport"]))
+  snapshots=[first,*clicks,*rows,final]
+  for i,s in enumerate(snapshots):snapshot(s,i>=2)
+  assert all(x["at"]<=y["at"] and x["reads"]<=y["reads"] and x["frame"]["sequence"]<=y["frame"]["sequence"] for x,y in zip(snapshots,snapshots[1:]))
+  for i,c in enumerate(clicks):
+   assert c["type"]=="click" and c["trusted"]is(i==0) and c["target"]is c["currentOwner"]is c["userActivation"]is True and c["node"]==("BUTTON" if i==0 else "INPUT") and c["id"]==("import-btn" if i==0 else "session-file") and type(c["phase"])is int and c["phase"]==2 and num(c["time"]) and c["time"]<=c["at"]
+  for i,r in enumerate(rows):
+   assert r["type"]=="cancel" and r["trusted"]is(i>=2) and r["stage"]==("capture" if i%2==0 else "after") and type(r["serial"])is int and r["serial"]==1+i//2 and r["sameEvent"]is r["owner"]is r["currentOwner"]is True and r["node"]=="INPUT" and type(r["phase"])is int and r["phase"]==2 and num(r["time"]) and r["time"]<=r["at"]
+  for cap,post in zip(rows[::2],rows[1::2]):assert cap["serial"]==post["serial"] and cap["trusted"]is post["trusted"] and cap["time"]==post["time"] and cap["at"]<=post["at"]
+  assert clicks[0]["time"]<=clicks[1]["time"]<=rows[0]["time"]<=rows[2]["time"]
+  return True
+ except (KeyError,TypeError,IndexError,AssertionError,ValueError):return False
+
+def independent_cancel_followup_bound(q,cases):
+ try:
+  assert independent_native_cancel_bound(q) and [c["name"]for c in cases]==["duplicate","cancel","escape","synthetic"]
+  last=q["disable"]["returnedNs"];doc=q["documentAfter"];state=q["after"];origin=q["probe"]["state"]["timeOrigin"]
+  bytepins={"duplicate":("fixture-nominal.json",883,"fb88c2cb1c3f4fdbe43b5d2fa59f50f341d278ee0f1c741c9bf2d87dc715dda0"),"cancel":("fixture-shifted.json",956,"b8c88c45f61bd3bad051a306c8267100e2f41a79e413f466e5b1fc30f50a313c"),"escape":("fixture-swapped.json",948,"f6c600f9d45abb50bd2dbff3d6ce673a3948388a5a1a58da1bdf82d10d362a25")}
+  for c in cases[:3]:
+   assert c["complete"]is True;v=c["before"];f=c["file"];name,n,sha0=bytepins[c["name"]]
+   assert q["disable"]["returnedNs"]<=last<=v["observedMonotonicNs"]<=c["chooserPreparedMonotonicNs"]<=c["chooserReturnedMonotonicNs"]<=c["afterChooser"]["observedMonotonicNs"]
+   assert all(type(x)is int for x in (v["observedMonotonicNs"],c["chooserPreparedMonotonicNs"],c["chooserReturnedMonotonicNs"],c["afterChooser"]["observedMonotonicNs"]))
+   assert v["document"]==c["afterChooser"]["document"]==doc and all(v["evidence"][k]==state[k] for k in ("raw","writes","attempts","nativeLease")) and v["dom"]["sourceUUID"]==state["scene"]["sourceUUID"] and v["dom"]["timeOrigin"]==origin
+   assert f["name"]==name and f["bytes"]==n and type(f["bytes"])is int and f["fileSHA"]==sha0 and f["synthetic"]is False and f["kind"]=="json" and type(f["uniquePath"])is str and f["uniquePath"].startswith("native-chooser/") and f["uniquePath"].endswith("-"+name)
+   rows=f["events"];assert [e["type"]for e in rows]==["input","change"] and all(e["trusted"]is e["currentDocument"]is True and e["target"]=="session-file" and e["targetNode"]=="INPUT" and e["documentURL"]==doc["documentKey"][3] and e["timeOrigin"]==origin and e["writes"]==state["writes"] and len(e["files"])==1 and e["files"][0]["sha256"]==sha0 and e["files"][0]["size"]==n for e in rows)
+   assert rows[0]["nativeTime"]<=rows[1]["nativeTime"] and q["probe"]["state"]["at"]<=rows[0]["observedTime"]<=rows[1]["observedTime"]
+   last=c["afterChooser"]["observedMonotonicNs"]
+  assert len({c["file"]["uniquePath"]for c in cases[:3]})==3
+  return True
+ except (KeyError,TypeError,IndexError,AssertionError,ValueError):return False
+
+cancel=load("native-file-cancel.json")
+assert (o.parent/"chrome-version.txt").read_text().strip()==cancel["version"]["runner"]
+assert independent_native_cancel_bound(cancel) and independent_writer_bracket(cancel["before"],cancel["after"]) and independent_static_original(cancel["before"]["scene"],cancel["after"]["scene"])
+assert verify_action_binding(cancel["documentBefore"],cancel["enable"]["issueNs"])==verify_action_binding(cancel["documentAfter"],cancel["host"]["afterObservedNs"])
+assert independent_cancel_followup_bound(cancel,consent_cases)
 def independent_chord_driver_host(q,phases):
  try:
   expected=[p["name"] for p in phases]

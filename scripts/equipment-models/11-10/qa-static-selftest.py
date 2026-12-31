@@ -876,4 +876,50 @@ for env in (a,b):
    bad=copy.deepcopy(z);mut(bad);assert not env["typed_select_bound"](bad),(payload,label);negative+=1
   assert not env["typed_select_bound"]({"payload":payload,"complete":False,"error":"old actual unavailable"});negative+=1
 assert len(mutations)==43 and negative==1821 # 1645 + (43+1)*2*2
+def cancel_fixture():
+ url="http://127.0.0.1:13999/equipment-prototypes/11-10/current/index.html";scene={k:k for k in ("sceneUUID","cameraUUID","sourceUUID","historyUUID")};names=("proposed_fixture_anchor","nominal_baseplate","fixed_upper_bridge_shroud","sealed_central_cover","detached_display_glass","circuit_card_display_anchor","detached_card_select_badge");scene.update(reviewVisible=True,canvasVisible=True,original={n:{"uuid":"uid-"+n} for n in names},paper={"uuid":"paper"})
+ body=dict(root=scene["sourceUUID"],history=scene["historyUUID"],groups={k:scene["original"][n]["uuid"]for k,n in zip(("fixture","base","bridge","cover","screen","anchor","badge"),names)},paper="paper")
+ owner=dict(name="bts.instrument.11-10.current.v1",mode="exclusive",clientId="modeled-client");lease=dict(held=[owner],pending=[]);before=dict(raw="modeled original",writes=3,attempts=4,reads=20,draws=42,authority="Exclusive writer lease",nativeLease=lease,held=[dict(name=owner["name"],mode="exclusive")],scene=scene);after=copy.deepcopy(before);after["reads"]=21
+ tree={"frameTree":{"frame":{"id":"frame","loaderId":"loader","url":url}}};doc=dict(documentKey=["page",1,1,url],receiptCompletedMonotonicNs=1,actualPW=dict(sameActualPage=True,attached=True),cdpAnchor=dict(main=True,url=url,frameId="frame",loaderId="loader"),frameTree=tree)
+ node=dict(nodeId=2,backendNodeId=3,nodeType=1,nodeName="INPUT",localName="input",attributes=["id","session-file","type","file"]);native=dict(root={"root":dict(nodeId=1,nodeType=9,nodeName="#document",documentURL=url)},query=dict(nodeId=2),node={"node":node},live={"node":dict(node,nodeId=0)},runtime={"result":dict(type="object",subtype="node",className="HTMLInputElement",objectId="modeled-object")},released={},frameTree=tree)
+ def state(at,empty=True,rd=21):
+  return dict(raw=before["raw"],writes=3,attempts=4,reads=rd,authority=before["authority"],documentURL=url,timeOrigin=1000,at=at,sameInput=True,inputConnected=True,inputDocument=True,inputType="file",value="" if empty else "oldfile",files=[] if empty else [{"name":"old.json","size":1,"type":"application/json"}],dialog=False,frame=dict(observedTime=at+.01,documentURL=url,timeOrigin=1000,topDocument=True,rendererUUIDOwner=True,sceneUUID=scene["sceneUUID"],cameraUUID=scene["cameraUUID"],sourceUUID=scene["sourceUUID"],sequence=42,camera=[[1,2,3],[0,0,0,1],1,[1]*16],rect=[10,20 if not empty else -60,800,600],backing=[800,600],viewport=[1600,1200]))
+ clicks=[dict(state(21,False,20),type="click",trusted=True,target=True,currentOwner=True,userActivation=True,node="BUTTON",id="import-btn",phase=2,time=21),dict(state(22),type="click",trusted=False,target=True,currentOwner=True,userActivation=True,node="INPUT",id="session-file",phase=2,time=22)]
+ rows=[dict(state(23+i),type="cancel",trusted=i>=2,owner=True,currentOwner=True,node="INPUT",phase=2,time=23+2*(i//2),serial=1+i//2,sameEvent=True,stage="capture" if i%2==0 else "after")for i in range(4)]
+ command=lambda bit,issue:dict(method="Page.setInterceptFileChooserDialog",params=dict(enabled=bit,cancel=bit),response={},issueNs=issue,returnedNs=issue+1)
+ q=dict(complete=True,stage="complete",error=None,scope="pinned Chrome renderer-native chooser cancel; OS modal suppressed, not physical",dialog=False,version=dict(playwrightBrowser="158.0.8127.88",runner="Google Chrome 158.0.8127.88",cdp=dict(product="Chrome/158.0.8127.88")),before=before,after=after,bodyBefore=copy.deepcopy(body),bodyAfter=copy.deepcopy(body),documentBefore=copy.deepcopy(doc),documentAfter=copy.deepcopy(doc),nodeBefore=copy.deepcopy(native),nodeAfter=copy.deepcopy(native),host=dict(preparedNs=2,clickIssueNs=5,clickReturnNs=6,observedNs=7,afterObservedNs=8),enable=command(True,3),disable=command(False,9),opened=[dict(page="page",method="Page.fileChooserOpened",params=dict(frameId="frame",backendNodeId=3,mode="selectSingle"),observedNs=6)],initial=dict(rows=[],clicks=[],injected=False,state=state(20,False,20)),probe=dict(rows=rows,clicks=clicks,injected=True,state=state(27)),events=[copy.deepcopy(rows[0]),copy.deepcopy(rows[2])])
+ cmds=[dict(method="DOM.getDocument",params={"depth":0,"pierce":False}),dict(method="DOM.querySelector",params={"nodeId":1,"selector":"#session-file"}),dict(method="DOM.describeNode",params={"nodeId":2}),dict(method="Runtime.evaluate",params={"expression":"document.getElementById('session-file')","returnByValue":False}),dict(method="DOM.describeNode",params={"objectId":"modeled-object"}),dict(method="Runtime.releaseObject",params={"objectId":"modeled-object"}),dict(method="Page.getFrameTree",params={})]
+ q["nodeBefore"]["commands"]=copy.deepcopy(cmds);q["nodeAfter"]["commands"]=copy.deepcopy(cmds)
+ cases=[]
+ for i,(label,name,n,sha0)in enumerate([("duplicate","fixture-nominal.json",883,"fb88c2cb1c3f4fdbe43b5d2fa59f50f341d278ee0f1c741c9bf2d87dc715dda0"),("cancel","fixture-shifted.json",956,"b8c88c45f61bd3bad051a306c8267100e2f41a79e413f466e5b1fc30f50a313c"),("escape","fixture-swapped.json",948,"f6c600f9d45abb50bd2dbff3d6ce673a3948388a5a1a58da1bdf82d10d362a25")]):
+  t=12+5*i;v=dict(document=copy.deepcopy(doc),evidence=copy.deepcopy(after),dom=dict(sourceUUID=scene["sourceUUID"],timeOrigin=1000),observedMonotonicNs=t)
+  events=[dict(type=typ,trusted=True,currentDocument=True,target="session-file",targetNode="INPUT",documentURL=url,timeOrigin=1000,writes=3,files=[dict(sha256=sha0,size=n)],nativeTime=28+4*i+j,observedTime=29+4*i+j)for j,typ in enumerate(("input","change"))]
+  cases.append(dict(name=label,complete=True,before=v,afterChooser=dict(document=copy.deepcopy(doc),observedMonotonicNs=t+3),chooserPreparedMonotonicNs=t+1,chooserReturnedMonotonicNs=t+2,file=dict(name=name,bytes=n,fileSHA=sha0,synthetic=False,kind="json",uniquePath=f"native-chooser/{i:02d}-{name}",events=events)))
+ cases.append(dict(name="synthetic"))
+ return q,cases
+
+def cancel_change(o,path,val):
+ for k in path[:-1]:o=o[k]
+ o[path[-1]]=val
+cancel_mutations=[
+ (("version","playwrightBrowser"),"wrong"),(("version","cdp","product"),"wrong"),(("enable","params","enabled"),1),(("enable","params","cancel"),False),(("disable","params","cancel"),True),(("disable","response"),None),(("opened",0,"params","frameId"),"foreign"),(("opened",0,"params","backendNodeId"),True),(("opened",0,"params","mode"),"selectMultiple"),(("opened",0,"page"),"foreign"),(("opened",0,"observedNs"),99),(("nodeAfter","live","node","backendNodeId"),4),(("nodeBefore","node","node","nodeType"),2),(("nodeBefore","runtime","result","className"),"HTMLButtonElement"),(("host","observedNs"),1),(("probe","rows",1,"sameEvent"),False),(("probe","rows",1,"serial"),3),(("probe","rows",3,"phase"),3),(("probe","rows",1,"trusted"),True),(("probe","rows",3,"trusted"),False),(("probe","rows",3,"type"),"change"),(("probe","rows",3,"node"),"BUTTON"),(("probe","rows",3,"currentOwner"),False),(("probe","rows",3,"timeOrigin"),23),(("probe","rows",3,"time"),99),(("probe","clicks",0,"trusted"),False),(("probe","clicks",1,"trusted"),True),(("probe","clicks",1,"userActivation"),False),(("probe","rows",3,"value"),"unexpected"),(("probe","rows",3,"dialog"),True),(("probe","rows",3,"raw"),"different"),(("probe","rows",3,"writes"),4),(("probe","rows",3,"attempts"),5),(("probe","rows",3,"frame","cameraUUID"),"different"),(("probe","rows",3,"frame","camera",0),[9,2,3]),(("after","nativeLease","held",0,"clientId"),"foreign"),(("complete",),False)]
+
+cb=namespace(q/"browser-qa.py",{"native_cancel_bound","cancel_followup_bound"})
+ci=namespace(q/"evidence-check.py",{"independent_native_cancel_bound","independent_cancel_followup_bound"})
+cq,ccs=cancel_fixture()
+for env,fnname,followname in ((cb,"native_cancel_bound","cancel_followup_bound"),(ci,"independent_native_cancel_bound","independent_cancel_followup_bound")):
+ gate=env[fnname];follow=env[followname];assert gate(cq) and follow(cq,ccs)
+ for path,val in cancel_mutations:
+  z=copy.deepcopy(cq);cancel_change(z,path,val)
+  z["events"]=[copy.deepcopy(z["probe"]["rows"][0]),copy.deepcopy(z["probe"]["rows"][2])]
+  assert not gate(z),path;negative+=1
+ for path,val in [((1,"chooserPreparedMonotonicNs"),3),((0,"file","synthetic"),True),((1,"file","uniquePath"),"foreign"),((1,"file","fileSHA"),"foreign"),((2,"file","events",1,"trusted"),False),((0,"before","evidence","raw"),"foreign")]:
+  z=copy.deepcopy(ccs);cancel_change(z,path,val);assert not follow(cq,z),path;negative+=1
+ for field,val in (("trusted",False),("phase",3),("raw","foreign"),("node","BUTTON"),("sameEvent",False),("timeOrigin",1234)):
+  z=copy.deepcopy(cq)
+  for i in (2,3):z["probe"]["rows"][i][field]=val
+  z["events"][1]=copy.deepcopy(z["probe"]["rows"][2]);assert not gate(z),field;negative+=1
+ for where,idx,k,val in (("nodeBefore",1,"selector","#foreign"),("nodeAfter",3,"expression","document.body"),("nodeAfter",4,"objectId","foreign"),("nodeBefore",0,"depth",True),("nodeBefore",0,"pierce",1)):
+  z=copy.deepcopy(cq);z[where]["commands"][idx]["params"][k]=val;assert not gate(z),(where,idx,k);negative+=1
+
 print(json.dumps(dict(scope="Actual local loopback HTTP streams + modeled adversarial native transport, typed source and chart/chooser contracts only; no Chromium actual",routes=rows,icon=icon_http,negative=negative,actualLocalServerStreams=len(hr0),currentSourceActionRoster=6*10,staticSymbolResolution=True,javaScriptSyntaxExpressions=len(jsrows))))

@@ -2369,20 +2369,169 @@ def native_chord_pinch(p,kind):
  finally:
   if cdp:cdp.detach()
   pointer_unfix(p,fix)
+def native_cancel_bound(q):
+ try:
+  assert q["complete"]is True and q["stage"]=="complete" and q["error"] is None and not any(k in q for k in ("failedStage","failureObservation","failureObservationError","cleanupError"))
+  assert q["scope"]=="pinned Chrome renderer-native chooser cancel; OS modal suppressed, not physical" and q["dialog"]is False
+  version=q["version"];assert version["playwrightBrowser"]=="158.0.8127.88" and version["runner"]=="Google Chrome 158.0.8127.88" and version["cdp"]["product"]=="Chrome/158.0.8127.88"
+  a,b=q["before"],q["after"];doc=q["documentBefore"];assert doc==q["documentAfter"] and all(a[k]==b[k] for k in ("raw","writes","attempts","scene"))
+  int0=lambda x:type(x)is int and x>=0
+  num=lambda x:type(x)in (int,float) and math.isfinite(x) and x>=0
+  assert type(a["raw"])is str and a["authority"]==b["authority"]=="Exclusive writer lease" and all(int0(a[k]) and int0(b[k]) and a[k]<=b[k] for k in ("reads","writes","attempts","draws"))
+  lease=a["nativeLease"];assert lease==b["nativeLease"] and len(lease["held"])==1 and lease["pending"]==[]
+  owner=lease["held"][0];assert owner["name"]=="bts.instrument.11-10.current.v1" and owner["mode"]=="exclusive" and type(owner["clientId"])is str and owner["clientId"]
+  assert a["held"]==b["held"]==[dict(name=owner["name"],mode="exclusive")] and a["scene"]["reviewVisible"]is a["scene"]["canvasVisible"]is True
+  scene=a["scene"];names=("proposed_fixture_anchor","nominal_baseplate","fixed_upper_bridge_shroud","sealed_central_cover","detached_display_glass","circuit_card_display_anchor","detached_card_select_badge")
+  body=dict(root=scene["sourceUUID"],history=scene["historyUUID"],groups={k:scene["original"][n]["uuid"] for k,n in zip(("fixture","base","bridge","cover","screen","anchor","badge"),names)},paper=scene["paper"]["uuid"])
+  ids=[body["root"],body["history"],*body["groups"].values(),body["paper"]];assert q["bodyBefore"]==q["bodyAfter"]==body and len(set(ids))==10 and all(type(x)is str and x for x in ids)
+  key=doc["documentKey"];url=key[3];anchor=doc["cdpAnchor"];assert len(key)==4 and doc["actualPW"]["sameActualPage"]is doc["actualPW"]["attached"]is True and anchor["main"]is True and anchor["url"]==url
+  assert all(type(anchor[k])is str and anchor[k] for k in ("frameId","loaderId")) and type(key[0])is str and key[0]
+  h=q["host"];e,d=q["enable"],q["disable"]
+  for x,bit in ((e,True),(d,False)):
+   assert x["method"]=="Page.setInterceptFileChooserDialog" and set(x["params"])=={"enabled","cancel"} and x["params"]["enabled"]is x["params"]["cancel"]is bit and x["response"]=={} and "error"not in x
+  host=[doc["receiptCompletedMonotonicNs"],h["preparedNs"],e["issueNs"],e["returnedNs"],h["clickIssueNs"],h["clickReturnNs"],h["observedNs"],h["afterObservedNs"],d["issueNs"],d["returnedNs"]]
+  assert all(int0(x)for x in host)and host==sorted(host)
+  def backend(w):
+   root=w["root"]["root"];n=w["node"]["node"];live=w["live"]["node"];query=w["query"]["nodeId"];r=w["runtime"];obj=r["result"]
+   assert w["frameTree"]==doc["frameTree"] and root["nodeType"]==9 and type(root["nodeType"])is int and root["nodeName"]=="#document" and root["documentURL"]==url and int0(root["nodeId"]) and root["nodeId"]>0
+   assert int0(query)and query>0 and n["nodeId"]==query and type(n["nodeId"])is int and w["released"]=={} and "exceptionDetails"not in r
+   assert obj["type"]=="object" and obj["subtype"]=="node" and obj["className"]=="HTMLInputElement" and type(obj["objectId"])is str and obj["objectId"]
+   for node in (n,live):
+    assert type(node["nodeType"])is int and node["nodeType"]==1 and node["nodeName"]=="INPUT" and node["localName"]=="input" and type(node["backendNodeId"])is int and node["backendNodeId"]>0
+    attrs=node["attributes"];assert type(attrs)is list and len(attrs)%2==0 and all(type(v)is str for v in attrs) and len(set(attrs[::2]))==len(attrs)//2
+    at=dict(zip(attrs[::2],attrs[1::2]));assert at["id"]=="session-file" and at["type"]=="file"
+   assert n["backendNodeId"]==live["backendNodeId"] and n["attributes"]==live["attributes"]
+   assert w["commands"]==[dict(method="DOM.getDocument",params={"depth":0,"pierce":False}),dict(method="DOM.querySelector",params={"nodeId":root["nodeId"],"selector":"#session-file"}),dict(method="DOM.describeNode",params={"nodeId":query}),dict(method="Runtime.evaluate",params={"expression":"document.getElementById('session-file')","returnByValue":False}),dict(method="DOM.describeNode",params={"objectId":obj["objectId"]}),dict(method="Runtime.releaseObject",params={"objectId":obj["objectId"]}),dict(method="Page.getFrameTree",params={})]
+   assert type(w["commands"][0]["params"]["depth"])is int and w["commands"][0]["params"]["pierce"]is False and w["commands"][3]["params"]["returnByValue"]is False
+   return n["backendNodeId"]
+  bid=backend(q["nodeBefore"]);assert bid==backend(q["nodeAfter"])
+  opened=q["opened"];assert type(opened)is list and len(opened)==1;op=opened[0];v=op["params"]
+  assert op["page"]==key[0] and op["method"]=="Page.fileChooserOpened" and set(v)=={"frameId","backendNodeId","mode"} and v["frameId"]==anchor["frameId"] and type(v["backendNodeId"])is int and v["backendNodeId"]==bid and v["mode"]=="selectSingle" and int0(op["observedNs"]) and h["clickIssueNs"]<=op["observedNs"]<=h["afterObservedNs"]
+  ini=q["initial"];p=q["probe"];assert ini["rows"]==ini["clicks"]==[] and ini["injected"]is False and p["injected"]is True
+  rows=p["rows"];clicks=p["clicks"];assert type(rows)is type(clicks)is list and len(rows)==4 and len(clicks)==2 and q["events"]==[rows[0],rows[2]]
+  first=ini["state"];final=p["state"];origin=first["timeOrigin"];assert num(origin)
+  f0=first["frame"];framekeys=("sceneUUID","cameraUUID","sourceUUID","camera","backing","viewport")
+  def snapshot(s,empty):
+   assert all(s[k]==a[k] for k in ("raw","writes","attempts","authority")) and all(int0(s[k]) for k in ("writes","attempts","reads")) and a["reads"]<=s["reads"]<=b["reads"]
+   assert s["sameInput"]is s["inputConnected"]is s["inputDocument"]is True and s["inputType"]=="file" and s["dialog"]is False and s["documentURL"]==url and s["timeOrigin"]==origin and num(s["at"])
+   assert type(s["value"])is str and type(s["files"])is list
+   if empty:assert s["value"]=="" and s["files"]==[]
+   f=s["frame"];assert f["topDocument"]is f["rendererUUIDOwner"]is True and f["documentURL"]==url and f["timeOrigin"]==origin and num(f["observedTime"]) and s["at"]<=f["observedTime"] and int0(f["sequence"]) and a["draws"]<=f["sequence"]<=b["draws"] and all(f[k]==f0[k] for k in framekeys) and all(f[k]==scene[k] for k in ("sceneUUID","cameraUUID","sourceUUID"))
+   vec=lambda x,n:type(x)is list and len(x)==n and all(type(t)in(int,float)and math.isfinite(t)for t in x)
+   c=f["camera"];assert type(c)is list and len(c)==4 and vec(c[0],3) and vec(c[1],4) and num(c[2])and c[2]>0 and vec(c[3],16) and vec(f["rect"],4)and f["rect"][2:]==f0["rect"][2:] and all(v>0 for v in f["rect"][2:]) and all(type(x)is list and len(x)==2 and all(type(t)is int and t>0 for t in x)for x in (f["backing"],f["viewport"]))
+  snapshots=[first,*clicks,*rows,final]
+  for i,s in enumerate(snapshots):snapshot(s,i>=2)
+  assert all(x["at"]<=y["at"] and x["reads"]<=y["reads"] and x["frame"]["sequence"]<=y["frame"]["sequence"] for x,y in zip(snapshots,snapshots[1:]))
+  for i,c in enumerate(clicks):
+   assert c["type"]=="click" and c["trusted"]is(i==0) and c["target"]is c["currentOwner"]is c["userActivation"]is True and c["node"]==("BUTTON" if i==0 else "INPUT") and c["id"]==("import-btn" if i==0 else "session-file") and type(c["phase"])is int and c["phase"]==2 and num(c["time"]) and c["time"]<=c["at"]
+  for i,r in enumerate(rows):
+   assert r["type"]=="cancel" and r["trusted"]is(i>=2) and r["stage"]==("capture" if i%2==0 else "after") and type(r["serial"])is int and r["serial"]==1+i//2 and r["sameEvent"]is r["owner"]is r["currentOwner"]is True and r["node"]=="INPUT" and type(r["phase"])is int and r["phase"]==2 and num(r["time"]) and r["time"]<=r["at"]
+  assert rows[0]["time"]==rows[1]["time"] and rows[2]["time"]==rows[3]["time"] and clicks[0]["time"]<=clicks[1]["time"]<=rows[0]["time"]<=rows[2]["time"]
+  return True
+ except (KeyError,TypeError,IndexError,AssertionError,ValueError):return False
+
+def cancel_followup_bound(q,cases):
+ try:
+  assert native_cancel_bound(q) and [c["name"]for c in cases]==["duplicate","cancel","escape","synthetic"]
+  last=q["disable"]["returnedNs"];doc=q["documentAfter"];state=q["after"];origin=q["probe"]["state"]["timeOrigin"]
+  bytepins={"duplicate":("fixture-nominal.json",883,"fb88c2cb1c3f4fdbe43b5d2fa59f50f341d278ee0f1c741c9bf2d87dc715dda0"),"cancel":("fixture-shifted.json",956,"b8c88c45f61bd3bad051a306c8267100e2f41a79e413f466e5b1fc30f50a313c"),"escape":("fixture-swapped.json",948,"f6c600f9d45abb50bd2dbff3d6ce673a3948388a5a1a58da1bdf82d10d362a25")}
+  for c in cases[:3]:
+   assert c["complete"]is True;v=c["before"];f=c["file"];name,n,sha0=bytepins[c["name"]]
+   assert q["disable"]["returnedNs"]<=last<=v["observedMonotonicNs"]<=c["chooserPreparedMonotonicNs"]<=c["chooserReturnedMonotonicNs"]<=c["afterChooser"]["observedMonotonicNs"]
+   assert all(type(x)is int for x in (v["observedMonotonicNs"],c["chooserPreparedMonotonicNs"],c["chooserReturnedMonotonicNs"],c["afterChooser"]["observedMonotonicNs"]))
+   assert v["document"]==c["afterChooser"]["document"]==doc and all(v["evidence"][k]==state[k] for k in ("raw","writes","attempts","nativeLease")) and v["dom"]["sourceUUID"]==state["scene"]["sourceUUID"] and v["dom"]["timeOrigin"]==origin
+   assert f["name"]==name and f["bytes"]==n and type(f["bytes"])is int and f["fileSHA"]==sha0 and f["synthetic"]is False and f["kind"]=="json" and type(f["uniquePath"])is str and f["uniquePath"].startswith("native-chooser/") and f["uniquePath"].endswith("-"+name)
+   rows=f["events"];assert [e["type"]for e in rows]==["input","change"] and all(e["trusted"]is e["currentDocument"]is True and e["target"]=="session-file" and e["targetNode"]=="INPUT" and e["documentURL"]==doc["documentKey"][3] and e["timeOrigin"]==origin and e["writes"]==state["writes"] and len(e["files"])==1 and e["files"][0]["sha256"]==sha0 and e["files"][0]["size"]==n for e in rows)
+   assert rows[0]["nativeTime"]<=rows[1]["nativeTime"] and q["probe"]["state"]["at"]<=rows[0]["observedTime"]<=rows[1]["observedTime"]
+   last=c["afterChooser"]["observedMonotonicNs"]
+  assert len({c["file"]["uniquePath"]for c in cases[:3]})==3
+  return True
+ except (KeyError,TypeError,IndexError,AssertionError,ValueError):return False
+
+def chooser_current_backend(c,doc):
+ commands=[]
+ def call(method,params):
+  commands.append(dict(method=method,params=params));return c.send(method,params)
+ root=call("DOM.getDocument",{"depth":0,"pierce":False})
+ query=call("DOM.querySelector",{"nodeId":root["root"]["nodeId"],"selector":"#session-file"})
+ node=call("DOM.describeNode",{"nodeId":query["nodeId"]})
+ runtime=call("Runtime.evaluate",{"expression":"document.getElementById('session-file')","returnByValue":False})
+ oid=runtime["result"]["objectId"]
+ try:live=call("DOM.describeNode",{"objectId":oid})
+ finally:released=call("Runtime.releaseObject",{"objectId":oid})
+ tree=call("Page.getFrameTree",{})
+ return dict(root=root,query=query,node=node,runtime=runtime,live=live,released=released,frameTree=tree,commands=commands)
+
 def native_chooser_cancel(p):
- # Real on-disk file picker separate from deliberately synthetic cancellation.
- # The actual cancel pair is never asserted from source-modeled callbacks.
- b=early_state(p);doc=binding(p)
- p.evaluate("""()=>{const o=document.querySelector('#session-file');window.qaChooserCancel=[];o.addEventListener('cancel',e=>qaChooserCancel.push({trusted:e.isTrusted,owner:e.target===o,currentOwner:e.currentTarget===o,node:e.target.nodeName,time:e.timeStamp,observed:performance.now(),raw:qaPeek('bts.instrument.11-10.current.v1'),writes:qaWrites,attempts:qaAttempts,documentURL:location.href,timeOrigin:performance.timeOrigin}),true)}""")
- host=[time.monotonic_ns()]
- with p.expect_file_chooser(timeout=15000) as ch:p.locator("#import-btn").click()
- host.append(time.monotonic_ns())
- p.evaluate("document.querySelector('#session-file').dispatchEvent(new Event('cancel',{bubbles:true}))")
- host.append(time.monotonic_ns());ch.value.set_files([]);host.append(time.monotonic_ns());p.wait_for_function("qaChooserCancel.some(e=>e.trusted)")
- a=early_state(p);q=dict(before=b,after=a,documentBefore=doc,documentAfter=binding(p),events=p.evaluate("qaChooserCancel"),dialog=p.locator("#replacement-consent").is_visible(),host=host+[time.monotonic_ns()]);save("native-file-cancel.json",q)
- assert len(q["host"])==5 and all(type(x) is int and x>=doc["receiptCompletedMonotonicNs"] for x in q["host"]) and q["host"]==sorted(q["host"]) and exact_writer_bracket(b,a) and b["raw"]==a["raw"] and b["writes"]==a["writes"] and b["attempts"]==a["attempts"] and q["dialog"] is False and q["documentAfter"]==doc and [e["trusted"] for e in q["events"]]==[False,True] and all(e["owner"] is e["currentOwner"] is True and e["node"]=="INPUT" and e["raw"]==b["raw"] and e["writes"]==b["writes"] and e["attempts"]==b["attempts"] for e in q["events"])
- # A newly armed real selected distinct file must still work; source ownership
- # direct callback adversaries remain separately local modeled tests.
+ # Pinned Chromium158 software-native cancel via renderer CDP, not an OS modal.
+ # Synthetic negative is dispatched only inside original source-triggered INPUT
+ # click, after source arms, before default chooser activation. No empty payload.
+ q=dict(stage="before",complete=False,error=None,opened=[],host={},enable=None,disable=None,probe=None,scope="pinned Chrome renderer-native chooser cancel; OS modal suppressed, not physical")
+ def retain():save("native-file-cancel.json",q)
+ retain()
+ c=cdp_sessions[page_labels[p]]
+ def seen(params):
+  q["opened"].append(dict(page=page_labels[p],method="Page.fileChooserOpened",params=params,observedNs=time.monotonic_ns()));retain()
+ listener=False;primary=None
+ try:
+  q.update(before=early_state(p),documentBefore=binding(p),bodyBefore=body_ids(metric_data(p)));q["host"]["preparedNs"]=time.monotonic_ns();retain()
+  c.on("Page.fileChooserOpened",seen);listener=True
+  q["version"]=dict(playwrightBrowser=p.context.browser.version,cdp=c.send("Browser.getVersion"),runner=(out.parent/"chrome-version.txt").read_text().strip());retain()
+  assert q["version"]["playwrightBrowser"]=="158.0.8127.88" and q["version"]["cdp"]["product"]=="Chrome/158.0.8127.88" and q["version"]["runner"]=="Google Chrome 158.0.8127.88"
+  q["nodeBefore"]=chooser_current_backend(c,q["documentBefore"]);retain()
+  q["initial"]=p.evaluate("""k=>{
+   const input=document.querySelector('#session-file'),button=document.querySelector('#import-btn');
+   const rows=[],clicks=[],ids=new WeakMap(),ctrl=new AbortController();let serial=0,injected=false;
+   const snap=()=>({raw:qaPeek(k),writes:qaWrites,attempts:qaAttempts,reads:qaReads,authority:document.querySelector('#authority').textContent,documentURL:location.href,timeOrigin:performance.timeOrigin,at:performance.now(),sameInput:document.querySelector('#session-file')===input,inputConnected:input.isConnected,inputDocument:input.ownerDocument===document,inputType:input.type,value:input.value,files:[...input.files].map(f=>({name:f.name,size:f.size,type:f.type})),dialog:document.querySelector('#replacement-consent').open,frame:qaCurrentNativeFrame()});
+   const clickRecord=(e,owner)=>({...snap(),type:e.type,trusted:e.isTrusted,target:e.target===owner,currentOwner:e.currentTarget===owner,node:owner.nodeName,id:owner.id,phase:e.eventPhase,time:e.timeStamp,userActivation:navigator.userActivation.isActive});
+   button.addEventListener('click',e=>{clicks.push(clickRecord(e,button))},{capture:true,signal:ctrl.signal});
+   for(const type of ['cancel','input','change']){
+    input.addEventListener(type,e=>{const id=++serial;ids.set(e,id);rows.push({...snap(),serial:id,stage:'capture',type:e.type,trusted:e.isTrusted,owner:e.target===input,currentOwner:e.currentTarget===input,node:e.target.nodeName,phase:e.eventPhase,time:e.timeStamp,sameEvent:true})},{capture:true,signal:ctrl.signal});
+    input.addEventListener(type,e=>{rows.push({...snap(),serial:ids.get(e)??null,stage:'after',type:e.type,trusted:e.isTrusted,owner:e.target===input,currentOwner:e.currentTarget===input,node:e.target.nodeName,phase:e.eventPhase,time:e.timeStamp,sameEvent:ids.has(e)})},{signal:ctrl.signal});
+   }
+   input.addEventListener('click',e=>{clicks.push(clickRecord(e,input));if(!injected&&e.target===input&&e.currentTarget===input&&input===document.querySelector('#session-file')){injected=true;input.dispatchEvent(new Event('cancel',{bubbles:true}))}},{capture:true,once:true,signal:ctrl.signal});
+   window.qaChooserProbe={get:()=>structuredClone({rows,clicks,injected,state:snap()}),stop:()=>ctrl.abort()};return window.qaChooserProbe.get()
+  }""",key);retain()
+  q["stage"]="enable";q["enable"]=dict(method="Page.setInterceptFileChooserDialog",params={"enabled":True,"cancel":True},issueNs=time.monotonic_ns());retain()
+  q["enable"]["response"]=c.send(q["enable"]["method"],q["enable"]["params"]);q["enable"]["returnedNs"]=time.monotonic_ns();retain();assert q["enable"]["response"]=={}
+  q["stage"]="click";q["host"]["clickIssueNs"]=time.monotonic_ns();retain()
+  p.locator("#import-btn").click(timeout=15000)
+  q["host"]["clickReturnNs"]=time.monotonic_ns();retain()
+  q["stage"]="native-cancel-observe";retain()
+  p.wait_for_function("qaChooserProbe.get().rows.some(x=>x.type==='cancel'&&x.trusted===true)",timeout=10000)
+  q["probe"]=p.evaluate("qaChooserProbe.get()");q["host"]["observedNs"]=time.monotonic_ns();retain()
+  deadline=time.monotonic()+5
+  while not q["opened"] and time.monotonic()<deadline:p.wait_for_timeout(50)
+  q["documentAfter"]=binding(p);q["nodeAfter"]=chooser_current_backend(c,q["documentAfter"]);q["after"]=early_state(p);q["bodyAfter"]=body_ids(metric_data(p));q["dialog"]=p.locator("#replacement-consent").is_visible();q["host"]["afterObservedNs"]=time.monotonic_ns();retain()
+ except BaseException as e:
+  primary=e;q["error"]=repr(e);q["failedStage"]=q["stage"]
+  try:q["failureObservation"]=dict(probe=p.evaluate("window.qaChooserProbe?.get()??null"),after=early_state(p),document=binding(p))
+  except BaseException as x:q["failureObservationError"]=repr(x)
+  retain()
+ finally:
+  if q["enable"] is not None:
+   q["disable"]=dict(method="Page.setInterceptFileChooserDialog",params={"enabled":False,"cancel":False},issueNs=time.monotonic_ns());retain()
+   try:q["disable"]["response"]=c.send(q["disable"]["method"],q["disable"]["params"]);q["disable"]["returnedNs"]=time.monotonic_ns()
+   except BaseException as e:
+    q["disable"]["error"]=repr(e)
+    if primary is None:primary=e;q["error"]=repr(e);q["failedStage"]="disable"
+   retain()
+  try:
+   if listener:c.remove_listener("Page.fileChooserOpened",seen)
+   if "initial" in q:p.evaluate("window.qaChooserProbe?.stop()")
+  except BaseException as e:
+   q["cleanupError"]=repr(e)
+   if primary is None:primary=e;q["error"]=repr(e);q["failedStage"]="cleanup"
+  retain()
+ if primary is not None:raise primary
+ try:
+  q["events"]=[r for r in q["probe"]["rows"] if r["stage"]=="capture"];q["complete"]=True;q["stage"]="complete";retain()
+  assert native_cancel_bound(q) and exact_writer_bracket(q["before"],q["after"]) and original_pose_same(q["before"]["scene"],q["after"]["scene"]),q
+ except BaseException as e:
+  q["complete"]=False;q["error"]=repr(e);q["failedStage"]="qualification";retain();raise
+ return q
+
+
 def typed_select_append(value,payload,kind="select"):
  q=json.loads(value);s=q["state"];assert payload in ("gap","complete") if kind=="select" else payload is None and kind=="inspect"
  s["revision"]+=1
@@ -2555,7 +2704,7 @@ def run(browser):
   theme(p,t);diagram_proof(p,"continuous-"+t)
   for n in POSES:metric(p,n,t)
  pose(p,"overview");settle(p)
- native_chooser_cancel(p)
+ cancelProof=native_chooser_cancel(p)
  old=raw(p);w=writes(p);n="runtime-diagnostic.json";name=download(p,"#export-diagnostic",n);obj=json.loads((out/n).read_text());assert obj["schema"]=="bts.detached-series-card.runtime-diagnostic.v1" and obj["canonicalInput"]==old and obj["producer"]["userAgent"] and obj["record"]==diagnostic(p)["record"] and not any(obj["flags"].values());exports.append(dict(kind="runtime diagnostic",file=n,sha256=sha((out/n).read_bytes()),bytes=(out/n).stat().st_size,suggested=name,rawBefore=old,rawAfter=raw(p)))
  n="portable-input.json";name=download(p,"#export",n);assert (out/n).read_text()==old and raw(p)==old and writes(p)==w;exports.append(dict(kind="canonical input",file=n,sha256=sha((out/n).read_bytes()),suggested=name,rawBefore=old,rawAfter=raw(p)));save("exports.json",exports)
  remain=raw(p);w=writes(p)
@@ -2563,6 +2712,7 @@ def run(browser):
  native_consent_case(p,"cancel","fixture-shifted.json");assert raw(p)==remain and writes(p)==w
  native_consent_case(p,"escape","fixture-swapped.json");assert raw(p)==remain and writes(p)==w
  native_consent_case(p,"synthetic","fixture-nominal.json");assert not p.locator("#replacement-consent").is_visible() and writes(p)==w and raw(p)==remain
+ assert cancel_followup_bound(cancelProof,consent_cases)
  for fn,b in (("invalid-extra.json",b'{"extra":true}'),("invalid-bom.json",b'\xef\xbb\xbf'+fixtures["nominal"]["raw"].encode())):
   (out/fn).write_bytes(b);upload(p,fn);message(p,"Input refused");assert raw(p)==remain and writes(p)==w and not p.locator("#replacement-consent").is_visible()
  import_fixture(p,"initial",new=True)
