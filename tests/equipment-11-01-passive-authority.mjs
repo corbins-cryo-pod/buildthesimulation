@@ -301,3 +301,16 @@ test('actual configure restores first fixed camera before showing exact repaired
  f.configure(current);assert.deepEqual(order,['hide']);assert.equal($('chart').hidden,true);assert.equal(d.rig.root.visible,false);
  current={known:true,valid:true,authority:true,raw:codec.blankRaw(),state:codec.initial()};f.configure(current);assert.deepEqual(order,['hide','pose','preset','show','draw']);assert.equal($('chart').hidden,false);assert.equal(d.rig.root.visible,true);assert.equal($('card-name').textContent,'REFERENCE');assert.equal($('total').textContent,'8');
 });
+
+test('Doric technical text strengthening stays within the original station roles and changes ink only',()=>{
+ const css=readFileSync(new URL('../src/lib/equipment/11-01/passive.css',import.meta.url),'utf8');
+ const roles=['#doric-custody #doric-field','#doric-custody .series','#doric-custody #doric-sequence','#doric-custody .refs figcaption','#doric-custody .tablewrap :is(th,td)','#doric-custody .doric-chart-row > strong'];
+ const rule=roles.join(',\n')+' {\n  -webkit-text-stroke: .6px currentColor;\n}';
+ assert.ok(css.trimEnd().endsWith(rule));
+ assert.equal((css.match(/text-stroke/g)||[]).length,1);
+ const markup=readFileSync(new URL('../src/pages/simulations/equipment/11-01/simulator.astro',import.meta.url),'utf8');
+ for(const id of ['doric-field','doric-sequence','doric-circle-count','doric-square-count','doric-diamond-count'])assert.equal((markup.match(new RegExp('id="'+id+'"','g'))||[]).length,1);
+ assert.equal((markup.match(/class="doric-chart-row"/g)||[]).length,3);
+ assert.equal((markup.match(/class="tablewrap"/g)||[]).length,2);
+ assert.ok(markup.includes('class="series"')&&markup.includes('class="refs"')&&markup.includes('<figcaption>'));
+});

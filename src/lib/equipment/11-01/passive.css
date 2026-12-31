@@ -49,3 +49,13 @@
 #doric-custody .tablewrap{max-width:100%;overflow:auto}#doric-custody table{border-collapse:collapse;width:100%;font-family:var(--font-label,system-ui,sans-serif);font-size:.88rem}#doric-custody td,#doric-custody th{border-bottom:1px solid var(--doric-line);padding:.45rem;text-align:left;vertical-align:top}
 @media(max-width:720px){#doric-custody .doric-study-grid,#doric-custody .refs{grid-template-columns:minmax(0,1fr)}#doric-custody .doric-model-host{height:400px}#doric-custody .doric-section-head{gap:.3rem}#doric-custody .doric-source-line{gap:.5rem}#doric-custody .doric-record div{grid-template-columns:6.2rem minmax(0,1fr)}}
 @media(max-width:370px){#doric-custody .doric-columns,#doric-custody .doric-chart-row{grid-template-columns:minmax(4.8rem,1fr) minmax(2.1rem,.4fr) minmax(5.8rem,1.1fr);gap:.35rem}#doric-custody .doric-chart-row{font-size:.85rem}}
+
+/* Strengthen thin technical text at the original font metrics in both themes. */
+#doric-custody #doric-field,
+#doric-custody .series,
+#doric-custody #doric-sequence,
+#doric-custody .refs figcaption,
+#doric-custody .tablewrap :is(th,td),
+#doric-custody .doric-chart-row > strong {
+  -webkit-text-stroke: .6px currentColor;
+}
