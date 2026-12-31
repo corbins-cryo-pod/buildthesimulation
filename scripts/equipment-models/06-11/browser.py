@@ -1,4 +1,4 @@
-import argparse,base64,hashlib,http.server,io,json,math,pathlib,threading,traceback,urllib.parse,urllib.request,subprocess,re
+import argparse,base64,hashlib,http.server,io,json,math,pathlib,threading,traceback,urllib.parse,urllib.request,subprocess,re,os,inspect
 from playwright.sync_api import sync_playwright
 from PIL import Image
 FOCUS_IGNORED=['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']
@@ -33,7 +33,7 @@ class QA:
  def context(self,width=1440,height=1000,touch=False):
   c=self.b.new_context(viewport={'width':width,'height':height},device_scale_factor=1,accept_downloads=True,has_touch=touch,color_scheme='light');self.contexts.append(c);return c
  def page(self,c,label,route=ROOT,seed=None,seedEnabled=True,deny=False,aba=False):
-  p=c.new_page();p.add_init_script('('+self.runtime+')('+json.dumps({'key':KEY,'seed':seed,'seedEnabled':seedEnabled,'denied':deny,'aba':aba})+')')
+  p=c.new_page();p.add_init_script('('+self.runtime+')('+json.dumps({'key':KEY,'seed':seed,'seedEnabled':seedEnabled,'denied':deny,'aba':aba,'focusEvidence':self.a.case=='focus'})+')')
   s=c.new_cdp_session(p);n={'id':len(self.pages),'label':label,'origin':self.origin,'requests':{},'responses':{},'bodies':{},'scripts':[],'live':{},'documents':[],'pagehide':[],'failures':[],'finished':{},'redirects':[],'serverBodies':{}}
   self.pages.append((p,s,n));s.send('Page.enable');s.send('Network.enable',{'maxTotalBufferSize':64000000,'maxResourceBufferSize':12000000});s.send('Network.setCacheDisabled',{'cacheDisabled':True})
   s.on('Runtime.executionContextCreated',lambda e:n['live'].update({e['context']['id']:e['context']}));s.on('Runtime.executionContextDestroyed',lambda e:n['live'].pop(e['executionContextId'],None));s.on('Runtime.executionContextsCleared',lambda e:n['live'].clear());s.send('Runtime.enable');s.send('Debugger.enable')
@@ -159,9 +159,18 @@ class QA:
   self.pose(p,'history','front');self.photo(p,'pointer-history','history','front')
  def focus(self):
   c=self.context(touch=True);p=self.page(c,'focus');self.ready(p);peer=self.page(c,'focus-peer','/qa-peer.html',seedEnabled=False);browser_session=self.b.new_browser_cdp_session()
-  # Playwright normally turns on Blink focus emulation for each main-frame
-  # CDP session. Retire that override on both actual native page targets.
-  # Neither visibility nor focus is set to an artificial state.
+  # The focus-only isolated, wheel-authenticated Playwright driver never
+  # enables focus emulation on its owning main-frame CDP session. A false
+  # command on the independent QA session alone cannot release that handle.
+  import playwright
+  from playwright._impl._driver import compute_driver_executable
+  from playwright._repo_version import version
+  driverRoot=pathlib.Path(os.environ['OF12G_FOCUS_DRIVER_ROOT']).resolve();package=pathlib.Path(inspect.getfile(playwright)).resolve().parent
+  node,cli=map(lambda x:pathlib.Path(x).resolve(),compute_driver_executable());compiled=package/'driver/package/lib/server/chromium/crPage.js'
+  self.need(version=='1.57.0' and package==driverRoot/'playwright' and node==package/'driver/node' and cli==package/'driver/package/cli.js' and (len(compiled.read_bytes()),SHA(compiled.read_bytes()))==(46642,'13b187fcf0558fb182751ada23d5864f5ba1daba7a7b5b585cfd7a7b974c63cd'),'actual Python library and driver CLI resolve to exact focus-only patched package')
+  driver={'version':version,'root':str(driverRoot),'package':str(package),'node':str(node),'cli':str(cli),'compiledBytes':46642,'compiledSHA256':SHA(compiled.read_bytes())}
+  # Neither visibility nor focus is set to an artificial state. Independent
+  # auxiliary session explicitly keeps its own focus emulation disabled.
   target={}
   for name,page in [('source',p),('peer',peer)]:
    session,_=self.info(page);disabled=session.send('Emulation.setFocusEmulationEnabled',{'enabled':False})
@@ -169,7 +178,7 @@ class QA:
    target[name]={'targetId':info['targetId'],'type':info['type'],'url':info['url'],'browserContextId':info.get('browserContextId'),'windowId':wid['windowId'],'frameId':self.frame(page)['id'],'focusCommand':'Emulation.setFocusEmulationEnabled','focusParams':{'enabled':False},'focusResult':disabled}
   self.need(target['source']['targetId']!=target['peer']['targetId'] and target['source']['type']==target['peer']['type']=='page' and target['source']['browserContextId'] and target['source']['browserContextId']==target['peer']['browserContextId'] and target['source']['windowId']==target['peer']['windowId'],'exact two native page targets in same browser context and window')
   argv=browser_session.send('Browser.getBrowserCommandLine')['arguments'];actual_disabled=[x for x in FOCUS_IGNORED if x in argv];self.need(not actual_disabled,'native focus browser must not carry Playwright backgrounding suppressors')
-  self.focus_controls={'targets':target,'ignored':FOCUS_IGNORED,'presentBackgroundSuppressors':actual_disabled,'activations':[],'x11':None}
+  self.focus_controls={'targets':target,'ignored':FOCUS_IGNORED,'presentBackgroundSuppressors':actual_disabled,'activations':[],'x11':None,'driver':driver}
   x_window=None
   def xdo(*args):return subprocess.check_output(['xdotool',*args],text=True,timeout=15).strip()
   def activate(name,stage):
@@ -308,7 +317,7 @@ class QA:
    const rgb=s=>s.match(/[\d.]+/g).map(Number).slice(0,3), base=rgb(paper);let bg=base;for(let n=e;n;n=n.parentElement){const c=getComputedStyle(n).backgroundColor;if(c!=='rgba(0, 0, 0, 0)'&&c!=='transparent'){bg=rgb(c);break}}
    const ink=n=>{let a=n.nodeType===3?n.parentElement:n,o=1;const color=rgb(getComputedStyle(a).color);for(let x=a;x;x=x.parentElement)o*=Number(getComputedStyle(x).opacity);return color.map((v,i)=>Math.round(v*o+bg[i]*(1-o)))};
    const owner=(x,y)=>{const t=document.elementFromPoint(x,y);return{contained:!!t&&(t===e||e.contains(t)),tag:t?.tagName??null,id:t?.id??null,rootTag:e.tagName,rootId:e.id,roleOrdinal:[...document.querySelectorAll(SELECTOR)].indexOf(e)}};
-   const add=(text,r,n,node,begin,end,kind)=>{const x=r.left,y=r.top,w=r.width,h=r.height;const el=n.nodeType===3?n.parentElement:n,style=getComputedStyle(el),shown=style.textTransform==='uppercase'?text.toUpperCase():text;let opacity=1;for(let q=el;q;q=q.parentElement)opacity*=Number(getComputedStyle(q).opacity);members.push({text:shown,x,y,w,h,node,begin,end,kind,ink:ink(n),font:style.fontFamily,size:parseFloat(style.fontSize),weight:style.fontWeight,opacity,link:!!el.closest('a'),owner:owner(x+w/2,y+h/2)})};
+   const add=(text,r,n,node,begin,end,kind)=>{const x=r.left,y=r.top,w=r.width,h=r.height;const el=n.nodeType===3?n.parentElement:n,style=getComputedStyle(el),shown=style.textTransform==='uppercase'?text.toUpperCase():text,anchor=el.closest('a');const decoration=anchor?(()=>{const z=getComputedStyle(anchor);return{tag:anchor.tagName,connected:anchor.isConnected,within:anchor===e||e.contains(anchor),index:anchor===e?0:[...e.querySelectorAll('a')].indexOf(anchor),href:anchor.getAttribute('href'),text:norm(anchor.textContent),line:z.textDecorationLine,style:z.textDecorationStyle,offset:z.textUnderlineOffset,thickness:z.textDecorationThickness,color:z.textDecorationColor}})():null;let opacity=1;for(let q=el;q;q=q.parentElement)opacity*=Number(getComputedStyle(q).opacity);members.push({text:shown,x,y,w,h,node,begin,end,kind,ink:ink(n),font:style.fontFamily,size:parseFloat(style.fontSize),weight:style.fontWeight,opacity,link:!!anchor,decoration,owner:owner(x+w/2,y+h/2)})};
    let text;
    if(e.tagName==='SELECT'){
     text=e.selectedOptions[0]?.textContent??'';const x=b.left+parseFloat(cs.paddingLeft)+parseFloat(cs.borderLeftWidth),y=b.top+Math.max(1,(b.height-parseFloat(cs.fontSize)*1.25)/2);

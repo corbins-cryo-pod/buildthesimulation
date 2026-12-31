@@ -1,9 +1,9 @@
 // QA-only native observation. Source functions, bytes and native renderer are not replaced.
-({key,seed,seedEnabled=false,denied=false,aba=false})=>{
+({key,seed,seedEnabled=false,denied=false,aba=false,focusEvidence=false})=>{
  if(window!==top||location.origin==='null')return;
  const local=window.localStorage,session=window.sessionStorage,get=Storage.prototype.getItem,set=Storage.prototype.setItem,remove=Storage.prototype.removeItem,raw=()=>get.call(local,key),route='/equipment-prototypes/06-11/current/';
  if(seedEnabled&&location.pathname===route&&!get.call(session,'of12g-qa-seeded')){if(seed!==null)set.call(local,key,seed);else remove.call(local,key);set.call(session,'of12g-qa-seeded','1')}
- const q=window.__of12gqa={seq:0,events:[],writes:[],storage:[],external:[],denials:[],reads:0,files:[],gates:{},modal:[],leases:[],draws:0,clears:[],contexts:[],renderCalls:0,blobs:[]};
+ const q=window.__of12gqa={seq:0,events:[],writes:[],storage:[],external:[],denials:[],reads:0,files:[],gates:{},modal:[],leases:[],draws:0,clears:[],contexts:[],renderCalls:0,blobs:[],focusDraws:[]};
  const ordinal=()=>++q.seq,at=()=>performance.now(),root=()=>document.querySelector('#of12g-custody'),canvas=()=>document.querySelector('#of12g-model'),dialog=()=>document.querySelector('#of12g-consent'),txt=id=>document.getElementById(id)?.textContent??null,units=s=>s===null?null:Array.from({length:s.length},(_,i)=>s.charCodeAt(i));
  const fileIdentity=new WeakMap();
  const sourceIds=['step','capacity','advance','rewind','next','reset','seal'].map(x=>'of12g-'+x);
@@ -20,10 +20,10 @@
  q.externalWrite=v=>{q.external.push({before:raw(),raw:v,ordinal:ordinal(),at:at()});return v===null?remove.call(local,key):set.call(local,key,v)};
  Storage.prototype.getItem=function(k){if(this===local&&k===key){q.reads++;if(denied){q.denials.push({key:k,ordinal:ordinal(),at:at()});throw new DOMException('QA saved read denial','SecurityError')}}return get.call(this,k)};
  Storage.prototype.setItem=function(k,v){if(this!==local||k!==key)return set.call(this,k,v);const before=raw(),o=ordinal(),r=set.call(this,k,v),after=raw();q.writes.push({before,raw:String(v),readback:after,rawUnits:units(after),ordinal:o,at:at(),authority:state().authority,modal:dialog()?.open??false,stack:new Error().stack});return r};
- for(const type of ['click','input','change','cancel','focus','blur','pointerdown','pointerup','pointercancel','lostpointercapture','pointermove','wheel','webglcontextlost','webglcontextrestored']){
-  window.addEventListener(type,e=>{const t=e.target,o=ordinal();if(t?.id==='of12g-file'&&type==='change'&&e.isTrusted)for(const [i,f] of [...t.files].entries())fileIdentity.set(f,{ordinal:o,index:i,name:f.name,size:f.size,lastModified:f.lastModified,type:f.type});q.events.push({type,ordinal:o,at:at(),trusted:e.isTrusted,targetWindow:t===window,targetDocument:t===document,id:t?.id??null,tag:t?.tagName??null,asset:t?.dataset?.of12gAsset??null,view:t?.dataset?.of12gView??null,value:t?.id==='of12g-file'?null:t?.value??null,x:e.clientX??null,y:e.clientY??null,pointerId:e.pointerId??null,pointerType:e.pointerType??null,primary:e.isPrimary??null,button:e.button??null,buttons:e.buttons??null,files:t?.id==='of12g-file'?[...t.files].map(f=>({name:f.name,size:f.size,lastModified:f.lastModified,type:f.type})):null,...state()})},true)
+ for(const type of ['click','input','change','cancel','focus','blur','pointerdown','pointerup','pointercancel','lostpointercapture','pointermove','wheel','webglcontextlost','webglcontextrestored',...(focusEvidence?['scroll','resize']:[])]){
+  window.addEventListener(type,e=>{const t=e.target,o=ordinal();if(t?.id==='of12g-file'&&type==='change'&&e.isTrusted)for(const [i,f] of [...t.files].entries())fileIdentity.set(f,{ordinal:o,index:i,name:f.name,size:f.size,lastModified:f.lastModified,type:f.type});q.events.push({type,ordinal:o,at:at(),trusted:e.isTrusted,targetWindow:t===window,targetDocument:t===document,id:t?.id??null,tag:t?.tagName??null,asset:t?.dataset?.of12gAsset??null,view:t?.dataset?.of12gView??null,value:t?.id==='of12g-file'?null:t?.value??null,x:e.clientX??null,y:e.clientY??null,pointerId:e.pointerId??null,pointerType:e.pointerType??null,primary:e.isPrimary??null,button:e.button??null,buttons:e.buttons??null,...(focusEvidence?{canvasTarget:t===canvas()&&t.ownerDocument===document&&t.isConnected,pointOwner:Number.isFinite(e.clientX)&&Number.isFinite(e.clientY)&&document.elementFromPoint(e.clientX,e.clientY)===canvas(),witness:q.focusWitness?.()??null}:{}),files:t?.id==='of12g-file'?[...t.files].map(f=>({name:f.name,size:f.size,lastModified:f.lastModified,type:f.type})):null,...state()})},true)
  }
- document.addEventListener('visibilitychange',e=>q.events.push({type:e.type,ordinal:ordinal(),at:at(),trusted:e.isTrusted,targetDocument:e.target===document,visibility:document.visibilityState,documentHidden:document.hidden,...state()}),true);
+ document.addEventListener('visibilitychange',e=>q.events.push({type:e.type,ordinal:ordinal(),at:at(),trusted:e.isTrusted,targetDocument:e.target===document,visibility:document.visibilityState,documentHidden:document.hidden,...(focusEvidence?{witness:q.focusWitness?.()??null}:{}),...state()}),true);
  window.addEventListener('storage',e=>{const row={ordinal:ordinal(),at:at(),trusted:e.isTrusted,local:e.storageArea===local,key:e.key,oldValue:e.oldValue,newValue:e.newValue,current:raw()};q.storage.push(row);
   if(aba&&Object.hasOwn(q,'restoreRaw')&&row.trusted&&row.local&&row.key===key){const v=q.restoreRaw;delete q.restoreRaw;q.externalWrite(v);row.controlledRestore=raw()}
  },true);
@@ -57,9 +57,11 @@
  // Observe the actual renderer at the existing shared attach boundary; native
  // constructors, real WebGL and station's outer exact authority guard stay intact.
  let facade,liveScene=null;const captured=new WeakSet();
+ const focusWitness=(renderer,camera)=>{const c=canvas();if(!c||!camera||renderer?.domElement!==c)return null;const b=c.getBoundingClientRect(),values=[camera.zoom,c.width,c.height,...camera.projectionMatrix.elements,...camera.matrixWorld.elements];if(!values.every(Number.isFinite))return null;return{rect:[b.left,b.top,b.right,b.bottom,b.width,b.height],projection:values.map(x=>Object.is(x,-0)?'-0':x),asset:root()?.dataset.asset??null,view:root()?.dataset.view??null}};
+ q.focusWitness=()=>liveScene?focusWitness(liveScene.renderer,liveScene.camera):null;
  Object.defineProperty(window,'BTSViewer',{configurable:true,get(){return facade},set(v){
   if(facade)throw Error('duplicate shared viewer publication');facade=Object.freeze({...v,attach(r){const out=v.attach(r);if(r?.domElement?.id==='of12g-model'&&!captured.has(r)){
-   captured.add(r);const call=r.render.bind(r);r.render=function(scene,camera){const before=q.draws,result=call(scene,camera);q.renderCalls++;if(q.draws>before)liveScene={renderer:r,scene,camera,ordinal:q.seq};return result}
+   captured.add(r);const call=r.render.bind(r);r.render=function(scene,camera){const before=q.draws,result=call(scene,camera);q.renderCalls++;if(q.draws>before){liveScene={renderer:r,scene,camera,ordinal:q.seq};if(focusEvidence)q.focusDraws.push({ordinal:ordinal(),at:at(),witness:focusWitness(r,camera)})}return result}
   }return out}})
  }});
  const selected=()=>{
@@ -98,5 +100,5 @@
    return{ordinal,tag:e.localName,attrs:a,text,rect:rect(b),ctm:matrix(m),css:{fill:cs.fill,stroke:cs.stroke,strokeWidth:cs.strokeWidth,strokeOpacity:cs.strokeOpacity,fillOpacity:cs.fillOpacity,dash:cs.strokeDasharray,display:cs.display,visibility:cs.visibility,font:cs.fontFamily,size:cs.fontSize,weight:cs.fontWeight,opacity:cs.opacity},glyphs,owner:e.parentNode===o&&e.isConnected}
   });const vb=o.viewBox.baseVal,cs=getComputedStyle(o);return{id:o.id,role:o.getAttribute('role'),tag:o.localName,connected:o.isConnected,rect:rect(bb),viewBox:[vb.x,vb.y,vb.width,vb.height],ctm:matrix(ct),cssBackground:cs.backgroundColor,fonts:[...document.fonts].map(f=>({family:f.family,weight:f.weight,status:f.status})),children,viewport:[innerWidth,innerHeight,devicePixelRatio],scroll:[scrollX,scrollY,document.documentElement.scrollWidth,document.documentElement.clientWidth,document.body.scrollWidth]}
  };
- q.evidence=()=>({snapshot:q.snap(),events:q.events,writes:q.writes,storage:q.storage,external:q.external,denials:q.denials,files:q.files,modal:q.modal,leases:q.leases,clears:q.clears,blobs:q.blobs,pagehideArmed:q.pagehideArmed});
+ q.evidence=()=>({snapshot:q.snap(),events:q.events,writes:q.writes,storage:q.storage,external:q.external,denials:q.denials,files:q.files,modal:q.modal,leases:q.leases,clears:q.clears,blobs:q.blobs,pagehideArmed:q.pagehideArmed,focusDraws:q.focusDraws});
 }

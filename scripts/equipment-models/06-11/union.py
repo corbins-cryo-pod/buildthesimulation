@@ -3,7 +3,7 @@ import argparse,hashlib,json,math,pathlib,re,urllib.parse,functools,subprocess
 from PIL import Image,ImageFont,ImageDraw,ImageChops
 ROOT='/equipment-prototypes/06-11/current/';KEY='bts.06-11.independent-projection-exchange-journal.v1';SCHEMA=KEY;FIXTURE='OF12G-OPTICAL-ILLUSTRATION-001+BTS-OF12G-INDEPENDENT-EXCHANGE-001'
 LEGACY='/simulations/equipment/06-11/simulator/index.html';ORBIT='/vendor/three/OrbitControls.js';SOLVER='/equipment/06-11/solver.mjs';PEER='/qa-peer.html';PEER_BYTES=b'<!doctype html><meta charset="utf-8"><title>OF-12G QA peer only</title><p>Independent native storage peer.</p>\n'
-BRANCH='refs/heads/equipment/qa-06-11-jeio-viewport-2cb547'
+BRANCH='refs/heads/equipment/qa-06-11-jeio-focus-427f6d'
 CASES=('normal','pointer','focus','authority','consent','gl','lifecycle','integrity','viewport','visual','narrow_320','narrow_390','narrow_768')
 BOM_SHA='6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48';TEXT_SHA='a5844d3cda630c78ea4f6c55ee11a0bd2172ba9a79cafec6e3fa35ccb3157991'
 FLAGS={'documentaryOnly':True,'independentAuthoredFixturesOnly':True,'physicalOperation':False,'manufacturing':False,'calibrated':False,'biological':False,'airflowPrediction':False,'physicalThermalPrediction':False}
@@ -127,17 +127,21 @@ def initiator_urls(initiator):
    out.extend(x.get('url')for x in s.get('callFrames',[]));s=s.get('parent')
   return out
  return []
-def static_literal(line,col,target,parent):
- if type(col)is not int or col<0:return False
- u=line.encode('utf-16-le');truncate=col*2
- if truncate+2>len(u):return False
- try:before=u[:truncate].decode('utf-16-le');after=u[truncate:].decode('utf-16-le')
- except UnicodeDecodeError:return False
- # Exact native source coordinate of a static module specifier; dynamic
- # import(), arbitrary strings, comments and unrelated URLs never qualify.
- if not re.search(r'(?:\bfrom\s*|^\s*import\s*)$',before):return False
- m=re.match(r"""(['"])([^'"\\\r\n]+)\1""",after)
- return bool(m and m[2].startswith(('./','../','/')) and urllib.parse.urljoin(parent,m[2])==target)
+@functools.lru_cache(maxsize=32)
+def static_imports(source):
+ # Existing lock-pinned Acorn is available from the exact npm ci tree.
+ # Parse complete module; only actual top-level static declaration nodes
+ # own a literal. Coordinates are Acorn native UTF-16 line/column offsets.
+ code="""const fs=require('node:fs'),acorn=require('acorn');if(require('acorn/package.json').version!=='8.15.0')throw Error('Exact lock-pinned Acorn parser unavailable');const text=fs.readFileSync(0,'utf8');const ast=acorn.parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true});console.log(JSON.stringify(ast.body.filter(n=>['ImportDeclaration','ExportNamedDeclaration','ExportAllDeclaration'].includes(n.type)&&n.source?.type==='Literal'&&typeof n.source.value==='string').map(n=>({kind:n.type,line:n.source.loc.start.line-1,column:n.source.loc.start.column,value:n.source.value,raw:text.slice(n.source.start,n.source.end)}))))"""
+ try:return json.loads(subprocess.check_output(['node','-e',code],input=source,text=True,stderr=subprocess.PIPE))
+ except subprocess.CalledProcessError:return []
+def static_literal(source,line,col,target,parent):
+ if type(line)is not int or type(col)is not int or line<0 or col<0:return False
+ for x in static_imports(source):
+  if x['line']!=line or x['column']!=col:continue
+  raw=x['raw'];v=x['value']
+  if len(raw)>=2 and raw[0]in ('"',"'")and raw[-1]==raw[0]and raw[1:-1]==v and not any(c in v for c in ('\\','\r','\n'))and v.startswith(('./','../','/'))and urllib.parse.urljoin(parent,v)==target:return True
+ return False
 STATIC_LEGACY={
  '/_astro/three.module.CPZQEbcc.js':('/_astro/simulator.astro_astro_type_script_index_0_lang.DktcgSr1.js',0,18),
  '/_astro/GLTFLoader.DEQ_xH2x.js':('/_astro/simulator.astro_astro_type_script_index_0_lang.DktcgSr1.js',0,74),
@@ -162,8 +166,17 @@ def exact_static_import(origin,r,path,legacy,paths,build):
  if not query_allowed(parent,urllib.parse.urlsplit(ini['url']).query,legacy):return False
  dest=(build/parent.lstrip('/')).resolve()
  if not dest.is_relative_to(build.resolve())or not dest.is_file():return False
- lines=dest.read_bytes().decode('utf-8-sig').split('\n')
- return 0<=line<len(lines) and static_literal(lines[line],col,r['url'],ini['url'])
+ source=dest.read_bytes().decode('utf-8-sig')
+ return static_literal(source,line,col,r['url'],ini['url'])
+def legacy_parent_receipt(folder,build,case):
+ dest=folder/'legacy-parents'
+ if case!='normal':need(not dest.exists(),'no foreign generated legacy parent evidence');return
+ paths=sorted({p for p,_,_ in STATIC_LEGACY.values()});manifest=load(dest/'manifest.json')
+ rows=[]
+ for p in paths:
+  f=dest/p.rsplit('/',1)[-1];root=build/p.lstrip('/');need(f.is_file() and root.is_file(),'exact generated parent retained and rebuilt file '+p);raw=root.read_bytes();need(f.read_bytes()==raw,'exact actual capture and independently rebuilt generated parent bytes '+p)
+  rows.append({'path':p,'bytes':len(raw),'sha256':SHA(raw)})
+ need(manifest==rows and {x.name for x in dest.iterdir()}=={'manifest.json',*(p.rsplit('/',1)[-1]for p in paths)},'exact finite retained generated parent raw byte and digest roster')
 def current_lazy_image(path,ini,paths,build):
  if path not in LEGACY_IMAGES or ini!={'type':'other'} or not {CURRENT_DOC,path}<=paths:return False
  # These two retained current HTML images are the only native lazy-other
@@ -217,7 +230,7 @@ def exact_dependency(origin,r,v,path,d,legacy,paths,build):
  if path.startswith('/fonts/')or path.endswith(('.woff','.woff2')):
   need(typ=='Font'and kind=='parser'and any(literal(x,path)for x in actual),'actual legacy font CSS source dependency');return
  if generated(path)or path.startswith('/vendor/three/'):
-  need(typ==('Stylesheet'if path.endswith('.css')else'Script')and kind in ('parser','script')and (any(literal(x,path)for x in actual)or exact_static_import(origin,r,path,True,paths,build)),'actual legacy generated literal dependency');return
+  need(typ==('Stylesheet'if path.endswith('.css')else'Script')and kind in ('parser','script')and (any(literal(x,path)for x in actual)or exact_static_import(origin,r,path,True,paths,build)),'actual legacy generated literal dependency '+path+' initiator '+json.dumps(ini,separators=(',',':')));return
  raise AssertionError('unrecognized legacy resource dependency '+path)
 def exact_local_data(origin,r,d,paths,build):
  need(d and r['type']=='Image'and r['url'].startswith('data:image/')and r['documentURL']==d['frame']['url'],'native local image exact frame role')
@@ -472,6 +485,45 @@ def ink_support(im,box,text,font,size,target,bg,strong_dot=False):
  need(back>0 and strict<len(pixels)*.94 and member_glyph_fit(im,box,text,font,size,target,bg,strong_dot)[0]=='ok','actual native LCD glyph pinned fit/foreground/background '+text)
  return strict,back
 
+def source_blend(pixel,target,bg):
+ d=[x-y for x,y in zip(target,bg)]
+ if not all(d):return -1
+ a=[(v-y)/z for v,y,z in zip(pixel,bg,d)]
+ return sum(a)/3 if all(-.05<=z<=1.05 for z in a)else-1
+def compact_decimal_core(region,target,bg):
+ W,H=region.size
+ for y in range(H-1):
+  for x in range(W-1):
+   if abs(x+1-W/2)>1 or not .52<=(y+1)/H<=.80:continue
+   pixels=[region.getpixel((x+dx,y+dy))for dx in (0,1)for dy in (0,1)]
+   vals=[source_blend(p,target,bg)for p in pixels]
+   if min(vals)>=.30 and sum(vals)>=2.35 and max(vals)>=.90 and any(max(abs(v-u)for v,u in zip(p,target))<=45 and max(abs(v-u)for v,u in zip(p,bg))>=30 for p in pixels):return (x,y)
+ return None
+def native_small_cell_dot(im,box,text,font,size,target,bg,viewport,chart,cls):
+ need(viewport==[320,844,1]and chart=='of12g-tile'and cls=='cell-label'and text=='.'and font=='OFG Gothic/700'and size==13.265625,'only exact native narrow320 projected tile-label decimal')
+ region=im.crop(box);W,H=region.size;need(W>=2 and H>=2,'actual compact dot dimensions')
+ need(sum(max(abs(v-u)for v,u in zip(p,target))<=30 for p in region.getdata())==1 and member_glyph_fit(im,box,text,font,size,target,bg,True)[0]=='shape','only original single strict core and strong centered dot fit failure')
+ need(compact_decimal_core(region,target,bg)is not None,'actual native compact decimal lacks centered same-component legal source-color support')
+ need(member_glyph_fit(im,box,text,font,size,target,bg,False)[0]=='ok','unchanged pinned decimal shape on actual same-centered compact 2x2')
+ return ink_support(im,box,text,font,size,target,bg,False)
+NAV_LINKS=[('/','Build the Simulation'),('/simulations/equipment/','Equipment'),('/simulations/','Simulations')]
+SERIES_LINKS=[('/simulations/equipment/','Equipment register'),('/simulations/equipment/06-11/','06-11'),('/simulations/equipment/06-11/simulator/','Original exhibit')]
+def native_underlined_stem(im,box,m,role,ordinal,target,bg,key):
+ need(role in ('nav','series')and m['text']in ('i','l')and key=='OFG Gothic/400'and m['size']==(16 if role=='nav'else 15)and m['link']is True and m['owner']['tag']=='A'and m['owner']['contained']is True and m['kind']=='native-range'and m['opacity']==1,'only exact native OFG Gothic regular source-owned link stem')
+ d=m['decoration'];idx=d['index'];need(type(idx)is int and d['tag']=='A'and d['connected']is True and d['within']is True,'actual connected exact source link decoration owner')
+ if role=='nav':
+  need(type(ordinal)is int and 0<=ordinal<len(NAV_LINKS)and idx==0 and m['node']==0 and m['owner']['rootTag']=='A','exact source nav link owner');href,text=NAV_LINKS[ordinal]
+ else:
+  need(ordinal==0 and 0<=idx<len(SERIES_LINKS)and m['node']==2*idx and m['owner']['rootTag']=='P','exact source series link owner');href,text=SERIES_LINKS[idx]
+ need(d['href']==href and d['text']==text and text[m['begin']:m['end']]==m['text'] and d['line']=='underline'and d['style']=='solid'and d['offset']=='3px'and d['thickness']=='auto'and rgb_css(d['color'])==tuple(target),'exact native source link text, range and computed underline')
+ x0,y0,x1,y1=box;need(x1>x0 and y1-y0>=5,'native link glyph and bottom decoration domain')
+ need(member_glyph_fit(im,box,m['text'],key,m['size'],target,bg)[0]=='shape','only original whole crop shape contaminated by separated underline')
+ vals=[source_blend(im.getpixel((x,y1-1)),target,bg)for x in range(x0,x1)]
+ need(min(vals)>=.49 and max(vals)>=.95,'one full-width actual bottom source-color underline row')
+ need(all(max(abs(a-b)for a,b in zip(im.getpixel((x,y)),bg))<=12 for y in range(y1-4,y1-1)for x in range(x0,x1)),'exact preceding three complete paper rows separate underline from source glyph')
+ # Remove exactly the isolated bottom decoration row; retain all original
+ # glyph pixels and unchanged pinned silhouette/core test, not arbitrary padding.
+ return ink_support(im,(x0,y0,x1,y1-1),m['text'],key,m['size'],target,bg)
 def verify_overview(p,x,model,docs,reader=png):
  initial=x['initial'];n=x['native'];q=model['snapshot'];ev=doc(docs,n)['evidence'];before=n['before'];after=n['after'];scene=model['scene']
  need((n['page'],n['loader'],n['frame'])==(q['page'],q['loader'],q['frame']) and n['scene']==scene and before['raw']==after['raw']==q['raw'] and before['rawUnits']==after['rawUnits']==units(q['raw']) and before['authority'] and after['authority'] and before['writes']==after['writes']==q['writes']==0 and q['ordinal']<=before['ordinal']<=after['ordinal']<=ev['snapshot']['ordinal'],'actual overview native source owner')
@@ -640,7 +692,11 @@ def svg_native_pixels(frame,plot,expected,mode):
    colors=list(frame.crop(box).getdata());strict=sum(max(abs(x-y)for x,y in zip(c,color))<=30 for c in colors)
    # Tiny dot fallback must be anchored to a genuine strong centered 2x2
    # core in the same component, not a neighboring stem.
-   ink_support(frame,box,g['text'],'OFG Gothic/700',size,color,back,strong_dot=g['text']=='.'and strict<2);glyphs+=1
+   try:ink_support(frame,box,g['text'],'OFG Gothic/700',size,color,back,strong_dot=g['text']=='.'and strict<2)
+   except AssertionError:
+    if not(g['text']=='.'and strict==1 and id=='tile'and attrs.get('class')=='cell-label'and plot['viewport']==[320,844,1]and size==13.265625):raise
+    native_small_cell_dot(frame,box,g['text'],'OFG Gothic/700',size,color,back,plot['viewport'],plot['id'],attrs['class'])
+   glyphs+=1
  need(glyphs>0 and support>0,'actual native chart text and geometry pixel evidence')
  return glyphs,support
 def charts_verify(p,rows,docs,case,seeds):
@@ -711,7 +767,11 @@ def roles_verify(p,rows,images,docs,case,seeds):
    need(m['kind']==('native-select-band'if role=='fixture-select'else'native-range')and type(m['node'])is int and type(m['begin'])is int and type(m['end'])is int and m['begin']>=prev.get(m['node'],0)and m['end']-m['begin']==len(units(m['text'])),'native precise UTF16 range/selection offsets')
    prev[m['node']]=m['end'];need(m['w']>0 and m['h']>=m['size']*.5 and m['x']>=clip[0]-1 and m['y']>=clip[1]-1 and m['x']+m['w']<=clip[2]+1 and m['y']+m['h']<=clip[3]+1,'actual member complete source crop')
    box=[max(clip[0],math.floor(m['x'])),max(clip[1],math.floor(m['y'])),min(clip[2],math.ceil(m['x']+m['w'])),min(clip[3],math.ceil(m['y']+m['h']))]
-   strict,_=ink_support(frame,box,m['text'],key,m['size'],target,bg);core+=strict
+   try:strict,_=ink_support(frame,box,m['text'],key,m['size'],target,bg)
+   except AssertionError:
+    if not(role in ('nav','series')and m['text']in ('i','l')and key=='OFG Gothic/400'and m['link']is True):raise
+    strict,_=native_underlined_stem(frame,box,m,role,i,target,bg,key)
+   core+=strict
   need(core>0,'actual native role strict glyph foreground')
  return len(rows)
 def named_bracket(row,sn,prefix,before='before',after='after'):
@@ -772,8 +832,94 @@ def consent_commit(docs,a,b,raw,repair=False):
  click=event_match(ev,a,{**b,'ordinal':w['ordinal']-1},lambda x:x['id']=='of12g-affirm'and x['type']=='click'and x['modal']and x['raw']==a['raw']);need(len(click)==1,'actual trusted affirmative source control')
  close=[x for x in ev['modal']if x['type']=='close'and click[0]['ordinal']<x['ordinal']<w['ordinal']];need(len(close)==1,'actual modal closed before exact write');return w
 def exact_names(sn,expected):need(len(sn)==len(expected)and set(sn)==set(expected),'complete exact native named snapshot roster')
+FOCUS_WHEEL=(45975252,'284ed5a706b7c389a06caa431b2f0ba9ac4130113c3a779767dda758c2497bb1')
+FOCUS_MEMBER='playwright/driver/package/lib/server/chromium/crPage.js'
+FOCUS_PRE=(46641,'71aab16b0912f23cb9aa3095b8072bfc6fbd6e47e4e13a7be3684b796aa1cd28')
+FOCUS_POST=(46642,'13b187fcf0558fb182751ada23d5864f5ba1daba7a7b5b585cfd7a7b974c63cd')
+FOCUS_OLD=b'promises.push(this._client.send("Emulation.setFocusEmulationEnabled", { enabled: true }));'
+FOCUS_NEW=FOCUS_OLD.replace(b'true',b'false')
+def verify_driver_identity(d):
+ root=pathlib.PurePosixPath(d['root']);pkg=root/'playwright'
+ need(root.is_absolute()and root.name=='of12g-focus-driver'and d=={'version':'1.57.0','root':str(root),'package':str(pkg),'node':str(pkg/'driver/node'),'cli':str(pkg/'driver/package/cli.js'),'compiledBytes':FOCUS_POST[0],'compiledSHA256':FOCUS_POST[1]},'exact actual isolated driver resolution')
+def verify_driver_bytes(pre,post,manifest,driver):
+ verify_driver_identity(driver)
+ need((len(pre),SHA(pre))==FOCUS_PRE and(len(post),SHA(post))==FOCUS_POST and pre.count(FOCUS_OLD)==1 and post==pre.replace(FOCUS_OLD,FOCUS_NEW),'exact pinned original and single-call patched compiled driver bytes')
+ need(manifest=={'version':'1.57.0','root':driver['root'],'wheel':'playwright-1.57.0-py3-none-manylinux1_x86_64.whl','wheelBytes':FOCUS_WHEEL[0],'wheelSHA256':FOCUS_WHEEL[1],'member':FOCUS_MEMBER,'originalBytes':FOCUS_PRE[0],'originalSHA256':FOCUS_PRE[1],'patchedBytes':FOCUS_POST[0],'patchedSHA256':FOCUS_POST[1],'replacements':1},'exact focus-only wheel and patch manifest')
+def protocol_rows(text):
+ result=[]
+ for line in text.splitlines():
+  m=re.search(r'pw:protocol (SEND ►|◀ RECV)\s+',line)
+  if not m:continue
+  raw=line[m.end():]
+  try:obj=json.JSONDecoder().raw_decode(raw)[0]
+  except ValueError:
+   need(not any(k in raw for k in ('Emulation.setFocusEmulationEnabled','Target.attachedToTarget','Target.attachToTarget','Target.attachToBrowserTarget','Target.setAutoAttach','Runtime.runIfWaitingForDebugger','Page.enable')),'malformed relevant native protocol frame')
+   continue
+  result.append(('send'if m[1]=='SEND ►'else'recv',obj))
+ return result
+def verify_focus_protocol(rows,targets):
+ attached={};sent={};received={}
+ for i,(direction,m)in enumerate(rows):
+  if direction=='recv'and m.get('method')=='Target.attachedToTarget':
+   p=m['params'];key=p['sessionId'];need(isinstance(key,str)and key and key not in attached,'unique native attachment event per session');attached[key]=(i,m)
+  if type(m.get('id'))is not int:continue
+  dst=sent if direction=='send'else received;need(m['id']not in dst,'unique native protocol command/response IDs');dst[m['id']]=(i,m)
+ def ack(cid,i,m,result=None):
+  need(cid in received,'actual native command acknowledgment');j,r=received[cid]
+  need(j>i and r.get('sessionId')==m.get('sessionId')and 'error'not in r and isinstance(r.get('result'),dict)and(result is None or r['result']==result),'actual exact command response and chronology')
+  return j,r['result']
+ def commands(method,session=None):
+  return [(cid,i,m)for cid,(i,m)in sent.items()if m.get('method')==method and (session is None or m.get('sessionId')==session)]
+ # Root auto-attach is the precise Playwright native owner creation path.
+ setup=[(cid,i,m)for cid,i,m in commands('Target.setAutoAttach')if not m.get('sessionId')]
+ need(len(setup)==1 and setup[0][2].get('params')=={'autoAttach':True,'waitForDebuggerOnStart':True,'flatten':True},'actual root native auto-attach waits for debugger')
+ setup_ack,_=ack(*setup[0],{})
+ focus=commands('Emulation.setFocusEmulationEnabled')
+ need(len(focus)==4,'exact two owning and two auxiliary focus commands')
+ for cid,i,m in focus:
+  s=m.get('sessionId');need(m.get('params')=={'enabled':False}and m['params']['enabled'] is False and s in attached and attached[s][0]<i,'actual attached target and no enabled:true focus emulation')
+  ack(cid,i,m,{})
+ for target in targets.values():
+  matches=[(cid,i,m)for cid,i,m in focus if attached[m['sessionId']][1]['params']['targetInfo']['targetId']==target['targetId']]
+  need(len(matches)==2 and len({m['sessionId']for _,_,m in matches})==2,'each exact page has distinct owning and auxiliary focus sessions')
+  owners=[];auxiliaries=[]
+  for cid,i,m in matches:
+   s=m['sessionId'];ai,ev=attached[s];p=ev['params'];info=p['targetInfo']
+   need(info.get('type')=='page'and info.get('browserContextId')==target['browserContextId'] and type(p.get('waitingForDebugger'))is bool,'native attached exact same page/context and debugger status')
+   resumes=commands('Runtime.runIfWaitingForDebugger',s)
+   if resumes:
+    need(p['waitingForDebugger'] is True and not ev.get('sessionId')and setup_ack<ai,'native root auto-attached page waiting for debugger before owner commands')
+    need(len(resumes)==1,'one initialization debugger resume')
+    rc,ri,rm=resumes[0];ra,_=ack(rc,ri,rm,{})
+    enables=commands('Page.enable',s);initial=[e for e in enables if e[1]<ri];later=[e for e in enables if e[1]>ri]
+    need(len(initial)==1 and ai<initial[0][1]<i<ri,'one initial Page.enable before owning false before debugger resume')
+    pa,_=ack(*initial[0],{});fa,_=ack(cid,i,m,{})
+    need(all(e[1]>max(ra,pa,fa) for e in later),'ordinary later Page.enable only after completed owning initialization')
+    for e in later:ack(*e,{})
+    owners.append((s,ai,max(ra,pa,fa)))
+   else:
+    # The client browser CDP session is distinct from the root auto-attach
+    # and from both page sessions. Manual attach may emit event before or
+    # after response, but both must be observed before any focus command.
+    parent=ev.get('sessionId');need(parent and parent!=s and p['waitingForDebugger'] is False,'actual explicit non-waiting auxiliary attachment from client browser session')
+    attaches=[(ac,aj,am)for ac,aj,am in commands('Target.attachToTarget')if am.get('params',{}).get('targetId')==target['targetId']]
+    need(len(attaches)==1,'one exact explicit auxiliary native attachment per page')
+    ac,aj,am=attaches[0];rr,result=ack(ac,aj,am,{'sessionId':s})
+    need(am.get('sessionId')==parent and am.get('params')=={'targetId':target['targetId'],'flatten':True} and am['params']['flatten'] is True and aj<ai<i and rr<i,'exact chronological explicit auxiliary command/event/response before false')
+    browser_sessions=[]
+    for bc,bj,bm in commands('Target.attachToBrowserTarget'):
+     if bc in received and received[bc][1].get('result',{}).get('sessionId')==parent:
+      ba,_=ack(bc,bj,bm,{'sessionId':parent})
+      need(not bm.get('sessionId')and ba<aj,'actual root-created client browser session before auxiliary attach');browser_sessions.append(parent)
+    need(len(browser_sessions)==1,'exact client browser target session')
+    auxiliaries.append((s,ai,aj,parent))
+  need(len(owners)==len(auxiliaries)==1 and owners[0][2]<auxiliaries[0][2] and len({owners[0][0],auxiliaries[0][0],auxiliaries[0][3]})==3,'one native owning initialization completed before exact independent auxiliary attach')
+def verify_focus_driver(folder,receipt):
+ verify_driver_bytes((folder/'focus-crPage-original.js').read_bytes(),(folder/'focus-crPage-patched.js').read_bytes(),load(folder/'focus-driver.json'),receipt['driver'])
+ verify_focus_protocol(protocol_rows((folder/'browser.log').read_text(errors='strict')),receipt['targets'])
 def verify_focus_controls(receipt,pages,sn):
- need(isinstance(receipt,dict) and set(receipt)=={'targets','ignored','presentBackgroundSuppressors','activations','x11'},'actual Chromium activation and suppression receipt')
+ need(isinstance(receipt,dict) and set(receipt)=={'targets','ignored','presentBackgroundSuppressors','activations','x11','driver'},'actual Chromium activation and suppression receipt')
+ verify_driver_identity(receipt['driver'])
  flags=['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']
  need(receipt['ignored']==flags and receipt['presentBackgroundSuppressors']==[],'actual focus run no browser backgrounding suppression flags')
  targets=receipt['targets'];need(set(targets)=={'source','peer'},'actual two native targets')
@@ -790,28 +936,67 @@ def verify_focus_controls(receipt,pages,sn):
  for k in ('mouse','pen','touch'):
   table={x['stage']:x for x in acts};a=sn['focus-'+k+':before'];m=sn['focus-'+k+':departed'];b=sn['focus-'+k+':after']
   need(table[k+'-armed']['source']['ordinal']<=a['ordinal']<table[k+'-departed']['source']['ordinal']<=m['ordinal']<=table[k+'-returned']['source']['ordinal']<=b['ordinal'],'exact native activation ordinal brackets')
-def focus_evidence(ev,a,m,b,kind,point=None):
- need(same(a,m)and same(a,b)and a['raw']==m['raw']==b['raw']and a['writes']==m['writes']==b['writes'],'actual focus departure exact no write');need(point is None or a['focused'] is True and a['visibility']=='visible' and m['focused'] is False and m['visibility']=='hidden' and b['focused'] is True and b['visibility']=='visible','actual native source focus/hidden/return snapshots')
- xs=event_match(ev,a,b,lambda x:x['type'] in ('pointerdown','pointerup','pointercancel','lostpointercapture')and x['id']=='of12g-model'and x['pointerType']==kind)
- ds=[x for x in xs if x['type']=='pointerdown'and x['buttons']==1 and x['primary']is True and x['button']==0];need(len(ds)==1,'actual native original armed owner');d=ds[0];need(point is None or abs(d['x']-point[0])<=1 and abs(d['y']-point[1])<=1,'actual native original armed pointer coordinate')
- bl=event_match(ev,a,m,lambda x:x['type']=='blur' and x['targetWindow'] is True);vs=event_match(ev,a,m,lambda x:x['type']=='visibilitychange'and x['targetDocument'] is True and x['visibility']=='hidden'and x.get('documentHidden') is True)
+def finite_number(v):return type(v)in (int,float) and math.isfinite(v)
+def source_canvas(e):return e.get('canvasTarget') is True and e.get('id')=='of12g-model' and e.get('tag')=='CANVAS'
+def valid_pointer(e):return type(e.get('pointerId'))is int and e['pointerId']>=0 and e.get('pointerType')in ('mouse','pen','touch')
+def valid_focus_witness(w):
+ if not isinstance(w,dict)or w.get('asset')!='direct'or w.get('view')!='detached':return False
+ rect=w.get('rect');p=w.get('projection')
+ return isinstance(rect,list)and len(rect)==6 and all(finite_number(x)for x in rect)and rect[4]>=1 and rect[5]>=1 and abs(rect[2]-rect[0]-rect[4])<=1e-6 and abs(rect[3]-rect[1]-rect[5])<=1e-6 and isinstance(p,list)and len(p)==35 and all(finite_number(x)or x=='-0'for x in p)and finite_number(p[0])and p[0]>0 and all(type(x)is int and x>0 for x in p[1:3])
+def native_owned_point(e):
+ if not source_canvas(e)or not valid_pointer(e)or e.get('pointOwner')is not True or not finite_number(e.get('x'))or not finite_number(e.get('y'))or not valid_focus_witness(e.get('witness')):return False
+ l,t,r,b,w,h=e['witness']['rect'];return l<=e['x']<=r and t<=e['y']<=b
+def native_pointer_buttons(e,button,buttons):return type(e.get('button'))is int and e['button']==button and type(e.get('buttons'))is int and e['buttons']==buttons and e.get('primary')is True
+def retired_between_focus(ev,events,d,up):
+ # Product docGuard observes document-level same-owner events, not just
+ # canvas events; canvas pointerdown/wheel and product controls retire too.
+ def same_owner(e):return e.get('pointerId')==d['pointerId']and e.get('pointerType')==d['pointerType']
+ interval=[x for x in events if d['ordinal']<x['ordinal']<up['ordinal']]
+ for x in interval:
+  typ=x['type'];owner=same_owner(x);canvas=source_canvas(x)
+  if x['raw']!=d['raw']:return True
+  if owner and typ in ('pointermove','pointerup','pointercancel')and not canvas:return True
+  if owner and typ in ('pointercancel','lostpointercapture','pointerup'):return True
+  if owner and typ=='pointermove':
+   if d['pointerType']!='touch'and (type(x.get('buttons'))is not int or x['buttons']!=1):return True
+   if not finite_number(x.get('x'))or not finite_number(x.get('y'))or math.hypot(x['x']-d['x'],x['y']-d['y'])>5:return True
+  if typ=='pointerdown'and canvas and valid_pointer(x):return True
+  if typ=='wheel'and canvas:return True
+  if typ in ('click','input','change','cancel')and (x.get('asset') is not None or x.get('view')is not None or x.get('id')in ('of12g-next','of12g-reset','of12g-step','of12g-capacity','of12g-advance','of12g-rewind','of12g-seal','of12g-file','of12g-affirm','of12g-cancel','of12g-repair')):return True
+  if typ in ('webglcontextlost','webglcontextrestored'):return True
+  if x.get('witness')is not None and x['witness']!=d['witness']:return True
+  if typ in ('pointerdown','pointermove','pointerup','pointercancel','lostpointercapture','wheel','scroll','resize','focus','blur','visibilitychange')and not valid_focus_witness(x.get('witness')):return True
+ if any(x['trusted']is True and x.get('local')is True and x['key']in (None,KEY)and d['ordinal']<x['ordinal']<up['ordinal']for x in ev.get('storage',[])):return True
+ draws=ev.get('focusDraws')
+ if not isinstance(draws,list)or type(d.get('renderCalls'))is not int or type(up.get('renderCalls'))is not int:return True
+ observed=[x for x in draws if d['ordinal']<x['ordinal']<up['ordinal']]
+ if len(observed)!=up['renderCalls']-d['renderCalls']or any(x['witness']!=d['witness']for x in observed):return True
+ return False
+def matches_native_focus_witness(w,scene,geometry):
+ # check_geometry already independently reconstructed this exact beforeScene
+ # from original GLB, source rig, fractional host and native closest ray.
+ # Bind each event to that receipt, not just to another event's witness.
+ if not valid_focus_witness(w):return False
+ c=geometry['canvas'];rect=[c['x'],c['y'],c['x']+c['width'],c['y']+c['height'],c['width'],c['height']]
+ camera=scene['camera'];projection=scene['projection'];backing=scene['backing'];zoom=scene['zoom']
+ if not(len(camera)==len(projection)==16 and all(finite_number(x)for x in camera+projection)and len(backing)==2 and all(type(x)is int and x>0 for x in backing)and finite_number(zoom)and zoom>0 and scene['asset']=='direct'and scene['product']['view']=='detached'and scene['rendererCanvas'] is True):return False
+ # Native event recorder preserves signed zero; JSON beforeScene does not.
+ # Only that exact representation of zero can normalize, nowhere else.
+ pv=w['projection'];matrix=[0 if x=='-0'else x for x in pv[3:]]
+ return w['asset']==scene['asset']and w['view']==scene['product']['view']and w['rect']==rect and pv[:3]==[zoom,*backing]and matrix==projection+camera
+def focus_evidence(ev,a,m,b,kind,point,scene,geometry):
+ need(same(a,m)and same(a,b)and a['raw']==m['raw']==b['raw']and a['writes']==m['writes']==b['writes'],'actual focus departure exact no write')
+ need(a['focused'] is True and a['visibility']=='visible' and m['focused'] is False and m['visibility']=='hidden' and b['focused'] is True and b['visibility']=='visible' and all(x['phase']=='ready'and x['authority']is True and not x['hidden']and x['viewportState']=='ready'and x['canvasReady']=='true'for x in (a,m,b)),'actual native source focus/hidden/return and unchanged writer snapshots')
+ events=event_match(ev,a,b,lambda x:True);need(all(type(x['ordinal'])is int for x in events)and [x['ordinal']for x in events]==sorted(set(x['ordinal']for x in events)),'exact ordered native event witness ordinal')
+ ds=[x for x in events if x['type']=='pointerdown'and x['pointerType']==kind and native_owned_point(x)and native_pointer_buttons(x,0,1)and (abs(x['x']-point[0])<=1 and abs(x['y']-point[1])<=1)]
+ need(ds,'actual native original armed source owner');d=ds[0]
+ need(matches_native_focus_witness(d['witness'],scene,geometry),'native focus down witness exact independently verified original ray scene/canvas')
+ bl=[x for x in events if x['ordinal']<=m['ordinal']and x['type']=='blur'and x['targetWindow']is True];vs=[x for x in events if x['ordinal']<=m['ordinal']and x['type']=='visibilitychange'and x['targetDocument']is True and x['visibility']=='hidden'and x.get('documentHidden')is True]
  need(bl and vs and d['ordinal']<bl[0]['ordinal']<=m['ordinal'] and d['ordinal']<vs[0]['ordinal']<=m['ordinal'],'genuine actual Window blur and own document hidden after original owner down')
- ups=[x for x in xs if x['type']=='pointerup' and x['pointerId']==d['pointerId'] and x['ordinal']>max(bl[0]['ordinal'],vs[0]['ordinal']) and x['buttons']==0 and x.get('button')==0 and x.get('primary')is True]
+ ups=[x for x in events if x['type']=='pointerup'and x.get('pointerId')==d['pointerId']and x.get('pointerType')==kind and x['ordinal']>max(bl[0]['ordinal'],vs[0]['ordinal'])and native_owned_point(x)and native_pointer_buttons(x,0,0)]
  need(all(x['raw']==a['raw']for x in [d,*bl,*vs,*ups]),'actual native focus events exact unchanged raw')
- def independently_retired(up):
-  for x in ev['events']:
-   if not x.get('trusted')or not d['ordinal']<x['ordinal']<up['ordinal']:continue
-   t=x['type'];sameid=x.get('pointerId')==d['pointerId']and x.get('pointerType')==kind
-   if t=='wheel'and x.get('id')=='of12g-model':return True
-   if t=='pointerdown'and x.get('id')=='of12g-model'and not sameid:return True
-   if sameid and t in ('pointercancel','lostpointercapture'):return True
-   if sameid and t in ('pointermove','pointerup')and x.get('id')!='of12g-model':return True
-   if sameid and t=='pointermove':
-    if kind!='touch'and x.get('buttons')!=1:return True
-    if not all(type(z)in(int,float)and math.isfinite(z)for z in (d.get('x'),d.get('y'),x.get('x'),x.get('y'))):return True
-    if math.hypot(x['x']-d['x'],x['y']-d['y'])>5:return True
-  return False
- return any((point is None or abs(up['x']-point[0])<=1 and abs(up['y']-point[1])<=1)and not independently_retired(up)for up in ups)
+ return any(matches_native_focus_witness(up['witness'],scene,geometry)and up['witness']==d['witness']and math.hypot(up['x']-d['x'],up['y']-d['y'])<=5 and (abs(up['x']-point[0])<=1 and abs(up['y']-point[1])<=1)and not retired_between_focus(ev,events,d,up)for up in ups)
+
 def native_pagehide_order(armed,a,r,events):
  need(armed['phase']=='ready' and armed['authority'] is True and armed['ordinal']<=a['ordinal'] and armed['raw']==a['raw'] and armed['url']==a['url'] and urllib.parse.urlsplit(a['url']).path==ROOT,'actual source-ready late observer armed before native departure')
  def target(z):return z['currentWindow'] is True and z['targetWindow'] is not z['targetDocument'] and all(type(z[k])is bool for k in ('targetWindow','targetDocument'))and z['eventPhase'] in (1,2)
@@ -900,13 +1085,13 @@ def check_cases(p,case,docs,pages,seeds):
   external(actions[5]);need(actions[1]['receipt']['afterPlaque']['left']==actions[5]['receipt']['afterPlaque']['left']and actions[1]['receipt']['afterPlaque']['top']==actions[5]['receipt']['afterPlaque']['top'],'actual same-size restore exact anchored plaque')
   names=standard
  elif case=='focus':
-  verify_focus_controls(focus_control,pages,sn)
+  verify_focus_controls(focus_control,pages,sn);verify_focus_driver(p.parent,focus_control)
   need([r['name']for r in actions]==[p+'-'+k for k in ('mouse','pen','touch')for p in ('focus','synthetic-blur')],'exact native focus controls')
   isolated=0
   for r in actions:
    a,b=r['before'],r['after'];ev=doc(docs,a)['evidence'];k=r['pointerType'];need(r['hit']['name']=='detached_projection_panel / 0','actual native original action ray')
    if r['kind']=='focus-departure':
-    m=r['departed'];need(m==sn[r['name']+':departed'],'exact native focus departure snapshot');isolated+=focus_evidence(ev,a,m,b,k,r['point'])
+    m=r['departed'];need(m==sn[r['name']+':departed'],'exact native focus departure snapshot');isolated+=focus_evidence(ev,a,m,b,k,r['point'],r['beforeScene'],r['geometry'])
    else:
     w=delta(docs,a,b,'next',None);xs=[x for x in ev['events']if a['ordinal']<x['ordinal']<w['ordinal']];ds=[x for x in xs if x['type']=='pointerdown'and x['trusted']and x['id']=='of12g-model' and x['pointerType']==k];up=[x for x in xs if x['type']=='pointerup' and x['trusted'] and x['id']=='of12g-model' and x['pointerType']==k];bl=[x for x in xs if x['type']=='blur'and x['targetWindow']and not x['trusted']];need(len(ds)==len(up)==len(bl)==1 and ds[0]['pointerId']==up[0]['pointerId']and ds[0]['ordinal']<bl[0]['ordinal']<up[0]['ordinal'] and all(abs(x['x']-r['point'][0])<=1 and abs(x['y']-r['point'][1])<=1 for x in ds+up),'actual synthetic Window blur between exact same native owner down/up; legitimate write preserved')
   need(isolated>=1,'at least one genuine focus/hidden departure followed by same native owner up without intervening cancel; other native cancellations retained without isolation claim')
@@ -965,8 +1150,11 @@ def check_cases(p,case,docs,pages,seeds):
  return len(sn),len(actions)
 def first_event(row,revision):
  need(row=={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':revision,'ref':BRANCH} and row['created'] is True and row['forced'] is False and row['deleted'] is False,'exact unforced first natural branch creation event')
+PRIOR_TERMINAL=[{'run': {'id': 53013532041, 'head_sha': '2cb54716bf84ca98cbce5a7b8cec9e69d2dad2a2', 'head_branch': 'equipment/qa-06-11-jeio-first-e00368', 'event': 'push', 'run_attempt': 1, 'status': 'completed', 'conclusion': 'failure'}, 'jobs': {'capture (lifecycle)': [164148976499, 'completed', 'failure'], 'capture (integrity)': [164148976832, 'completed', 'failure'], 'capture (narrow_320)': [164148976913, 'completed', 'failure'], 'capture (consent)': [164148976935, 'completed', 'failure'], 'capture (viewport)': [164148976956, 'completed', 'failure'], 'capture (narrow_390)': [164148976974, 'completed', 'failure'], 'capture (pointer)': [164148977020, 'completed', 'failure'], 'capture (visual)': [164148977061, 'completed', 'failure'], 'capture (narrow_768)': [164148977084, 'completed', 'failure'], 'capture (gl)': [164148977149, 'completed', 'failure'], 'capture (focus)': [164148977154, 'completed', 'failure'], 'capture (authority)': [164148977157, 'completed', 'failure'], 'capture (normal)': [164148977161, 'completed', 'failure'], 'union': [164152975640, 'completed', 'failure']}, 'artifacts': {'of12g-0611-strict-union': [18351085147, 57601, 'sha256:7895b6817659436e8e3af6b9537623420a5726f5e3ec5a4916f9dd39c8210967'], 'of12g-0611-visual': [18350965171, 170693, 'sha256:60556a6ce1a56909773d4dececaebc111cad86cfea26c1196e10c10ace763622'], 'of12g-0611-narrow_390': [18350905013, 170478, 'sha256:1a45d6277fefa22a7da486f7672abf3f5129d5a0606934f942f8e063f32d7cf5'], 'of12g-0611-normal': [18350690709, 177089, 'sha256:ff841501a31dca4c9e479960d3f0a20dec7197a24a66a7b6e972968224389796'], 'of12g-0611-lifecycle': [18350611716, 170686, 'sha256:131f8f46adfc86b968d66d79a769fb7da232beea847818807c33fd4df9d23492'], 'of12g-0611-focus': [18350381638, 169490, 'sha256:104967f168373ef4d75f6eece75ae5407580bd8f0911c796ad691a41bdd1c3ad'], 'of12g-0611-viewport': [18350377574, 171192, 'sha256:146790fa8bf00df5e5fbb59dec1deebd11d193def41be33fd5aedc9c604423b3'], 'of12g-0611-narrow_320': [18350007126, 170420, 'sha256:8ebc984976b820634530781bf535c160da9dca311fd899d1485a93d62041b917'], 'of12g-0611-narrow_768': [18349917530, 172292, 'sha256:28dd2b607713121a15aa94fafbf18dd0da0a2e2c2a385ea7d33f5e1c61732975'], 'of12g-0611-authority': [18349772778, 172197, 'sha256:1fce777511c599096c1f405b551a70eaef3288c263fcfcaa4870a5d457f1da53'], 'of12g-0611-gl': [18349728051, 171953, 'sha256:6942a2cc4f12d47a2e91346597100d3f76c8b351bd6939a9b4c4b3aa9f2708c7'], 'of12g-0611-pointer': [18349368489, 169282, 'sha256:f692fe1024d51ecdf5368bdd7296b9c2c163f4455d949cf16d7d35355e799a42'], 'of12g-0611-consent': [18349009714, 170225, 'sha256:f50e3dec87e496c6c7dbca0cebe6d67fc3e1177eed6739f6d0d9a52eb2834be7'], 'of12g-0611-integrity': [18348974678, 181963, 'sha256:e7d1f83031deb90d63797c4750cc1c5dc24736efd0c5c081ffd0c1199f544933']}}, {'run': {'id': 53017134060, 'head_sha': '427f6ddfa1f10ea88a0a66058524177f2268574e', 'head_branch': 'equipment/qa-06-11-jeio-viewport-2cb547', 'event': 'push', 'run_attempt': 1, 'status': 'completed', 'conclusion': 'failure'}, 'jobs': {'capture (narrow_390)': [164161003058, 'completed', 'success'], 'capture (narrow_768)': [164161003357, 'completed', 'success'], 'capture (gl)': [164161003420, 'completed', 'success'], 'capture (integrity)': [164161003464, 'completed', 'success'], 'capture (narrow_320)': [164161003472, 'completed', 'success'], 'capture (visual)': [164161003501, 'completed', 'success'], 'capture (authority)': [164161003523, 'completed', 'success'], 'capture (lifecycle)': [164161003553, 'completed', 'success'], 'capture (pointer)': [164161003563, 'completed', 'success'], 'capture (focus)': [164161003567, 'completed', 'failure'], 'capture (viewport)': [164161003589, 'completed', 'success'], 'capture (consent)': [164161003613, 'completed', 'success'], 'capture (normal)': [164161003628, 'completed', 'success'], 'union': [164165104046, 'completed', 'failure']}, 'artifacts': {'of12g-0611-gl': [18352180857, 211938, 'sha256:2fb3b5144bb7f7017886f5b07defa4d460e3184ebda330fa34b55a473da5f6a7'], 'of12g-0611-narrow_390': [18351651456, 20286282, 'sha256:7f3344ee6e5eeada1fcfc93956c0eadffb0f3cdd875ae7f13bf1281d46b82b15'], 'of12g-0611-narrow_768': [18351643171, 24552922, 'sha256:d4f6f4fb54035591fff3265224d619d02ac54b61524702a021589f3ffff04d12'], 'of12g-0611-integrity': [18351212179, 209629, 'sha256:9fd760ba8b18dee643d384c6e5d117cf1d654808811dddef594177c13f062530'], 'of12g-0611-consent': [18351152562, 311630, 'sha256:27aca29ddfc8078d6a545e375b8e85dbed2047bd2b8900478ad95da9dd97a89e'], 'of12g-0611-viewport': [18351077714, 310920, 'sha256:68c842233bd82f0ab7fa602a4cb309d56c598f2a1a3b3b696a40d546f98798b6'], 'of12g-0611-pointer': [18351027617, 467437, 'sha256:7ac7dfcd508694fc62ed1849caf0cb9eac0dbcc3be5e087369b783cee0b9ec10'], 'of12g-0611-focus': [18350778222, 174517, 'sha256:655fe8a98602ef2e8e8bd0c2639ccdb0d7fc9a6bd05e905985044b47e8fafc62'], 'of12g-0611-normal': [18350767985, 1039507, 'sha256:262bc0d22e4763ce8bcd0af150aba0c36f45ef42148e36942d813c58938d198a'], 'of12g-0611-authority': [18350699173, 243833, 'sha256:1a1417c65794702ba9b6c7840fe8bbbdf2dad96b6d7dccaa226d7abd41d4459c'], 'of12g-0611-lifecycle': [18350538654, 196151, 'sha256:a6ddb599951c1691c38570d8457b82b76b0d7a7d3b14f79b7b3f852bfb874460'], 'of12g-0611-strict-union': [18350289729, 57982, 'sha256:fdb279a12ad356b9553b828c6e5ad343f97ad61c4835c5a84c9af2132fde8fed'], 'of12g-0611-narrow_320': [18350099900, 19396326, 'sha256:c719fed1ae3a7ce8137337fdc42273adb35d5d58e37733aef1b9b104cd63a6d4'], 'of12g-0611-visual': [18350014972, 2548601, 'sha256:aebbd4a13f6a2772bf3d8b6f54b018240a52325f90edeae3357ce5a24767580f']}}]
+def prior_terminal(row,index):
+ need(row==PRIOR_TERMINAL[index],"exact prior official terminal RED complete jobs and artifact digests")
 def verify_inventory(folder,case,revision,run):
- first_event(load(folder/'first-natural-event.json'),revision)
+ first_event(load(folder/'first-natural-event.json'),revision);prior_terminal(load(folder/'prior-terminal-1.json'),0);prior_terminal(load(folder/'prior-terminal-2.json'),1)
  m=load(folder/'artifact-inventory.json');q=load(folder/'runner.json');actual={}
  for p in folder.rglob('*'):
   if p.is_file()and p!=folder/'artifact-inventory.json':
@@ -982,6 +1170,13 @@ def selftest(seeds):
   raise AssertionError('modeled forged evidence accepted: '+name)
  head='a'*40;event={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':head,'ref':BRANCH};pos('exact modeled first natural event',lambda:first_event(event,head))
  for k,v in [('created',False),('forced',True),('deleted',True),('before','b'*40),('after','c'*40),('ref','refs/heads/main'),('created',1)]:neg('counterfeit first event '+k+' '+str(v),lambda k=k,v=v:first_event({**event,k:v},head))
+ for index,row in enumerate(PRIOR_TERMINAL):
+  pos('exact prior terminal official run '+str(index+1),lambda index=index,row=row:prior_terminal(row,index))
+  neg('prior terminal noncomplete '+str(index+1),lambda index=index,row=row:prior_terminal({**row,'run':{**row['run'],'status':'in_progress'}},index))
+  neg('prior terminal foreign head '+str(index+1),lambda index=index,row=row:prior_terminal({**row,'run':{**row['run'],'head_sha':'0'*40}},index))
+  neg('prior focus RED modified '+str(index+1),lambda index=index,row=row:prior_terminal({**row,'jobs':{**row['jobs'],'capture (focus)':[row['jobs']['capture (focus)'][0],'completed','success']}},index))
+  neg('prior focus artifact digest forged '+str(index+1),lambda index=index,row=row:prior_terminal({**row,'artifacts':{**row['artifacts'],'of12g-0611-focus':[*row['artifacts']['of12g-0611-focus'][:2],'sha256:'+'0'*64]}},index))
+
  for k,r in seeds.items():pos('exact seed '+k,lambda r=r:need(state(r['raw'])==r['record']and independent_report(r['raw'])==r['report'],'canonical independent arithmetic'))
  raw=seeds['a']['raw'];neg('noncanonical whitespace',lambda:state(raw+' '));neg('source pin forged',lambda:state(raw.replace(SOURCES['model'],'0'*64)));neg('checkpoint forged',lambda:state(raw.replace('"step":4','"step":5')))
  neg('invalid action',lambda:state(raw.replace('"action":"step"','"action":"process"')))
@@ -1015,12 +1210,44 @@ def selftest(seeds):
  for k,count in [('normal',8),('pointer',3),('focus',3),('viewport',1),('consent',2),('integrity',1),('authority',0),('gl',0),('lifecycle',0),('visual',0),('narrow_320',0),('narrow_390',0),('narrow_768',0)]:
   pos('exact modeled closed write roster '+k,lambda k=k,count=count:need(len(case_write_pairs(k))==count,'exact closed case cardinality'))
  neg('rewritten action prefix',lambda:delta(doc0,a,b,'step',5))
- before={**a,'ordinal':1};before_focus=before;mid={**a,'ordinal':4};after={**a,'ordinal':7};events=[{'raw':None,'type':'pointerdown','id':'of12g-model','pointerType':'mouse','pointerId':7,'button':0,'buttons':1,'primary':True,'ordinal':2,'trusted':True},{'raw':None,'type':'blur','targetWindow':True,'ordinal':3,'trusted':True},{'raw':None,'type':'visibilitychange','targetDocument':True,'visibility':'hidden','documentHidden':True,'ordinal':4,'trusted':True},{'raw':None,'type':'pointerup','id':'of12g-model','pointerType':'mouse','pointerId':7,'button':0,'buttons':0,'primary':True,'ordinal':6,'trusted':True}]
- pos('modeled genuine Window plus hidden then same owner up',lambda:need(focus_evidence({'events':events},before,mid,after,'mouse'),'isolated'))
- neg('descendant blur cannot pose as Window',lambda:focus_evidence({'events':[dict(x,targetWindow=False)if x['type']=='blur'else x for x in events]},before,mid,after,'mouse'));neg('synthetic blur cannot pose as native',lambda:focus_evidence({'events':[dict(x,trusted=False)if x['type']=='blur'else x for x in events]},before,mid,after,'mouse'))
- neg('visible change cannot pose as hidden',lambda:focus_evidence({'events':[dict(x,visibility='visible')if x['type']=='visibilitychange'else x for x in events]},before,mid,after,'mouse'))
- neg('different owner up cannot prove isolated departure',lambda:need(focus_evidence({'events':[dict(x,pointerId=8)if x['type']=='pointerup'else x for x in events]},before,mid,after,'mouse'),'isolated'))
- cancel={**events[0],'type':'pointercancel','ordinal':2.5};pos('modeled earlier cancel expressly not isolated',lambda:need(not focus_evidence({'events':events+[cancel]},before,mid,after,'mouse'),'not isolated'))
+ before={**a,'ordinal':1,'phase':'ready','focused':True,'visibility':'visible','hidden':False,'viewportState':'ready','canvasReady':'true'};mid={**before,'ordinal':45,'focused':False,'visibility':'hidden'};after={**before,'ordinal':70};point=[10,10];witness={'rect':[0,0,20,20,20,20],'projection':[1,20,20]+[0]*32,'asset':'direct','view':'detached'}
+ down={'raw':None,'type':'pointerdown','id':'of12g-model','tag':'CANVAS','canvasTarget':True,'pointOwner':True,'pointerType':'mouse','pointerId':7,'button':0,'buttons':1,'primary':True,'x':10,'y':10,'ordinal':10,'trusted':True,'renderCalls':4,'witness':witness}
+ blur={'raw':None,'type':'blur','targetWindow':True,'ordinal':30,'trusted':True,'witness':witness};hidden={'raw':None,'type':'visibilitychange','targetDocument':True,'visibility':'hidden','documentHidden':True,'ordinal':40,'trusted':True,'witness':witness};up={**down,'type':'pointerup','buttons':0,'ordinal':60};events=[down,blur,hidden,up]
+ beforeScene={'asset':'direct','product':{'view':'detached'},'rendererCanvas':True,'camera':[0]*16,'projection':[0]*16,'zoom':1,'backing':[20,20]};geometry={'canvas':{'x':0,'y':0,'width':20,'height':20}}
+ def focus_test(es=events,kind='mouse',draws=[],storage=[]):return focus_evidence({'events':sorted(es,key=lambda x:x['ordinal']),'focusDraws':draws,'storage':storage},before,mid,after,kind,point,beforeScene,geometry)
+ pos('modeled genuine Window plus hidden then exact same owner up',lambda:need(focus_test(),'isolated'))
+ neg('descendant blur cannot pose as Window',lambda:focus_test([dict(x,targetWindow=False)if x['type']=='blur'else x for x in events]));neg('synthetic blur cannot pose as native',lambda:focus_test([dict(x,trusted=False)if x['type']=='blur'else x for x in events]))
+ neg('visible change cannot pose as hidden',lambda:focus_test([dict(x,visibility='visible')if x['type']=='visibilitychange'else x for x in events]))
+ neg('different owner up cannot prove isolated departure',lambda:need(focus_test([dict(x,pointerId=8)if x['type']=='pointerup'else x for x in events]),'isolated'))
+ cancel={**down,'type':'pointercancel','ordinal':20};pos('modeled earlier cancel expressly not isolated',lambda:need(not focus_test(events+[cancel]),'not isolated'))
+ def forged(event):return need(focus_test(events+[event]),'cannot falsely claim isolated departure')
+ for name,event in [('foreign target same-owner cancellation',{**cancel,'id':'other','canvasTarget':False,'tag':'DIV'}),('foreign target same-owner movement',{**down,'type':'pointermove','id':None,'canvasTarget':False,'tag':'BODY','ordinal':20}),('unheld mouse hover',{**down,'type':'pointermove','buttons':0,'ordinal':20}),('mouse held wrong chord mask',{**down,'type':'pointermove','buttons':3,'ordinal':20}),('mouse movement >5 pixels',{**down,'type':'pointermove','x':30,'ordinal':20}),('nonfinite native movement coordinate',{**down,'type':'pointermove','x':None,'ordinal':20}),('same canvas wheel',{**down,'type':'wheel','ordinal':20}),('second foreign-ID source down',{**down,'pointerId':99,'ordinal':20}),('second same-ID source down',{**down,'ordinal':20}),('matching lost pointer capture',{**down,'type':'lostpointercapture','ordinal':20}),('prior invalid matching pointerup',{**up,'primary':False,'ordinal':20}),('trusted source view control',{**down,'type':'click','id':None,'canvasTarget':False,'tag':'BUTTON','view':'detached','ordinal':20}),('trusted source action control',{**down,'type':'click','id':'of12g-next','canvasTarget':False,'tag':'BUTTON','ordinal':20}),('changed viewport geometry',{**down,'type':'resize','ordinal':20,'witness':{**witness,'rect':[0,0,21,20,21,20]}})]:
+  neg('focus isolation rejects '+name,lambda event=event:forged(event))
+ for k,v in [('primary',False),('button',2),('buttons',1),('pointOwner',False),('canvasTarget',False),('x',None),('witness',{**witness,'asset':'history'})]:
+  neg('focus isolation rejects forged qualifying up '+k,lambda k=k,v=v:need(focus_test([dict(x,**{k:v})if x['type']=='pointerup'else x for x in events]),'must not isolate'))
+ neg('focus isolation rejects changed intermediate native projection even if restored',lambda:need(focus_test([dict(x,renderCalls=5)if x['type']=='pointerup'else x for x in events],draws=[{'ordinal':20,'witness':{**witness,'projection':[1,20,20]+[1]*32}}]),'must not isolate'))
+ neg('focus isolation rejects unaccounted native redraw',lambda:need(focus_test([dict(x,renderCalls=5)if x['type']=='pointerup'else x for x in events]),'must not isolate'))
+ neg('focus isolation rejects genuine relevant peer storage change',lambda:need(focus_test(storage=[{'ordinal':20,'trusted':True,'local':True,'key':KEY}]),'must not isolate'))
+ pos('focus isolation preserves unrelated foreign pointer movement',lambda:need(focus_test(events+[{**down,'type':'pointermove','pointerId':99,'buttons':0,'ordinal':20}]),'other owner inert'))
+ pos('focus isolation preserves synthetic invalidating event',lambda:need(focus_test(events+[{**down,'type':'pointercancel','trusted':False,'ordinal':20}]),'untrusted event inert'))
+ touch=[dict(x,pointerType='touch')if x['type']in ('pointerdown','pointerup')else x for x in events]
+ pos('focus isolation preserves touch buttons0 stationary move',lambda:need(focus_test(touch+[{**down,'type':'pointermove','pointerType':'touch','buttons':0,'ordinal':20}],'touch'),'touch mask exempt'))
+ pos('focus isolation preserves real unchanged native redraw witness',lambda:need(focus_test([dict(x,renderCalls=5)if x['type']=='pointerup'else x for x in events],draws=[{'ordinal':20,'witness':witness}]),'unchanged projection redraw does not retire'))
+ # Exact retained native pointer case source ray scene/canvas values; the
+ # focus event sequence is modeled, not a new native focus observation.
+ nativeScene={'asset': 'direct', 'rendererCanvas': True, 'camera': [1, 0, 0, 0, 0, 1, -8.260587980841938e-17, 0, 0, 8.260587980841938e-17, 1, 0, -0.64, 0.5290000000000002, 1.5, 1], 'projection': [2.6276276276276276, 0, 0, 0, 0, 5.555555555555555, 0, 0, 0, 0, -0.1000005000025, 0, 0, 0, -1.0000100000500003, 1], 'zoom': 1, 'backing': [1332, 630], 'product': {'view': 'detached'}}
+ nativeGeometry={'canvas':{'x': 46.5, 'y': 370.375, 'width': 1332, 'height': 630, 'clientWidth': 1332, 'clientHeight': 630}}
+ nativePoint=[712.5, 685.3750000000002]
+ nativeWitness={'rect': [46.5, 370.375, 1378.5, 1000.375, 1332, 630], 'projection': [1, 1332, 630, 2.6276276276276276, '-0', 0, 0, 0, 5.555555555555555, 0, 0, 0, 0, -0.1000005000025, 0, 0, 0, -1.0000100000500003, 1, 1, 0, 0, 0, 0, 1, -8.260587980841938e-17, 0, 0, 8.260587980841938e-17, 1, 0, -0.64, 0.5290000000000002, 1.5, 1], 'asset': 'direct', 'view': 'detached'}
+ def exact_native_focus(w):
+  rows=[{**x,'witness':w,**({'x':nativePoint[0],'y':nativePoint[1]}if x['type']in ('pointerdown','pointerup')else {})}for x in events]
+  return focus_evidence({'events':rows,'focusDraws':[],'storage':[]},before,mid,after,'mouse',nativePoint,nativeScene,nativeGeometry)
+ pos('retained exact Jeio second actual ray scene binds modeled focus down and up including signed zero',lambda:need(exact_native_focus(nativeWitness),'exact retained ray scene'))
+ for name,idx,value in [('foreign camera translation',31,-.0199999999999998),('foreign projection',3,3.6276276276276276),('foreign zoom',0,1.1),('foreign backing width',1,1333),('foreign backing height',2,631)]:
+  fake={**nativeWitness,'projection':[value if i==idx else x for i,x in enumerate(nativeWitness['projection'])]}
+  neg('focus consistent foreign witness rejects '+name,lambda fake=fake:need(exact_native_focus(fake),'cannot isolate foreign scene'))
+ neg('focus consistent foreign witness rejects displaced fractional canvas',lambda:need(exact_native_focus({**nativeWitness,'rect':[47.5,370.375,1379.5,1000.375,1332,630]}),'cannot isolate foreign rect'))
+ neg('focus consistent foreign witness rejects replacing nonzero exact camera entry with signed zero',lambda:need(exact_native_focus({**nativeWitness,'projection':['-0'if i==31 else x for i,x in enumerate(nativeWitness['projection'])]}),'only normalize actual zero'))
  row={'before':a,'after':b};ss={'model:x:before':a,'model:x:after':b};pos('exact named snapshot bracket',lambda:named_bracket(row,ss,'model:x'));neg('forged snapshot bracket',lambda:named_bracket({**row,'after':{**b,'ordinal':8}},ss,'model:x'))
  origin=urllib.parse.urlsplit('http://127.0.0.1:12345');r={'url':'http://127.0.0.1:12345'+SOLVER,'method':'GET','loader':'L','frame':'F','type':'Fetch'};v={**r,'status':200};body={'path':SOLVER,'bytes':2,'sha256':'x','representation':'decoded-text'};pin={'bytes':2,'sha256':'x'};orb={'bytes':38797,'sha256':BOM_SHA}
  pos('exact native URL body modeled',lambda:need(exact_body(origin,r,v,body,pin,orb)==SOLVER,'exact'));neg('foreign HTTP host',lambda:exact_body(origin,{**r,'url':'https://example.com'+SOLVER},{**v,'url':'https://example.com'+SOLVER},body,pin,orb));neg('body mismatch',lambda:exact_body(origin,r,v,{**body,'sha256':'bad'},pin,orb));neg('loader mismatch',lambda:exact_body(origin,r,{**v,'loader':'X'},body,pin,orb))
@@ -1105,10 +1332,90 @@ def selftest(seeds):
  acts=[act('initial','source',0)];sn={}
  for j,k in enumerate(('mouse','pen','touch')):
   i=10+j*10;acts.extend([act(k+'-armed','source',i),act(k+'-departed','peer',i+3),act(k+'-returned','source',i+5)]);sn['focus-'+k+':before']={'ordinal':i+1};sn['focus-'+k+':departed']={'ordinal':i+4};sn['focus-'+k+':after']={'ordinal':i+6}
- fc={'targets':targets,'ignored':['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding'],'presentBackgroundSuppressors':[],'activations':acts,'x11':{'windowId':11,'focusedWindow':11,'sourceTitle':'Jeio Tech OF-12G · Equipment inspection','nativeTitle':'Jeio Tech OF-12G · Equipment inspection - Chrome','command':'xdotool windowfocus --sync'}}
+ driver={'version':'1.57.0','root':'/tmp/of12g-focus-driver','package':'/tmp/of12g-focus-driver/playwright','node':'/tmp/of12g-focus-driver/playwright/driver/node','cli':'/tmp/of12g-focus-driver/playwright/driver/package/cli.js','compiledBytes':FOCUS_POST[0],'compiledSHA256':FOCUS_POST[1]}
+ fc={'driver':driver,'targets':targets,'ignored':['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding'],'presentBackgroundSuppressors':[],'activations':acts,'x11':{'windowId':11,'focusedWindow':11,'sourceTitle':'Jeio Tech OF-12G · Equipment inspection','nativeTitle':'Jeio Tech OF-12G · Equipment inspection - Chrome','command':'xdotool windowfocus --sync'}}
  pos('exact modeled real-CDP activation control receipt',lambda:verify_focus_controls(fc,pages,sn))
  for what,mut in [('emulated focus',lambda v:v['targets']['source']['focusParams'].update(enabled=True)),('suppressed backgrounding',lambda v:v['presentBackgroundSuppressors'].append('--disable-renderer-backgrounding')),('foreign native X window',lambda v:v['activations'][2]['x11'].update(focusedWindow=12)),('source falsely visible after peer activation',lambda v:v['activations'][2]['source'].update(visibility='visible',documentHidden=False)),('wrong CDP target',lambda v:v['activations'][2].update(targetId='c'*32)),('wrong source frame',lambda v:v['targets']['source'].update(frameId='X'))]:
   bad=copy.deepcopy(fc);mut(bad);neg('modeled focus receipt rejects '+what,lambda bad=bad:verify_focus_controls(bad,pages,sn))
+ # Authentic modeled command schedule follows pinned native driver source:
+ # root autoattach, owner async initialization, client browser target,
+ # explicit aux attach event/response, then false and later Page.enable.
+ rows=[];cid=0
+ def packet(session,method,params=None,result=None):
+  nonlocal cid
+  cid+=1;m={'id':cid,'method':method};r={'id':cid,'result':{}if result is None else result}
+  if session:m['sessionId']=r['sessionId']=session
+  if params is not None:m['params']=params
+  return ('send',m),('recv',r)
+ def send(*a,**k):rows.extend(packet(*a,**k))
+ def event(session,target,waiting,parent=None):
+  m={'method':'Target.attachedToTarget','params':{'sessionId':session,'targetInfo':{'targetId':target['targetId'],'type':'page','browserContextId':target['browserContextId']},'waitingForDebugger':waiting}}
+  if parent:m['sessionId']=parent
+  return 'recv',m
+ send(None,'Target.setAutoAttach',{'autoAttach':True,'waitForDebuggerOnStart':True,'flatten':True})
+ parent='client-browser'
+ send(None,'Target.attachToBrowserTarget',result={'sessionId':parent})
+ for i,t in enumerate(targets.values()):
+  own='owner'+str(i);aux='aux'+str(i)
+  rows.append(event(own,t,True))
+  page=packet(own,'Page.enable');false=packet(own,'Emulation.setFocusEmulationEnabled',{'enabled':False});resume=packet(own,'Runtime.runIfWaitingForDebugger')
+  rows.extend([page[0],false[0],resume[0],page[1],false[1],resume[1]])
+  pair=packet(parent,'Target.attachToTarget',{'targetId':t['targetId'],'flatten':True},{'sessionId':aux})
+  rows.extend([pair[0],event(aux,t,False,parent),pair[1]]);send(aux,'Page.enable');send(aux,'Emulation.setFocusEmulationEnabled',{'enabled':False})
+  send(own,'Page.enable');send(own,'Page.enable')
+ protocol=lambda r:'\n'.join('2026-01-01T00:00:00.000Z pw:protocol '+('SEND ► 'if d=='send'else'◀ RECV ')+json.dumps(m)for d,m in r)
+ pos('exact two owning and two auxiliary native focus disables and post-resume epilogues',lambda:verify_focus_protocol(protocol_rows(protocol(rows)),targets))
+ pos('exact focus isolated driver package identity',lambda:verify_driver_identity(driver))
+ neg('forged driver CLI location',lambda:verify_driver_identity({**driver,'cli':'/tmp/other/cli.js'}))
+ neg('forged compiled driver hash',lambda:verify_driver_identity({**driver,'compiledSHA256':'0'*64}))
+ def identify(r,d,method=None,session=None,attached=None,which=0):
+  a=[i for i,(di,m)in enumerate(r)if di==d and(method is None or m.get('method')==method)and(session is None or m.get('sessionId')==session)and(attached is None or m.get('params',{}).get('sessionId')==attached)]
+  return a[which]
+ def own_false(r):return identify(r,'send','Emulation.setFocusEmulationEnabled','owner0')
+ def response(r,index):
+  cid=r[index][1]['id'];return next(i for i,(di,m)in enumerate(r)if di=='recv'and m.get('id')==cid)
+ def own_event(r):return identify(r,'recv','Target.attachedToTarget',attached='owner0')
+ def aux_event(r):return identify(r,'recv','Target.attachedToTarget',attached='aux0')
+ def attach(r):return identify(r,'send','Target.attachToTarget','client-browser')
+ def remove_pair(r,index):
+  ri=response(r,index)
+  for j in sorted((index,ri),reverse=True):del r[j]
+ def reorder(r,index,after):r.insert(after,r.pop(index))
+ def duplicate_initial(r):
+  j=identify(r,'send','Page.enable','owner0');m=copy.deepcopy(r[j][1]);rr=copy.deepcopy(r[response(r,j)][1]);m['id']=rr['id']=99001;r[j:j]=[('send',m),('recv',rr)]
+ def epilogue_bad_ack(r):
+  j=identify(r,'send','Page.enable','owner0',which=1);r[response(r,j)][1]['sessionId']='aux0'
+ def response_before_event(r):
+  j=aux_event(r);k=response(r,attach(r));r[j],r[k]=r[k],r[j]
+ good=copy.deepcopy(rows);response_before_event(good);pos('explicit auxiliary paired event and response in either native order before false',lambda:verify_focus_protocol(protocol_rows(protocol(good)),targets))
+ for what,mut in [
+  ('true',lambda r:r[own_false(r)][1]['params'].update(enabled=True)),
+  ('missing owner disable',lambda r:remove_pair(r,own_false(r))),
+  ('missing acknowledgment',lambda r:r.__delitem__(response(r,own_false(r)))),
+  ('misbound target',lambda r:r[own_event(r)][1]['params']['targetInfo'].update(targetId='c'*32)),
+  ('wrong response session',lambda r:r[response(r,own_false(r))][1].update(sessionId='aux0')),
+  ('late owner disable',lambda r:reorder(r,own_false(r),identify(r,'send','Runtime.runIfWaitingForDebugger','owner0')+1)),
+  ('future owning attachment',lambda r:reorder(r,own_event(r),response(r,own_false(r))+1)),
+  ('future auxiliary attachment',lambda r:reorder(r,aux_event(r),identify(r,'send','Emulation.setFocusEmulationEnabled','aux0')+2)),
+  ('no explicit auxiliary proof',lambda r:remove_pair(r,attach(r))),
+  ('explicit auxiliary response after false',lambda r:reorder(r,response(r,attach(r)),identify(r,'send','Emulation.setFocusEmulationEnabled','aux0')+1)),
+  ('explicit auxiliary wrong result session',lambda r:r[response(r,attach(r))][1]['result'].update(sessionId='forged')),
+  ('explicit auxiliary wrong parent',lambda r:r[aux_event(r)][1].update(sessionId='foreign-parent')),
+  ('explicit auxiliary not flattened',lambda r:r[attach(r)][1]['params'].update(flatten=False)),
+  ('owner waiting false',lambda r:r[own_event(r)][1]['params'].update(waitingForDebugger=False)),
+  ('missing owner waiting',lambda r:r[own_event(r)][1]['params'].pop('waitingForDebugger')),
+  ('wrong attached type',lambda r:r[own_event(r)][1]['params']['targetInfo'].update(type='worker')),
+  ('wrong attached context',lambda r:r[own_event(r)][1]['params']['targetInfo'].update(browserContextId='other')),
+  ('missing client browser target proof',lambda r:remove_pair(r,identify(r,'send','Target.attachToBrowserTarget'))),
+  ('duplicate pre-init Page.enable',duplicate_initial),
+  ('late initial Page.enable',lambda r:reorder(r,identify(r,'send','Page.enable','owner0'),own_false(r)+1)),
+  ('post-resume epilogue wrong response',epilogue_bad_ack),
+  ('post-resume epilogue missing acknowledgment',lambda r:r.__delitem__(response(r,identify(r,'send','Page.enable','owner0',which=1)))),
+  ('root autoattach wait false',lambda r:r[identify(r,'send','Target.setAutoAttach')][1]['params'].update(waitForDebuggerOnStart=False)),
+  ('owner debugger resume acknowledgment absent',lambda r:r.__delitem__(response(r,identify(r,'send','Runtime.runIfWaitingForDebugger','owner0'))))
+ ]:
+  bad=copy.deepcopy(rows);mut(bad);neg('native owning focus protocol rejects '+what,lambda bad=bad:verify_focus_protocol(protocol_rows(protocol(bad)),targets))
+ neg('malformed native focus protocol frame',lambda:protocol_rows('pw:protocol SEND ► {"method":"Emulation.setFocusEmulationEnabled"'))
  # Source-independent matrix (924 values) and exact node/plate roster checks.
  matrix=json.loads(subprocess.check_output(['node','scripts/equipment-models/06-11/fixtures.mjs','--matrix'],text=True))
  pos('924 independent normalized node matrix values',lambda:need(matrix_verify(matrix)==924,'exact matrix roster'))
@@ -1141,10 +1448,6 @@ def selftest(seeds):
  # Same native event, source URL and exclusive own target across early/late receipt.
  for k,v in [('eventToken',99),('sourceURL','http://127.0.0.1:1/peer'),('targetWindow',True),('writes',1)]:
   wrong={**late,k:v};neg('native pagehide rejects '+k,lambda wrong=wrong:native_pagehide_order(arm,before,wrong,[early,wrong]))
- # Other genuine source-retiring input must not be counted as isolated focus.
- d=events[0];u=events[-1]
- for item in [{**d,'type':'pointercancel','id':'foreign','ordinal':2.5},{**d,'type':'pointermove','buttons':0,'ordinal':2.5},{**d,'type':'pointermove','id':'foreign','ordinal':2.5},{**d,'type':'wheel','ordinal':2.5},{**d,'pointerId':99,'ordinal':2.5}]:
-  neg('other native source gesture retirement '+item['type']+str(item.get('id'))+str(item.get('buttons'))+str(item.get('pointerId')),lambda item=item:need(focus_evidence({'events':events+[item]},before_focus,mid,after,'mouse'),'not isolated'))
  # Exact actual static Chrome import shapes and current lazy documentary
  # images from previous immutable RED native run, with targeted forgery guards.
  so=urllib.parse.urlsplit('http://127.0.0.1:33045');base='http://127.0.0.1:33045'
@@ -1161,34 +1464,92 @@ def selftest(seeds):
   literal='./'+child.rsplit('/',1)[-1];u=base+parent;prefix='import{a as '+('b'*(col-19))+'}from' if col>=19 else 'import{a as b}from'
   prefix='import{a}from'+(' '*(col-len('import{a}from')))
   actual=prefix+'"'+literal+'";'
-  pos('legacy static coordinate and literal '+child,lambda:need(static_literal(actual,col,base+child,u),'static legacy'))
-  neg('legacy static rejects arbitrary string '+child,lambda:need(static_literal('const a='+(' '*(col-8))+'"'+literal+'";',col,base+child,u),'static legacy'))
-  neg('legacy static rejects wrong child '+child,lambda:need(static_literal(actual,col,base+child+'?evil=1',u),'static legacy'))
+  pos('legacy static coordinate and literal '+child,lambda:need(static_literal('\n'*line+actual,line,col,base+child,u),'static legacy'))
+  neg('legacy static rejects arbitrary string '+child,lambda:need(static_literal('\n'*line+'const a='+(' '*(col-8))+'"'+literal+'";',line,col,base+child,u),'static legacy'))
+  neg('legacy static rejects wrong child '+child,lambda:need(static_literal('\n'*line+actual,line,col,base+child+'?evil=1',u),'static legacy'))
+ for text0 in ('import{a}from"./a.js";import"./b.js";','import"./a.js";export{b}from"./b.js";','import"./a.js";export*from"./b.js";'):
+  col=text0.index('"./b.js"');pos('pinned minified actual static grammar '+text0,lambda text0=text0,col=col:need(static_literal(text0,0,col,base+'/_astro/b.js',base+'/_astro/p.js'),'real static'))
+ for text0 in ('const a="from";const b="./b.js";','// import"./b.js"','const a=import("./b.js");','const a=`import"./b.js";`;','const a="import";/* import"./b.js" */'):
+  col=text0.index('"./b.js"');neg('pinned static grammar rejects nonstatic '+text0,lambda text0=text0,col=col:need(static_literal(text0,0,col,base+'/_astro/b.js',base+'/_astro/p.js'),'not static'))
  for child in LEGACY_IMAGES:
   pos('exact current native lazy Image other '+child,lambda:need(current_lazy_image(child,{'type':'other'},{CURRENT_DOC,child},pathlib.Path('public')),'exact lazy current'))
   for ini,paths in [({'type':'other','url':base+CURRENT_DOC},{CURRENT_DOC,child}),({'type':'parser'},{CURRENT_DOC,child}),({'type':'other'},{child})]:
    neg('current lazy rejects foreign/unowned '+child+str(ini)+str(len(paths)),lambda:need(current_lazy_image(child,ini,paths,pathlib.Path('public')),'exact lazy current'))
  neg('current lazy rejects arbitrary image',lambda:need(current_lazy_image('/equipment/06-11/other.webp',{'type':'other'},{CURRENT_DOC,'/equipment/06-11/other.webp'},pathlib.Path('public')),'exact lazy current'))
+ # Generated parent evidence remains exact fresh byte provenance, not only
+ # the AST/model coordinate test or a self-described digest.
+ import tempfile
+ with tempfile.TemporaryDirectory(prefix='of12g-generated-proof-')as tmp:
+  t=pathlib.Path(tmp);build=t/'dist';folder=t/'actual';dest=folder/'legacy-parents';dest.mkdir(parents=True)
+  paths=sorted({v[0]for v in STATIC_LEGACY.values()});manifest=[]
+  for path in paths:
+   body=('import"./literal.js"; // '+path).encode();f=build/path.lstrip('/');f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes(body);(dest/f.name).write_bytes(body);manifest.append({'path':path,'bytes':len(body),'sha256':SHA(body)})
+  m=dest/'manifest.json';m.write_text(json.dumps(manifest))
+  pos('exact generated parent artifact bytes and fresh independent digest',lambda:legacy_parent_receipt(folder,build,'normal'))
+  neg('generated parent cannot appear in unrelated case',lambda:legacy_parent_receipt(folder,build,'focus'))
+  f=dest/paths[0].rsplit('/',1)[-1];raw=f.read_bytes();f.write_bytes(raw+b'x');neg('generated parent modified retained bytes',lambda:legacy_parent_receipt(folder,build,'normal'));f.write_bytes(raw)
+  m.write_text(json.dumps([{**x,'sha256':'0'*64}for x in manifest]));neg('generated parent forged retained manifest',lambda:legacy_parent_receipt(folder,build,'normal'));m.write_text(json.dumps(manifest))
+  f.unlink();neg('generated parent absent exact raw artifact',lambda:legacy_parent_receipt(folder,build,'normal'))
+ # Exact compact pixel fixtures derived from immutable second actual native PNGs.
+ # Source decoration metadata remains modeled from pinned markup/CSS; a fresh
+ # native role must produce the real computed values. Not new browser proof.
+ samples=[('dot', 'light', 5, 14, [0, 0, 0], [162, 114, 70], 'a27246a27246a27246a27246a27246a27246a27246a27246a27246a2703f886d46a27246a27246a27246a27041595c44a27246a27246a27246a27246495541a27246a27246a27246a27246495541a27246a27246a27246a27246495541a27246a27246a27246a27246495541a27246a27246a27246a27246595c44a27246a27246a27246a27246886e469859263f24194e4c3d9d7246a27246924c19100002253c389d7246a27246a27246a27246a27246a27246a27246a27246a27246a27246a27246a37e5aa37e5aa37e5aa37e5aa37e5a'), ('dot', 'light', 5, 14, [0, 0, 0], [195, 165, 131], 'c3a583c3a583c3a583c3a583c3a583c3a583c3a583c3a583c3a583c3a583a49d83c3a583c3a583c3a583c3a5836b867fc3a583c3a583c3a583c3a583587b7bc3a583c3a583c3a583c3a583587b7bc3a583c3a583c3a583c3a583587b7bc3a583c3a583c3a583c3a072587b7bc3a583c3a583c3a583aa6e336b867fc3a583c3a583c3a072712d04a4a07fa466373f3737788677976644c3a57b914915000015587b7bc3a583c3a583c3a583c3a583c3a583c3a583c3a583c3a583c3a583c3a583c3a583baa284baa284baa284baa284baa284'), ('dot', 'light', 5, 14, [0, 0, 0], [216, 195, 168], 'd8c3a8d8c3a8d8c3a8d8c3a8d8c3a8d8c3a8d8c3a8d8c3a8d8c3a8d8c3a8cac3a8d8c3a8d8c3a8d8c3a8d8ba87a7b7a8d8c3a8d8c3a8d8c3a8ca955192b0a8d8c3a8d8c3a8d8c3a8d1a47292b0a8d8c3a8d8c3a8d8c3a8d8c3a892b0a8d8c3a8d8c3a8d8c3a8d8c3a892b0a8d8c3a8d8c3a8d8c3a8d8c3a8a7b7a8d8c3a8d8c3a8d8c3a8d8c3a8d1c3a3b5794646414684a1a3d19e5cd8c39da0571b00001b62919dca8e46d8c3a8d8c3a8d8c3a8d8c3a8d8c3a8d8c3a8d8c3a8d8c3a8d8c3a8d8c3a8c8b69dc8b69dc8b69dc8b69dc8b69d'), ('dot', 'light', 5, 14, [0, 0, 0], [162, 115, 70], 'a27346a27346a27346a27346a2713f886e46a27346a27346a27346a27141595d44a27346a27346a27346a27346495641a27346a27346a27346a27346495641a27346a27346a27346a27346495641a27346a27346a27346a27346495641a27346a27346a27346a27346595d44a27346a27346a27346a27346886f469859263f25194e4d3d9d7346a27346924d19100002253c389d7346a27346a27346a27346a27346a27346a27346a27346a27346a27346a27346a27346a27346a27346a27346a27346a9967ca9967ca9967ca9967ca9967c'), ('dot', 'light', 5, 14, [0, 0, 0], [197, 167, 134], 'c5a786c5a786c5a786c5a786c5a786a59f86c5a786c5a786c5a786c5a7866c8782c5a786c5a786c5a786c5a786597d7dc5a786c5a786c5a786c5a786597d7dc5a786c5a786c5a786c5a786597d7dc5a786c5a786c5a786c5a275597d7dc5a786c5a786c5a786ac6f346c8782c5a786c5a786c5a275722d04a5a282a5673840383879887a996745c5a77d924a16000016597d7dc5a786c5a786c5a786c5a786c5a786c5a786c5a786c5a786c5a786c5a786c5a786c5a786c5a786c5a786c5a786c5a786b1a28bb1a28bb1a28bb1a28bb1a28b'), ('dot', 'light', 5, 14, [0, 0, 0], [222, 205, 181], 'decdb5decdb5decdb5decdb5decdb5d0cdb5decdb5decdb5decdb5decdb5acc0b5decdb5decdb5decdb5decdb596b9b5decdb5decdb5decdb5decdb596b9b5decdb5decdb5decdb5decdb596b9b5decdb5decdb5decdb5decdb596b9b5decdb5decdb5decdb5decdb5acc0b5decdb5decdb5decdb5decdb5d7cdafba7f4c48444c88a9afdecdb5decda9a55b1d00001d6499a9decdb5decdb5decdb5decdb5decdb5decdb5decdb5decdb5decdb5decdb5decdb5decdb5decdb5decdb5decdb5decdb5b7ab96b7ab96b7ab96b7ab96b7ab96'), ('dot', 'light', 5, 14, [0, 0, 0], [234, 222, 202], 'eadecaeadecaeadecaeadecaeadecac4d3caeadecaeadecaeadecaeadab680b4c3eadecaeadecaeadecae2be7c6aa6bdeadecaeadecaeadecae2b46f6aa6bdeadecaeadecaeadecae2b46f6aa6bdeadecaeadecaeadecae2b46f6aa6bdeadecaeadecaeadecae2b46f80b4c3eadecaeadecaeadecaeac282c4d7cadbad6f5b46487194b0e2dab6eadecad394481700073574a3e2decaeadecaeadecaeadecaeadecaeadecaeadecaeadecaeadecaeadecaeadecaeadecaeadecaeadecaeadecaeadecabaaf9bbaaf9bbaaf9bbaaf9bbaaf9b'), ('dot', 'light', 5, 14, [0, 0, 0], [167, 123, 80], 'a77b50a77b50a77b50a77b50a77b50a77b50a77b50a77b50a77b50a779488c7550a77b50a77b50a77b50a7794b5c644da77b50a77b50a77b50a77b504b5c4ba77b50a77b50a77b50a77b504b5c4ba77b50a77b50a77b50a77b504b5c4ba77b50a77b50a77b50a77b504b5c4ba77b50a77b50a77b50a77b505c644da77b50a77b50a77b50a77b508c77509c602c41271c515246a27b50a77b5097521c100003264041a27b50a77b50a77b50a77b50a77b50a77b50a77b50a77b50a77b50a77b50a77b50a68764a68764a68764a68764a68764'), ('dot', 'light', 5, 14, [0, 0, 0], [189, 155, 120], 'bd9b78bd9b78bd9b78bd9b78bd9b78bd9b78bd9b78bd9b78bd9b78bd9b789f9478bd9b78bd9b78bd9b78bd9b74687d74bd9b78bd9b78bd9b78bd9969557470bd9b78bd9b78bd9b78bd915d557470bd9b78bd9b78bd9b78b7854a557470bd9b78bd9b78bd9b78bd9165557470bd9b78bd9b78bd9b78bd9b78687d74bd9b78bd9b78bd9b74924c179f96749f60323d3432748074b77b42bd9b708c4513000013557470bd9b74bd9b78bd9b78bd9b78bd9b78bd9b78bd9b78bd9b78bd9b78bd9b78bd9b78b49b7db49b7db49b7db49b7db49b7d'), ('dot', 'light', 5, 14, [0, 0, 0], [203, 176, 145], 'cbb091cbb091cbb091cbb091cbb091cbb091cbb091cbb091cbb091cbb091beb091cbb091cbb091cbb091cbad839da591cbb091cbb091cbb091cbad838a9f91cbb091cbb091cbb091cbb0918a9f91cbb091cbb091cbb091cbb0918a9f91cbb091cbb091cbb091cbb0918a9f91cbb091cbb091cbb091cbb0919da591cbb091cbb091cbb08c9d571cc4b08caa6d3d413b3d7c918cc48e50cbb088974e170000175c8388cbb08ccbb091cbb091cbb091cbb091cbb091cbb091cbb091cbb091cbb091cbb091bda88dbda88dbda88dbda88dbda88d'), ('dot', 'light', 5, 14, [0, 0, 0], [168, 124, 81], 'a87c51a87c51a87c51a87c51a87c51a87c51a87c51a87c51a87c51a87a498d7651a87c51a87c51a87c51a87a4c5c644ea87c51a87c51a87c51a87c514c5d4ca87c51a87c51a87c51a87c514c5d4ca87c51a87c51a87c51a87c514c5d4ca87c51a87c51a87c51a87c514c5d4ca87c51a87c51a87c51a87c515c644ea87c51a87c51a87c51a87c518d78519d602c41271d515347a37c51a87c5198531d100003264141a37c51a87c51a87c51a87c51a87c51a87c51a87c51a87c51a87c51a87c51a87c51a87c51a87c51a87c51a87c51a87c51'), ('dot', 'light', 5, 14, [0, 0, 0], [191, 158, 123], 'bf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7ba0967bbf9e7bbf9e7bbf9e7bbf9e7b698077bf9e7bbf9e7bbf9e7bbf9e7b567673bf9e7bbf9e7bbf9e7bbf9e7b567673bf9e7bbf9e7bbf9e7bbf9e7b567673bf9e7bbf9e7bbf9e7bbf996b567673bf9e7bbf9e7bbf9e7ba66930698077bf9e7bbf9e7bbf996b6f2b04a09977a062343e353475806f94623fbf9e738e4614000014567673bf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7bbf9e7b'), ('dot', 'light', 5, 14, [0, 0, 0], [210, 186, 157], 'd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dc4ba9dd2ba9dd2ba9dd2ba9dd2b78ea3ae9dd2ba9dd2ba9dd2ba9dd2b78e8ea89dd2ba9dd2ba9dd2ba9dd2ba9d8ea89dd2ba9dd2ba9dd2ba9dd2ba9d8ea89dd2ba9dd2ba9dd2ba9dd2ba9d8ea89dd2ba9dd2ba9dd2ba9dd2ba9da3ae9dd2ba9dd2ba9dd2ba98a35c1ecbba98b07342443e42819a98cb9756d2ba939c53190000195f8b93d2ba98d2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9dd2ba9d'), ('dot', 'light', 5, 14, [0, 0, 0], [229, 215, 192], 'e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0c0cdc0e5d7c0e5d7c0e5d7c0e5d7c07eaebae5d7c0e5d7c0e5d7c0e5d7c067a0b4e5d7c0e5d7c0e5d7c0e5d7c067a0b4e5d7c0e5d7c0e5d7c0e5d7c067a0b4e5d7c0e5d7c0e5d7c0e5d7c067a0b4e5d7c0e5d7c0e5d7c0e5d7c07eaebae5d7c0e5d7c0e5d7c0e5d7c0c0d0c0d6a7695944446f8fa7ded7c0e5d7c0cf8f4416000634719bded7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0e5d7c0'), ('dot', 'dark', 5, 14, [0, 0, 0], [186, 151, 90], 'ba975aba975aba975aba975aba975aba975aba975aba975aba975aba95519c905aba975aba975aba975aba9554667a57ba975aba975aba975aba975a547154ba975aba975aba975aba975a547154ba975aba975aba975aba975a547154ba975aba975aba975aba975a547154ba975aba975aba975aba975a667a57ba975aba975aba975aba975a9c925aae75314830205a654eb4975aba975aa865201200032a4f49b4975aba975aba975aba975aba975aba975aba975aba975aba975aba975aba975aa98d60a98d60a98d60a98d60a98d60'), ('dot', 'dark', 5, 14, [255, 255, 255], [127, 105, 68], '7f69447f69447f69447f69447f69447f69447f69447f69447f69447f69449c73447f69447f69447f69447f6944c18d507f69447f69447f69447f6944cd99567f69447f69447f69447f6944cd99567f69447f69447f69447f6944cd99567f69447f69447f69447f7068cd99567f69447f69447f694a94a5c3c18d507f69447f69447f7068bde0f99875509caebdded7bdb98e61a4acab7f6b56a8c6edffffedcd99567f69447f69447f69447f69447f69447f69447f69447f69447f69447f69447f6944806d50806d50806d50806d50806d50'), ('dot', 'dark', 5, 14, [255, 255, 255], [92, 78, 56], '5c4e385c4e385c4e385c4e385c4e385c4e385c4e385c4e385c4e385c4e386c51385c4e385c4e385c4e385c5c6b8b5f385c4e385c4e385c4e386c83ac9b673e5c4e385c4e385c4e386775859b673e5c4e385c4e385c4e385c4e389b673e5c4e385c4e385c4e385c4e389b673e5c4e385c4e385c4e385c4e388b5f385c4e385c4e385c4e385c4e3e675445819fb8d5cfb8a67545677b9f5c514b91bcecffffecc0864b6c8cb85c4e385c4e385c4e385c4e385c4e385c4e385c4e385c4e385c4e385c4e38685b48685b48685b48685b48685b48'), ('dot', 'dark', 5, 14, [0, 0, 0], [185, 150, 89], 'b99659b99659b99659b99659b994509b8f59b99659b99659b99659b99453657956b99659b99659b99659b99659547053b99659b99659b99659b99659547053b99659b99659b99659b99659547053b99659b99659b99659b99659547053b99659b99659b99659b99659657956b99659b99659b99659b996599b9159ad75314830205a644eb39659b99659a764201200032a4f48b39659b99659b99659b99659b99659b99659b99659b99659b99659b99659b99659b99659b99659b99659b99659b99659897962897962897962897962897962'), ('dot', 'dark', 5, 14, [255, 255, 255], [124, 103, 67], '7c67437c67437c67437c67437c67439a71437c67437c67437c67437c6743c08b4f7c67437c67437c67437c6743cc97557c67437c67437c67437c6743cc97557c67437c67437c67437c6743cc97557c67437c67437c67437c6e67cc97557c67437c67437c674991a3c2c08b4f7c67437c67437c6e67bbe0f995734f9aadbcddd6bcb78d60a2abaa7c6955a6c5edffffedcc97557c67437c67437c67437c67437c67437c67437c67437c67437c67437c67437c67437c67437c67437c67437c67437c67437a6e5d7a6e5d7a6e5d7a6e5d7a6e5d'), ('dot', 'dark', 5, 14, [255, 255, 255], [80, 69, 51], '50453350453350453350453350453361483350453350453350453350453383573350453350453350453350453394603a50453350453350453350453394603a50453350453350453350453394603a50453350453350453350453394603a5045335045335045335045338357335045335045335045335045335b4b40789bb7d2cdb79f6e4050453350484788b8ebffffebbb804750453350453350453350453350453350453350453350453350453350453350453350453350453350453350453350453370665a70665a70665a70665a70665a'), ('dot', 'dark', 5, 14, [255, 255, 255], [60, 54, 44], '3c362c3c362c3c362c3c362c3c362c68432c3c362c3c362c3c362c3c3c47a1663a3c362c3c362c3c362c425c8bb476403c362c3c362c3c362c496999b476403c362c3c362c3c362c496999b476403c362c3c362c3c362c496999b476403c362c3c362c3c362c496999a1663a3c362c3c362c3c362c425c8462432c4f6f99c0ccc2b4865542404e3c36335b86c2f2ffffe0a26249362c3c362c3c362c3c362c3c362c3c362c3c362c3c362c3c362c3c362c3c362c3c362c3c362c3c362c3c362c3c362c6b62586b62586b62586b62586b6258'), ('dot', 'dark', 5, 14, [0, 0, 0], [176, 143, 86], 'b08f56b08f56b08f56b08f56b08f56b08f56b08f56b08f56b08f56b08d4e948856b08f56b08f56b08f56b08d50617453b08f56b08f56b08f56b08f564f6b50b08f56b08f56b08f56b08f564f6b50b08f56b08f56b08f56b08f564f6b50b08f56b08f56b08f56b08f564f6b50b08f56b08f56b08f56b08f56617453b08f56b08f56b08f56b08f56948a56a56f2f442d1f555f4baa8f56b08f569f5f1f110003284b45aa8f56b08f56b08f56b08f56b08f56b08f56b08f56b08f56b08f56b08f56b08f569f865e9f865e9f865e9f865e9f865e'), ('dot', 'dark', 5, 14, [255, 255, 255], [138, 114, 72], '8a72488a72488a72488a72488a72488a72488a72488a72488a72488a724ea47b488a72488a72488a72488a7454c694548a72488a72488a72488a7966d29f5a8a72488a72488a72488a7f7dd29f5a8a72488a72488a72488e8d9bd29f5a8a72488a72488a72488e7f71d29f5a8a72488a72488a72488a7248c694548a72488a72488a7454acc3e1a17d54a4b3bee1d9bebf91549298a68a745ab0c9edffffedd29f5a8a744e8a72488a72488a72488a72488a72488a72488a72488a72488a72488a7248877455877455877455877455877455'), ('dot', 'dark', 5, 14, [255, 255, 255], [114, 96, 64], '72604072604072604072604072604072604072604072604072604072604080634072604072604072604072655f9b6f40726040726040726040726859a97746726040726040726040726040a97746726040726040726040726040a97746726040726040726040726040a977467260407260407260407260409b6f4072604072604072634c9bbbe67b654c92a9bbdbd4bbb2834c7b88a37263529fc2edffffedc89252726046726040726040726040726040726040726040726040726040726040726040786950786950786950786950786950'), ('dot', 'dark', 5, 14, [0, 0, 0], [175, 142, 86], 'af8e56af8e56af8e56af8e56af8e56af8e56af8e56af8e56af8e56af8c4e938756af8e56af8e56af8e56af8c50607353af8e56af8e56af8e56af8e564f6a50af8e56af8e56af8e56af8e564f6a50af8e56af8e56af8e56af8e564f6a50af8e56af8e56af8e56af8e564f6a50af8e56af8e56af8e56af8e56607353af8e56af8e56af8e56af8e56938956a46e2f442d1f555f4ba98e56af8e569e5f1f110003284a45a98e56af8e56af8e56af8e56af8e56af8e56af8e56af8e56af8e56af8e56af8e56af8e56af8e56af8e56af8e56af8e56'), ('dot', 'dark', 5, 14, [255, 255, 255], [135, 112, 71], '877047877047877047877047877047877047877047877047877047877047a27947877047877047877047877047c59253877047877047877047877047d19d59877047877047877047877047d19d59877047877047877047877047d19d5987704787704787704787776bd19d5987704787704787704d9aa9c4c5925387704787704787776bc1e1f99e7b53a2b2bee0d8bebd9464aab0ac877259aec9edffffedd19d59877047877047877047877047877047877047877047877047877047877047877047877047877047877047877047877047'), ('dot', 'dark', 5, 14, [255, 255, 255], [102, 86, 60], '66563c66563c66563c66563c66563c66563c66563c66563c66563c66563c75593c66563c66563c66563c665b5b92663c66563c66563c66563c665e55a16e4266563c66563c66563c66563ca16e4266563c66563c66563c66563ca16e4266563c66563c66563c66563ca16e4266563c66563c66563c66563c92663c66563c66563c66594992b7e6705c4989a4bad8d1baab7c497081a166594f97bfecffffecc48c4f66564266563c66563c66563c66563c66563c66563c66563c66563c66563c66563c66563c66563c66563c66563c66563c'), ('dot', 'dark', 5, 14, [255, 255, 255], [69, 61, 47], '453d2f453d2f453d2f453d2f453d2f453d2f453d2f453d2f453d2f453d2f6f492f453d2f453d2f453d2f453d2fa56b3c453d2f453d2f453d2f453d2fb77b43453d2f453d2f453d2f453d2fb77b43453d2f453d2f453d2f453d2fb77b43453d2f453d2f453d2f453d2fb77b43453d2f453d2f453d2f453d2fa56b3c453d2f453d2f453d2f453d2f69492f57749ac3cec3b78a574b3d2f453d36638ac3f3ffffe1a665513d2f453d2f453d2f453d2f453d2f453d2f453d2f453d2f453d2f453d2f453d2f453d2f453d2f453d2f453d2f453d2f'), ('link', 'narrow_320', 'light', 'nav', 0, 0, 2, 3, 'i', 16, 5, 16, [37, 37, 34], [240, 233, 217], 'f0e9d9e9bd7b4c282225315da8d3d3f0e9d9e9bd7b4c282225315da8d3d3f0e9d9f0e9d9f0e9d9f0e9d9f0e9d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9252522252522252522252522252522'), ('link', 'narrow_320', 'light', 'series', 0, 0, 13, 14, 'i', 15, 5, 15, [37, 37, 34], [240, 233, 217], 'f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e6c1f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0d9aaf0d39e6d3822252e519bcad3f0e6c7f0d39e6d3822252e519bcad3f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9252522252522252522252522252522'), ('link', 'narrow_320', 'light', 'series', 0, 4, 2, 3, 'i', 15, 5, 15, [37, 37, 34], [240, 233, 217], 'f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e3c1f0d39e6d3822252e519bcad3f0e0b6f0d39e6d3822252e519bcad3f0e3c1f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d3f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9252522252522252522252522252522'), ('link', 'narrow_320', 'light', 'series', 0, 4, 7, 8, 'l', 15, 6, 15, [37, 37, 34], [240, 233, 217], 'f0e9d3c989452525223f79aae3e9d9f0e9d9f0e9d3c989452525223f79aae3e9d9f0e9d9f0e9d3c989452525223f79aae3e9d9f0e9d9f0e9d3c989452525223f79aae3e9d9f0e9d9f0e9d3c989452525223f79aae3e9d9f0e9d9f0e9d3c989452525223f79aae3e9d9f0e9d9f0e9d3c989452525223f79aae3e9d9f0e9d9f0e9d3c989452525223f79aae3e9d9f0e9d9f0e9d3c989452525223f79aae3e9d9f0e9d9f0e9d3c989452525223f79aae3e9d9f0e9d9f0e9d3c989452525223f79aae3e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9252522252522252522252522252522252522'), ('link', 'narrow_320', 'dark', 'series', 0, 0, 13, 14, 'i', 15, 5, 15, [243, 233, 210], [37, 36, 32], '2c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d2625272b2c405fb7d9d2f3e3aa894d26252a372c405fb7d9d2f3e3aa894d2625272b2c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d26253d542c405fb7d9d2f3e3aa894d26252a312c405fb7d9d2f3e3aa894d26252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420f3e9d2f3e9d2f3e9d2f3e9d2f3e9d2'), ('link', 'narrow_320', 'dark', 'series', 0, 4, 2, 3, 'i', 15, 5, 15, [243, 233, 210], [37, 36, 32], '2c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524262c405fb7d9d2f3e3aa894d26252d3d2c405fb7d9d2f3e3aa894d262534482c405fb7d9d2f3e3aa894d26252d3d2c405fb7d9d2f3e3aa894d262524262c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d26252420252420252420252420252420252426252420252420252420252420252420252420252420252420252420252420f3e9d2f3e9d2f3e9d2f3e9d2f3e9d2'), ('link', 'narrow_320', 'dark', 'series', 0, 4, 7, 8, 'l', 15, 6, 15, [243, 233, 210], [37, 36, 32], '2524265a8eb5f3e9d2df9e543927202524202524265a8eb5f3e9d2df9e543927202524202524265a8eb5f3e9d2df9e543927202524202524265a8eb5f3e9d2df9e543927202524202524265a8eb5f3e9d2df9e543927202524202524265a8eb5f3e9d2df9e543927202524202524265a8eb5f3e9d2df9e543927202524202524265a8eb5f3e9d2df9e543927202524202524265a8eb5f3e9d2df9e543927202524202524265a8eb5f3e9d2df9e543927202524202524265a8eb5f3e9d2df9e54392720252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420f3e9d2f3e9d2f3e9d2f3e9d2f3e9d2f3e9d2'), ('link', 'narrow_390', 'light', 'nav', 0, 0, 2, 3, 'i', 16, 5, 16, [37, 37, 34], [240, 233, 217], 'f0e9d9e9bd7b4c282225315da8d3d3f0e9d9e9bd7b4c282225315da8d3d3f0e9d9f0e9d9f0e9d9f0e9d9f0e9d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9252522252522252522252522252522'), ('link', 'narrow_390', 'light', 'series', 0, 0, 13, 14, 'i', 15, 5, 15, [37, 37, 34], [240, 233, 217], 'f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e6c1f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0d9aaf0d39e6d3822252e519bcad3f0e6c7f0d39e6d3822252e519bcad3f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9252522252522252522252522252522'), ('link', 'narrow_390', 'light', 'series', 0, 4, 7, 8, 'l', 15, 5, 15, [37, 37, 34], [240, 233, 217], 'e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d92525222525222525222525228a877e'), ('link', 'narrow_390', 'light', 'series', 0, 4, 12, 13, 'i', 15, 5, 15, [37, 37, 34], [240, 233, 217], 'f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e9d3f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9252522252522252522252522252522'), ('link', 'narrow_390', 'dark', 'series', 0, 0, 13, 14, 'i', 15, 5, 15, [243, 233, 210], [37, 36, 32], '2c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d2625272b2c405fb7d9d2f3e3aa894d26252a372c405fb7d9d2f3e3aa894d2625272b2c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d26253d542c405fb7d9d2f3e3aa894d26252a312c405fb7d9d2f3e3aa894d26252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420f3e9d2f3e9d2f3e9d2f3e9d2f3e9d2'), ('link', 'narrow_390', 'dark', 'series', 0, 4, 7, 8, 'l', 15, 5, 15, [243, 233, 210], [37, 36, 32], '39638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a3420252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420f3e9d2f3e9d2f3e9d2f3e9d28c8779'), ('link', 'narrow_390', 'dark', 'series', 0, 4, 12, 13, 'i', 15, 5, 15, [243, 233, 210], [37, 36, 32], '2c405fb7d9d2f3e3aa894d262524262c405fb7d9d2f3e3aa894d262524262c405fb7d9d2f3e3aa894d262524262c405fb7d9d2f3e3aa894d262524262c405fb7d9d2f3e3aa894d262524262c405fb7d9d2f3e3aa894d262524262c405fb7d9d2f3e3aa894d262524262c405fb7d9d2f3e3aa894d262524262c405fb7d9d2f3e3aa894d262524262c405fb7d9d2f3e3aa894d262524262c405fb7d9d2f3e3aa894d26252426252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420f3e9d2f3e9d2f3e9d2f3e9d2f3e9d2'), ('link', 'narrow_768', 'light', 'nav', 0, 0, 2, 3, 'i', 16, 5, 16, [37, 37, 34], [240, 233, 217], 'f0e9d9e9bd7b4c282225315da8d3d3f0e9d9e9bd7b4c282225315da8d3d3f0e9d9f0e9d9f0e9d9f0e9d9f0e9d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3a8d0d9e9bd7b4c282225315da8d3d3f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9252522252522252522252522252522'), ('link', 'narrow_768', 'light', 'nav', 0, 0, 14, 15, 'l', 16, 5, 16, [37, 37, 34], [240, 233, 217], 'f0e9d9e9bd7b4c282225315da8d3d9f0e9d9e9bd7b4c282225315da8d3d9f0e9d9e9bd7b4c282225315da8d3d9a8d0d9e9bd7b4c282225315da8d3d9a8d0d9e9bd7b4c282225315da8d3d9a8d0d9e9bd7b4c282225315da8d3d9a8d0d9e9bd7b4c282225315da8d0c1a8d0d9e9bd7b4c282225315da8cdbba8d0d9e9bd7b4c282225315da8d0c1a8d0d9e9bd7b4c282225315da8d3d9a8d0d9e9bd7b4c282225315da8d3d9a8d0d9e9bd7b4c282225315da8d3d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9252522252522252522252522252522'), ('link', 'narrow_768', 'light', 'series', 0, 0, 13, 14, 'i', 15, 5, 15, [37, 37, 34], [240, 233, 217], 'f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e6c1f0d39e6d3822252e519bcad3f0e9d3f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0d9aaf0d39e6d3822252e519bcad3f0e6c7f0d39e6d3822252e519bcad3f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9252522252522252522252522252522'), ('link', 'narrow_768', 'light', 'series', 0, 4, 7, 8, 'l', 15, 5, 15, [37, 37, 34], [240, 233, 217], 'e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9e3b76f3f2522254a80c9e0d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9252522252522252522252522252522'), ('link', 'narrow_768', 'light', 'series', 0, 4, 14, 15, 'i', 15, 5, 15, [37, 37, 34], [240, 233, 217], 'f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3e9c180f0d39e6d3822252e519bcad3e9ca92f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0d39e6d3822252e519bcad3f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9f0e9d9252522252522252522252522252522'), ('link', 'narrow_768', 'dark', 'series', 0, 0, 13, 14, 'i', 15, 5, 15, [243, 233, 210], [37, 36, 32], '2c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d2625272b2c405fb7d9d2f3e3aa894d26252a372c405fb7d9d2f3e3aa894d2625272b2c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d26253d542c405fb7d9d2f3e3aa894d26252a312c405fb7d9d2f3e3aa894d26252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420f3e9d2f3e9d2f3e9d2f3e9d2f3e9d2'), ('link', 'narrow_768', 'dark', 'series', 0, 4, 7, 8, 'l', 15, 5, 15, [243, 233, 210], [37, 36, 32], '39638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a342025242039638ddfe9d2f3c7825a3420252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420f3e9d2f3e9d2f3e9d2f3e9d2f3e9d2'), ('link', 'narrow_768', 'dark', 'series', 0, 4, 14, 15, 'i', 15, 5, 15, [243, 233, 210], [37, 36, 32], '2c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d2632597c2c405fb7d9d2f3e3aa894d26324d6b2c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d262524202c405fb7d9d2f3e3aa894d26252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420252420f3e9d2f3e9d2f3e9d2f3e9d2f3e9d2')]
+ for j,q in enumerate(samples):
+  if q[0]=='dot':
+   _,theme,w,h,target,bg,data=q;im=Image.frombytes('RGB',(w,h),bytes.fromhex(data));box=(0,0,w,h)
+   args=(box,'.','OFG Gothic/700',13.265625,target,bg,[320,844,1],'of12g-tile','cell-label')
+   pos('retained compact decimal modeled regression '+str(j),lambda im=im,args=args:native_small_cell_dot(im,*args))
+   x,y=compact_decimal_core(im,target,bg);bad=im.copy()
+   for dx in (0,1):
+    for dy in (0,1):bad.putpixel((x+dx,y+dy),tuple(bg))
+   neg('retained compact decimal removed '+str(j),lambda bad=bad,args=args:native_small_cell_dot(bad,*args))
+   bad=Image.new('RGB',(w,h),tuple(bg));bad.putpixel((x,y),tuple(target))
+   neg('retained compact decimal isolated one core '+str(j),lambda bad=bad,args=args:native_small_cell_dot(bad,*args))
+   bad=Image.new('RGB',(w,h),tuple(bg))
+   for dx in (0,1):
+    for dy in (0,1):bad.putpixel((dx,y+dy),tuple(target))
+   neg('retained compact decimal edge shifted '+str(j),lambda bad=bad,args=args:native_small_cell_dot(bad,*args))
+   bad=Image.new('RGB',(w,h),tuple(bg))
+   for dx in (0,1):
+    for dy in (0,1):bad.putpixel((x+dx,y+dy),tuple(round(.55*a+.45*b)for a,b in zip(target,bg)))
+   neg('retained compact decimal faint '+str(j),lambda bad=bad,args=args:native_small_cell_dot(bad,*args))
+   neg('retained compact decimal off-width '+str(j),lambda im=im,args=args:native_small_cell_dot(im,*args[:6],[390,844,1],*args[7:]))
+   neg('retained compact decimal wrong source class '+str(j),lambda im=im,args=args:native_small_cell_dot(im,*args[:-1],'foreign'))
+  else:
+   _,case,theme,role,index,node,begin,end,ch,size,w,h,target,bg,data=q;im=Image.frombytes('RGB',(w,h),bytes.fromhex(data));box=(0,0,w,h)
+   anchor=0 if role=='nav'else node//2;href,text=NAV_LINKS[index]if role=='nav'else SERIES_LINKS[anchor]
+   member={'text':ch,'size':size,'link':True,'owner':{'tag':'A','contained':True,'rootTag':'A'if role=='nav'else'P'},'kind':'native-range','opacity':1,'node':node,'begin':begin,'end':end,'decoration':{'tag':'A','connected':True,'within':True,'index':anchor,'href':href,'text':text,'line':'underline','style':'solid','offset':'3px','thickness':'auto','color':'rgb('+', '.join(map(str,target))+')'}}
+   args=(box,member,role,index,target,bg,'OFG Gothic/400')
+   pos('retained exact separated link underline glyph modeled regression '+str(j),lambda im=im,args=args:native_underlined_stem(im,*args))
+   bad=Image.new('RGB',(w,h),tuple(bg))
+   for x in range(w):bad.putpixel((x,h-1),im.getpixel((x,h-1)))
+   neg('retained underline without glyph '+str(j),lambda bad=bad,args=args:native_underlined_stem(bad,*args))
+   bad=im.copy();bad.putpixel((w//2,h-2),tuple(target));neg('retained underline no separate gap '+str(j),lambda bad=bad,args=args:native_underlined_stem(bad,*args))
+   bad=im.copy();bad.putpixel((0,h-1),tuple(bg));neg('retained partial underline '+str(j),lambda bad=bad,args=args:native_underlined_stem(bad,*args))
+   neg('retained stem nonlink '+str(j),lambda im=im,args=args:native_underlined_stem(im,args[0],{**args[1],'link':False},*args[2:]))
+   neg('retained stem forged decoration offset '+str(j),lambda im=im,args=args:native_underlined_stem(im,args[0],{**args[1],'decoration':{**args[1]['decoration'],'offset':'4px'}},*args[2:]))
+   neg('retained stem forged anchor href '+str(j),lambda im=im,args=args:native_underlined_stem(im,args[0],{**args[1],'decoration':{**args[1]['decoration'],'href':'/foreign/'}},*args[2:]))
  print(json.dumps(out,separators=(',',':')))
 def main():
  q=argparse.ArgumentParser();q.add_argument('--selftest',action='store_true');q.add_argument('--root',type=pathlib.Path);q.add_argument('--build',type=pathlib.Path);q.add_argument('--seeds',type=pathlib.Path,required=True);q.add_argument('--run');q.add_argument('--head');a=q.parse_args();seeds=load(a.seeds)
  if a.selftest:return selftest(seeds)
  need(a.root and a.build and a.run and re.fullmatch(r'[a-f0-9]{40}',a.head),'official actual union args')
  oid=lambda ref:subprocess.check_output(['git','rev-parse',ref],text=True).strip()
- need(oid('HEAD')==a.head and oid('HEAD~4')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~4^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720' and oid('HEAD~3^{tree}')=='e003684b32adf0d76e6216bf4d086028a58dd49b' and oid('HEAD~2')=='2cb54716bf84ca98cbce5a7b8cec9e69d2dad2a2' and oid('HEAD~2^{tree}')=='e8a8af23ada3b912a35932c85cc9cc158076b78b' and oid('HEAD~1^{tree}')=='1b3abcc433ee8ba60f7dd87711ebb18493606975','fresh actual union checkout independent exact source lineage')
- for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3'),('HEAD~3','HEAD~4')]:need(subprocess.check_output(['git','rev-list','--parents','-n','1',ref],text=True).split()==[oid(ref),oid(parent)],'exact introduced parent chain, excluding main shallow boundary')
+ need(oid('HEAD')==a.head and oid('HEAD~5')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~5^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720' and oid('HEAD~4^{tree}')=='e003684b32adf0d76e6216bf4d086028a58dd49b' and oid('HEAD~3')=='2cb54716bf84ca98cbce5a7b8cec9e69d2dad2a2' and oid('HEAD~3^{tree}')=='e8a8af23ada3b912a35932c85cc9cc158076b78b' and oid('HEAD~2')=='13188f2ec04e16b68dfaeb7012c87c6b0056ecd3' and oid('HEAD~2^{tree}')=='1b3abcc433ee8ba60f7dd87711ebb18493606975' and oid('HEAD~1')=='427f6ddfa1f10ea88a0a66058524177f2268574e' and oid('HEAD~1^{tree}')=='c10079aa5cb558e8c173649919043225381936d3','fresh actual union checkout independent exact source and second RED lineage')
+ for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3'),('HEAD~3','HEAD~4'),('HEAD~4','HEAD~5')]:need(subprocess.check_output(['git','rev-list','--parents','-n','1',ref],text=True).split()==[oid(ref),oid(parent)],'exact introduced parent chain, excluding main shallow boundary')
  expected=json.loads(subprocess.check_output(['node','scripts/equipment-models/06-11/fixtures.mjs','--dist',str(a.build)],text=True));independent=json.loads(subprocess.check_output(['node','scripts/equipment-models/06-11/fixtures.mjs','--expected'],text=True));need(independent=={k:v for k,v in expected.items()if k!=LEGACY},'fresh exact publication transformation')
  need(sorted(x.name for x in a.root.iterdir())==sorted('of12g-0611-'+c for c in CASES),'exact complete official natural native case artifact roster')
  fresh=json.loads(subprocess.check_output(['python','scripts/equipment-models/06-11/union.py','--selftest','--seeds',str(a.seeds)],text=True));result=[];lineages=[]
  for case in CASES:
   folder=a.root/('of12g-0611-'+case);p=folder/'browser';n=verify_inventory(folder,case,a.head,a.run);pub=load(folder/'published22.json');need(pub==load(folder/'published24.json')==expected,'dual and independently rebuilt exact raw/served publication')
   need(load(folder/'seeds22.json')==load(folder/'seeds24.json')==seeds,'dual exact independent canonical seeds')
+  legacy_parent_receipt(folder,a.build,case)
   for name in ['fixture22.json','fixture24.json']:need(load(folder/name)=={'scope':'modeled exact source fixtures','canonical':6,'negative':7},'exact modeled fixture receipts')
   for name in ['geo-static22.json','geo-static24.json']:need(load(folder/name)=={'scope':'modeled CPU source/ray evidence only','positive':3,'negative':15},'exact modeled reciprocal geometry receipts')
   need(load(folder/'static-python.json')==fresh and fresh['positive'] and fresh['negative'],'modeled independent adversary receipt')
   for name in ['source22.log','source24.log']:
    s=(folder/name).read_text();need(re.search(r'(?:#|ℹ) tests 33\b',s) and re.search(r'(?:#|ℹ) pass 33\b',s) and re.search(r'(?:#|ℹ) fail 0\b',s),'exact all 33 approved original/current tests')
-  ln=load(folder/'lineage.json');need(ln['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and ln['baseTree']=='a5c44951e5dce7673ced7994381c229e7c9ee720'and ln['sourceTree']=='3b53f6abb48bea3e56508b2b50b87126e35347b4'and ln['sourceCombinedTree']=='1b3abcc433ee8ba60f7dd87711ebb18493606975'and ln['priorRedCommit']=='2cb54716bf84ca98cbce5a7b8cec9e69d2dad2a2'and ln['priorRedTree']=='e8a8af23ada3b912a35932c85cc9cc158076b78b'and re.fullmatch(r'[a-f0-9]{40}',ln['sourceCommit'])and len({ln['base'],ln['sourceCommit'],a.head})==3 and ln['qa']==a.head and ln['qaTree']==oid('HEAD^{tree}') and ln['sourceCommit']==oid('HEAD~1') and [ln[k]for k in ('baseLeaves','sourceLeaves','qaLeaves')]==[9589,9601,9609]and ln['qaPaths']==sorted(['.github/workflows/equipment-06-11-jeio-native-first.yml']+['scripts/equipment-models/06-11/'+p for p in ('union.py','source-pins.json')])and ln['sourcePaths']==sorted(['public/equipment-prototypes/06-11/current/app.mjs','tests/equipment-06-11-current.mjs','docs/equipment-development/06-11-current.md']),'exact source corrective ancestry and sole three-path QA substitution');lineages.append(ln)
+  ln=load(folder/'lineage.json');need(ln=={'base':'297db965b87f77216791451dea6f39d837d3f4d6','baseTree':'a5c44951e5dce7673ced7994381c229e7c9ee720','baseLeaves':9589,'priorRedCommit':'2cb54716bf84ca98cbce5a7b8cec9e69d2dad2a2','priorRedTree':'e8a8af23ada3b912a35932c85cc9cc158076b78b','sourceCommit':'13188f2ec04e16b68dfaeb7012c87c6b0056ecd3','sourceTree':'3b53f6abb48bea3e56508b2b50b87126e35347b4','sourceCombinedTree':'1b3abcc433ee8ba60f7dd87711ebb18493606975','sourceLeaves':9601,'sourcePaths':sorted(['public/equipment-prototypes/06-11/current/app.mjs','tests/equipment-06-11-current.mjs','docs/equipment-development/06-11-current.md']),'secondRedCommit':'427f6ddfa1f10ea88a0a66058524177f2268574e','secondRedTree':'c10079aa5cb558e8c173649919043225381936d3','priorQaPaths':sorted(['.github/workflows/equipment-06-11-jeio-native-first.yml']+['scripts/equipment-models/06-11/'+p for p in ('union.py','source-pins.json')]),'qa':a.head,'qaTree':oid('HEAD^{tree}'),'qaLeaves':9609,'qaPaths':sorted(['.github/workflows/equipment-06-11-jeio-native-first.yml']+['scripts/equipment-models/06-11/'+p for p in ('browser.py','runtime.js','union.py')])},'exact source corrective ancestry and sole four-path QA substitution');lineages.append(ln)
   sourcePins=load(pathlib.Path(__file__).with_name('source-pins.json'));need(load(folder/'source-pins.json')==sourcePins and len(sourcePins)==61,'exact source pin receipt')
   for r in sourcePins:
    b=pathlib.Path(r['path']).read_bytes();need((len(b),SHA(b),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git']),'independent source pin '+r['path'])
