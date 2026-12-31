@@ -3,7 +3,7 @@ import argparse,hashlib,json,math,pathlib,re,urllib.parse,functools,subprocess
 from PIL import Image,ImageFont,ImageDraw,ImageChops
 ROOT='/equipment-prototypes/06-04/current/';KEY='bts.instrument.06-04.current.v1';SCHEMA='bts.06-04.virtual-geometry-journal.v1';FIXTURE='PASSIVE-BOX-DISPLAY-A+BTS-F4-RECTANGULAR-COUPON-A'
 LEGACY='/simulations/equipment/06-04/simulator/index.html';ORBIT='/vendor/three/OrbitControls.js';SOLVER='/equipment/06-04/solver.mjs';PEER='/qa-peer.html';PEER_BYTES=b'<!doctype html><meta charset="utf-8"><title>Form4 QA peer only</title><p>Independent native storage peer.</p>\n'
-BRANCH='refs/heads/equipment/qa-06-04-form4-lost-lease-ed4417'
+BRANCH='refs/heads/equipment/qa-06-04-form4-client-b2687b'
 CASES=('normal','pointer','authority','consent','gl','lifecycle','integrity','visual','narrow_320','narrow_390','narrow_768')
 BOM_SHA='6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48';TEXT_SHA='a5844d3cda630c78ea4f6c55ee11a0bd2172ba9a79cafec6e3fa35ccb3157991'
 FLAGS={'synthetic':True,'physical':False,'manufacturing':False,'material':False,'calibrated':False,'biocompatible':False}
@@ -419,7 +419,7 @@ def gl_retirement(a,w,b,p0,p1,ev,peer):
  leases=[x for x in ev['leases']if x['name']==KEY and x['granted']is True]
  need(len(leases)==1 and leases[0]['callback']<=a['ordinal'] and e['ordinal']<leases[0]['released']<=w['ordinal'],'actual exclusive lease released after peer event and before observed held snapshot')
  return True
-def lifecycle_receipt(action,ph,a,b):
+def lifecycle_receipt(action,ph,a,b,peer,docs):
  r=action['receipt'];arm=action['arm']
  need(arm['url']==a['url'] and arm['raw']==a['raw'] and arm['rawUnits']==a['rawUnits'] and arm['phase']=='ready' and arm['authority'] is True and arm['hidden'] is False and arm['actionDisabled'] is False and arm['writes']==a['writes'] and arm['ordinal']>a['ordinal'],'explicit late observer armed after admitted source ready')
  current=[x for x in ph if x['url']==a['url']]
@@ -435,7 +435,23 @@ def lifecycle_receipt(action,ph,a,b):
   need(len(owned)==needed and waiting==[],'actual native lease count and pending')
   if needed:
    x=owned[0];need(x['mode']=='exclusive'and type(x['clientId'])is str and x['clientId'],'native exclusive lease client');return x['clientId']
- initial=own(action['initialLease'],1);own(action['peerLease'],0);successor=own(action['successorLease'],1);need(initial!=successor,'different native successor lease after old release')
+ initial=own(action['initialLease'],1);own(action['peerLease'],0);successor=own(action['successorLease'],1)
+ # Chromium may reuse a LockManager clientId across navigation of one
+ # native tab. Prove a fresh document-owned request and grant around the
+ # intervening genuinely empty peer query, rather than inventing a new ID.
+ need(a['page']==peer['page']==b['page'] and a['frame']==peer['frame']==b['frame'] and len({a['loader'],peer['loader'],b['loader']})==3,'one native tab/frame with three distinct document loaders')
+ need(type(a['page'])is int and all(type(x['loader'])is str and x['loader'] and type(x['frame'])is str and x['frame'] for x in (a,peer,b)),'exact native tab/document identities')
+ origin=urllib.parse.urlsplit(a['url']);need(a['url']==b['url'] and origin.path==ROOT and peer['url']==urllib.parse.urlunsplit((origin.scheme,origin.netloc,PEER,'','')),'source/peer/source exact same-tab navigation URLs')
+ need(a['raw']==peer['raw']==b['raw'] and a['writes']==peer['writes']==b['writes']==0 and a['authority']is b['authority']is True and peer['authority']is False and a['phase']==b['phase']=='ready','exact old and fresh writer and intervening read-only peer')
+ for q in (a,peer,b):
+  d=doc(docs,q);f=d['frame'];need(f['loaderId']==q['loader'] and f['url']==q['url'],'actual current native document loader and URL')
+  ev=d['evidence'];leases=[x for x in ev['leases']if x['name']==KEY]
+  if q is peer:need(leases==[],'intervening actual peer did not obtain source lease')
+  else:
+   need(len(leases)==1,'one exact native request in each distinct source document')
+   x=leases[0];need(x['granted']is True and x['options']=={'mode':'exclusive','ifAvailable':True} and type(x['requested'])is int and type(x['callback'])is int and 0<x['requested']<x['callback']<=q['ordinal'] and (x['released']is None or x['released']>q['ordinal']),'actual independent exclusive request and grant in current source document')
+ # Distinct or reused client ID cannot substitute for any of the above.
+
  return True
 def check_cases(p,case,d,docs,pages,seeds):
  snaps=load(p/'snapshots.json');sn={x['name']:x for x in snaps};need(len(sn)==len(snaps),'unique native case snapshot names')
@@ -508,7 +524,7 @@ def check_cases(p,case,d,docs,pages,seeds):
  elif case=='lifecycle':
   names=['lifecycle-before','lifecycle-peer','lifecycle-reopen'];need(len(actions)==1 and actions[0]['name']=='native-pagehide','exact native lifecycle receipt')
   a,b=sn['lifecycle-before'],sn['lifecycle-reopen'];need(actions[0]['before']==a and actions[0]['after']==b,'exact named native lifecycle brackets');receipt=actions[0]['receipt'];need(a['raw']==b['raw']==receipt['raw']==seeds['a']['raw']and a['authority']and b['authority']and not b['writes']and a['loader']!=b['loader']and receipt['trusted']and receipt['stage']=='after'and receipt['phase']=='departed'and receipt['hidden']and receipt['dataHidden']and receipt['actionDisabled'],'genuine native departure exact current raw and fresh successor lease')
-  ph=pages[0]['pagehide'];lifecycle_receipt(actions[0],ph,a,b)
+  ph=pages[0]['pagehide'];lifecycle_receipt(actions[0],ph,a,b,sn['lifecycle-peer'],docs)
  elif case=='integrity':
   names=['storage-denied','poison-refused','forensic-before','download:forensic.utf16le:before','download:forensic.utf16le:after','file:repair.json:before','file:repair.json:selected','repair:modal','repair:affirmed','repair-recovered'];need(actions==[],'integrity no extra source actions')
   for k in('storage-denied','poison-refused'):
@@ -544,15 +560,20 @@ FIRST_JOB_ROWS=[('capture (authority)', 164109023244, 'completed', 'failure', 'E
 SECOND_JOB_ROWS=[('capture (authority)', 164117576570, 'completed', 'success', None), ('capture (consent)', 164117576573, 'completed', 'success', None), ('capture (gl)', 164117576702, 'completed', 'failure', 'Independent modeled adverse checks and genuine headful browser'), ('capture (integrity)', 164117576616, 'completed', 'success', None), ('capture (lifecycle)', 164117576342, 'completed', 'failure', 'Independent modeled adverse checks and genuine headful browser'), ('capture (narrow_320)', 164117576654, 'completed', 'success', None), ('capture (narrow_390)', 164117576758, 'completed', 'success', None), ('capture (narrow_768)', 164117576541, 'completed', 'success', None), ('capture (normal)', 164117576696, 'completed', 'failure', 'Exact Node 22 independent native geometry and raw replay'), ('capture (pointer)', 164117576904, 'completed', 'failure', 'Exact Node 22 independent native geometry and raw replay'), ('capture (visual)', 164117576843, 'completed', 'failure', 'Exact Node 22 independent native geometry and raw replay'), ('strict-union', 164125087065, 'completed', 'failure', 'Fail closed on any absent native evidence or invalid independent reciprocal')]
 QA_MODS=['.github/workflows/equipment-06-04-form4-native-first.yml', 'scripts/equipment-models/06-04/browser.py', 'scripts/equipment-models/06-04/geometry.mjs', 'scripts/equipment-models/06-04/roles.json', 'scripts/equipment-models/06-04/runtime.js', 'scripts/equipment-models/06-04/union.py']
 SOURCE_GL_MODS=['public/equipment-prototypes/06-04/current/app.mjs','tests/equipment-06-04-current.mjs']
-def prior_run_guard(prior,jobs,second,secondjobs):
+THIRD_RED=(53008491217, 'b2687bcb725dc5f0733ffe615a60376c650fe532', 'equipment/qa-06-04-form4-lost-lease-ed4417', 'push', 1, 'completed', 'failure')
+THIRD_JOB_ROWS=[('capture (authority)', 164132124925, 'completed', 'success', None), ('capture (consent)', 164132124534, 'completed', 'success', None), ('capture (gl)', 164132124621, 'completed', 'success', None), ('capture (integrity)', 164132124548, 'completed', 'success', None), ('capture (lifecycle)', 164132124603, 'completed', 'success', None), ('capture (narrow_320)', 164132124131, 'completed', 'success', None), ('capture (narrow_390)', 164132124460, 'completed', 'success', None), ('capture (narrow_768)', 164132124673, 'completed', 'success', None), ('capture (normal)', 164132124361, 'completed', 'success', None), ('capture (pointer)', 164132124637, 'completed', 'success', None), ('capture (visual)', 164132124405, 'completed', 'success', None), ('strict-union', 164138814860, 'completed', 'failure', 'Fail closed on any absent native evidence or invalid independent reciprocal')]
+THIRD_ARTIFACTS=[('f4-0604-authority', 18347619173, 80449, 'sha256:b419b39553aa9ec17931075e2573ffc007200617916c3a393000b16712b2c5da'), ('f4-0604-consent', 18348665355, 129202, 'sha256:6bdfd0be6d9b24a869a90702e08c57be320caae0ef1bc09937fd3a9f3f2eb5d2'), ('f4-0604-gl', 18348520895, 65060, 'sha256:4dd1a59ddcc5e82290f8a28fdb0ee362514f0f472d6eaff4b739819b47da1276'), ('f4-0604-integrity', 18348930129, 70486, 'sha256:f98f5993c37addf61b82666e584067cc75de4f7b680b8a8b702178482015c933'), ('f4-0604-lifecycle', 18348461844, 59502, 'sha256:dc1092e456b6a4f84d7cf364e9dd46a2c62e8ae894e37dc99fb34f11ede57e21'), ('f4-0604-narrow_320', 18349060172, 14716659, 'sha256:c38af4ddb20a1d503ce4286534ffd2ffe98c58b88406388ccf848453b8f6e024'), ('f4-0604-narrow_390', 18348976154, 14886966, 'sha256:7f2e47d29511ce3f238fa5898cc978b1472e10487e48635ef38a00a521803c11'), ('f4-0604-narrow_768', 18347548945, 13806654, 'sha256:4af0a95cbcba277bd92952ccb353604282fb248e98161da101a502ce6aee8c5b'), ('f4-0604-normal', 18346754681, 290057, 'sha256:e763caee1b2ce9343ea3fe40a14a6086d2834e6730de89004f18b29f697bfc74'), ('f4-0604-pointer', 18348012679, 224128, 'sha256:44f35715895477483920e8b8f832e412e73c374808bba5383bb90d8a6d8ca9c7'), ('f4-0604-visual', 18348018719, 742816, 'sha256:3cd8cc3dcfda7f82e43f79ac2d24fbc1cd13313f9e37dfeb2b095b8dc800c86e'), ('f4-strict-union', 18347913987, 6016, 'sha256:62f4c87339297e976390dbcb1ea9f9051a4d026359ae668817bc32c10ce35a91')]
+CLIENT_MODS=['.github/workflows/equipment-06-04-form4-native-first.yml', 'scripts/equipment-models/06-04/union.py']
+def prior_run_guard(prior,jobs,second,secondjobs,third,thirdjobs,thirdartifacts):
  keys=('id','head_sha','head_branch','event','run_attempt','status','conclusion')
- for run,rowset,expected,expectedrows in [(prior,jobs,FIRST_RED,FIRST_JOB_ROWS),(second,secondjobs,SECOND_RED,SECOND_JOB_ROWS)]:
+ for run,rowset,expected,expectedrows in [(prior,jobs,FIRST_RED,FIRST_JOB_ROWS),(second,secondjobs,SECOND_RED,SECOND_JOB_ROWS),(third,thirdjobs,THIRD_RED,THIRD_JOB_ROWS)]:
   need(tuple(run[k]for k in keys)==expected and rowset['total_count']==len(rowset['jobs'])==12,'exact retained terminal RED run and 12 jobs')
   rows=sorted((j['name'],j['id'],j['status'],j['conclusion'],next((x['name']for x in j['steps']if x['conclusion']=='failure'),None))for j in rowset['jobs'])
   need(rows==expectedrows,'exact prior native job outcome and first failed gate')
+ need(thirdartifacts['total_count']==len(thirdartifacts['artifacts'])==12 and sorted((a['name'],a['id'],a['size_in_bytes'],a['digest'])for a in thirdartifacts['artifacts'])==THIRD_ARTIFACTS,'exact third actual retained 12 artifact identities/sizes/ZIP digests')
  return True
 def lineage_guard(ln,head):
- need(ln['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and ln['baseTree']=='a5c44951e5dce7673ced7994381c229e7c9ee720'and ln['oldSourceTree']=='bed3b32707cc04298cd703e8673c4688f5d731b8'and ln['sourceTree']=='4d920ba76d17a8a7da8f9eccf6b0d3a7f3c0ba53'and ln['previousQA']==FIRST_RED[1]and ln['previousQATree']=='21c1d3f1391d7fafc2ef81a6d410df11be6bf8b7'and ln['previousRun']==FIRST_RED[0]and ln['secondQA']==SECOND_RED[1]and ln['secondQATree']=='08a305e87065a4644e80664927de6da7ae1e061f'and ln['secondRun']==SECOND_RED[0]and ln['glSourceTree']=='9c07dfd2839bbb007231acadc5354a857eb4f821'and re.fullmatch('[0-9a-f]{40}',ln['glSource'])and ln['glSource']not in (head,ln['base'],ln['previousQA'],ln['secondQA'])and ln['qa']==head and [ln[k]for k in ['baseLeaves','oldSourceLeaves','sourceLeaves','previousQALeaves','secondQALeaves','glSourceLeaves','qaLeaves']]==[9589,9600,9600,9607,9607,9607,9607]and ln['pins']==63 and sorted(ln['glSourceMods'])==sorted(SOURCE_GL_MODS)and sorted(ln['qaMods'])==sorted(QA_MODS),'exact retained source/QA lineage receipt')
+ need(ln['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and ln['baseTree']=='a5c44951e5dce7673ced7994381c229e7c9ee720'and ln['oldSourceTree']=='bed3b32707cc04298cd703e8673c4688f5d731b8'and ln['sourceTree']=='4d920ba76d17a8a7da8f9eccf6b0d3a7f3c0ba53'and ln['previousQA']==FIRST_RED[1]and ln['previousQATree']=='21c1d3f1391d7fafc2ef81a6d410df11be6bf8b7'and ln['previousRun']==FIRST_RED[0]and ln['secondQA']==SECOND_RED[1]and ln['secondQATree']=='08a305e87065a4644e80664927de6da7ae1e061f'and ln['secondRun']==SECOND_RED[0]and ln['glSourceTree']=='9c07dfd2839bbb007231acadc5354a857eb4f821'and re.fullmatch('[0-9a-f]{40}',ln['glSource'])and ln['glSource']not in (head,ln['base'],ln['previousQA'],ln['secondQA'])and ln['thirdQA']==THIRD_RED[1] and ln['thirdQATree']=='8cedb9c3b739aeebf6d03c1caecde3057176d67d' and ln['thirdRun']==THIRD_RED[0] and ln['thirdQALeaves']==9607 and sorted(ln['clientMods'])==sorted(CLIENT_MODS)and ln['qa']==head and [ln[k]for k in ['baseLeaves','oldSourceLeaves','sourceLeaves','previousQALeaves','secondQALeaves','glSourceLeaves','qaLeaves']]==[9589,9600,9600,9607,9607,9607,9607]and ln['pins']==63 and sorted(ln['glSourceMods'])==sorted(SOURCE_GL_MODS)and sorted(ln['qaMods'])==sorted(QA_MODS),'exact retained source/QA lineage receipt')
  return True
 def verify_inventory(folder,case,revision,run):
  m=load(folder/'artifact-inventory.json');q=load(folder/'runner.json');actual={}
@@ -648,37 +669,56 @@ def selftest(seeds):
  def prior_fixture():
   keys=('id','head_sha','head_branch','event','run_attempt','status','conclusion')
   def jobs(rows):return {'total_count':12,'jobs':[{'name':n,'id':j,'status':s,'conclusion':c,'steps':[{'name':f,'conclusion':'failure'}]if f else []}for n,j,s,c,f in rows]}
-  return dict(zip(keys,FIRST_RED)),jobs(FIRST_JOB_ROWS),dict(zip(keys,SECOND_RED)),jobs(SECOND_JOB_ROWS)
+  return dict(zip(keys,FIRST_RED)),jobs(FIRST_JOB_ROWS),dict(zip(keys,SECOND_RED)),jobs(SECOND_JOB_ROWS),dict(zip(keys,THIRD_RED)),jobs(THIRD_JOB_ROWS),{'total_count':12,'artifacts':[{'name':n,'id':i,'size_in_bytes':z,'digest':h}for n,i,z,h in THIRD_ARTIFACTS]}
  pos('exact first and second terminal RED job rosters retained',lambda:prior_run_guard(*prior_fixture()))
  def prior_bad(kind):
-  a,b,c,d=prior_fixture()
+  a,b,c,d,e,f,g=prior_fixture()
   if kind=='run':c['head_sha']='0'*40
   elif kind=='job':d['jobs'][0]['id']=0
   elif kind=='step':d['jobs'][2]['steps'][0]['name']='wrong'
   elif kind=='count':b['total_count']=11
-  prior_run_guard(a,b,c,d)
- for kind in ('run','job','step','count'):neg('prior RED rejects '+kind,lambda k=kind:prior_bad(k))
+  elif kind=='third run':e['head_sha']='0'*40
+  elif kind=='third job':f['jobs'][0]['conclusion']='failure'
+  elif kind=='third artifact':g['artifacts'][0]['digest']='sha256:'+'0'*64
+  elif kind=='third count':g['total_count']=11
+  prior_run_guard(a,b,c,d,e,f,g)
+ for kind in ('run','job','step','count','third run','third job','third artifact','third count'):neg('prior RED rejects '+kind,lambda k=kind:prior_bad(k))
  def departure_fixture():
-  raw=seeds['a']['raw'];a={'url':'http://127.0.0.1:1'+ROOT,'raw':raw,'rawUnits':units(raw),'writes':0,'ordinal':6}
+  raw=seeds['a']['raw'];a={'url':'http://127.0.0.1:1'+ROOT,'raw':raw,'rawUnits':units(raw),'writes':0,'ordinal':6,'page':0,'loader':'L1','frame':'F','authority':True,'phase':'ready'}
   arm={**a,'ordinal':7,'phase':'ready','authority':True,'hidden':False,'actionDisabled':False}
   pre={**arm,'stage':'before','trusted':True,'currentWindow':True,'targetWindow':False,'targetDocument':True,'eventPhase':2,'persisted':False,'eventId':8,'armOrdinal':7,'ordinal':8,'at':1}
   post={**pre,'stage':'after','phase':'departed','authority':False,'hidden':True,'dataHidden':True,'actionDisabled':True,'ordinal':9,'at':2}
   def lease(c):return {'held':[]if c is None else[{'name':KEY,'mode':'exclusive','clientId':c}],'pending':[]}
   q={'receipt':post,'arm':arm,'initialLease':lease('a'),'peerLease':lease(None),'successorLease':lease('b')}
-  return q,[pre,post],a,{}
+  fresh={**a,'loader':'L3'};peer={**a,'loader':'L2','url':'http://127.0.0.1:1'+PEER,'ordinal':0,'phase':None,'authority':False}
+  def document(x,writer):
+   return {'frame':{'id':x['frame'],'loaderId':x['loader'],'url':x['url']},'evidence':{'leases':[{'name':KEY,'options':{'mode':'exclusive','ifAvailable':True},'requested':2,'granted':True,'callback':4,'released':None}]if writer else[]}}
+  docs={(0,'L1'):document(a,True),(0,'L2'):document(peer,False),(0,'L3'):document(fresh,True)}
+  return q,[pre,post],a,fresh,peer,docs
  pos('modeled late native observer and distinct queried successor receipt',lambda:lifecycle_receipt(*departure_fixture()))
+ def same_tab_successor():
+  q,ph,a,b,peer,docs=departure_fixture();q['successorLease']=q['initialLease'];return lifecycle_receipt(q,ph,a,b,peer,docs)
+ pos('modeled same-tab native clientId reuse with three distinct document-owned grants and empty peer',same_tab_successor)
  def lifecycle_bad(kind):
-  q,ph,a,b=departure_fixture()
+  q,ph,a,b,peer,docs=departure_fixture()
   if kind=='early':q['arm']['ordinal']=6
   elif kind=='source-not-retired':ph[1]['phase']='ready'
   elif kind=='untrusted':ph[1]['trusted']=False
   elif kind=='event':ph[1]['eventId']=999
   elif kind=='wrong-target':ph[1]['currentWindow']=False
   elif kind=='old-peer-lease':q['peerLease']=q['initialLease']
-  elif kind=='same-successor':q['successorLease']=q['initialLease']
+  elif kind=='same-successor-old-loader':q['successorLease']=q['initialLease'];b['loader']=a['loader']
+  elif kind=='foreign-tab':b['page']=1
+  elif kind=='foreign-frame':b['frame']='F2'
+  elif kind=='peer-same-loader':peer['loader']=a['loader']
+  elif kind=='missing-fresh-grant':docs[(0,'L3')]['evidence']['leases']=[]
+  elif kind=='missing-old-grant':docs[(0,'L1')]['evidence']['leases']=[]
+  elif kind=='peer-acquired-source':docs[(0,'L2')]['evidence']['leases']=docs[(0,'L1')]['evidence']['leases']
+  elif kind=='successor-request-after-callback':docs[(0,'L3')]['evidence']['leases'][0]['requested']=5
+  elif kind=='peer-pending':q['peerLease']['pending']=q['initialLease']['held']
   elif kind=='early-after':ph[1]['ordinal']=8
-  lifecycle_receipt(q,ph,a,b)
- for kind in ('early','source-not-retired','untrusted','event','wrong-target','old-peer-lease','same-successor','early-after'):neg('late lifecycle rejects '+kind,lambda k=kind:lifecycle_bad(k))
+  lifecycle_receipt(q,ph,a,b,peer,docs)
+ for kind in ('early','source-not-retired','untrusted','event','wrong-target','old-peer-lease','same-successor-old-loader','foreign-tab','foreign-frame','peer-same-loader','missing-fresh-grant','missing-old-grant','peer-acquired-source','successor-request-after-callback','peer-pending','early-after'):neg('late lifecycle rejects '+kind,lambda k=kind:lifecycle_bad(k))
  def gl_fixture():
   a={'page':0,'loader':'L','frame':'F','ordinal':12,'raw':'A','reads':21,'writes':0,'draws':180}
   w={**a,'ordinal':14,'raw':'B','phase':'held','authority':False,'nativeLost':True,'hidden':True,'dataHidden':True,'actionDisabled':True,'exportDisabled':True}
@@ -716,8 +756,8 @@ def main():
   need(load(folder/'node22-canonical.json')==load(folder/'node24-canonical.json')==seeds,'exact independent dual source canonical seeds')
   for name in ['fixture22.json','fixture24.json']:need(load(folder/name)=={'scope':'modeled exact source fixtures','canonical':6,'negative':5},'modeled fixture static receipt')
   for name in ['geo-static22.json','geo-static24.json']:need(load(folder/name)=={'scope':'modeled CPU source/ray evidence only','positive':4,'negative':23},'modeled fractional/integral geometry and adverse receipts')
-  static=load(folder/'static-python.json');need(static==fresh_static and len(static['positive'])==20 and len(static['negative'])==55,'modeled adversary receipt')
-  prior_run_guard(load(folder/'prior-natural-run.json'),load(folder/'prior-natural-jobs.json'),load(folder/'second-natural-run.json'),load(folder/'second-natural-jobs.json'))
+  static=load(folder/'static-python.json');need(static==fresh_static and len(static['positive'])==21 and len(static['negative'])==67,'modeled adversary receipt')
+  prior_run_guard(load(folder/'prior-natural-run.json'),load(folder/'prior-natural-jobs.json'),load(folder/'second-natural-run.json'),load(folder/'second-natural-jobs.json'),load(folder/'third-natural-run.json'),load(folder/'third-natural-jobs.json'),load(folder/'third-natural-artifacts.json'))
   ln=load(folder/'lineage.json');lineage_guard(ln,a.head);lineages.append(ln)
   for name in ['source22.tap','source24.tap']:
    lines=(folder/name).read_text().splitlines();need('# pass 52'in lines and '# fail 0'in lines,'exact source corrective dual TAP summary')
