@@ -68,6 +68,13 @@ function plaqueProof(w,anchor,uuid,plaque){
  need(Math.abs(parseFloat(plaque.left)-L)<.05&&Math.abs(parseFloat(plaque.top)-T0)<.05,'actual source label projected CSS position');
  return {left:L,top:T0,uuid}
 }
+// Exact source evaluation order: the source computes aspect from the CSS
+// rect first and then multiplies its fixed minimum height. Native IEEE-754
+// equality is retained, including a one-ULP difference from reassociation.
+function exactViewportField(asset,canvas,product){
+ const f=fixedView(asset,'whole'),field=Math.max(f.width,f.height*(canvas.width/canvas.height));
+ need(product&&product.fieldWidth===field,'actual live exact native field');return field
+}
 function viewportProof(actions){
  const r=actions.find(x=>x.kind==='passive-selection');if(!r)return [];
  const w=setup(r.beforeScene,r.geometry,'whole',r.before.theme,r.before.raw),q=reciprocal(w,r.x,r.y,r.hit);need(q?.source===true&&q.asset==='direct'&&q.action===null,'exact native original passive selection')
@@ -75,7 +82,7 @@ function viewportProof(actions){
  for(const v of actions.filter(x=>x.kind==='viewport-external')){
   const e=v.receipt;
   if(v.name==='viewport-zero'){need(e.requested.canvas.width===0&&e.requested.canvas.height===0&&e.after.viewportState==='parked'&&e.afterPlaque.hidden===true&&v.afterScene.product===null,'actual zero extent and no product scene projection');out.push({name:v.name,parked:true});continue}
-  const s=v.afterScene,j=setup(s,e.afterGeometry,'whole',v.after.theme,v.after.raw);need(s.product&&s.product.fieldWidth===Math.max(.78,.38*e.afterGeometry.canvas.width/e.afterGeometry.canvas.height),'actual live exact native field');
+  const s=v.afterScene,j=setup(s,e.afterGeometry,'whole',v.after.theme,v.after.raw);exactViewportField(s.asset,e.afterGeometry.canvas,s.product);
   out.push({name:v.name,fieldWidth:s.product.fieldWidth,plaque:plaqueProof(j,r.hit.point,r.hit.uuid,e.afterPlaque),backing:s.backing});
  }
  return out
@@ -91,7 +98,10 @@ if(process.argv[2]==='--selftest'){
  const row={name:'fractional modeled',scene:s,geometry:g,view:'keys',theme:'light',snapshot:{raw:null},bitmap:[bw,bh],samples};need(image(row).samples.length===81,'fractional domain modeled reciprocal grid');
  const integral={...g,host:{...g.host,width:g.host.clientWidth,height:g.host.clientHeight},canvas:{...g.canvas,width:g.host.clientWidth,height:g.host.clientHeight,clientWidth:g.host.clientWidth,clientHeight:g.host.clientHeight,x:0,y:0}},ic=fixed('direct','keys',integral.host),si={...s,camera:ic.matrixWorld.elements.slice(),projection:ic.projectionMatrix.elements.slice(),backing:[701,527],framebuffer:[701,527],glViewport:[0,0,701,527]};need(setup(si,integral,'keys','light',null).s.backing[0]===701,'integral client/CSS control');
  const wrong=fixed('direct','keys',{...g.canvas,width:g.canvas.clientWidth,height:g.canvas.clientHeight});
+ const wide={width:1200,height:400},sourceWide=fixedView('direct','whole'),wideField=Math.max(sourceWide.width,sourceWide.height*(wide.width/wide.height)),reassociated=Math.max(sourceWide.width,(sourceWide.height*wide.width)/wide.height);
+ need(wideField===1.1400000000000001&&reassociated===1.1399999999999999&&wideField!==reassociated&&exactViewportField('direct',wide,{fieldWidth:wideField})===wideField,'actual-shaped 1200×400 native source IEEE-754 associativity');
  const tests=[
+ ()=>exactViewportField('direct',wide,{fieldWidth:reassociated}),
  ()=>setup({...s,projection:wrong.projectionMatrix.elements.slice()},g,'keys','light',null),
  ()=>image({...row,samples:samples.map(q=>({...q,cx:g.canvas.x+(q.px+.5)/bw*g.canvas.clientWidth,cy:g.canvas.y+(q.py+.5)/bh*g.canvas.clientHeight}))}),
  ()=>setup({...s,framebuffer:[702,527]},g,'keys','light',null),
@@ -109,7 +119,7 @@ if(process.argv[2]==='--selftest'){
  // Exact original source motion cannot be replaced by the unposed donor.
  const oldPose=s.roster,runRaw=codec.appendRaw(null,{action:'run',value:null});rig.refresh(codec.parseRaw(runRaw).state.dry.preview);const moved=roster('direct');const movedScene={...s,raw:runRaw,roster:moved};need(setup(movedScene,g,'keys','light',runRaw).s.roster.length===52,'actual-shaped dry driven pivot roster');
  tests.push(()=>setup({...movedScene,roster:oldPose},g,'keys','light',runRaw));tests.push(()=>setup(s,{...g,scroll:[0,0,996,985,985,985]},'keys','light',null),()=>setup(s,{...g,scroll:[1,0,985,985,985,985]},'keys','light',null));
- let negative=0;for(const f of tests){try{f()}catch{negative++;continue}throw Error('modeled invalid native geometry accepted')};console.log(JSON.stringify({scope:'modeled CPU source/ray evidence only',positive:4,negative}));
+ let negative=0;for(const f of tests){try{f()}catch{negative++;continue}throw Error('modeled invalid native geometry accepted')};console.log(JSON.stringify({scope:'modeled CPU source/ray evidence only',positive:5,negative}));
 }else{
  const folder=process.argv[2],images=JSON.parse(read(folder+'/images.json')),rays=JSON.parse(read(folder+'/rays.json')),actions=JSON.parse(read(folder+'/actions.json'));console.log(JSON.stringify({images:images.filter(x=>x.kind==='model').map(image),rays:rays.map(action),initials:actions.filter(x=>['pointer-inert','focus-departure','synthetic-blur'].includes(x.kind)).map(initialAction),viewport:viewportProof(actions)}));
 }
