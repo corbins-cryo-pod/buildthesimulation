@@ -1,0 +1,553 @@
+[
+  {
+    "role": "nav",
+    "selector": ".station-mast a",
+    "font": "OFG Gothic",
+    "tag": "A",
+    "texts": [
+      "Build the Simulation",
+      "Equipment",
+      "Simulations"
+    ],
+    "ids": [
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "theme",
+    "selector": ".station-mast button",
+    "font": "OFG Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "__theme__"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "series",
+    "selector": "header .series",
+    "font": "OFG Gothic",
+    "tag": "P",
+    "texts": [
+      "Equipment register / 06-11 / Original exhibit"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "title",
+    "selector": "header h1",
+    "font": "OFG Condensed",
+    "tag": "H1",
+    "texts": [
+      "Jeio Tech OF-12G"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "intro",
+    "selector": "header p:not(.series)",
+    "font": "OFG Century",
+    "tag": "P",
+    "texts": [
+      "Forced-convection enclosure · Metric inspection and independent mathematical studies",
+      "Compare the two retained, closed solid-door cabinet models at the same physical scale. The separate ideal optical cards and normalized exchange network are authored mathematical exhibits, not device interiors, operating controls or sample workflows."
+    ],
+    "ids": [
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "status",
+    "selector": "#of12g-status",
+    "font": "OFG Century",
+    "tag": "P",
+    "texts": [
+      "__label:status__"
+    ],
+    "ids": [
+      "of12g-status"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "section",
+    "selector": "main section > h2",
+    "font": "OFG Gothic",
+    "tag": "H2",
+    "texts": [
+      "I. Original source geometry",
+      "II. Independent mathematical exhibits",
+      "III. Virtual record",
+      "IV. Documentary references"
+    ],
+    "ids": [
+      "title-inspection",
+      "title-fixtures",
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "asset",
+    "selector": "[data-of12g-asset]",
+    "font": "OFG Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Current original",
+      "Installed historical"
+    ],
+    "ids": [
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "view",
+    "selector": "[data-of12g-view]",
+    "font": "OFG Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Whole",
+      "Front",
+      "Rear",
+      "Side",
+      "Top",
+      "Cabinet detail",
+      "Projection stand"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "feature",
+    "selector": "#of12g-feature",
+    "font": "OFG Century",
+    "tag": "P",
+    "texts": [
+      "__label:feature__"
+    ],
+    "ids": [
+      "of12g-feature"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "source-note",
+    "selector": "section[aria-labelledby=\"title-inspection\"] > p:not(#of12g-feature)",
+    "font": "OFG Century",
+    "tag": "P",
+    "texts": [
+      "Drag to orbit; zoom or select visible original surfaces. Only the direct detached projection panel changes the independent card view. Every cabinet feature and the historical model are passive. Both source assemblies already share the cabinet datum; neither is translated, rescaled or replaced."
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-title",
+    "selector": "#of12g-chart h3",
+    "font": "OFG Gothic",
+    "tag": "H3",
+    "texts": [
+      "Original optical projection cards",
+      "Independent normalized heat-exchange network"
+    ],
+    "ids": [
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-label",
+    "selector": "#of12g-chart label",
+    "font": "OFG Gothic",
+    "tag": "LABEL",
+    "texts": [
+      "Dimensionless step",
+      "Specimen-to-zone capacity"
+    ],
+    "ids": [
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-select",
+    "selector": "#of12g-chart select",
+    "font": "OFG Gothic",
+    "tag": "SELECT",
+    "texts": [
+      "32",
+      "4 : 1"
+    ],
+    "ids": [
+      "of12g-step",
+      "of12g-capacity"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-action",
+    "selector": "#of12g-chart button",
+    "font": "OFG Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Switch projection",
+      "Reset parallel projection",
+      "Previous step",
+      "Next step"
+    ],
+    "ids": [
+      "of12g-next",
+      "of12g-reset",
+      "of12g-rewind",
+      "of12g-advance"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "readout-name",
+    "selector": ".readout dt",
+    "font": "OFG Century",
+    "tag": "DT",
+    "texts": [
+      "Source",
+      "Common scale",
+      "Projection",
+      "Near displayed size",
+      "Far displayed size",
+      "Width ratio",
+      "Selected step",
+      "Capacity ratio",
+      "Fixture identity",
+      "Sequence",
+      "Custody"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "700"
+  },
+  {
+    "role": "readout-value",
+    "selector": ".readout dd",
+    "font": "OFG Gothic",
+    "tag": "DD",
+    "texts": [
+      "__label:source__",
+      "__label:field__",
+      "__label:drawing-view__",
+      "__label:near__",
+      "__label:far__",
+      "__label:ratio__",
+      "__label:thermal-step__",
+      "__label:thermal-capacity__",
+      "__label:fixture__",
+      "__label:sequence__",
+      "__label:lease-label__"
+    ],
+    "ids": [
+      "of12g-source",
+      "of12g-field",
+      "of12g-drawing-view",
+      "of12g-near",
+      "of12g-far",
+      "of12g-ratio",
+      "of12g-thermal-step",
+      "of12g-thermal-capacity",
+      "of12g-fixture",
+      "of12g-sequence",
+      "of12g-lease-label"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-note",
+    "selector": "#of12g-chart article > p",
+    "font": "OFG Century",
+    "tag": "P",
+    "texts": [
+      "The detached panel switches between the two authored ideal projections. Both source cards are 40 × 30 synthetic mm. The ideal pinhole plane is 80 synthetic mm from the viewpoint and the card depths are 200 and 400 synthetic mm. No camera calibration or cabinet measurement is involved.",
+      "Two abstract networks each contain six equal-capacity zones and one virtual specimen node S. Both receive energy from the same unit reservoir. Compare weaker and stronger internal exchange at the same dimensionless step and specimen-to-zone capacity ratio. The graph is independent of the OF-12G chamber, real materials, airflow or operating parameters.",
+      "Model: Each unordered internal edge transfers equal-opposite energy q = g(θj − θi), and each node updates by net transfer divided by its normalized capacity. The reservoir value is 1, initially every node is 0, and all zone capacities are 1. Its links to A and D and the sample link F–S have coefficient 1/8. Seven internal grid links use 1/16 (weak) or 1/8 (strong). No coefficient has physical units. The stored-energy sum should agree with cumulative reservoir input apart from numerical roundoff. Neither axis expresses seconds, degrees, material processing, or equipment settings."
+    ],
+    "ids": [
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "caption",
+    "selector": "figure figcaption",
+    "font": "OFG Gothic",
+    "tag": "FIGCAPTION",
+    "texts": [
+      "Plate A · Normalized zone graph. Warmer fill denotes larger local normalized state; numbers remain authoritative.",
+      "Plate B · Normalized trace. x: dimensionless step (0–32); y: dimensionless state (0–1).",
+      "Original retained reference-based front rendering; not a photograph.",
+      "Original retained quarter rendering; trim inferred."
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "small",
+    "selector": "#of12g-chart p.small",
+    "font": "OFG Century",
+    "tag": "P",
+    "texts": [
+      "Left arrows: abstract fixed unit reservoir. Line thickness: internal exchange coefficient, not air speed. Node S is coupled only to zone F."
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "legend",
+    "selector": ".legend span",
+    "font": "OFG Gothic",
+    "tag": "SPAN",
+    "texts": [
+      "Weak exchange",
+      "Strong exchange",
+      "Solid: specimen S",
+      "Dashed: six-zone mean"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "table-head",
+    "selector": "#of12g-chart thead th",
+    "font": "OFG Gothic",
+    "tag": "TH",
+    "texts": [
+      "Dimensionless quantity",
+      "Weak",
+      "Strong"
+    ],
+    "ids": [
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "table-row",
+    "selector": "#of12g-chart tbody th",
+    "font": "OFG Century",
+    "tag": "TH",
+    "texts": [
+      "Zone A",
+      "Zone B",
+      "Zone C",
+      "Zone D",
+      "Zone E",
+      "Zone F",
+      "Virtual specimen S",
+      "Six-zone mean",
+      "Zone spread (max − min)",
+      "Total stored normalized energy",
+      "Cumulative normalized reservoir input",
+      "Energy balance residual"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "700"
+  },
+  {
+    "role": "table-value",
+    "selector": "#of12g-chart tbody td",
+    "font": "OFG Gothic",
+    "tag": "TD",
+    "texts": [
+      "__label:weak-A__",
+      "__label:strong-A__",
+      "__label:weak-B__",
+      "__label:strong-B__",
+      "__label:weak-C__",
+      "__label:strong-C__",
+      "__label:weak-D__",
+      "__label:strong-D__",
+      "__label:weak-E__",
+      "__label:strong-E__",
+      "__label:weak-F__",
+      "__label:strong-F__",
+      "__label:weak-S__",
+      "__label:strong-S__",
+      "__label:weak-mean__",
+      "__label:strong-mean__",
+      "__label:weak-spread__",
+      "__label:strong-spread__",
+      "__label:weak-energy__",
+      "__label:strong-energy__",
+      "__label:weak-injected__",
+      "__label:strong-injected__",
+      "__label:weak-residual__",
+      "__label:strong-residual__"
+    ],
+    "ids": [
+      "of12g-weak-A",
+      "of12g-strong-A",
+      "of12g-weak-B",
+      "of12g-strong-B",
+      "of12g-weak-C",
+      "of12g-strong-C",
+      "of12g-weak-D",
+      "of12g-strong-D",
+      "of12g-weak-E",
+      "of12g-strong-E",
+      "of12g-weak-F",
+      "of12g-strong-F",
+      "of12g-weak-S",
+      "of12g-strong-S",
+      "of12g-weak-mean",
+      "of12g-strong-mean",
+      "of12g-weak-spread",
+      "of12g-strong-spread",
+      "of12g-weak-energy",
+      "of12g-strong-energy",
+      "of12g-weak-injected",
+      "of12g-strong-injected",
+      "of12g-weak-residual",
+      "of12g-strong-residual"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "record-action",
+    "selector": "main > section:nth-of-type(3) > .actions button",
+    "font": "OFG Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Download journal / forensic bytes",
+      "Export diagnostic",
+      "Seal virtual journal",
+      "Repair exact corrupt record"
+    ],
+    "ids": [
+      "of12g-download",
+      "of12g-report",
+      "of12g-seal",
+      "of12g-repair"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "record-label",
+    "selector": "main > section:nth-of-type(3) > .actions label",
+    "font": "OFG Gothic",
+    "tag": "LABEL",
+    "texts": [
+      "Choose exact journal"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "record-note",
+    "selector": "main > section:nth-of-type(3) > p",
+    "font": "OFG Century",
+    "tag": "P",
+    "texts": [
+      "The virtual record is local to this browser. Only the exclusive native browser lock holder may append or replace it. Import requires explicit native confirmation. Corrupt records are not silently replaced. Exported diagnostic is non-authoritative."
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "reference",
+    "selector": "main > section:last-of-type > p",
+    "font": "OFG Century",
+    "tag": "P",
+    "texts": [
+      "The manufacturer’s solid-door OF-12G listing (AAH12166U is the reference configuration) gives 657 × 692 × 870 mm W × D × H exterior, 480 × 410 × 520 mm chamber and 102 L nominal volume; two wire shelves are standard. Manufacturer documentation identifies a stainless-steel inner chamber, forced-convection architecture, a digital controller and a separately optional fan-speed accessory. The installed serial, trim dimensions, exact internals, access points, settings, and accessories are not established by the retained assets. No control relief is functional in this exhibit.",
+      "Manufacturer OF-G family, specification table · NIST installation record · Manufacturer operation manual (00HAA0001159 v5, externally hosted; parts and controller reference only) · Original optical fixture · Original GLB · Original action manifest"
+    ],
+    "ids": [
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "footer",
+    "selector": "main footer",
+    "font": "OFG Century",
+    "tag": "FOOTER",
+    "texts": [
+      "Documentary and independent mathematical comparison only. No physical operation, manufacturing, heating procedure, cure model, temperature prediction, airflow prediction, calibration, biological or immersive verification claim."
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "700"
+  }
+]
