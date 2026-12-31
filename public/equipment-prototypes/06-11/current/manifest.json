@@ -1,0 +1,26 @@
+{
+  "schema": "bts.equipment.bounded-station.v1",
+  "equipmentId": "06-11",
+  "identity": "Jeio Tech Lab Companion OF-12G",
+  "grade": "P2",
+  "scope": "exact retained closed documentary cabinet, original independent optical cards, separate authored normalized thermal exchange graph",
+  "source": {
+    "direct": "/equipment/06-11/of-12g.glb",
+    "historical": "/simulations/crystal-palace/working-models/06-11.glb.gz",
+    "historicalRigidTranslationM": [0, 0, 0],
+    "originalActionManifest": "/equipment/06-11/interaction.json"
+  },
+  "actions": {
+    "sourceOwned": [{"asset":"direct","nodeIndex":1,"node":"detached_projection_panel","action":"next","value":null}],
+    "independentPanelOnly":["reset","step","capacity","advance","rewind","seal"],
+    "historicalPassive":true,
+    "cabinetPassive":true
+  },
+  "fixtures":["OF12G-OPTICAL-ILLUSTRATION-001","BTS-OF12G-INDEPENDENT-EXCHANGE-001"],
+  "limits":{"physicalOperation":false,"manufacturing":false,"heatingProcedure":false,"calibrated":false,"airflowPrediction":false,"biological":false,"immersiveVerified":false,"formalEngineeringAcceptance":false},
+  "evidence":[
+    "https://www.jeiotech.com/eng/product/product.php?prdcode=1601060005&ptype=view",
+    "https://www.nist.gov/laboratories/tools-instruments/nanofab-tool-jeio-tech-12g-forced-convection-oven",
+    "https://certifiedmtp.com/content/OF-02G.pdf"
+  ]
+}
