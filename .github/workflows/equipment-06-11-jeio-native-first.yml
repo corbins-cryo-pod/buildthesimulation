@@ -1,7 +1,7 @@
-name: 06-11 Jeio OF-12G bounded native third
+name: 06-11 Jeio OF-12G bounded native fourth
 on:
   push:
-    branches: [equipment/qa-06-11-jeio-focus-427f6d]
+    branches: [equipment/qa-06-11-jeio-transport-24d4fc]
     paths:
       - 'scripts/equipment-models/06-11/**'
       - '.github/workflows/equipment-06-11-jeio-native-first.yml'
@@ -10,7 +10,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: equipment-06-11-jeio-native-third-${{ github.ref }}
+  group: equipment-06-11-jeio-native-fourth-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   capture:
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 60
     env:
       QA_CASE: ${{ matrix.case }}
-      QA_BRANCH: refs/heads/equipment/qa-06-11-jeio-focus-427f6d
+      QA_BRANCH: refs/heads/equipment/qa-06-11-jeio-transport-24d4fc
     steps:
       - name: Initialize actual runner evidence directory and prove first natural branch creation
         shell: bash
@@ -35,7 +35,7 @@ jobs:
           python - <<'PY'
           import json,os,pathlib
           e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-11-jeio-focus-427f6d'}
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-11-jeio-transport-24d4fc'}
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
           evidence={k:e[k]for k in expected}
           assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
@@ -43,7 +43,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 6
+          fetch-depth: 7
           persist-credentials: false
       - name: Prove immutable prior RED and exact source and QA corrective scopes
         shell: bash
@@ -54,12 +54,13 @@ jobs:
           out=pathlib.Path(os.environ['QA_OUT']);git=lambda *a:subprocess.check_output(['git',*a])
           oid=lambda ref:git('rev-parse',ref).decode().strip()
           assert oid('HEAD')==os.environ['GITHUB_SHA'] and os.environ['GITHUB_REF']==os.environ['QA_BRANCH']
-          assert oid('HEAD~5')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~5^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
-          assert oid('HEAD~4^{tree}')=='e003684b32adf0d76e6216bf4d086028a58dd49b'
-          assert oid('HEAD~3')=='2cb54716bf84ca98cbce5a7b8cec9e69d2dad2a2' and oid('HEAD~3^{tree}')=='e8a8af23ada3b912a35932c85cc9cc158076b78b'
-          assert oid('HEAD~2')=='13188f2ec04e16b68dfaeb7012c87c6b0056ecd3' and oid('HEAD~2^{tree}')=='1b3abcc433ee8ba60f7dd87711ebb18493606975'
-          assert oid('HEAD~1')=='427f6ddfa1f10ea88a0a66058524177f2268574e' and oid('HEAD~1^{tree}')=='c10079aa5cb558e8c173649919043225381936d3'
-          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3'),('HEAD~3','HEAD~4'),('HEAD~4','HEAD~5')]:
+          assert oid('HEAD~6')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~6^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
+          assert oid('HEAD~5^{tree}')=='e003684b32adf0d76e6216bf4d086028a58dd49b'
+          assert oid('HEAD~4')=='2cb54716bf84ca98cbce5a7b8cec9e69d2dad2a2' and oid('HEAD~4^{tree}')=='e8a8af23ada3b912a35932c85cc9cc158076b78b'
+          assert oid('HEAD~3')=='13188f2ec04e16b68dfaeb7012c87c6b0056ecd3' and oid('HEAD~3^{tree}')=='1b3abcc433ee8ba60f7dd87711ebb18493606975'
+          assert oid('HEAD~2')=='427f6ddfa1f10ea88a0a66058524177f2268574e' and oid('HEAD~2^{tree}')=='c10079aa5cb558e8c173649919043225381936d3'
+          assert oid('HEAD~1')=='24d4fc592da7e6bb83113d43c4ca027d89210b5e' and oid('HEAD~1^{tree}')=='151d3785fe2f55222c47946b3b0ef6b4393be4d8'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3'),('HEAD~3','HEAD~4'),('HEAD~4','HEAD~5'),('HEAD~5','HEAD~6')]:
            assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
           qa=['.github/workflows/equipment-06-11-jeio-native-first.yml']+['scripts/equipment-models/06-11/'+p for p in ('browser.py','fixtures.mjs','geometry.mjs','roles.json','runtime.js','union.py','source-pins.json')]
           source=['public/equipment-prototypes/06-11/current/'+p for p in ('app.mjs','charts.mjs','index.html','manifest.json','original-model.mjs','pointer.mjs','rig.mjs','session.mjs','station.css','thermal.mjs')]+['tests/equipment-06-11-current.mjs','docs/equipment-development/06-11-current.md','src/pages/simulations/equipment/06-11/simulator.astro']
@@ -69,30 +70,31 @@ jobs:
           sourceFix=['public/equipment-prototypes/06-11/current/app.mjs','tests/equipment-06-11-current.mjs','docs/equipment-development/06-11-current.md']
           qaFix=['.github/workflows/equipment-06-11-jeio-native-first.yml','scripts/equipment-models/06-11/union.py','scripts/equipment-models/06-11/source-pins.json']
           qaThird=['.github/workflows/equipment-06-11-jeio-native-first.yml']+['scripts/equipment-models/06-11/'+p for p in ('browser.py','runtime.js','union.py')]
-          assert changes('HEAD~5','HEAD~4')==expected and changes('HEAD~4','HEAD~3')=={p:'A'for p in qa}
-          assert changes('HEAD~3','HEAD~2')=={p:'M'for p in sourceFix} and changes('HEAD~2','HEAD~1')=={p:'M'for p in qaFix}
-          assert changes('HEAD~1','HEAD')=={p:'M'for p in qaThird}
+          assert changes('HEAD~6','HEAD~5')==expected and changes('HEAD~5','HEAD~4')=={p:'A'for p in qa}
+          assert changes('HEAD~4','HEAD~3')=={p:'M'for p in sourceFix} and changes('HEAD~3','HEAD~2')=={p:'M'for p in qaFix}
+          qaFourth=['.github/workflows/equipment-06-11-jeio-native-first.yml','scripts/equipment-models/06-11/union.py']
+          assert changes('HEAD~2','HEAD~1')=={p:'M'for p in qaThird} and changes('HEAD~1','HEAD')=={p:'M'for p in qaFourth}
           for p in qa+source:assert git('ls-tree','HEAD','--',p).decode().startswith('100644 blob ')
           leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
-          assert [leaves(x)for x in ('HEAD~5','HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD')]==[9589,9601,9609,9609,9609,9609]
+          assert [leaves(x)for x in ('HEAD~6','HEAD~5','HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD')]==[9589,9601,9609,9609,9609,9609,9609]
           pins=json.loads(pathlib.Path('scripts/equipment-models/06-11/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==61
           for r in pins:
            p=pathlib.Path(r['path']);b=p.read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
-           assert git('ls-tree','HEAD~2','--',r['path']).decode().split('\t')[0]==r['mode']+' blob '+r['git']
+           assert git('ls-tree','HEAD~3','--',r['path']).decode().split('\t')[0]==r['mode']+' blob '+r['git']
            assert git('ls-tree','HEAD','--',r['path']).decode().split('\t')[0]==r['mode']+' blob '+r['git']
           (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
-          record={'base':oid('HEAD~5'),'baseTree':oid('HEAD~5^{tree}'),'baseLeaves':leaves('HEAD~5'),'priorRedCommit':oid('HEAD~3'),'priorRedTree':oid('HEAD~3^{tree}'),'sourceCommit':oid('HEAD~2'),'sourceTree':'3b53f6abb48bea3e56508b2b50b87126e35347b4','sourceCombinedTree':oid('HEAD~2^{tree}'),'sourceLeaves':leaves('HEAD~4'),'sourcePaths':sorted(sourceFix),'secondRedCommit':oid('HEAD~1'),'secondRedTree':oid('HEAD~1^{tree}'),'priorQaPaths':sorted(qaFix),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaLeaves':leaves('HEAD'),'qaPaths':sorted(qaThird)}
+          record={'base':oid('HEAD~6'),'baseTree':oid('HEAD~6^{tree}'),'baseLeaves':leaves('HEAD~6'),'priorRedCommit':oid('HEAD~4'),'priorRedTree':oid('HEAD~4^{tree}'),'sourceCommit':oid('HEAD~3'),'sourceTree':'3b53f6abb48bea3e56508b2b50b87126e35347b4','sourceCombinedTree':oid('HEAD~3^{tree}'),'sourceLeaves':leaves('HEAD~5'),'sourcePaths':sorted(sourceFix),'secondRedCommit':oid('HEAD~2'),'secondRedTree':oid('HEAD~2^{tree}'),'priorQaPaths':sorted(qaFix),'thirdRedCommit':oid('HEAD~1'),'thirdRedTree':oid('HEAD~1^{tree}'),'thirdQaPaths':sorted(qaThird),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaLeaves':leaves('HEAD'),'qaPaths':sorted(qaFourth)}
           (out/'lineage.json').write_text(json.dumps(record,indent=2)+'\n')
           keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME')
           (out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
           PY
-      - name: Verify both exact earlier official terminal RED attempts and all 28 digest receipts
+      - name: Verify three exact earlier official terminal RED attempts and all 42 digest receipts
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for id in 53013532041 53017134060; do
+          for id in 53013532041 53017134060 53020460571; do
             api="repos/$GITHUB_REPOSITORY/actions/runs/$id"
             gh api "$api" > "$RUNNER_TEMP/jeio-$id-run.json"
             gh api "$api/jobs?per_page=100" > "$RUNNER_TEMP/jeio-$id-jobs.json"
@@ -100,7 +102,7 @@ jobs:
           done
           python - <<'PY'
           import json,os,pathlib
-          t=pathlib.Path(os.environ['RUNNER_TEMP']);prior=[{'run': {'id': 53013532041, 'head_sha': '2cb54716bf84ca98cbce5a7b8cec9e69d2dad2a2', 'head_branch': 'equipment/qa-06-11-jeio-first-e00368', 'event': 'push', 'run_attempt': 1, 'status': 'completed', 'conclusion': 'failure'}, 'jobs': {'capture (lifecycle)': [164148976499, 'completed', 'failure'], 'capture (integrity)': [164148976832, 'completed', 'failure'], 'capture (narrow_320)': [164148976913, 'completed', 'failure'], 'capture (consent)': [164148976935, 'completed', 'failure'], 'capture (viewport)': [164148976956, 'completed', 'failure'], 'capture (narrow_390)': [164148976974, 'completed', 'failure'], 'capture (pointer)': [164148977020, 'completed', 'failure'], 'capture (visual)': [164148977061, 'completed', 'failure'], 'capture (narrow_768)': [164148977084, 'completed', 'failure'], 'capture (gl)': [164148977149, 'completed', 'failure'], 'capture (focus)': [164148977154, 'completed', 'failure'], 'capture (authority)': [164148977157, 'completed', 'failure'], 'capture (normal)': [164148977161, 'completed', 'failure'], 'union': [164152975640, 'completed', 'failure']}, 'artifacts': {'of12g-0611-strict-union': [18351085147, 57601, 'sha256:7895b6817659436e8e3af6b9537623420a5726f5e3ec5a4916f9dd39c8210967'], 'of12g-0611-visual': [18350965171, 170693, 'sha256:60556a6ce1a56909773d4dececaebc111cad86cfea26c1196e10c10ace763622'], 'of12g-0611-narrow_390': [18350905013, 170478, 'sha256:1a45d6277fefa22a7da486f7672abf3f5129d5a0606934f942f8e063f32d7cf5'], 'of12g-0611-normal': [18350690709, 177089, 'sha256:ff841501a31dca4c9e479960d3f0a20dec7197a24a66a7b6e972968224389796'], 'of12g-0611-lifecycle': [18350611716, 170686, 'sha256:131f8f46adfc86b968d66d79a769fb7da232beea847818807c33fd4df9d23492'], 'of12g-0611-focus': [18350381638, 169490, 'sha256:104967f168373ef4d75f6eece75ae5407580bd8f0911c796ad691a41bdd1c3ad'], 'of12g-0611-viewport': [18350377574, 171192, 'sha256:146790fa8bf00df5e5fbb59dec1deebd11d193def41be33fd5aedc9c604423b3'], 'of12g-0611-narrow_320': [18350007126, 170420, 'sha256:8ebc984976b820634530781bf535c160da9dca311fd899d1485a93d62041b917'], 'of12g-0611-narrow_768': [18349917530, 172292, 'sha256:28dd2b607713121a15aa94fafbf18dd0da0a2e2c2a385ea7d33f5e1c61732975'], 'of12g-0611-authority': [18349772778, 172197, 'sha256:1fce777511c599096c1f405b551a70eaef3288c263fcfcaa4870a5d457f1da53'], 'of12g-0611-gl': [18349728051, 171953, 'sha256:6942a2cc4f12d47a2e91346597100d3f76c8b351bd6939a9b4c4b3aa9f2708c7'], 'of12g-0611-pointer': [18349368489, 169282, 'sha256:f692fe1024d51ecdf5368bdd7296b9c2c163f4455d949cf16d7d35355e799a42'], 'of12g-0611-consent': [18349009714, 170225, 'sha256:f50e3dec87e496c6c7dbca0cebe6d67fc3e1177eed6739f6d0d9a52eb2834be7'], 'of12g-0611-integrity': [18348974678, 181963, 'sha256:e7d1f83031deb90d63797c4750cc1c5dc24736efd0c5c081ffd0c1199f544933']}}, {'run': {'id': 53017134060, 'head_sha': '427f6ddfa1f10ea88a0a66058524177f2268574e', 'head_branch': 'equipment/qa-06-11-jeio-viewport-2cb547', 'event': 'push', 'run_attempt': 1, 'status': 'completed', 'conclusion': 'failure'}, 'jobs': {'capture (narrow_390)': [164161003058, 'completed', 'success'], 'capture (narrow_768)': [164161003357, 'completed', 'success'], 'capture (gl)': [164161003420, 'completed', 'success'], 'capture (integrity)': [164161003464, 'completed', 'success'], 'capture (narrow_320)': [164161003472, 'completed', 'success'], 'capture (visual)': [164161003501, 'completed', 'success'], 'capture (authority)': [164161003523, 'completed', 'success'], 'capture (lifecycle)': [164161003553, 'completed', 'success'], 'capture (pointer)': [164161003563, 'completed', 'success'], 'capture (focus)': [164161003567, 'completed', 'failure'], 'capture (viewport)': [164161003589, 'completed', 'success'], 'capture (consent)': [164161003613, 'completed', 'success'], 'capture (normal)': [164161003628, 'completed', 'success'], 'union': [164165104046, 'completed', 'failure']}, 'artifacts': {'of12g-0611-gl': [18352180857, 211938, 'sha256:2fb3b5144bb7f7017886f5b07defa4d460e3184ebda330fa34b55a473da5f6a7'], 'of12g-0611-narrow_390': [18351651456, 20286282, 'sha256:7f3344ee6e5eeada1fcfc93956c0eadffb0f3cdd875ae7f13bf1281d46b82b15'], 'of12g-0611-narrow_768': [18351643171, 24552922, 'sha256:d4f6f4fb54035591fff3265224d619d02ac54b61524702a021589f3ffff04d12'], 'of12g-0611-integrity': [18351212179, 209629, 'sha256:9fd760ba8b18dee643d384c6e5d117cf1d654808811dddef594177c13f062530'], 'of12g-0611-consent': [18351152562, 311630, 'sha256:27aca29ddfc8078d6a545e375b8e85dbed2047bd2b8900478ad95da9dd97a89e'], 'of12g-0611-viewport': [18351077714, 310920, 'sha256:68c842233bd82f0ab7fa602a4cb309d56c598f2a1a3b3b696a40d546f98798b6'], 'of12g-0611-pointer': [18351027617, 467437, 'sha256:7ac7dfcd508694fc62ed1849caf0cb9eac0dbcc3be5e087369b783cee0b9ec10'], 'of12g-0611-focus': [18350778222, 174517, 'sha256:655fe8a98602ef2e8e8bd0c2639ccdb0d7fc9a6bd05e905985044b47e8fafc62'], 'of12g-0611-normal': [18350767985, 1039507, 'sha256:262bc0d22e4763ce8bcd0af150aba0c36f45ef42148e36942d813c58938d198a'], 'of12g-0611-authority': [18350699173, 243833, 'sha256:1a1417c65794702ba9b6c7840fe8bbbdf2dad96b6d7dccaa226d7abd41d4459c'], 'of12g-0611-lifecycle': [18350538654, 196151, 'sha256:a6ddb599951c1691c38570d8457b82b76b0d7a7d3b14f79b7b3f852bfb874460'], 'of12g-0611-strict-union': [18350289729, 57982, 'sha256:fdb279a12ad356b9553b828c6e5ad343f97ad61c4835c5a84c9af2132fde8fed'], 'of12g-0611-narrow_320': [18350099900, 19396326, 'sha256:c719fed1ae3a7ce8137337fdc42273adb35d5d58e37733aef1b9b104cd63a6d4'], 'of12g-0611-visual': [18350014972, 2548601, 'sha256:aebbd4a13f6a2772bf3d8b6f54b018240a52325f90edeae3357ce5a24767580f']}}]
+          t=pathlib.Path(os.environ['RUNNER_TEMP']);prior=[{'run': {'id': 53013532041, 'head_sha': '2cb54716bf84ca98cbce5a7b8cec9e69d2dad2a2', 'head_branch': 'equipment/qa-06-11-jeio-first-e00368', 'event': 'push', 'run_attempt': 1, 'status': 'completed', 'conclusion': 'failure'}, 'jobs': {'capture (lifecycle)': [164148976499, 'completed', 'failure'], 'capture (integrity)': [164148976832, 'completed', 'failure'], 'capture (narrow_320)': [164148976913, 'completed', 'failure'], 'capture (consent)': [164148976935, 'completed', 'failure'], 'capture (viewport)': [164148976956, 'completed', 'failure'], 'capture (narrow_390)': [164148976974, 'completed', 'failure'], 'capture (pointer)': [164148977020, 'completed', 'failure'], 'capture (visual)': [164148977061, 'completed', 'failure'], 'capture (narrow_768)': [164148977084, 'completed', 'failure'], 'capture (gl)': [164148977149, 'completed', 'failure'], 'capture (focus)': [164148977154, 'completed', 'failure'], 'capture (authority)': [164148977157, 'completed', 'failure'], 'capture (normal)': [164148977161, 'completed', 'failure'], 'union': [164152975640, 'completed', 'failure']}, 'artifacts': {'of12g-0611-strict-union': [18351085147, 57601, 'sha256:7895b6817659436e8e3af6b9537623420a5726f5e3ec5a4916f9dd39c8210967'], 'of12g-0611-visual': [18350965171, 170693, 'sha256:60556a6ce1a56909773d4dececaebc111cad86cfea26c1196e10c10ace763622'], 'of12g-0611-narrow_390': [18350905013, 170478, 'sha256:1a45d6277fefa22a7da486f7672abf3f5129d5a0606934f942f8e063f32d7cf5'], 'of12g-0611-normal': [18350690709, 177089, 'sha256:ff841501a31dca4c9e479960d3f0a20dec7197a24a66a7b6e972968224389796'], 'of12g-0611-lifecycle': [18350611716, 170686, 'sha256:131f8f46adfc86b968d66d79a769fb7da232beea847818807c33fd4df9d23492'], 'of12g-0611-focus': [18350381638, 169490, 'sha256:104967f168373ef4d75f6eece75ae5407580bd8f0911c796ad691a41bdd1c3ad'], 'of12g-0611-viewport': [18350377574, 171192, 'sha256:146790fa8bf00df5e5fbb59dec1deebd11d193def41be33fd5aedc9c604423b3'], 'of12g-0611-narrow_320': [18350007126, 170420, 'sha256:8ebc984976b820634530781bf535c160da9dca311fd899d1485a93d62041b917'], 'of12g-0611-narrow_768': [18349917530, 172292, 'sha256:28dd2b607713121a15aa94fafbf18dd0da0a2e2c2a385ea7d33f5e1c61732975'], 'of12g-0611-authority': [18349772778, 172197, 'sha256:1fce777511c599096c1f405b551a70eaef3288c263fcfcaa4870a5d457f1da53'], 'of12g-0611-gl': [18349728051, 171953, 'sha256:6942a2cc4f12d47a2e91346597100d3f76c8b351bd6939a9b4c4b3aa9f2708c7'], 'of12g-0611-pointer': [18349368489, 169282, 'sha256:f692fe1024d51ecdf5368bdd7296b9c2c163f4455d949cf16d7d35355e799a42'], 'of12g-0611-consent': [18349009714, 170225, 'sha256:f50e3dec87e496c6c7dbca0cebe6d67fc3e1177eed6739f6d0d9a52eb2834be7'], 'of12g-0611-integrity': [18348974678, 181963, 'sha256:e7d1f83031deb90d63797c4750cc1c5dc24736efd0c5c081ffd0c1199f544933']}}, {'run': {'id': 53017134060, 'head_sha': '427f6ddfa1f10ea88a0a66058524177f2268574e', 'head_branch': 'equipment/qa-06-11-jeio-viewport-2cb547', 'event': 'push', 'run_attempt': 1, 'status': 'completed', 'conclusion': 'failure'}, 'jobs': {'capture (narrow_390)': [164161003058, 'completed', 'success'], 'capture (narrow_768)': [164161003357, 'completed', 'success'], 'capture (gl)': [164161003420, 'completed', 'success'], 'capture (integrity)': [164161003464, 'completed', 'success'], 'capture (narrow_320)': [164161003472, 'completed', 'success'], 'capture (visual)': [164161003501, 'completed', 'success'], 'capture (authority)': [164161003523, 'completed', 'success'], 'capture (lifecycle)': [164161003553, 'completed', 'success'], 'capture (pointer)': [164161003563, 'completed', 'success'], 'capture (focus)': [164161003567, 'completed', 'failure'], 'capture (viewport)': [164161003589, 'completed', 'success'], 'capture (consent)': [164161003613, 'completed', 'success'], 'capture (normal)': [164161003628, 'completed', 'success'], 'union': [164165104046, 'completed', 'failure']}, 'artifacts': {'of12g-0611-gl': [18352180857, 211938, 'sha256:2fb3b5144bb7f7017886f5b07defa4d460e3184ebda330fa34b55a473da5f6a7'], 'of12g-0611-narrow_390': [18351651456, 20286282, 'sha256:7f3344ee6e5eeada1fcfc93956c0eadffb0f3cdd875ae7f13bf1281d46b82b15'], 'of12g-0611-narrow_768': [18351643171, 24552922, 'sha256:d4f6f4fb54035591fff3265224d619d02ac54b61524702a021589f3ffff04d12'], 'of12g-0611-integrity': [18351212179, 209629, 'sha256:9fd760ba8b18dee643d384c6e5d117cf1d654808811dddef594177c13f062530'], 'of12g-0611-consent': [18351152562, 311630, 'sha256:27aca29ddfc8078d6a545e375b8e85dbed2047bd2b8900478ad95da9dd97a89e'], 'of12g-0611-viewport': [18351077714, 310920, 'sha256:68c842233bd82f0ab7fa602a4cb309d56c598f2a1a3b3b696a40d546f98798b6'], 'of12g-0611-pointer': [18351027617, 467437, 'sha256:7ac7dfcd508694fc62ed1849caf0cb9eac0dbcc3be5e087369b783cee0b9ec10'], 'of12g-0611-focus': [18350778222, 174517, 'sha256:655fe8a98602ef2e8e8bd0c2639ccdb0d7fc9a6bd05e905985044b47e8fafc62'], 'of12g-0611-normal': [18350767985, 1039507, 'sha256:262bc0d22e4763ce8bcd0af150aba0c36f45ef42148e36942d813c58938d198a'], 'of12g-0611-authority': [18350699173, 243833, 'sha256:1a1417c65794702ba9b6c7840fe8bbbdf2dad96b6d7dccaa226d7abd41d4459c'], 'of12g-0611-lifecycle': [18350538654, 196151, 'sha256:a6ddb599951c1691c38570d8457b82b76b0d7a7d3b14f79b7b3f852bfb874460'], 'of12g-0611-strict-union': [18350289729, 57982, 'sha256:fdb279a12ad356b9553b828c6e5ad343f97ad61c4835c5a84c9af2132fde8fed'], 'of12g-0611-narrow_320': [18350099900, 19396326, 'sha256:c719fed1ae3a7ce8137337fdc42273adb35d5d58e37733aef1b9b104cd63a6d4'], 'of12g-0611-visual': [18350014972, 2548601, 'sha256:aebbd4a13f6a2772bf3d8b6f54b018240a52325f90edeae3357ce5a24767580f']}}, {'run': {'id': 53020460571, 'head_sha': '24d4fc592da7e6bb83113d43c4ca027d89210b5e', 'head_branch': 'equipment/qa-06-11-jeio-focus-427f6d', 'event': 'push', 'run_attempt': 1, 'status': 'completed', 'conclusion': 'failure'}, 'jobs': {'capture (viewport)': [164172121205, 'completed', 'success'], 'capture (normal)': [164172121531, 'completed', 'success'], 'capture (gl)': [164172121537, 'completed', 'success'], 'capture (visual)': [164172121549, 'completed', 'success'], 'capture (pointer)': [164172121564, 'completed', 'success'], 'capture (lifecycle)': [164172121621, 'completed', 'success'], 'capture (authority)': [164172121658, 'completed', 'success'], 'capture (narrow_768)': [164172121678, 'completed', 'success'], 'capture (consent)': [164172121702, 'completed', 'success'], 'capture (narrow_320)': [164172121713, 'completed', 'success'], 'capture (integrity)': [164172121736, 'completed', 'success'], 'capture (narrow_390)': [164172121756, 'completed', 'success'], 'capture (focus)': [164172121759, 'completed', 'success'], 'union': [164177537789, 'completed', 'failure']}, 'artifacts': {'of12g-0611-consent': [18353710278, 317829, 'sha256:2e43a6f435f6231a18ad4c809768bc95f19c01aa2fd718c6f6514f84bfcdb9e0'], 'of12g-0611-gl': [18353535378, 216983, 'sha256:758009994286c269803aaf6680784eea9d7a44d64f6a4b697e60ec5b51bd96e5'], 'of12g-0611-narrow_390': [18353367522, 20287419, 'sha256:52171f2a1b1d864e84ff8ecbca13f5f11ea372a8918c2e67c46c7e5742b1e540'], 'of12g-0611-integrity': [18353121450, 214095, 'sha256:b832dc6ecd4b112091a5f32967b9cdc4b6e2151084f6ceb4ef87d5b74bbe4d53'], 'of12g-0611-focus': [18352998578, 1867865, 'sha256:6b384d7de945282fe9805a9674af0ed414bc43aafe3c032a561db8ccb1380a9a'], 'of12g-0611-viewport': [18352922127, 317538, 'sha256:83acc8082b174327d5b29358af387cc8678d789e5cf58001dadfe3c210dfea08'], 'of12g-0611-visual': [18352878228, 2551844, 'sha256:8da327cf31064de858fe94ed817ae5634774488f1aa962f5eb454f718a1e1cb8'], 'of12g-0611-authority': [18352862162, 250546, 'sha256:3d2ffda52b16b44741c7c4b5a54ff1bebb2b529cf912ec7916e7285ae49dae84'], 'of12g-0611-narrow_768': [18352428482, 24553719, 'sha256:0000f3355fff43d4a43b05052f3a7d87337b8fb97402a5bcc511d6c2e3fcf9c6'], 'of12g-0611-strict-union': [18352304848, 65575, 'sha256:5265b45420978d2beff8087e1378b3be8edfc2c82c8f3da583f5ea6bf4c87e7f'], 'of12g-0611-narrow_320': [18352079183, 19398219, 'sha256:17ab64fd508e375c95c9478f08a1713e46368505593768084834f3ecbc0c390b'], 'of12g-0611-normal': [18352013530, 1052137, 'sha256:aa7c304cd2244b7f4c6bf2ae8f0914a564bf2ff37c08ac32569f5bedf9deee60'], 'of12g-0611-lifecycle': [18351984119, 201366, 'sha256:7a43d846523cdd75fa7a8db6da4106b532c748886823ba37aba904238ae9fee0'], 'of12g-0611-pointer': [18351823942, 473417, 'sha256:b358c193cdab364fb7435cee882f9107f303c32e0bdd801f18e5c39c46e6636d']}}]
           for i,expected in enumerate(prior,1):
            id=expected['run']['id'];run=json.loads((t/f'jeio-{id}-run.json').read_text());jobs0=json.loads((t/f'jeio-{id}-jobs.json').read_text());artifacts0=json.loads((t/f'jeio-{id}-artifacts.json').read_text())
            assert {k:run[k]for k in expected['run']}==expected['run']
@@ -274,7 +276,7 @@ jobs:
           python - <<'PY'
           import json,os,pathlib
           e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-11-jeio-focus-427f6d'}
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-11-jeio-transport-24d4fc'}
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
           evidence={k:e[k]for k in expected}
           assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
@@ -282,7 +284,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 6
+          fetch-depth: 7
       - uses: actions/setup-node@v4
         with:
           node-version: '24.24.0'
