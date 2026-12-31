@@ -119,7 +119,7 @@ class Quiet(SimpleHTTPRequestHandler):
    finish_http(row,status,original,b,mime,ended,written,flushed,dict(type=type(err).__name__,message=str(err)));raise
   finish_http(row,status,original,b,mime,ended,written,flushed)
 srv=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(dist)));Thread(target=srv.serve_forever,daemon=True).start();base=f"http://127.0.0.1:{srv.server_port}";url=base+entry
-blob_pages=[];page_labels={};events=[];screens=[];crops=[];errors=[];requests=[];console=[];dialogs=[];metrics_rows=[];pointers=[];motions=[];raw_rows=[];files=[];replacements=[];contexts=[];startup=[];peers=[];layouts=[];charts=[];exports=[];science=[];theme_proofs=[];screen_headings=[];authority_cases=[];visual_failures=[];network_events=[];request_ids={};network_responses={};departures=[]
+blob_pages=[];page_labels={};events=[];screens=[];crops=[];errors=[];requests=[];console=[];dialogs=[];metrics_rows=[];pointers=[];motions=[];raw_rows=[];files=[];replacements=[];contexts=[];startup=[];peers=[];layouts=[];charts=[];exports=[];science=[];theme_proofs=[];theme_positions=[];screen_headings=[];authority_cases=[];visual_failures=[];network_events=[];request_ids={};network_responses={};departures=[]
 def step(title,**v):
  events.append(dict(step=title,**v));save("events.json",events);print(title,flush=True)
 def snapshot(p):return p.evaluate("seriesCardInspection.snapshot()")
@@ -1087,13 +1087,87 @@ def exact_touch_stream(q,mixed):
 
 def actual_theme(p):
  return p.evaluate("""async k=>{const native=await navigator.locks.query(),held=native.held.filter(x=>x.name===k),pending=native.pending.filter(x=>x.name===k);return {callbacks:qaCallback,boundary:qaBoundary,underlying:qaUnderlying,sequence:qaRenderSeq,raw:qaPeek(k),writes:qaWrites,attempts:qaAttempts,reads:qaReads,passive:qaPassive(),held:held.map(x=>x.name),nativeLease:{held,pending},authority:document.querySelector('#authority').textContent,frame:qaCurrentNativeFrame(),contextId:qaCurrentContextID(),storage:qaStoreEvents}}""",key)
+def theme_position_bound(case):
+ # Native passive preposition and strict physical theme action are separate.
+ try:
+  p=case["preposition"];x,y=p["before"],p["after"];a,b=case["before"],case["evidence"];l,r=p["layoutBefore"],p["layoutAfter"];c,d=case["actionBefore"],case["actionAfter"];doc=case["documentBefore"]
+  def finite(v):return type(v) in (int,float) and math.isfinite(v)
+  def vec(v,n):return type(v) is list and len(v)==n and all(finite(z) for z in v)
+  def absolute(rect,scroll):return [rect[0]+scroll[0],rect[1]+scroll[1],*rect[2:]]
+  def own(l):
+   q=l["button"];pt=q["point"];bb=q["rect"];v=l["viewport"]
+   return q["owned"] is q["enabled"] is q["connected"] is True and q["tag"]=="BUTTON" and q["id"]=="theme" and 0<=bb[0]<bb[0]+bb[2]<=v[0] and 0<=bb[1]<bb[1]+bb[3]<=v[1] and pt==[math.floor(bb[0]+bb[2]/2),math.floor(bb[1]+bb[3]/2)]
+  def layout(l,state):
+   f=state["frame"];q=l["button"]
+   return typed_current_frame(f) and l["documentURL"]==f["documentURL"]==doc["documentKey"][3] and l["timeOrigin"]==f["timeOrigin"] and l["topDocument"] is True and vec(l["scroll"],2) and l["scroll"]==l["rootScroll"] and vec(l["viewport"],2) and l["viewport"]==f["viewport"] and vec(l["visual"],5) and l["visual"][0:2]==[0,0] and l["visual"][4]==1 and q["id"]=="theme" and q["tag"]=="BUTTON" and q["connected"] is q["enabled"] is True and vec(q["rect"],4) and min(q["rect"][2:])>0 and type(q["owned"]) is bool and vec(q["point"],2) and all(type(z) is int for z in q["point"]) and finite(l["observedTime"]) and type(l["events"]) is list
+  if p["method"]!="locator.scroll_into_view_if_needed" or p["selector"]!="#theme" or p["documentBefore"]!=p["documentAfter"] or p["documentAfter"]!=doc or case["documentAfter"]!=doc:return False
+  if not all(layout(z,s) for z,s in ((l,x),(r,y),(c,a),(d,b))) or not own(r) or not own(c):return False
+  if l["theme"]!=r["theme"] or r["theme"]!=c["theme"] or c["theme"]==case["target"] or d["theme"]!=case["target"] or {c["theme"],d["theme"]}!={"dark","light"}:return False
+  frames=[z["frame"] for z in (x,y,a,b)]
+  stable=("documentURL","timeOrigin","sceneUUID","cameraUUID","sourceUUID","topDocument","rendererUUIDOwner","camera","backing","viewport")
+  if not all(all(f[k]==frames[0][k] for k in stable) for f in frames) or not all(z["contextId"]==x["contextId"] for z in (y,a,b)):return False
+  if not all(all(z[k]==x[k] for k in ("raw","reads","writes","attempts","sequence","passive","nativeLease","held","authority","storage")) for z in (y,a)) or not all(b[k]==a[k] for k in ("raw","writes","attempts","nativeLease","held","authority","storage")):return False
+  if not all(type(x[k]) is int and x[k]>=0 for k in ("reads","writes","attempts","sequence","contextId")) or not type(x["raw"]) is str or not all(f["sequence"]==s["sequence"] for f,s in zip(frames,(x,y,a,b))):return False
+  lease=x["nativeLease"];h=lease["held"];auth="Another station tab owns the writer lease" if case["name"]=="healthy-read-only" else "Exclusive writer lease" if case["name"]=="healthy-writer" else None
+  if auth is None or x["authority"]!=auth or lease["pending"]!=[] or len(h)!=1 or h[0]["name"]!="bts.instrument.11-10.current.v1" or h[0]["mode"]!="exclusive" or type(h[0]["clientId"]) is not str or not h[0]["clientId"] or x["held"]!=[h[0]["name"]]:return False
+  if absolute(frames[0]["rect"],l["scroll"])!=absolute(frames[1]["rect"],r["scroll"]) or absolute(l["button"]["rect"],l["scroll"])!=absolute(r["button"]["rect"],r["scroll"]):return False
+  if r["scroll"]!=c["scroll"] or c["scroll"]!=d["scroll"] or r["visual"]!=c["visual"] or c["visual"]!=d["visual"] or not frames[1]["rect"]==frames[2]["rect"]==frames[3]["rect"] or r["button"]!=c["button"]:return False
+  times=[doc["receiptCompletedMonotonicNs"],p["issueNs"],p["returnedNs"],p["observedNs"],case["issueNs"],case["observedNs"]]
+  if not all(type(z) is int and z>=0 for z in times) or times!=sorted(times):return False
+  native=[frames[0]["observedTime"],l["observedTime"],frames[1]["observedTime"],r["observedTime"],frames[2]["observedTime"],c["observedTime"],frames[3]["observedTime"],d["observedTime"]]
+  if not all(finite(z) for z in native) or native!=sorted(native):return False
+  if l["events"]!=[] or r["events"]!=c["events"] or d["events"][:len(c["events"])]!=c["events"]:return False
+  sc=r["events"];act=d["events"][len(sc):]
+  def event(v):
+   return v["trusted"] is v["topDocument"] is True and v["documentURL"]==l["documentURL"] and v["timeOrigin"]==l["timeOrigin"] and finite(v["nativeTime"]) and finite(v["observedTime"]) and 0<=v["nativeTime"]<=v["observedTime"] and vec(v["scroll"],2)
+  if not all(event(v) for v in sc+act) or [v["observedTime"] for v in sc+act]!=sorted(v["observedTime"] for v in sc+act):return False
+  if [v["nativeTime"] for v in sc+act]!=sorted(v["nativeTime"] for v in sc+act) or not all(l["observedTime"]<=v["nativeTime"] for v in sc) or not all(c["observedTime"]<=v["nativeTime"] for v in act):return False
+  if l["scroll"]!=r["scroll"]:
+   if not sc or sc[-1]["scroll"]!=r["scroll"]:return False
+  elif sc:return False
+  if not all(v["kind"]=="scroll" and v["root"] is True and l["observedTime"]<=v["observedTime"]<=r["observedTime"] for v in sc):return False
+  point=c["button"]["point"]
+  if case["actionPoint"]!=point or [v["kind"] for v in act]!=["pointerdown","pointerup","click"]:return False
+  for v in act:
+   if not (v["target"]=="theme" and v["tag"]=="BUTTON" and v["owner"] is True and v["root"] is False and v["scroll"]==c["scroll"] and v["point"]==point and v["button"]==0 and type(v["button"]) is int and v["pointerType"]=="mouse" and v["primary"] is True and c["observedTime"]<=v["observedTime"]<=d["observedTime"]):return False
+  if [z["buttons"] for z in act]!=[1,0,0] or not all(type(z["buttons"]) is int and type(z["pointerId"]) is int and z["pointerId"]>0 for z in act) or len({z["pointerId"] for z in act})!=1:return False
+  under=b["underlying"];cb=b["callbacks"];ids=[z["id"] for z in cb];roster=case["drawRoster"]
+  if not under or not cb or len(set(ids))!=len(ids) or roster!=[dict(callbackId=z["callbackId"],before=z["sequenceBefore"],after=z["sequence"]) for z in under]:return False
+  uids=[z["callbackId"] for z in under]
+  if None not in uids or [v for v in uids if v is not None]!=ids or uids!=([None]*uids.count(None)+ids):return False
+  if under[0]["sequenceBefore"]!=a["sequence"] or under[-1]["sequence"]!=b["sequence"]:return False
+  for i,u in enumerate(under):
+   if type(u["sequenceBefore"]) is not int or type(u["sequence"]) is not int or u["sequence"]!=u["sequenceBefore"]+1 or (i and u["sequenceBefore"]!=under[i-1]["sequence"]) or any(u[k]!=a[k] for k in ("raw","writes","attempts","authority","contextId")) or any(u[k]!=frames[2][k] for k in ("sceneUUID","cameraUUID","sourceUUID","documentURL","timeOrigin")):return False
+   if not finite(u["localStarted"]) or not finite(u["localCompleted"]) or not act[-1]["observedTime"]<=u["localStarted"]<=u["localCompleted"]<=d["observedTime"]:return False
+  return all(u["localCompleted"]<=cb[0]["started"] for u in under if u["callbackId"] is None)
+ except (KeyError,TypeError,ValueError,IndexError,AssertionError):return False
+
+
+# Native browser root scroll, then physical click at already-owned coordinates.
+def theme_position_install(p):
+ p.evaluate("""()=>{const b=document.querySelector('#theme');if(window.qaThemePositionHandler)throw Error('theme-position observer already installed');window.qaThemePositionEvents=[];const scroll=()=>[window.scrollX,window.scrollY];const fn=e=>{const z={kind:e.type,trusted:e.isTrusted,topDocument:window===top,documentURL:location.href,timeOrigin:performance.timeOrigin,nativeTime:e.timeStamp,observedTime:performance.now(),scroll:scroll(),root:e.target===document||e.target===window||e.target===document.scrollingElement};if(e.type!=='scroll'){const h=document.elementFromPoint(e.clientX,e.clientY);Object.assign(z,{target:e.target.id||'',tag:e.target.tagName||'',owner:e.target===b&&h===b,point:[e.clientX,e.clientY],button:e.button,buttons:e.buttons,pointerType:e.pointerType,primary:e.isPrimary,pointerId:e.pointerId})}qaThemePositionEvents.push(z)};window.qaThemePositionHandler=fn;for(const n of ['scroll','pointerdown','pointerup','click'])document.addEventListener(n,fn,true)}""")
+def theme_position_layout(p):
+ return p.evaluate("""()=>{const b=document.querySelector('#theme'),r=b.getBoundingClientRect(),v=visualViewport,root=document.scrollingElement,point=[Math.floor(r.x+r.width/2),Math.floor(r.y+r.height/2)],hit=document.elementFromPoint(...point);return {documentURL:location.href,timeOrigin:performance.timeOrigin,topDocument:window===top,scroll:[scrollX,scrollY],rootScroll:[root.scrollLeft,root.scrollTop],viewport:[innerWidth,innerHeight],visual:[v.offsetLeft,v.offsetTop,v.width,v.height,v.scale],theme:document.documentElement.dataset.theme,button:{id:b.id,tag:b.tagName,connected:b.isConnected,enabled:!b.disabled,rect:[r.x,r.y,r.width,r.height],point,owned:hit===b},events:qaThemePositionEvents,observedTime:performance.now()}}""")
+def prepare_theme_position(p):
+ theme_position_install(p);doc=binding(p);a=actual_theme(p);la=theme_position_layout(p)
+ issued=time.monotonic_ns();p.locator("#theme").scroll_into_view_if_needed(timeout=10000);returned=time.monotonic_ns();settle(p)
+ b=actual_theme(p);lb=theme_position_layout(p);end=binding(p);observed=time.monotonic_ns()
+ z=dict(method="locator.scroll_into_view_if_needed",selector="#theme",before=a,after=b,layoutBefore=la,layoutAfter=lb,documentBefore=doc,documentAfter=end,issueNs=issued,returnedNs=returned,observedNs=observed)
+ theme_positions.append(z);save("theme-position.json",theme_positions)
+ assert lb["button"]["owned"] is lb["button"]["enabled"] is lb["button"]["connected"] is True
+ return z
+
 def theme_callback(p,target,read_only=False):
- p.evaluate("qaInstallBoundary()");p.evaluate("qaResetTheme()");old=raw(p);w=writes(p);doc=binding(p);before=actual_theme(p);issue=time.monotonic_ns();theme(p,target);p.wait_for_function("qaCallback.some(x=>x.ran&&Number.isInteger(x.sequenceAfter))");settle(p);o=actual_theme(p);observed=time.monotonic_ns();end=binding(p);case=dict(name="healthy-read-only" if read_only else "healthy-writer",target=target,evidence=o,before=before,documentBefore=doc,documentAfter=end,issueNs=issue,observedNs=observed)
+ pre=prepare_theme_position(p);p.evaluate("qaInstallBoundary()");p.evaluate("qaResetTheme()");old=raw(p);w=writes(p);doc=binding(p);before=actual_theme(p);la=theme_position_layout(p);point=la["button"]["point"];assert la["button"]["owned"] is True and la["theme"]!=target
+ issue=time.monotonic_ns();p.mouse.click(*point);wait(p);assert p.locator("html").get_attribute("data-theme")==target;p.wait_for_function("qaCallback.some(x=>x.ran&&Number.isInteger(x.sequenceAfter))");settle(p);o=actual_theme(p);lb=theme_position_layout(p);observed=time.monotonic_ns();end=binding(p)
+ case=dict(name="healthy-read-only" if read_only else "healthy-writer",target=target,evidence=o,before=before,documentBefore=doc,documentAfter=end,issueNs=issue,observedNs=observed,preposition=pre,actionBefore=la,actionAfter=lb,actionPoint=point,drawRoster=[dict(callbackId=z["callbackId"],before=z["sequenceBefore"],after=z["sequence"]) for z in o["underlying"]])
  theme_proofs.append(case);save("theme-proof.json",theme_proofs)
+ assert theme_position_bound(case)
  assert p.evaluate("seriesCardInspection.writable()")!=read_only and o["callbacks"] and o["raw"]==old and o["writes"]==w and o["held"]==[key] and o["passive"]["canvasVisible"] and o["passive"]["reviewVisible"] and exact_svg_visibility(o["passive"],True)
  for cb in o["callbacks"]:
   b=[x for x in o["boundary"] if x["callbackId"]==cb["id"]];u=[x for x in o["underlying"] if x["callbackId"]==cb["id"]]
   assert len(b)==len(u)==1 and shared_matte_bound(u[0],cb,target,case) and b[0]["returned"] is True and b[0]["thrown"] is None and b[0]["before"]["reads"]+1==b[0]["after"]["reads"] and cb["sequenceAfter"]==cb["sequenceBefore"]+1 and cb["rawBefore"]==cb["rawAfter"]==old and exact_svg_visibility(b[0]["before"],True) and exact_svg_visibility(b[0]["after"],True) and exact_svg_visibility(u[0],True)
+ p.evaluate("""()=>{for(const n of ['scroll','pointerdown','pointerup','click'])document.removeEventListener(n,qaThemePositionHandler,true);delete window.qaThemePositionHandler}""")
  step("actual original shared healthy callback")
 
 def exact_svg_visibility(q,shown):
@@ -2926,7 +3000,7 @@ try:
  assert all(native_request_path(r["url"]) is not None for r in requests)
  assert all(q["complete"] for q in departures) and len(departures)==4
  assert_station_roster()
- assert all(x["complete"] for x in network_receipts) and all(x["complete"] for x in cdp_receipts) and len(cdp_receipts)==len(network_receipts)==52 and len(peers)==17 and len(theme_proofs)==3
+ assert all(x["complete"] for x in network_receipts) and all(x["complete"] for x in cdp_receipts) and len(cdp_receipts)==len(network_receipts)==52 and len(peers)==17 and len(theme_proofs)==3 and len(theme_positions)==2
  # Every actual browser request belongs to at least one retained exact native
  # response body receipt; pair-held original source receipts are not re-fetches.
  covered=set()

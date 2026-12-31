@@ -922,4 +922,110 @@ for env,fnname,followname in ((cb,"native_cancel_bound","cancel_followup_bound")
  for where,idx,k,val in (("nodeBefore",1,"selector","#foreign"),("nodeAfter",3,"expression","document.body"),("nodeAfter",4,"objectId","foreign"),("nodeBefore",0,"depth",True),("nodeBefore",0,"pierce",1)):
   z=copy.deepcopy(cq);z[where]["commands"][idx]["params"][k]=val;assert not gate(z),(where,idx,k);negative+=1
 
+assert negative==1929 # exact eighth native-cancel regression prefix
+# Modeled only: exact passive native root scroll -> current strict theme action.
+# This is not a new browser run and never rewrites the old actual RED receipt.
+tp=namespace(q/"browser-qa.py",{"typed_current_frame","theme_position_bound"})
+ti=namespace(q/"evidence-check.py",{"typed_current_frame","independent_theme_position_bound"})
+def theme_position_fixture(scrolled=True,reader=False):
+ from copy import deepcopy as cp
+ url="http://127.0.0.1:13999/equipment-prototypes/11-10/current/index.html";origin=10000.5
+ view=[1600,1000];backing=[1178,883];camera=[[.6,.36,.78],[-.14210549298821357,.2631174739124506,.03921657924183313,.9534344674371054],1,[2.6315789473684212,0,0,0,0,3.508771929824561,0,0,0,0,-.14285918370262432,0,0,0,-1.0000285718367405,1]]
+ doc=dict(documentKey=["theme-position",1,2,url],receiptCompletedMonotonicNs=1)
+ authority="Another station tab owns the writer lease" if reader else "Exclusive writer lease"
+ lease=dict(held=[dict(name="bts.instrument.11-10.current.v1",mode="exclusive",clientId="modeled-exclusive-client")],pending=[])
+ def frame(t,seq,y):return dict(documentURL=url,timeOrigin=origin,topDocument=True,rendererUUIDOwner=True,sceneUUID="modeled-scene",cameraUUID="modeled-camera",sourceUUID="modeled-source",sequence=seq,observedTime=t,camera=cp(camera),rect=[203.5,y,1178,883.5],backing=cp(backing),viewport=cp(view))
+ def state(t,seq,y):return dict(frame=frame(t,seq,y),sequence=seq,contextId=1,raw="modeled-exact-raw",reads=89,writes=0,attempts=0,passive=dict(sceneUUID="modeled-scene",cameraUUID="modeled-camera",sourceUUID="modeled-source",original={"modeled-body":True}),nativeLease=cp(lease),held=["bts.instrument.11-10.current.v1"],authority=authority,storage=[],callbacks=[],underlying=[],boundary=[])
+ def event(kind,t,scroll,**extra):return dict(kind=kind,nativeTime=t-.1,observedTime=t,trusted=True,topDocument=True,documentURL=url,timeOrigin=origin,scroll=cp(scroll),**extra)
+ def layout(t,scroll,theme,events,owned):
+  top=20-scroll[1];return dict(documentURL=url,timeOrigin=origin,topDocument=True,scroll=cp(scroll),rootScroll=cp(scroll),viewport=cp(view),visual=[0,0,1600,1000,1],theme=theme,button=dict(id="theme",tag="BUTTON",connected=True,enabled=True,rect=[1400,top,100,40],point=[1450,top+20],owned=owned),events=cp(events),observedTime=t)
+ prior=[0,2090] if scrolled else [0,0];after=[0,0];root_events=[event("scroll",3,after,root=True)]if scrolled else []
+ a=state(1,6,577.984375-prior[1]);b=state(4,6,577.984375);before=state(6,6,577.984375);final=state(13,8,577.984375);final["reads"]=94
+ la=layout(2,prior,"dark",[],not scrolled);lb=layout(5,after,"dark",root_events,True);l0=layout(7,after,"dark",root_events,True)
+ pt=l0["button"]["point"];physical=[event(kind,t,after,root=False,target="theme",tag="BUTTON",owner=True,point=cp(pt),button=0,buttons=mask,pointerType="mouse",primary=True,pointerId=1)for kind,t,mask in [("pointerdown",8,1),("pointerup",9,0),("click",10,0)]]
+ l1=layout(14,after,"light",root_events+physical,True)
+ common=dict(raw=before["raw"],writes=0,attempts=0,authority=authority,contextId=1,documentURL=url,timeOrigin=origin,sceneUUID="modeled-scene",cameraUUID="modeled-camera",sourceUUID="modeled-source")
+ ordinary=dict(common,callbackId=None,sequenceBefore=6,sequence=7,localStarted=10.1,localCompleted=10.5,matte={"theme":"light","first":{"clear":[.188,.184,.176,1]}})
+ owned=dict(common,callbackId=1,sequenceBefore=7,sequence=8,localStarted=11.1,localCompleted=12.5,matte={"theme":"light","first":{"clear":[.909,.874,.807,1]}})
+ final["underlying"]=[ordinary,owned];final["callbacks"]=[dict(id=1,started=11)]
+ pos=dict(method="locator.scroll_into_view_if_needed",selector="#theme",before=a,after=b,layoutBefore=la,layoutAfter=lb,documentBefore=cp(doc),documentAfter=cp(doc),issueNs=2,returnedNs=3,observedNs=4)
+ return dict(name="healthy-read-only"if reader else"healthy-writer",target="light",preposition=pos,before=before,evidence=final,documentBefore=cp(doc),documentAfter=cp(doc),issueNs=5,observedNs=6,actionBefore=l0,actionAfter=l1,actionPoint=pt,drawRoster=[dict(callbackId=u["callbackId"],before=u["sequenceBefore"],after=u["sequence"])for u in final["underlying"]])
+def tp_change(z,path,value):
+ for k in path[:-1]:z=z[k]
+ z[path[-1]]=value
+for gate in (tp["theme_position_bound"],ti["independent_theme_position_bound"]):
+ for reader in (False,True):
+  assert gate(theme_position_fixture(True,reader)) and gate(theme_position_fixture(False,reader))
+ # One mutation each, including coherent renderer/owner mismatches and native
+ # event chronology/position. Non-scrolling positive is modeled separately.
+ mutations=[
+  (("preposition","method"),"script-scroll"),
+  (("preposition","selector"),"#foreign"),
+  (("preposition","documentAfter","documentKey",1),9),
+  (("preposition","before","raw"),"foreign"),
+  (("preposition","after","reads"),90),
+  (("preposition","after","writes"),1),
+  (("preposition","after","attempts"),1),
+  (("preposition","after","sequence"),7),
+  (("preposition","after","nativeLease","held",0,"clientId"),"foreign"),
+  (("preposition","after","storage"),[{}]),
+  (("preposition","after","passive","original"),{}),
+  (("preposition","after","frame","sourceUUID"),"foreign"),
+  (("preposition","after","frame","camera",0,0),9),
+  (("preposition","after","frame","rect",1),580),
+  (("preposition","layoutAfter","rootScroll"),[0,1]),
+  (("preposition","layoutAfter","button","owned"),False),
+  (("preposition","layoutAfter","button","rect",1),21),
+  (("preposition","layoutAfter","events",0,"trusted"),False),
+  (("preposition","layoutAfter","events",0,"root"),False),
+  (("preposition","layoutAfter","events",0,"scroll"),[0,1]),
+  (("preposition","returnedNs"),1),
+  (("actionBefore","scroll"),[0,5]),
+  (("actionBefore","button","point"),[1451,40]),
+  (("actionBefore","theme"),"light"),
+  (("actionBefore","events"),[]),
+  (("actionAfter","scroll"),[0,1]),
+  (("actionAfter","visual",1),1),
+  (("actionAfter","theme"),"dark"),
+  (("actionAfter","events",1,"kind"),"click"),
+  (("actionAfter","events",1,"trusted"),False),
+  (("actionAfter","events",1,"owner"),False),
+  (("actionAfter","events",1,"target"),"foreign"),
+  (("actionAfter","events",1,"point"),[1451,40]),
+  (("actionAfter","events",1,"pointerId"),True),
+  (("actionAfter","events",2,"buttons"),1),
+  (("actionAfter","events",3,"pointerId"),2),
+  (("actionAfter","events",3,"nativeTime"),100),
+  (("evidence","frame","rect",1),580),
+  (("evidence","underlying",0,"callbackId"),1),
+  (("evidence","underlying",0,"localCompleted"),12),
+  (("evidence","underlying",1,"sequence"),9),
+  (("drawRoster",0,"callbackId"),1),
+  (("drawRoster",1,"after"),9),
+  (("evidence","underlying",0,"raw"),"foreign"),
+  (("evidence","nativeLease","held",0,"clientId"),"foreign")]
+ for path,val in mutations:
+  bad=theme_position_fixture();tp_change(bad,path,val);assert not gate(bad),path;negative+=1
+ # Coherent removal from both passive snapshots cannot substitute for actual
+ # observed native root scroll. Coherent callback reclassification also fails.
+ bad=theme_position_fixture()
+ bad["preposition"]["layoutAfter"]["events"]=[];bad["actionBefore"]["events"]=[];bad["actionAfter"]["events"]=bad["actionAfter"]["events"][1:]
+ assert not gate(bad);negative+=1
+ bad=theme_position_fixture();bad["evidence"]["underlying"][0]["callbackId"]=1;bad["drawRoster"][0]["callbackId"]=1
+ assert not gate(bad);negative+=1
+ bad=theme_position_fixture();bad["actionAfter"]["events"].append(copy.deepcopy(bad["actionAfter"]["events"][-1]));assert not gate(bad);negative+=1
+ # Preserve real native chronology and causal ordering from click capture to render.
+ bad=theme_position_fixture();bad["evidence"]["underlying"][0].update(localStarted=7.1,localCompleted=7.5);assert not gate(bad);negative+=1
+ bad=theme_position_fixture();bad["actionAfter"]["events"][2]["nativeTime"]=0;assert not gate(bad);negative+=1
+ bad=theme_position_fixture();bad["actionAfter"]["events"][2]["nativeTime"]=7.5;assert not gate(bad);negative+=1
+ bad=theme_position_fixture()
+ for holder in (bad["preposition"]["layoutAfter"],bad["actionBefore"],bad["actionAfter"]):holder["events"][0]["nativeTime"]=0
+ assert not gate(bad);negative+=1
+# Parse exact browser driver JS locally without a DOM or browser.
+for name in ("theme_position_install","theme_position_layout"):
+ node=next(n for n in ast.parse((q/"browser-qa.py").read_text()).body if isinstance(n,ast.FunctionDef)and n.name==name)
+ code=next(n.args[0].value for n in ast.walk(node) if isinstance(n,ast.Call)and isinstance(n.func,ast.Attribute)and n.func.attr=="evaluate"and isinstance(n.args[0],ast.Constant))
+ subprocess.run(["node","-e","const fs=require('fs');new Function('return ('+fs.readFileSync(0,'utf8')+')')"],input=code,text=True,check=True)
+
+assert negative==2033 # exact prior 1929 plus 52 modeled adversaries per independent gate
 print(json.dumps(dict(scope="Actual local loopback HTTP streams + modeled adversarial native transport, typed source and chart/chooser contracts only; no Chromium actual",routes=rows,icon=icon_http,negative=negative,actualLocalServerStreams=len(hr0),currentSourceActionRoster=6*10,staticSymbolResolution=True,javaScriptSyntaxExpressions=len(jsrows))))

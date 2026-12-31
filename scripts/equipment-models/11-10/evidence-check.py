@@ -1152,7 +1152,64 @@ for q in raws:
 
 def stale_original_hidden(before,after):
  return independent_static_original(before,after,False) and after["sourceVisible"] is True and after["historyVisible"] is False and after["paper"]["visible"] is False and after["referenceLabelVisible"] is True and after["reviewVisible"] is False and independently_visible_svg(after,False)
+def independent_theme_position_bound(row):
+ # Rebuild passive scroll -> strict action join from the native receipts.
+ try:
+  q=row["preposition"];pre,post=q["before"],q["after"];start,stop=row["before"],row["evidence"];obs=[q["layoutBefore"],q["layoutAfter"],row["actionBefore"],row["actionAfter"]];states=[pre,post,start,stop];frames=[z["frame"] for z in states]
+  doc=row["documentBefore"]
+  assert q["selector"]=="#theme" and q["method"]=="locator.scroll_into_view_if_needed" and q["documentBefore"]==q["documentAfter"]==doc==row["documentAfter"]
+  def num(x):return type(x) in (int,float) and math.isfinite(x)
+  def vec(x,n):return type(x) is list and len(x)==n and all(num(v) for v in x)
+  def absrect(rect,sc):return [rect[0]+sc[0],rect[1]+sc[1],rect[2],rect[3]]
+  for o,f,s in zip(obs,frames,states):
+   assert typed_current_frame(f) and o["topDocument"] is True and o["documentURL"]==f["documentURL"]==doc["documentKey"][3] and o["timeOrigin"]==f["timeOrigin"] and vec(o["scroll"],2) and o["scroll"]==o["rootScroll"] and o["viewport"]==f["viewport"] and vec(o["viewport"],2)
+   assert vec(o["visual"],5) and o["visual"][:2]==[0,0] and o["visual"][4]==1 and num(o["observedTime"]) and type(o["events"]) is list
+   b=o["button"];assert b["id"]=="theme" and b["tag"]=="BUTTON" and b["connected"] is b["enabled"] is True and type(b["owned"]) is bool and vec(b["rect"],4) and min(b["rect"][2:])>0 and vec(b["point"],2) and all(type(v) is int for v in b["point"])
+   assert s["sequence"]==f["sequence"]
+  for o in obs[1:3]:
+   b=o["button"];x,y,w,h=b["rect"];assert b["owned"] is True and 0<=x<x+w<=o["viewport"][0] and 0<=y<y+h<=o["viewport"][1] and b["point"]==[math.floor(x+w/2),math.floor(y+h/2)]
+  l,m,n,z=obs;assert l["theme"]==m["theme"]==n["theme"] and z["theme"]==row["target"] and {n["theme"],z["theme"]}=={"dark","light"}
+  const=("documentURL","timeOrigin","sceneUUID","cameraUUID","sourceUUID","topDocument","rendererUUIDOwner","camera","backing","viewport")
+  assert all(tuple(f[k] for k in const)==tuple(frames[0][k] for k in const) for f in frames)
+  assert all(v["contextId"]==pre["contextId"] for v in states) and all(type(pre[k]) is int and pre[k]>=0 for k in ("reads","writes","attempts","sequence","contextId")) and type(pre["raw"]) is str
+  same=("raw","reads","writes","attempts","sequence","passive","nativeLease","held","authority","storage")
+  assert all(tuple(s[k] for k in same)==tuple(pre[k] for k in same) for s in states[1:3])
+  assert all(stop[k]==start[k] for k in ("raw","writes","attempts","nativeLease","held","authority","storage"))
+  lease=pre["nativeLease"];h=lease["held"]
+  assert row["name"] in ("healthy-writer","healthy-read-only") and pre["authority"]==({"healthy-writer":"Exclusive writer lease","healthy-read-only":"Another station tab owns the writer lease"}[row["name"]])
+  assert len(h)==1 and h[0]["name"]=="bts.instrument.11-10.current.v1" and h[0]["mode"]=="exclusive" and type(h[0]["clientId"]) is str and h[0]["clientId"] and lease["pending"]==[] and pre["held"]==[h[0]["name"]]
+  assert absrect(frames[0]["rect"],l["scroll"])==absrect(frames[1]["rect"],m["scroll"])
+  assert absrect(l["button"]["rect"],l["scroll"])==absrect(m["button"]["rect"],m["scroll"])
+  assert m["scroll"]==n["scroll"]==z["scroll"] and m["visual"]==n["visual"]==z["visual"] and m["button"]==n["button"] and frames[1]["rect"]==frames[2]["rect"]==frames[3]["rect"]
+  host=[doc["receiptCompletedMonotonicNs"],q["issueNs"],q["returnedNs"],q["observedNs"],row["issueNs"],row["observedNs"]];assert all(type(v) is int and v>=0 for v in host) and host==sorted(host)
+  native=[v for f,o in zip(frames,obs) for v in (f["observedTime"],o["observedTime"])];assert all(num(v) for v in native) and native==sorted(native)
+  scroll=m["events"];assert l["events"]==[] and n["events"]==scroll and z["events"][:len(scroll)]==scroll
+  clicks=z["events"][len(scroll):]
+  for v in scroll+clicks:
+   assert v["trusted"] is v["topDocument"] is True and v["documentURL"]==l["documentURL"] and v["timeOrigin"]==l["timeOrigin"] and num(v["nativeTime"]) and num(v["observedTime"]) and 0<=v["nativeTime"]<=v["observedTime"] and vec(v["scroll"],2)
+  assert [v["observedTime"] for v in scroll+clicks]==sorted(v["observedTime"] for v in scroll+clicks)
+  assert [v["nativeTime"] for v in scroll+clicks]==sorted(v["nativeTime"] for v in scroll+clicks) and all(l["observedTime"]<=v["nativeTime"] for v in scroll) and all(n["observedTime"]<=v["nativeTime"] for v in clicks)
+  assert bool(scroll)==(l["scroll"]!=m["scroll"])
+  if scroll:assert scroll[-1]["scroll"]==m["scroll"]
+  assert all(v["kind"]=="scroll" and v["root"] is True and l["observedTime"]<=v["observedTime"]<=m["observedTime"] for v in scroll)
+  pt=n["button"]["point"];assert row["actionPoint"]==pt and [v["kind"] for v in clicks]==["pointerdown","pointerup","click"]
+  assert all(v["target"]=="theme" and v["tag"]=="BUTTON" and v["owner"] is True and v["root"] is False and v["scroll"]==n["scroll"] and v["point"]==pt and type(v["button"]) is int and v["button"]==0 and v["pointerType"]=="mouse" and v["primary"] is True and n["observedTime"]<=v["observedTime"]<=z["observedTime"] for v in clicks)
+  assert [v["buttons"] for v in clicks]==[1,0,0] and all(type(v["buttons"]) is int and type(v["pointerId"]) is int and v["pointerId"]>0 for v in clicks) and len({v["pointerId"] for v in clicks})==1
+  draws=stop["underlying"];callbacks=stop["callbacks"];ids=[v["id"] for v in callbacks];ordinaries=[v for v in draws if v["callbackId"] is None];actual=[v["callbackId"] for v in draws if v["callbackId"] is not None]
+  assert draws and callbacks and ordinaries and len(ids)==len(set(ids)) and actual==ids and draws[:len(ordinaries)]==ordinaries
+  assert row["drawRoster"]==[{"callbackId":v["callbackId"],"before":v["sequenceBefore"],"after":v["sequence"]} for v in draws]
+  seq=start["sequence"]
+  for u in draws:
+   assert type(u["sequenceBefore"]) is type(u["sequence"]) is int and u["sequenceBefore"]==seq and u["sequence"]==seq+1;seq=u["sequence"]
+   assert all(u[k]==start[k] for k in ("raw","writes","attempts","authority","contextId")) and all(u[k]==frames[2][k] for k in ("sceneUUID","cameraUUID","sourceUUID","documentURL","timeOrigin"))
+   assert num(u["localStarted"]) and num(u["localCompleted"]) and clicks[-1]["observedTime"]<=u["localStarted"]<=u["localCompleted"]<=z["observedTime"]
+  assert seq==stop["sequence"] and all(v["localCompleted"]<=callbacks[0]["started"] for v in ordinaries)
+  return True
+ except (KeyError,TypeError,ValueError,IndexError,AssertionError):return False
+
 theme=load("theme-proof.json");assert len(theme)==3
+positions=load("theme-position.json");assert len(positions)==2 and [q["preposition"] for q in theme[:2]]==positions
+for q in theme[:2]:assert independent_theme_position_bound(q)
 for q in theme[:2]:
  for cb in q["evidence"]["callbacks"]:
   u=[v for v in q["evidence"]["underlying"] if v["callbackId"]==cb["id"]];assert len(u)==1 and shared_matte_bound(u[0],cb,q["target"],q)
@@ -1626,6 +1683,7 @@ for c0 in load("consent-cases.json"):
   if c0[k] is not None:verify_action_binding(c0[k]["document"],c0[k]["observedMonotonicNs"])
 for v in load("theme-proof.json")[:2]:
  assert verify_action_binding(v["documentBefore"],v["issueNs"])==verify_action_binding(v["documentAfter"],v["observedNs"])
+ p=v["preposition"];assert verify_action_binding(p["documentBefore"],p["issueNs"])==verify_action_binding(p["documentAfter"],p["observedNs"])==verify_action_binding(v["documentBefore"],v["issueNs"])
 for v in load("pointers.json")+load("motions.json")+[load("native-front-occlusion.json")["plan"],load("native-front-occlusion.json")["approach"]]:
  assert verify_action_binding(v["documentBefore"],v["driverIssueNs"])==verify_action_binding(v["documentAfter"],v["driverObservedNs"])
 for v in load("charts.json"):
