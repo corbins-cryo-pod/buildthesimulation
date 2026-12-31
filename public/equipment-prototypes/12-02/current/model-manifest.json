@@ -1,0 +1,110 @@
+{
+  "schema": "bts.12-02.current-documentary-source.v1",
+  "equipment": "12-02",
+  "sourceMain": "297db965b87f77216791451dea6f39d837d3f4d6",
+  "sourceTree": "a5c44951e5dce7673ced7994381c229e7c9ee720",
+  "assets": {
+    "direct": {
+      "path": "public/equipment/12-02/nikon-ti2-optical.glb",
+      "bytes": 40280,
+      "sha256": "74d37b64efe3c334201ebaff4a75e1b152464bd1eacc9865869879f9e58becae",
+      "git": "d06af80a2a4d1d4905d02614a7dffd289883835e",
+      "nodes": 96,
+      "sourceMeshes": 15,
+      "sourceMaterials": 21,
+      "instantiatedPrimitives": 94,
+      "instantiatedVertices": 6528,
+      "instantiatedTriangles": 12832,
+      "dynamicGroup": {
+        "index": 63,
+        "name": "Nosepiece_switch",
+        "children": [
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73
+        ]
+      },
+      "originalCommit": "f15c21571ffed7e22ec5e331790a7965aa20e8db"
+    },
+    "history": {
+      "path": "public/simulations/crystal-palace/working-models/12-02.glb.gz",
+      "bytes": 128530,
+      "sha256": "858716530f3c05d6066805fc9510877d213781ef97987126ef1d1c8fc69f6773",
+      "git": "b5a88f2fc1f5dceff85f20abec0369da4c4285f4",
+      "decodedBytes": 688496,
+      "decodedSHA256": "50ceeaadb565ed0815c4279cb985620c6b5a0c5f535dfbc2e161a129f3e7a18f",
+      "nodes": 148,
+      "sourceMeshes": 99,
+      "sourceMaterials": 16,
+      "instantiatedPrimitives": 148,
+      "instantiatedVertices": 33107,
+      "instantiatedTriangles": 22228,
+      "originalCommit": "5fb7d3daf38361b3fae214e89d09b95e27ace824",
+      "translationM": [
+        0.17135005503892897,
+        -0.8830000007599592,
+        0.9885273072123529
+      ],
+      "datum": "Original Base_240x495p3 center in direct and original historical matrix, no scaling or rotation; historical surfaces all passive"
+    },
+    "solver": {
+      "path": "public/equipment/12-02/reticle.mjs",
+      "bytes": 3414,
+      "sha256": "3e2d531680fa14ff8a90b14a16321b3138f159438d185373554a154efbc10814",
+      "git": "7f52ae2c5418f79c3309023856090633c2780975"
+    },
+    "interaction": {
+      "path": "public/equipment/12-02/vr-station.json",
+      "bytes": 1421,
+      "sha256": "0bc60f0a6529815ca3afdaf2f6e4cb92003ba5c399ee327a7daa7409d52b0d2f",
+      "git": "4cd5b76366a9a21fa12c3da3d638d0ab065fb307"
+    },
+    "plan": {
+      "path": "public/equipment/12-02/reference-plan.json",
+      "bytes": 757,
+      "sha256": "caebe2063a7b9ad3bb5b6551853bbcb3b7ec3d48894f90b7910616f8a774979c",
+      "git": "ad483f792006c7d8c40c9bb3f6febd96fdba66a9"
+    },
+    "archive": {
+      "path": "public/equipment/12-02/example-pitch.json",
+      "bytes": 764,
+      "sha256": "a10ea7da3a1af429d14f4b408337f2383a0b36ab7edec2676938a055e7d40d87",
+      "git": "3073b9ca752b6a52cbd676f5049a924226d582b9"
+    },
+    "verification": {
+      "path": "public/equipment/12-02/verification.json",
+      "bytes": 2787,
+      "sha256": "59eacbcdf3fb9341336c298585c70da9b886378e9518dc0b0dad344cd769ce28",
+      "git": "5696e9531fadd2133639b242d2e840a69f1cbb76"
+    },
+    "references": {
+      "path": "public/equipment/12-02/references.json",
+      "bytes": 1467,
+      "sha256": "448603858ee841f9f3ca16172112d60aaf0a7738898f562afe78e0f29837389f",
+      "git": "87c6d7e970da2a0bb83ce7b9ac61f73fee93c4ca"
+    }
+  },
+  "sourceActions": {
+    "Controller_magnification_dial": "toggle",
+    "Controller_capture_key": "measure",
+    "Sealed_reticle": "measure"
+  },
+  "scope": {
+    "documentaryBody": true,
+    "inertSyntheticRaster": true,
+    "sourcePoseOnly": true,
+    "measuredOpticalPerformance": false,
+    "physicalOperation": false,
+    "physicalHeadsetTest": false,
+    "nativePalaceIntegration": false,
+    "formalEngineeringAcceptance": false
+  },
+  "unknown": "Exact installed configuration, optics, control layout, proprietary modes, physical calibration and specimen imaging are unmodeled. Historic source has different detailed geometry, not a functioning optical model. No manufacturer images copied."
+}
