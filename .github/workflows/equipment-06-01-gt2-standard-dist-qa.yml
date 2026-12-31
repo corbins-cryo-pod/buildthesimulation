@@ -1,7 +1,7 @@
-name: 06-01 GT2 deferred theme isolated standard-dist evidence
+name: 06-01 GT2 exact diagnostic transport standard-dist evidence
 on:
   push:
-    branches: [equipment/qa-06-01-gt2-deferred-ef7991a]
+    branches: [equipment/qa-06-01-gt2-diagnostic-transport-4aa2c9]
 permissions:
   contents: read
 concurrency:
@@ -34,7 +34,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 7
+          fetch-depth: 8
           persist-credentials: false
       - name: Exact first-natural parent trees, immutable input bytes and scope
         shell: bash
@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-06-01-gt2-deferred-ef7991a
+          test "$GITHUB_REF" = refs/heads/equipment/qa-06-01-gt2-diagnostic-transport-4aa2c9
           python - <<'PY'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
@@ -50,22 +50,45 @@ jobs:
           assert e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          for c in HEAD HEAD~1 HEAD~2 HEAD~3 HEAD~4 HEAD~5; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
-          test "$(git rev-parse HEAD~6)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~6^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD~5)" = a6c35c9d93997f9e2308f64fcd35eaa4907fc3fc
-          test "$(git rev-parse HEAD~5^{tree})" = fcf29149a550e429c3017d0a7d1ecc5eafa94c0c
-          test "$(git rev-parse HEAD~4)" = e6289a1e54ddebc20250e23fba23507b564adb1f
-          test "$(git rev-parse HEAD~4^{tree})" = a9c127a2e9daaaf95aa29b25277f029518d3691f
-          test "$(git rev-parse HEAD~3)" = 99ef1c77a393dfe934d367e4baf5e580078a95dc
-          test "$(git rev-parse HEAD~3^{tree})" = 0a78f975c18ecf4826250d36bf2facfb79641c25
-          test "$(git rev-parse HEAD~2)" = 6967cc6cb58346b7001e55e52a917c22b65dc86d
-          test "$(git rev-parse HEAD~2^{tree})" = c7cb6e9bf4dc91124a9823aeffd067bf09476520
-          test "$(git rev-parse HEAD~1^{tree})" = 5d2166d59298631e2f1d39843a7d3569af6a30aa
-          git log -7 --format="%H %T %P" > "$QA_OUT/lineage.txt"
-          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/product-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~2 HEAD > "$QA_OUT/cumulative-diff.txt"
+          test "$(git rev-parse HEAD~1)" = 4aa2c9bbb915d13e0e201416613c06aeaae0b6e3
+          test "$(git rev-parse HEAD~1^{tree})" = 0bcaef536cba785f10d99f7969eec910fafdf7ed
+          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/diagnostic-qa-diff.txt"
+          cat > "$QA_OUT/expected-diagnostic-qa.txt" <<'EOF'
+          M	.github/workflows/equipment-06-01-gt2-standard-dist-qa.yml
+          M	scripts/equipment-models/06-01/validate-union.py
+          EOF
+          diff -u "$QA_OUT/expected-diagnostic-qa.txt" "$QA_OUT/diagnostic-qa-diff.txt"
+          python - "$QA_OUT/diagnostic-tree-proof.json" <<'PY'
+          import subprocess as s,json,sys
+          def leaves(c):return dict((x.split(b'\t',1)[1].decode(),x.split(b'\t',1)[0].decode()) for x in s.check_output(['git','ls-tree','-rz',c]).split(b'\0') if x)
+          a,b=leaves('HEAD~1'),leaves('HEAD')
+          expected={'.github/workflows/equipment-06-01-gt2-standard-dist-qa.yml','scripts/equipment-models/06-01/validate-union.py'}
+          assert len(a)==len(b)==9603 and set(a)==set(b)
+          assert {p for p in a if a[p]!=b[p]}==expected
+          assert sum(a[p]==b[p] for p in a)==9601
+          open(sys.argv[1],'w').write(json.dumps({'parentLeaves':len(a),'candidateLeaves':len(b),'unchanged':9601,'qaModified':sorted(expected)},indent=2)+'\n')
+          PY
+          projection="$RUNNER_TEMP/gt2-source-projection-$GITHUB_RUN_ID-diagnostic.index"
+          test ! -e "$projection"
+          GIT_INDEX_FILE="$projection" git read-tree HEAD
+          GIT_INDEX_FILE="$projection" git update-index --force-remove -- .github/workflows/equipment-06-01-gt2-standard-dist-qa.yml scripts/equipment-models/06-01/browser-qa.py scripts/equipment-models/06-01/locate-render-source.mjs scripts/equipment-models/06-01/qa-runtime.js scripts/equipment-models/06-01/qa-seeds.mjs scripts/equipment-models/06-01/validate-union.py
+          test "$(GIT_INDEX_FILE="$projection" git write-tree)" = ef7991a73d62bf666e6da570ee45937df2592a17
+          for c in HEAD HEAD~1 HEAD~2 HEAD~3 HEAD~4 HEAD~5 HEAD~6; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~7)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~7^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~6)" = a6c35c9d93997f9e2308f64fcd35eaa4907fc3fc
+          test "$(git rev-parse HEAD~6^{tree})" = fcf29149a550e429c3017d0a7d1ecc5eafa94c0c
+          test "$(git rev-parse HEAD~5)" = e6289a1e54ddebc20250e23fba23507b564adb1f
+          test "$(git rev-parse HEAD~5^{tree})" = a9c127a2e9daaaf95aa29b25277f029518d3691f
+          test "$(git rev-parse HEAD~4)" = 99ef1c77a393dfe934d367e4baf5e580078a95dc
+          test "$(git rev-parse HEAD~4^{tree})" = 0a78f975c18ecf4826250d36bf2facfb79641c25
+          test "$(git rev-parse HEAD~3)" = 6967cc6cb58346b7001e55e52a917c22b65dc86d
+          test "$(git rev-parse HEAD~3^{tree})" = c7cb6e9bf4dc91124a9823aeffd067bf09476520
+          test "$(git rev-parse HEAD~2^{tree})" = 5d2166d59298631e2f1d39843a7d3569af6a30aa
+          git log -8 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          git diff-tree -r --no-renames --name-status HEAD~3 HEAD~2 > "$QA_OUT/product-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/qa-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~3 HEAD~1 > "$QA_OUT/cumulative-diff.txt"
           cat > "$QA_OUT/expected-product.txt" <<'EOF'
           M	src/lib/equipment/06-01/voxel-client.mjs
           M	tests/equipment-06-01-voxel-authority.mjs
@@ -90,7 +113,7 @@ jobs:
           diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
           diff -u "$QA_OUT/expected-cumulative.txt" "$QA_OUT/cumulative-diff.txt"
           # Exact source-only projections from the two reviewed source trees.
-          for spec in 'HEAD~3:434a90106276ad54ff1702cb3c4d60ab8db6fd7e' 'HEAD~1:ef7991a73d62bf666e6da570ee45937df2592a17'; do
+          for spec in 'HEAD~4:434a90106276ad54ff1702cb3c4d60ab8db6fd7e' 'HEAD~2:ef7991a73d62bf666e6da570ee45937df2592a17'; do
             commit="${spec%%:*}"
             expected="${spec#*:}"
             projection="$RUNNER_TEMP/gt2-source-projection-$GITHUB_RUN_ID-$expected.index"
@@ -104,7 +127,7 @@ jobs:
           python - "$QA_OUT/whole-tree-proof.json" <<'PY'
           import subprocess as s,json,sys
           def leaves(c):return dict((x.split(b'\t',1)[1].decode(),x.split(b'\t',1)[0].decode()) for x in s.check_output(['git','ls-tree','-rz',c]).split(b'\0') if x)
-          names=['HEAD~6','HEAD~5','HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD']
+          names=['HEAD~7','HEAD~6','HEAD~5','HEAD~4','HEAD~3','HEAD~2','HEAD~1']
           base,oldProduct,oldQA,priorSource,priorQA,newSource,newQA=map(leaves,names)
           assert tuple(map(len,[base,oldProduct,oldQA,priorSource,priorQA,newSource,newQA]))==(9589,9597,9603,9603,9603,9603,9603)
           assert len([k for k in base if base[k]==oldProduct.get(k)])==9588 and set(base)<=set(oldProduct)
@@ -151,7 +174,7 @@ jobs:
           0408f19edee1948fc1e7b1df8d30c4946027611059e843dde3fda7a5b80de78c  scripts/equipment-models/06-01/locate-render-source.mjs
           c90cdab6fa36ac20eb1dd5b2670f72507ad6e093d96c3c6b2709f2d5e05eef52  scripts/equipment-models/06-01/qa-runtime.js
           3639971021e603b771eabc783670c3713dba86a6671acd7dcb89c22dd9e1cd42  scripts/equipment-models/06-01/qa-seeds.mjs
-          48f625b402b68acac7a28e47426d4d3fff15bddfbe3048be362fdc31fdfad05f  scripts/equipment-models/06-01/validate-union.py
+          5f26589154d851f451bded2100f015a9aaa5340a6732d1b1111fc36a785b86e9  scripts/equipment-models/06-01/validate-union.py
           a3067ab9eb3dc36764eafff4de14db2057ecb0b8e0e9dea5eacb87042d1f265d  scripts/equipment/06-01/browser-qa.py
           c767d2d93b9bab9a45d0c7521e40e11f28de78bdb62b0cd1574dad1dadcbcc50  scripts/export-device-models.mjs
           260b9a328051de1449fc611b5e7c9e901a71383713ec32dc48a6efbbd985d9a2  scripts/render-device-previews.mjs
@@ -209,6 +232,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install playwright==1.57.0 Pillow==12.1.0 2>&1 | tee "$QA_OUT/python-install.log"
+          python scripts/equipment-models/06-01/validate-union.py --transport-selftest | tee "$QA_OUT/transport-selftest.json"
           chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
           test -x "$chrome"
           "$chrome" --version | tee "$QA_OUT/chrome-version.txt"

@@ -15,17 +15,110 @@ root=pathlib.Path(sys.argv[1]);cases={
 }
 summary={};sha=lambda b:hashlib.sha256(b).hexdigest()
 units=[65,0,13,10,55296,55357,56832,56320,90];marker={'encoding':'UTF16LE-code-units','units':units}
+# The original raw fixture remains a distinct typed exact nine-code-unit
+# marker. A native V8 JSON parse diagnostic is a second semantic type only
+# at the exact retained forensic DOM-status positions, never a raw value.
+status_units=list(map(ord,'''Readable corrupt traveler: Unexpected token 'A', "'''))+units+list(map(ord,'''" is not valid JSON'''))
+forensic_group='exact-corrupt-UTF16LE-download-repair'
+def exact_marker(v,expected):
+ return type(v)is dict and set(v)=={'encoding','units'} and type(v['encoding'])is str and v['encoding']=='UTF16LE-code-units' and type(v['units'])is list and all(type(x)is int and 0<=x<=65535 for x in v['units']) and v['units']==expected
+def expected_status_paths(case,name,doc):
+ if case!='consent':return set()
+ sub=((),('callbacks',0,'before'),('callbacks',0,'after'))
+ if name=='forensic-pre-repair.json':
+  assert type(doc)is dict
+  return {(k,*t,'dom','status') for k in ('before','afterDownload','preRepair') for t in sub}
+ if name=='groups.json':
+  assert type(doc)is list
+  hit=[i for i,x in enumerate(doc) if type(x)is dict and x.get('group')==forensic_group]
+  assert len(hit)==1
+  i=hit[0]
+  return {(i,k,*t,'dom','status') for k in ('afterDownload','preRepair') for t in sub}|{(i,'audit','callbacks',0,t,'dom','status') for t in ('before','after')}
+ return set()
+def at_path(doc,path):
+ for k in path:doc=doc[k]
+ return doc
+def validate_transport_document(doc,case,name):
+ allowed=expected_status_paths(case,name,doc);seen=set()
+ def visit(v,path):
+  if isinstance(v,str):
+   assert all(not 0xD800<=ord(c)<=0xDFFF for c in v),'Malformed raw reached Python/driver as a string'
+  elif isinstance(v,list):
+   for i,x in enumerate(v):visit(x,path+(i,))
+  elif isinstance(v,dict):
+   if 'rawMalformed' in v:assert 'raw'in v and v['raw'] is None and exact_marker(v['rawMalformed'],units)
+   if v.get('encoding')=='UTF16LE-code-units':
+    if not exact_marker(v,units):
+     assert exact_marker(v,status_units) and path in allowed and path not in seen,(case,name,path)
+     audit=at_path(doc,path[:-2]);dom=audit['dom'];historical='callbacks' in path
+     assert audit['raw'] is None and exact_marker(audit['rawMalformed'],units)
+     assert dom['status']==v and dom['authority']=='false' and dom['display']=='none' and dom['hidden'] is True and dom['aria']=='true'
+     assert dom['phase']==('graphics-unavailable' if historical else 'corrupt')
+     if historical:assert type(audit['writes']) is int and audit['writes']==0
+     else:assert type(audit['writes']) is list and audit['writes']==[] and type(audit['units']) is list and all(type(x)is int for x in audit['units']) and audit['units']==units
+     seen.add(path)
+   for k,x in v.items():visit(x,path+(k,))
+ visit(doc,())
+ assert seen==allowed,(case,name,allowed-seen,seen-allowed)
+ return len(seen)
+def join_forensic(f,groups):
+ q=[x for x in groups if type(x)is dict and x.get('group')==forensic_group]
+ assert len(q)==1;c=q[0]
+ assert f['afterDownload']==c['afterDownload'] and f['preRepair']==c['preRepair'] and f['download']==c['receipt']
+ assert f['before']['callbacks'][0]==c['audit']['callbacks'][0]
+def transport_selftest():
+ import copy
+ raw=copy.deepcopy(marker);status={'encoding':'UTF16LE-code-units','units':status_units.copy()}
+ def historical():
+  return dict(raw=None,rawMalformed=copy.deepcopy(raw),writes=0,dom=dict(status=copy.deepcopy(status),authority='false',display='none',hidden=True,aria='true',phase='graphics-unavailable'))
+ def live():
+  return dict(raw=None,rawMalformed=copy.deepcopy(raw),units=units.copy(),writes=[],dom=dict(status=copy.deepcopy(status),authority='false',display='none',hidden=True,aria='true',phase='corrupt'),callbacks=[dict(before=historical(),after=historical())])
+ f={k:live() for k in ('before','afterDownload','preRepair')};f['download']={'modeled':True}
+ g=[dict(group=forensic_group,receipt=copy.deepcopy(f['download']),afterDownload=copy.deepcopy(f['afterDownload']),preRepair=copy.deepcopy(f['preRepair']),audit=dict(raw='{}',dom={'status':'clean'},callbacks=copy.deepcopy(f['before']['callbacks'])))]
+ def verify(a,b):
+  assert validate_transport_document(a,'consent','forensic-pre-repair.json')==9
+  assert validate_transport_document(b,'consent','groups.json')==8
+  join_forensic(a,b)
+ verify(f,g)
+ assert validate_transport_document({'raw':None,'rawMalformed':raw},'consent','other.json')==0
+ passed=['exact-nine-unit-raw-fixture','exact-seventeen-contextual-status-markers-and-linked-receipts']
+ rejected=[]
+ def test(label,mut):
+  a,b=copy.deepcopy(f),copy.deepcopy(g);mut(a,b)
+  try:verify(a,b)
+  except (AssertionError,KeyError,TypeError,ValueError,IndexError):rejected.append(label);return
+  raise AssertionError('modeled transport forgery admitted: '+label)
+ def stat(a):return a['before']['dom']['status']['units']
+ test('wrong-status-prefix-code-unit',lambda a,b:stat(a).__setitem__(0,83))
+ test('wrong-status-suffix-code-unit',lambda a,b:stat(a).__setitem__(-1,79))
+ test('wrong-embedded-raw-code-unit',lambda a,b:stat(a).__setitem__(50,55297))
+ test('boolean-instead-of-numeric-code-unit',lambda a,b:a['before']['rawMalformed']['units'].__setitem__(1,False))
+ test('wrong-status-length',lambda a,b:stat(a).append(0))
+ test('extra-marker-field',lambda a,b:a['before']['dom']['status'].__setitem__('extra',True))
+ test('wrong-key',lambda a,b:a['before']['dom'].__setitem__('not_status',a['before']['dom'].pop('status')))
+ test('missing-status-count',lambda a,b:a['before']['dom'].__setitem__('status','not retained'))
+ test('extra-status-count',lambda a,b:a['before']['dom'].__setitem__('foreign',copy.deepcopy(status)))
+ test('raw-marker-substituted-for-diagnostic',lambda a,b:a['before']['dom'].__setitem__('status',copy.deepcopy(raw)))
+ test('diagnostic-marker-as-rawMalformed',lambda a,b:a['before'].__setitem__('rawMalformed',copy.deepcopy(status)))
+ test('non-null-owning-raw',lambda a,b:a['before'].__setitem__('raw','{}'))
+ test('wrong-owning-phase',lambda a,b:a['before']['dom'].__setitem__('phase','empty'))
+ test('wrong-owning-authority',lambda a,b:a['before']['dom'].__setitem__('authority','true'))
+ test('wrong-owning-display',lambda a,b:a['before']['dom'].__setitem__('display','block'))
+ test('wrong-owning-write-count',lambda a,b:a['before']['callbacks'][0]['before'].__setitem__('writes',1))
+ test('wrong-top-raw-units',lambda a,b:a['before']['units'].__setitem__(0,66))
+ test('wrong-forensic-group-name',lambda a,b:b[0].__setitem__('group','foreign'))
+ test('duplicate-forensic-group',lambda a,b:b.append(copy.deepcopy(b[0])))
+ test('status-at-repaired-top',lambda a,b:b[0]['audit']['dom'].__setitem__('status',copy.deepcopy(status)))
+ test('wrong-linkage-copy',lambda a,b:b[0]['receipt'].__setitem__('modeled',False))
+ for label,case,name,doc in [('wrong-case','normal','forensic-pre-repair.json',f),('wrong-file','consent','other.json',f),('malformed-surrogate-string','consent','other.json',{'raw':chr(0xD800)})]:
+  try:validate_transport_document(doc,case,name)
+  except (AssertionError,KeyError,TypeError,ValueError,IndexError):rejected.append(label)
+  else:raise AssertionError('modeled transport forgery admitted: '+label)
+ return {'scope':'modeled exact transport classifier controls only; no browser evidence','passed':passed,'rejected':rejected}
+if sys.argv[1:]==['--transport-selftest']:
+ print(json.dumps(transport_selftest(),separators=(',',':')));sys.exit(0)
 external={k:os.environ[k] for k in ['GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF']}
-assert external['GITHUB_RUN_ATTEMPT']=='1' and external['GITHUB_REF']=='refs/heads/equipment/qa-06-01-gt2-deferred-ef7991a'
-def validate_transport(v):
- if isinstance(v,str):
-  assert all(not 0xD800<=ord(c)<=0xDFFF for c in v),'Malformed raw reached Python/driver as a string'
- elif isinstance(v,list):
-  for x in v:validate_transport(x)
- elif isinstance(v,dict):
-  if 'rawMalformed' in v:assert 'raw'in v and v['raw'] is None and v['rawMalformed']==marker
-  if v.get('encoding')=='UTF16LE-code-units':assert v==marker
-  for x in v.values():validate_transport(x)
+assert external['GITHUB_RUN_ATTEMPT']=='1' and external['GITHUB_REF']=='refs/heads/equipment/qa-06-01-gt2-diagnostic-transport-4aa2c9'
 for k,required in cases.items():
  p=root/f'gt2-0601-{k}';r=json.loads((p/'browser/result.json').read_text());assert r['case']==k and r['verified'] is True and r['error'] is None,k
  runner=json.loads((p/'runner.json').read_text());assert runner['QA_CASE']==k and all(runner[n]==v for n,v in external.items()),(k,runner,external)
@@ -35,7 +128,12 @@ for k,required in cases.items():
  assert paths==set(inventory['files']), (k,paths^set(inventory['files']))
  for rel,v in inventory['files'].items():
   f=p/rel;assert not f.is_symlink() and f.is_file() and f.stat().st_size==v['bytes'] and sha(f.read_bytes())==v['sha256'],(k,rel)
- for f in (p/'browser').rglob('*.json'):validate_transport(json.loads(f.read_text()))
+ assert json.loads((p/'transport-selftest.json').read_text())==transport_selftest()
+ status_count=0
+ for f in (p/'browser').rglob('*.json'):
+  status_count+=validate_transport_document(json.loads(f.read_text()),k,str(f.relative_to(p/'browser')))
+ assert status_count==(17 if k=='consent' else 0)
+ if k=='consent':join_forensic(json.loads((p/'browser/forensic-pre-repair.json').read_text()),json.loads((p/'browser/groups.json').read_text()))
  console=json.loads((p/'browser/console.json').read_text());classification=json.loads((p/'browser/console-classification.json').read_text())
  assert classification['records']==console and classification['nativeLevels']==dict(collections.Counter(x['type'] for x in console))==r['consoleLevels']
  assert classification['pageErrors']==json.loads((p/'browser/page-errors.json').read_text())
