@@ -162,7 +162,7 @@ class QA:
   chooser=[];downloads=[];p.on('filechooser',lambda e:chooser.append(e));p.on('download',lambda e:downloads.append(e))
   for key in ('reset','save','file'):
    p.evaluate('id=>__fezqa.arm(id)','fez-h-'+key);self.snap(p,'arm-'+key+':before');self.click(p,key)
-   p.wait_for_function("id=>__fezqa.graphicsArms.some(x=>x.id===id&&x.post)",arg='fez-h-'+key);p.wait_for_function('()=>__fezqa.snap().lost===true&&!__fezqa.snap().authority');self.snap(p,'arm-'+key+':held')
+   p.wait_for_function("id=>__fezqa.graphicsArms.some(x=>x.id===id&&x.post)",arg='fez-h-'+key);p.wait_for_function('()=>__fezqa.graphicsReady()');self.snap(p,'arm-'+key+':held')
    if key=='reset':
     self.snap(p,'gl-held');p.set_viewport_size({'width':320,'height':844});p.wait_for_timeout(150);self.snap(p,'gl-held-resized')
    p.evaluate('()=>__fezqa.restore()');p.wait_for_function('()=>__fezqa.snap().lost===false&&__fezqa.snap().authority',timeout=20000)
@@ -170,7 +170,7 @@ class QA:
    if key=='reset':self.layout_check(p,'gl-restored-layout');self.photo(p,'gl-restored');self.snap(p,'gl-restored-state')
   need(not chooser and not downloads,'native pre-event loss produced chooser/download');self.action(p,'gl-resumed','reset')
   z=self.page(self.context(),'gl-stale');self.ready(z);self.action(z,'gl-stale-reset','reset');v=self.snap(z,'gl-stale-base')
-  z.evaluate('()=>__fezqa.loss()');z.wait_for_function('()=>__fezqa.snap().lost===true&&!__fezqa.snap().authority');self.snap(z,'gl-stale-held')
+  z.evaluate('()=>__fezqa.loss()');z.wait_for_function('()=>__fezqa.graphicsReady()');self.snap(z,'gl-stale-held')
   z.evaluate('v=>__fezqa.driftOnRestore(v)',changed(revision=2,profile='limited',target=.9));z.evaluate('()=>__fezqa.restore()')
   z.wait_for_function('()=>__fezqa.snap().lost===false&&!__fezqa.snap().authority&&__fezqa.leases.some(x=>x.released)',timeout=20000);self.snap(z,'gl-stale-retired')
  def lifecycle(self):
