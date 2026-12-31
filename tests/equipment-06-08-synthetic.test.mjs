@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {initial,validate,encode,decode,transition,solve,profiles} from '../src/lib/equipment/06-08/synthetic.mjs';
 test('Initial reachable series circuit conserves model pressure drop',()=>{const s=initial(),r=solve(s);assert.equal(r.rows.length,61);assert.equal(r.settled,true);assert.ok(Math.abs(r.final.p-.6)<1e-12);assert.ok(Math.abs(r.final.q-.2)<1e-12);for(const x of r.rows){assert.ok(Math.abs(x.p-x.q*(r.r1+r.r2))<1e-12);assert.equal(x.node,x.q*r.r2);assert.ok(x.q>=0&&x.p<=1)}assert.equal(r.measured,false);assert.equal(r.calibrated,false);assert.equal(r.realDevice,false)});
 test('Limited target records saturation and residual without false settling',()=>{const r=solve(transition(initial(),'profile','limited'));assert.equal(r.final.p,1);assert.equal(r.final.q,.2);assert.equal(r.final.limited,true);assert.equal(r.settled,false);assert.ok(Math.abs(r.final.error-.7)<1e-12)});
@@ -12,3 +12,25 @@ test('Unknown actions, inherited profiles, invalid mode and counterfeit sensors 
 test('All bounded fixtures immutable and all sampled targets finite, predictable',()=>{assert.ok(Object.isFrozen(profiles));for(const [id,p] of Object.entries(profiles)){assert.ok(Object.isFrozen(p));for(let t=0;t<=100;t++){const s=transition(transition(initial(),'profile',id),'target',t/100),r=solve(s);const expected=Math.min(1/(p.r1+p.r2),t/100);assert.ok(Math.abs(r.final.q-expected)<1e-12);assert.equal(r.settled,Math.abs(t/100-expected)<=1e-6);assert.ok(r.rows.every(x=>Number.isFinite(x.p)&&Number.isFinite(x.q)&&Number.isFinite(x.node)))}}});
 
 test('Profile IDs must be exact strings, not coerced keys',()=>{for(const bad of [['reachable'],['limited'],new String('reachable'),{toString:()=> 'reachable'}]){assert.throws(()=>validate({...initial(),profile:bad}));assert.throws(()=>transition(initial(),'profile',bad))}assert.equal(transition(initial(),'profile','limited').profile,'limited')});
+
+test('Responsive source permits tracks and native controls to shrink, matching component-local control palette (declaration check, not browser evidence)',()=>{
+ const read=relative=>readFileSync(new URL(relative,import.meta.url),'utf8');
+ const legacy=read('../src/pages/simulations/equipment/06-08/simulator.astro'),hydraulic=read('../src/components/equipment/FlowEZSynthetic.astro');
+ const declaration=(text,selector,body)=>assert.ok(text.includes(selector+'{'+body+'}'),selector+' responsive declaration');
+ declaration(legacy,'.e-grid','grid-template-columns:minmax(0,1fr)');
+ declaration(legacy,'.e-grid>*','min-width:0;max-width:100%');
+ declaration(legacy,'.e-fields label','min-width:0;max-width:100%');
+ declaration(legacy,'#fez-frame','width:100%;min-width:0;max-width:100%');
+ declaration(legacy,'#fez figure','min-width:0;max-width:100%');
+ assert.ok(legacy.includes('@media(max-width:480px){.e-fields{grid-template-columns:minmax(0,1fr)}}'));
+ declaration(hydraulic,'.fez-hydraulic button','min-width:0;min-height:2.45rem;border:1px solid var(--border);border-radius:3px;background:var(--panel);color:var(--text);font:inherit;padding:.3rem .5rem;box-sizing:border-box');
+ declaration(hydraulic,'.fez-hydraulic button:disabled','opacity:.52');
+ declaration(hydraulic,'.fez-hydraulic label','font-size:1rem;color:var(--text)');
+ declaration(hydraulic,'.fez-h-grid>div','min-width:0;max-width:100%');
+ declaration(hydraulic,'#fez-h-controls,.fez-h-io','grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%');
+ declaration(hydraulic,'#fez-h-controls','margin-inline:0');
+ declaration(hydraulic,'#fez-h-controls label,.fez-h-io label','min-width:0;max-width:100%');
+ declaration(hydraulic,'#fez-h-controls legend','max-width:100%;overflow-wrap:anywhere');
+ declaration(hydraulic,'#fez-h-file','width:100%;min-width:0;max-width:100%');
+ for(const text of [legacy,hydraulic])assert.doesNotMatch(text,/overflow(?:-x)?\s*:\s*(?:hidden|clip)\b/);
+});

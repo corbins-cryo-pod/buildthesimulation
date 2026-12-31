@@ -31,6 +31,10 @@
 </section>
 <script>import '../../lib/equipment/06-08/synthetic-client.mjs';</script>
 <style>
+/* The parent simulator's scoped button declaration cannot reach this component. */
+.fez-hydraulic button{min-width:0;min-height:2.45rem;border:1px solid var(--border);border-radius:3px;background:var(--panel);color:var(--text);font:inherit;padding:.3rem .5rem;box-sizing:border-box}
+.fez-hydraulic button:disabled{opacity:.52}
+.fez-hydraulic label{font-size:1rem;color:var(--text)}
 .fez-h-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem}.fez-h-grid>div{min-width:0}
 #fez-h-model{display:block;width:100%;height:clamp(280px,36vw,460px);background:var(--panel);touch-action:none}
 #fez-h-controls{display:grid;gap:.55rem;min-width:0;border:1px solid var(--border);padding:.75rem}
@@ -39,5 +43,12 @@
 .fez-h-io{display:grid;gap:.5rem;margin-top:.6rem}#fez-h-consent{background:var(--panel);color:var(--text);border:1px solid var(--border);max-width:min(90vw,34rem)}
 .fez-hydraulic .e-over{overflow:auto}.fez-hydraulic table{border-collapse:collapse;width:100%;font-size:.85rem}.fez-hydraulic th,.fez-hydraulic td{padding:.35rem;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
 .fez-h-chart{display:block;width:min(100%,42rem);height:auto;color:var(--text)}#fez-h-reading{display:block;overflow-wrap:anywhere}
-@media(max-width:820px){.fez-h-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){
+ .fez-h-grid{grid-template-columns:minmax(0,1fr)}.fez-h-grid>div{min-width:0;max-width:100%}
+ #fez-h-controls,.fez-h-io{grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%}
+ #fez-h-controls{margin-inline:0}
+ #fez-h-controls label,.fez-h-io label{min-width:0;max-width:100%}
+ #fez-h-controls legend{max-width:100%;overflow-wrap:anywhere}
+ #fez-h-file{width:100%;min-width:0;max-width:100%}
+}
 </style>
