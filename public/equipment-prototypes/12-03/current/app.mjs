@@ -89,11 +89,11 @@ function profileSvg(channel){
  const el=$('profiles'),ns='http://www.w3.org/2000/svg',C=colorSet(),children=[];
  const make=(tag,a,text)=>{let n=document.createElementNS(ns,tag);for(let[k,v]of Object.entries(a))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;children.push(n)};
  for(const [i,row]of planes.centerLines(channel).entries()){
-  const left=62,right=581,y=15+i*80,base=y+51,min=row.coordinateUm[0],max=row.coordinateUm.at(-1),X=v=>left+(v-min)/(max-min)*(right-left),Y=v=>base-(v-.04)*48;
+  const left=88,right=581,y=15+i*80,base=y+51,min=row.coordinateUm[0],max=row.coordinateUm.at(-1),X=v=>left+(v-min)/(max-min)*(right-left),Y=v=>base-(v-.04)*48;
   make('line',{x1:left,y1:base,x2:right,y2:base,stroke:C.grid});make('text',{x:7,y:y+24},row.axis+' µm');
   make('polyline',{points:row.values.map((v,k)=>X(row.coordinateUm[k])+','+Y(v)).join(' '),fill:'none',stroke:C.ink,'stroke-width':1.5});
   if(row.width.crossingsUm){let [a,b]=row.width.crossingsUm;make('line',{x1:X(a),x2:X(b),y1:Y(.54),y2:Y(.54),stroke:C.accent,'stroke-width':2});}
-  make('text',{x:left,y:base+15},min.toFixed(2));make('text',{x:right,y:base+15,'text-anchor':'end'},max.toFixed(2));
+  make('text',{x:left,y:base+23},min.toFixed(2));make('text',{x:right,y:base+23,'text-anchor':'end'},max.toFixed(2));
  }el.replaceChildren(...children);
 }
 function renderState(){

@@ -213,6 +213,15 @@ function lsmHarness(){
 test('actual pinned r182 ordinary mouse, pen and single-touch source tap remains one journal cycle',()=>{
  for(const kind of ['mouse','pen','touch']){const h=lsmHarness();h.mouseDown({pointerType:kind});h.up({pointerType:kind});assert.equal(h.selected,1);assert.equal(c.parseRaw(h.record).state.orientation,'XZ');assert.equal(h.orbit._pointers.length,0);h.binding.dispose()}
 });
+
+test('trusted descendant focus loss cannot retire a source tap; only the actual trusted window blur retires',()=>{
+ for(const kind of ['mouse','pen','touch']){
+  const normal=lsmHarness();normal.mouseDown({pointerType:kind});normal.emit('blur',normal.other);normal.up({pointerType:kind});assert.equal(normal.selected,1);assert.equal(c.parseRaw(normal.record).state.orientation,'XZ');normal.binding.dispose();
+  const lost=lsmHarness();lost.mouseDown({pointerType:kind});lost.emit('blur',lost.win);lost.up({pointerType:kind});assert.equal(lost.selected,0);assert.equal(lost.record,null);lost.binding.dispose();
+  const untrusted=lsmHarness();untrusted.mouseDown({pointerType:kind});untrusted.emit('blur',untrusted.win,{isTrusted:false});untrusted.up({pointerType:kind});assert.equal(untrusted.selected,1);untrusted.binding.dispose();
+ }
+ const armed=lsmHarness();armed.emit('keydown',armed.doc,{key:'Control'});assert.equal(armed.orbit._controlActive,true);armed.emit('blur',armed.other);assert.equal(armed.orbit._controlActive,true);assert.equal(armed.doc.count('keyup'),1);armed.emit('blur',armed.win);assert.equal(armed.orbit._controlActive,false);assert.equal(armed.doc.count('keyup'),0);armed.binding.dispose();
+});
 test('actual pinned r182 same owner chord 1→3→1 permanently retires source tap',()=>{
  const h=lsmHarness();h.mouseDown();h.move({buttons:3});h.move({buttons:1});h.up();assert.equal(h.selected,0);assert.equal(h.record,null);assert.equal(h.orbit._pointers.length,0);h.binding.dispose()
 });
@@ -366,4 +375,28 @@ test('exact trusted chooser cancel retires an obsolete proposal; rejected native
  h.event('import','cancel',{isTrusted:false});h.event('import','cancel',{target:h.el('new')});h.event('import','cancel',{currentTarget:h.el('new')});
  assert.equal(h.f.state().proposal,p);assert.equal(h.f.state().importGeneration,g);assert(h.el('consent').open);
  h.event('import','cancel');assert.equal(h.f.state().proposal,null);assert.equal(h.el('consent').open,false);h.event('affirm','click');assert.equal(m.reads,n);assert.equal(m.writes,w);assert.equal(m.x.confirmReplacement(p),false);assert.equal(m.writes,w);
+});
+
+test('responsive profile labels retain exact scientific data and allocate separate legible label gutters',()=>{
+ const app=appSource();const code=sourceBlock(app,'function profileSvg(channel){','function renderState()');let children=[];
+ const root={replaceChildren(...nodes){children=nodes}};
+ const doc={createElementNS(ns,tag){assert.equal(ns,'http://www.w3.org/2000/svg');return {tag,a:{},textContent:'',setAttribute(k,v){this.a[k]=String(v)}}}};
+ const colors={grid:'#80746a',ink:'#f3e9d2',accent:'#c19a61'};
+ const fn=new Function('$','document','planes','colorSet',code+'\nreturn profileSvg')(()=>root,doc,planes,()=>colors);
+ for(const channel of ['signal','background']){
+  fn(channel);const rows=planes.centerLines(channel);assert.equal(children.length,channel==='signal'?18:15);
+  let i=0;
+  for(const [k,row]of rows.entries()){
+   const y=15+k*80,base=y+51,left=88,right=581,min=row.coordinateUm[0],max=row.coordinateUm.at(-1),X=v=>left+(v-min)/(max-min)*(right-left),Y=v=>base-(v-.04)*48;
+   const line=children[i++],axis=children[i++],curve=children[i++];assert.deepEqual(line.a,{x1:String(left),y1:String(base),x2:String(right),y2:String(base),stroke:colors.grid});
+   assert.deepEqual([axis.tag,axis.a,axis.textContent],['text',{x:'7',y:String(y+24)},row.axis+' µm']);
+   assert.deepEqual(curve.a,{points:row.values.map((v,n)=>X(row.coordinateUm[n])+','+Y(v)).join(' '),fill:'none',stroke:colors.ink,'stroke-width':'1.5'});
+   if(row.width.crossingsUm){const [a,b]=row.width.crossingsUm,mark=children[i++];assert.deepEqual(mark.a,{x1:String(X(a)),x2:String(X(b)),y1:String(Y(.54)),y2:String(Y(.54)),stroke:colors.accent,'stroke-width':'2'})}
+   const start=children[i++],end=children[i++];assert.deepEqual([start.a,start.textContent],[{x:String(left),y:String(base+23)},min.toFixed(2)]);assert.deepEqual([end.a,end.textContent],[{x:String(right),y:String(base+23),'text-anchor':'end'},max.toFixed(2)]);
+   assert(left-7>=81&&base+23<=249&&260-(base+23)>=11);
+  }assert.equal(i,children.length);
+ }
+ const css=read(new URL('../public/equipment-prototypes/12-03/current/station.css',import.meta.url),'utf8'),html=read(new URL('../public/equipment-prototypes/12-03/current/index.html',import.meta.url),'utf8');
+ assert(css.includes('#profiles{aspect-ratio:600/260}#profiles text{fill:var(--ink);font:700 18px BTS Gothic,sans-serif}#scope-footer{font-size:18px;font-weight:700}@media(max-width:600px){#profiles text{font-size:30px}}'));
+ assert(html.includes('id="profiles" viewBox="0 0 600 260"'));assert(!html.includes('id="profiles" viewBox="0 0 600 250"'));
 });
