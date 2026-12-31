@@ -90,7 +90,32 @@
  q.plaque=()=>{const e=document.getElementById('s3mask-plaque'),b=e.getBoundingClientRect();return{hidden:e.hidden,text:e.textContent,left:e.style.left,top:e.style.top,width:e.offsetWidth,height:e.offsetHeight,rect:{x:b.x,y:b.y,w:b.width,h:b.height}}};
  q.plotScroll=()=>{const d=document.documentElement,b=document.body;return{scroll:[scrollX,scrollY],viewport:[innerWidth,innerHeight,devicePixelRatio],doc:[d.scrollWidth,d.scrollHeight,d.clientWidth,b.scrollWidth,b.clientWidth]}};
  q.viewportPaint=(renderer=liveScene?.renderer)=>{const r=document.documentElement,el=id=>document.getElementById('s3mask-'+id),css=getComputedStyle(r).getPropertyValue('--viewer-bg').trim(),clear=renderer?.getClearColor({copy(v){this.hex='#'+v.getHexString();return this}});return{state:q.snap(),chartWidths:[el('tile')?.clientWidth??null,el('trace')?.clientWidth??null],cssPalette:css,sharedPalette:window.BTSViewer?.color()??null,rendererPalette:clear?.hex??null,rendererCanvas:renderer?.domElement===canvas()}};
- q.parkedThemeDrain=async()=>{const take=(stage,stamp=null)=>({stage,stamp,paint:q.viewportPaint()}),rows=[take('start')];await new Promise(resolve=>requestAnimationFrame(stamp=>{rows.push(take('raf1',stamp));requestAnimationFrame(stamp2=>{rows.push(take('raf2',stamp2));setTimeout(()=>{rows.push(take('task'));resolve()},0)})}));return rows};
+ q.parkedThemeDrain=async()=>{
+  // Nested native callbacks can report an identical frame timestamp. Retain
+  // every callback; only a genuinely strictly later native timestamp may
+  // complete the second-frame witness. No synthetic events or discarded turns.
+  const limit=12,timeoutMs=2500,take=(stage,stamp=null,index=0,requestId=null,parent=null,scheduledAt=null)=>({stage,stamp,index,requestId,parent,scheduledAt,paint:q.viewportPaint()}),rows=[take('start')],start=rows[0].paint.state.at;
+  await new Promise(resolve=>{
+   let first=null,count=0,handle=null,task=null,deadline=null,done=false;
+   const stop=(stage,index=count+1,requestId=null,parent=null,scheduledAt=null)=>{
+    if(done)return;done=true;if(deadline!==null)clearTimeout(deadline);if(handle!==null)cancelAnimationFrame(handle);if(task!==null)clearTimeout(task);
+    const row=take(stage,null,index,requestId,parent,scheduledAt);if(stage==='task'&&row.paint.state.at-start>timeoutMs)row.stage='timeout';rows.push(row);resolve()
+   };
+   const queue=parent=>{
+    const scheduledAt=performance.now(),index=++count,requestId=requestAnimationFrame(stamp=>{
+     handle=null;if(done)return;
+     let stage;if(!Number.isFinite(stamp)||stamp<0)stage='raf-invalid';else if(first===null){first=stamp;stage='raf1'}else if(stamp===first)stage='raf-equal';else if(stamp>first)stage='raf2';else stage='raf-regressed';
+     const row=take(stage,stamp,index,requestId,parent,scheduledAt);rows.push(row);
+     if(row.paint.state.at-start>timeoutMs){stop('timeout');return}
+     if(stage==='raf-invalid'||stage==='raf-regressed'){stop('invalid');return}
+     if(stage==='raf2'){const when=performance.now(),id=setTimeout(()=>{task=null;stop('task',index+1,id,requestId,when)},0);task=id;return}
+     if(index>=limit){stop('limit');return}
+     queue(requestId)
+    });handle=requestId
+   };
+   deadline=setTimeout(()=>stop('timeout'),timeoutMs);queue(null)
+  });return rows
+ };
  // Explicit controlled QA layout change, not user input. Call the actual
  // renderer through the product's final wrapper before ResizeObserver.
  q.externalViewport=({width,height,collapse=false})=>{if(!liveScene)throw Error('No actual renderer');

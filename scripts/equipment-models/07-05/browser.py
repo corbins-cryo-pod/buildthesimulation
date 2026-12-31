@@ -332,7 +332,7 @@ class QA:
     # The product queues its own deferred theme task; shared viewer queues a
     # native rAF. Drain both while the source is still parked, not after restore.
     drain=lossless(p,'__s3maskqa.parkedThemeDrain()');y=self.snap(p,'viewport-collapsed-theme:after');self.actions.append({'name':'viewport-collapsed-theme','kind':'theme','changed':changed,'before':x,'after':y,'drain':drain})
-    self.need(x['raw']==y['raw']and x['writes']==y['writes']and y['draws']==pre['draws'] and y['renderCalls']==x['renderCalls'] and y['viewportState']=='parked' and drain[-1]['paint']['rendererPalette']==drain[-1]['paint']['cssPalette']==drain[-1]['paint']['sharedPalette'],'actual collapsed dark source/shared palette settled without native draw')
+    self.need(drain and drain[-1]['stage']=='task' and x['raw']==y['raw']and x['writes']==y['writes']and y['draws']==pre['draws'] and y['renderCalls']==x['renderCalls'] and y['viewportState']=='parked' and drain[-1]['paint']['rendererPalette']==drain[-1]['paint']['cssPalette']==drain[-1]['paint']['sharedPalette'],'actual collapsed dark source/shared palette settled without native draw after distinct native frames; timeout or callback cap is RED')
  def overview(self,p,name,selector):
   l=p.locator(selector);p.mouse.move(0,0);n=self.info(p)[1];f=self.frame(p)
   witness="""e=>{const b=e.getBoundingClientRect(),r=document.documentElement;return {rect:{x:b.left+scrollX,y:b.top+scrollY,w:b.width,h:b.height},scroll:[scrollX,scrollY],viewport:[innerWidth,innerHeight,devicePixelRatio],doc:[r.scrollWidth,r.scrollHeight,r.clientWidth,document.body.scrollWidth,document.body.clientWidth],theme:r.dataset.theme,text:e.innerText??e.textContent,owner:{tag:e.tagName,id:e.id,connected:e.isConnected}}}"""
