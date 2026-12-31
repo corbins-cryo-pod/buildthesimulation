@@ -250,4 +250,245 @@ for name,mut in [('wrong-binding',lambda r,l:l['solverBlob'].update(binding='x')
 for value in ['foreign','',None,True]:
  bad('original-bound-operand-wrong-immediate-owner-'+str(value),lambda value=value:actual_operand_proof(lambda r,l:r['initiator']['stack']['callFrames'][0].update(functionName=value)))
 for name,mut in [('missing-owner-name',lambda r,l:r['initiator']['stack']['callFrames'][0].pop('functionName')),('foreign-immediate-correct-deeper-owner',lambda r,l:r['initiator']['stack']['callFrames'].insert(0,{**r['initiator']['stack']['callFrames'][0],'functionName':'foreign'})),('non-async-owner',lambda r,l:l['solverBlob']['ownerFunction'].update({'async':False})),('anonymous-owner',lambda r,l:l['solverBlob']['ownerFunction'].update(name='')),('foreign-derived-owner',lambda r,l:l['solverBlob']['ownerFunction'].update(name='x')),('non-declaration-owner',lambda r,l:l['solverBlob']['ownerFunction'].update(type='FunctionExpression')),('non-identifier-owner',lambda r,l:l['solverBlob']['ownerFunction']['identifier'].update(type='Literal')),('owner-identifier-outside-function',lambda r,l:l['solverBlob']['ownerFunction']['identifier'].update(columnStart=1,columnEnd=3)),('operand-outside-owner-end',lambda r,l:l['solverBlob']['ownerFunction'].update(endLine=2,columnEnd=4236))]:bad('original-bound-operand-'+name,lambda mut=mut:actual_operand_proof(mut))
+# Corrected narrow visual evidence controls: exact CSS source, modeled geometry only.
+def pointer_local_names(text=None):
+ import symtable
+ text=(HERE/'qa_geometry.py').read_text() if text is None else text
+ t=next(x for x in symtable.symtable(text,'qa_geometry.py','exec').get_children()if x.get_name()=='pointer_case')
+ assert t.lookup('center').is_global() and not t.lookup('center').is_local() and t.lookup('projectedCenter').is_local()
+good('pointer-scroll-helper-is-global-projected-center-is-local',pointer_local_names)
+bad('previous-local-center-shadow-rejected',lambda:pointer_local_names((HERE/'qa_geometry.py').read_text().replace('projectedCenter','center')))
+def matte_control(mode='dark',background=(16,16,15),supportCount=3,forged=False):
+ from PIL import Image
+ from types import SimpleNamespace
+ with tempfile.TemporaryDirectory()as td:
+  p=pathlib.Path(td);im=Image.new('RGB',(100,100),background);box={'x':0,'y':0,'width':100,'height':100};coords=[(40,40),(50,50),(60,60)]
+  for x,y in coords[:supportCount]:im.putpixel((x,y),(128,128,128))
+  im.save(p/'viewport.png');assert g.exact_matte(im,box,mode)==(u.native_matte_proof(im,box,mode)[0][0],u.native_matte_proof(im,box,mode)[1])
+  shots={'selector':'#doric-model','clip':[0,0,100,100],'box':box,'postBox':box,'viewportPath':'viewport.png'}
+  receipt=g.pixel_receipt(SimpleNamespace(out=p),shots,[{'x':x,'y':y,'hit':{'index':1}}for x,y in coords],mode)
+  assert receipt['positive']==3 and receipt['background']==list(background)
+good('modeled-dark-exact-correct-matte-and-original-three-supports',matte_control)
+good('modeled-light-exact-original-matte-and-original-three-supports',lambda:matte_control('light',(232,223,206)))
+bad('previous-dark-native-matte-rejected',lambda:matte_control('dark',(48,47,45)))
+bad('one-channel-different-dark-matte-rejected',lambda:matte_control('dark',(16,17,15)))
+bad('dark-matte-is-not-light',lambda:matte_control('light',(16,16,15)))
+bad('still-require-three-native-contrast-supports',lambda:matte_control(supportCount=2))
+def title_file_fixture(width=320,mut=None):
+ root='HTML:-1/BODY:1/MAIN:0/MAIN:5';titlePath=root+'/H1:2';label=root+'/SECTION:5/DIV:2/DIV:1/LABEL:2';path=label+'/INPUT:0'
+ title={'path':titlePath,'id':None,'tag':'H1'};futura=('"Futura Book", Arial, sans-serif');body='"TeX Gyre Schola", "Times New Roman", serif';head='"Twentieth Century", "Bodoni MT Compressed", Arial, sans-serif'
+ v={'inner':width,'innerHeight':844,'client':width-15,'root':width-15,'body':width-15,'scrollX':0,'documentX':0};rect={'x':38.59375,'y':3193.90625,'w':227.8125,'h':40};lr={**rect,'y':3168.90625,'h':65};stationRect={'x':25,'y':406,'w':255,'h':6607.046875}
+ def measure(element,r,border=0,overflow='visible'):
+  return {'element':element,'rect':r,'overflowX':overflow,'overflowY':overflow,'direction':'ltr','transform':'none','borderLeft':border,'borderRight':border,'clientLeft':border,'clientTop':border,'clientWidth':int(r['w']-2*border+.5),'clientHeight':int(r['h']-2*border+.5),'offsetWidth':int(r['w']+.5),'scrollWidth':int(r['w']-2*border+.5)}
+ labels=label.split('/');chain=[]
+ for i in range(len(labels),0,-1):
+  part='/'.join(labels[:i]);tag=labels[i-1].split(':')[0];element={'path':part,'tag':tag,'id':'doric-custody'if part==root else None}
+  if part==label:r=lr
+  elif part==root:r=stationRect
+  elif part.startswith(root+'/'):r={'x':38.59375,'y':3000,'w':227.8125,'h':300}
+  else:r={'x':0,'y':0,'w':v['client'],'h':7120}
+  chain.append(measure(element,r,1 if part=='HTML:-1/BODY:1/MAIN:0'else 0))
+ element={'path':path,'id':'doric-file','tag':'INPUT'};inputMeasure=measure(element,rect,1,'clip')
+ file={'element':element,'label':{'path':label,'id':None,'tag':'LABEL'},'labelClass':'doric-file','type':'file','accept':'.utf16le,application/octet-stream','inputBoxSizing':'border-box','inputMinWidth':'0px','labelMinWidth':'0px','rect':rect,'labelRect':lr,'inputMeasure':inputMeasure,'chain':chain}
+ client={'left':1,'top':1,'width':226,'height':38};cr={'x':rect['x']+1,'y':rect['y']+1,'w':226,'h':38};ownClip={'lo':cr['x'],'hi':cr['x']+226,'top':cr['y'],'bottom':844,'rows':[{'element':element,'overflowX':'clip','overflowY':'clip','border':rect,'client':client,'rect':cr}],'includesOwn':True}
+ native={'section':{'rootPath':root,**stationRect},'viewport':v,'file':file,'fonts':{'status':'loaded','bodyVar':body,'headingVar':head,'body':body,'heading':head,'labelVar':'','label':'system-ui, sans-serif','titleFaceCheck':True,'titleFaces':[{'family':'Futura Book','status':'loaded','style':'normal','weight':'400'}]},'nodes':[{'element':title,'text':'Doric LED Driver'}],'tokens':[{'element':title,'text':w,'kind':'text','font':futura,'fontSize':{320:'28px',390:'28px',768:'29.184px'}[width]}for w in ['Doric','LED','Driver']]+[{'element':{'path':root+'/SECTION:5/H3:0','tag':'H3'},'kind':'text','text':'REFERENCE','font':head,'fontSize':'28px'},{'element':element,'kind':'control','key':'control:'+path,'rect':rect,'font':'system-ui, sans-serif','fontSize':'18px','horizontal':True,'tableOffset':0,'clip':{'lo':0,'hi':v['client'],'top':0,'bottom':844,'rows':[],'includesOwn':False},'ownClip':ownClip,'client':client,'opacityChain':[{'element':e,'opacity':'1'}for e in [element,*[c['element']for c in chain]]]}]}
+ if mut:mut(native)
+ assert narrow_capture.fonts(native)==native['fonts'] and u.fonts(native)==native['fonts']
+ assert narrow_capture.file_proof(native)==u.file_proof(native)=='control:'+path
+for w in [320,390,768]:good('modeled-source-title-and-native-file-'+str(w),lambda w=w:title_file_fixture(w))
+for name,change in [
+ ('fallback-wrong',lambda x:x['fonts'].update(label='Arial, sans-serif')),
+ ('fallback-variable-instead-of-match',lambda x:x['fonts'].update(labelVar='Arial, sans-serif')),
+ ('title-wrong-family',lambda x:x['tokens'][0].update(font='Arial, sans-serif')),
+ ('title-wrong-font-size',lambda x:x['tokens'][0].update(fontSize='29px')),
+ ('title-futura-in-h3',lambda x:x['tokens'][3].update(font='"Futura Book", Arial, sans-serif')),
+ ('title-face-unloaded',lambda x:x['fonts']['titleFaces'][0].update(status='unloaded')),
+ ('title-face-missing',lambda x:x['fonts'].update(titleFaces=[])),
+ ('title-face-check-false',lambda x:x['fonts'].update(titleFaceCheck=False)),
+ ('root-old-overflow',lambda x:x['viewport'].update(root=361)),
+ ('file-hidden-overflow',lambda x:x['file']['chain'][0].update(overflowX='hidden')),
+ ('file-ancestor-width-overflow',lambda x:x['file']['chain'][1].update(scrollWidth=362)),
+ ('file-foreign-ancestor',lambda x:x['file']['chain'][1]['element'].update(path='HTML:-1/BODY:1/DIV:9')),
+ ('file-intrinsic-width-old',lambda x:x['file']['rect'].update(w=322.78125)),
+ ('file-not-border-box',lambda x:x['file'].update(inputBoxSizing='content-box')),
+ ('file-no-min-width',lambda x:x['file'].update(inputMinWidth='auto')),
+ ('file-no-label-min-width',lambda x:x['file'].update(labelMinWidth='auto')),
+ ('file-hidden-at-root',lambda x:x['tokens'][-1].update(horizontal=False)),
+ ('file-fake-table-clip',lambda x:x['tokens'][-1]['clip'].update(rows=[{'fake':True}])),
+ ('file-type-changed',lambda x:x['file'].update(type='text')),
+ ('file-mime-changed',lambda x:x['file'].update(accept='*/*'))
+]:bad(name,lambda change=change:title_file_fixture(mut=change))
+def original_title_font():
+ b=(ROOT/'public/fonts/futura/Futura-Book.ttf').read_bytes()
+ assert len(b)==u.FUTURA_BYTES==64136 and hashlib.sha256(b).hexdigest()==u.FUTURA_SHA=='d3683a0e512f269edbebda9e095db4de44e77d016579cab3902b6b5779a02447' and hashlib.sha1(('blob '+str(len(b))+chr(0)).encode()+b).hexdigest()=='50e634b8a5a436fd6a7c82cece8d5889a3baa868'
+ css=(ROOT/'src/styles/title-typography.css').read_text();assert 'body h1:not(.brief-name) { font-size: clamp(28px, 3.8vw, 52px); }' in css and 'font-family: "Futura Book", Arial, sans-serif !important;'in css
+ station=(ROOT/'src/lib/equipment/11-01/passive.css').read_text();assert 'font-family:var(--font-label,system-ui,sans-serif)'in station
+ import re
+ for path in ['src/lib/equipment/11-01/passive.css','src/styles/site.css','src/styles/title-typography.css','src/styles/equipment.css','src/layouts/Layout.astro','public/styles/theme.css','public/styles/viewer-theme.css','public/styles/technical-publication.css']:
+  assert not re.search(r'--font-label\s*:',(ROOT/path).read_text()),path
+ subprocess.run(['node','--input-type=module','-e','new Function("return "+process.argv[1]);',narrow_capture.READ],check=True)
+good('exact-existing-futura-font-and-title-css-native-read-syntax',original_title_font)
+# New compile identity is sourced from the next *actual full standard build*
+# and exact actual native body receipts. The following are explicitly modeled
+# controls only, including the pinned minifier's transform of approved source.
+COMPILED_PREFIX="const x='doric-custody',y='Exact source hash mismatch',z='Original Doric LEDD_1 dormant source';const q={schedule:cb=>setTimeout(cb,0),cancel:id=>clearTimeout(id),apply:foo};let renderer=Reflect.construct(T.WebGLRenderer,[{canvas,context,alpha:false,antialias:true}]);"
+COMPILED_SEAM="const originalClear=renderer.setClearColor;renderer.setClearColor=function(...args){if(this===renderer&&args.length===2&&args[0]==='#302f2d'&&document.documentElement.dataset.theme==='dark')args[0]='#10100f';return Reflect.apply(originalClear,this,args)};"
+COMPILED_TAIL="window.BTSViewer.attach(renderer);async function sourceOwner(){const url=URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}));try{await import(url)}finally{URL.revokeObjectURL(url)}};"
+def new_locator_model(code):
+ with tempfile.TemporaryDirectory()as td:
+  p=pathlib.Path(td)/'_astro';p.mkdir();f=p/'source.js';f.write_text(code)
+  r=subprocess.run(['node',str(HERE/'locate-source.mjs'),td,'--display'],capture_output=True,text=True)
+  assert r.returncode==0,(r.stderr);loc=json.loads(r.stdout);assert loc['sha256']==hashlib.sha256(f.read_bytes()).hexdigest() and loc['bytes']==f.stat().st_size and loc['displayMatte']['renderer']==loc['receiver'];return loc
+good('current-display-locator-exact-modeled-if-and-native-apply',lambda:new_locator_model(COMPILED_PREFIX+COMPILED_SEAM+COMPILED_TAIL))
+def current_pinned_minifier():
+ with tempfile.TemporaryDirectory()as td:
+  dest=pathlib.Path(td)/'model.js';code="import {build} from 'esbuild';await build({entryPoints:['src/lib/equipment/11-01/passive-client.mjs'],bundle:true,external:['three','three/*'],format:'esm',minify:true,target:'es2020',outfile:process.argv[1]});"
+  subprocess.run(['node','--input-type=module','-e',code,str(dest)],cwd=ROOT,check=True);loc=new_locator_model(dest.read_text());assert '#302f2d' in loc['displayMatte']['setter']['text'] and '#10100f' in loc['displayMatte']['setter']['text']
+  origin='http://127.0.0.1:1';s=loc['solverBlob'];operand=s['importOperand'];frame={'url':origin+loc['path'],'lineNumber':operand['line']-1,'columnNumber':operand['columnStart']-1,'functionName':s['ownerFunction']['name']};row={'type':'Script','initiator':{'type':'script','stack':{'callFrames':[frame]}}};both_solver_helpers(lambda m:m.solver_import_site(row,origin,loc))
+  frame['columnNumber']-=1
+  for m in (c,u):
+   try:m.solver_import_site(row,origin,loc)
+   except AssertionError:continue
+   raise AssertionError('Adjacent current modeled operand admitted')
+good('current-approved-source-pinned-minifier-modeled-exact-seam-owner-operand',current_pinned_minifier)
+for label,change in [
+ ('old-no-matte',lambda z:COMPILED_PREFIX+COMPILED_TAIL),
+ ('foreign-receiver',lambda z:z.replace('this===renderer','this===foreign')),
+ ('changed-argument-count',lambda z:z.replace('args.length===2','args.length===1')),
+ ('wrong-original-dark',lambda z:z.replace('#302f2d','#302f2e')),
+ ('wrong-current-dark',lambda z:z.replace('#10100f','#101010')),
+ ('missing-root-mode',lambda z:z.replace("&&document.documentElement.dataset.theme==='dark'",'')),
+ ('wrong-root-mode',lambda z:z.replace("dataset.theme==='dark'","dataset.theme==='light'")),
+ ('wrong-original-setter',lambda z:z.replace('originalClear=renderer.setClearColor','originalClear=foreign.setClearColor')),
+ ('wrong-native-receiver',lambda z:z.replace('Reflect.apply(originalClear,this,args)','Reflect.apply(originalClear,foreign,args)')),
+ ('wrong-native-args',lambda z:z.replace('Reflect.apply(originalClear,this,args)','Reflect.apply(originalClear,this,[])')),
+ ('extra-draw',lambda z:z.replace('return Reflect.apply','renderer.render();return Reflect.apply')),
+ ('renderer-rebind',lambda z:z.replace('const originalClear','renderer=foreign;const originalClear')),
+ ('original-clear-rebind',lambda z:z.replace('const originalClear','let originalClear').replace(';window.BTSViewer',';originalClear=foreign;window.BTSViewer')),
+ ('foreign-lexical-block',lambda z:COMPILED_PREFIX+'{'+COMPILED_SEAM+'}'+COMPILED_TAIL)
+]:bad('current-display-locator-'+label,lambda change=change:new_locator_model(change(COMPILED_PREFIX+COMPILED_SEAM+COMPILED_TAIL)))
+def compiled_fixture(mut=None):
+ with tempfile.TemporaryDirectory()as td:
+  root=pathlib.Path(td);proof=root/'compiled-proof';b=root/'browser';b.mkdir();path='/_astro/simulator.astro_astro_type_script_index_0_lang.ModelOnly.js';modulePath=proof/path[1:];modulePath.parent.mkdir(parents=True)
+  module=(COMPILED_PREFIX+COMPILED_SEAM+COMPILED_TAIL).encode();modulePath.write_bytes(module);rawLoc=subprocess.check_output(['node',str(HERE/'locate-source.mjs'),str(proof),'--display']);(root/'actual-compiled-locator.json').write_bytes(rawLoc);entry=('<html><head><script type="module" src="'+path+'"></script></head></html>').encode();(proof/'entry.html').write_bytes(entry);sha=lambda x:hashlib.sha256(x).hexdigest();head='1'*40
+  def save(p,x):p.write_text(json.dumps(x))
+  save(root/'inventory.json',{'external':{'GITHUB_SHA':head}})
+  r={'scope':'exact ordinary full standard build generated bytes retained before browser; not native response','head':head,'sourceTree':'094401036f0c4d2193a86d512ea1584c56b480ed','appSHA':'9155fb97dd66ea121c3a1c3c5cbe34b2e78a5139077c58876eb2ad6695be29d1','cssSHA':'a927b91c0161d19abc5f47aabd28fc2a1b6fb09d866a303dd8ff706d102bf411','locatorSHA':sha(rawLoc),'publisherSHA':'390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29','lockSHA':'2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d','module':{'path':path,'bytes':len(module),'sha256':sha(module)},'entry':{'path':u.ROUTE,'bytes':len(entry),'sha256':sha(entry)}}
+  save(proof/'receipt.json',r);origin='http://127.0.0.1:1';G={};req=[];res=[];native=[]
+  for i,(urlPath,raw,kind,mime)in enumerate([(u.ROUTE,entry,'document','text/html; charset=utf-8'),(path,module,'script','text/javascript; charset=utf-8')],1):
+   url=origin+urlPath;headers={'content-type':mime,'content-length':str(len(raw)),'cache-control':'no-store'};G['standard-http-'+urlPath]={'path':urlPath,'requestedURL':url,'url':url,'method':'GET','status':200,'bytes':len(raw),'sha256':sha(raw),'utf8':{'contentType':mime,'bytes':len(raw),'sha256':sha(raw)},'requestHeaders':{},'headers':headers,'typed':u.typed_values({},headers,mime,len(raw))}
+   n='native-bodies/'+sha(raw)+'.bin';p='published-bodies/'+sha(raw)+'.bin'
+   for file in [n,p]:(b/file).parent.mkdir(exist_ok=True);(b/file).write_bytes(raw)
+   req.append({'id':i,'page':'page-1','document':1,'url':url,'type':kind})
+   res.append({'id':i,'page':'page-1','document':1,'url':url,'type':kind,'status':200,'sameDist':True,'bodyBytes':len(raw),'distBytes':len(raw),'bodySHA256':sha(raw),'distSHA256':sha(raw),'bodyFile':n,'distBodyFile':p,'utf8':G['standard-http-'+urlPath]['utf8']})
+   native.append({'page':'page-1','document':1,'url':url,'bytes':len(raw),'sha256':sha(raw),'bodyFile':n})
+  if mut:mut(root,b,proof,path,r,G,req,res,native)
+  save(b/'requests.json',req);save(b/'responses.json',res);save(b/'native-cdp-body-reads.json',native)
+  got=u.compiled_artifact_proof(root,b,G);assert got==(module,rawLoc) and u.join_compiled_identity(None,got)==got and u.join_compiled_identity(got,got)==got
+good('modeled-complete-build-module-route-and-native-current-document-body-join',compiled_fixture)
+def forged_locator(root,b,proof,path,r,G,req,res,native):
+ raw=json.loads((root/'actual-compiled-locator.json').read_bytes());raw['solverBlob']['importOperand']['columnStart']+=1;data=json.dumps(raw,indent=2).encode()+b'\n';(root/'actual-compiled-locator.json').write_bytes(data);r['locatorSHA']=hashlib.sha256(data).hexdigest();(proof/'receipt.json').write_text(json.dumps(r))
+def forged_route(root,b,proof,path,r,G,req,res,native):
+ data=(proof/'entry.html').read_bytes().replace(b'type="module"',b'type="text/javascript"');(proof/'entry.html').write_bytes(data);r['entry'].update(bytes=len(data),sha256=hashlib.sha256(data).hexdigest());(proof/'receipt.json').write_text(json.dumps(r))
+for label,mut in [
+ ('forged-rederived-location',forged_locator),('wrong-route-module-type',forged_route),
+ ('missing-current-pw-module',lambda root,b,p,path,r,G,req,res,native:req.pop()),
+ ('missing-current-cdp-module',lambda root,b,p,path,r,G,req,res,native:native.pop()),
+ ('duplicate-current-cdp-module',lambda root,b,p,path,r,G,req,res,native:native.append(dict(native[-1]))),
+ ('foreign-current-cdp-doc',lambda root,b,p,path,r,G,req,res,native:native[-1].update(document=2)),
+ ('native-module-body-altered',lambda root,b,p,path,r,G,req,res,native:(b/native[-1]['bodyFile']).write_bytes(b'forged')),
+ ('native-entry-body-altered',lambda root,b,p,path,r,G,req,res,native:(b/native[0]['bodyFile']).write_bytes(b'forged')),
+ ('forged-refetch-utf8-digest',lambda root,b,p,path,r,G,req,res,native:G['standard-http-'+path]['utf8'].update(sha256='0'*64)),
+ ('forged-native-utf8-digest',lambda root,b,p,path,r,G,req,res,native:res[-1].update(utf8={'contentType':'text/javascript; charset=utf-8','bytes':res[-1]['bodyBytes'],'sha256':'0'*64})),
+ ('duplicate-current-source-document',lambda root,b,p,path,r,G,req,res,native:req.append(dict(req[0]))),
+ ('extra-foreign-native-module',lambda root,b,p,path,r,G,req,res,native:native.append(dict(native[-1],page='foreign'))),
+ ('pre-browser-built-module-altered',lambda root,b,p,path,r,G,req,res,native:(p/path[1:]).write_bytes(b'forged')),
+ ('independent-refetch-module-altered',lambda root,b,p,path,r,G,req,res,native:G['standard-http-'+path].update(sha256='0'*64)),
+ ('foreign-native-module-url',lambda root,b,p,path,r,G,req,res,native:req[-1].update(url='http://127.0.0.1:2'+path)),
+ ('missing-native-current-entry',lambda root,b,p,path,r,G,req,res,native:native.pop(0))
+]:bad('current-compiled-proof-'+label,lambda mut=mut:compiled_fixture(mut))
+bad('current-build-union-different-module-bytes',lambda:u.join_compiled_identity((b'a',b'b'),(b'z',b'b')))
+bad('current-build-union-different-locator-bytes',lambda:u.join_compiled_identity((b'a',b'b'),(b'a',b'z')))
+# Residual reviewer exact coherent contradictions (not actual browser inputs).
+def comic_sans_coherent(x):
+ x['fonts'].update(labelVar='Comic Sans MS',label='Comic Sans MS');x['tokens'][-1]['font']='Comic Sans MS'
+def tiny_file_chain(x):
+ for c in x['file']['chain']:c.update(clientWidth=1,scrollWidth=1)
+for label,change in [
+ ('coherent-self-declared-comic-sans',comic_sans_coherent),
+ ('declared-same-fallback-but-source-variable-not-empty',lambda x:x['fonts'].update(labelVar='system-ui, sans-serif')),
+ ('file-control-wrong-inherited-body-family',lambda x:x['tokens'][-1].update(font=x['fonts']['bodyVar'])),
+ ('all-one-self-equal-chain-widths',tiny_file_chain),
+ ('root-width-detached-from-viewport',lambda x:x['file']['chain'][-1].update(clientWidth=304,scrollWidth=304,offsetWidth=304)),
+ ('body-scroll-detached-from-viewport',lambda x:x['file']['chain'][-2].update(scrollWidth=304)),
+ ('label-rect-detached-from-file',lambda x:x['file']['chain'][0].update(rect={'x':39,'y':3168,'w':227,'h':65})),
+ ('station-rect-detached-from-known-region',lambda x:next(c for c in x['file']['chain']if c['element']['id']=='doric-custody')['rect'].update(w=254)),
+ ('measured-fractional-label-client-width-wrong',lambda x:x['file']['chain'][0].update(clientWidth=227,scrollWidth=227)),
+ ('measured-label-offset-width-wrong',lambda x:x['file']['chain'][0].update(offsetWidth=227)),
+ ('false-ancestor-border-width',lambda x:x['file']['chain'][1].update(borderLeft=.75)),
+ ('forged-ancestor-rect-too-narrow',lambda x:x['file']['chain'][1]['rect'].update(w=220)),
+ ('file-input-client-left-mismatch',lambda x:x['file']['inputMeasure'].update(clientLeft=0)),
+ ('file-token-actual-client-width-mismatch',lambda x:x['tokens'][-1]['client'].update(width=225)),
+ ('file-own-clip-actual-region-mismatch',lambda x:x['tokens'][-1]['ownClip']['rows'][0]['rect'].update(w=225)),
+ ('ancestor-unmodeled-transform',lambda x:x['file']['chain'][1].update(transform='matrix(1, 0, 0, 1, 10, 0)')),
+ ('ancestor-vertical-hidden-clipping',lambda x:x['file']['chain'][1].update(overflowY='hidden')),
+ ('ancestor-source-tag-mismatch',lambda x:x['file']['chain'][1]['element'].update(tag='SPAN')),
+ ('ancestor-token-own-chain-mismatch',lambda x:x['tokens'][-1]['opacityChain'].pop(2))
+]:bad('residual-native-file-label-'+label,lambda change=change:title_file_fixture(mut=change))
+for label,code in [
+ ('nested-block-original-clear-rebind',COMPILED_PREFIX+COMPILED_SEAM.replace('const originalClear','let originalClear')+'{originalClear=foreign;}'+COMPILED_TAIL),
+ ('nested-block-renderer-rebind',COMPILED_PREFIX+'{renderer=foreign;}'+COMPILED_SEAM+COMPILED_TAIL),
+ ('nested-if-original-clear-rebind',COMPILED_PREFIX+COMPILED_SEAM.replace('const originalClear','let originalClear')+'if(flag){originalClear=foreign;}'+COMPILED_TAIL),
+ ('nested-destructured-outer-renderer',COMPILED_PREFIX+'{[renderer]=[foreign];}'+COMPILED_SEAM+COMPILED_TAIL),
+ ('nested-destructured-outer-clear',COMPILED_PREFIX+COMPILED_SEAM.replace('const originalClear','let originalClear')+'{({field:originalClear}=foreign); }'+COMPILED_TAIL),
+ ('nested-for-of-outer-renderer',COMPILED_PREFIX+'for(renderer of foreign){}'+COMPILED_SEAM+COMPILED_TAIL),
+ ('nested-for-in-outer-clear',COMPILED_PREFIX+COMPILED_SEAM.replace('const originalClear','let originalClear')+'for(originalClear in foreign){}'+COMPILED_TAIL),
+ ('captured-arrow-outer-renderer',COMPILED_PREFIX+'(()=>{renderer=foreign})()'+ ';'+COMPILED_SEAM+COMPILED_TAIL),
+ ('captured-arrow-outer-clear',COMPILED_PREFIX+COMPILED_SEAM.replace('const originalClear','let originalClear')+'(()=>{originalClear=foreign})()'+ ';'+COMPILED_TAIL),
+ ('nested-outer-update',COMPILED_PREFIX+COMPILED_SEAM.replace('const originalClear','let originalClear')+'{originalClear++;}'+COMPILED_TAIL),
+ ('nested-same-bound-native-setter-replacement',COMPILED_PREFIX+'{renderer.setClearColor=foreign;}'+COMPILED_SEAM+COMPILED_TAIL)
+]:bad('residual-same-outer-binding-'+label,lambda code=code:new_locator_model(code))
+for label,code in [
+ ('unrelated-shadow-renderer',COMPILED_PREFIX+'{let renderer=foreign;renderer=other;}'+COMPILED_SEAM+COMPILED_TAIL),
+ ('unrelated-shadow-clear',COMPILED_PREFIX+COMPILED_SEAM.replace('const originalClear','let originalClear')+'{let originalClear=foreign;originalClear=other;}'+COMPILED_TAIL),
+ ('unrelated-function-parameter-shadow',COMPILED_PREFIX+'((renderer)=>{renderer=other})(foreign);'+COMPILED_SEAM+COMPILED_TAIL),
+ ('unrelated-catch-parameter-shadow',COMPILED_PREFIX+COMPILED_SEAM.replace('const originalClear','let originalClear')+'try{}catch(originalClear){originalClear=other;}'+COMPILED_TAIL),
+ ('unrelated-for-lexical-shadow',COMPILED_PREFIX+'for(let renderer of foreign){renderer=other;}'+COMPILED_SEAM+COMPILED_TAIL),
+ ('unrelated-destructuring-shadow',COMPILED_PREFIX+'{let {renderer}=foreign;[renderer]=[other];}'+COMPILED_SEAM+COMPILED_TAIL),
+ ('unrelated-same-named-capture-in-shadow',COMPILED_PREFIX+'{const originalClear=renderer.setClearColor;originalClear.call(renderer); }'+COMPILED_SEAM+COMPILED_TAIL),
+ ('unrelated-same-named-renderer-setter',COMPILED_PREFIX+'{let renderer=foreign;renderer.setClearColor=other;}'+COMPILED_SEAM+COMPILED_TAIL),
+ ('unrelated-class-static-var-shadow',COMPILED_PREFIX+'class Other{static{var renderer=foreign;renderer=other;}}'+COMPILED_SEAM+COMPILED_TAIL)
+]:good('residual-genuine-lexical-shadow-'+label,lambda code=code:new_locator_model(code))
+# Exact same-bound setter mutations, not arbitrary computed dynamic aliases.
+for label,mutation in [
+ ('computed-literal-assignment',"{renderer['setClearColor']=foreign;}"),
+ ('computed-escaped-literal-assignment',r"{renderer['setClear\u0043olor']=foreign;}"),
+ ('computed-static-template-assignment',"{renderer[`setClearColor`]=foreign;}"),
+ ('dot-compound-assignment',"{renderer.setClearColor+=foreign;}"),
+ ('computed-compound-assignment',"{renderer['setClearColor']??=foreign;}"),
+ ('dot-postfix-update',"{renderer.setClearColor++;}"),
+ ('computed-prefix-update',"{--renderer['setClearColor'];}"),
+ ('dot-delete',"{delete renderer.setClearColor;}"),
+ ('computed-delete',"{delete renderer['setClearColor'];}"),
+ ('computed-static-template-delete',"{delete renderer[`setClearColor`];}"),
+ ('destructured-array-member',"{[renderer['setClearColor']]=[foreign];}"),
+ ('destructured-object-member',"{({field:renderer.setClearColor}=foreign);}"),
+ ('loop-member-for-in',"{for(renderer['setClearColor'] in foreign){}}"),
+ ('loop-member-for-of',"{for(renderer.setClearColor of foreign){}}"),
+ ('after-seam-before-attach',"{renderer['setClearColor']=foreign;}")
+]:
+ code=(COMPILED_PREFIX+COMPILED_SEAM+mutation+COMPILED_TAIL) if label=='after-seam-before-attach' else (COMPILED_PREFIX+mutation+COMPILED_SEAM+COMPILED_TAIL)
+ bad('setter-same-outer-'+label,lambda code=code:new_locator_model(code))
+for label,mutation in [
+ ('computed-literal-shadow',"{let renderer=foreign;renderer['setClearColor']=other;}"),
+ ('computed-update-shadow',"{let renderer=foreign;renderer['setClearColor']++;}"),
+ ('computed-delete-shadow',"{let renderer=foreign;delete renderer['setClearColor'];}"),
+ ('dot-update-delete-shadow',"{let renderer=foreign;++renderer.setClearColor;delete renderer.setClearColor;}"),
+ ('computed-static-template-shadow',"{let renderer=foreign;renderer[`setClearColor`]=other;}"),
+ ('different-member-same-receiver',"{renderer['otherMethod']=foreign;}"),
+ ('different-receiver-exact-member',"{foreign['setClearColor']=other;}"),
+ ('computed-read-not-write',"{const unrelated=renderer['setClearColor'];}")
+]:
+ code=COMPILED_PREFIX+mutation+COMPILED_SEAM+COMPILED_TAIL
+ good('setter-unrelated-or-nonwrite-'+label,lambda code=code:new_locator_model(code))
 print(json.dumps({'scope':'local typed and actual loopback QA controls only; no browser or physical claim','cases':rows}))

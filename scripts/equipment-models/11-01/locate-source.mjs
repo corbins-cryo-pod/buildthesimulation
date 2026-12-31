@@ -1,6 +1,6 @@
 // QA-only strict current compiled source identity and timer source callsite.
 import {readFileSync,readdirSync,statSync} from 'node:fs';import {join,relative,resolve} from 'node:path';import {parse} from 'acorn';import {createHash} from 'node:crypto';
-const root=resolve(process.argv[2]||'dist'),results=[];
+const root=resolve(process.argv[2]||'dist'),results=[],requireDisplay=process.argv[3]==='--display';if(process.argv.length>4||(process.argv.length===4&&!requireDisplay))throw Error('Invalid compiled locator scope');
 const files=p=>readdirSync(p).flatMap(n=>{const f=join(p,n);return statSync(f).isDirectory()?files(f):f.endsWith('.js')?[f]:[]});
 for(const f of files(join(root,'_astro'))){
  const code=readFileSync(f,'utf8');if(!code.includes('doric-custody')||!code.includes('Exact source hash mismatch')||!code.includes('Original Doric LEDD_1 dormant source'))continue;
@@ -34,7 +34,106 @@ for(const f of files(join(root,'_astro'))){
  const nearestFunction=n=>{for(let p=parents.get(n);p;p=parents.get(p))if(['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression'].includes(p.type))return p;return null};
  const owner=nearestFunction(originalOperand);if(owner?.type!=='FunctionDeclaration'||owner.async!==true||owner.id?.type!=='Identifier'||!owner.id.name||text(owner.id)!==owner.id.name||nearestFunction(create)!==owner||nearestFunction(revoke)!==owner)throw Error('Exact nearest named async solver owner absent');
  const ownerFunction={type:owner.type,async:owner.async,name:owner.id.name,identifier:{...loc(owner.id),type:owner.id.type},line:owner.loc.start.line,columnStart:owner.loc.start.column+1,endLine:owner.loc.end.line,columnEnd:owner.loc.end.column+1};
- const path='/'+relative(root,f).replaceAll('\\','/');results.push({path,sha256:createHash('sha256').update(code).digest('hex'),bytes:Buffer.byteLength(code),timerSite:{path,...timers[0]},rawRenderer:loc(ctor),explicitAttach:loc(attach[0]),solverBlob:{create:loc(create),import:loc(originalImport),importOperand:{...loc(originalOperand),type:originalOperand.type},ownerFunction,revoke:loc(revoke),binding:decl.id.name},receiver});
+ let displayMatte;
+ if(requireDisplay){
+  // Prove the exact approved local native display seam in this emitted module,
+  // rather than guessing its content hash or minifier identifiers.
+  const fail=()=>{throw Error('Exact approved station-specific native matte seam absent')};
+  const id=(n,name)=>n?.type==='Identifier'&&n.name===name,lit=(n,value)=>n?.type==='Literal'&&n.value===value;
+  const prop=(n,name,key)=>member(n,key)&&id(n.object,name);
+  const eq=(n,left,right)=>n?.type==='BinaryExpression'&&n.operator==='==='&&left(n.left)&&right(n.right);
+  const lexicalBlock=n=>{for(let p=parents.get(n);p;p=parents.get(p))if(p.type==='BlockStatement'||p.type==='Program')return p;return null};
+  const block=lexicalBlock(ctor);if(!block||lexicalBlock(attach[0])!==block)fail();
+  const set=nodes.filter(n=>n.type==='AssignmentExpression'&&n.operator==='='&&prop(n.left,receiver,'setClearColor')&&n.start>ctor.end&&n.end<attach[0].start&&lexicalBlock(n)===block&&nearestFunction(n)===nearestFunction(ctor));
+  if(set.length!==1)fail();const seam=set[0],fn=seam.right;
+  if(fn.type!=='FunctionExpression'||fn.async||fn.generator||fn.params.length!==1||fn.params[0].type!=='RestElement'||fn.params[0].argument.type!=='Identifier')fail();
+  const rest=fn.params[0].argument.name,statements=fn.body.body;
+  const arg0=n=>n?.type==='MemberExpression'&&n.computed&&id(n.object,rest)&&lit(n.property,0);
+  const and=n=>n?.type==='LogicalExpression'&&n.operator==='&&'?[...and(n.left),...and(n.right)]:[n];
+  const rootMode=n=>member(n,'theme')&&member(n.object,'dataset')&&member(n.object.object,'documentElement')&&id(n.object.object.object,'document');
+  let predicates,change,forward;
+  if(statements.length===2&&statements[0].type==='IfStatement'&&!statements[0].alternate&&statements[1].type==='ReturnStatement'){
+   predicates=and(statements[0].test);const c=statements[0].consequent;
+   if(c.type!=='ExpressionStatement')fail();change=c.expression;forward=statements[1].argument;
+  }else if(statements.length===1&&statements[0].type==='ReturnStatement'&&statements[0].argument?.type==='SequenceExpression'&&statements[0].argument.expressions.length===2){
+   const parts=and(statements[0].argument.expressions[0]);predicates=parts.slice(0,-1);change=parts.at(-1);forward=statements[0].argument.expressions[1];
+  }else fail();
+  if(predicates.length!==4||!eq(predicates[0],n=>n?.type==='ThisExpression',n=>id(n,receiver))||!eq(predicates[1],n=>prop(n,rest,'length'),n=>lit(n,2))||!eq(predicates[2],arg0,n=>lit(n,'#302f2d'))||!eq(predicates[3],rootMode,n=>lit(n,'dark'))||change?.type!=='AssignmentExpression'||change.operator!=='='||!arg0(change.left)||!lit(change.right,'#10100f'))fail();
+  if(forward?.type!=='CallExpression'||!prop(forward.callee,'Reflect','apply')||forward.arguments.length!==3||forward.arguments[0].type!=='Identifier'||forward.arguments[1].type!=='ThisExpression'||!id(forward.arguments[2],rest))fail();
+  const native=forward.arguments[0].name;
+  if(native===rest||native===receiver||rest===receiver)fail();
+  // Resolve the two *actual* outer bindings, including nested executable
+  // blocks and loop/catch/function scopes. A same spelling in a genuinely
+  // independent lexical shadow is not a write to the original renderer.
+  const fscope=n=>['Program','FunctionDeclaration','FunctionExpression','ArrowFunctionExpression'].includes(n.type);
+  const vscope=n=>fscope(n)||n.type==='StaticBlock';
+  const lscope=n=>vscope(n)||['BlockStatement','CatchClause','ForStatement','ForInStatement','ForOfStatement','SwitchStatement','ClassDeclaration','ClassExpression'].includes(n.type);
+  const scopes=new Map(nodes.filter(lscope).map(n=>[n,new Map()]));
+  const enclosing=(n,kind)=>{for(let p=parents.get(n);p;p=parents.get(p))if(kind(p))return p;return null};
+  const patternIds=n=>{
+   if(!n)return [];
+   if(n.type==='Identifier')return [n];
+   if(n.type==='RestElement')return patternIds(n.argument);
+   if(n.type==='AssignmentPattern')return patternIds(n.left);
+   if(n.type==='ArrayPattern')return n.elements.flatMap(patternIds);
+   if(n.type==='ObjectPattern')return n.properties.flatMap(p=>patternIds(p.type==='RestElement'?p.argument:p.value));
+   return [];
+  };
+  const declare=(scope,p,kind,node)=>{if(!scope||!scopes.has(scope))fail();for(const ident of patternIds(p)){const map=scopes.get(scope);let binding=map.get(ident.name);if(!binding){binding={scope,name:ident.name,declarations:[]};map.set(ident.name,binding)}binding.declarations.push({id:ident,kind,node})}};
+  for(const n of nodes){
+   if(n.type==='VariableDeclarator'){const declaration=parents.get(n);if(declaration?.type!=='VariableDeclaration')fail();declare(enclosing(declaration,declaration.kind==='var'?vscope:lscope),n.id,declaration.kind,n)}
+   else if(['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression'].includes(n.type)){
+    if(n.type==='FunctionDeclaration'&&n.id)declare(enclosing(n,lscope),n.id,'function',n);
+    if(n.type==='FunctionExpression'&&n.id)declare(n,n.id,'function-name',n);
+    for(const p of n.params)declare(n,p,'parameter',n);
+   }else if(n.type==='CatchClause'&&n.param)declare(n,n.param,'catch',n);
+   else if(n.type==='ImportDeclaration')for(const p of n.specifiers)declare(enclosing(n,lscope),p.local,'import',p);
+   else if(['ClassDeclaration','ClassExpression'].includes(n.type)&&n.id){if(n.type==='ClassDeclaration')declare(enclosing(n,lscope),n.id,'class',n);declare(n,n.id,'class-name',n)}
+  }
+  const bindingAt=(n,name)=>{for(let p=n;p;p=parents.get(p)){const binding=scopes.get(p)?.get(name);if(binding)return binding}return null};
+  const receiverIdentifier=assignment.type==='AssignmentExpression'?assignment.left:assignment.id;
+  const rendererBinding=bindingAt(receiverIdentifier,receiver),clearBinding=bindingAt(forward.arguments[0],native);
+  if(!rendererBinding||rendererBinding===clearBinding||rendererBinding.declarations.length!==1||rendererBinding.declarations[0].node.type!=='VariableDeclarator'||!clearBinding||clearBinding.declarations.length!==1)fail();
+  const original=clearBinding.declarations[0].node;
+  if(original.type!=='VariableDeclarator'||!id(original.id,native)||!prop(original.init,receiver,'setClearColor')||original.start<=ctor.end||original.end>=seam.start||lexicalBlock(original)!==block||nearestFunction(original)!==nearestFunction(ctor)||parents.get(original)?.type!=='VariableDeclaration'||!['const','let'].includes(parents.get(original).kind))fail();
+  if([original.init.object,seam.left.object,predicates[0].right,attach[0].arguments[0]].some(n=>bindingAt(n,receiver)!==rendererBinding)||bindingAt(original.id,native)!==clearBinding)fail();
+  // Preserve the unique same-bound setter; unrelated shadow receiver members
+  // are not the exposed renderer's native setter. The approved seam remains
+  // the exact original dot assignment. Recognize also direct static computed
+  // members and direct writes, updates, deletions and pattern/loop targets.
+  const setterMember=n=>n?.type==='MemberExpression'&&id(n.object,receiver)&&
+   (!n.computed?id(n.property,'setClearColor'):lit(n.property,'setClearColor')||
+    (n.property.type==='TemplateLiteral'&&n.property.expressions.length===0&&n.property.quasis.length===1&&n.property.quasis[0].value.cooked==='setClearColor'))&&bindingAt(n.object,receiver)===rendererBinding;
+  const setterTargets=n=>{
+   if(!n)return [];
+   if(setterMember(n))return [n];
+   if(n.type==='RestElement')return setterTargets(n.argument);
+   if(n.type==='AssignmentPattern')return setterTargets(n.left);
+   if(n.type==='ArrayPattern')return n.elements.flatMap(setterTargets);
+   if(n.type==='ObjectPattern')return n.properties.flatMap(p=>setterTargets(p.type==='RestElement'?p.argument:p.value));
+   return [];
+  };
+  if(nodes.some(n=>n!==seam&&(
+   (n.type==='AssignmentExpression'&&setterTargets(n.left).length)||
+   (n.type==='UpdateExpression'&&setterTargets(n.argument).length)||
+   (n.type==='UnaryExpression'&&n.operator==='delete'&&setterTargets(n.argument).length)||
+   (['ForInStatement','ForOfStatement'].includes(n.type)&&setterTargets(n.left).length)
+  )))fail();
+  const writes=nodes.flatMap(n=>{
+   if(n.type==='AssignmentExpression')return patternIds(n.left).map(target=>({node:n,target}));
+   if(n.type==='UpdateExpression')return patternIds(n.argument).map(target=>({node:n,target}));
+   if(['ForInStatement','ForOfStatement'].includes(n.type)&&n.left.type!=='VariableDeclaration')return patternIds(n.left).map(target=>({node:n,target}));
+   return [];
+  });
+  // The only original renderer assignment is its exact Reflect.construct
+  // assignment (or declaration initializer). No captured or nested write to
+  // either original binding is admitted; unrelated shadow writes are inert.
+  const rendererWrites=writes.filter(w=>bindingAt(w.target,w.target.name)===rendererBinding);
+  const clearWrites=writes.filter(w=>bindingAt(w.target,w.target.name)===clearBinding);
+  if(clearWrites.length||rendererWrites.length!==(assignment.type==='AssignmentExpression'?1:0)||rendererWrites.some(w=>w.node!==assignment||w.target!==receiverIdentifier))fail();
+  displayMatte={renderer:receiver,originalClear:loc(original),setter:loc(seam),changedArgument:loc(change),forward:loc(forward),scope:'exact same renderer, two args, exact shared dark matte, actual root dark; native original apply'};
+ }
+ const path='/'+relative(root,f).replaceAll('\\','/');results.push({path,sha256:createHash('sha256').update(code).digest('hex'),bytes:Buffer.byteLength(code),timerSite:{path,...timers[0]},rawRenderer:loc(ctor),explicitAttach:loc(attach[0]),solverBlob:{create:loc(create),import:loc(originalImport),importOperand:{...loc(originalOperand),type:originalOperand.type},ownerFunction,revoke:loc(revoke),binding:decl.id.name},receiver,...(requireDisplay?{displayMatte}:{})});
 }
 if(results.length!==1)throw Error('Expected single exact candidate source '+JSON.stringify(results));
 console.log(JSON.stringify(results[0],null,2));

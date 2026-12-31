@@ -8,7 +8,9 @@ const scrolled=e=>{let x=0;for(let n=e;n&&n!==r;n=n.parentElement)if(n.classList
 tokens.push({key:k,element:id(e),text,kind,nodeIndex:i,wordStart:st,rect:b,absolute:{x:b.x+scrollX,y:b.y+scrollY,w:b.w,h:b.h},logicalAbsolute:{x:b.x+scrollX+scrolled(e),y:b.y+scrollY,w:b.w,h:b.h},tableOffset:scrolled(e),clip:c,horizontal:h,visible:v,owner:hit?id(hit):null,owned,probes,disabled:e.matches(':disabled'),color:style.color,font:style.fontFamily,fontSize:style.fontSize,opacity:style.opacity,opacityChain:(()=>{let a=[];for(let n=e;n;n=n.parentElement)a.push({element:id(n),opacity:getComputedStyle(n).opacity});return a})(),ownClip:kind==='control'?clip(e,true):null,client:{left:e.clientLeft,top:e.clientTop,width:e.clientWidth,height:e.clientHeight},value:kind==='control'&&'value'in e?e.value:null,selected:kind==='control'&&e.tagName==='SELECT'?e.selectedOptions[0]?.textContent:null})};
 const walk=document.createTreeWalker(r,NodeFilter.SHOW_TEXT);for(let n;n=walk.nextNode();){const e=n.parentElement;if(!n.data.trim()||!e||e.closest('dialog:not([open]),[hidden],svg,select')||getComputedStyle(e).visibility!=='visible')continue;const ni=Array.prototype.indexOf.call(e.childNodes,n),spans=[],whole=document.createRange();whole.selectNodeContents(n);const lineRects=[...whole.getClientRects()].map(rect),lines=lineRects.map(b=>({x:b.x+scrollX+scrolled(e),y:b.y+scrollY,w:b.w,h:b.h}));for(const x of n.data.matchAll(/\S+/g)){const a=document.createRange();a.setStart(n,x.index);a.setEnd(n,x.index+x[0].length);let i=0;const keys=[];for(const b of a.getClientRects()){const k=path(e)+'#'+ni+':'+x.index+':'+i++;keys.push(k);put(e,b,x[0],'text',k,ni,x.index)}spans.push({text:x[0],start:x.index,end:x.index+x[0].length,keys})}nodes.push({element:id(e),nodeIndex:ni,text:n.data,spans,lines,lineRects})}
 for(const e of r.querySelectorAll('button,input,select'))if(!e.closest('dialog:not([open]),[hidden]'))put(e,e.getBoundingClientRect(),e.textContent??'','control','control:'+path(e),null,null);
-const s=box(r);return{document:{url:location.href,timeOrigin:performance.timeOrigin},viewport:{inner:innerWidth,innerHeight,client:root.clientWidth,root:root.scrollWidth,body:body.scrollWidth,scrollX,scrollY,documentX:document.scrollingElement.scrollLeft,documentHeight:document.scrollingElement.scrollHeight,rootHeight:root.scrollHeight,bodyHeight:body.scrollHeight,dpr:devicePixelRatio},section:{...s,absoluteY:s.y+scrollY,rootPath:path(r)},tables:[...r.querySelectorAll('.tablewrap')].map(e=>({element:id(e),className:e.className,rect:box(e),clientWidth:e.clientWidth,scrollWidth:e.scrollWidth,left:e.scrollLeft,top:e.scrollTop})),tokens,nodes,fonts:{status:document.fonts.status,heading:getComputedStyle(r.querySelector('h2')).fontFamily,body:getComputedStyle(body).fontFamily,label:getComputedStyle(r.querySelector('button')).fontFamily,panel:getComputedStyle(root).getPropertyValue('--panel').trim(),text:getComputedStyle(root).getPropertyValue('--text').trim(),bodyVar:getComputedStyle(root).getPropertyValue('--font-body').trim(),headingVar:getComputedStyle(root).getPropertyValue('--font-heading').trim(),labelVar:getComputedStyle(root).getPropertyValue('--font-label').trim()},dialogClosed:document.getElementById('doric-consent').open===false}}"""
+const widthBox=n=>{const c=getComputedStyle(n);return {element:id(n),rect:box(n),overflowX:c.overflowX,overflowY:c.overflowY,direction:c.direction,transform:c.transform,borderLeft:parseFloat(c.borderLeftWidth),borderRight:parseFloat(c.borderRightWidth),clientLeft:n.clientLeft,clientTop:n.clientTop,clientWidth:n.clientWidth,clientHeight:n.clientHeight,offsetWidth:n.offsetWidth,scrollWidth:n.scrollWidth}};
+const f=r.querySelector('#doric-file'),l=f.parentElement,fs=getComputedStyle(f),ls=getComputedStyle(l),fileChain=[];for(let n=l;n;n=n.parentElement){fileChain.push(widthBox(n))}
+const file={element:id(f),type:f.type,accept:f.accept,label:id(l),labelClass:l.className,rect:box(f),labelRect:box(l),inputBoxSizing:fs.boxSizing,inputMinWidth:fs.minWidth,labelMinWidth:ls.minWidth,inputMeasure:widthBox(f),chain:fileChain};const titleFaces=[...document.fonts].filter(f=>f.family.replace(/^["']|["']$/g,'')==='Futura Book').map(f=>({family:f.family,status:f.status,style:f.style,weight:f.weight}));const s=box(r);return{file,document:{url:location.href,timeOrigin:performance.timeOrigin},viewport:{inner:innerWidth,innerHeight,client:root.clientWidth,root:root.scrollWidth,body:body.scrollWidth,scrollX,scrollY,documentX:document.scrollingElement.scrollLeft,documentHeight:document.scrollingElement.scrollHeight,rootHeight:root.scrollHeight,bodyHeight:body.scrollHeight,dpr:devicePixelRatio},section:{...s,absoluteY:s.y+scrollY,rootPath:path(r)},tables:[...r.querySelectorAll('.tablewrap')].map(e=>({element:id(e),className:e.className,rect:box(e),clientWidth:e.clientWidth,scrollWidth:e.scrollWidth,left:e.scrollLeft,top:e.scrollTop})),tokens,nodes,fonts:{status:document.fonts.status,titleFaces,titleFaceCheck:document.fonts.check(getComputedStyle(r.querySelector('h1')).fontSize+' "Futura Book"'),heading:getComputedStyle(r.querySelector('h2')).fontFamily,body:getComputedStyle(body).fontFamily,label:getComputedStyle(r.querySelector('button')).fontFamily,panel:getComputedStyle(root).getPropertyValue('--panel').trim(),text:getComputedStyle(root).getPropertyValue('--text').trim(),bodyVar:getComputedStyle(root).getPropertyValue('--font-body').trim(),headingVar:getComputedStyle(root).getPropertyValue('--font-heading').trim(),labelVar:getComputedStyle(root).getPropertyValue('--font-label').trim()},dialogClosed:document.getElementById('doric-consent').open===false}}"""
 def sha(b):return hashlib.sha256(b).hexdigest()
 def rgb(s):
  m=re.fullmatch(r'rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([.\d]+))?\)',s);assert m and (m[4]is None or float(m[4])==1),s;return tuple(map(int,m.groups()[:3]))
@@ -115,8 +117,57 @@ def actual_roster(native,expected):
 def family(x):return tuple(v.strip().strip('"\'')for v in x.split(','))
 def fonts(n):
  f=n['fonts'];assert f['status']=='loaded';assert family(f['bodyVar'])==('TeX Gyre Schola','Times New Roman','serif');assert family(f['headingVar'])==('Twentieth Century','Bodoni MT Compressed','Arial','sans-serif');assert family(f['body'])==family(f['bodyVar']) and family(f['heading'])==family(f['headingVar'])
- assert family(f['label'])==family(f['labelVar']);assert all(t['font'] and type(t['fontSize'])is str and re.fullmatch(r'\d+(?:\.\d+)?px',t['fontSize']) and float(t['fontSize'][:-2])>=10 and family(t['font']) in [family(f['bodyVar']),family(f['headingVar']),family(f['labelVar']),('Arial','sans-serif'),('monospace',)]for t in n['tokens'])
- return f
+ assert type(f['labelVar'])is str and f['labelVar']==''
+ labelFamily=('system-ui','sans-serif');assert family(f['label'])==labelFamily
+ assert f['titleFaceCheck'] is True and len(f['titleFaces'])==1;face=f['titleFaces'][0];assert set(face)=={'family','status','style','weight'} and family(face['family'])==('Futura Book',) and face['status']=='loaded' and face['style']=='normal' and face['weight']=='400'
+ titlePath=n['section']['rootPath']+'/H1:2';titleRows=[t for t in n['tokens']if t['element']['path']==titlePath];titleNodes=[z for z in n['nodes']if z['element']['path']==titlePath];assert len(titleNodes)==1 and titleNodes[0]['element']=={'path':titlePath,'id':None,'tag':'H1'} and titleNodes[0]['text']=='Doric LED Driver';assert [t['text']for t in titleRows]==['Doric','LED','Driver']
+ titlePx={320:'28px',390:'28px',768:'29.184px'}[n['viewport']['inner']]
+ for t in n['tokens']:
+  assert t['font'] and type(t['fontSize'])is str and re.fullmatch(r'\d+(?:\.\d+)?px',t['fontSize']) and float(t['fontSize'][:-2])>=10
+  if t['element']['path']==titlePath:assert t['element']==titleNodes[0]['element'] and t['kind']=='text' and family(t['font'])==('Futura Book','Arial','sans-serif') and t['fontSize']==titlePx
+  else:
+   assert t['element']['tag']!='H1' and family(t['font']) in [family(f['bodyVar']),family(f['headingVar']),labelFamily,('Arial','sans-serif'),('monospace',)]
+   if t['kind']=='control' or t['element']['tag'] in ('BUTTON','INPUT','SELECT'):assert family(t['font'])==labelFamily
+ file_proof(n);return f
+def measured_width(c):
+ r=numeric_rect(c['rect']);assert c['direction']=='ltr' and c['transform']=='none';left,right=c['borderLeft'],c['borderRight'];assert all(finite(z)and z>=0 for z in (left,right)) and left+right<r['w']
+ assert all(type(c[k])is int and c[k]>=0 for k in ('clientLeft','clientTop','clientWidth','clientHeight','offsetWidth','scrollWidth')) and c['clientWidth']>0 and c['clientHeight']>0
+ # CSSOM integer width rounding is applied to the actual untransformed
+ # fractional border/padding boxes. No pixel tolerance or self-equal widths.
+ whole=math.floor(r['w']+.5);padding=math.floor(r['w']-left-right+.5)
+ assert c['offsetWidth']==whole and c['clientWidth']==padding and c['clientLeft']==math.floor(left+.5)
+ return r['x']+left,r['x']+r['w']-right
+def contained_x(r,span):assert span[0]<=r['x'] and r['x']+r['w']<=span[1]
+def file_proof(n):
+ v=n['viewport'];assert v['root']==v['client'] and v['body']<=v['client'] and v['scrollX']==v['documentX']==0
+ f=n['file'];path=n['section']['rootPath']+'/SECTION:5/DIV:2/DIV:1/LABEL:2/INPUT:0';label=path.rsplit('/',1)[0];assert f['element']=={'path':path,'tag':'INPUT','id':'doric-file'} and f['label']=={'path':label,'tag':'LABEL','id':None} and f['type']=='file' and f['accept']=='.utf16le,application/octet-stream' and f['labelClass']=='doric-file'
+ assert f['inputBoxSizing']=='border-box' and f['inputMinWidth']==f['labelMinWidth']=='0px';rect=f['rect'];lr=f['labelRect'];numeric_rect(rect);numeric_rect(lr);assert rect['x']==lr['x'] and rect['w']==lr['w'] and rect['w']>0 and rect['y']>=lr['y'] and rect['y']+rect['h']<=lr['y']+lr['h'] and 0<=rect['x'] and rect['x']+rect['w']<=v['client']
+ parts=label.split('/');chain=f['chain'];assert [c['element']['path']for c in chain]==['/'.join(parts[:i])for i in range(len(parts),0,-1)]
+ assert chain[0]['element']==f['label'] and chain[0]['rect']==lr
+ rootPath=n['section']['rootPath'];station=[c for c in chain if c['element']['path']==rootPath];assert len(station)==1 and station[0]['element']=={'path':rootPath,'tag':'MAIN','id':'doric-custody'} and station[0]['rect']=={k:n['section'][k]for k in ('x','y','w','h')}
+ html,body=chain[-1],chain[-2];assert html['element']=={'path':'HTML:-1','id':None,'tag':'HTML'} and body['element']=={'path':'HTML:-1/BODY:1','id':None,'tag':'BODY'}
+ assert html['rect']['x']==0 and html['rect']['w']==html['clientWidth']==v['client'] and html['scrollWidth']==v['root'] and body['scrollWidth']==v['body']
+ for i,c in enumerate(chain):
+  cp=c['element']['path'];assert c['element']=={'path':cp,'tag':cp.rsplit('/',1)[-1].split(':')[0],'id':'doric-custody'if cp==rootPath else None}
+  # Ordinary file ancestors cannot hide horizontal overflow; the separate
+  # table scrollers are not in this chain and retain their existing proof.
+  assert c['overflowX'] not in ('hidden','clip','scroll','auto') and c['overflowY'] not in ('hidden','clip','scroll','auto') and 0<c['scrollWidth']<=c['clientWidth']
+  span=measured_width(c);contained_x(rect,span);contained_x(lr,span)
+  if i:contained_x(chain[i-1]['rect'],span)
+ inputMeasure=f['inputMeasure'];assert inputMeasure['element']==f['element'] and inputMeasure['rect']==rect;measured_width(inputMeasure)
+ rows=[t for t in n['tokens']if t['element']==f['element']];assert len(rows)==1;row=rows[0];assert row['kind']=='control' and row['rect']==rect and row['horizontal']is True and row['tableOffset']==0 and row['clip']=={'lo':0,'hi':v['client'],'top':0,'bottom':v['innerHeight'],'rows':[],'includesOwn':False}
+ assert [z['element']for z in row['opacityChain']]==[f['element'],*[c['element']for c in chain]]
+ client={k:inputMeasure['client'+k.title()]for k in ('left','top','width','height')};assert row['client']==client
+ # Join the actual input native clip row to the same measured client/rect;
+ # native internal file-button clipping is distinct from page overflow.
+ modes=('hidden','clip','scroll','auto');xclip=inputMeasure['overflowX'] in modes;yclip=inputMeasure['overflowY'] in modes
+ clips=[];lo,hi,top,bottom=0,v['client'],0,v['innerHeight']
+ if xclip or yclip:
+  cr={'x':rect['x']+client['left'],'y':rect['y']+client['top'],'w':client['width'],'h':client['height']}
+  clips=[{'element':f['element'],'overflowX':inputMeasure['overflowX'],'overflowY':inputMeasure['overflowY'],'border':rect,'client':client,'rect':cr}]
+  if xclip:lo=max(lo,cr['x']);hi=min(hi,cr['x']+cr['w'])
+  if yclip:top=max(top,cr['y']);bottom=min(bottom,cr['y']+cr['h'])
+ assert row['ownClip']=={'lo':lo,'hi':hi,'top':top,'bottom':bottom,'rows':clips,'includesOwn':True};return row['key']
 
 def glyph(row,crop):
  pixels=list(crop.convert('RGB').getdata());assert pixels;c=rgb(row['color']);bg,n=collections.Counter(pixels).most_common(1)[0];op=1
@@ -177,7 +228,7 @@ def narrow_case(q):
   for mode in ['light','dark']:
    if mode=='dark':assert q.theme(p)=='dark'
    from qa_geometry import frame,center,pixel_receipt,camera_equal
-   modelName=f'{W}-{mode}-matched-model';center(p,'#doric-model');a,g,r=frame(q,p,modelName+'-pre','direct','whole',True,grid=True);image=q.shot(p,modelName,'#doric-model');c,h,z=frame(q,p,modelName+'-post','direct','whole',True,grid=True);assert camera_equal(r['replay'],z['replay']) and r['replay']['support']==z['replay']['support'] and a['raw']==c['raw']==initial['raw']and a['writes']==c['writes']==[]and r['replay']['lease']==z['replay']['lease'];q.group('narrow-fixed-source-'+str(W)+'-'+mode,before=a,after=c,pre=r,post=z,image=image,pixels=pixel_receipt(q,image,r['replay']['support']))
+   modelName=f'{W}-{mode}-matched-model';center(p,'#doric-model');a,g,r=frame(q,p,modelName+'-pre','direct','whole',True,grid=True);image=q.shot(p,modelName,'#doric-model');c,h,z=frame(q,p,modelName+'-post','direct','whole',True,grid=True);assert camera_equal(r['replay'],z['replay']) and r['replay']['support']==z['replay']['support'] and a['raw']==c['raw']==initial['raw']and a['writes']==c['writes']==[]and r['replay']['lease']==z['replay']['lease'];assert a['dom']['theme']==c['dom']['theme']==mode;q.group('narrow-fixed-source-'+str(W)+'-'+mode,before=a,after=c,pre=r,post=z,image=image,pixels=pixel_receipt(q,image,r['replay']['support'],mode))
    p.evaluate('()=>document.fonts.ready.then(()=>{document.querySelectorAll("#doric-custody .tablewrap").forEach(e=>e.scrollLeft=0);window.scrollTo(0,0)})');name=f'{W}-{mode}';first=stable(q,p,name+'-initial');firstAudit=q.audit(p);actual_coordinates(first,0,0);assert first['document']=={'url':firstAudit['url'],'timeOrigin':firstAudit['timeOrigin']};roster=actual_roster(first,expected);fonts(first);v=first['viewport'];assert first['dialogClosed'] and v['root']==v['client'] and v['body']<=v['client'] and v['scrollX']==v['documentX']==0 and v['dpr']==1
    sec=first['section'];start=max(0,math.floor(sec['absoluteY']-90));end=max(start,math.ceil(sec['absoluteY']+sec['h']-v['innerHeight']+40));vertical=list(range(start,end+1,480))
    if vertical[-1]!=end:vertical.append(end)
@@ -204,6 +255,8 @@ def narrow_case(q):
       except AssertionError as e:fail.append({'kind':'glyph','segment':i,'key':row['key'],'crop':str(f.relative_to(q.out)),'reason':str(e)});continue
       qualified[row['key']]={'segment':i,'box':list(box),'crop':str(f.relative_to(q.out)),'sha256':sha(f.read_bytes()),'size':list(crop.size),'glyph':g,'row':row}
      rec={'askedY':y,'askedTableX':x,'before':before,'after':after,'image':shot,'raw':a['raw'],'writes':a['writes'],'audit':{k:a[k]for k in ['page','document','url','timeOrigin','raw','writes']}};segments.append(rec);q.save('narrow/'+segment+'-receipt.json',rec);segment_coordinates(rec,firstAudit,y,x);assert a['raw']==raw and not a['writes'] and a['dom']['authority']=='true'
+   fileKey=file_proof(first)
+   if fileKey not in qualified or qualified[fileKey]['row']['owned'] is not True:fail.append({'kind':'native-file-coverage-missing','key':fileKey})
    missing=sorted(set(roster)-set(qualified));fail.extend({'kind':'coverage-missing','key':k}for k in missing);lease=q.lease(p);assert lease['distinct']is True and lease['acquired']is False
    ink=distinct_ink(qualified);proof={'distinctInk':ink,'width':W,'mode':mode,'vertical':vertical,'plan':plan,'first':first,'roster':roster,'firstAudit':firstAudit,'segments':segments,'qualified':qualified,'failures':fail,'lease':lease};q.save('narrow/'+name+'-coverage.json',proof)
    if fail:q.visual_failures.extend({'width':W,'mode':mode,**x}for x in fail)

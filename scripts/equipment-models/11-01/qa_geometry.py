@@ -51,10 +51,14 @@ def choose(q,p,asset,view):
   if kind=='asset':assert r[0]['targetIsOriginalAsset']is True
  return c
 
-def pixel_receipt(q,shot,samples):
- assert shot['selector']=='#doric-model' and shot['clip'] and shot['box']==shot['postBox'];im=Image.open(q.out/shot['viewportPath']).convert('RGB');box=shot['box'];r=[box['x'],box['y'],box['width'],box['height']];corners=[]
+def exact_matte(im,box,mode):
+ assert mode in ('light','dark');r=[box['x'],box['y'],box['width'],box['height']];corners=[]
  for x,y in [(.025,.025),(.025,.975),(.975,.025),(.975,.975)]:corners.append(list(im.getpixel((math.floor(r[0]+r[2]*x),math.floor(r[1]+r[3]*y)))))
- assert len(set(map(tuple,corners)))>=1;counts={tuple(x):corners.count(x)for x in corners};background=max(counts,key=counts.get);assert counts[background]>=2,('no reproducible native canvas background',corners)
+ counts={tuple(x):corners.count(x)for x in corners};bg=max(counts,key=counts.get)
+ assert counts[bg]>=2 and bg==((16,16,15)if mode=='dark'else(232,223,206)),('exact station native matte',mode,corners)
+ return bg,corners
+def pixel_receipt(q,shot,samples,mode):
+ assert shot['selector']=='#doric-model' and shot['clip'] and shot['box']==shot['postBox'];im=Image.open(q.out/shot['viewportPath']).convert('RGB');box=shot['box'];r=[box['x'],box['y'],box['width'],box['height']];background,corners=exact_matte(im,box,mode)
  results=[]
  for z in samples:
   x,y=math.floor(z['x']),math.floor(z['y']);assert r[0]<=z['x']<r[0]+r[2] and r[1]<=z['y']<r[1]+r[3];rgb=list(im.getpixel((x,y)));contrast=max(abs(v-w)for v,w in zip(rgb,background));results.append({**z,'pixel':[x,y],'rgb':rgb,'contrast':contrast})
@@ -78,7 +82,7 @@ def visual_case(q):
   for asset in ['direct','history']:
    for view in ['whole','front','rear','left','right','top','cabinet']+(['card']if asset=='direct'else []):
     name=theme+'-'+asset+'-'+view;choose(q,p,asset,view);center(p,'#doric-model');before,g,rec=frame(q,p,name+'-pre',asset,view,True,grid=True,targets=view=='card');shot=q.shot(p,name,'#doric-model');after,h,post=frame(q,p,name+'-post',asset,view,True,grid=True,targets=view=='card')
-    assert camera_equal(rec['replay'],post['replay']) and rec['replay']['support']==post['replay']['support'] and before['raw']==after['raw'] and before['writes']==after['writes'];box=shot['box'];assert [box['x'],box['y'],box['width'],box['height']]==[rec['replay']['rect'][k]for k in ['x','y','w','h']];pixels=pixel_receipt(q,shot,rec['replay']['support']);q.group('matched-original-source-'+name,before=before,after=after,pre=rec,post=post,image=shot,pixels=pixels);roster.append((theme,asset,view))
+    assert camera_equal(rec['replay'],post['replay']) and rec['replay']['support']==post['replay']['support'] and before['raw']==after['raw'] and before['writes']==after['writes'];box=shot['box'];assert [box['x'],box['y'],box['width'],box['height']]==[rec['replay']['rect'][k]for k in ['x','y','w','h']];assert before['dom']['theme']==after['dom']['theme']==theme;pixels=pixel_receipt(q,shot,rec['replay']['support'],theme);q.group('matched-original-source-'+name,before=before,after=after,pre=rec,post=post,image=shot,pixels=pixels);roster.append((theme,asset,view))
  assert len(roster)==30
  for theme in ['dark','light']:
   if theme=='light':assert q.theme(p)=='light'
@@ -88,7 +92,7 @@ def visual_case(q):
    on=q.shot(p,name+'-on','#doric-model');after,g,post=frame(q,p,name+'-on-post','direct','card',True,grid=True,targets=True);assert camera_equal(rec['replay'],post['replay'])and before['raw']==after['raw']and before['writes']==after['writes'];artOn=native_art(q,p,name+'-native-on',post)
    q.click(p,'#doric-artwork');center(p,'#doric-model');offBefore,h,off=frame(q,p,name+'-off-pre','direct','card',True,grid=True,targets=True);offShot=q.shot(p,name+'-off','#doric-model');offAfter,h,offPost=frame(q,p,name+'-off-post','direct','card',True,grid=True,targets=True);artOff=native_art(q,p,name+'-native-off',offPost)
    assert camera_equal(rec['replay'],off['replay'])and camera_equal(off['replay'],offPost['replay'])and rec['replay']['illustration']==off['replay']['illustration'];assert all(z['raw']==before['raw']and z['writes']==before['writes']for z in [after,offBefore,offAfter]);assert artOn['native']['raw']==artOff['native']['raw'] and artOn['samples']==artOff['samples'] and artOn['sha256']==artOff['sha256'];assert artOn['native']['visible']is True and artOff['native']['visible']is False and artOn['native']['uuid']==artOff['native']['uuid'] and artOn['native']['textureUUID']==artOff['native']['textureUUID'] and artOn['native']['imageID']==artOff['native']['imageID']
-   A=Image.open(q.out/on['viewportPath']).convert('RGB');B=Image.open(q.out/offShot['viewportPath']).convert('RGB');samples=[]
+   A=Image.open(q.out/on['viewportPath']).convert('RGB');B=Image.open(q.out/offShot['viewportPath']).convert('RGB');assert before['dom']['theme']==after['dom']['theme']==offBefore['dom']['theme']==offAfter['dom']['theme']==theme;exact_matte(A,on['box'],theme);exact_matte(B,offShot['box'],theme);samples=[]
    for v in rec['replay']['illustration']:
     xy=(math.floor(v['x']),math.floor(v['y']));aRGB=A.getpixel(xy);bRGB=B.getpixel(xy);samples.append({**v,'pixel':list(xy),'on':list(aRGB),'off':list(bRGB),'contrast':max(abs(a-b)for a,b in zip(aRGB,bRGB))})
    assert len(samples)==24 and sum(x['contrast']>=24 for x in samples)>=3
@@ -132,7 +136,7 @@ def post_terminal_hover(rows,a,event,point,id,terminalRows):
  return physical
 
 def pointer_case(q):
- p=q.open(seed=None,touch=True);q.ready(p);cap=p.evaluate('()=>({maxTouchPoints:navigator.maxTouchPoints,dpr:devicePixelRatio})');assert type(cap['maxTouchPoints'])is int and cap['maxTouchPoints']==5 and cap['dpr']==1;q.save('native-software-touch-capability.json',cap);q.add_peer(p);assert q.lease(p)=={'distinct':True,'acquired':False,'name':None};choose(q,p,'direct','card');center(p,'#doric-model');a,g,rec=frame(q,p,'pointer-fixed-original','direct','card',True,targets=True);center=next(z for z in rec['replay']['projected']if z['index']==1);x,y=round(center['x']),round(center['y']);assert center['hit']['index']==1;points=[(x,y)];first,fg,fr=frame(q,p,'pointer-picked-native-ray','direct','card',True,points);original=fr['replay']['hits'][0]['hit'];assert original['index']==1 and original['action']=='next' and original['value']is None
+ p=q.open(seed=None,touch=True);q.ready(p);cap=p.evaluate('()=>({maxTouchPoints:navigator.maxTouchPoints,dpr:devicePixelRatio})');assert type(cap['maxTouchPoints'])is int and cap['maxTouchPoints']==5 and cap['dpr']==1;q.save('native-software-touch-capability.json',cap);q.add_peer(p);assert q.lease(p)=={'distinct':True,'acquired':False,'name':None};choose(q,p,'direct','card');center(p,'#doric-model');a,g,rec=frame(q,p,'pointer-fixed-original','direct','card',True,targets=True);projectedCenter=next(z for z in rec['replay']['projected']if z['index']==1);x,y=round(projectedCenter['x']),round(projectedCenter['y']);assert projectedCenter['hit']['index']==1;points=[(x,y)];first,fg,fr=frame(q,p,'pointer-picked-native-ray','direct','card',True,points);original=fr['replay']['hits'][0]['hit'];assert original['index']==1 and original['action']=='next' and original['value']is None
  cdp=p.context.new_cdp_session(p)
  def touch(kind,points):cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[{'x':X,'y':Y,'id':id}for id,X,Y in points]});
  def wait(kind,idx,n=1):p.wait_for_function('([k,i,n])=>window.__doricQA.events.slice(i).filter(e=>e.type===k&&e.trusted).length>=n',arg=[kind,idx,n],timeout=15000)

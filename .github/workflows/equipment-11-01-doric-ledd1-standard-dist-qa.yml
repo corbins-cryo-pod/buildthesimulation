@@ -1,7 +1,7 @@
 name: 11-01 Doric LEDD_1 dormant documentary and detached count-card standard-dist evidence
 on:
   push:
-    branches: [equipment/qa-11-01-doric-ledd1-import-operand-588ee7c]
+    branches: [equipment/qa-11-01-doric-ledd1-visual-dd8945d]
 permissions:
   contents: read
 concurrency:
@@ -42,27 +42,32 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-11-01-doric-ledd1-import-operand-588ee7c
+          test "$GITHUB_REF" = refs/heads/equipment/qa-11-01-doric-ledd1-visual-dd8945d
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python - <<'PY2'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
           assert e['created'] is True and e['forced'] is False and e['deleted'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY2
-          for c in HEAD HEAD~1 HEAD~2 HEAD~3; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
-          test "$(git rev-parse HEAD~4)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~4^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD~3)" = a5487f759d9c9e487ffaf1e1dd6119f105713b98
-          test "$(git rev-parse HEAD~3^{tree})" = 71e7a062673198f6288fc08c1c74cb854b0d1a3e
-          test "$(git rev-parse HEAD~2)" = 47a24a5b51cce17e08d42eac727a567a22eddbd7
-          test "$(git rev-parse HEAD~2^{tree})" = 72095c5dc48655691b28ccae3ae54a427faaeadf
-          test "$(git rev-parse HEAD~1)" = 49fdccff22532e97f0deba73ef09f7d0f66be93d
-          test "$(git rev-parse HEAD~1^{tree})" = 588ee7ca97fd8c00d72708a11605970cea4f7d1e
-          git log -5 --format="%H %T %P" > "$QA_OUT/lineage.txt"
-          git diff-tree -r --no-renames --name-status HEAD~4 HEAD~2 > "$QA_OUT/product-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~3 HEAD~2 > "$QA_OUT/correction-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~2 HEAD > "$QA_OUT/qa-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/operand-qa-diff.txt"
+          for c in HEAD HEAD~1 HEAD~2 HEAD~3 HEAD~4 HEAD~5; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~6)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~6^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~5)" = a5487f759d9c9e487ffaf1e1dd6119f105713b98
+          test "$(git rev-parse HEAD~5^{tree})" = 71e7a062673198f6288fc08c1c74cb854b0d1a3e
+          test "$(git rev-parse HEAD~4)" = 47a24a5b51cce17e08d42eac727a567a22eddbd7
+          test "$(git rev-parse HEAD~4^{tree})" = 72095c5dc48655691b28ccae3ae54a427faaeadf
+          test "$(git rev-parse HEAD~3)" = 49fdccff22532e97f0deba73ef09f7d0f66be93d
+          test "$(git rev-parse HEAD~3^{tree})" = 588ee7ca97fd8c00d72708a11605970cea4f7d1e
+          test "$(git rev-parse HEAD~2)" = 0a4ded2f338560ce5670faa68338059b203e035f
+          test "$(git rev-parse HEAD~2^{tree})" = 1e7374ce20f2b0e06cc8a09293e9879022dac538
+          test "$(git rev-parse HEAD~1^{tree})" = 094401036f0c4d2193a86d512ea1584c56b480ed
+          git log -7 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          git diff-tree -r --no-renames --name-status HEAD~6 HEAD~4 > "$QA_OUT/product-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~5 HEAD~4 > "$QA_OUT/correction-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~4 HEAD~3 > "$QA_OUT/qa-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~3 HEAD~2 > "$QA_OUT/operand-qa-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/visual-source-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/visual-qa-diff.txt"
           cat > "$QA_OUT/expected-product.txt" <<'EOF_PRODUCT'
           A	docs/equipment-development/11-01-doric-ledd1-detached-cards.md
           A	public/equipment/11-01/passive-session.mjs
@@ -104,6 +109,21 @@ jobs:
           M	scripts/equipment-models/11-01/validate-union.py
           EOF_OPERAND_QA
           diff -u "$QA_OUT/expected-operand-qa.txt" "$QA_OUT/operand-qa-diff.txt"
+          cat > "$QA_OUT/expected-visual-source.txt" <<'EOF_VISUAL_SOURCE'
+          M	src/lib/equipment/11-01/passive-client.mjs
+          M	src/lib/equipment/11-01/passive.css
+          M	tests/equipment-11-01-passive-authority.mjs
+          EOF_VISUAL_SOURCE
+          cat > "$QA_OUT/expected-visual-qa.txt" <<'EOF_VISUAL_QA'
+          M	.github/workflows/equipment-11-01-doric-ledd1-standard-dist-qa.yml
+          M	scripts/equipment-models/11-01/locate-source.mjs
+          M	scripts/equipment-models/11-01/qa-static.py
+          M	scripts/equipment-models/11-01/qa_geometry.py
+          M	scripts/equipment-models/11-01/qa_narrow.py
+          M	scripts/equipment-models/11-01/validate-union.py
+          EOF_VISUAL_QA
+          diff -u "$QA_OUT/expected-visual-source.txt" "$QA_OUT/visual-source-diff.txt"
+          diff -u "$QA_OUT/expected-visual-qa.txt" "$QA_OUT/visual-qa-diff.txt"
           python - "$QA_OUT/recursive-tree.json" <<'PY2'
           import json,subprocess,sys
           def leaves(ref):
@@ -112,12 +132,15 @@ jobs:
             if r:
              i,p=r.split(bytes([9]),1);p=p.decode();assert p not in out;out[p]=i.decode()
            return out
-          b,h,p,r,q=map(leaves,['HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD']);assert [len(x)for x in (b,h,p,r,q)]==[9589,9598,9598,9609,9609] and set(b)<set(h)==set(p)<set(r)==set(q)
-          changed={'.github/workflows/equipment-11-01-doric-ledd1-standard-dist-qa.yml','scripts/equipment-models/11-01/browser-qa.py','scripts/equipment-models/11-01/locate-source.mjs','scripts/equipment-models/11-01/qa-static.py','scripts/equipment-models/11-01/validate-union.py'};assert {k for k in r if r[k]!=q[k]}==changed and all(p[k]==r[k]==q[k]for k in p)
+          b,h,p,r,o,s,q=map(leaves,['HEAD~6','HEAD~5','HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD']);assert [len(x)for x in (b,h,p,r,o,s,q)]==[9589,9598,9598,9609,9609,9609,9609] and set(b)<set(h)==set(p)<set(r)==set(o)==set(s)==set(q)
+          changed={'.github/workflows/equipment-11-01-doric-ledd1-standard-dist-qa.yml','scripts/equipment-models/11-01/browser-qa.py','scripts/equipment-models/11-01/locate-source.mjs','scripts/equipment-models/11-01/qa-static.py','scripts/equipment-models/11-01/validate-union.py'};assert {k for k in r if r[k]!=o[k]}==changed and all(p[k]==r[k]==o[k]for k in p)
+          sourceChanges={'src/lib/equipment/11-01/passive-client.mjs','src/lib/equipment/11-01/passive.css','tests/equipment-11-01-passive-authority.mjs'}
+          qaChanges={'.github/workflows/equipment-11-01-doric-ledd1-standard-dist-qa.yml','scripts/equipment-models/11-01/locate-source.mjs','scripts/equipment-models/11-01/qa-static.py','scripts/equipment-models/11-01/qa_geometry.py','scripts/equipment-models/11-01/qa_narrow.py','scripts/equipment-models/11-01/validate-union.py'}
+          assert {k for k in o if o[k]!=s[k]}==sourceChanges and {k for k in s if s[k]!=q[k]}==qaChanges and all(s[k]==q[k]for k in p)
           assert {k for k in b if b[k]!=p[k]}=={'src/pages/simulations/equipment/11-01/simulator.astro'}
           assert set(p)-set(b)=={'scripts/equipment-models/11-01/portable-fixtures.mjs', 'src/lib/equipment/11-01/passive-boundary.mjs', 'tests/equipment-11-01-passive-authority.mjs', 'docs/equipment-development/11-01-doric-ledd1-detached-cards.md', 'public/equipment/11-01/passive-session.mjs', 'src/lib/equipment/11-01/passive.css', 'src/lib/equipment/11-01/passive-client.mjs', 'tests/equipment-11-01-current.mjs', 'src/lib/equipment/11-01/passive-rig.mjs'} and all(p[k].startswith('100644 blob ')for k in set(p)-set(b))
-          assert {k for k in h if h[k]!=p[k]}=={'src/lib/equipment/11-01/passive-client.mjs', 'tests/equipment-11-01-passive-authority.mjs', 'src/lib/equipment/11-01/passive-boundary.mjs'} and set(q)-set(p)=={'scripts/equipment-models/11-01/qa_narrow.py', 'scripts/equipment-models/11-01/locate-source.mjs', 'scripts/equipment-models/11-01/qa-static.mjs', 'scripts/equipment-models/11-01/qa-geometry-check.mjs', '.github/workflows/equipment-11-01-doric-ledd1-standard-dist-qa.yml', 'scripts/equipment-models/11-01/validate-union.py', 'scripts/equipment-models/11-01/browser-qa.py', 'scripts/equipment-models/11-01/qa-runtime.js', 'scripts/equipment-models/11-01/qa_geometry.py', 'scripts/equipment-models/11-01/qa-replay.mjs', 'scripts/equipment-models/11-01/qa-static.py'} and all(p[k]==q[k]for k in p) and all(q[k].startswith('100644 blob ')for k in set(q)-set(p))
-          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(b),'heldLeaves':len(h),'productLeaves':len(p),'qaLeaves':len(q),'productInheritedExact':len(b)-1,'qaInheritedExact':len(p),'qaAdds':sorted(set(q)-set(p)),'priorQALeaves':len(r),'operandQAChanges':sorted(changed)},indent=2)+chr(10))
+          assert {k for k in h if h[k]!=p[k]}=={'src/lib/equipment/11-01/passive-client.mjs', 'tests/equipment-11-01-passive-authority.mjs', 'src/lib/equipment/11-01/passive-boundary.mjs'} and set(r)-set(p)=={'scripts/equipment-models/11-01/qa_narrow.py', 'scripts/equipment-models/11-01/locate-source.mjs', 'scripts/equipment-models/11-01/qa-static.mjs', 'scripts/equipment-models/11-01/qa-geometry-check.mjs', '.github/workflows/equipment-11-01-doric-ledd1-standard-dist-qa.yml', 'scripts/equipment-models/11-01/validate-union.py', 'scripts/equipment-models/11-01/browser-qa.py', 'scripts/equipment-models/11-01/qa-runtime.js', 'scripts/equipment-models/11-01/qa_geometry.py', 'scripts/equipment-models/11-01/qa-replay.mjs', 'scripts/equipment-models/11-01/qa-static.py'} and all(p[k]==r[k]for k in p) and all(r[k].startswith('100644 blob ')for k in set(r)-set(p))
+          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(b),'heldLeaves':len(h),'productLeaves':len(p),'qaLeaves':len(q),'productInheritedExact':len(b)-1,'qaInheritedExact':len(p),'qaAdds':sorted(set(r)-set(p)),'priorQALeaves':len(r),'operandQAChanges':sorted(changed),'previousActualLeaves':len(o),'visualSourceLeaves':len(s),'visualSourceChanges':sorted(sourceChanges),'visualQAChanges':sorted(qaChanges)},indent=2)+chr(10))
           PY2
           cat > "$QA_OUT/pins.sha256" <<'EOF_PINS'
           cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a  .gitattributes
@@ -141,6 +164,7 @@ jobs:
           c9c57e4132d54359b0b75fb550778c7d5218f1169bddf8ef9cb930d27b5b0b3e  public/favicon-32.png
           6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5  public/favicon.ico
           0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843  public/fonts/bodoni/BodoniMT-Compressed.ttf
+          d3683a0e512f269edbebda9e095db4de44e77d016579cab3902b6b5779a02447  public/fonts/futura/Futura-Book.ttf
           d15c819163f73e502c3b57e077e23a39d41215e80d8432daada6e1cf009713bb  public/fonts/tex-gyre-schola/texgyreschola-bold.otf
           c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c  public/fonts/tex-gyre-schola/texgyreschola-regular.otf
           67114ab11789f15f2ea6c7437ba2085bc311b04d16f01f0f071afc7ea8e147a7  public/fonts/twentieth-century/Twentieth-Century-Bold.ttf
@@ -154,16 +178,16 @@ jobs:
           283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
           d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
           f7497ef5c240845b28c9873ddedc2b37062a8d7179cd39742d39aefa9c728209  scripts/equipment-models/11-01/browser-qa.py
-          d627a802387d5352af13d5afc33e7dd90ebcf93fb26d8462904ce25925d7c3fa  scripts/equipment-models/11-01/locate-source.mjs
+          7f7a97ab6d78fccb5a1aea837dec48146a0bc0694042faceb7120e98700aa966  scripts/equipment-models/11-01/locate-source.mjs
           f9a9ca617268a8749f7a7d400a737a111d53c7560447b5cbd3bc7ba89a2184ed  scripts/equipment-models/11-01/portable-fixtures.mjs
           e76475b67d26f5ef92a4c7e82967a7f6657a969a706c704f0b43ec88c9afff30  scripts/equipment-models/11-01/qa-geometry-check.mjs
           ad2883b86f9e2b8f65bee19ee004fc8a5f23fb80a7fdc1d98ac2bfd1f1f9bd37  scripts/equipment-models/11-01/qa-replay.mjs
           1e7365beebd6dcc33d01adf42242b726674eee27b4bc22e98336b9caa3f92a0f  scripts/equipment-models/11-01/qa-runtime.js
           a3f41430a593636ea4e62511c2562c07bebe483abd8ec8c1f378a406ab417ace  scripts/equipment-models/11-01/qa-static.mjs
-          b9b8d87199aff5ae751ac765aa583e4f004e51131939e022bb6958e657c3d330  scripts/equipment-models/11-01/qa-static.py
-          fbe48239e2e1dd31557dd790ffe265af227f54b17d85d3fd500b9547aa1e8e77  scripts/equipment-models/11-01/qa_geometry.py
-          a4edc3ee9ed1d4207103126d9a52cad1b033d653dc1aa6e26998d1bb1d605400  scripts/equipment-models/11-01/qa_narrow.py
-          0bbe120e73d571185eb7bc8fb232f7e0d7d2da8c5342d7c6c16813fb593d621b  scripts/equipment-models/11-01/validate-union.py
+          eff275bddadcacd6c4394f87803b48747a85d1146b72c89ea53e09044a1d87f3  scripts/equipment-models/11-01/qa-static.py
+          d7f6207a82005da375b74518b88e0fd9670abdd602c5d652e29600492bbefa17  scripts/equipment-models/11-01/qa_geometry.py
+          97abbdf29af6a1490378bac30946a0fc0db3fbbf40c822ec25eb42001985411e  scripts/equipment-models/11-01/qa_narrow.py
+          a504317fec86cd439043ee24521426387a4efbc88e6e91b01e888bd1c81d1cfc  scripts/equipment-models/11-01/validate-union.py
           98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b  scripts/technical-publication.mjs
           390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29  scripts/viewer-publication.mjs
           7496b2e4b0053749719ba4f80aceb721f8d3b465fd31f7cfd0b24c8fca6ff74d  src/data/equipment-model-history.json
@@ -173,16 +197,16 @@ jobs:
           ef3304cf7db973fd7e6a1dca0b59257ca9f9e963053dd3ba72f16ea0e75e7a69  src/layouts/Layout.astro
           4f4928323910ca3843dade6373e4bc2724f428541e70db7d59465fe138befc91  src/lib/equipment/11-01/client.mjs
           bd61178f9e1b2868cb9fc6627db7b793a0d6da9db3fc0c9b2debcbf6dce2b838  src/lib/equipment/11-01/passive-boundary.mjs
-          abd79f827538b3f82ec2f50082f1436bf9fe44a8b0e14552c0bb12f189801924  src/lib/equipment/11-01/passive-client.mjs
+          9155fb97dd66ea121c3a1c3c5cbe34b2e78a5139077c58876eb2ad6695be29d1  src/lib/equipment/11-01/passive-client.mjs
           cb9be3712380d227bc4996bf29ee885ea83ac9e13327f05bd79997cc1dd60095  src/lib/equipment/11-01/passive-rig.mjs
-          6981ed62efac43852b9630c20c810037d02fdf06f5271ec61d08a7b2b66f5bfb  src/lib/equipment/11-01/passive.css
+          a927b91c0161d19abc5f47aabd28fc2a1b6fb09d866a303dd8ff706d102bf411  src/lib/equipment/11-01/passive.css
           e0728d3241d4807c59b974b9e21124f69200bce70a563f9059932c76e5a6f01e  src/pages/simulations/equipment/11-01/simulator.astro
           0f302068f352a4d58afe39302250a1e2682ba0cca768fbdf2acae7f43949a106  src/styles/equipment.css
           06c47ec9a278b7de6c27247a5e1ef8069e8fb8ef8ddf749ce862780796655746  src/styles/site.css
           5d273fcd01d613dca3eadedf532ab032bcdc8a52ef15fea02a8a9888603f6ee0  src/styles/title-typography.css
           8ae5fecc5d1753fd0dc5cebf50c1c988e952a2c36cda189facbe4368b82aae1b  tests/equipment-11-01-current.mjs
           44eb54126ae0b2ce874a3563f79a590c08474727180732b00d0aee4474f723a2  tests/equipment-11-01-doric.mjs
-          1e3fb3be83a64b8708cf44a7086f071450a7785700f157f0ec05ee8cece0fb28  tests/equipment-11-01-passive-authority.mjs
+          08d2f83e2bacbbd8dcdf0c61c2f1e53c7dec12115fa1d96d6bd4f666239def41  tests/equipment-11-01-passive-authority.mjs
           b5b0a5b04a14cddd7713c5e1c82e86c79c17c2f86b170e26e9b170b3d5e01cd9  tsconfig.json
           EOF_PINS
           sha256sum -c "$QA_OUT/pins.sha256" | tee "$QA_OUT/pins-verified.log"
@@ -224,7 +248,7 @@ jobs:
           for f in seeds reciprocal; do cmp "$QA_OUT/node22-$f.json" "$QA_OUT/node24-$f.json"; done
           printf '%s  %s\n' 10fa313715e667216d2406dd020e5ae5c4187e3494fdf8384835039b2a8411ce "$QA_OUT/node22-reciprocal.json" | sha256sum -c -
           printf '%s  %s\n' c8d75f92c37a8bf1678c61130a5c6c12e3099aa6d776e7af02a069f7dd81a81d "$QA_OUT/node22-seeds.json" | sha256sum -c -
-          for n in 22 24; do grep -Fx '# tests 35' "$QA_OUT/node$n-tests.log"; grep -Fx '# pass 35' "$QA_OUT/node$n-tests.log"; grep -Fx '# fail 0' "$QA_OUT/node$n-tests.log"; done
+          for n in 22 24; do grep -Fx '# tests 37' "$QA_OUT/node$n-tests.log"; grep -Fx '# pass 37' "$QA_OUT/node$n-tests.log"; grep -Fx '# fail 0' "$QA_OUT/node$n-tests.log"; done
       - name: Same local CPU original geometry modeled controls Node24
         if: matrix.case == 'normal'
         shell: bash
@@ -254,7 +278,7 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/equipment-models/11-01/qa-static.py | tee "$QA_OUT/qa-static-python.json"
-          printf '%s  %s\n' 00e058f84d1f1bf3079ddcd74144843ead4880dc2008ef4036d458f07f2d3cb5 "$QA_OUT/qa-static-python.json" | sha256sum -c -
+          printf '%s  %s\n' d8333ba2e8552314070069ea0acc4b9f29459376c9e016d4b98f0ac5df7517de "$QA_OUT/qa-static-python.json" | sha256sum -c -
       - name: Full ordinary standard website publisher and exact source bytes
         shell: bash
         run: |
@@ -277,12 +301,22 @@ jobs:
           cmp public/equipment/11-01/top-front.webp dist/equipment/11-01/top-front.webp
           cmp public/equipment/11-01/front-quarter.webp dist/equipment/11-01/front-quarter.webp
           cmp public/scripts/viewer-theme.js dist/scripts/viewer-theme.js
-          node scripts/equipment-models/11-01/locate-source.mjs dist > "$QA_OUT/actual-compiled-locator.json"
-          python - "$QA_OUT/actual-compiled-locator.json" <<'PY_OPERAND'
-          import json,sys,pathlib,hashlib
-          a=json.load(open(sys.argv[1]));assert a['path']=='/_astro/simulator.astro_astro_type_script_index_0_lang.D6RlKA7t.js' and a['bytes']==38621 and a['sha256']=='b856bb8c3b44dc190c4a28a1d549eeb97edf56d0bc844861ff57e9950c7b87bc'
-          b=(pathlib.Path('dist')/a['path'][1:]).read_bytes();assert len(b)==a['bytes'] and hashlib.sha256(b).hexdigest()==a['sha256']
-          s=a['solverBlob'];assert s['binding']=='n' and s['import']=={'line':2,'columnStart':4230,'columnEnd':4239,'endLine':2,'text':'import(n)'} and s['importOperand']=={'line':2,'columnStart':4237,'columnEnd':4238,'endLine':2,'text':'n','type':'Identifier'} and s['ownerFunction']=={'type':'FunctionDeclaration','async':True,'name':'lr','identifier':{'line':1,'columnStart':22134,'columnEnd':22136,'endLine':1,'text':'lr','type':'Identifier'},'line':1,'columnStart':22119,'endLine':2,'columnEnd':7561}
+          cmp public/fonts/futura/Futura-Book.ttf dist/fonts/futura/Futura-Book.ttf
+          node scripts/equipment-models/11-01/locate-source.mjs dist --display > "$QA_OUT/actual-compiled-locator.json"
+          python - "$QA_OUT" <<'PY_OPERAND'
+          import json,sys,pathlib,hashlib,re,os,subprocess
+          from html.parser import HTMLParser
+          class Scripts(HTMLParser):
+           def __init__(self):super().__init__();self.rows=[]
+           def handle_starttag(self,tag,attrs):
+            if tag=='script' and any(k=='src'for k,v in attrs):assert len({k for k,v in attrs})==len(attrs);self.rows.append(dict(attrs))
+          out=pathlib.Path(sys.argv[1]);rawLocator=(out/'actual-compiled-locator.json').read_bytes();a=json.loads(rawLocator);path=a['path'];assert re.fullmatch(r'/_astro/simulator[.]astro_astro_type_script_index_0_lang[.][A-Za-z0-9_-]+[.]js',path) and path!='/_astro/simulator.astro_astro_type_script_index_0_lang.D6RlKA7t.js'
+          sha=lambda b:hashlib.sha256(b).hexdigest();b=(pathlib.Path('dist')/path[1:]).read_bytes();assert type(a['bytes'])is int and a['bytes']>0 and len(b)==a['bytes'] and sha(b)==a['sha256']!='b856bb8c3b44dc190c4a28a1d549eeb97edf56d0bc844861ff57e9950c7b87bc' and b.decode('utf-8','strict').encode()==b and a['displayMatte']['renderer']==a['receiver']
+          entry=pathlib.Path('dist/simulations/equipment/11-01/simulator/index.html').read_bytes();h=Scripts();h.feed(entry.decode('utf-8','strict'));matches=[x for x in h.rows if x['src']==path];assert len(matches)==1 and matches[0].get('type')=='module' and [x for x in h.rows if x['src'].startswith('/_astro/simulator.astro_astro_type_script_index_0_lang.')]==matches
+          proof=out/'compiled-proof';module=proof/path[1:];module.parent.mkdir(parents=True);module.write_bytes(b);(proof/'entry.html').write_bytes(entry)
+          assert subprocess.check_output(['node','scripts/equipment-models/11-01/locate-source.mjs',str(proof),'--display'])==rawLocator
+          row={'scope':'exact ordinary full standard build generated bytes retained before browser; not native response','head':os.environ['GITHUB_SHA'],'sourceTree':subprocess.check_output(['git','rev-parse','HEAD~1^{tree}'],text=True).strip(),'appSHA':sha(pathlib.Path('src/lib/equipment/11-01/passive-client.mjs').read_bytes()),'cssSHA':sha(pathlib.Path('src/lib/equipment/11-01/passive.css').read_bytes()),'locatorSHA':sha(rawLocator),'publisherSHA':sha(pathlib.Path('scripts/viewer-publication.mjs').read_bytes()),'lockSHA':sha(pathlib.Path('package-lock.json').read_bytes()),'module':{'path':path,'bytes':len(b),'sha256':sha(b)},'entry':{'path':'/simulations/equipment/11-01/simulator/','bytes':len(entry),'sha256':sha(entry)}}
+          assert row['sourceTree']=='094401036f0c4d2193a86d512ea1584c56b480ed';(proof/'receipt.json').write_text(json.dumps(row,indent=2)+'\n')
           PY_OPERAND
           cp dist/technical-publication.json dist/viewer-theme-coverage.json "$QA_OUT/"
           python - "$QA_OUT" <<'PY'
@@ -306,7 +340,7 @@ jobs:
           for name,data in [('raw.css',raw),('theme.css',theme),('alias-prefix.css',prefix),('expected.css',expected),('served.css',served)]: (proof/name).write_bytes(data)
           (proof/'receipt.json').write_text(json.dumps({'scope':'actual standard build served alias CSS, independent raw source prefix, not native browser request','publisherSHA':sha(pathlib.Path('scripts/technical-publication.mjs').read_bytes()),'viewerPublisherSHA':sha(pathlib.Path('scripts/viewer-publication.mjs').read_bytes()),'rawSHA':sha(raw),'themeSHA':sha(theme),'prefixSHA':sha(prefix),'servedSHA':sha(served),'ledgerSHA':sha(ledger)},indent=2)+'\n')
           PY
-          sha256sum dist/simulations/equipment/11-01/simulator/index.html dist/equipment/11-01/doric-ledd1.glb dist/simulations/crystal-palace/working-models/11-01.glb.gz dist/equipment/11-01/solver.mjs dist/equipment/11-01/count-cards.json dist/equipment/11-01/example-reviews.json dist/equipment/11-01/interaction.json dist/equipment/11-01/contract.json dist/equipment/11-01/verification.json dist/equipment/11-01/asset-metrics.json dist/equipment/11-01/passive-session.mjs dist/equipment/11-01/top-front.webp dist/equipment/11-01/front-quarter.webp dist/scripts/viewer-theme.js > "$QA_OUT/standard-digests.txt"
+          sha256sum dist/simulations/equipment/11-01/simulator/index.html dist/equipment/11-01/doric-ledd1.glb dist/simulations/crystal-palace/working-models/11-01.glb.gz dist/equipment/11-01/solver.mjs dist/equipment/11-01/count-cards.json dist/equipment/11-01/example-reviews.json dist/equipment/11-01/interaction.json dist/equipment/11-01/contract.json dist/equipment/11-01/verification.json dist/equipment/11-01/asset-metrics.json dist/equipment/11-01/passive-session.mjs dist/equipment/11-01/top-front.webp dist/equipment/11-01/front-quarter.webp dist/scripts/viewer-theme.js dist/fonts/futura/Futura-Book.ttf > "$QA_OUT/standard-digests.txt"
       - name: One actual standard-dist native software browser case
         shell: bash
         timeout-minutes: 35
@@ -369,6 +403,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 8
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
