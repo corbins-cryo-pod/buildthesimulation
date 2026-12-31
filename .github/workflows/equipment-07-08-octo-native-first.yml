@@ -1,7 +1,7 @@
-name: 07-08 gentleMACS bounded native first
+name: 07-08 gentleMACS bounded native second
 on:
   push:
-    branches: [equipment/qa-07-08-octo-first-570f7a]
+    branches: [equipment/qa-07-08-octo-second-58aa11]
     paths:
       - 'scripts/equipment-models/07-08/**'
       - '.github/workflows/equipment-07-08-octo-native-first.yml'
@@ -10,7 +10,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: equipment-07-08-octo-native-first-${{ github.ref }}
+  group: equipment-07-08-octo-native-second-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   capture:
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 65
     env:
       QA_CASE: ${{ matrix.case }}
-      QA_BRANCH: refs/heads/equipment/qa-07-08-octo-first-570f7a
+      QA_BRANCH: refs/heads/equipment/qa-07-08-octo-second-58aa11
     steps:
       - name: First natural branch creation and evidence root
         shell: bash
@@ -39,9 +39,37 @@ jobs:
           evidence={k:e[k]for k in expected};assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted'))
           (pathlib.Path(os.environ['QA_OUT'])/'first-natural-event.json').write_text(json.dumps(evidence,indent=2)+'\n')
           PY
+      - name: Preserve exact first natural terminal RED and artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior="$QA_OUT/prior-first"
+          mkdir -p "$prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53040717298" > "$prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53040717298/attempts/1/jobs?per_page=100" > "$prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53040717298/artifacts?per_page=100" > "$prior/artifacts.json"
+          python - "$prior" <<'PY'
+          import json,pathlib,sys
+          d=pathlib.Path(sys.argv[1]);read=lambda n:json.loads((d/n).read_text());r=read('run.json');head='58aa11a7f64281930fe014bb681a839e31fbfd5b'
+          assert (r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(53040717298,head,'equipment/qa-07-08-octo-first-570f7a',1,'push','completed','failure')
+          expected_jobs={"capture (authority)":164239205944,"capture (consent)":164239206000,"capture (focus)":164239205963,"capture (gl)":164239206007,"capture (integrity)":164239206082,"capture (lifecycle)":164239205997,"capture (narrow_320)":164239206080,"capture (narrow_390)":164239206012,"capture (narrow_768)":164239205993,"capture (normal)":164239205641,"capture (pointer)":164239205933,"capture (viewport)":164239206062,"capture (visual)":164239206006,"strict-union":164242419170}
+          jobs=read('jobs.json');assert jobs['total_count']==len(jobs['jobs'])==14 and {j['name']:j['id']for j in jobs['jobs']}==expected_jobs
+          for j in jobs['jobs']:
+           assert (j['run_id'],j['head_sha'],j['run_attempt'],j['status'],j['conclusion'])==(53040717298,head,1,'completed','failure')
+           steps={s['name']:s for s in j['steps']}
+           gate='Fresh independent standard production build and actual syntax dependency graph' if j['name']=='strict-union' else 'Node 24 and unchanged standard production build'
+           skipped='Exact official natural jobs and independent union' if j['name']=='strict-union' else 'Actual headful native Chromium case'
+           assert steps[gate]['conclusion']=='failure' and steps[skipped]['conclusion']=='skipped'
+          expected_artifacts={"octo-0708-authority":[18360458293,88969,"sha256:9a311072bf731d69e1929c9b5345d859d355395cfdfcc04b74935c05314c0f3e"],"octo-0708-consent":[18360847748,88499,"sha256:494284c90454875ea28f6ff8a8da77bb865cc921e75da283e5e342edecf31c1b"],"octo-0708-focus":[18361407603,89056,"sha256:eb8a6a15a885bb4b4cc525a3f9dac92b24b6e8ee1dcdf74bb86379fac42b7f7e"],"octo-0708-gl":[18361530689,88689,"sha256:ea1318be7546ea745c672a8c935cee764b5805b3e45f8cd15d26508d8d62389e"],"octo-0708-integrity":[18362050043,88792,"sha256:6b6e77e67db9200042256dfe41506ed92ad2c1821b2e4d9925da1aa4881d758f"],"octo-0708-lifecycle":[18360612890,88213,"sha256:b2482aa397bd46ce34fc4f6960414355c12c6acb530865818c8867b50eecd9c9"],"octo-0708-narrow_320":[18361597089,88753,"sha256:19bede30d90ac88d9a90aaa3751eb53cf63db0de67ba7eabdb62fe598b0a3900"],"octo-0708-narrow_390":[18362050084,88681,"sha256:95eb155cfc9ebf9454ecb34badd07b1c389103ca4aa7207c01078a85fe945572"],"octo-0708-narrow_768":[18360213249,88121,"sha256:5db0de14883d87173ef6f73990d62bd9017c29b03e0e34b89ad7eb983b81d3d6"],"octo-0708-normal":[18359974384,88343,"sha256:d626609ecb52f04b5b73f26c120830398083645301a46b57e5194596c47dff7a"],"octo-0708-pointer":[18361586810,89059,"sha256:8a29824c64c425db32b8db4a5a9d1b85ab18f647b42b2745a846c95ac5d42763"],"octo-0708-strict-union":[18361221959,86568,"sha256:6626298897f5a3df82cf4575b6dafdec3dec3a43882dba0f60b06d9d0b178981"],"octo-0708-viewport":[18360949210,88808,"sha256:3d2e58aa2c91e568a60248a620b506e22bc7aab3ace77935b02e4680862543af"],"octo-0708-visual":[18359694635,89235,"sha256:6be87b5b51c6c2833839d8a22d13c52d3eb48f106de134d0c69f5963e181e9c1"]}
+          artifacts=read('artifacts.json');assert artifacts['total_count']==len(artifacts['artifacts'])==14 and {a['name']:[a['id'],a['size_in_bytes'],a['digest']]for a in artifacts['artifacts']}==expected_artifacts
+          assert all(a['workflow_run']['id']==53040717298 and a['workflow_run']['head_sha']==head and a['workflow_run']['head_branch']==r['head_branch'] for a in artifacts['artifacts'])
+          (d/'verified.json').write_text(json.dumps({'run':53040717298,'head':head,'jobs':expected_jobs,'artifacts':expected_artifacts,'conclusion':'failure','nativeBrowserStarted':False},indent=2)+'\n')
+          PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - name: Exact reviewed source ancestry and separate additive QA scope
         shell: bash
@@ -51,22 +79,24 @@ jobs:
           import hashlib,json,os,pathlib,subprocess
           out=pathlib.Path(os.environ['QA_OUT']);git=lambda *a:subprocess.check_output(['git',*a]);oid=lambda x:git('rev-parse',x).decode().strip()
           assert oid('HEAD')==os.environ['GITHUB_SHA']
-          assert oid('HEAD~2')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~2^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
-          assert oid('HEAD~1^{tree}')=='570f7a996beeb6ec0e3f0b447533a577c67d0a91'
-          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          assert oid('HEAD~3')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~3^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
+          assert oid('HEAD~2')=='7bc23a5bab490cf5bc52f06e79b781338dc172ad' and oid('HEAD~2^{tree}')=='570f7a996beeb6ec0e3f0b447533a577c67d0a91'
+          assert oid('HEAD~1')=='58aa11a7f64281930fe014bb681a839e31fbfd5b' and oid('HEAD~1^{tree}')=='f9319489e4c0a7742ee9f7fd22a6226f156653b2'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
           qa=[".github/workflows/equipment-07-08-octo-native-first.yml","docs/equipment-development/07-08-native-qa.md","scripts/equipment-models/07-08/scan.mjs","scripts/equipment-models/07-08/runtime.js","scripts/equipment-models/07-08/geometry.mjs","scripts/equipment-models/07-08/ray.py","scripts/equipment-models/07-08/browser.py","scripts/equipment-models/07-08/union.py","scripts/equipment-models/07-08/build-index.py","scripts/equipment-models/07-08/source-pins.json","scripts/equipment-models/07-08/visual_roles.py","scripts/equipment-models/07-08/visual_capture.py"]
           pins=json.loads(pathlib.Path('scripts/equipment-models/07-08/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==73
           source={r['path']:('M'if r['mainGit']else'A') for r in pins if r['mainGit']!=r['git']};assert len(source)==11 and list(source.values()).count('A')==9
           def changes(a,b):return {p:k for k,p in (x.split('\t')for x in git('diff','--name-status','--no-renames',a,b).decode().splitlines())}
-          assert changes('HEAD~2','HEAD~1')==source and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          assert changes('HEAD~3','HEAD~2')==source and changes('HEAD~2','HEAD~1')=={p:'A'for p in qa}
+          changed=['.github/workflows/equipment-07-08-octo-native-first.yml','docs/equipment-development/07-08-native-qa.md','scripts/equipment-models/07-08/scan.mjs','scripts/equipment-models/07-08/union.py'];assert changes('HEAD~1','HEAD')=={p:'M'for p in changed}
           leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
-          assert [leaves(x)for x in ('HEAD~2','HEAD~1','HEAD')]==[9589,9598,9610]
+          assert [leaves(x)for x in ('HEAD~3','HEAD~2','HEAD~1','HEAD')]==[9589,9598,9610,9610]
           for r in pins:
            b=pathlib.Path(r['path']).read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
-           for ref in ('HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]=='100644 blob '+r['git']
-           base=git('ls-tree','HEAD~2','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
+           for ref in ('HEAD~2','HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]=='100644 blob '+r['git']
+           base=git('ls-tree','HEAD~3','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
           (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
-          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~2'),'baseTree':oid('HEAD~2^{tree}'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
+          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~3'),'baseTree':oid('HEAD~3^{tree}'),'sourceCommit':oid('HEAD~2'),'sourceTree':oid('HEAD~2^{tree}'),'priorQA':oid('HEAD~1'),'priorQATree':oid('HEAD~1^{tree}'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
           keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME');(out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
           PY
       - uses: actions/setup-node@v4
@@ -98,6 +128,8 @@ jobs:
           node public/equipment/07-08/verify.mjs | tee "$QA_OUT/original24.log"
           git diff --exit-code -- public/equipment/07-08/
           npm run build --ignore-scripts | tee "$QA_OUT/build.log"
+          node scripts/equipment-models/07-08/scan.mjs --retain-compiled dist "$QA_OUT/compiled"
+          node scripts/equipment-models/07-08/scan.mjs --minifier-selftest > "$QA_OUT/minifier-fixture.json"
           node scripts/equipment-models/07-08/scan.mjs dist > "$QA_OUT/scan.json"
           node scripts/equipment-models/07-08/scan.mjs --dependencies dist > "$QA_OUT/dependencies.json"
           python scripts/equipment-models/07-08/build-index.py dist "$QA_OUT/dependencies.json" > "$QA_OUT/built-index.json"
@@ -187,9 +219,37 @@ jobs:
           echo "QA_UNION=$RUNNER_TEMP/octo-0708-union" >> "$GITHUB_ENV"
           echo "QA_INPUT=$RUNNER_TEMP/octo-0708-input" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/octo-0708-union" "$RUNNER_TEMP/octo-0708-input"
+      - name: Preserve exact first natural terminal RED and artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior="$QA_UNION/prior-first"
+          mkdir -p "$prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53040717298" > "$prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53040717298/attempts/1/jobs?per_page=100" > "$prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53040717298/artifacts?per_page=100" > "$prior/artifacts.json"
+          python - "$prior" <<'PY'
+          import json,pathlib,sys
+          d=pathlib.Path(sys.argv[1]);read=lambda n:json.loads((d/n).read_text());r=read('run.json');head='58aa11a7f64281930fe014bb681a839e31fbfd5b'
+          assert (r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(53040717298,head,'equipment/qa-07-08-octo-first-570f7a',1,'push','completed','failure')
+          expected_jobs={"capture (authority)":164239205944,"capture (consent)":164239206000,"capture (focus)":164239205963,"capture (gl)":164239206007,"capture (integrity)":164239206082,"capture (lifecycle)":164239205997,"capture (narrow_320)":164239206080,"capture (narrow_390)":164239206012,"capture (narrow_768)":164239205993,"capture (normal)":164239205641,"capture (pointer)":164239205933,"capture (viewport)":164239206062,"capture (visual)":164239206006,"strict-union":164242419170}
+          jobs=read('jobs.json');assert jobs['total_count']==len(jobs['jobs'])==14 and {j['name']:j['id']for j in jobs['jobs']}==expected_jobs
+          for j in jobs['jobs']:
+           assert (j['run_id'],j['head_sha'],j['run_attempt'],j['status'],j['conclusion'])==(53040717298,head,1,'completed','failure')
+           steps={s['name']:s for s in j['steps']}
+           gate='Fresh independent standard production build and actual syntax dependency graph' if j['name']=='strict-union' else 'Node 24 and unchanged standard production build'
+           skipped='Exact official natural jobs and independent union' if j['name']=='strict-union' else 'Actual headful native Chromium case'
+           assert steps[gate]['conclusion']=='failure' and steps[skipped]['conclusion']=='skipped'
+          expected_artifacts={"octo-0708-authority":[18360458293,88969,"sha256:9a311072bf731d69e1929c9b5345d859d355395cfdfcc04b74935c05314c0f3e"],"octo-0708-consent":[18360847748,88499,"sha256:494284c90454875ea28f6ff8a8da77bb865cc921e75da283e5e342edecf31c1b"],"octo-0708-focus":[18361407603,89056,"sha256:eb8a6a15a885bb4b4cc525a3f9dac92b24b6e8ee1dcdf74bb86379fac42b7f7e"],"octo-0708-gl":[18361530689,88689,"sha256:ea1318be7546ea745c672a8c935cee764b5805b3e45f8cd15d26508d8d62389e"],"octo-0708-integrity":[18362050043,88792,"sha256:6b6e77e67db9200042256dfe41506ed92ad2c1821b2e4d9925da1aa4881d758f"],"octo-0708-lifecycle":[18360612890,88213,"sha256:b2482aa397bd46ce34fc4f6960414355c12c6acb530865818c8867b50eecd9c9"],"octo-0708-narrow_320":[18361597089,88753,"sha256:19bede30d90ac88d9a90aaa3751eb53cf63db0de67ba7eabdb62fe598b0a3900"],"octo-0708-narrow_390":[18362050084,88681,"sha256:95eb155cfc9ebf9454ecb34badd07b1c389103ca4aa7207c01078a85fe945572"],"octo-0708-narrow_768":[18360213249,88121,"sha256:5db0de14883d87173ef6f73990d62bd9017c29b03e0e34b89ad7eb983b81d3d6"],"octo-0708-normal":[18359974384,88343,"sha256:d626609ecb52f04b5b73f26c120830398083645301a46b57e5194596c47dff7a"],"octo-0708-pointer":[18361586810,89059,"sha256:8a29824c64c425db32b8db4a5a9d1b85ab18f647b42b2745a846c95ac5d42763"],"octo-0708-strict-union":[18361221959,86568,"sha256:6626298897f5a3df82cf4575b6dafdec3dec3a43882dba0f60b06d9d0b178981"],"octo-0708-viewport":[18360949210,88808,"sha256:3d2e58aa2c91e568a60248a620b506e22bc7aab3ace77935b02e4680862543af"],"octo-0708-visual":[18359694635,89235,"sha256:6be87b5b51c6c2833839d8a22d13c52d3eb48f106de134d0c69f5963e181e9c1"]}
+          artifacts=read('artifacts.json');assert artifacts['total_count']==len(artifacts['artifacts'])==14 and {a['name']:[a['id'],a['size_in_bytes'],a['digest']]for a in artifacts['artifacts']}==expected_artifacts
+          assert all(a['workflow_run']['id']==53040717298 and a['workflow_run']['head_sha']==head and a['workflow_run']['head_branch']==r['head_branch'] for a in artifacts['artifacts'])
+          (d/'verified.json').write_text(json.dumps({'run':53040717298,'head':head,'jobs':expected_jobs,'artifacts':expected_artifacts,'conclusion':'failure','nativeBrowserStarted':False},indent=2)+'\n')
+          PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -203,17 +263,19 @@ jobs:
           python - <<'PY'
           import hashlib,json,subprocess,pathlib,os
           g=lambda *a:subprocess.check_output(['git',*a]);oid=lambda x:g('rev-parse',x).decode().strip();out=pathlib.Path(os.environ['QA_UNION'])/'fresh'
-          assert oid('HEAD')==os.environ['GITHUB_SHA'] and oid('HEAD~1^{tree}')=='570f7a996beeb6ec0e3f0b447533a577c67d0a91' and oid('HEAD~2')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~2^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
-          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2')]:assert g('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          assert oid('HEAD')==os.environ['GITHUB_SHA'] and oid('HEAD~2')=='7bc23a5bab490cf5bc52f06e79b781338dc172ad' and oid('HEAD~2^{tree}')=='570f7a996beeb6ec0e3f0b447533a577c67d0a91' and oid('HEAD~3')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~3^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
+          assert oid('HEAD~1')=='58aa11a7f64281930fe014bb681a839e31fbfd5b' and oid('HEAD~1^{tree}')=='f9319489e4c0a7742ee9f7fd22a6226f156653b2'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3')]:assert g('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
           qa=['.github/workflows/equipment-07-08-octo-native-first.yml','docs/equipment-development/07-08-native-qa.md']+['scripts/equipment-models/07-08/'+x for x in ('scan.mjs','runtime.js','geometry.mjs','ray.py','browser.py','union.py','build-index.py','source-pins.json','visual_roles.py','visual_capture.py')]
           raw=pathlib.Path('scripts/equipment-models/07-08/source-pins.json').read_bytes();pins=json.loads(raw);assert len(pins)==len({x['path']for x in pins})==73
           source={x['path']:('M'if x['mainGit']else'A')for x in pins if x['mainGit']!=x['git']};assert len(source)==11 and list(source.values()).count('A')==9
           def diff(a,b):return {p:k for k,p in (x.split('\t')for x in g('diff','--name-status','--no-renames',a,b).decode().splitlines())}
-          assert diff('HEAD~2','HEAD~1')==source and diff('HEAD~1','HEAD')=={p:'A'for p in qa}
+          assert diff('HEAD~3','HEAD~2')==source and diff('HEAD~2','HEAD~1')=={p:'A'for p in qa}
+          changed=['.github/workflows/equipment-07-08-octo-native-first.yml','docs/equipment-development/07-08-native-qa.md','scripts/equipment-models/07-08/scan.mjs','scripts/equipment-models/07-08/union.py'];assert diff('HEAD~1','HEAD')=={p:'M'for p in changed}
           for x in pins:
            b=pathlib.Path(x['path']).read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(x['bytes'],x['sha256'],x['git'])
-           for r in ('HEAD~1','HEAD'):assert g('ls-tree',r,'--',x['path']).decode().split('\t')[0]=='100644 blob '+x['git']
-           base=g('ls-tree','HEAD~2','--',x['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==x['mainGit']
+           for r in ('HEAD~2','HEAD~1','HEAD'):assert g('ls-tree',r,'--',x['path']).decode().split('\t')[0]=='100644 blob '+x['git']
+           base=g('ls-tree','HEAD~3','--',x['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==x['mainGit']
           (out/'source-pins.json').write_bytes(raw)
           PY
       - name: Fresh independent pinned Node 22 and exact source geometry
@@ -237,6 +299,8 @@ jobs:
           node public/equipment/07-08/verify.mjs > "$QA_UNION/fresh/original24.log"
           git diff --exit-code -- public/equipment/07-08/
           npm run build --ignore-scripts | tee "$QA_UNION/fresh/build.log"
+          node scripts/equipment-models/07-08/scan.mjs --retain-compiled dist "$QA_UNION/fresh/compiled"
+          node scripts/equipment-models/07-08/scan.mjs --minifier-selftest > "$QA_UNION/fresh/minifier-fixture.json"
           node scripts/equipment-models/07-08/scan.mjs dist > "$QA_UNION/fresh/scan.json"
           node scripts/equipment-models/07-08/scan.mjs --dependencies dist > "$QA_UNION/fresh/dependencies.json"
           python scripts/equipment-models/07-08/build-index.py dist "$QA_UNION/fresh/dependencies.json" > "$QA_UNION/fresh/built-index.json"

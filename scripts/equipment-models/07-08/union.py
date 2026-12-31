@@ -391,13 +391,49 @@ def verify_custody(transport,snap,accounted_writes,accounted_hits,sites,case):
     need(any(write_site['functionStart']<=[int(line)-1,int(col)-1]<=write_site['functionEnd']for line,col in frames),'actual exact lexical source custody write owner')
    for h in e['nativeHits']:expected_hits.add((p['id'],d['frame']['loaderId'],h['ordinal']))
  need(expected_writes==accounted_writes and expected_hits==accounted_hits,'no extra/unbound actual source revision write or native Three action ray')
+def prior_receipt(root,fresh):
+ def proof(path):
+  d=pathlib.Path(path)/'prior-first';v=read(d/'verified.json');r=read(d/'run.json');j=read(d/'jobs.json');a=read(d/'artifacts.json');head='58aa11a7f64281930fe014bb681a839e31fbfd5b'
+  need((r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(53040717298,head,'equipment/qa-07-08-octo-first-570f7a',1,'push','completed','failure'),'exact immutable prior official natural run status')
+  need(j['total_count']==len(j['jobs'])==14 and a['total_count']==len(a['artifacts'])==14,'exact prior official terminal job/artifact roster')
+  jobs={x['name']:x['id']for x in j['jobs']};artifacts={x['name']:[x['id'],x['size_in_bytes'],x['digest']]for x in a['artifacts']}
+  need(len(jobs)==len(artifacts)==14 and all((x['run_id'],x['head_sha'],x['run_attempt'],x['status'],x['conclusion'])==(53040717298,head,1,'completed','failure')for x in j['jobs'])and all(x['workflow_run']['id']==53040717298 and x['workflow_run']['head_sha']==head and x['workflow_run']['head_branch']==r['head_branch']for x in a['artifacts']),'exact immutable prior official job/artifact ownership')
+  for x in j['jobs']:
+   ss={y['name']:y['conclusion']for y in x['steps']};gate='Fresh independent standard production build and actual syntax dependency graph'if x['name']=='strict-union'else'Node 24 and unchanged standard production build';skipped='Exact official natural jobs and independent union'if x['name']=='strict-union'else'Actual headful native Chromium case';need(ss[gate]=='failure'and ss[skipped]=='skipped','prior exact emitted scanner RED, native/aggregate skipped')
+  need(v=={'run':53040717298,'head':head,'jobs':jobs,'artifacts':artifacts,'conclusion':'failure','nativeBrowserStarted':False},'exact prior retained verified identity summary')
+  return v
+ need(proof(root)==proof(fresh),'each capture matches independently guarded exact previous official terminal identities')
+ return True
+PRIOR_COMPILED_0708={'/_astro/OctoRecordDesk.astro_astro_type_script_index_0_lang.D3g4yKYW.js':(17790,'2969deef668fa2f2d9157a20a2800ec872c5832bfc60788debe74292fb2aac15'),'/_astro/simulator.astro_astro_type_script_index_0_lang.BVhY_ygr.js':(12037,'3ba8a10c0e2b952bb58f51676477f8d83280013826ad5ce740d554d9e932c303')}
+def compiled_check(rows,other,actual,fresh,sites,required=None):
+ need(rows==other and len(rows)==2,'exact independently retained emitted station chunk roster')
+ expected={q['file']:(q['bytes'],q['sha256'])for q in sites};need(len(expected)==2 and set(expected)=={r['file']for r in rows},'exact retained compiled chunks own all source sites')
+ if required is not None:need(expected==required,'unchanged actual emitted source bytes match prior official first-run scanner SHA receipts')
+ need(set(actual)=={r['name']for r in rows}==set(fresh),'exact compiled raw file inventory')
+ for r in rows:
+  need(r['file']=='/_astro/'+r['name'] and '/'not in r['name']and '..'not in r['name'],'exact flat emitted source chunk filename')
+  raw=actual[r['name']];need(raw==fresh[r['name']]and (len(raw),SHA(raw))==(r['bytes'],r['sha256'])==expected[r['file']],'actual retained complete emitted bytes match fresh independent build')
+  declared=[{k:v for k,v in q.items()if k not in ('bytes','sha256')}for q in sites if q['file']==r['file']]
+  need(r['accepted']==declared and len([x for x in r['accepted']if x['phase']=='ray'])==1,'exact emitted accepted source site roster')
+  q=next(x for x in r['accepted']if x['phase']=='ray');hits=[x for x in r['candidates']if x['line']==q['line']and x['column']==q['column']and x['call']==q['call']and x['recognized'] is q['recursive']and x['ownerArgument']==q['owners']]
+  need(len(hits)==1 and hits[0]['parent']=='CallExpression'and hits[0]['functionBytes']==q['functionBytes']and hits[0]['functionSha256']==q['functionSha256'],'exact actual retained AST ray call and parent ownership diagnostic')
+ return True
+def compiled_receipt(root,fresh,sites):
+ a=pathlib.Path(root)/'compiled';b=pathlib.Path(fresh)/'compiled';rows=read(a/'manifest.json')
+ def files(p):
+  need(all(x.is_file()and not x.is_symlink()for x in p.iterdir()),'exact ordinary retained compiled evidence files')
+  return {x.name:x.read_bytes()for x in p.iterdir()if x.name!='manifest.json'}
+ return compiled_check(rows,read(b/'manifest.json'),files(a),files(b),sites,PRIOR_COMPILED_0708)
 def verify(root,case,revision,fresh=None):
  root=pathlib.Path(root);b=root/'browser';status=read(b/'status.json');need(status=={'case':case,'revision':revision,'error':None,'pageerrors':[]},'official native capture status '+case)
  expected=read(root/'expected24.json');other=read(root/'expected22.json');need(equal_numeric(expected,other),'independent dual runtime expected geometry/canonical fixtures');need(expected['source']['three']=='182'and expected['source']['modelBytes']==36728,'pinned three and source model')
  captured=read(root/'built-index.json');sites=read(root/'scan.json');build=read(pathlib.Path(fresh)/'built-index.json')if fresh else captured
  need(fresh is not None and sites==read(pathlib.Path(fresh)/'scan.json')and captured==build and (root/'expected24.json').read_bytes()==(pathlib.Path(fresh)/'expected24.json').read_bytes()and(root/'expected22.json').read_bytes()==(pathlib.Path(fresh)/'expected22.json').read_bytes(),'exact independently rebuilt production resource/AST/geometry receipts');need(len(sites)==5 and {x['kind']+'-'+x['phase']for x in sites}=={'desk-render','desk-ray','desk-write','documentary-render','documentary-ray'},'exact native render/ray and source write compiled sites')
+ prior_receipt(root,pathlib.Path(fresh).parent)
+ compiled_receipt(root,fresh,sites)
+ minifier=read(root/'minifier-fixture.json');need(minifier==read(pathlib.Path(fresh)/'minifier-fixture.json')and minifier['version']=='0.25.12'and [(x['type'],x['raw'],x['decoded'])for x in minifier['rows']]==[('UnaryExpression','!0',True),('UnaryExpression','!1',False)],'exact independent lock-pinned actual minifier fixture syntax')
  sourcepins=read(root/'source-pins.json');need(sourcepins==read(pathlib.Path(__file__).with_name('source-pins.json'))==read(pathlib.Path(fresh)/'source-pins.json') and len(sourcepins)==73,'exact candidate source pin roster retained');pins={x['path']:x for x in sourcepins}
- lineage=read(root/'lineage.json');need(lineage['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and lineage['sourceTree']=='570f7a996beeb6ec0e3f0b447533a577c67d0a91'and lineage['qa']==revision,'exact reviewed source and native actual QA lineage');native=read(root/'first-natural-event.json');need(native['created']is True and native['forced']is False and native['deleted']is False and native['before']=='0'*40 and native['after']==revision,'exact actual first natural event')
+ lineage=read(root/'lineage.json');need(lineage['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and lineage['sourceTree']=='570f7a996beeb6ec0e3f0b447533a577c67d0a91'and lineage['qa']==revision and lineage['priorQA']=='58aa11a7f64281930fe014bb681a839e31fbfd5b' and lineage['priorQATree']=='f9319489e4c0a7742ee9f7fd22a6226f156653b2','exact reviewed source, preserved first natural QA RED, and native actual successor lineage');native=read(root/'first-natural-event.json');need(native['created']is True and native['forced']is False and native['deleted']is False and native['before']=='0'*40 and native['after']==revision,'exact actual first natural event')
  for v in ('22','24'):need('# pass 39'in (root/('source'+v+'.tap')).read_text()and'# fail 0'in (root/('source'+v+'.tap')).read_text()and '11/11 checks passed'in (root/('original'+v+'.log')).read_text(),'exact dual source39 and original11')
  transport=read(b/'transport.json');count=transport_check(transport,build,sites,case,expected['matte'],pins)
  ss=read(b/'snapshots.json');snap={x['name']:x for x in ss};need(len(ss)==len(snap)>0,'unique actual source snapshots')
@@ -637,6 +673,25 @@ def selftest():
  edge_owner(cq,font,font,doc,list(cr),cr,cb,origin);positive+=1
  neg(lambda:edge_owner(dict(cq,type='Image'),font,font,doc,list(cr),cr,cb,origin),'CSS font edge cannot own Image')
  neg(lambda:edge_owner(dict(cq,initiator=dict(cq['initiator'],url=cu+'?alias=1')),font,font,doc,list(cr),cr,cb,origin),'CSS parent query alias')
+ # Independent complete emitted byte/AST receipt fixtures, not native actual.
+ raws={'d.js':b'documentary source','l.js':b'desk source'};rs=[];ss=[]
+ for name,kind,rec in [('d.js','documentary',True),('l.js','desk',False)]:
+  site=dict(file='/_astro/'+name,phase='ray',kind=kind,line=0,column=7,call='r.intersectObject(m,!0)'if rec else'r.intersectObjects(m,!1)',owners='owners',recursive=rec,functionBytes=23,functionSha256='f'*64)
+  row=dict(file=site['file'],name=name,bytes=len(raws[name]),sha256=SHA(raws[name]),accepted=[site],candidates=[dict(line=0,column=7,call=site['call'],recognized=rec,ownerArgument='owners',parent='CallExpression',functionBytes=23,functionSha256='f'*64)])
+  rs.append(row);ss.append(dict(site,bytes=row['bytes'],sha256=row['sha256']))
+ pos(compiled_check(rs,copy.deepcopy(rs),raws,dict(raws),ss,{q['file']:(q['bytes'],q['sha256'])for q in ss}),'exact complete emitted bytes and reviewed AST site receipt')
+ neg(lambda:compiled_check(rs,copy.deepcopy(rs),raws,dict(raws),ss,PRIOR_COMPILED_0708),'native successor cannot substitute different prior emitted source SHA')
+ for kind in ('missing','extra','changed','wrongAST','wrongOwner','wrongSHA','wrongCoordinate','wrongFreshManifest'):
+  r=copy.deepcopy(rs);other=copy.deepcopy(rs);a=dict(raws);f=dict(raws)
+  if kind=='missing':a.pop('d.js')
+  elif kind=='extra':a['extra.js']=b'other'
+  elif kind=='changed':a['d.js']=b'changed'
+  elif kind=='wrongAST':r[0]['candidates'][0]['recognized']=False;other=copy.deepcopy(r)
+  elif kind=='wrongOwner':r[0]['candidates'][0]['ownerArgument']='foreign';other=copy.deepcopy(r)
+  elif kind=='wrongSHA':r[0]['sha256']='0'*64;other=copy.deepcopy(r)
+  elif kind=='wrongCoordinate':r[0]['candidates'][0]['column']=999;other=copy.deepcopy(r)
+  else:other[0]['name']='other.js'
+  neg(lambda r=r,other=other,a=a,f=f:compiled_check(r,other,a,f,ss),'compiled source '+kind)
  # Genuine postdispatch event order and context identity, exact reviewer case.
  def glrow(t,stage,token,ordinal):return dict(type=t,stage=stage,eventToken=token,ordinal=ordinal,time=ordinal,tag='CANVAS',id=DOC,trusted=True,context=1,canvasCurrent=True,targetWindow=False,targetDocument=False,currentWindow=stage=='early',phase=1 if stage=='early'else 0,defaultPrevented=t=='webglcontextlost'and stage=='post-task')
  rows=[glrow('webglcontextlost','early',1,10),glrow('webglcontextlost','post-task',1,11),glrow('webglcontextrestored','early',2,15),glrow('webglcontextrestored','post-task',2,16)];gl_event_pair(rows,DOC,1,12);positive+=1
