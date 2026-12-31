@@ -1,0 +1,11 @@
+import {readFileSync} from 'node:fs';
+import * as solver from '../../../public/equipment/12-01/solver.mjs';
+import {createCodec,SOURCES,LIMIT} from '../../../public/equipment-prototypes/12-01/current/session.mjs';
+const json=name=>JSON.parse(readFileSync(new URL('../../../public'+SOURCES[name].path,import.meta.url)));
+const codec=createCodec(solver,json('plan'),json('archive'),json('verification'));
+const chain=(...events)=>events.reduce((raw,[action,value])=>codec.appendRaw(raw,{action,value}),null);
+const records={absent:null,blank:codec.blankRaw()};
+for(let i=0;i<5;i++)records['finite-zoom-'+i]=chain(['select',i]);
+Object.assign(records,{center:chain(['center',null]),point:chain(['select',2],['point',[123,247]]),boundary:chain(['select',4],['point',[480,320]]),cycle:chain(['select',4],['cycle',null]),pair:chain(['view',null],['center',null]),reset:chain(['select',4],['point',[12,90]],['reset',null]),terminal:chain(...Array.from({length:LIMIT-1},()=>['view',null]),['seal',null])});
+for(const raw of Object.values(records))codec.parseRaw(raw);
+process.stdout.write(JSON.stringify({schema:'bts.12-01.portable-input-fixtures.v1',records},null,2)+'\n');
