@@ -75,7 +75,7 @@ const makeModeled=new Function('T','OrbitControls','rig','fixedView','trustedAt'
  getBoundingClientRect:()=>({left:0,top:0,right:700,bottom:700,width:700,height:700}),setPointerCapture:id=>captured.add(id),hasPointerCapture:id=>captured.has(id),releasePointerCapture:id=>captured.delete(id)});
  document.elementFromPoint=()=>canvas;const child={ownerDocument:document};
  const camera=new T.OrthographicCamera(-.09,.09,.09,-.09,.0001,20),f=fixedView('direct','keys');camera.position.fromArray(f.eye);
- const pointerTypes=['mouse','pen','touch'];let down=null,viewEpoch=0,asset='direct',view='keys',retireLayout,retireDeparture,feature='',pending=null,terminal=false,lostObserved=false,graphicsPaused=false;
+ const pointerTypes=['mouse','pen','touch'];let down=null,viewEpoch=0,asset='direct',view='keys',retireLayout,retireDeparture,feature='',pending=null,terminal=false,lostObserved=false,graphicsPaused=false,graphicsEpoch=0;
  let loss=false;const context={canvas,isContextLost:()=>loss};const storage={},session={},auth=custody.c;const gate=(a=null,w=false)=>{const current=auth.current();return !terminal&&!graphicsPaused&&current.known&&current.valid&&(!w||current.authority)&&(!a||auth.same(a,w))?current:null};
  const trusted=(e,target,w=false)=>trustedAt(e,target)&&e.target===target?gate(null,w):null;const readyViewport=()=>true;
  const fail=()=>{terminal=true;retireGesture();retireDeparture?.();auth.withdraw('Modeled departure')},parkGraphics=()=>{graphicsPaused=true;retireGesture()},checkContext=()=>!loss&&!graphicsPaused&&!terminal,refresh=()=>{},say=()=>{},setSelection=()=>{},$=()=>({}),draw=()=>{};let appliedPalette=null;
@@ -108,7 +108,33 @@ test('actual r182 held touch retains vendor motion and no source append after dr
 test('actual app lifecycle callback preserves source journal on trusted pagehide and genuine native context loss (modeled)',async()=>{const rig=await actualRig();for(const kind of ['pagehide','contextloss']){const r=model(rig);try{begin(r);if(kind==='pagehide')r.dispatch(r.window,'pagehide');else{r.dispatch(r.canvas,'webglcontextlost',{isTrusted:false});assert(r.down());r.loss(true);r.dispatch(r.canvas,'webglcontextlost')}assert(kind==='pagehide'?r.terminal():r.graphicsPaused());assert.equal(r.down(),null);assert.equal(r.writes(),0);assert.equal(r.raw(),null)}finally{r.close()}}});
 
 
-test('genuine native GL loss parks without write; synthetic restore inert, genuine vendor-ordered restore preserves raw and writer (modeled)',async()=>{const r=model(await actualRig());try{begin(r);release(r);const before=r.raw();r.loss(true);const lost=r.dispatch(r.canvas,'webglcontextlost');assert(lost.prevented);assert(r.graphicsPaused());assert(!r.terminal());r.dispatch(r.canvas,'webglcontextrestored',{isTrusted:false});assert(r.graphicsPaused());r.loss(false);r.dispatch(r.canvas,'webglcontextrestored');await Promise.resolve();assert(!r.graphicsPaused());assert.equal(r.raw(),before);assert.equal(r.writes(),1);begin(r);release(r);assert.equal(r.writes(),2)}finally{r.close()}});
+test('genuine native GL loss parks without write; synthetic restore inert, genuine vendor-ordered restore preserves raw and writer (modeled)',async()=>{const r=model(await actualRig());try{begin(r);release(r);const before=r.raw();r.loss(true);const lost=r.dispatch(r.canvas,'webglcontextlost');assert(lost.prevented);assert(r.graphicsPaused());assert(!r.terminal());r.dispatch(r.canvas,'webglcontextrestored',{isTrusted:false});assert(r.graphicsPaused());r.loss(false);r.dispatch(r.canvas,'webglcontextrestored');await new Promise(resolve=>setTimeout(resolve,0));assert(!r.graphicsPaused());assert.equal(r.raw(),before);assert.equal(r.writes(),1);begin(r);release(r);assert.equal(r.writes(),2)}finally{r.close()}});
+
+// Exact production callback registration and a modeled native inter-listener
+// checkpoint, not a claim that Node EventTarget behaves like a native browser.
+test('GL restore waits for the later native vendor init task and rejects stale generations and retired custody',()=>{
+ const fragment=section(" canvas.addEventListener('webglcontextlost'",' function show()'),vendor=read('/vendor/three/three.module.js').toString('utf8');
+ assert(app.indexOf(" canvas.addEventListener('webglcontextrestored'")<app.indexOf('Reflect.construct(T.WebGLRenderer'));
+ assert(vendor.includes("canvas.addEventListener( 'webglcontextrestored', onContextRestore, false );"));
+ const v=vendor.slice(vendor.indexOf('function onContextRestore'));assert(v.indexOf('_isContextLost = false;')<v.indexOf('initGLContext();'));assert(vendor.includes('if ( _isContextLost === true ) return;'));
+ const make=new Function('trustedAt','nativeLoss',`
+ const handlers={},microtasks=[],tasks=[],calls=[];let actualLost=false,vendorLost=false,terminal=false,sourceKnown=true,graphicsPaused=false,lostObserved=false,graphicsEpoch=0,appliedPalette='old',reads=0,draws=0,refreshes=0;
+ const canvas={addEventListener(type,cb,capture){if(capture!==true)throw Error('source capture required');handlers[type]=cb}},context={canvas,isContextLost:()=>actualLost};
+ const auth={current(){reads++;return{known:sourceKnown}}};const checkContext=()=>!actualLost&&!terminal&&!graphicsPaused;const parkGraphics=()=>{graphicsPaused=true},refresh=()=>{refreshes++;calls.push(vendorLost?'premature':'draw');if(!vendorLost)draws++};
+ const queueMicrotask=fn=>microtasks.push(fn),setTimeout=(fn,ms)=>{if(ms!==0)throw Error('expected next task');tasks.push(fn)};
+ ${fragment}
+ function capture(type,trusted=true){handlers[type]({type,isTrusted:trusted,target:canvas,currentTarget:canvas,preventDefault(){},stopImmediatePropagation(){}})}
+ function loss(){actualLost=true;vendorLost=true;capture('webglcontextlost');}function restore(){actualLost=false;capture('webglcontextrestored');}
+ function checkpoint(){while(microtasks.length)microtasks.shift()()}function vendor(){vendorLost=false}
+ return{loss,restore,checkpoint,vendor,one:()=>tasks.shift()?.(),synthetic:()=>capture('webglcontextrestored',false),terminal:()=>terminal=true,unknown:()=>sourceKnown=false,state:()=>({graphicsPaused,reads,draws,refreshes,appliedPalette,calls:[...calls],queued:tasks.length})}
+ `);
+ const makeRig=()=>make(trustedAt,nativeLoss),r=makeRig();r.loss();r.synthetic();r.restore();r.checkpoint();assert.deepEqual(r.state(),{graphicsPaused:true,reads:0,draws:0,refreshes:0,appliedPalette:'old',calls:[],queued:1});r.vendor();r.one();assert.deepEqual(r.state(),{graphicsPaused:false,reads:1,draws:1,refreshes:1,appliedPalette:null,calls:['draw'],queued:0});
+ // A second native loss/restore before the first callback cannot reuse it.
+ const a=makeRig();a.loss();a.restore();a.checkpoint();a.vendor();a.loss();a.restore();a.checkpoint();a.vendor();a.one();assert.equal(a.state().reads,0);assert.equal(a.state().draws,0);assert.equal(a.state().graphicsPaused,true);a.one();assert.equal(a.state().draws,1);assert.equal(a.state().reads,1);
+ const b=makeRig();b.loss();b.restore();b.vendor();b.loss();b.one();assert.equal(b.state().reads,0);assert.equal(b.state().draws,0);
+ const c=makeRig();c.loss();c.restore();c.vendor();c.terminal();c.one();assert.equal(c.state().reads,0);assert.equal(c.state().draws,0);assert.equal(c.state().graphicsPaused,true);
+ const d=makeRig();d.loss();d.restore();d.vendor();d.unknown();d.one();assert.equal(d.state().reads,1);assert.equal(d.state().draws,0);assert.equal(d.state().refreshes,0);
+});
 
 // Exact actual source chooser callbacks, modeled trusted File and DOM event fields.
 const fileSource=section(' function showConsent(',' $(\'report\').addEventListener');

@@ -17,7 +17,7 @@ export async function startMicroTester(){
  const allControls=()=>root.querySelectorAll('button,input,select');
  let storage,session,storageDenied=false;try{storage=window.localStorage}catch{storageDenied=true}try{session=window.sessionStorage}catch{}
  let held=false,release=null,terminal=false,sourceOK=false,context=null,renderer=null,scene=null,camera=null,orbit=null,rig=null,codec=null;
- let pending=null,forensic=null,choice=null,arm=null,fileEpoch=0,down=null,observer=null,queue=null,resizeObserver=null,layoutObserver=null,lostObserved=false,graphicsPaused=false;
+ let pending=null,forensic=null,choice=null,arm=null,fileEpoch=0,down=null,observer=null,queue=null,resizeObserver=null,layoutObserver=null,lostObserved=false,graphicsPaused=false,graphicsEpoch=0;
  let retireOrbit=()=>{},retireLayout=()=>{},retireDeparture=()=>{},asset='direct',view='whole',viewEpoch=0,baseWidth=.78,minimumHeight=.38,fieldWidth=.78,selection=null,lastViewport=null,appliedPalette=null,cameraReady=false,poseReady=false,leaseStatus='Native writer not held.',feature='Select a visible original source surface.';
  function releaseWriter(){held=false;const r=release;release=null;r?.()}
  function retireGesture(){down=null;viewEpoch++}
@@ -53,9 +53,14 @@ export async function startMicroTester(){
  window.addEventListener('storage',e=>{if(trustedAt(e,window))auth.relevant(sourceStorageEvent(e,storage,session))},true);
  window.addEventListener('pagehide',e=>{if(trustedAt(e,window)&&(e.target===window||e.target===document))fail('Page closed. Reopen the exact saved geometry custody.')},true);
  window.addEventListener('pageshow',e=>{if(trustedAt(e,window)&&(e.target===window||e.target===document)&&e.persisted===true){if(!terminal)fail('History restored. Reopen the exact saved geometry custody.');else hide('History restored. Reopen the exact saved geometry custody.')}},true);
- canvas.addEventListener('webglcontextlost',e=>{if(!nativeLoss(canvas,context,e)){e.stopImmediatePropagation();return}e.preventDefault();lostObserved=true;parkGraphics()},true);
+ canvas.addEventListener('webglcontextlost',e=>{if(!nativeLoss(canvas,context,e)){e.stopImmediatePropagation();return}e.preventDefault();lostObserved=true;graphicsEpoch++;parkGraphics()},true);
  canvas.addEventListener('webglcontextrestored',e=>{if(!trustedAt(e,canvas)||e.target!==canvas||!lostObserved||context?.canvas!==canvas||context?.isContextLost()!==false){e.stopImmediatePropagation();return}
-  lostObserved=false;queueMicrotask(()=>{if(terminal||!graphicsPaused||context.isContextLost())return;graphicsPaused=false;if(!checkContext()||!auth.current().known)return;appliedPalette=null;refresh()})},true);
+  lostObserved=false;const recoveryContext=context,epoch=graphicsEpoch;
+  // This capture listener precedes Three's ordinary native restore listener.
+  // A native event may checkpoint microtasks between those listeners; only a
+  // later task can resume after the vendor has reinitialized its renderer.
+  // A second native loss/restore or retired custody invalidates this task.
+  setTimeout(()=>{if(terminal||!graphicsPaused||lostObserved||graphicsEpoch!==epoch||context!==recoveryContext||context.isContextLost())return;graphicsPaused=false;if(!checkContext()||!auth.current().known)return;appliedPalette=null;refresh()},0)},true);
  function show(){canvas.hidden=false;canvas.removeAttribute('hidden');canvas.removeAttribute('aria-hidden')}
  function draw(){if(gate()&&!canvas.hidden&&rig.root.visible&&syncViewport()){renderer.render(scene,camera);updatePlaque()}}
  function updatePlaque(){
