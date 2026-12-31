@@ -18,8 +18,8 @@ def namespace(file,names,classes=()):
   elif isinstance(n,(ast.FunctionDef,ast.ClassDef)) and n.name in names:found.append(n)
  env=dict(__builtins__=__builtins__,entry="/equipment-prototypes/11-10/current/index.html",base="http://127.0.0.1:13999",SimpleHTTPRequestHandler=SimpleHTTPRequestHandler,HTTPRedirectHandler=HTTPRedirectHandler,hashlib=hashlib,Path=Path,base64=base64,urlsplit=urlsplit,math=math,time=time,json=json,struct=struct,gzip=gzip,Image=Image,ImageStat=ImageStat,ImageDraw=ImageDraw,lock=threading.Lock(),out=out,prov=lambda x:None,dist=public,fixture_arm=None,fixture_receipts=[],fixture_epochs=[],http_rows=[],http_starts=[])
  exec(compile(ast.Module(body=found,type_ignores=[]),str(file),"exec"),env);return env
-names={"REVIEW","chart_clip","chart_font","chart_anchors","consent_case_valid","stale_original_hidden","local_module_blob","FAVICON","FAVICON_MIME","FAVICON_BYTES","FAVICON_SHA","cdp_auto_icon","match_icon_server","exact_icon_body","cdp_icon_roster","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","exact_import_operand","exact_operand_script","exact_operand_body","retain_native_script","cdp_module_roster","verified_initiator_frame","native_source_headers","exact_poison","native_transport_timing","native_extras","native_phase_proof","expected_native_bytes","server_body_match","server_body_candidates","typed_request_fields","icon_server_candidates","completed_server","reserve_http","finish_http","arm_fixture","disarm_fixture","_log_locked","save","server_stream_roster","document_roster","doc_key","expected_preactions","preaction_roster","typed_host_times","finite_pair","exact_roi_rays","exact_offset_points","native_event_times","exact_touch_stream","exact_touch_stream_legacy","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","capture_event_shape","exact_capture_phases","exact_svg_visibility","texture_correspondence","gesture_action","exact_writer_bracket","exact_native_gesture","exact_gesture_plan","typed_current_frame","current_gesture_bound","shared_current_bound","exact_svg_mapping","chart_current_frames","scroll_native_frames","exact_source_projection","exact_native_matte","shared_matte_bound","exact_paper_elements","paper_shape_pixels","measured_scroll_bound","exact_visibility_plan","resize_capture_rects","mesh_owner_matches","historical_frame_bound","FOOTER_TEXT","footer_source_font","footer_pixels"}
-a=namespace(q/"browser-qa.py",names);b=namespace(q/"evidence-check.py",{"exact_import_operand","exact_operand_script","exact_operand_body","chart_clip","chart_font","chart_anchors","consent_case_valid","stale_original_hidden","local_module_blob","exact_icon_gesture","exact_icon_request_headers","ENTRY","SOLVER","SOLVER_SHA","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","MIMES","exact_host_ns","valid_css_point","independently_ordered_roi","independently_ordered_offsets","independent_event_times","independently_typed_touch","independently_typed_touch_legacy","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","matrix_point","independently_visible_svg","hdr","headers","check_cdp_transport","independent_texture_correspondence","verify_texture_receipt","exact_encoded_crop","sha","independent_mesh_owner_matches","independent_historical_frame_bound","independent_gesture_action","independent_writer_bracket","independent_gesture_shape","independent_resize_capture_rects","independent_native_gesture","exact_gesture_plan","typed_current_frame","current_gesture_bound","shared_current_bound","exact_svg_mapping","chart_current_frames","scroll_native_frames","exact_source_projection","exact_native_matte","shared_matte_bound","exact_paper_elements","paper_shape_pixels","measured_scroll_bound","exact_visibility_plan","FOOTER_TEXT","independent_footer_source_font","independent_footer_pixels"})
+names={"REVIEW","chart_clip","chart_font","chart_anchors","consent_case_valid","stale_original_hidden","local_module_blob","FAVICON","FAVICON_MIME","FAVICON_BYTES","FAVICON_SHA","cdp_auto_icon","match_icon_server","exact_icon_body","cdp_icon_roster","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","UTF8_TEXT_ROUTES","BINARY_MIMES","MIMES","DEPARTURE_ROUTES","SOLVER_PATH","SOLVER_SHA","SOLVER_BYTES","sha","Quiet","typed_native","cdp_header","CDP_HEADERS","cdp_pair","cdp_module","exact_import_operand","exact_operand_script","exact_operand_body","retain_native_script","cdp_module_roster","verified_initiator_frame","native_source_headers","exact_poison","native_transport_timing","native_extras","native_phase_proof","expected_native_bytes","server_body_match","server_body_candidates","typed_request_fields","icon_server_candidates","completed_server","reserve_http","finish_http","arm_fixture","disarm_fixture","_log_locked","save","server_stream_roster","document_roster","doc_key","expected_preactions","preaction_roster","typed_host_times","finite_pair","exact_roi_rays","exact_offset_points","native_event_times","exact_touch_stream","exact_touch_stream_legacy","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","capture_event_shape","exact_capture_phases","exact_svg_visibility","texture_correspondence","gesture_action","exact_writer_bracket","exact_native_gesture","exact_gesture_plan","typed_current_frame","current_gesture_bound","shared_current_bound","exact_svg_mapping","chart_current_frames","scroll_native_frames","exact_source_projection","exact_native_matte","shared_matte_bound","exact_paper_elements","paper_shape_pixels","measured_scroll_bound","exact_visibility_plan","resize_capture_rects","mesh_owner_matches","historical_frame_bound","FOOTER_TEXT","footer_source_font","footer_pixels","typed_select_append","typed_select_bound"}
+a=namespace(q/"browser-qa.py",names);b=namespace(q/"evidence-check.py",{"exact_import_operand","exact_operand_script","exact_operand_body","chart_clip","chart_font","chart_anchors","consent_case_valid","stale_original_hidden","local_module_blob","exact_icon_gesture","exact_icon_request_headers","ENTRY","SOLVER","SOLVER_SHA","ORBIT","ORBIT_RAW","ORBIT_STRIPPED","CONDITIONAL","MIMES","exact_host_ns","valid_css_point","independently_ordered_roi","independently_ordered_offsets","independent_event_times","independently_typed_touch","independently_typed_touch_legacy","native_frame_valid","native_phase_valid","native_phase_event","pointer_phase_prefix","pointer_phase_host","matrix_point","independently_visible_svg","hdr","headers","check_cdp_transport","independent_texture_correspondence","verify_texture_receipt","exact_encoded_crop","sha","independent_mesh_owner_matches","independent_historical_frame_bound","independent_gesture_action","independent_writer_bracket","independent_gesture_shape","independent_resize_capture_rects","independent_native_gesture","exact_gesture_plan","typed_current_frame","current_gesture_bound","shared_current_bound","exact_svg_mapping","chart_current_frames","scroll_native_frames","exact_source_projection","exact_native_matte","shared_matte_bound","exact_paper_elements","paper_shape_pixels","measured_scroll_bound","exact_visibility_plan","FOOTER_TEXT","independent_footer_source_font","independent_footer_pixels","typed_select_append","typed_select_bound"})
 assert len(a["DEPARTURE_ROUTES"])==26 and len(a["MIMES"])==len(b["MIMES"])==27
 assert {p:(t,a["DEPARTURE_ROUTES"].get(p,"document")) for p,t in a["MIMES"].items()}==b["MIMES"]
 rows=[];negative=0
@@ -788,5 +788,92 @@ for e in ast.walk(ast.parse(prog)):
  if isinstance(e,ast.Call) and isinstance(e.func,ast.Attribute) and e.func.attr in ("evaluate","wait_for_function") and e.args and isinstance(e.args[0],ast.Constant) and isinstance(e.args[0].value,str):jsrows.append(dict(line=e.lineno,source=e.args[0].value,kind="expr"))
 jsparse=subprocess.check_output(["node","--input-type=module","-e",'import fs from "node:fs";const a=JSON.parse(fs.readFileSync(0,"utf8"));let e=[];for(const q of a){try{new Function(q.kind==="script"?q.source:"return ("+q.source+String.fromCharCode(10)+")")}catch(x){e.push([q.line,x.message])}}console.log(JSON.stringify({count:a.length,errors:e}));if(e.length)process.exit(1)'],input=json.dumps(jsrows),text=True)
 assert json.loads(jsparse)==dict(count=len(jsrows),errors=[]) and len(jsrows)>150
-assert negative==1645 # prior 1461 plus 184 exact authored-typography adversaries
+# Exact prior 1645 modeled negatives remain; new typed SELECT receipt tests
+# derive raw from existing original canonical source fixture, no browser/event claim.
+assert negative==1645
+source_rows=json.loads(subprocess.check_output(["node",str(repo/"scripts/equipment/11-10/canonical-current.mjs")],cwd=repo,text=True))
+assert len(source_rows)==12
+def select_fixture(payload,helper):
+ old=source_rows[0 if payload=="gap"else 2]["raw"];new=helper["typed_select_append"](old,payload)
+ mode=json.loads(old)["state"]["mode"];assert mode!=payload
+ url="http://127.0.0.1:13999/equipment-prototypes/11-10/current/index.html";lease=dict(held=[dict(name="bts.instrument.11-10.current.v1",mode="exclusive",clientId="modeled-client")],pending=[])
+ names=("proposed_fixture_anchor","nominal_baseplate","fixed_upper_bridge_shroud","sealed_central_cover","detached_display_glass","circuit_card_display_anchor","detached_card_select_badge")
+ scene=dict(sceneUUID="scene",cameraUUID="camera",sourceUUID="source",historyUUID="history",original={n:{"uuid":"uid-"+n}for n in names},paper={"uuid":"paper"})
+ body=dict(root="source",history="history",groups={k:"uid-"+n for k,n in zip(("fixture","base","bridge","cover","screen","anchor","badge"),names)},paper="paper")
+ h=dict(documentKey=["modeled",1,1,url],receipt="modeled-pw",cdpReceipt="modeled-cdp",receiptCompletedMonotonicNs=1,actualPW=dict(sameActualPage=True,attached=True))
+ def evidence(raw,post):return dict(raw=raw,writes=4+post,attempts=5+post,reads=20+post,draws=42+post,authority="Exclusive writer lease",nativeLease=copy.deepcopy(lease),scene=copy.deepcopy(scene))
+ def state(at,value,post=False,active=True):
+  return dict(raw=new if post else old,writes=4+post,attempts=5+post,reads=20+post,authority="Exclusive writer lease",documentURL=url,timeOrigin=1000,at=at,
+    owner=dict(ownerId=1,currentOwner=True,connected=True,ownerDocument=True,htmlSelect=True,id="card-mode",tag="SELECT",disabled=False,value=value,options=[dict(value="",label="—",disabled=False),dict(value="complete",label="Continuous ideal series",disabled=False),dict(value="gap",label="Ideal open gap",disabled=False)],active=active),
+    frame=dict(observedTime=at+.01,documentURL=url,timeOrigin=1000,topDocument=True,rendererUUIDOwner=True,sceneUUID="scene",cameraUUID="camera",sourceUUID="source",sequence=42+post,camera=[[1,2,3],[0,0,0,1],1,[1]*16],backing=[1600,1200],viewport=[1840,1360]))
+ key="End"if payload=="gap"else"ArrowUp"
+ def row(serial,stage,kind,at,value,post=False,active=True,k=None,evt=None):
+  return dict(**state(at,value,post,active),serial=serial,stage=stage,type=kind,trusted=True,target=True,current=True,phase=2,time=at-.1 if evt is None else evt,key=k,code=k,keyboard=k is not None,sameEvent=True)
+ events=[]
+ for i,(kind,k,t0,t1,val,p0,p1)in enumerate([("keydown",key,21,22,mode,False,False),("input",None,23,24,payload,False,False),("change",None,25,28,payload,False,True),("keyup",key,29,30,payload,True,True),("keydown","Tab",32,33,payload,True,True)]):
+  events+=[row(i+1,"capture",kind,t0,val,p0,k=k,evt=t0-.1),row(i+1,"after",kind,t1,val,p1,k=k,evt=t0-.1)]
+ w=dict(serial=3,trusted=True,target=True,current=True,currentOwner=True,sameArea=True,sameEvent=True,key="bts.instrument.11-10.current.v1",value=new,rawBefore=old,writesBefore=4,attemptsBefore=5,documentURL=url,timeOrigin=1000,issue=26,returned=27,success=True,error=None,rawAfter=new,writesAfter=5,attemptsAfter=6)
+ return dict(selector="#card-mode",payload=payload,key=key,complete=True,error=None,before=evidence(old,False),after=evidence(new,True),bodyBefore=copy.deepcopy(body),bodyAfter=copy.deepcopy(body),documentBefore=copy.deepcopy(h),documentAfter=copy.deepcopy(h),
+  host=dict(preparedNs=2,focusIssueNs=3,focusReturnNs=4,focusObservedNs=5,keyIssueNs=6,keyReturnNs=7,tabIssueNs=8,tabReturnNs=9,observedNs=10),initial=state(10,mode,active=False),focused=state(20,mode),afterKey=dict(state=state(31,payload,True),rows=copy.deepcopy(events[:8]),writes=[copy.deepcopy(w)],activeChange=None),probe=dict(state=state(34,payload,True,False),rows=events,writes=[w],activeChange=None))
+# Mutation changes both duplicated retained snapshots only where relevant, not independent expected fixed roster.
+def mutate_rows(z,index,key,value):
+ z["probe"]["rows"][index][key]=value
+ if index<8:z["afterKey"]["rows"][index][key]=copy.deepcopy(value)
+def mutate_owner(z,index,key,value):
+ z["probe"]["rows"][index]["owner"][key]=value
+ if index<8:z["afterKey"]["rows"][index]["owner"][key]=copy.deepcopy(value)
+def mutate_write(z,key,value):
+ z["probe"]["writes"][0][key]=value;z["afterKey"]["writes"][0][key]=copy.deepcopy(value)
+mutations=[
+ ("synthetic-input",lambda z:mutate_rows(z,2,"trusted",False)),
+ ("synthetic-change",lambda z:mutate_rows(z,4,"trusted",False)),
+ ("lookalike-owner-id",lambda z:mutate_owner(z,4,"ownerId",2)),
+ ("other-current-target",lambda z:mutate_rows(z,4,"current",False)),
+ ("nonselect-owner",lambda z:mutate_owner(z,4,"htmlSelect",False)),
+ ("detached-owner",lambda z:mutate_owner(z,4,"connected",False)),
+ ("foreign-owner-document",lambda z:mutate_owner(z,4,"ownerDocument",False)),
+ ("wrong-option-roster",lambda z:mutate_owner(z,4,"options",z["probe"]["rows"][4]["owner"]["options"][1:])),
+ ("wrong-key",lambda z:mutate_rows(z,0,"key","Home")),
+ ("wrong-key-code",lambda z:mutate_rows(z,1,"code","ArrowDown")),
+ ("same-value",lambda z:z.update(payload=json.loads(z["before"]["raw"])["state"]["mode"])),
+ ("duplicate-input-pair",lambda z:z["probe"]["rows"].extend(copy.deepcopy(z["probe"]["rows"][2:4]))),
+ ("wrong-event-serial",lambda z:mutate_rows(z,5,"serial",99)),
+ ("false-same-event-object",lambda z:mutate_rows(z,5,"sameEvent",False)),
+ ("wrong-event-phase",lambda z:mutate_rows(z,4,"phase",3)),
+ ("wrong-source",lambda z:z["probe"]["rows"][4]["frame"].update(sourceUUID="foreign")),
+ ("wrong-camera",lambda z:z["probe"]["rows"][4]["frame"].update(cameraUUID="foreign")),
+ ("wrong-document",lambda z:mutate_rows(z,4,"documentURL","http://foreign")),
+ ("wrong-time-origin",lambda z:mutate_rows(z,4,"timeOrigin",999)),
+ ("wrong-doc-receipt",lambda z:z["documentAfter"].update(receipt="foreign")),
+ ("late-doc-binding",lambda z:z["documentAfter"].update(receiptCompletedMonotonicNs=11)),
+ ("native-event-after-observed",lambda z:mutate_rows(z,4,"time",26)),
+ ("write-outside-change",lambda z:mutate_write(z,"issue",24)),
+ ("write-return-outside-change",lambda z:mutate_write(z,"returned",29)),
+ ("write-wrong-area",lambda z:mutate_write(z,"sameArea",False)),
+ ("write-wrong-key",lambda z:mutate_write(z,"key","foreign")),
+ ("write-untrusted-owner",lambda z:mutate_write(z,"trusted",False)),
+ ("write-wrong-event",lambda z:mutate_write(z,"serial",4)),
+ ("write-copy-event",lambda z:mutate_write(z,"sameEvent",False)),
+ ("failed-write",lambda z:mutate_write(z,"success",False)),
+ ("quota-thrown",lambda z:mutate_write(z,"error","QuotaExceededError")),
+ ("extra-write",lambda z:z["probe"]["writes"].append(copy.deepcopy(z["probe"]["writes"][0]))),
+ ("extra-attempt",lambda z:z["after"].update(attempts=8)),
+ ("input-mutates",lambda z:mutate_rows(z,3,"raw",z["after"]["raw"])),
+ ("wrong-canonical",lambda z:z["after"].update(raw=z["before"]["raw"])),
+ ("missing-complete",lambda z:z.update(complete=False)),
+ ("missing-tab",lambda z:z["probe"]["rows"].pop()),
+ ("no-blur",lambda z:z["probe"]["state"]["owner"].update(active=True)),
+ ("different-lease",lambda z:z["after"]["nativeLease"]["held"][0].update(clientId="foreign")),
+ ("changed-body-id",lambda z:z["bodyAfter"]["groups"].update(base="foreign")),
+ ("after-key-not-current",lambda z:z["afterKey"]["state"]["owner"].update(currentOwner=False)),
+ ("after-key-raw-contradiction",lambda z:z["afterKey"]["state"].update(raw=z["before"]["raw"])),
+ ("wrong-host-order",lambda z:z["host"].update(keyIssueNs=1)),
+]
+for env in (a,b):
+ for payload in ("gap","complete"):
+  z=select_fixture(payload,env);assert env["typed_select_bound"](z)
+  for label,mut in mutations:
+   bad=copy.deepcopy(z);mut(bad);assert not env["typed_select_bound"](bad),(payload,label);negative+=1
+  assert not env["typed_select_bound"]({"payload":payload,"complete":False,"error":"old actual unavailable"});negative+=1
+assert len(mutations)==43 and negative==1821 # 1645 + (43+1)*2*2
 print(json.dumps(dict(scope="Actual local loopback HTTP streams + modeled adversarial native transport, typed source and chart/chooser contracts only; no Chromium actual",routes=rows,icon=icon_http,negative=negative,actualLocalServerStreams=len(hr0),currentSourceActionRoster=6*10,staticSymbolResolution=True,javaScriptSyntaxExpressions=len(jsrows))))

@@ -1513,11 +1513,97 @@ def verify_action_binding(b,t):
   if m["networkObserved"]:seqs+=m["network"]["events"]+[v for v in m["network"]["extras"].values() if type(v) is int]
  assert all(cdp[i-1]["observedNs"]<=cp for i in seqs if i is not None)
  return k
+def typed_select_append(value,payload,kind="select"):
+ q=json.loads(value);s=q["state"];assert payload in ("gap","complete") if kind=="select" else payload is None and kind=="inspect"
+ s["revision"]+=1
+ if kind=="select":assert s["mode"]!=payload;s["mode"]=payload;s["reportRevision"]=None
+ else:s["inspectionRevision"]+=1;s["reportRevision"]=s["inspectionRevision"]
+ q["journal"].append(dict(seq=s["revision"],type=kind,p=payload));return json.dumps(q,separators=(",",":"),ensure_ascii=False)
+
+def typed_select_bound(q):
+ try:
+  num=lambda x:type(x) in (int,float) and math.isfinite(x) and x>=0
+  integer=lambda x:type(x) is int and x>=0
+  a,b=q["before"],q["after"];p=q["payload"];old,new=a["raw"],b["raw"];mode=json.loads(old)["state"]["mode"]
+  assert p in ("gap","complete") and mode in ("gap","complete") and mode!=p and q["key"]==("End" if p=="gap" else "ArrowUp") and new==typed_select_append(old,p)
+  assert q["selector"]=="#card-mode" and q["complete"] is True and q["error"] is None
+  dc,de=q["documentBefore"],q["documentAfter"];assert dc["documentKey"]==de["documentKey"] and dc["receipt"]==de["receipt"] and dc["cdpReceipt"]==de["cdpReceipt"] and dc["actualPW"]["sameActualPage"] is de["actualPW"]["sameActualPage"] is dc["actualPW"]["attached"] is de["actualPW"]["attached"] is True
+  h=q["host"];keys=("preparedNs","focusIssueNs","focusReturnNs","focusObservedNs","keyIssueNs","keyReturnNs","tabIssueNs","tabReturnNs","observedNs");assert set(h)==set(keys)
+  hs=[dc["receiptCompletedMonotonicNs"],*[h[k]for k in keys]];assert all(integer(v)for v in hs) and hs==sorted(hs) and integer(de["receiptCompletedMonotonicNs"]) and de["receiptCompletedMonotonicNs"]<=h["observedNs"]
+  lease=a["nativeLease"];assert lease==b["nativeLease"] and len(lease["held"])==1 and lease["pending"]==[];v=lease["held"][0];assert v["name"]=="bts.instrument.11-10.current.v1" and v["mode"]=="exclusive" and type(v["clientId"])is str and v["clientId"]
+  assert a["authority"]==b["authority"]=="Exclusive writer lease" and all(integer(a[k])and integer(b[k])and a[k]<=b[k]for k in ("reads","attempts","writes","draws"))and b["writes"]==a["writes"]+1 and b["attempts"]==a["attempts"]+1
+  aliases={"fixture":"proposed_fixture_anchor","base":"nominal_baseplate","bridge":"fixed_upper_bridge_shroud","cover":"sealed_central_cover","screen":"detached_display_glass","anchor":"circuit_card_display_anchor","badge":"detached_card_select_badge"}
+  def ids(scene):return dict(root=scene["sourceUUID"],history=scene["historyUUID"],groups={u:scene["original"][v]["uuid"]for u,v in aliases.items()},paper=scene["paper"]["uuid"])
+  assert q["bodyBefore"]==ids(a["scene"])==q["bodyAfter"]==ids(b["scene"])
+  assert len(set([q["bodyBefore"]["root"],q["bodyBefore"]["history"],*q["bodyBefore"]["groups"].values(),q["bodyBefore"]["paper"]]))==10
+  init,focus,probe=q["initial"],q["focused"],q["probe"];final=probe["state"];assert probe["activeChange"] is None
+  ownerId=init["owner"]["ownerId"];assert integer(ownerId)and ownerId>0
+  docURL=dc["documentKey"][3];origin=init["timeOrigin"];assert num(origin)
+  opts=[dict(value="",label="—",disabled=False),dict(value="complete",label="Continuous ideal series",disabled=False),dict(value="gap",label="Ideal open gap",disabled=False)]
+  def owner(v):
+   assert v["ownerId"]==ownerId and integer(v["ownerId"]) and v["currentOwner"] is v["connected"] is v["ownerDocument"] is v["htmlSelect"] is True and v["disabled"] is False and v["id"]=="card-mode"and v["tag"]=="SELECT" and v["options"]==opts and type(v["active"])is bool and v["value"]in (mode,p)
+  frameKeys=("sceneUUID","cameraUUID","sourceUUID","camera","backing","viewport")
+  firstFrame=init["frame"]
+  def state(v):
+   owner(v["owner"]);f=v["frame"]
+   assert v["documentURL"]==f["documentURL"]==docURL and v["timeOrigin"]==f["timeOrigin"]==origin and v["authority"]=="Exclusive writer lease" and all(integer(v[k])for k in ("writes","attempts","reads")) and num(v["at"])and num(f["observedTime"]) and v["at"]<=f["observedTime"]
+   assert f["topDocument"] is f["rendererUUIDOwner"] is True and all(f[k]==firstFrame[k]for k in frameKeys) and integer(f["sequence"])and f["sequence"]>=firstFrame["sequence"]>0
+   assert all(f[k]==a["scene"][k]==b["scene"][k]for k in ("sceneUUID","cameraUUID","sourceUUID"))
+   c=f["camera"];assert type(c)is list and len(c)==4 and all(type(v)is list and len(v)==n and all(type(x)in(int,float)and math.isfinite(x)for x in v)for v,n in [(c[0],3),(c[1],4),(c[3],16)]) and type(c[2])in(int,float)and math.isfinite(c[2])and c[2]>0
+  for v in (init,focus,final):state(v)
+  assert init["owner"]["value"]==focus["owner"]["value"]==mode and focus["owner"]["active"]is True and final["owner"]["active"]is False and final["owner"]["value"]==p
+  assert init["at"]<=focus["at"]<=final["at"] and init["raw"]==focus["raw"]==old and final["raw"]==new
+  for v in (init,focus):assert v["writes"]==a["writes"] and v["attempts"]==a["attempts"]
+  assert final["writes"]==b["writes"]and final["attempts"]==b["attempts"]
+  rows=probe["rows"];assert type(rows)is list and len(rows)in (10,12)
+  assert [r["at"]for r in rows]==sorted(r["at"]for r in rows) and focus["at"]<=rows[0]["at"]<=rows[-1]["at"]<=final["at"]
+  pairs=[];seen=set();by={}
+  for v in rows:
+   serial=v["serial"];assert integer(serial)and serial>0;by.setdefault(serial,[]).append(v)
+  assert list(by)==sorted(by) and all(len(v)==2 for v in by.values())
+  for c,d in by.values():
+   for v in (c,d):state(v);assert v["trusted"]is v["target"]is v["current"]is v["sameEvent"] is True and type(v["phase"])is int and v["phase"]==2 and num(v["time"])and v["time"]<=v["at"] and integer(v["serial"])and v["serial"]>0
+   assert c["stage"]=="capture" and d["stage"]=="after" and c["serial"]==d["serial"] and c["serial"] not in seen and c["at"]<=d["at"] and all(c[k]==d[k]for k in ("time","type","key","code","keyboard"))
+   seen.add(c["serial"]);pairs.append((c,d))
+  # Don't assume the exact keyboard event position relative to input/change beyond native causal order.
+  assert [z[0]["serial"]for z in pairs]==sorted(seen)
+  assert [z[0]["type"] for z in pairs if z[0]["type"] in ("input","change")]==["input","change"]
+  keyboard=[z for z in pairs if z[0]["type"] in ("keydown","keyup")]
+  want=[("keydown",q["key"]),("keyup",q["key"]),("keydown","Tab")]
+  actual=[(v["type"],v["key"])for v,_ in keyboard];assert actual in (want,want+[("keyup","Tab")]) and all(v["keyboard"]is True and v["code"]==v["key"] for v,_ in keyboard)
+  assert all(v["type"]in("keydown","keyup","input","change") for v,_ in pairs)
+  inp,out=[z for z in pairs if z[0]["type"]in("input","change")];ic,ia=inp;cc,ca=out
+  assert all(v["keyboard"]is False and v["key"]is v["code"]is None and v["owner"]["value"]==p for v in (ic,ia,cc,ca))
+  assert keyboard[0][0]["at"]<=ic["at"]<=ia["at"]<=cc["at"]<=ca["at"]<=final["at"] and keyboard[2][0]["at"]<=final["at"]
+  for v in (ic,ia,cc):assert v["raw"]==old and v["writes"]==a["writes"]and v["attempts"]==a["attempts"]
+  assert ca["raw"]==new and ca["writes"]==b["writes"]and ca["attempts"]==b["attempts"]
+  assert all(v["raw"]in (old,new)and v["writes"]in (a["writes"],b["writes"])and v["attempts"]in (a["attempts"],b["attempts"]) for v in rows)
+  ws=probe["writes"];assert type(ws)is list and len(ws)==1;w=ws[0]
+  assert w["serial"]==cc["serial"] and w["trusted"]is w["target"]is w["current"]is w["currentOwner"]is w["sameArea"]is w["sameEvent"]is True and w["key"]=="bts.instrument.11-10.current.v1"and w["documentURL"]==docURL and w["timeOrigin"]==origin
+  assert w["rawBefore"]==old and w["value"]==w["rawAfter"]==new and w["writesBefore"]==a["writes"]and w["attemptsBefore"]==a["attempts"]and w["writesAfter"]==b["writes"]and w["attemptsAfter"]==b["attempts"]and w["success"]is True and w["error"] is None
+  assert num(w["issue"])and num(w["returned"])and cc["at"]<=w["issue"]<=w["returned"]<=ca["at"]
+  for v in rows:
+   if v["at"]<w["issue"]:assert v["raw"]==old and v["writes"]==a["writes"]and v["attempts"]==a["attempts"]
+   elif v["at"]>=w["returned"]:assert v["raw"]==new and v["writes"]==b["writes"]and v["attempts"]==b["attempts"]
+  k=q["afterKey"];state(k["state"]);assert k["state"]["owner"]["active"]is True and focus["at"]<=k["state"]["at"]<=final["at"] and k["rows"]==rows[:len(k["rows"])] and k["writes"]==ws[:len(k["writes"])] and k["activeChange"]is None and all(v["type"]!="keydown"or v["key"]!="Tab"for v in k["rows"])
+  assert [(v["type"],v["key"])for v in k["rows"]if v["stage"]=="capture"and v["keyboard"] is True]==[("keydown",q["key"]),("keyup",q["key"])]
+  assert all(v["at"]<=k["state"]["at"]for v in k["rows"]) and k["state"]["raw"]==(new if k["writes"] else old) and k["state"]["writes"]==(b["writes"] if k["writes"] else a["writes"]) and k["state"]["attempts"]==(b["attempts"] if k["writes"]else a["attempts"])
+  return True
+ except (KeyError,TypeError,ValueError,AssertionError,IndexError):return False
+
 def exact_host_ns(v):
  if isinstance(v,list):return all(exact_host_ns(x) for x in v)
  if isinstance(v,dict):
   return all(type(x) is int and x>=0 if k.endswith("Ns") else exact_host_ns(x) for k,x in v.items())
  return True
+assert sorted(v.name for v in o.glob("native-typed-select-*.json"))==["native-typed-select-complete.json","native-typed-select-gap.json"]
+selects=[load("native-typed-select-"+v+".json")for v in ("gap","complete")]
+rows_by_name={r["name"]:r["raw"]for r in raws}
+for q0 in selects:
+ assert typed_select_bound(q0) and independent_writer_bracket(q0["before"],q0["after"]) and independent_static_original(q0["before"]["scene"],q0["after"]["scene"])
+ assert verify_action_binding(q0["documentBefore"],q0["host"]["focusIssueNs"])==verify_action_binding(q0["documentAfter"],q0["host"]["observedNs"])
+gap,comp=selects;assert gap["payload"]=="gap"and comp["payload"]=="complete"and gap["initial"]["owner"]["ownerId"]==comp["initial"]["owner"]["ownerId"] and gap["documentBefore"]["documentKey"]==comp["documentBefore"]["documentKey"] and gap["host"]["observedNs"]<=comp["host"]["preparedNs"]
+assert gap["before"]["raw"]==rows_by_name["continuous-after-cycle"] and gap["after"]["raw"]==comp["before"]["raw"]==rows_by_name["typed-gap"] and typed_select_append(comp["after"]["raw"],None,"inspect")==rows_by_name["typed-complete"]
 actions=load("native-preactions.json")
 assert all(exact_host_ns(v) for v in (actions,lifecycle,cdp,server,starts,fixtures_server,fixture_epochs,docs,nav,native,crecs))
 

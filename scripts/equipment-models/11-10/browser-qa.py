@@ -148,7 +148,8 @@ const ld=Object.getOwnPropertyDescriptor(window,'localStorage');Object.definePro
 window.qaReads=0;window.qaWrites=0;window.qaAttempts=0;window.qaDeny=DENY;window.qaQuota=false;window.qaSuppress=false;window.qaStoreEvents=[];window.qaGL=[];window.qaBlobs=[];
 window.qaPeek=k=>get.call(area,k);window.qaExternalSet=(k,v)=>set.call(area,k,v);window.qaExternalClear=()=>clear.call(area);window.qaExternalRemove=k=>remove.call(area,k);
 Storage.prototype.getItem=function(k){if(this===area&&k===K){qaReads++;if(qaDeny)throw Error('test-only read denial')}return get.call(this,k)};
-Storage.prototype.setItem=function(k,v){if(this===area&&k===K){qaAttempts++;if(qaQuota)throw new DOMException('test-only quota','QuotaExceededError');const q=set.call(this,k,v);qaWrites++;return q}return set.call(this,k,v)};
+let typedSelect=null,typedOwnerSerial=0,typedEventSerial=0;const typedOwnerIds=new WeakMap();
+Storage.prototype.setItem=function(k,v){if(this===area&&k===K){const p=typedSelect,c=p?.activeChange,w=p?{serial:c?.serial??null,trusted:c?.trusted??false,target:c?.target??false,current:c?.current??false,currentOwner:c?.currentOwner??false,sameArea:this===area,sameEvent:!!c&&c.event instanceof Event&&c.event.currentTarget===p.owner&&p.eventIds.get(c.event)===c.serial,key:k,value:typeof v==='string'?v:null,rawBefore:qaPeek(K),writesBefore:qaWrites,attemptsBefore:qaAttempts,documentURL:location.href,timeOrigin:performance.timeOrigin,issue:performance.now(),returned:null,success:false,error:null}:null;if(w)p.attempts.push(w);qaAttempts++;try{if(qaQuota)throw new DOMException('test-only quota','QuotaExceededError');const q=set.call(this,k,v);qaWrites++;if(w){w.success=true;w.rawAfter=qaPeek(K);w.writesAfter=qaWrites;w.attemptsAfter=qaAttempts;w.returned=performance.now()}return q}catch(e){if(w){w.error=e.name;w.rawAfter=qaPeek(K);w.writesAfter=qaWrites;w.attemptsAfter=qaAttempts;w.returned=performance.now()}throw e}}return set.call(this,k,v)};
 window.addEventListener('storage',e=>{const relevant=e.isTrusted&&e.storageArea===area&&(e.key===K||e.key===null);qaStoreEvents.push({nativeTime:e.timeStamp,observedTime:performance.now(),key:e.key,trusted:e.isTrusted,relevant,targetWindow:e.target===window,currentWindow:e.currentTarget===window,area:e.storageArea===area?"local":e.storageArea===sessionArea?"session":"other",clear:e.newValue===null,suppressed:relevant&&qaSuppress,oldValue:e.oldValue===null?null:Array.from({length:e.oldValue.length},(_,i)=>e.oldValue.charCodeAt(i)),newValue:e.newValue===null?null:Array.from({length:e.newValue.length},(_,i)=>e.newValue.charCodeAt(i))});if(relevant&&qaSuppress)e.stopImmediatePropagation()},true);
 for(const type of ['webglcontextlost','webglcontextrestored'])document.addEventListener(type,e=>{if(e.target.id==='instrument')qaGL.push({type,trusted:e.isTrusted,lost:e.target.getContext('webgl2').isContextLost()})},true);
 const nativeCreate=URL.createObjectURL,nativeRevoke=URL.revokeObjectURL,nativeBlobBody=Blob.prototype.arrayBuffer,blobIds=new WeakMap();let nextBlobId=0;window.qaRevokes=[];window.qaAllBlobs=[];window.qaBlobRevokeRows=[];
@@ -166,6 +167,23 @@ function passive(scene,camera){const root=scene.getObjectByName(SOURCE),c=docume
 }
 window.qaCurrentNativeFrame=()=>{const f=qaFrame,c=f.camera,cn=document.querySelector('#instrument'),r=cn.getBoundingClientRect(),g=f.scene.getObjectByName(SOURCE);return {observedTime:performance.now(),documentURL:location.href,timeOrigin:performance.timeOrigin,topDocument:window===top,sceneUUID:f.scene.uuid,cameraUUID:c.uuid,sourceUUID:g.uuid,rendererUUIDOwner:qaRenderer.domElement===cn,sequence:f.sequence,camera:[c.position.toArray(),c.quaternion.toArray(),c.zoom,c.projectionMatrix.elements.slice()],rect:[r.x,r.y,r.width,r.height],backing:[cn.width,cn.height],viewport:[innerWidth,innerHeight]}};
 window.qaPassive=()=>qaFrame?passive(qaFrame.scene,qaFrame.camera):null;// Passive current metric plaque identity at the existing underlying draw; no updateMatrixWorld/localToWorld.
+window.qaStartTypedSelect=()=>{
+ if(typedSelect!==null)throw Error('Previous select probe remains active');
+ const o=document.getElementById('card-mode');if(!(o instanceof HTMLSelectElement)||!o.isConnected||o.ownerDocument!==document)throw Error('Exact original SELECT unavailable');
+ if(!typedOwnerIds.has(o))typedOwnerIds.set(o,++typedOwnerSerial);
+ const id=typedOwnerIds.get(o),rows=[],attempts=[],listeners=[],localIds=new WeakMap(),captured=new WeakMap();
+ const owner=()=>({ownerId:id,currentOwner:document.getElementById('card-mode')===o,connected:o.isConnected,ownerDocument:o.ownerDocument===document,htmlSelect:o instanceof HTMLSelectElement,id:o.id,tag:o.tagName,disabled:o.disabled,value:o.value,options:[...o.options].map(x=>({value:x.value,label:x.textContent,disabled:x.disabled})),active:document.activeElement===o});
+ const state=()=>({raw:qaPeek(K),writes:qaWrites,attempts:qaAttempts,reads:qaReads,authority:document.querySelector('#authority').textContent,documentURL:location.href,timeOrigin:performance.timeOrigin,at:performance.now(),owner:owner(),frame:qaCurrentNativeFrame()});
+ const probe={owner:o,id,rows,attempts,activeChange:null,state,listeners,eventIds:localIds};
+ for(const type of ['keydown','keyup','input','change']){
+  const cap=e=>{if(!localIds.has(e))localIds.set(e,++typedEventSerial);const serial=localIds.get(e),r={...state(),serial,stage:'capture',type:e.type,trusted:e.isTrusted,target:e.target===o,current:e.currentTarget===o,phase:e.eventPhase,time:e.timeStamp,key:e instanceof KeyboardEvent?e.key:null,code:e instanceof KeyboardEvent?e.code:null,keyboard:e instanceof KeyboardEvent,sameEvent:true};captured.set(e,r);rows.push(r);if(type==='change')probe.activeChange={event:e,serial,target:r.target,current:r.current,trusted:r.trusted,currentOwner:r.owner.currentOwner}};
+  const post=e=>{const old=captured.get(e);const serial=localIds.get(e)??null;rows.push({...state(),serial,stage:'after',type:e.type,trusted:e.isTrusted,target:e.target===o,current:e.currentTarget===o,phase:e.eventPhase,time:e.timeStamp,key:e instanceof KeyboardEvent?e.key:null,code:e instanceof KeyboardEvent?e.code:null,keyboard:e instanceof KeyboardEvent,sameEvent:!!old&&old.serial===serial});if(type==='change'&&probe.activeChange?.event===e)probe.activeChange=null};
+  o.addEventListener(type,cap,{capture:true,passive:true});o.addEventListener(type,post,{passive:true});listeners.push([type,cap,post]);
+ }
+ typedSelect=probe;return state();
+};
+window.qaTypedSelectSnapshot=()=>{const q=typedSelect;if(!q)return null;return structuredClone({state:q.state(),rows:q.rows,writes:q.attempts,activeChange:q.activeChange?.serial??null})};
+window.qaStopTypedSelect=()=>{const q=typedSelect;if(!q)return;for(const [t,c,p]of q.listeners){q.owner.removeEventListener(t,c,true);q.owner.removeEventListener(t,p)}typedSelect=null};
 window.qaPlaqueFrameWitness=(scene,camera)=>{const canvas=document.querySelector('#instrument'),r=canvas.getBoundingClientRect();if(r.x!==120||r.y!==80||r.width!==1600||r.height!==1200||canvas.width!==1600||canvas.height!==1200)return null;const g=scene.getObjectByName(SOURCE),h=scene.getObjectByName('Original_MICROLED_CONCEPT_Palace_dormant_comparator'),title=scene.children.filter(o=>visible(o)&&o.name.startsWith('Authored_title_'));if(!g||!h||title.length!==1)return null;const pose=title[0].name.slice('Authored_title_'.length),nodes=[scene.getObjectByName('Authored_scale_'+pose+'_label'),title[0]],uvs=o=>Array.from(o.geometry.attributes.uv.array),project=(o,x,y)=>{const v=o.position.clone().set(x,y,0).applyMatrix4(o.matrixWorld).project(camera);return [r.x+(v.x+1)*r.width/2,r.y+(1-v.y)*r.height/2,v.z]},plaque=o=>{if(!o?.isMesh||!o.material.map?.image)return null;const b=o.geometry.parameters,m=o.material.map.image,x=m.getContext('2d');return {name:o.name,uuid:o.uuid,visible:visible(o),world:o.matrixWorld.elements.slice(),plane:[b.width,b.height],positions:Array.from(o.geometry.attributes.position.array),uv:uvs(o),texture:[m.width,m.height],font:x.font,outer:[project(o,-b.width/2,-b.height/2),project(o,b.width/2,-b.height/2),project(o,b.width/2,b.height/2),project(o,-b.width/2,b.height/2)],inner:[project(o,-b.width*.44,-b.height*.37),project(o,b.width*.44,-b.height*.37),project(o,b.width*.44,b.height*.37),project(o,-b.width*.44,b.height*.37)]}};return {pose,sceneUUID:scene.uuid,cameraUUID:camera.uuid,sourceUUID:g.uuid,historyUUID:h.uuid,sourceVisible:visible(g),historyVisible:visible(h),camera:[camera.position.toArray(),camera.quaternion.toArray(),camera.zoom,camera.projectionMatrix.elements.slice()],cameraWorld:camera.matrixWorld.elements.slice(),view:camera.matrixWorldInverse.elements.slice(),projection:camera.projectionMatrix.elements.slice(),rect:[r.x,r.y,r.width,r.height],backing:[canvas.width,canvas.height],canvasOwner:qaRenderer?.domElement===canvas,canvasVisible:getComputedStyle(canvas).visibility==='visible'&&canvas.dataset.unrecoveredGraphics!=='held',scroll:[scrollX,scrollY],dpr:devicePixelRatio,viewport:[innerWidth,innerHeight],theme:document.documentElement.dataset.theme,url:location.href,timeOrigin:performance.timeOrigin,plaques:nodes.map(plaque),detached:[]}};
 const glObserved=new WeakMap();let glIdentity=0;
 function observeOriginalDraw(renderer){
@@ -2365,9 +2383,106 @@ def native_chooser_cancel(p):
  assert len(q["host"])==5 and all(type(x) is int and x>=doc["receiptCompletedMonotonicNs"] for x in q["host"]) and q["host"]==sorted(q["host"]) and exact_writer_bracket(b,a) and b["raw"]==a["raw"] and b["writes"]==a["writes"] and b["attempts"]==a["attempts"] and q["dialog"] is False and q["documentAfter"]==doc and [e["trusted"] for e in q["events"]]==[False,True] and all(e["owner"] is e["currentOwner"] is True and e["node"]=="INPUT" and e["raw"]==b["raw"] and e["writes"]==b["writes"] and e["attempts"]==b["attempts"] for e in q["events"])
  # A newly armed real selected distinct file must still work; source ownership
  # direct callback adversaries remain separately local modeled tests.
+def typed_select_append(value,payload,kind="select"):
+ q=json.loads(value);s=q["state"];assert payload in ("gap","complete") if kind=="select" else payload is None and kind=="inspect"
+ s["revision"]+=1
+ if kind=="select":assert s["mode"]!=payload;s["mode"]=payload;s["reportRevision"]=None
+ else:s["inspectionRevision"]+=1;s["reportRevision"]=s["inspectionRevision"]
+ q["journal"].append(dict(seq=s["revision"],type=kind,p=payload));return json.dumps(q,separators=(",",":"),ensure_ascii=False)
+
+def typed_select_bound(q):
+ try:
+  num=lambda x:type(x) in (int,float) and math.isfinite(x) and x>=0
+  integer=lambda x:type(x) is int and x>=0
+  a,b=q["before"],q["after"];p=q["payload"];old,new=a["raw"],b["raw"];mode=json.loads(old)["state"]["mode"]
+  assert p in ("gap","complete") and mode in ("gap","complete") and mode!=p and q["key"]==("End" if p=="gap" else "ArrowUp") and new==typed_select_append(old,p)
+  assert q["selector"]=="#card-mode" and q["complete"] is True and q["error"] is None
+  dc,de=q["documentBefore"],q["documentAfter"];assert dc["documentKey"]==de["documentKey"] and dc["receipt"]==de["receipt"] and dc["cdpReceipt"]==de["cdpReceipt"] and dc["actualPW"]["sameActualPage"] is de["actualPW"]["sameActualPage"] is dc["actualPW"]["attached"] is de["actualPW"]["attached"] is True
+  h=q["host"];keys=("preparedNs","focusIssueNs","focusReturnNs","focusObservedNs","keyIssueNs","keyReturnNs","tabIssueNs","tabReturnNs","observedNs");assert set(h)==set(keys)
+  hs=[dc["receiptCompletedMonotonicNs"],*[h[k]for k in keys]];assert all(integer(v)for v in hs) and hs==sorted(hs) and integer(de["receiptCompletedMonotonicNs"]) and de["receiptCompletedMonotonicNs"]<=h["observedNs"]
+  lease=a["nativeLease"];assert lease==b["nativeLease"] and len(lease["held"])==1 and lease["pending"]==[];v=lease["held"][0];assert v["name"]=="bts.instrument.11-10.current.v1" and v["mode"]=="exclusive" and type(v["clientId"])is str and v["clientId"]
+  assert a["authority"]==b["authority"]=="Exclusive writer lease" and all(integer(a[k])and integer(b[k])and a[k]<=b[k]for k in ("reads","attempts","writes","draws"))and b["writes"]==a["writes"]+1 and b["attempts"]==a["attempts"]+1
+  aliases={"fixture":"proposed_fixture_anchor","base":"nominal_baseplate","bridge":"fixed_upper_bridge_shroud","cover":"sealed_central_cover","screen":"detached_display_glass","anchor":"circuit_card_display_anchor","badge":"detached_card_select_badge"}
+  def ids(scene):return dict(root=scene["sourceUUID"],history=scene["historyUUID"],groups={u:scene["original"][v]["uuid"]for u,v in aliases.items()},paper=scene["paper"]["uuid"])
+  assert q["bodyBefore"]==ids(a["scene"])==q["bodyAfter"]==ids(b["scene"])
+  assert len(set([q["bodyBefore"]["root"],q["bodyBefore"]["history"],*q["bodyBefore"]["groups"].values(),q["bodyBefore"]["paper"]]))==10
+  init,focus,probe=q["initial"],q["focused"],q["probe"];final=probe["state"];assert probe["activeChange"] is None
+  ownerId=init["owner"]["ownerId"];assert integer(ownerId)and ownerId>0
+  docURL=dc["documentKey"][3];origin=init["timeOrigin"];assert num(origin)
+  opts=[dict(value="",label="—",disabled=False),dict(value="complete",label="Continuous ideal series",disabled=False),dict(value="gap",label="Ideal open gap",disabled=False)]
+  def owner(v):
+   assert v["ownerId"]==ownerId and integer(v["ownerId"]) and v["currentOwner"] is v["connected"] is v["ownerDocument"] is v["htmlSelect"] is True and v["disabled"] is False and v["id"]=="card-mode"and v["tag"]=="SELECT" and v["options"]==opts and type(v["active"])is bool and v["value"]in (mode,p)
+  frameKeys=("sceneUUID","cameraUUID","sourceUUID","camera","backing","viewport")
+  firstFrame=init["frame"]
+  def state(v):
+   owner(v["owner"]);f=v["frame"]
+   assert v["documentURL"]==f["documentURL"]==docURL and v["timeOrigin"]==f["timeOrigin"]==origin and v["authority"]=="Exclusive writer lease" and all(integer(v[k])for k in ("writes","attempts","reads")) and num(v["at"])and num(f["observedTime"]) and v["at"]<=f["observedTime"]
+   assert f["topDocument"] is f["rendererUUIDOwner"] is True and all(f[k]==firstFrame[k]for k in frameKeys) and integer(f["sequence"])and f["sequence"]>=firstFrame["sequence"]>0
+   assert all(f[k]==a["scene"][k]==b["scene"][k]for k in ("sceneUUID","cameraUUID","sourceUUID"))
+   c=f["camera"];assert type(c)is list and len(c)==4 and all(type(v)is list and len(v)==n and all(type(x)in(int,float)and math.isfinite(x)for x in v)for v,n in [(c[0],3),(c[1],4),(c[3],16)]) and type(c[2])in(int,float)and math.isfinite(c[2])and c[2]>0
+  for v in (init,focus,final):state(v)
+  assert init["owner"]["value"]==focus["owner"]["value"]==mode and focus["owner"]["active"]is True and final["owner"]["active"]is False and final["owner"]["value"]==p
+  assert init["at"]<=focus["at"]<=final["at"] and init["raw"]==focus["raw"]==old and final["raw"]==new
+  for v in (init,focus):assert v["writes"]==a["writes"] and v["attempts"]==a["attempts"]
+  assert final["writes"]==b["writes"]and final["attempts"]==b["attempts"]
+  rows=probe["rows"];assert type(rows)is list and len(rows)in (10,12)
+  assert [r["at"]for r in rows]==sorted(r["at"]for r in rows) and focus["at"]<=rows[0]["at"]<=rows[-1]["at"]<=final["at"]
+  pairs=[];seen=set();by={}
+  for v in rows:
+   serial=v["serial"];assert integer(serial)and serial>0;by.setdefault(serial,[]).append(v)
+  assert list(by)==sorted(by) and all(len(v)==2 for v in by.values())
+  for c,d in by.values():
+   for v in (c,d):state(v);assert v["trusted"]is v["target"]is v["current"]is v["sameEvent"] is True and type(v["phase"])is int and v["phase"]==2 and num(v["time"])and v["time"]<=v["at"] and integer(v["serial"])and v["serial"]>0
+   assert c["stage"]=="capture" and d["stage"]=="after" and c["serial"]==d["serial"] and c["serial"] not in seen and c["at"]<=d["at"] and all(c[k]==d[k]for k in ("time","type","key","code","keyboard"))
+   seen.add(c["serial"]);pairs.append((c,d))
+  # Don't assume the exact keyboard event position relative to input/change beyond native causal order.
+  assert [z[0]["serial"]for z in pairs]==sorted(seen)
+  assert [z[0]["type"] for z in pairs if z[0]["type"] in ("input","change")]==["input","change"]
+  keyboard=[z for z in pairs if z[0]["type"] in ("keydown","keyup")]
+  want=[("keydown",q["key"]),("keyup",q["key"]),("keydown","Tab")]
+  actual=[(v["type"],v["key"])for v,_ in keyboard];assert actual in (want,want+[("keyup","Tab")]) and all(v["keyboard"]is True and v["code"]==v["key"] for v,_ in keyboard)
+  assert all(v["type"]in("keydown","keyup","input","change") for v,_ in pairs)
+  inp,out=[z for z in pairs if z[0]["type"]in("input","change")];ic,ia=inp;cc,ca=out
+  assert all(v["keyboard"]is False and v["key"]is v["code"]is None and v["owner"]["value"]==p for v in (ic,ia,cc,ca))
+  assert keyboard[0][0]["at"]<=ic["at"]<=ia["at"]<=cc["at"]<=ca["at"]<=final["at"] and keyboard[2][0]["at"]<=final["at"]
+  for v in (ic,ia,cc):assert v["raw"]==old and v["writes"]==a["writes"]and v["attempts"]==a["attempts"]
+  assert ca["raw"]==new and ca["writes"]==b["writes"]and ca["attempts"]==b["attempts"]
+  assert all(v["raw"]in (old,new)and v["writes"]in (a["writes"],b["writes"])and v["attempts"]in (a["attempts"],b["attempts"]) for v in rows)
+  ws=probe["writes"];assert type(ws)is list and len(ws)==1;w=ws[0]
+  assert w["serial"]==cc["serial"] and w["trusted"]is w["target"]is w["current"]is w["currentOwner"]is w["sameArea"]is w["sameEvent"]is True and w["key"]=="bts.instrument.11-10.current.v1"and w["documentURL"]==docURL and w["timeOrigin"]==origin
+  assert w["rawBefore"]==old and w["value"]==w["rawAfter"]==new and w["writesBefore"]==a["writes"]and w["attemptsBefore"]==a["attempts"]and w["writesAfter"]==b["writes"]and w["attemptsAfter"]==b["attempts"]and w["success"]is True and w["error"] is None
+  assert num(w["issue"])and num(w["returned"])and cc["at"]<=w["issue"]<=w["returned"]<=ca["at"]
+  for v in rows:
+   if v["at"]<w["issue"]:assert v["raw"]==old and v["writes"]==a["writes"]and v["attempts"]==a["attempts"]
+   elif v["at"]>=w["returned"]:assert v["raw"]==new and v["writes"]==b["writes"]and v["attempts"]==b["attempts"]
+  k=q["afterKey"];state(k["state"]);assert k["state"]["owner"]["active"]is True and focus["at"]<=k["state"]["at"]<=final["at"] and k["rows"]==rows[:len(k["rows"])] and k["writes"]==ws[:len(k["writes"])] and k["activeChange"]is None and all(v["type"]!="keydown"or v["key"]!="Tab"for v in k["rows"])
+  assert [(v["type"],v["key"])for v in k["rows"]if v["stage"]=="capture"and v["keyboard"] is True]==[("keydown",q["key"]),("keyup",q["key"])]
+  assert all(v["at"]<=k["state"]["at"]for v in k["rows"]) and k["state"]["raw"]==(new if k["writes"] else old) and k["state"]["writes"]==(b["writes"] if k["writes"] else a["writes"]) and k["state"]["attempts"]==(b["attempts"] if k["writes"]else a["attempts"])
+  return True
+ except (KeyError,TypeError,ValueError,AssertionError,IndexError):return False
+
+def native_typed_select(p,selector,payload,a,ids):
+ name="native-typed-select-"+payload+".json";doc=binding(p);q=dict(selector=selector,payload=payload,key="End" if payload=="gap"else"ArrowUp",before=a,bodyBefore=ids,documentBefore=doc,host=dict(preparedNs=time.monotonic_ns()),complete=False,error=None);save(name,q)
+ def retain():save(name,q)
+ def host(k):q["host"][k]=time.monotonic_ns();retain()
+ try:
+  q["initial"]=p.evaluate("()=>qaStartTypedSelect()");retain()
+  host("focusIssueNs");p.locator(selector).focus();host("focusReturnNs");q["focused"]=p.evaluate("()=>qaTypedSelectSnapshot().state");host("focusObservedNs")
+  assert q["focused"]["owner"]["active"] is True and q["focused"]["owner"]["value"]==q["initial"]["owner"]["value"]==json.loads(a["raw"])["state"]["mode"]!=payload
+  host("keyIssueNs");p.keyboard.press(q["key"]);host("keyReturnNs");q["afterKey"]=p.evaluate("()=>qaTypedSelectSnapshot()");retain()
+  host("tabIssueNs");p.keyboard.press("Tab");host("tabReturnNs");q["probe"]=p.evaluate("()=>qaTypedSelectSnapshot()");q["after"]=early_state(p);q["documentAfter"]=binding(p);q["bodyAfter"]=body_ids(metric_data(p));host("observedNs")
+  q["complete"]=True;assert typed_select_bound(q) and exact_writer_bracket(a,q["after"]) and original_pose_same(a["scene"],q["after"]["scene"]);retain()
+ except BaseException as e:
+  q["complete"]=False;q["error"]=repr(e);retain()
+  try:q["failureObservation"]=p.evaluate("()=>qaTypedSelectSnapshot()");q["failureAfter"]=early_state(p);retain()
+  except BaseException as e2:q["failureObserverError"]=repr(e2);retain()
+  raise
+ finally:p.evaluate("()=>qaStopTypedSelect()")
+ return q
+
 def ui_action(p,selector,kind,payload=None):
  old=raw(p);w=writes(p);a=early_state(p);ids=body_ids(metric_data(p))
- if kind=="select":p.locator(selector).select_option(payload)
+ if kind=="select":native_typed_select(p,selector,payload,a,ids)
  else:click(p,selector)
  b=early_state(p);assert raw(p)==expected_append(old,kind,payload) and writes(p)==w+1 and b["attempts"]==a["attempts"]+1 and body_ids(metric_data(p))==ids and original_pose_same(a["scene"],b["scene"])
  step("actual detached abstract paper action "+kind)
