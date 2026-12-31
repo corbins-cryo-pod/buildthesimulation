@@ -9,7 +9,7 @@ def bad(name,f):
  except (AssertionError,KeyError,TypeError,ValueError):tests.append(name);return
  raise AssertionError('adverse accepted: '+name)
 def inv():
- return {'case':'normal','external':{'GITHUB_RUN_ID':'42','GITHUB_SHA':'a'*40,'GITHUB_RUN_ATTEMPT':'1','GITHUB_REF':'refs/heads/equipment/qa-12-03-lsm980-type-focus-756534','GITHUB_JOB':'capture','RUNNER_NAME':'runner'}}
+ return {'case':'normal','external':{'GITHUB_RUN_ID':'42','GITHUB_SHA':'a'*40,'GITHUB_RUN_ATTEMPT':'1','GITHUB_REF':'refs/heads/equipment/qa-12-03-lsm980-profile-lcd-9e79c3','GITHUB_JOB':'capture','RUNNER_NAME':'runner'}}
 good('exact first natural inventory',lambda:inventory_identity(inv(),'normal','42','a'*40))
 for key,value in [('GITHUB_RUN_ATTEMPT','2'),('GITHUB_REF','refs/heads/main'),('GITHUB_JOB','union'),('GITHUB_RUN_ID','other'),('GITHUB_SHA','other'),('RUNNER_NAME','')]:
  def altered(k=key,v=value):
@@ -175,22 +175,22 @@ bad('source profile foreign DOM owner refused',lambda:row_change(2,'owner',False
 bad('source profile duplicate ordinal refused',lambda:row_change(2,'ordinal',1))
 
 
-from validate import prior_actual_guard,lineage_guard,FIRST_RED,SECOND_RED,PRIOR_JOB_ROWS,ORIGINAL_QA_PATHS,RUNNER_MODS,SOURCE_CORRECTIONS,QA_MODS
+from validate import prior_actual_guard,lineage_guard,FIRST_RED,SECOND_RED,PRIOR_JOB_ROWS,ORIGINAL_QA_PATHS,RUNNER_MODS,SOURCE_CORRECTIONS,QA_MODS,THIRD_RED,THIRD_JOB_ROWS,LCD_MODS
 def red_fixture():
  keys=('id','head_sha','head_branch','event','run_attempt','status','conclusion')
- return dict(zip(keys,FIRST_RED)),{'total_count':0,'jobs':[]},dict(zip(keys,SECOND_RED)),{'total_count':13,'jobs':[{'name':n,'id':i,'status':s,'conclusion':c,'steps':[{'name':f,'conclusion':'failure'}]if f else []}for n,i,s,c,f in PRIOR_JOB_ROWS]}
+ return dict(zip(keys,FIRST_RED)),{'total_count':0,'jobs':[]},dict(zip(keys,SECOND_RED)),{'total_count':13,'jobs':[{'name':n,'id':i,'status':s,'conclusion':c,'steps':[{'name':f,'conclusion':'failure'}]if f else []}for n,i,s,c,f in PRIOR_JOB_ROWS]},dict(zip(keys,THIRD_RED)),{'total_count':13,'jobs':[{'name':n,'id':i,'status':s,'conclusion':c,'steps':[{'name':f,'conclusion':'failure'}]if f else []}for n,i,s,c,f in THIRD_JOB_ROWS]}
 good('exact actual first no-job RED and second 13-job RED lineage admitted',lambda:prior_actual_guard(*red_fixture()))
 def red_mutation(w,k,v):
- a,b,c,d=red_fixture();target=[a,b,c,d][w];target[k]=v;prior_actual_guard(a,b,c,d)
+ a,b,c,d,e,f=red_fixture();target=[a,b,c,d,e,f][w];target[k]=v;prior_actual_guard(a,b,c,d,e,f)
 for w,k,v in [(1,'total_count',1),(2,'head_sha','bad'),(2,'run_attempt',2),(2,'conclusion','success'),(3,'total_count',12)]:
  bad('prior RED rejects '+str(w)+' '+k,lambda w=w,k=k,v=v:red_mutation(w,k,v))
 def red_job_mutation(field,value):
- a,b,c,d=red_fixture();d['jobs'][0][field]=value;prior_actual_guard(a,b,c,d)
+ a,b,c,d,e,f=red_fixture();d['jobs'][0][field]=value;prior_actual_guard(a,b,c,d,e,f)
 bad('prior RED wrong native job id refused',lambda:red_job_mutation('id',0))
 bad('prior RED wrong job conclusion refused',lambda:red_job_mutation('conclusion','cancelled'))
 bad('prior RED wrong first failure gate refused',lambda:red_job_mutation('steps',[{'name':'wrong','conclusion':'failure'}]))
 def lineage_fixture():
- return {'base':'297db965b87f77216791451dea6f39d837d3f4d6','originalSource':'b3c8586be67780bf10bd39a4e08d7b62cf6dc762','originalSourceTree':'c67bdb6be2980f5c34290524a105867660b4ee3a','firstActual':'a99f5485c420e9197632ac6091f317206ae98291','firstActualTree':'f6f6c45ce92afd881bb91b0e20703afdddf11d81','firstActualRun':52960489739,'priorActual':'7565345d9f492e5c8679cf70e3e87fcddba48f85','priorActualTree':'a4c06f304a03cf7df7faf702089b58442fbff155','priorActualRun':52994017812,'source':'b'*40,'sourceTree':'fc105e85379252864ea629716d5fff0aeece0500','qa':'a'*40,'baseLeaves':9589,'originalSourceLeaves':9600,'firstActualQALeaves':9610,'priorActualQALeaves':9610,'sourceLeaves':9610,'qaLeaves':9610,'qaPaths':ORIGINAL_QA_PATHS,'runnerMods':RUNNER_MODS,'sourceCorrections':SOURCE_CORRECTIONS,'qaMods':QA_MODS}
+ return {'base':'297db965b87f77216791451dea6f39d837d3f4d6','originalSource':'b3c8586be67780bf10bd39a4e08d7b62cf6dc762','originalSourceTree':'c67bdb6be2980f5c34290524a105867660b4ee3a','firstActual':'a99f5485c420e9197632ac6091f317206ae98291','firstActualTree':'f6f6c45ce92afd881bb91b0e20703afdddf11d81','firstActualRun':52960489739,'priorActual':'7565345d9f492e5c8679cf70e3e87fcddba48f85','priorActualTree':'a4c06f304a03cf7df7faf702089b58442fbff155','priorActualRun':52994017812,'source':'b'*40,'sourceTree':'fc105e85379252864ea629716d5fff0aeece0500','qa':'a'*40,'baseLeaves':9589,'originalSourceLeaves':9600,'firstActualQALeaves':9610,'priorActualQALeaves':9610,'sourceLeaves':9610,'qaLeaves':9610,'qaPaths':ORIGINAL_QA_PATHS,'runnerMods':RUNNER_MODS,'sourceCorrections':SOURCE_CORRECTIONS,'qaMods':QA_MODS,'thirdActual':THIRD_RED[1],'thirdActualTree':'02bb04454295837bfc437eb4b00c2b4b6c3cf5d1','thirdActualRun':THIRD_RED[0],'thirdActualLeaves':9610,'lcdMods':LCD_MODS}
 good('source correction and QA successor exact separate lineage admitted',lambda:lineage_guard(lineage_fixture(),'a'*40))
 def line_mutation(k,v):
  x=lineage_fixture();x[k]=v;lineage_guard(x,'a'*40)
@@ -199,4 +199,39 @@ bad('prior actual cannot be omitted',lambda:line_mutation('priorActual','0'*40))
 bad('source correction paths cannot be omitted',lambda:line_mutation('sourceCorrections',SOURCE_CORRECTIONS[:-1]))
 bad('QA scope cannot be omitted',lambda:line_mutation('qaMods',QA_MODS[:-1]))
 
+from validate import profile_lcd_period
+from PIL import Image
+def lcd_fixture():
+ g=rows_fixture();g['name']='text-light-profile';m=g['measurement'];m['role']={'selector':'#profiles','matches':True,'unique':True,'owner':True,'connected':True,'tag':'svg','id':'profiles','classes':[],'inData':True};m['rect']=[10,360.265625,285,123.5]
+ m['rows'][1]['rect']=[53.43077087402344,391.85601806640625,33.479881286621094,15]
+ z={'text':'.','rect':[67.14951864389272,392.8560093366183,3.9218748697867767,13.999999677217943],'color':'rgb(37, 37, 34)','font':'"BTS Gothic", sans-serif','size':'30px','weight':'700','opacity':'1','parent':'text','disabled':False,'backdrop':'rgb(231, 223, 207)','ctm':[0.4673076923076923,0,0,0.4673076923076923,12.307692307692294,361.265625]}
+ im=Image.new('RGB',(5,15),(231,223,207))
+ for x in (2,3):
+  for y in (10,11):im.putpixel((x,y),(110,100,95))
+ return g,z,5,im,(37,37,34),70,320
+good('narrow native profile decimal LCD dot shape accepted',lambda:profile_lcd_period(*lcd_fixture())or (_ for _ in ()).throw(AssertionError()))
+def reject_lcd(kind):
+ a=list(lcd_fixture());g,z,ordinal,im,ink,contrast,width=a
+ if kind=='blank':a[3]=Image.new('RGB',(5,15),(231,223,207))
+ elif kind=='neighbor':a[3]=Image.new('RGB',(5,15),(231,223,207));[a[3].putpixel((0,y),(110,100,95))for y in (2,3,4,5,6,7,8,9,10,11)]
+ elif kind in ('far left edge','vertical stripe','horizontal stripe','faint centered plus unrelated edge'):
+  a[3]=Image.new('RGB',(5,15),(231,223,207))
+  points={'far left edge':[(x,y)for x in (0,1)for y in (9,10)],'vertical stripe':[(2,9),(2,10)],'horizontal stripe':[(1,10),(2,10)],'faint centered plus unrelated edge':[(x,y)for x in (1,2)for y in (9,10)]}[kind]
+  for point in points:a[3].putpixel(point,(169,163,152)if kind=='faint centered plus unrelated edge'else(95,93,86))
+  if kind=='faint centered plus unrelated edge':a[3].putpixel((4,8),(95,93,86))
+ elif kind=='wrong font':z['font']='Arial'
+ elif kind=='wrong CTM':z['ctm'][0]=.5
+ elif kind=='wrong owner':g['measurement']['role']['owner']=False
+ elif kind=='wrong ordinal':a[2]=0
+ elif kind=='wrong width':a[-1]=390
+ elif kind=='wrong glyph':z['text']='2'
+ elif kind=='wrong palette':z['backdrop']='rgb(0, 0, 0)'
+ elif kind=='wrong contrast':a[-2]=0
+ assert profile_lcd_period(*a)
+for kind in ('blank','neighbor','far left edge','vertical stripe','horizontal stripe','faint centered plus unrelated edge','wrong font','wrong CTM','wrong owner','wrong ordinal','wrong width','wrong glyph','wrong palette','wrong contrast'):bad('LCD decimal refuses '+kind,lambda k=kind:reject_lcd(k))
+good('exact third actual RED and all twelve green captures preserved',lambda:prior_actual_guard(*red_fixture()))
+bad('third actual cannot be relabeled green',lambda:red_mutation(4,'conclusion','success'))
+bad('third actual 13-job roster cannot be truncated',lambda:red_mutation(5,'total_count',12))
+bad('third actual tree cannot be replaced',lambda:line_mutation('thirdActualTree','0'*40))
+bad('LCD scope cannot be omitted',lambda:line_mutation('lcdMods',LCD_MODS[:-1]))
 print(json.dumps({'mode':'strict modeled evidence verifier controls, no native browser','tests':tests},indent=2))

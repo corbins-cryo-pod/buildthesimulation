@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent actual case proof. Inputs are retained native events, not producer pass booleans."""
-import argparse,base64,collections,hashlib,io,json,math,pathlib,re,subprocess,urllib.parse
-from PIL import Image
+import argparse,base64,collections,functools,hashlib,io,json,math,pathlib,re,subprocess,urllib.parse
+from PIL import Image,ImageFont,ImageDraw
 KEY='bts.instrument.12-03.current.v1';ENTRY='/equipment-prototypes/12-03/current/'
 CASES=['normal','pointer','consent','custody','gl','integrity','visual_direct','visual_history','narrow_320','narrow_390','narrow_768','lifecycle']
 ROOT=pathlib.Path(__file__).resolve().parents[3]
@@ -53,6 +53,69 @@ def profile_rows(g):
  for i,(a,b,c,d)in enumerate(bounds):
   assert all(max(a,e)>=min(c,g) or max(b,f)>=min(d,h)for e,f,g,h in bounds[:i])
  return True
+@functools.lru_cache(maxsize=8)
+def period_templates(size):
+ refs=[]
+ for scale in (1,2,4):
+  f=ImageFont.truetype(str(ROOT/'public/fonts/urw-base35/URWGothic-Demi.otf'),max(12,round(size*scale)))
+  r=f.getbbox('.');im=Image.new('L',(max(1,r[2]-r[0]+8),max(1,r[3]-r[1]+8)))
+  ImageDraw.Draw(im).text((4-r[0],4-r[1]),'.',font=f,fill=255)
+  im=im.point(lambda v:255 if v>=112 else 0);im=im.crop(im.getbbox())
+  refs.append((im.width,im.height,sum(v!=0 for v in im.getdata())/(im.width*im.height),{i for i,v in enumerate(im.resize((9,9),Image.Resampling.BOX).getdata())if v>=72}))
+ return refs
+def profile_lcd_period(g,z,ordinal,crop,ink,contrast,width):
+ # Only the native 320-CSS-pixel profile's decimal periods. The existing
+ # strict core/contrast path always takes precedence for every glyph.
+ m=g['measurement'];role=m['role'];palette={'text-light-profile':((37,37,34),(231,223,207)),'text-dark-profile':((243,233,210),(48,46,41))}
+ if width!=320 or g['name']not in palette or z['text']!='.' or contrast<2:return False
+ assert role=={'selector':'#profiles','matches':True,'unique':True,'owner':True,'connected':True,'tag':'svg','id':'profiles','classes':[],'inData':True}
+ assert z['parent']=='text'and z['disabled']is False and z['opacity']=='1'and z['size']=='30px'and z['weight']=='700'and z['font']in ('BTS Gothic, sans-serif','"BTS Gothic", sans-serif')
+ target,bg=palette[g['name']];assert ink==target and z['backdrop']=='rgb(%d, %d, %d)'%bg
+ # Tie this glyph's ordinal to a genuine decimal member of its owning
+ # native SVG row, independent of neighboring stems in the crop.
+ k=ordinal
+ for row in m['rows']:
+  chars=''.join(c for c in row['text']if not c.isspace())
+  if k<len(chars):break
+  k-=len(chars)
+ else:raise AssertionError('native glyph owner missing')
+ assert row['ordinal']in (1,2,4,5,7,8) and chars[k]=='.' and 0<k<len(chars)-1 and chars[k-1].isdigit()and chars[k+1].isdigit()
+ x,y,w,h=z['rect'];a,b,c,d=row['rect'];assert a<=x and y>=b and x+w<=a+c and y+h<=b+d
+ t=z['ctm'];assert type(t)is list and len(t)==6 and all(type(v)in(int,float)and math.isfinite(v)for v in t)
+ assert t[1]==t[2]==0 and t[0]==t[3]and .46<t[0]<.48 and abs(t[0]-min((m['rect'][2]-2)/600,(m['rect'][3]-2)/260))<1e-8 and 13.8<30*t[0]<14.4 and 3<w<5 and 13<h<15
+ # Native LCD channels may not individually reach the 30-level core.
+ # Require background and in-palette coverage, then a connected centered
+ # lower-band dot matching the pinned real font's thresholded silhouette.
+ W,H=crop.size;ds=[v-b for v,b in zip(target,bg)];cov=[];back=core=0
+ for v in crop.getdata():
+  aa=[(x-b)/d for x,b,d in zip(v,bg,ds)];valid=all(-.05<=q<=1.05 for q in aa)
+  back+=max(abs(x-b)for x,b in zip(v,bg))<=12
+  core+=valid and max(aa)>=.65 and sum(aa)>=.6
+  cov.append(tuple(aa)if valid else (0,0,0))
+ if not back or not core:return False
+ refs=period_templates(30*t[0]);rw0,rh0,_,_=refs[0]
+ for threshold in (.26,.42,.56):
+  pending={(j%W,j//W)for j,a in enumerate(cov)if sum(a)/3>=threshold}
+  while pending:
+   q=[pending.pop()];component=set(q)
+   while q:
+    X,Y=q.pop()
+    for point in ((X+1,Y),(X-1,Y),(X,Y+1),(X,Y-1)):
+     if point in pending:pending.remove(point);component.add(point);q.append(point)
+   X=min(x for x,y in component);Y=min(y for x,y in component);x2=max(x for x,y in component)+1;y2=max(y for x,y in component)+1;ww=x2-X;hh=y2-Y
+   if abs((X+x2)/2-W/2)>1 or not .52<=(Y+y2)/2/H<=.94:continue
+   # The genuine pinned period has a connected 2x2 strong core. Require
+   # every one of its four native pixels in this same component to have
+   # mean palette coverage >=.50; an unrelated strong edge pixel cannot
+   # support a faint center and one-dimensional streaks are not periods.
+   if not any(all((sx+dx,sy+dy)in component and sum(cov[(sy+dy)*W+sx+dx])/3>=.50 for dx in (0,1)for dy in (0,1))and abs(sx+1-W/2)<=1 and .52<=(sy+1)/H<=.80 for sx,sy in component):continue
+   if ww>max(3,2*rw0+1)or hh>max(3,2*rh0+1)or ww<max(1,rw0*.25)or hh<max(1,rh0*.25)or len(component)<min(2,rw0*rh0):continue
+   mm=Image.new('L',(ww,hh));mm.putdata([255 if (x+X,y+Y)in component else 0 for y in range(hh)for x in range(ww)])
+   den=len(component)/(ww*hh);aa={i for i,v in enumerate(mm.resize((9,9),Image.Resampling.BOX).getdata())if v>=72}
+   for rw,rh,rd,bb in refs:
+    aspect=(ww/hh)/(rw/rh);score=len(aa&bb)/len(aa|bb)if aa and bb else 0
+    if .28<=aspect<=3.6 and abs(den-rd)<=.34 and score>=.28:return True
+ return False
 def text_proof(p,g):
  im=image(p,g['shot']);m=g['measurement'];assert m['root'][0]==m['root'][1]and m['scroll'][0]==0 and m['viewport']==[im.width,im.height]and m['text'].strip();profile_rows(g)
  for z in [{'rect':m['rect'],'text':m['text'],'font':m['font']},*m['rows']]:
@@ -62,7 +125,7 @@ def text_proof(p,g):
  glyphs=m['glyphs'];assert type(glyphs)is list and glyphs
  # Compare original visible innerText non-space codepoints against actual native Range roster, not a self-reported count.
  expected=''.join(x for x in m['text'] if not x.isspace()); observed=''.join(z['text']for z in glyphs);assert observed==expected,(g['name'],observed,expected)
- for z in glyphs:
+ for ordinal,z in enumerate(glyphs):
   assert type(z['text'])is str and len(z['text'])==1 and not z['text'].isspace()and type(z['disabled'])is bool and z['opacity']==('0.52' if z['disabled'] else '1') and type(z['font'])is str and z['font'] and re.fullmatch(r'[0-9]+(?:\.[0-9]+)?px',z['size']) and float(z['size'][:-2])>0 and valid_font(z['font'])
   responsive_font(g['name'],z,im.width)
   col=re.fullmatch(r'rgb\(([0-9]+), ([0-9]+), ([0-9]+)\)',z['color']);assert col is not None;ink=tuple(map(int,col.groups()));assert all(0<=c<=255 for c in ink)
@@ -71,7 +134,7 @@ def text_proof(p,g):
   x,y,w,h=z['rect'];assert all(type(v)in(int,float)and math.isfinite(v)for v in z['rect'])and 0<=x<x+w<=im.width and 0<=y<y+h<=im.height
   crop=im.crop((math.floor(x),math.floor(y),math.ceil(x+w),math.ceil(y+h)));pcs=crop.getcolors(crop.width*crop.height);assert pcs
   count=sum(n for n,c in pcs if max(abs(a-b)for a,b in zip(c,ink))<=30);contrast=sum(n for n,c in pcs if max(abs(a-b)for a,b in zip(c,ink))>=45)
-  assert count>=2 and contrast>=2,(g['name'],z['text'],count,contrast)
+  assert (count>=2 and contrast>=2) or profile_lcd_period(g,z,ordinal,crop,ink,contrast,im.width),(g['name'],z['text'],count,contrast)
 def native_click_rows(rows,owner,tag='BUTTON'):
  picks=[e for e in rows if e['type']=='click'and e['target']==owner];assert len(picks)==1
  e=picks[0];assert e['trusted']is e['owner']is e['currentWindow']is True and e['tag']==tag;return e
@@ -551,7 +614,7 @@ def verify_case(root,case):
  pub=verify_publication(root);net=network_proof(p,r['base'],pub,read(p/'server.json'),case,gs)
  return {'case':case,'groups':len(gs),'models':len(models),'network':net,'images':len(list((p/'images').glob('*.png')))}
 def inventory_identity(inv,case,run,head):
- assert inv['case']==case and inv['external']['GITHUB_RUN_ID']==run and inv['external']['GITHUB_SHA']==head and inv['external']['GITHUB_RUN_ATTEMPT']=='1'and inv['external']['GITHUB_REF']=='refs/heads/equipment/qa-12-03-lsm980-type-focus-756534'and inv['external']['GITHUB_JOB']=='capture'and inv['external']['RUNNER_NAME']
+ assert inv['case']==case and inv['external']['GITHUB_RUN_ID']==run and inv['external']['GITHUB_SHA']==head and inv['external']['GITHUB_RUN_ATTEMPT']=='1'and inv['external']['GITHUB_REF']=='refs/heads/equipment/qa-12-03-lsm980-profile-lcd-9e79c3'and inv['external']['GITHUB_JOB']=='capture'and inv['external']['RUNNER_NAME']
 FIRST_RED=(52960489739, 'a99f5485c420e9197632ac6091f317206ae98291', 'equipment/qa-12-03-lsm980-native-first', 'push', 1, 'completed', 'failure')
 SECOND_RED=(52994017812, '7565345d9f492e5c8679cf70e3e87fcddba48f85', 'equipment/qa-12-03-lsm980-runner-env-a99f54', 'push', 1, 'completed', 'failure')
 PRIOR_JOB_ROWS=[('capture (consent)', 164083475671, 'completed', 'success', None), ('capture (custody)', 164083476020, 'completed', 'success', None), ('capture (gl)', 164083476053, 'completed', 'success', None), ('capture (integrity)', 164083476252, 'completed', 'success', None), ('capture (lifecycle)', 164083476047, 'completed', 'success', None), ('capture (narrow_320)', 164083476227, 'completed', 'success', None), ('capture (narrow_390)', 164083476136, 'completed', 'failure', 'Node22 independent source and actual retained geometry replay'), ('capture (narrow_768)', 164083476156, 'completed', 'failure', 'Node22 independent source and actual retained geometry replay'), ('capture (normal)', 164083476134, 'completed', 'failure', 'Actual native headful Chromium capture'), ('capture (pointer)', 164083476283, 'completed', 'failure', 'Actual native headful Chromium capture'), ('capture (visual_direct)', 164083475982, 'completed', 'failure', 'Node22 independent source and actual retained geometry replay'), ('capture (visual_history)', 164083476175, 'completed', 'failure', 'Node22 independent source and actual retained geometry replay'), ('union', 164086031553, 'completed', 'failure', 'Independent all twelve native evidence cases')]
@@ -559,18 +622,24 @@ ORIGINAL_QA_PATHS=['.github/workflows/equipment-12-03-lsm980-native-first.yml', 
 RUNNER_MODS=['.github/workflows/equipment-12-03-lsm980-native-first.yml', 'scripts/equipment-models/12-03/qa-static.py', 'scripts/equipment-models/12-03/validate.py']
 SOURCE_CORRECTIONS=['public/equipment-prototypes/12-03/current/pointer.mjs', 'public/equipment-prototypes/12-03/current/app.mjs', 'public/equipment-prototypes/12-03/current/station.css', 'public/equipment-prototypes/12-03/current/index.html', 'tests/equipment-12-03-current.mjs']
 QA_MODS=['.github/workflows/equipment-12-03-lsm980-native-first.yml', 'scripts/equipment-models/12-03/browser-qa.py', 'scripts/equipment-models/12-03/qa-runtime.js', 'scripts/equipment-models/12-03/qa-science.mjs', 'scripts/equipment-models/12-03/qa-geometry.mjs', 'scripts/equipment-models/12-03/qa-static.mjs', 'scripts/equipment-models/12-03/qa-static.py', 'scripts/equipment-models/12-03/validate.py']
-def prior_actual_guard(first,firstjobs,previous,jobs):
+THIRD_RED=(52999512470, '9e79c32ffbb3ad3bd89c6a4207201939998a4bfc', 'equipment/qa-12-03-lsm980-type-focus-756534', 'push', 1, 'completed', 'failure')
+THIRD_JOB_ROWS=[('capture (consent)', 164101899252, 'completed', 'success', None), ('capture (custody)', 164101899198, 'completed', 'success', None), ('capture (gl)', 164101899276, 'completed', 'success', None), ('capture (integrity)', 164101898716, 'completed', 'success', None), ('capture (lifecycle)', 164101899429, 'completed', 'success', None), ('capture (narrow_320)', 164101899126, 'completed', 'success', None), ('capture (narrow_390)', 164101899172, 'completed', 'success', None), ('capture (narrow_768)', 164101899154, 'completed', 'success', None), ('capture (normal)', 164101899334, 'completed', 'success', None), ('capture (pointer)', 164101899235, 'completed', 'success', None), ('capture (visual_direct)', 164101899128, 'completed', 'success', None), ('capture (visual_history)', 164101899340, 'completed', 'success', None), ('union', 164104621550, 'completed', 'failure', 'Independent all twelve native evidence cases')]
+LCD_MODS=['scripts/equipment-models/12-03/validate.py', 'scripts/equipment-models/12-03/qa-static.py', '.github/workflows/equipment-12-03-lsm980-native-first.yml']
+def prior_actual_guard(first,firstjobs,previous,jobs,third,thirdjobs):
  keys=('id','head_sha','head_branch','event','run_attempt','status','conclusion')
  assert tuple(first[k]for k in keys)==FIRST_RED and firstjobs['total_count']==0 and firstjobs['jobs']==[]
  assert tuple(previous[k]for k in keys)==SECOND_RED and jobs['total_count']==len(jobs['jobs'])==13
  rows=sorted((j['name'],j['id'],j['status'],j['conclusion'],next((x['name']for x in j['steps']if x['conclusion']=='failure'),None))for j in jobs['jobs'])
  assert rows==PRIOR_JOB_ROWS
+ assert tuple(third[k]for k in keys)==THIRD_RED and thirdjobs['total_count']==len(thirdjobs['jobs'])==13
+ assert sorted((j['name'],j['id'],j['status'],j['conclusion'],next((x['name']for x in j['steps']if x['conclusion']=='failure'),None))for j in thirdjobs['jobs'])==THIRD_JOB_ROWS
  return True
 def lineage_guard(lineage,head):
  assert lineage['base']=='297db965b87f77216791451dea6f39d837d3f4d6' and lineage['originalSource']=='b3c8586be67780bf10bd39a4e08d7b62cf6dc762' and lineage['originalSourceTree']=='c67bdb6be2980f5c34290524a105867660b4ee3a'
  assert lineage['firstActual']=='a99f5485c420e9197632ac6091f317206ae98291' and lineage['firstActualTree']=='f6f6c45ce92afd881bb91b0e20703afdddf11d81' and lineage['firstActualRun']==52960489739
  assert lineage['priorActual']=='7565345d9f492e5c8679cf70e3e87fcddba48f85' and lineage['priorActualTree']=='a4c06f304a03cf7df7faf702089b58442fbff155' and lineage['priorActualRun']==52994017812
  assert type(lineage['source'])is str and re.fullmatch('[0-9a-f]{40}',lineage['source']) and lineage['source']not in (lineage['base'],lineage['originalSource'],lineage['firstActual'],lineage['priorActual'],head) and lineage['sourceTree']=='fc105e85379252864ea629716d5fff0aeece0500' and lineage['qa']==head
+ assert lineage['thirdActual']==THIRD_RED[1] and lineage['thirdActualTree']=='02bb04454295837bfc437eb4b00c2b4b6c3cf5d1' and lineage['thirdActualRun']==THIRD_RED[0] and lineage['thirdActualLeaves']==9610 and sorted(lineage['lcdMods'])==sorted(LCD_MODS)
  assert [lineage[k]for k in ['baseLeaves','originalSourceLeaves','firstActualQALeaves','priorActualQALeaves','sourceLeaves','qaLeaves']]==[9589,9600,9610,9610,9610,9610]
  for key,expected in [('qaPaths',ORIGINAL_QA_PATHS),('runnerMods',RUNNER_MODS),('sourceCorrections',SOURCE_CORRECTIONS),('qaMods',QA_MODS)]:assert sorted(lineage[key])==sorted(expected)
  return True
@@ -580,12 +649,12 @@ def inventory(root,case,run,head):
   assert not f.is_symlink()
   if f.is_file()and f!=root/'inventory.json':b=f.read_bytes();actual[str(f.relative_to(root))]={'bytes':len(b),'sha256':H(b)}
  assert actual==inv['files']
- prior_actual_guard(read(root/'first-actual-run.json'),read(root/'first-actual-jobs.json'),read(root/'prior-actual-run.json'),read(root/'prior-actual-jobs.json'))
+ prior_actual_guard(read(root/'first-actual-run.json'),read(root/'first-actual-jobs.json'),read(root/'prior-actual-run.json'),read(root/'prior-actual-jobs.json'),read(root/'third-actual-run.json'),read(root/'third-actual-jobs.json'))
  lineage_guard(read(root/'lineage.json'),head)
  for name in ['node22-tests.log','node24-tests.log']:
   s=(root/name).read_text().splitlines();assert '# pass 51'in s and '# fail 0'in s
  for name in ['node22-canonical.json','node24-canonical.json']:assert H((root/name).read_bytes())=='9e8ebc1e35a6551f9a02bb6a58dc554d897f5d1f9eb2880e970765054a38954a'
- assert (root/'qa-static22.json').read_bytes()==(root/'qa-static24.json').read_bytes() and len(read(root/'qa-static22.json')['tests'])==26 and len(read(root/'qa-static-python.json')['tests'])==114
+ assert (root/'qa-static22.json').read_bytes()==(root/'qa-static24.json').read_bytes() and len(read(root/'qa-static22.json')['tests'])==26 and len(read(root/'qa-static-python.json')['tests'])==134
  pins=read(root/'pins.json');assert len(pins)==len({v['path']for v in pins})==65
  for row in pins:
   b=(ROOT/row['path']).read_bytes();assert len(b)==row['bytes']and H(b)==row['sha256']and hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==row['git']
