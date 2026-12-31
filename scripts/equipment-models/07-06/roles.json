@@ -1,0 +1,475 @@
+[
+  {
+    "role": "nav",
+    "selector": ".station-mast a",
+    "font": "BTS Gothic",
+    "tag": "A",
+    "texts": [
+      "Build the Simulation",
+      "Equipment",
+      "Simulations"
+    ],
+    "ids": [
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "theme",
+    "selector": ".station-mast button",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "__theme__"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "series",
+    "selector": "header .series",
+    "font": "BTS Gothic",
+    "tag": "P",
+    "texts": [
+      "Equipment register / 07-06 / Original exhibit"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "title",
+    "selector": "header h1",
+    "font": "BTS Headline",
+    "tag": "H1",
+    "texts": [
+      "Eppendorf Centrifuge 5810 R"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "lead",
+    "selector": "header .lead",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Closed metric exterior · Point moments and fraction accounting"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "intro",
+    "selector": "header p:not(.series):not(.lead)",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Inspect both retained documentary exterior models, the original detached static card and independent mathematical comparisons. The instrument's real interior and operations are not modeled."
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "status",
+    "selector": "#ep0706-status",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "__label:status__"
+    ],
+    "ids": [
+      "ep0706-status"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "heading",
+    "selector": "main h2",
+    "font": "BTS Gothic",
+    "tag": "H2",
+    "texts": [
+      "I. Source geometry and independent diagram",
+      "II. Original detached static diagram",
+      "III. Four-point first moment",
+      "IV. Independent fraction accounting",
+      "V. Virtual record custody",
+      "VI. Source evidence"
+    ],
+    "ids": [
+      "title-inspection",
+      "title-statics",
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "asset",
+    "selector": "[data-ep0706-asset]",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Original direct model",
+      "Installed historical model",
+      "Conceptual four-point rotor",
+      "Inspect 3D diagram"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "view",
+    "selector": "[data-ep0706-view]",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Whole",
+      "Front",
+      "Rear",
+      "Side",
+      "Top",
+      "Console detail",
+      "Detached monitor"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "feature",
+    "selector": "#ep0706-feature",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "__label:feature__"
+    ],
+    "ids": [
+      "ep0706-feature"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "body",
+    "selector": "main section > p:not([id])",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Drag to orbit, zoom or select visible parts. Only the original detached teal badge changes the old static card. The opaque lid, inactive panel and historical surfaces remain passive. The separate mathematical four-point diagram has selectable synthetic carrier pads. Each selection increases that point's token count from 0 through 6, then wraps to 0. The diagram is not placed inside either cabinet or presented as a real metric rotor.",
+      "The original unrelated supported line retains both fixed cards and their signed moments about the reference pivot. It is neither a rotor calculation nor an instrument readout.",
+      "The local journal replays exact typed actions for the three independent diagrams, never a real run or biological record. A single browser writer coordinates cooperating tabs. Export and import contain only virtual state.",
+      "Eppendorf product page · Manufacturer manual, figure 3-1 and dimension section · Compatible four-bucket rotor documentation (topology reference only). Manufacturer exterior dimensions: 700 × 608 × 345 mm (width, depth, height). The old model's internal shape and marks are inferred; the historical exterior is separately retained, with rigid translation to its recorded equipment datum. Installed rotor, interior details, actual controls and current instrument configuration are unknown.",
+      "Original numerical references · Original verification · Original badge contract · Original direct GLB · Historical installed GLB gzip"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "comparison-body",
+    "selector": "article.thermal > p",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Four ideal point masses occupy equal-radius cardinal coordinates. Each mass is an arbitrary token count, not a real mass. For normalized radius r and masses E, N, W, S, the first-moment vector is (r(E − W), r(N − S)). The squared vector length and exact rational centroid are calculated without physical speed, threshold or separation model. A zero vector is not evidence of safe hardware loading.",
+      "The 3D illustration and plate share the four point coordinates and counts. Guide rings and carrier drawing dimensions are authored display geometry. No rotation, real rotor physics, safety interlock or loading protocol is implemented.",
+      "A separate fixed pool contains 12 ochre and 8 slate tokens. Choose arbitrary allocations to tray A; tray B receives the exact complement. No relationship to the four-point diagram, material processing, separation or recovery is implied.",
+      "A fraction with no tokens has undefined composition, not zero composition. This mathematical accounting does not predict actual material partition or biological yield."
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "readout-key",
+    "selector": "dl.readout dt",
+    "font": "BTS Century",
+    "tag": "DT",
+    "texts": [
+      "Source",
+      "View scale",
+      "Card",
+      "Left signed moment",
+      "Right signed moment",
+      "Net signed moment",
+      "Inspection status",
+      "Normalized radius",
+      "First-moment vector",
+      "Squared vector length",
+      "Total point tokens",
+      "Exact rational centroid",
+      "Tray A counts",
+      "Tray B counts",
+      "Ochre share, tray A",
+      "Ochre share, tray B",
+      "Conservation residual",
+      "Virtual fixtures",
+      "Journal events",
+      "Custody"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "700"
+  },
+  {
+    "role": "readout-value",
+    "selector": "dl.readout dd",
+    "font": "BTS Gothic",
+    "tag": "DD",
+    "texts": [
+      "__label:source__",
+      "__label:field__",
+      "__label:card__",
+      "__label:left-moment__",
+      "__label:right-moment__",
+      "__label:net-moment__",
+      "__label:card-status__",
+      "__label:radius-readout__",
+      "__label:vector__",
+      "__label:norm-squared__",
+      "__label:total__",
+      "__label:centroid__",
+      "__label:tray-a__",
+      "__label:tray-b__",
+      "__label:fraction-a__",
+      "__label:fraction-b__",
+      "__label:residual__",
+      "__label:fixture__",
+      "__label:sequence__",
+      "__label:lease-label__"
+    ],
+    "ids": [
+      "ep0706-source",
+      "ep0706-field",
+      "ep0706-card",
+      "ep0706-left-moment",
+      "ep0706-right-moment",
+      "ep0706-net-moment",
+      "ep0706-card-status",
+      "ep0706-radius-readout",
+      "ep0706-vector",
+      "ep0706-norm-squared",
+      "ep0706-total",
+      "ep0706-centroid",
+      "ep0706-tray-a",
+      "ep0706-tray-b",
+      "ep0706-fraction-a",
+      "ep0706-fraction-b",
+      "ep0706-residual",
+      "ep0706-fixture",
+      "ep0706-sequence",
+      "ep0706-lease-label"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-label",
+    "selector": "#ep0706-chart label",
+    "font": "BTS Gothic",
+    "tag": "LABEL",
+    "texts": [
+      "Fixed static card",
+      "E point mass",
+      "N point mass",
+      "W point mass",
+      "S point mass",
+      "Normalized radius",
+      "Ochre tokens in tray A",
+      "Slate tokens in tray A"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-select",
+    "selector": "#ep0706-chart select",
+    "font": "BTS Gothic",
+    "tag": "SELECT",
+    "texts": [
+      "Unequal opposing moments",
+      "6",
+      "0",
+      "2",
+      "5",
+      "3",
+      "12",
+      "2"
+    ],
+    "ids": [
+      "ep0706-select",
+      "ep0706-E",
+      "ep0706-N",
+      "ep0706-W",
+      "ep0706-S",
+      "ep0706-radius",
+      "ep0706-ochre",
+      "ep0706-slate"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-action",
+    "selector": "#ep0706-chart .actions button:not([data-ep0706-asset])",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Switch card",
+      "Record inspection",
+      "Reset card",
+      "Original card inspection JSON",
+      "Reset four-point diagram",
+      "Reset allocation"
+    ],
+    "ids": [
+      "ep0706-cycle",
+      "ep0706-inspect",
+      "ep0706-reset",
+      "ep0706-legacy-json",
+      "ep0706-resetBalance",
+      "ep0706-resetFractions"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "caption",
+    "selector": "main figcaption",
+    "font": "BTS Gothic",
+    "tag": "FIGCAPTION",
+    "texts": [
+      "Plate A · Signed moment comparison on the original independent card.",
+      "Plate B · Cardinal coordinates and count labels; direction of mathematical resultant is schematic.",
+      "Plate C · Independent token counts against the same 20-token reference outline.",
+      "Original direct model, inferred exterior geometry, not a photograph.",
+      "Original close-up. Lid dot and control marks are cosmetic only."
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "original-example",
+    "selector": "#ep0706-chart .actions a",
+    "font": "BTS Century",
+    "tag": "A",
+    "texts": [
+      "Original record example"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "record-action",
+    "selector": "section:has(#ep0706-file) > .actions button",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Exact journal / forensic bytes",
+      "Mathematical diagnostic",
+      "Seal journal",
+      "Repair after forensic export"
+    ],
+    "ids": [
+      "ep0706-download",
+      "ep0706-report",
+      "ep0706-seal",
+      "ep0706-repair"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "file-label",
+    "selector": ".file-row label",
+    "font": "BTS Century",
+    "tag": "LABEL",
+    "texts": [
+      "Import canonical virtual journal"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "footer",
+    "selector": "main footer",
+    "font": "BTS Century",
+    "tag": "FOOTER",
+    "texts": [
+      "Documentary and independent mathematical exhibit only. No physical operation, validated rotor dynamics, safe loading thresholds, temperature, experimental separation, biological results, calibration, or headset verification."
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "700"
+  }
+]

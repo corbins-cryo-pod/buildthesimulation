@@ -1,0 +1,61 @@
+import {readFileSync as read} from 'node:fs';
+import {createHash} from 'node:crypto';
+import * as S from '../../../public/equipment-prototypes/07-06/current/session.mjs';
+import {renderPlates} from '../../../public/equipment-prototypes/07-06/current/charts.mjs';
+import {balance,fractions,RADII} from '../../../public/equipment-prototypes/07-06/current/balance.mjs';
+import * as O from '../../../public/equipment/07-06/solver.mjs';
+import {ASSETS,SOLVER} from '../../../public/equipment-prototypes/07-06/current/original-model.mjs';
+const sha=b=>createHash('sha256').update(b).digest('hex'),digest=p=>sha(read('public'+p)),id={model:ASSETS.direct.sha256,history:ASSETS.history.sha256,solver:SOLVER.sha256,example:digest('/equipment/07-06/diagram-example.json'),interaction:digest('/equipment/07-06/xr-manifest.json')},c=S.createCodec(O,id),e=(action,value=null)=>({action,value}),walk=(...ev)=>ev.reduce((r,x)=>c.appendRaw(r,x),null);
+const typed={a:[e('E',4)],b:[e('radius',3)],visual:[e('select','nonzero'),e('inspect'),e('E',6),e('N',0),e('S',5),e('radius',3),e('ochre',12),e('slate',2)],normal:[e('select','nonzero'),e('cycle'),e('inspect'),e('E',6),e('N',0),e('W',0),e('S',6),e('radius',3),e('cycleE'),e('cycleN'),e('cycleW'),e('cycleS'),e('ochre',12),e('slate',0),e('seal')]};
+const raw={null:null,blank:c.blankRaw(),...Object.fromEntries(Object.entries(typed).map(([k,v])=>[k,walk(...v)]))},rec=r=>({raw:r,state:c.parseRaw(r).state,report:c.report(c.parseRaw(r).state),record:c.parseRaw(r).record,rawUTF16:r===null?null:Array.from({length:r.length},(_,i)=>r.charCodeAt(i)),sha256:r===null?null:sha(r)});
+if(process.argv[2]==='--matrix'){
+ const b=[],f=[];for(const r of RADII)for(let e=0;e<=6;e++)for(let n=0;n<=6;n++)for(let w=0;w<=6;w++)for(let s=0;s<=6;s++)b.push(balance([e,n,w,s],r));for(let a=0;a<=12;a++)for(let b=0;b<=8;b++)f.push(fractions(a,b));console.log(JSON.stringify({balance:b,fractions:f}))
+}else if(process.argv[2]==='--edge-check'){
+ const {parse,version}=await import('acorn');if(version!=='8.15.0')throw Error('Exact lock-pinned Acorn parser drift');
+ const [path,parent,target,lineS,colS,mode]=process.argv.slice(3),line=Number(lineS),col=Number(colS),src=read(path,'utf8').replace(/^\uFEFF/,'');const rows=src.split('\n');
+ if(!Number.isInteger(line)||!Number.isInteger(col)||line<0||line>=rows.length||col<0||col>rows[line].length){console.log('false');process.exit(0)}
+ const point=rows.slice(0,line).reduce((n,x)=>n+x.length+1,0)+col;
+ const exactURL=x=>{try{return typeof x==='string'&&new URL(x,parent).href===target}catch{return false}},contains=(n,o)=>n.start+o<=point&&point<=n.end+o;
+ const attr=(tag,k)=>{const m=tag.match(new RegExp('(?:^|\\s)'+k+'\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')','i'));return m?m[1]??m[2]:null};
+ let count=0;
+ function walk(n,o){
+  if(!n||typeof n!=='object')return;
+  if(mode==='static'&&['ImportDeclaration','ExportNamedDeclaration','ExportAllDeclaration'].includes(n.type)&&n.source&&n.source.start+o===point&&exactURL(n.source.value))count++;
+  if(mode==='dynamic'&&contains(n,o)){
+   if(n.type==='ImportExpression'){
+    if(n.source.type==='Literal'&&exactURL(n.source.value))count++;
+    if(n.source.type==='CallExpression'&&n.source.callee?.type==='MemberExpression'&&n.source.callee.property?.name==='getAttribute'&&n.source.arguments.length===1&&['component-url','renderer-url'].includes(n.source.arguments[0]?.value)){
+     const k=n.source.arguments[0].value;const islands=[...src.matchAll(/<astro-island\b[^>]*>/gi)].map(x=>attr(x[0],k));if(islands.some(exactURL))count++;
+    }
+   }
+   if(n.type==='CallExpression'&&['fetch','load','loadAsync'].includes(n.callee?.name??n.callee?.property?.name)&&n.arguments.some(x=>x.type==='Literal'&&exactURL(x.value)))count++;
+  }
+  if(mode==='image'&&contains(n,o)&&n.type==='AssignmentExpression'&&n.operator==='='&&n.left?.type==='MemberExpression'&&n.left.property?.name==='src'&&n.right.type==='Literal'&&n.right.value===target)count++;
+  for(const [k,x]of Object.entries(n)){if(['loc','start','end'].includes(k))continue;if(Array.isArray(x))for(const y of x)walk(y,o);else if(x&&typeof x==='object')walk(x,o)}
+ }
+ function check(code,origin){try{let a;try{a=parse(code,{ecmaVersion:'latest',sourceType:'module',locations:true})}catch{a=parse(code,{ecmaVersion:'latest',sourceType:'script',locations:true})}walk(a,origin)}catch{}}
+ if(path.endsWith('.html')){
+  if(mode==='html'){for(const m of src.matchAll(/<(?:script|link)\b[^>]*>/gi)){const tag=m[0],key=tag.toLowerCase().startsWith('<script')?'src':'href',u=attr(tag,key),rel=attr(tag,'rel');if(point>=m.index&&point<=m.index+tag.length&&exactURL(u)&&(key==='src'||['stylesheet','modulepreload'].includes(rel)))count++}}
+  else for(const m of src.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)){const offset=m.index+m[0].indexOf('>')+1;if(point>=offset&&point<=offset+m[1].length)check(m[1],offset)}
+ }else check(src,0);
+ console.log(JSON.stringify(count===1));
+}else if(process.argv[2]==='--plates'){
+ const ownerDocument={createElementNS(ns,tag){if(ns!=='http://www.w3.org/2000/svg')throw Error('Unexpected SVG namespace');return {tag,attrs:{},textContent:null,setAttribute(k,v){this.attrs[k]=String(v)}}}};
+ const plate=()=>({ownerDocument,children:[],replaceChildren(){this.children=[]},appendChild(x){this.children.push(x)}});
+ const out={};for(const k of ['null','visual','normal']){const projection=plate(),network=plate(),trace=plate();renderPlates({projection,network,trace},rec(raw[k]).report);out[k]={raster:projection.children.map(({tag,attrs,textContent})=>({tag,attrs,textContent})),tile:network.children.map(({tag,attrs,textContent})=>({tag,attrs,textContent})),trace:trace.children.map(({tag,attrs,textContent})=>({tag,attrs,textContent}))}}console.log(JSON.stringify(out))
+}else if(process.argv[2]==='--replay'){console.log(JSON.stringify(JSON.parse(read(process.argv[3])).map(x=>({name:x.name,page:x.page,loader:x.loader,...rec(x.raw)}))))}
+else if(['--dist','--expected'].includes(process.argv[2])){
+ const {default:postcss}=await import('postcss'),{adaptStaticDocument,adaptStaticScript}=await import('../../viewer-publication.mjs');
+ const expectedOnly=process.argv[2]==='--expected',dir=process.argv[3],root='equipment-prototypes/07-06/current/';
+ const names=['index.html','app.mjs','session.mjs','rig.mjs','pointer.mjs','original-model.mjs','balance.mjs','charts.mjs','station.css','manifest.json'].map(x=>root+x).concat(['equipment/07-06/eppendorf-5810r-static.glb','equipment/07-06/front.webp','equipment/07-06/detail.webp','equipment/07-06/solver.mjs','equipment/07-06/diagram-example.json','equipment/07-06/xr-manifest.json','simulations/crystal-palace/working-models/07-06.glb.gz','vendor/three/three.module.js','vendor/three/three.core.js','vendor/three/OrbitControls.js','scripts/theme.js','scripts/viewer-theme.js','styles/theme.css','styles/viewer-theme.css','styles/technical-publication.css','fonts/tex-gyre-schola/texgyreschola-regular.otf','fonts/tex-gyre-schola/texgyreschola-bold.otf','fonts/futura/Futura-Book.ttf','fonts/twentieth-century/Twentieth-Century-Bold.ttf','fonts/bodoni/BodoniMT-Compressed.ttf','fonts/urw-base35/C059-Roman.otf','fonts/urw-base35/URWGothic-Demi.otf','favicon.ico','favicon-16.png','favicon-32.png']);
+ const out={};for(const path of names){const a=read('public/'+path);let exp=a;if(path===root+'index.html')exp=Buffer.from(adaptStaticDocument(a.toString(),path).code);if(path==='vendor/three/three.module.js')exp=Buffer.from(adaptStaticScript(a.toString(),path).code);
+  if(path==='styles/technical-publication.css'){const ns=postcss.parse(read('public/styles/theme.css').toString()),aliases=ns.nodes.filter(n=>n.type==='rule'&&[':root','html[data-theme="dark"]'].includes(n.selector)).map(n=>{const rule=n.clone();rule.nodes=rule.nodes.filter(d=>d.type==='decl'&&d.prop.startsWith('--'));rule.walkDecls(d=>{d.prop='--bts-site-'+d.prop.slice(2);d.value=d.value.replaceAll('var(--','var(--bts-site-');});return rule.toString()}).join('\n');exp=Buffer.from(aliases+'\n'+a.toString());if(exp.length!==7033||sha(exp)!=='11a34c4f76d4b1b9726edba7c938270fd41dc2d15823ad9cd62f6128ffee1cdb')throw Error('exact canonical theme publisher drift');if(!expectedOnly&&JSON.parse(read(dir+'/technical-publication.json'))['/styles/technical-publication.css']!==sha(exp))throw Error('exact published ledger CSS receipt')}
+  const b=expectedOnly?exp:read(dir+'/'+path);if(!b.equals(exp))throw Error('Published exact source drift '+path);out['/'+path]={bytes:b.length,sha256:sha(b),sourceBytes:a.length,sourceSha256:sha(a)};
+ }
+ if(!expectedOnly){const coverage=JSON.parse(read(dir+'/viewer-theme-coverage.json'));for(const path of [root+'index.html','vendor/three/three.module.js'])if(!coverage.changed.some(x=>x.file===path)&&out['/'+path].sha256!==out['/'+path].sourceSha256)throw Error('exact viewer publication coverage '+path);const legacy='/simulations/equipment/07-06/simulator/index.html',b=read(dir+legacy);if(!b.toString().includes('/equipment-prototypes/07-06/current/'))throw Error('legacy route missing current source link');out[legacy]={bytes:b.length,sha256:sha(b)}}
+ console.log(JSON.stringify(out));
+}else if(process.argv[2]==='--selftest'){
+ const rows=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,rec(v)]));if(rows.normal.state.sequence!==15||!rows.normal.state.sealed||rows.normal.state.masses.join(',')!=='0,1,1,0'||rows.normal.report.original.report.mode!=='zero'||rows.visual.report.fractions.residual.total!==0)throw Error('canonical seed semantics');
+ let rejected=0;for(const f of [()=>c.appendRaw(raw.a,e('E',7)),()=>c.parseRaw(' '+raw.a),()=>c.parseRaw(raw.a.replace('"masses":[4,2,2,2]','"masses":[5,2,2,2]')),()=>S.canonicalUTF8(new Uint8Array([0xff])),()=>c.appendRaw(raw.a,e('cabinet')),()=>c.appendRaw(raw.normal,e('inspect')),()=>S.canonicalUTF8(new Uint8Array([239,187,191,123]))]){try{f()}catch{rejected++;continue}throw Error('invalid canonical fixture accepted')}
+ console.log(JSON.stringify({scope:'modeled exact source fixtures',canonical:Object.keys(rows).length,negative:rejected}));
+}else console.log(JSON.stringify(Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,rec(v)]))));

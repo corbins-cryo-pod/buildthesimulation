@@ -1,0 +1,270 @@
+name: 07-06 Eppendorf 5810 R bounded first native evidence
+on:
+  push:
+    branches: [equipment/qa-07-06-eppendorf-first-8ed22f]
+    paths:
+      - 'scripts/equipment-models/07-06/**'
+      - '.github/workflows/equipment-07-06-eppendorf-native-first.yml'
+      - 'public/equipment-prototypes/07-06/current/**'
+permissions:
+  contents: read
+concurrency:
+  group: equipment-07-06-eppendorf-native-first-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [normal, pointer, focus, authority, consent, gl, lifecycle, integrity, viewport, visual, narrow_320, narrow_390, narrow_768]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      QA_CASE: ${{ matrix.case }}
+      QA_BRANCH: refs/heads/equipment/qa-07-06-eppendorf-first-8ed22f
+    steps:
+      - name: Initialize actual runner evidence directory and prove first natural branch creation
+        shell: bash
+        run: |
+          set -euo pipefail
+          export QA_OUT="$RUNNER_TEMP/ep0706-0706-evidence"
+          export QA_DIRECTORY="$QA_OUT"
+          printf 'QA_OUT=%s\n' "$QA_OUT" >> "$GITHUB_ENV"
+          mkdir -p "$QA_OUT"
+          python - <<'PY'
+          import json,os,pathlib
+          e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-07-06-eppendorf-first-8ed22f'}
+          assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
+          evidence={k:e[k]for k in expected}
+          assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
+          (pathlib.Path(os.environ['QA_DIRECTORY'])/'first-natural-event.json').write_text(json.dumps(evidence,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Prove exact approved V2 source and eight additive QA paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY2'
+          import hashlib,json,os,subprocess,pathlib
+          out=pathlib.Path(os.environ['QA_OUT']);git=lambda *a:subprocess.check_output(['git',*a])
+          oid=lambda ref:git('rev-parse',ref).decode().strip()
+          assert oid('HEAD')==os.environ['GITHUB_SHA'] and os.environ['GITHUB_REF']==os.environ['QA_BRANCH']
+          assert oid('HEAD~2')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~2^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
+          assert oid('HEAD~1^{tree}')=='8ed22fb22e6abb159c0533943f00e8e0126e4403'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2')]:
+           assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          qa=['.github/workflows/equipment-07-06-eppendorf-native-first.yml']+['scripts/equipment-models/07-06/'+p for p in ('browser.py','fixtures.mjs','geometry.mjs','roles.json','runtime.js','union.py','source-pins.json')]
+          source=['public/equipment-prototypes/07-06/current/'+p for p in ('app.mjs','balance.mjs','charts.mjs','index.html','manifest.json','original-model.mjs','pointer.mjs','rig.mjs','session.mjs','station.css')]+['tests/equipment-07-06-current.mjs','docs/equipment-development/07-06-eppendorf-current.md','src/pages/simulations/equipment/07-06/simulator.astro']
+          def changes(old,new):
+           return dict((p,k)for k,p in (line.split('\t') for line in git('diff','--name-status','--no-renames',old,new).decode().splitlines()))
+          expected={p:'A'for p in source};expected[source[-1]]='M'
+          assert changes('HEAD~2','HEAD~1')==expected and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          for p in qa+source:assert git('ls-tree','HEAD','--',p).decode().startswith('100644 blob ')
+          leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
+          assert [leaves(x)for x in ('HEAD~2','HEAD~1','HEAD')]==[9589,9601,9609]
+          pins=json.loads(pathlib.Path('scripts/equipment-models/07-06/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==67
+          for r in pins:
+           p=pathlib.Path(r['path']);b=p.read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
+           for ref in ('HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]==r['mode']+' blob '+r['git']
+          (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
+          record={'base':oid('HEAD~2'),'baseTree':oid('HEAD~2^{tree}'),'baseLeaves':leaves('HEAD~2'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'sourceLeaves':leaves('HEAD~1'),'sourcePaths':sorted(source),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaLeaves':leaves('HEAD'),'qaPaths':sorted(qa)}
+          (out/'lineage.json').write_text(json.dumps(record,indent=2)+'\n')
+          keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME')
+          (out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
+          PY2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Node 22 exact original and V2 source and standard publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node22.txt"
+          npm ci
+          node --test --test-reporter=tap tests/equipment-07-06.mjs tests/equipment-07-06-current.mjs | tee "$QA_OUT/source22.log"
+          node scripts/equipment-models/07-06/fixtures.mjs > "$QA_OUT/seeds22.json"
+          node scripts/equipment-models/07-06/fixtures.mjs --matrix > "$QA_OUT/matrix22.json"
+          node scripts/equipment-models/07-06/fixtures.mjs --plates > "$QA_OUT/plates22.json"
+          node scripts/equipment-models/07-06/fixtures.mjs --selftest > "$QA_OUT/fixture22.json"
+          node scripts/equipment-models/07-06/geometry.mjs --selftest > "$QA_OUT/geo-static22.json"
+          npm run build --ignore-scripts | tee "$QA_OUT/build22.log"
+          node scripts/equipment-models/07-06/fixtures.mjs --dist dist > "$QA_OUT/published22.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+          cache: npm
+      - name: Node 24 exact original and V2 source and standard publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node24.txt"
+          npm ci
+          node --test --test-reporter=tap tests/equipment-07-06.mjs tests/equipment-07-06-current.mjs | tee "$QA_OUT/source24.log"
+          node scripts/equipment-models/07-06/fixtures.mjs > "$QA_OUT/seeds24.json"
+          node scripts/equipment-models/07-06/fixtures.mjs --matrix > "$QA_OUT/matrix24.json"
+          node scripts/equipment-models/07-06/fixtures.mjs --plates > "$QA_OUT/plates24.json"
+          node scripts/equipment-models/07-06/fixtures.mjs --selftest > "$QA_OUT/fixture24.json"
+          node scripts/equipment-models/07-06/geometry.mjs --selftest > "$QA_OUT/geo-static24.json"
+          npm run build --ignore-scripts | tee "$QA_OUT/build24.log"
+          node scripts/equipment-models/07-06/fixtures.mjs --dist dist > "$QA_OUT/published24.json"
+          cmp "$QA_OUT/seeds22.json" "$QA_OUT/seeds24.json"
+          cmp "$QA_OUT/matrix22.json" "$QA_OUT/matrix24.json"
+          cmp "$QA_OUT/plates22.json" "$QA_OUT/plates24.json"
+          cmp "$QA_OUT/published22.json" "$QA_OUT/published24.json"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Independent modeled verifier and actual runner browser prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome.txt"
+          echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          if [ "$QA_CASE" = focus ] && ! command -v xdotool >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xdotool; fi
+          python scripts/equipment-models/07-06/union.py --selftest --seeds "$QA_OUT/seeds24.json" > "$QA_OUT/static-python.json"
+      - name: Capture actual native headful Chromium source and evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_OUT/browser"
+          if [ "$QA_CASE" = focus ]; then
+            driver_root="$RUNNER_TEMP/ep0706-focus-driver"
+            wheel_dir="$RUNNER_TEMP/ep0706-focus-wheel"
+            mkdir -p "$wheel_dir"
+            python -m pip download --no-deps --only-binary=:all: --dest "$wheel_dir" playwright==1.57.0
+            wheel="$wheel_dir/playwright-1.57.0-py3-none-manylinux1_x86_64.whl"
+            python - "$wheel" <<'PY'
+          import sys,pathlib,hashlib
+          b=pathlib.Path(sys.argv[1]).read_bytes()
+          assert (len(b),hashlib.sha256(b).hexdigest())==(45975252,'284ed5a706b7c389a06caa431b2f0ba9ac4130113c3a779767dda758c2497bb1')
+          PY
+            python -m pip install --no-deps --no-index --target "$driver_root" "$wheel"
+            python - "$wheel" "$driver_root" "$QA_OUT" <<'PY'
+          import sys,pathlib,hashlib,json,zipfile
+          wheel,root,out=map(pathlib.Path,sys.argv[1:]);root=root.resolve()
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          member='playwright/driver/package/lib/server/chromium/crPage.js'
+          wb=wheel.read_bytes();assert (len(wb),sha(wb))==(45975252,'284ed5a706b7c389a06caa431b2f0ba9ac4130113c3a779767dda758c2497bb1')
+          with zipfile.ZipFile(wheel) as z:pre=z.read(member)
+          path=root/member;assert path.read_bytes()==pre and (len(pre),sha(pre))==(46641,'71aab16b0912f23cb9aa3095b8072bfc6fbd6e47e4e13a7be3684b796aa1cd28')
+          old=b'promises.push(this._client.send("Emulation.setFocusEmulationEnabled", { enabled: true }));'
+          assert pre.count(old)==1
+          post=pre.replace(old,old.replace(b'true',b'false'))
+          assert (len(post),sha(post))==(46642,'13b187fcf0558fb182751ada23d5864f5ba1daba7a7b5b585cfd7a7b974c63cd')
+          path.write_bytes(post)
+          (out/'focus-crPage-original.js').write_bytes(pre);(out/'focus-crPage-patched.js').write_bytes(post)
+          manifest={'version':'1.57.0','root':str(root),'wheel':wheel.name,'wheelBytes':len(wb),'wheelSHA256':sha(wb),'member':member,'originalBytes':len(pre),'originalSHA256':sha(pre),'patchedBytes':len(post),'patchedSHA256':sha(post),'replacements':1}
+          (out/'focus-driver.json').write_text(json.dumps(manifest,indent=2)+'\n')
+          PY
+            export PYTHONPATH="$driver_root${PYTHONPATH:+:$PYTHONPATH}"
+            export MT0706_FOCUS_DRIVER_ROOT="$driver_root"
+            export DEBUG=pw:protocol DEBUG_COLORS=0
+          fi
+          xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/07-06/browser.py --case "$QA_CASE" --dist "$GITHUB_WORKSPACE/dist" --out "$QA_OUT/browser" --chrome "$QA_CHROME" --seeds "$QA_OUT/seeds24.json" --pins "$QA_OUT/published24.json" --revision "$GITHUB_SHA" 2>&1 | tee "$QA_OUT/browser.log"
+      - name: Independently regenerate native canonical and reciprocal geometry receipts Node 24
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/equipment-models/07-06/fixtures.mjs --replay "$QA_OUT/browser/raws.json" > "$QA_OUT/replay24.json"
+          node scripts/equipment-models/07-06/geometry.mjs "$QA_OUT/browser" > "$QA_OUT/geometry24.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+      - name: Independently regenerate native canonical and reciprocal geometry receipts Node 22
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/equipment-models/07-06/fixtures.mjs --replay "$QA_OUT/browser/raws.json" > "$QA_OUT/replay22.json"
+          node scripts/equipment-models/07-06/geometry.mjs "$QA_OUT/browser" > "$QA_OUT/geometry22.json"
+          cmp "$QA_OUT/replay22.json" "$QA_OUT/replay24.json"
+          cmp "$QA_OUT/geometry22.json" "$QA_OUT/geometry24.json"
+      - name: Retain full hash inventory of native evidence or partial failure
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$QA_OUT"
+          python - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ['QA_OUT'])
+          r=root/'runner.json'
+          runner=json.loads(r.read_text())if r.is_file() else {}
+          files={}
+          for p in sorted(root.rglob('*')):
+              if p.is_file() and p.name!='artifact-inventory.json':
+                  assert not p.is_symlink()
+                  b=p.read_bytes()
+                  files[p.relative_to(root).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          (root/'artifact-inventory.json').write_text(json.dumps({'runner':runner,'files':files},indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ep0706-0706-${{ matrix.case }}
+          path: ${{ env.QA_OUT }}
+          if-no-files-found: error
+          retention-days: 14
+  union:
+    if: always()
+    needs: [capture]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Initialize actual runner union and input directories and prove first natural event
+        shell: bash
+        run: |
+          set -euo pipefail
+          export QA_UNION="$RUNNER_TEMP/ep0706-0706-union"
+          export QA_INPUT="$RUNNER_TEMP/ep0706-0706-input"
+          export QA_DIRECTORY="$QA_UNION"
+          printf 'QA_UNION=%s\nQA_INPUT=%s\n' "$QA_UNION" "$QA_INPUT" >> "$GITHUB_ENV"
+          mkdir -p "$QA_UNION" "$QA_INPUT"
+          python - <<'PY'
+          import json,os,pathlib
+          e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-07-06-eppendorf-first-8ed22f'}
+          assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
+          evidence={k:e[k]for k in expected}
+          assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
+          (pathlib.Path(os.environ['QA_DIRECTORY'])/'first-natural-event.json').write_text(json.dumps(evidence,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ep0706-0706-*
+          path: ${{ env.QA_INPUT }}
+      - name: Independent fresh standard-dist rebuild and exact native artifact union
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_UNION"
+          npm ci
+          npm run build --ignore-scripts | tee "$QA_UNION/build.log"
+          python -m pip install Pillow==12.1.0
+          node scripts/equipment-models/07-06/fixtures.mjs > "$QA_UNION/seeds.json"
+          python scripts/equipment-models/07-06/union.py --root "$QA_INPUT" --build "$GITHUB_WORKSPACE/dist" --seeds "$QA_UNION/seeds.json" --run "$GITHUB_RUN_ID" --head "$GITHUB_SHA" 2>&1 | tee "$QA_UNION/union.json"
+          test "${{ needs.capture.result }}" = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ep0706-0706-strict-union
+          path: ${{ env.QA_UNION }}
+          if-no-files-found: warn
+          retention-days: 14
