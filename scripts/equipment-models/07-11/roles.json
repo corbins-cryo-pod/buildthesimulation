@@ -1,0 +1,437 @@
+[
+  {
+    "role": "nav",
+    "selector": ".station-mast a",
+    "font": "BTS Gothic",
+    "tag": "A",
+    "texts": [
+      "Build the Simulation",
+      "Equipment",
+      "Simulations"
+    ],
+    "ids": [
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "theme",
+    "selector": ".station-mast button",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "__theme__"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "series",
+    "selector": "header .series",
+    "font": "BTS Gothic",
+    "tag": "P",
+    "texts": [
+      "Equipment register / 07-11 / Original exhibit"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "title",
+    "selector": "header h1",
+    "font": "BTS Headline",
+    "tag": "H1",
+    "texts": [
+      "Molecular Devices SpectraMax i3x"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "lead",
+    "selector": "header .lead",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Closed metric exterior \u00b7 Fixed chart and coordinate accounting"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "intro",
+    "selector": "header p:not(.series):not(.lead)",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Inspect both retained documentary exterior models, the original physically detached fixed chart and a separate fictional coordinate board. No operating instrument, internal optical path, biological data, sample or experimental settings are represented."
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "status",
+    "selector": "#sp0711-status",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "__label:status__"
+    ],
+    "ids": [
+      "sp0711-status"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "heading",
+    "selector": "main h2",
+    "font": "BTS Gothic",
+    "tag": "H2",
+    "texts": [
+      "I. Original metric source geometry",
+      "II. Original detached fixed chart",
+      "III. Independent coordinate board",
+      "IV. Virtual record custody",
+      "V. Documentary evidence"
+    ],
+    "ids": [
+      "title-inspection",
+      "title-chart",
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "asset",
+    "selector": "[data-sp0711-asset]",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Original direct model",
+      "Installed historical model",
+      "Fictional 3D board",
+      "Inspect 3D board"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "view",
+    "selector": "[data-sp0711-view]",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Whole",
+      "Front",
+      "Rear",
+      "Side",
+      "Top",
+      "Front detail",
+      "Detached chart"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "feature",
+    "selector": "#sp0711-feature",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "__label:feature__"
+    ],
+    "ids": [
+      "sp0711-feature"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "body",
+    "selector": "main section > p:not([id])",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Drag to orbit, zoom or select visible parts. Only original detached A/B/U chart keys and their labels change the original fixed chart. The historical model is entirely passive. The separate fictional board selects individual record IDs; it is not a microplate or instrument component. Its 3D height scale represents capped unitless authored values. Missing and zero use distinct marks.",
+      "The four fixed categories retain their original values. A drawn bar stops at 50 arbitrary units, but the raw value and original mean are not changed. An absent source has no values, no mean, and no count of above-scale values.",
+      "The local journal replays typed actions for the original chart and separate coordinate board. A single exclusive browser writer coordinates cooperating tabs. Export and import are virtual state only, never samples or instrument data.",
+      "Manufacturer guide 5039228 G, p. 171, figures B-1 and B-2 gives the standalone width 392 mm, depth 605.5 mm and height 325 mm. Page 42 identifies the left touchscreen, upper detection-cartridge drawer and lower plate drawer. All these regions remain closed and inactive here. The existing rear surface and decorative trim are estimates, not a verified connector layout.",
+      "Manufacturer product page \u00b7 Original geometry and detached chart key metadata \u00b7 Original direct GLB \u00b7 Distinct historical installed GLB gzip \u00b7 Original model generator."
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "comparison-body",
+    "selector": "article.thermal > p",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Twenty-four unique IDs occupy four rows and six columns. Each map consists only of fixed author-assigned unitless integers or missing values; zero is a known value. Changing the display ceiling clips only the visual representation. Select an entire row, an entire column, their intersection, or all records. The sum and rational mean use known selected values only; both are unknown if none remain. No assay, physical plate dimensions, data acquisition or statistical inference is modeled."
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "readout-key",
+    "selector": "dl.readout dt",
+    "font": "BTS Century",
+    "tag": "DT",
+    "texts": [
+      "Source",
+      "View scale",
+      "Original chart",
+      "Authored mean",
+      "Above display ceiling",
+      "Map and scope",
+      "Selected record",
+      "Coordinate count",
+      "Known count",
+      "Missing count",
+      "Source sum",
+      "Exact rational mean",
+      "Above visual ceiling",
+      "Displayed sum",
+      "Virtual fixtures",
+      "Journal events",
+      "Custody"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "700"
+  },
+  {
+    "role": "readout-value",
+    "selector": "dl.readout dd",
+    "font": "BTS Gothic",
+    "tag": "DD",
+    "texts": [
+      "__label:source__",
+      "__label:field__",
+      "__label:card__",
+      "__label:card-mean__",
+      "__label:card-above__",
+      "__label:map-readout__",
+      "__label:selection__",
+      "__label:count__",
+      "__label:known__",
+      "__label:missing__",
+      "__label:sum__",
+      "__label:mean__",
+      "__label:above__",
+      "__label:display-sum__",
+      "__label:fixture__",
+      "__label:sequence__",
+      "__label:lease-label__"
+    ],
+    "ids": [
+      "sp0711-source",
+      "sp0711-field",
+      "sp0711-card",
+      "sp0711-card-mean",
+      "sp0711-card-above",
+      "sp0711-map-readout",
+      "sp0711-selection",
+      "sp0711-count",
+      "sp0711-known",
+      "sp0711-missing",
+      "sp0711-sum",
+      "sp0711-mean",
+      "sp0711-above",
+      "sp0711-display-sum",
+      "sp0711-fixture",
+      "sp0711-sequence",
+      "sp0711-lease-label"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-label",
+    "selector": "#sp0711-chart label",
+    "font": "BTS Gothic",
+    "tag": "LABEL",
+    "texts": [
+      "Original chart",
+      "Fictional map",
+      "Display ceiling",
+      "Row",
+      "Column",
+      "Inspect record"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-select",
+    "selector": "#sp0711-chart select",
+    "font": "BTS Gothic",
+    "tag": "SELECT",
+    "texts": [
+      "B",
+      "Q",
+      "25",
+      "All",
+      "All",
+      "B3"
+    ],
+    "ids": [
+      "sp0711-read",
+      "sp0711-map",
+      "sp0711-cap",
+      "sp0711-row",
+      "sp0711-col",
+      "sp0711-point"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-action",
+    "selector": "#sp0711-chart .actions button:not([data-sp0711-asset])",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Original chart JSON",
+      "Reset review"
+    ],
+    "ids": [
+      "sp0711-legacy-json",
+      "sp0711-reset"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "caption",
+    "selector": "main figcaption",
+    "font": "BTS Gothic",
+    "tag": "FIGCAPTION",
+    "texts": [
+      "Plate A \u00b7 Original arbitrary values, * above fixed display ceiling.",
+      "Plate B \u00b7 Fixed record IDs and original values, selected cell outlined.",
+      "Plate C \u00b7 Selected records by row. K = known; M = missing.",
+      "Original authored documentary render, not a photograph. The historical installed model is a separate source interpretation."
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "original-example",
+    "selector": "#sp0711-chart .actions a",
+    "font": "BTS Century",
+    "tag": "A",
+    "texts": [
+      "Original record example"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "record-action",
+    "selector": "section:has(#sp0711-file) > .actions button",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Exact journal / forensic bytes",
+      "Mathematical diagnostic",
+      "Seal journal",
+      "Repair after forensic export"
+    ],
+    "ids": [
+      "sp0711-download",
+      "sp0711-report",
+      "sp0711-seal",
+      "sp0711-repair"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "file-label",
+    "selector": ".file-row label",
+    "font": "BTS Century",
+    "tag": "LABEL",
+    "texts": [
+      "Import canonical virtual journal"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "footer",
+    "selector": "main footer",
+    "font": "BTS Century",
+    "tag": "FOOTER",
+    "texts": [
+      "Documentary and independent mathematical exhibit only. No physical instrument control, sample, assay, measurement, calibration, biological inference, manufacturing or headset validation."
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "700"
+  }
+]
