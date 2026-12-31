@@ -25,8 +25,23 @@
  window.addEventListener('storage',e=>{const row={ordinal:ordinal(),at:at(),trusted:e.isTrusted,local:e.storageArea===local,key:e.key,oldValue:e.oldValue,newValue:e.newValue,current:raw()};q.storage.push(row);
   if(aba&&Object.hasOwn(q,'restoreRaw')&&row.trusted&&row.local&&row.key===key){const v=q.restoreRaw;delete q.restoreRaw;q.externalWrite(v);row.controlledRestore=raw()}
  },true);
- const pagehide=(stage,e)=>{const row={stage,trusted:e.isTrusted,persisted:e.persisted,...q.snap()};if(stage==='after'&&location.pathname===route)set.call(session,'f4-qa-last-depart',JSON.stringify(row));console.debug('F4-QA-PAGEHIDE '+JSON.stringify(row))};
- window.addEventListener('pagehide',e=>pagehide('before',e),true);window.addEventListener('pagehide',e=>pagehide('after',e),false);
+ const departureEvents=new WeakMap();let departureArm=null;
+ const pagehide=(stage,e)=>{
+  if(stage==='before')departureEvents.set(e,ordinal());
+  const eventId=departureEvents.get(e);if(stage==='after')ordinal();
+  const row={stage,trusted:e.isTrusted,persisted:e.persisted,eventId,currentWindow:e.currentTarget===window,targetWindow:e.target===window,targetDocument:e.target===document,eventPhase:e.eventPhase,armOrdinal:departureArm?.ordinal??null,...q.snap()};
+  if(stage==='after'&&location.pathname===route)set.call(session,'f4-qa-last-depart',JSON.stringify(row));
+  console.debug('F4-QA-PAGEHIDE '+JSON.stringify(row))
+ };
+ window.addEventListener('pagehide',e=>pagehide('before',e),true);
+ q.armDeparture=()=>{
+  if(departureArm||location.pathname!==route||state().phase!=='ready'||!state().authority||state().hidden)throw Error('Late departure observer requires admitted ready source');
+  ordinal();departureArm=q.snap();
+  // Register on the same Window capture target only after the source's
+  // ready state: early init listeners did not witness post-source state.
+  window.addEventListener('pagehide',e=>pagehide('after',e),{capture:true,once:true});
+  return departureArm
+ };
  const open=HTMLDialogElement.prototype.showModal,close=HTMLDialogElement.prototype.close;
  HTMLDialogElement.prototype.showModal=function(...args){const v=open.apply(this,args);if(this.id==='consent')q.modal.push({type:'open',ordinal:ordinal(),at:at(),text:txt('consent-text'),...state()});return v};
  HTMLDialogElement.prototype.close=function(...args){const v=close.apply(this,args);if(this.id==='consent')q.modal.push({type:'close',ordinal:ordinal(),at:at(),...state()});return v};

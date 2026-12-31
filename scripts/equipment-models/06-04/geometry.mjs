@@ -21,6 +21,13 @@ function fixed(view,host){
  const f=viewFor(view),ratio=host.clientWidth/host.clientHeight,w=Math.max(f.width,f.height*ratio),camera=new T.OrthographicCamera(-w/2,w/2,w/ratio/2,-w/ratio/2,f.near,f.far),orbit=new OrbitControls(camera,null);
  camera.position.fromArray(f.eye);orbit.target.fromArray(f.target);orbit.minZoom=.5;orbit.maxZoom=10;camera.zoom=1;camera.updateProjectionMatrix();orbit.update();camera.updateMatrixWorld(true);return camera
 }
+// Native Chromium/Node24 and pinned Node22 differ by one exact ULP in
+// the tangent teaching block's red sRGB-to-linear channel only.
+const tangentChromium=[0.6514056374127929,0.4178850708380236,0.09530746662221588],tangentNode22=[0.651405637412793,0.4178850708380236,0.09530746662221588];
+function sameNativeMaterial(asset,a,b,raw){
+ if(same(a.material,b.material))return true;
+ return asset==='direct'&&a.name==='detached_demo_block / 0'&&b.name===a.name&&a.parent==='detached_demo_block'&&b.parent===a.parent&&c.inspection(raw).clearance.status==='touching'&&same(b.material.color,tangentNode22)&&same(a.material,{...b.material,color:tangentChromium});
+}
 function setup(s,g,view,theme,raw){
  need(s&&views[s.asset]?.includes(view)&&['light','dark'].includes(theme)&&s.raw===raw&&s.rendererCanvas===true,'exact actual source role');
  need(g.canvas.width>0&&g.canvas.height>0&&g.canvas.clientWidth>0&&g.canvas.clientHeight>0&&g.viewport.length===3,'native geometry');
@@ -32,7 +39,7 @@ function setup(s,g,view,theme,raw){
  need(same(expectedVisibility,s.visibility)&&s.visibility.filter(x=>x.visible).length===1&&s.visibility.find(x=>x.visible).name===rootNames[s.asset],'exact documentary/analytic exclusive visibility');
  const expected=roster(s.asset),actual=s.roster;need(actual.length===expected.length&&new Set(actual.map(x=>x.uuid)).size===actual.length&&actual.every(x=>typeof x.uuid==='string'&&/^[a-f0-9-]{36}$/.test(x.uuid)),'exact native mesh roster and unique UUIDs');
  const owners=new Map();
- for(let i=0;i<expected.length;i++){const a=actual[i],b=expected[i];need(a.name===b.name&&a.parent===b.parent&&close(a.matrix,b.matrix),'exact native matrix/name owner');for(const k of ['position','index','normal','uv'])need(same(a[k],b[k]),'exact native geometry '+k+' '+a.name);need(same(a.material,b.material),'exact native material / historical original texture '+a.name);owners.set(b.uuid,a.uuid)}
+ for(let i=0;i<expected.length;i++){const a=actual[i],b=expected[i];need(a.name===b.name&&a.parent===b.parent&&close(a.matrix,b.matrix),'exact native matrix/name owner');for(const k of ['position','index','normal','uv'])need(same(a[k],b[k]),'exact native geometry '+k+' '+a.name);need(sameNativeMaterial(s.asset,a,b,raw),'exact native material / historical original texture '+a.name);owners.set(b.uuid,a.uuid)}
  cam.matrixWorld.fromArray(s.camera);cam.matrixWorldInverse.copy(cam.matrixWorld).invert();cam.projectionMatrix.fromArray(s.projection);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
  return {s,g,cam,owners,raw,view,theme}
 }
@@ -82,7 +89,21 @@ if(process.argv[2]==='--selftest'){
  ()=>reciprocal(w,x,y,{...hit,faceIndex:hit.faceIndex+1}),
  ()=>reciprocal(w,x,y,null),
  ()=>reciprocal(w,g.canvas.x-1,y,hit)];
- let negative=0;for(const f of tests){try{f()}catch{negative++;continue}throw Error('modeled invalid native geometry accepted')};console.log(JSON.stringify({scope:'modeled CPU source/ray evidence only',positive:3,negative}));
+ // Model the only exact adjacent floating-point alternative using the
+ // observed full material and a source-generated touching journal.
+ const touching=c.appendRaw(null,{type:'clearance-cycle',payload:null});rig.choose('direct');rig.refresh(c.inspection(touching),'light');
+ const nativeBlock=roster('direct').find(q=>q.name==='detached_demo_block / 0'),native22={...nativeBlock,material:{...nativeBlock.material,color:tangentNode22}},native24={...nativeBlock,material:{...nativeBlock.material,color:tangentChromium}};
+ need(sameNativeMaterial('direct',native24,native22,touching),'exact tangent r182 native alternate');
+ for(const [asset,a,b,raw]of [
+  ['history',native24,native22,touching],['direct',native24,native22,null],
+  ['direct',{...native24,name:'another_mesh'},native22,touching],
+  ['direct',{...native24,parent:'another_parent'},native22,touching],
+  ['direct',{...native24,material:{...native24.material,color:[tangentChromium[0]-Number.EPSILON,...tangentChromium.slice(1)]}},native22,touching],
+  ['direct',{...native24,material:{...native24.material,color:[tangentChromium[0],tangentChromium[1]+Number.EPSILON,tangentChromium[2]]}},native22,touching],
+  ['direct',{...native24,material:{...native24.material,opacity:.5}},native22,touching],
+  ['direct',{...native24,material:{...native24.material,texture:{width:1,height:1}}},native22,touching]
+ ])tests.push(()=>need(sameNativeMaterial(asset,a,b,raw),'exact tangent native adverse'));
+ let negative=0;for(const f of tests){try{f()}catch{negative++;continue}throw Error('modeled invalid native geometry accepted')};console.log(JSON.stringify({scope:'modeled CPU source/ray evidence only',positive:4,negative}));
 }else{
  const folder=process.argv[2],images=JSON.parse(read(folder+'/images.json')),rays=JSON.parse(read(folder+'/rays.json'));console.log(JSON.stringify({images:images.filter(x=>x.kind==='model').map(image),rays:rays.map(action)}));
 }
