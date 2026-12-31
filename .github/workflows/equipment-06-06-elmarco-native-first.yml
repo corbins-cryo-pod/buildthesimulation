@@ -1,0 +1,236 @@
+name: 06-06 Elmarco documentary native first
+on:
+  push:
+    branches: [equipment/qa-06-06-elmarco-first-4bb9f4]
+    paths:
+      - 'public/equipment-prototypes/06-06/current/**'
+      - 'scripts/equipment-models/06-06/**'
+      - '.github/workflows/equipment-06-06-elmarco-native-first.yml'
+permissions:
+  contents: read
+concurrency:
+  group: equipment-06-06-elmarco-native-first-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [normal, pointer, focus, authority, consent, gl, lifecycle, integrity, visual, narrow_320, narrow_390, narrow_768]
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      QA_CASE: ${{ matrix.case }}
+      QA_BRANCH: refs/heads/equipment/qa-06-06-elmarco-first-4bb9f4
+    steps:
+      - name: Initialize actual runner evidence directory and prove first natural branch creation
+        shell: bash
+        run: |
+          set -euo pipefail
+          export QA_OUT="$RUNNER_TEMP/nslab-0606-evidence"
+          export QA_DIRECTORY="$QA_OUT"
+          printf 'QA_OUT=%s\n' "$QA_OUT" >> "$GITHUB_ENV"
+          mkdir -p "$QA_OUT"
+          python - <<'PY'
+          import json,os,pathlib
+          e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-06-elmarco-first-4bb9f4'}
+          assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
+          evidence={k:e[k]for k in expected}
+          assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
+          (pathlib.Path(os.environ['QA_DIRECTORY'])/'first-natural-event.json').write_text(json.dumps(evidence,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - name: Prove sole approved source parent and first natural exact QA lineage
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_OUT"
+          test "$GITHUB_REF" = "$QA_BRANCH"
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD^1^{tree})" = 4bb9f4131cb2685e1136f4fe0549bbdf6c721957
+          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
+          test "$(git rev-list --parents -n 1 HEAD^ | wc -w)" = 2
+          python - <<'PY'
+          import json,os,subprocess,pathlib,tempfile
+          out=pathlib.Path(os.environ['QA_OUT'])
+          run=lambda *a,env=None:subprocess.check_output(['git',*a],env=env)
+          qa=['.github/workflows/equipment-06-06-elmarco-native-first.yml']+['scripts/equipment-models/06-06/'+p for p in ('browser.py','fixtures.mjs','geometry.mjs','roles.json','runtime.js','union.py')]
+          source=['public/equipment-prototypes/06-06/current/'+p for p in ('app.mjs','index.html','manifest.json','original-model.mjs','pointer.mjs','rig.mjs','session.mjs','sheet.mjs','station.css')]+['tests/equipment-06-06-current.mjs','docs/equipment-development/06-06-current.md','src/pages/simulations/equipment/06-06/simulator.astro']
+          def changes(old,new):
+              diff={}
+              for row in run('diff','--name-status','--no-renames',old,new).decode().splitlines():
+                  kind,path=row.split('\t');diff[path]=kind
+              return diff
+          source_expected={p:'A'for p in source};source_expected[source[-1]]='M'
+          assert changes('HEAD~2','HEAD^')==source_expected
+          assert changes('HEAD^','HEAD')=={p:'A'for p in qa}
+          for p in qa:
+              assert run('ls-tree','HEAD','--',p).decode().startswith('100644 blob ')
+          source_tree=run('rev-parse','HEAD^1^{tree}').decode().strip()
+          assert source_tree=='4bb9f4131cb2685e1136f4fe0549bbdf6c721957'
+          leaves=lambda ref:len(run('ls-tree','-r','-z',ref).split(b'\0'))-1
+          assert [leaves('HEAD~2'),leaves('HEAD^'),leaves('HEAD')]==[9589,9600,9607]
+          record={'base':run('rev-parse','HEAD~2').decode().strip(),'baseTree':run('rev-parse','HEAD~2^{tree}').decode().strip(),'sourceCommit':run('rev-parse','HEAD^').decode().strip(),'sourceTree':source_tree,'qa':run('rev-parse','HEAD').decode().strip(),'baseLeaves':9589,'sourceLeaves':9600,'qaLeaves':9607,'qaPaths':sorted(qa)}
+          (out/'lineage.json').write_text(json.dumps(record,indent=2)+'\n')
+          keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME')
+          (out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Node 22 exact original, corrected source and standard publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node22.txt"
+          npm ci
+          node --test tests/equipment-06-06-nslab.mjs tests/equipment-06-06-current.mjs | tee "$QA_OUT/source22.log"
+          node scripts/equipment-models/06-06/fixtures.mjs > "$QA_OUT/seeds22.json"
+          node scripts/equipment-models/06-06/fixtures.mjs --selftest > "$QA_OUT/fixture22.json"
+          node scripts/equipment-models/06-06/geometry.mjs --selftest > "$QA_OUT/geo-static22.json"
+          npm run build --ignore-scripts | tee "$QA_OUT/build22.log"
+          node scripts/equipment-models/06-06/fixtures.mjs --dist dist > "$QA_OUT/published22.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+          cache: npm
+      - name: Node 24 exact original, corrected source and standard publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node24.txt"
+          npm ci
+          node --test tests/equipment-06-06-nslab.mjs tests/equipment-06-06-current.mjs | tee "$QA_OUT/source24.log"
+          node scripts/equipment-models/06-06/fixtures.mjs > "$QA_OUT/seeds24.json"
+          node scripts/equipment-models/06-06/fixtures.mjs --selftest > "$QA_OUT/fixture24.json"
+          node scripts/equipment-models/06-06/geometry.mjs --selftest > "$QA_OUT/geo-static24.json"
+          npm run build --ignore-scripts | tee "$QA_OUT/build24.log"
+          node scripts/equipment-models/06-06/fixtures.mjs --dist dist > "$QA_OUT/published24.json"
+          cmp "$QA_OUT/seeds22.json" "$QA_OUT/seeds24.json"
+          cmp "$QA_OUT/published22.json" "$QA_OUT/published24.json"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Independent modeled verifier and actual runner browser prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome.txt"
+          echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          python scripts/equipment-models/06-06/union.py --selftest --seeds "$QA_OUT/seeds24.json" > "$QA_OUT/static-python.json"
+      - name: Capture actual native headful Chromium source and evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_OUT/browser"
+          xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/06-06/browser.py --case "$QA_CASE" --dist "$GITHUB_WORKSPACE/dist" --out "$QA_OUT/browser" --chrome "$QA_CHROME" --seeds "$QA_OUT/seeds24.json" --pins "$QA_OUT/published24.json" --revision "$GITHUB_SHA" 2>&1 | tee "$QA_OUT/browser.log"
+      - name: Independently regenerate native canonical and reciprocal geometry receipts Node 24
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/equipment-models/06-06/fixtures.mjs --replay "$QA_OUT/browser/raws.json" > "$QA_OUT/replay24.json"
+          node scripts/equipment-models/06-06/geometry.mjs "$QA_OUT/browser" > "$QA_OUT/geometry24.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+      - name: Independently regenerate native canonical and reciprocal geometry receipts Node 22
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/equipment-models/06-06/fixtures.mjs --replay "$QA_OUT/browser/raws.json" > "$QA_OUT/replay22.json"
+          node scripts/equipment-models/06-06/geometry.mjs "$QA_OUT/browser" > "$QA_OUT/geometry22.json"
+          cmp "$QA_OUT/replay22.json" "$QA_OUT/replay24.json"
+          cmp "$QA_OUT/geometry22.json" "$QA_OUT/geometry24.json"
+      - name: Retain full hash inventory of native evidence or partial failure
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$QA_OUT"
+          python - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ['QA_OUT'])
+          r=root/'runner.json'
+          runner=json.loads(r.read_text())if r.is_file() else {}
+          files={}
+          for p in sorted(root.rglob('*')):
+              if p.is_file() and p.name!='artifact-inventory.json':
+                  assert not p.is_symlink()
+                  b=p.read_bytes()
+                  files[p.relative_to(root).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          (root/'artifact-inventory.json').write_text(json.dumps({'runner':runner,'files':files},indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nslab-0606-${{ matrix.case }}
+          path: ${{ env.QA_OUT }}
+          if-no-files-found: error
+          retention-days: 14
+  union:
+    if: always()
+    needs: [capture]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Initialize actual runner union and input directories and prove first natural event
+        shell: bash
+        run: |
+          set -euo pipefail
+          export QA_UNION="$RUNNER_TEMP/nslab-0606-union"
+          export QA_INPUT="$RUNNER_TEMP/nslab-0606-input"
+          export QA_DIRECTORY="$QA_UNION"
+          printf 'QA_UNION=%s\nQA_INPUT=%s\n' "$QA_UNION" "$QA_INPUT" >> "$GITHUB_ENV"
+          mkdir -p "$QA_UNION" "$QA_INPUT"
+          python - <<'PY'
+          import json,os,pathlib
+          e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-06-elmarco-first-4bb9f4'}
+          assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
+          evidence={k:e[k]for k in expected}
+          assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
+          (pathlib.Path(os.environ['QA_DIRECTORY'])/'first-natural-event.json').write_text(json.dumps(evidence,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nslab-0606-*
+          path: ${{ env.QA_INPUT }}
+      - name: Independent fresh standard-dist rebuild and exact native artifact union
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_UNION"
+          npm ci
+          npm run build --ignore-scripts | tee "$QA_UNION/build.log"
+          python -m pip install Pillow==12.1.0
+          node scripts/equipment-models/06-06/fixtures.mjs > "$QA_UNION/seeds.json"
+          python scripts/equipment-models/06-06/union.py --root "$QA_INPUT" --build "$GITHUB_WORKSPACE/dist" --seeds "$QA_UNION/seeds.json" --run "$GITHUB_RUN_ID" --head "$GITHUB_SHA" 2>&1 | tee "$QA_UNION/union.json"
+          test "${{ needs.capture.result }}" = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nslab-0606-strict-union
+          path: ${{ env.QA_UNION }}
+          if-no-files-found: warn
+          retention-days: 14

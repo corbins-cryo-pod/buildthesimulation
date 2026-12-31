@@ -1,0 +1,370 @@
+[
+  {
+    "role": "nav",
+    "selector": ".station-mast a",
+    "font": "TeX Gyre Schola",
+    "tag": "A",
+    "texts": [
+      "Build the Simulation",
+      "Equipment",
+      "Simulations"
+    ],
+    "ids": [
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "role": "theme",
+    "selector": ".station-mast button",
+    "font": "TeX Gyre Schola",
+    "tag": "BUTTON",
+    "texts": [
+      "__theme__"
+    ],
+    "ids": [
+      null
+    ]
+  },
+  {
+    "role": "series",
+    "selector": "header .series",
+    "font": "TeX Gyre Schola",
+    "tag": "P",
+    "texts": [
+      "Equipment register / 06-06 / Original exhibit"
+    ],
+    "ids": [
+      null
+    ]
+  },
+  {
+    "role": "title",
+    "selector": "header h1",
+    "font": "Futura Book",
+    "tag": "H1",
+    "texts": [
+      "ELMARCO NS LAB"
+    ],
+    "ids": [
+      null
+    ]
+  },
+  {
+    "role": "intro",
+    "selector": "header p:not(.series)",
+    "font": "TeX Gyre Schola",
+    "tag": "P",
+    "texts": [
+      "Closed cabinet inspection · independent drawing and mathematical sheet",
+      "Inspect the two retained documentary models at common physical scale. Both represent a closed exterior, not an executable device. The two mathematical exhibits below are unrelated to the equipment; they neither represent real fibers nor prescribe settings."
+    ],
+    "ids": [
+      null,
+      null
+    ]
+  },
+  {
+    "role": "status",
+    "selector": "#nslab-status",
+    "font": "TeX Gyre Schola",
+    "tag": "P",
+    "texts": [
+      "__label:status__"
+    ],
+    "ids": [
+      "nslab-status"
+    ]
+  },
+  {
+    "role": "section",
+    "selector": "main section > h2",
+    "font": "Twentieth Century",
+    "tag": "H2",
+    "texts": [
+      "I. Original source geometry",
+      "II. Independent mathematical exhibits",
+      "III. Virtual record",
+      "IV. Documentary evidence"
+    ],
+    "ids": [
+      "title-inspection",
+      "title-fixtures",
+      null,
+      null
+    ]
+  },
+  {
+    "role": "asset",
+    "selector": "[data-nslab-asset]",
+    "font": "TeX Gyre Schola",
+    "tag": "BUTTON",
+    "texts": [
+      "Current original",
+      "Historical original"
+    ],
+    "ids": [
+      null,
+      null
+    ]
+  },
+  {
+    "role": "view",
+    "selector": "[data-nslab-view]",
+    "font": "TeX Gyre Schola",
+    "tag": "BUTTON",
+    "texts": [
+      "Whole",
+      "Front",
+      "Rear",
+      "Side",
+      "Top",
+      "Cabinet",
+      "Drawing stand"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "role": "feature",
+    "selector": "#nslab-feature",
+    "font": "TeX Gyre Schola",
+    "tag": "P",
+    "texts": [
+      "__label:feature__"
+    ],
+    "ids": [
+      "nslab-feature"
+    ]
+  },
+  {
+    "role": "source-note",
+    "selector": "section[aria-labelledby='title-inspection'] > p:not(#nslab-feature)",
+    "font": "TeX Gyre Schola",
+    "tag": "P",
+    "texts": [
+      "Drag to orbit; zoom or select visible surfaces. Only the original detached drawing panel changes the drawing view. Cabinet reliefs and historical geometry are passive. Historical cabinet rigidly aligned at +490.0000095 mm X to the original cabinet datum, with no rescaling. Original stand is separate."
+    ],
+    "ids": [
+      null
+    ]
+  },
+  {
+    "role": "fixture-title",
+    "selector": "#nslab-chart h3",
+    "font": "Twentieth Century",
+    "tag": "H3",
+    "texts": [
+      "Authored drawing ruler",
+      "Authored line tile"
+    ],
+    "ids": [
+      null,
+      null
+    ]
+  },
+  {
+    "role": "fixture-label",
+    "selector": "#nslab-chart label",
+    "font": "TeX Gyre Schola",
+    "tag": "LABEL",
+    "texts": [
+      "Marks",
+      "Segment count",
+      "Axis distribution"
+    ],
+    "ids": [
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "role": "fixture-select",
+    "selector": "#nslab-chart select",
+    "font": "TeX Gyre Schola",
+    "tag": "SELECT",
+    "texts": [
+      "BC",
+      "64",
+      "Crossed"
+    ],
+    "ids": [
+      "nslab-pair",
+      "nslab-count",
+      "nslab-orientation"
+    ]
+  },
+  {
+    "role": "fixture-action",
+    "selector": "#nslab-chart button",
+    "font": "TeX Gyre Schola",
+    "tag": "BUTTON",
+    "texts": [
+      "Rotate drawing",
+      "Reset ruler"
+    ],
+    "ids": [
+      "nslab-next",
+      "nslab-reset"
+    ]
+  },
+  {
+    "role": "readout-name",
+    "selector": ".readout dt",
+    "font": "TeX Gyre Schola",
+    "tag": "DT",
+    "texts": [
+      "Source",
+      "Common scale",
+      "Drawing",
+      "Distance",
+      "Coordinate difference",
+      "Segments",
+      "Relative count (16 reference)",
+      "Axis histogram",
+      "Axial order (unitless)",
+      "Fixture identity",
+      "Sequence",
+      "Custody"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "role": "readout-value",
+    "selector": ".readout dd",
+    "font": "TeX Gyre Schola",
+    "tag": "DD",
+    "texts": [
+      "__label:source__",
+      "__label:field__",
+      "__label:drawing-view__",
+      "__label:distance__",
+      "__label:delta__",
+      "__label:segment-count__",
+      "__label:relative-count__",
+      "__label:histogram__",
+      "__label:order__",
+      "__label:fixture__",
+      "__label:sequence__",
+      "__label:lease-label__"
+    ],
+    "ids": [
+      "nslab-source",
+      "nslab-field",
+      "nslab-drawing-view",
+      "nslab-distance",
+      "nslab-delta",
+      "nslab-segment-count",
+      "nslab-relative-count",
+      "nslab-histogram",
+      "nslab-order",
+      "nslab-fixture",
+      "nslab-sequence",
+      "nslab-lease-label"
+    ]
+  },
+  {
+    "role": "fixture-note",
+    "selector": "#nslab-chart article > p",
+    "font": "TeX Gyre Schola",
+    "tag": "P",
+    "texts": [
+      "Fixed 81 × 81 pixel center frame at 0.25 synthetic mm per pixel; AB 10, AC 8, BC 6 synthetic mm. Rotation changes only the coordinates.",
+      "160 × 160 integer plot, equal anchor grid, four axial categories. The order is the magnitude of the mean doubled-angle unit vector: 0 balanced/crossed, 1 parallel/diagonal. This is not density per physical area, fiber morphology, material, or process."
+    ],
+    "ids": [
+      null,
+      null
+    ]
+  },
+  {
+    "role": "record-action",
+    "selector": "main > section:nth-of-type(3) > .actions button",
+    "font": "TeX Gyre Schola",
+    "tag": "BUTTON",
+    "texts": [
+      "Download journal / forensic bytes",
+      "Export diagnostic",
+      "Seal virtual journal",
+      "Repair exact corrupt record"
+    ],
+    "ids": [
+      "nslab-download",
+      "nslab-report",
+      "nslab-seal",
+      "nslab-repair"
+    ]
+  },
+  {
+    "role": "record-label",
+    "selector": "main > section:nth-of-type(3) > .actions label",
+    "font": "TeX Gyre Schola",
+    "tag": "LABEL",
+    "texts": [
+      "Choose exact journal"
+    ],
+    "ids": [
+      null
+    ]
+  },
+  {
+    "role": "record-note",
+    "selector": "main > section:nth-of-type(3) > p",
+    "font": "TeX Gyre Schola",
+    "tag": "P",
+    "texts": [
+      "Only the exclusive native browser lock holder may append or replace a journal. Import requires explicit native confirmation. Invalid records are not silently replaced."
+    ],
+    "ids": [
+      null
+    ]
+  },
+  {
+    "role": "reference",
+    "selector": "main > section:last-of-type > p",
+    "font": "TeX Gyre Schola",
+    "tag": "P",
+    "texts": [
+      "Nominal manufacturer exterior width 1,295 mm, depth 1,045 mm, height 2,053 mm. Individual trim dimensions are inferred. Installation serial, internal assembly, operating controls, rear connections and real process behavior are unknown or deliberately unrepresented.",
+      "Elmarco product listing · Nankai University equipment photograph · Original action manifest · Original drawing · Original GLB"
+    ],
+    "ids": [
+      null,
+      null
+    ]
+  },
+  {
+    "role": "footer",
+    "selector": "main footer",
+    "font": "TeX Gyre Schola",
+    "tag": "FOOTER",
+    "texts": [
+      "Documentary and independent mathematical comparison only. No physical operation, manufacturing, calibration, biological, or immersive verification claim."
+    ],
+    "ids": [
+      null
+    ]
+  }
+]
