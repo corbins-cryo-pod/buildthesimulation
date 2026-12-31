@@ -16,11 +16,32 @@ def exact_import_operand(start,document):
   i=start["initiator"];f=i["stack"]["callFrames"][0];origin=urlsplit(document).scheme+"://"+urlsplit(document).netloc
   return i["type"]=="script" and f["url"]==origin+"/equipment-prototypes/11-10/current/session.mjs" and f["functionName"]=="importModule" and type(f["lineNumber"]) is int and f["lineNumber"]==20 and type(f["columnNumber"]) is int and f["columnNumber"]==78 and type(f["scriptId"]) is str and bool(f["scriptId"])
  except (KeyError,TypeError,IndexError):return False
+def exact_operand_body(operand,pair,pw,compiled,published,pw_body,cdp_body,blob_start):
+ try:
+  n=pair["nativeBody"];want="71de21275d0b2d28f39e9a2a9d269453800cb38adda5f57f58b20aaf8d941917"
+  # Named current source HTTP custody must predate its native execution.
+  # The native source parse may be reported before source loadingFinished.
+  events=pair["events"];parse=operand["scriptEvent"]
+  if type(events) is not list or len(events)!=3 or not all(type(v) is int and v>0 for v in (*events,parse,blob_start)):return False
+  request,response,finish=events
+  if not (request<response<finish<blob_start and request<parse<blob_start and parse not in events):return False
+  return operand["url"]==pair["url"]==pw["url"] and type(operand["pwRequestId"]) is int and operand["pwRequestId"]==pair["pwRequestId"]==pw["requestId"] and type(operand["cdpRequestId"]) is str and operand["cdpRequestId"]==pair["cdpRequestId"]==n["requestId"] and type(n["pwRequestId"]) is int and n["pwRequestId"]==pw["requestId"] and all(type(w) is int and w==10752 for w in (operand["sourceBytes"],pw["bytes"],n["bytes"])) and operand["sourceSHA"]==pw["sha256"]==n["sha256"]==want and pw["exact"] is True and pw["resourceType"]=="script" and n["representation"]=="exact" and type(compiled) is bytes and len(compiled)==10752 and sha(compiled)==want and compiled==published==pw_body==cdp_body
+ except (KeyError,TypeError,ValueError):return False
 def exact_operand_script(rows,start,context,nav,start_seq):
  try:
-  f=start["initiator"]["stack"]["callFrames"][0];matches=[r for r in rows if r["event"]=="Debugger.scriptParsed" and r["record"].get("scriptId")==f["scriptId"]]
-  return len(matches)==1 and context["sequence"]<matches[0]["sequence"]<start_seq and nav["sequence"]<context["sequence"] and matches[0]["record"]["url"]==f["url"] and matches[0]["record"]["executionContextId"]==context["record"]["context"]["id"] and matches[0]["record"]["isModule"] is True
- except (KeyError,TypeError,IndexError):return False
+  f=start["initiator"]["stack"]["callFrames"][0];cc=context["record"]["context"];fr=nav["record"]["frame"]
+  if not exact_import_operand(start,fr["url"]) or type(start_seq) is not int or type(cc["id"]) is not int or type(cc["uniqueId"]) is not str or not cc["uniqueId"] or cc["origin"]!=urlsplit(fr["url"]).scheme+"://"+urlsplit(fr["url"]).netloc or cc["auxData"]["isDefault"] is not True or cc["auxData"]["frameId"]!=fr["id"]:return False
+  matches=[r for r in rows if r["event"]=="Debugger.scriptParsed" and r["record"].get("scriptId")==f["scriptId"]]
+  if len(matches)!=1:return False
+  item=matches[0];v=item["record"];aux=v["executionContextAuxData"]
+  if not (all(type(i) is int for i in (nav["sequence"],context["sequence"],item["sequence"],v["executionContextId"],v["length"])) and nav["sequence"]<context["sequence"]<item["sequence"]<start_seq and v["url"]==f["url"] and v["executionContextId"]==cc["id"] and v["isModule"] is True and aux["isDefault"] is True and aux["type"]=="default" and aux["frameId"]==fr["id"] and v["length"]==10752 and v["hash"]=="71de21275d0b2d28f39e9a2a9d269453800cb38adda5f57f58b20aaf8d941917"):return False
+  # Original source context must still be the same current document at operand.
+  for r in rows:
+   if not context["sequence"]<r["sequence"]<=start_seq:continue
+   k=r["event"];q=r["record"]
+   if k=="Runtime.executionContextsCleared" or (k=="Runtime.executionContextDestroyed" and (q.get("executionContextId")==cc["id"] or q.get("executionContextUniqueId")==cc["uniqueId"])) or (k=="Page.frameNavigated" and q["frame"].get("id")==fr["id"]):return False
+  return True
+ except (KeyError,TypeError,IndexError,ValueError):return False
 def valid_css_point(a):
  return type(a) is list and len(a)==2 and all(type(x) in (int,float) and math.isfinite(x) for x in a)
 def independently_ordered_roi(rays,box,rect,owner):
@@ -1336,6 +1357,10 @@ for item in crecs:
   assert m["networkObserved"] and m["network"] and len(requests_cdp)==len(responses_cdp)==1;start=requests_cdp[0]["record"];response=responses_cdp[0]["record"];rid=start["requestId"];ev=[x for x in rows if x["record"].get("requestId")==rid and x["event"] in ("Network.requestWillBeSent","Network.responseReceived","Network.loadingFinished","Network.loadingFailed","Network.requestServedFromCache")]
   assert [x["event"] for x in ev]==["Network.requestWillBeSent","Network.responseReceived","Network.loadingFinished"] and response["requestId"]==rid and start["request"]["method"]=="GET" and start["type"].lower()==response["type"].lower()=="script" and response["response"]["url"]==url and response["response"]["status"]==200 and all(q.get("frameId") in (None,"",anchor["frameId"]) and q.get("loaderId") in (None,"",anchor["loaderId"]) for q in (start,response)) and start.get("documentURL") in (None,"",anchor["url"]) and hdr(response["response"]["headers"],"content-type")=="text/javascript" and hdr(response["response"]["headers"],"content-length") in (None,"1642") and all(hdr(response["response"]["headers"],k) is None for k in ("content-encoding","location")) and not any(response["response"].get(k,False) for k in ("fromDiskCache","fromServiceWorker","fromPrefetchCache"))
   assert exact_import_operand(start,anchor["url"]) and m["network"]["initiator"]==start["initiator"] and exact_operand_script(rows,start,ctx[0],module_nav[-1],requests_cdp[0]["sequence"])
+  operand=m["network"]["operandScript"];sid=start["initiator"]["stack"]["callFrames"][0]["scriptId"];sp=[x for x in z["pairs"] if x["url"]==base+"/equipment-prototypes/11-10/current/session.mjs"];assert len(sp)==1;sp=sp[0];pw_source=next(w for w in pw["bodies"] if w["requestId"]==sp["pwRequestId"])
+  pp=[x for x in rows if x["event"]=="Debugger.scriptParsed" and x["record"]["scriptId"]==sid];assert len(pp)==1
+  assert operand["scriptId"]==sid and operand["scriptEvent"]==pp[0]["sequence"] and operand["executionContextId"]==cc["id"] and operand["url"]==sp["url"]==pw_source["url"] and operand["pwRequestId"]==sp["pwRequestId"] and operand["cdpRequestId"]==sp["cdpRequestId"]
+  sb=content(operand["sourcePath"]);assert exact_operand_body(operand,sp,pw_source,sb,(dist/"equipment-prototypes/11-10/current/session.mjs").read_bytes(),content(pw_source["bodyPath"]),content(sp["nativeBody"]["bodyPath"]),requests_cdp[0]["sequence"])
   assert all(m["network"][kk]==vv for kk,vv in dict(cdpRequestId=rid,events=[x["sequence"] for x in ev],requestFrameId=start.get("frameId"),requestLoaderId=start.get("loaderId"),requestDocumentURL=start.get("documentURL"),responseFrameId=response.get("frameId"),responseLoaderId=response.get("loaderId"),status=200,responseHeaders=response["response"]["headers"]).items());check_cdp_transport(ev,rows,rid,m["network"],True);nb=m["nativeNetworkBody"];assert content(nb["path"])==content(m["sourcePath"]) and nb["bytes"]==1642 and nb["sha256"]==SOLVER_SHA;expected_script_network.extend([(z["label"],url,"Network.requestWillBeSent",rid,ev[0]["sequence"]),(z["label"],url,"Network.responseReceived",rid,ev[1]["sequence"])])
  else:
   assert m["networkObserved"] is False and m["network"] is None and m["nativeNetworkBody"] is None;absent_modules.add(url)

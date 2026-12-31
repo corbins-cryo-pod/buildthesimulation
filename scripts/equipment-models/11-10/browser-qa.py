@@ -228,10 +228,14 @@ def ctx(browser,viewport=None,deny=False,deny_accessor=False,touch=False,stored=
 # from Playwright frame/request IDs; the current document anchor is actual
 # Page.getFrameTree and exact named HTTP tuples are correlated, not invented IDs.
 cdp_sessions={};cdp_events=[];cdp_receipts=[];cdp_icons={};cdp_http_bodies={};cdp_module_bodies={}
+def retain_native_script(kind,value,origin):
+ if kind!="Debugger.scriptParsed":return True
+ url=value.get("url","")
+ return type(url) is str and (url.startswith("blob:") or url==origin+"/equipment-prototypes/11-10/current/session.mjs")
 def observe_cdp(p,label):
  c=p.context.new_cdp_session(p);cdp_sessions[label]=c
  def keep(kind,value):
-  if kind=="Debugger.scriptParsed" and not value.get("url","").startswith("blob:"):return
+  if not retain_native_script(kind,value,base):return
   q=dict(page=label,event=kind,sequence=len(cdp_events)+1,observedNs=time.monotonic_ns(),record=value);cdp_events.append(q)
   with (out/"cdp-events.jsonl").open("a") as f:f.write(json.dumps(q,ensure_ascii=True,allow_nan=False)+"\n")
  for event in ("Network.requestWillBeSent","Network.responseReceived","Network.loadingFinished","Network.loadingFailed","Network.requestServedFromCache","Network.requestWillBeSentExtraInfo","Network.responseReceivedExtraInfo","Page.frameNavigated","Runtime.executionContextCreated","Runtime.executionContextDestroyed","Runtime.executionContextsCleared","Debugger.scriptParsed"):
@@ -365,11 +369,32 @@ def exact_import_operand(start,document):
   i=start["initiator"];f=i["stack"]["callFrames"][0];origin=urlsplit(document).scheme+"://"+urlsplit(document).netloc
   return i["type"]=="script" and f["url"]==origin+"/equipment-prototypes/11-10/current/session.mjs" and f["functionName"]=="importModule" and type(f["lineNumber"]) is int and f["lineNumber"]==20 and type(f["columnNumber"]) is int and f["columnNumber"]==78 and type(f["scriptId"]) is str and bool(f["scriptId"])
  except (KeyError,TypeError,IndexError):return False
+def exact_operand_body(operand,pair,pw,compiled,published,pw_body,cdp_body,blob_start):
+ try:
+  n=pair["nativeBody"];want="71de21275d0b2d28f39e9a2a9d269453800cb38adda5f57f58b20aaf8d941917"
+  # Named current source HTTP custody must predate its native execution.
+  # The native source parse may be reported before source loadingFinished.
+  events=pair["events"];parse=operand["scriptEvent"]
+  if type(events) is not list or len(events)!=3 or not all(type(v) is int and v>0 for v in (*events,parse,blob_start)):return False
+  request,response,finish=events
+  if not (request<response<finish<blob_start and request<parse<blob_start and parse not in events):return False
+  return operand["url"]==pair["url"]==pw["url"] and type(operand["pwRequestId"]) is int and operand["pwRequestId"]==pair["pwRequestId"]==pw["requestId"] and type(operand["cdpRequestId"]) is str and operand["cdpRequestId"]==pair["cdpRequestId"]==n["requestId"] and type(n["pwRequestId"]) is int and n["pwRequestId"]==pw["requestId"] and all(type(w) is int and w==10752 for w in (operand["sourceBytes"],pw["bytes"],n["bytes"])) and operand["sourceSHA"]==pw["sha256"]==n["sha256"]==want and pw["exact"] is True and pw["resourceType"]=="script" and n["representation"]=="exact" and type(compiled) is bytes and len(compiled)==10752 and sha(compiled)==want and compiled==published==pw_body==cdp_body
+ except (KeyError,TypeError,ValueError):return False
 def exact_operand_script(rows,start,context,nav,start_seq):
  try:
-  f=start["initiator"]["stack"]["callFrames"][0];matches=[r for r in rows if r["event"]=="Debugger.scriptParsed" and r["record"].get("scriptId")==f["scriptId"]]
-  return len(matches)==1 and context["sequence"]<matches[0]["sequence"]<start_seq and nav["sequence"]<context["sequence"] and matches[0]["record"]["url"]==f["url"] and matches[0]["record"]["executionContextId"]==context["record"]["context"]["id"] and matches[0]["record"]["isModule"] is True
- except (KeyError,TypeError,IndexError):return False
+  f=start["initiator"]["stack"]["callFrames"][0];cc=context["record"]["context"];fr=nav["record"]["frame"]
+  if not exact_import_operand(start,fr["url"]) or type(start_seq) is not int or type(cc["id"]) is not int or type(cc["uniqueId"]) is not str or not cc["uniqueId"] or cc["origin"]!=urlsplit(fr["url"]).scheme+"://"+urlsplit(fr["url"]).netloc or cc["auxData"]["isDefault"] is not True or cc["auxData"]["frameId"]!=fr["id"]:return False
+  matches=[r for r in rows if r["event"]=="Debugger.scriptParsed" and r["record"].get("scriptId")==f["scriptId"]]
+  if len(matches)!=1:return False
+  item=matches[0];v=item["record"];aux=v["executionContextAuxData"]
+  if not (all(type(i) is int for i in (nav["sequence"],context["sequence"],item["sequence"],v["executionContextId"],v["length"])) and nav["sequence"]<context["sequence"]<item["sequence"]<start_seq and v["url"]==f["url"] and v["executionContextId"]==cc["id"] and v["isModule"] is True and aux["isDefault"] is True and aux["type"]=="default" and aux["frameId"]==fr["id"] and v["length"]==10752 and v["hash"]=="71de21275d0b2d28f39e9a2a9d269453800cb38adda5f57f58b20aaf8d941917"):return False
+  # Original source context must still be the same current document at operand.
+  for r in rows:
+   if not context["sequence"]<r["sequence"]<=start_seq:continue
+   k=r["event"];q=r["record"]
+   if k=="Runtime.executionContextsCleared" or (k=="Runtime.executionContextDestroyed" and (q.get("executionContextId")==cc["id"] or q.get("executionContextUniqueId")==cc["uniqueId"])) or (k=="Page.frameNavigated" and q["frame"].get("id")==fr["id"]):return False
+  return True
+ except (KeyError,TypeError,IndexError,ValueError):return False
 def cdp_module(rows,blob,frame,loader,document):
  # CDP Network may not expose local Blob protocol traffic. Complete actual
  # native PW Blob response remains required; independently exact native
@@ -397,7 +422,10 @@ def cdp_module(rows,blob,frame,loader,document):
   if not context["sequence"]<q["sequence"]<script_seq:continue
   k=q["event"];v=q["record"]
   if k=="Runtime.executionContextsCleared" or (k=="Runtime.executionContextDestroyed" and (v.get("executionContextId")==ctx["id"] or v.get("executionContextUniqueId")==uid)) or (k=="Page.frameNavigated" and v["frame"].get("id")==frame):raise AssertionError("Native module context/document retired before parse")
- if network is not None:assert exact_operand_script(rows,a,context,nav,starts[0]["sequence"])
+ if network is not None:
+  assert exact_operand_script(rows,a,context,nav,starts[0]["sequence"]),"Missing exact native current session operand ScriptParsed"
+  sid=a["initiator"]["stack"]["callFrames"][0]["scriptId"];parsed_source=next(r for r in rows if r["event"]=="Debugger.scriptParsed" and r["record"]["scriptId"]==sid)
+  network["operandScript"]=dict(scriptId=sid,scriptEvent=parsed_source["sequence"],url=parsed_source["record"]["url"],executionContextId=ctx["id"],sourceBytes=10752,sourceSHA=parsed_source["record"]["hash"])
  return dict(url=url,pwRequestId=blob["requestId"],network=network,networkObserved=network is not None,scriptId=script["scriptId"],scriptEvent=script_seq,contextEvent=context["sequence"],navigationEvent=nav["sequence"],executionContextId=script["executionContextId"],executionContextUniqueId=uid,contextOrigin=ctx["origin"],frameId=frame,loaderId=loader,documentURL=document)
 def cdp_module_roster(rows,named,blobs):
  expected=[(q["label"],q["module"]["url"],q["module"]["scriptId"],q["module"]["executionContextId"],q["module"]["scriptEvent"]) for q in named if q["module"] is not None]
@@ -494,6 +522,12 @@ def collect_cdp(p,q):
   source=c.send("Debugger.getScriptSource",{"scriptId":module["scriptId"]});b=source["scriptSource"].encode("utf-8");fp=out/(name.replace(".json","-module.bin"));fp.write_bytes(b);module.update(sourcePath=fp.name,sourceBytes=len(b),sourceSHA=sha(b));save(name,rec)
   assert len(b)==SOLVER_BYTES and sha(b)==SOLVER_SHA and b==(dist/SOLVER_PATH.lstrip("/")).read_bytes()
   if module["networkObserved"]:
+   operand=module["network"]["operandScript"];session_pairs=[v for v in pairs if v["url"]==operand["url"]];assert len(session_pairs)==1
+   sp=session_pairs[0];pw_source=next(v for v in q["bodies"] if v["requestId"]==sp["pwRequestId"])
+   native_source=c.send("Debugger.getScriptSource",{"scriptId":operand["scriptId"]});session_bytes=native_source["scriptSource"].encode("utf-8")
+   sf=out/(name.replace(".json","-operand-session.bin"));sf.write_bytes(session_bytes)
+   operand.update(sourcePath=sf.name,pwRequestId=sp["pwRequestId"],cdpRequestId=sp["cdpRequestId"]);save(name,rec)
+   assert exact_operand_body(operand,sp,pw_source,session_bytes,(dist/"equipment-prototypes/11-10/current/session.mjs").read_bytes(),(out/pw_source["bodyPath"]).read_bytes(),(out/sp["nativeBody"]["bodyPath"]).read_bytes(),module["network"]["events"][0])
    native=c.send("Network.getResponseBody",{"requestId":module["network"]["cdpRequestId"]});assert type(native["base64Encoded"]) is bool
    nb=base64.b64decode(native["body"],validate=True) if native["base64Encoded"] else native["body"].encode("utf-8");assert nb==b
    bf=folder/(sha(nb)+".bin")
