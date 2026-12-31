@@ -1,9 +1,9 @@
 // QA-only native observation. Source functions, bytes and native renderer are not replaced.
-({key,seed,seedEnabled=false,denied=false,aba=false,focusEvidence=false})=>{
+({key,seed,seedEnabled=false,denied=false,aba=false,focusEvidence=false,viewportEvidence=false})=>{
  if(window!==top||location.origin==='null')return;
  const local=window.localStorage,session=window.sessionStorage,get=Storage.prototype.getItem,set=Storage.prototype.setItem,remove=Storage.prototype.removeItem,raw=()=>get.call(local,key),route='/equipment-prototypes/07-05/current/';
  if(seedEnabled&&location.pathname===route&&!get.call(session,'s3mask-qa-seeded')){if(seed!==null)set.call(local,key,seed);else remove.call(local,key);set.call(session,'s3mask-qa-seeded','1')}
- const q=window.__s3maskqa={seq:0,events:[],writes:[],storage:[],external:[],denials:[],reads:0,files:[],gates:{},modal:[],leases:[],draws:0,clears:[],contexts:[],renderCalls:0,blobs:[],focusDraws:[]};
+ const q=window.__s3maskqa={seq:0,events:[],writes:[],storage:[],external:[],denials:[],reads:0,files:[],gates:{},modal:[],leases:[],draws:0,clears:[],contexts:[],renderCalls:0,blobs:[],focusDraws:[],viewportRenderEvidence:[]};
  const ordinal=()=>++q.seq,at=()=>performance.now(),root=()=>document.querySelector('#s3mask-custody'),canvas=()=>document.querySelector('#s3mask-model'),dialog=()=>document.querySelector('#s3mask-consent'),txt=id=>document.getElementById(id)?.textContent??null,units=s=>s===null?null:Array.from({length:s.length},(_,i)=>s.charCodeAt(i));
  const fileIdentity=new WeakMap();
  const sourceIds=['frame','well','policy','advance','rewind','reset','seal'].map(x=>'s3mask-'+x);
@@ -62,7 +62,7 @@
  q.focusWitness=()=>liveScene?focusWitness(liveScene.renderer,liveScene.camera):null;
  Object.defineProperty(window,'BTSViewer',{configurable:true,get(){return facade},set(v){
   if(facade)throw Error('duplicate shared viewer publication');facade=Object.freeze({...v,attach(r){const out=v.attach(r);if(r?.domElement?.id==='s3mask-model'&&!captured.has(r)){
-   captured.add(r);const call=r.render.bind(r);r.render=function(scene,camera){const before=q.draws,result=call(scene,camera);q.renderCalls++;if(q.draws>before){liveScene={renderer:r,scene,camera,ordinal:q.seq};if(focusEvidence)q.focusDraws.push({ordinal:ordinal(),at:at(),witness:focusWitness(r,camera)})}return result}
+   captured.add(r);const call=r.render.bind(r);r.render=function(scene,camera){const before=q.draws,start=q.seq,clearStart=q.clears.length,stack=viewportEvidence?new Error().stack:null,paintBefore=viewportEvidence?q.viewportPaint(r):null,result=call(scene,camera);q.renderCalls++;if(q.draws>before){liveScene={renderer:r,scene,camera,ordinal:q.seq};if(focusEvidence)q.focusDraws.push({ordinal:ordinal(),at:at(),witness:focusWitness(r,camera)})}if(viewportEvidence)q.viewportRenderEvidence.push({call:q.renderCalls,start,end:q.seq,stack,before:paintBefore,after:q.viewportPaint(r),clear:q.clears.slice(clearStart),drawDelta:q.draws-before});return result}
   }return out}})
  }});
  const selected=()=>{
@@ -88,13 +88,16 @@
  return {viewport:[innerWidth,innerHeight,devicePixelRatio],scroll:{x:scrollX,y:scrollY,doc:root.scrollWidth,body:b.scrollWidth,client:root.clientWidth,bodyClient:b.clientWidth},theme:root.dataset.theme,rows}
  };
  q.plaque=()=>{const e=document.getElementById('s3mask-plaque'),b=e.getBoundingClientRect();return{hidden:e.hidden,text:e.textContent,left:e.style.left,top:e.style.top,width:e.offsetWidth,height:e.offsetHeight,rect:{x:b.x,y:b.y,w:b.width,h:b.height}}};
+ q.plotScroll=()=>{const d=document.documentElement,b=document.body;return{scroll:[scrollX,scrollY],viewport:[innerWidth,innerHeight,devicePixelRatio],doc:[d.scrollWidth,d.scrollHeight,d.clientWidth,b.scrollWidth,b.clientWidth]}};
+ q.viewportPaint=(renderer=liveScene?.renderer)=>{const r=document.documentElement,el=id=>document.getElementById('s3mask-'+id),css=getComputedStyle(r).getPropertyValue('--viewer-bg').trim(),clear=renderer?.getClearColor({copy(v){this.hex='#'+v.getHexString();return this}});return{state:q.snap(),chartWidths:[el('tile')?.clientWidth??null,el('trace')?.clientWidth??null],cssPalette:css,sharedPalette:window.BTSViewer?.color()??null,rendererPalette:clear?.hex??null,rendererCanvas:renderer?.domElement===canvas()}};
+ q.parkedThemeDrain=async()=>{const take=(stage,stamp=null)=>({stage,stamp,paint:q.viewportPaint()}),rows=[take('start')];await new Promise(resolve=>requestAnimationFrame(stamp=>{rows.push(take('raf1',stamp));requestAnimationFrame(stamp2=>{rows.push(take('raf2',stamp2));setTimeout(()=>{rows.push(take('task'));resolve()},0)})}));return rows};
  // Explicit controlled QA layout change, not user input. Call the actual
  // renderer through the product's final wrapper before ResizeObserver.
  q.externalViewport=({width,height,collapse=false})=>{if(!liveScene)throw Error('No actual renderer');
-  const h=document.getElementById('s3mask-host'),before=q.snap(),beforeGeometry=q.geometry(),beforePlaque=q.plaque();
+  const h=document.getElementById('s3mask-host'),before=q.snap(),beforeGeometry=q.geometry(),beforePlaque=q.plaque(),paintBefore=q.viewportPaint();
   h.style.width=width+'px';h.style.height=height+'px';h.style.display=collapse?'none':'block';
-  const requested=q.geometry(),requestedState=q.snap(),old=liveScene;old.renderer.render(old.scene,old.camera);
-  return{before,beforeGeometry,beforePlaque,requested,requestedState,after:q.snap(),afterGeometry:q.geometry(),afterPlaque:q.plaque(),requestedStyle:{width:h.style.width,height:h.style.height,display:h.style.display},actualRenderer:old.renderer.domElement===canvas()}
+  const requested=q.geometry(),requestedState=q.snap(),paintRequested=q.viewportPaint(),old=liveScene;old.renderer.render(old.scene,old.camera);
+  return{before,beforeGeometry,beforePlaque,paintBefore,requested,requestedState,paintRequested,paintAfter:q.viewportPaint(),after:q.snap(),afterGeometry:q.geometry(),afterPlaque:q.plaque(),requestedStyle:{width:h.style.width,height:h.style.height,display:h.style.display},actualRenderer:old.renderer.domElement===canvas()}
  };
  q.raster=()=>{const c=document.getElementById('s3mask-raster'),b=c.getBoundingClientRect(),g=c.getContext('2d'),r=state().labels,labels=[['Original printed graphic',64,32],['Region '+r.region+(r['region-status']==='Reference mask absent'?' · mask absent':''),64,357],['1 mm / 4 px',122,389],['Origin at upper left',341,389]],metrics=text=>{const m=g.measureText(text);return {width:m.width,left:m.actualBoundingBoxLeft,right:m.actualBoundingBoxRight,ascent:m.actualBoundingBoxAscent,descent:m.actualBoundingBoxDescent}};
  return {id:c.id,tag:c.tagName,connected:c.isConnected,backing:[c.width,c.height],rect:{x:b.left+scrollX,y:b.top+scrollY,w:b.width,h:b.height},font:g.font,border:[getComputedStyle(c).borderLeftWidth,getComputedStyle(c).borderTopWidth,getComputedStyle(c).borderRightWidth,getComputedStyle(c).borderBottomWidth],data:c.toDataURL('image/png'),labels:labels.map(([text,x,y])=>({text,x,y,metrics:metrics(text),glyphs:[...text].map((ch,i)=>{const m=metrics(ch),prefix=g.measureText(text.slice(0,i)).width;return{ch,ordinal:i,prefix,metrics:m,box:[x+prefix-m.left,y-m.ascent,x+prefix+m.right,y+m.descent],advance:m.width}})})),fonts:[...document.fonts].map(f=>({family:f.family,weight:f.weight,status:f.status}))}};
@@ -104,7 +107,7 @@
     const st=e.getStartPositionOfChar(i).matrixTransform(m),en=e.getEndPositionOfChar(i).matrixTransform(m);glyphs.push({ordinal:i,text:text[i],rect:{...r,x:r.x+scrollX,y:r.y+scrollY},start:[st.x+scrollX,st.y+scrollY],end:[en.x+scrollX,en.y+scrollY],owner:{root:o.id,node:e.localName,connected:e.isConnected,within:e.parentNode===o,rowOrdinal:ordinal}})}
    }
    return{ordinal,tag:e.localName,attrs:a,text,textLength:e.localName==='text'?e.getComputedTextLength():null,rect:rect(b),ctm:matrix(m),css:{fill:cs.fill,stroke:cs.stroke,strokeWidth:cs.strokeWidth,strokeOpacity:cs.strokeOpacity,fillOpacity:cs.fillOpacity,dash:cs.strokeDasharray,display:cs.display,visibility:cs.visibility,font:cs.fontFamily,size:cs.fontSize,weight:cs.fontWeight,opacity:cs.opacity},glyphs,owner:e.parentNode===o&&e.isConnected}
-  });const vb=o.viewBox.baseVal,cs=getComputedStyle(o);return{id:o.id,role:o.getAttribute('role'),tag:o.localName,connected:o.isConnected,rect:rect(bb),viewBox:[vb.x,vb.y,vb.width,vb.height],ctm:matrix(ct),cssBackground:cs.backgroundColor,fonts:[...document.fonts].map(f=>({family:f.family,weight:f.weight,status:f.status})),children,viewport:[innerWidth,innerHeight,devicePixelRatio],scroll:[0,0,document.documentElement.scrollWidth,document.documentElement.clientWidth,document.body.scrollWidth]}
+  });const vb=o.viewBox.baseVal,cs=getComputedStyle(o);return{id:o.id,role:o.getAttribute('role'),tag:o.localName,connected:o.isConnected,rect:rect(bb),viewBox:[vb.x,vb.y,vb.width,vb.height],ctm:matrix(ct),cssBackground:cs.backgroundColor,fonts:[...document.fonts].map(f=>({family:f.family,weight:f.weight,status:f.status})),children,viewport:[innerWidth,innerHeight,devicePixelRatio],scroll:[scrollX,scrollY,document.documentElement.scrollWidth,document.documentElement.clientWidth,document.body.scrollWidth]}
  };
- q.evidence=()=>({snapshot:q.snap(),events:q.events,focusDraws:q.focusDraws,writes:q.writes,storage:q.storage,external:q.external,denials:q.denials,files:q.files,modal:q.modal,leases:q.leases,clears:q.clears,blobs:q.blobs,pagehideArmed:q.pagehideArmed});
+ q.evidence=()=>({snapshot:q.snap(),events:q.events,focusDraws:q.focusDraws,viewportRenderEvidence:q.viewportRenderEvidence,writes:q.writes,storage:q.storage,external:q.external,denials:q.denials,files:q.files,modal:q.modal,leases:q.leases,clears:q.clears,blobs:q.blobs,pagehideArmed:q.pagehideArmed});
 }

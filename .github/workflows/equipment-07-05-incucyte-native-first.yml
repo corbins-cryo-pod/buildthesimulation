@@ -1,7 +1,7 @@
-name: 07-05 Sartorius Incucyte S3 bounded native first
+name: 07-05 Sartorius Incucyte S3 bounded native second
 on:
   push:
-    branches: [equipment/qa-07-05-incucyte-first-f7a9d6]
+    branches: [equipment/qa-07-05-incucyte-second-4381f1]
     paths:
       - 'scripts/equipment-models/07-05/**'
       - '.github/workflows/equipment-07-05-incucyte-native-first.yml'
@@ -10,7 +10,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: equipment-07-05-incucyte-native-first-${{ github.ref }}
+  group: equipment-07-05-incucyte-native-second-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   capture:
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 60
     env:
       QA_CASE: ${{ matrix.case }}
-      QA_BRANCH: refs/heads/equipment/qa-07-05-incucyte-first-f7a9d6
+      QA_BRANCH: refs/heads/equipment/qa-07-05-incucyte-second-4381f1
     steps:
       - name: Initialize actual runner evidence directory and prove first natural branch creation
         shell: bash
@@ -35,7 +35,7 @@ jobs:
           python - <<'PY'
           import json,os,pathlib
           e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-07-05-incucyte-first-f7a9d6'}
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-07-05-incucyte-second-4381f1'}
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
           evidence={k:e[k]for k in expected}
           assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
@@ -43,9 +43,9 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
-      - name: Prove exact immutable source parent and sole additive QA scope
+      - name: Prove exact immutable source, first actual parent and sole QA correction
         shell: bash
         run: |
           set -euo pipefail
@@ -54,29 +54,51 @@ jobs:
           out=pathlib.Path(os.environ['QA_OUT']);git=lambda *a:subprocess.check_output(['git',*a])
           oid=lambda ref:git('rev-parse',ref).decode().strip()
           assert oid('HEAD')==os.environ['GITHUB_SHA'] and os.environ['GITHUB_REF']==os.environ['QA_BRANCH']
-          assert oid('HEAD~2')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~2^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
-          assert oid('HEAD~1^{tree}')=='f7a9d6152965f0f927ac396a2d797bb2582f5d1c'
-          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2')]:
+          assert oid('HEAD~3')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~3^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
+          assert oid('HEAD~2')=='a19014e4888116106ac405d0cb29db2edfca3e1d' and oid('HEAD~2^{tree}')=='f7a9d6152965f0f927ac396a2d797bb2582f5d1c'
+          assert oid('HEAD~1')=='4381f1b033bf66fb0c22aca1058112c040b240e3' and oid('HEAD~1^{tree}')=='eb12a6f19780c0904c66ee7b827299a6c0033ef9'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3')]:
            assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
           qa=['.github/workflows/equipment-07-05-incucyte-native-first.yml']+['scripts/equipment-models/07-05/'+p for p in ('browser.py','fixtures.mjs','geometry.mjs','roles.json','runtime.js','union.py','source-pins.json')]
           source=['public/equipment-prototypes/07-05/current/'+p for p in ('app.mjs','charts.mjs','index.html','manifest.json','original-model.mjs','pointer.mjs','rig.mjs','session.mjs','station.css','masks.mjs')]+['tests/equipment-07-05-current.mjs','docs/equipment-development/07-05-current.md','src/pages/simulations/equipment/07-05/simulator.astro']
           def changes(old,new):
            return dict((p,k)for k,p in (line.split('\t') for line in git('diff','--name-status','--no-renames',old,new).decode().splitlines()))
           expected={p:'A'for p in source};expected[source[-1]]='M'
-          assert changes('HEAD~2','HEAD~1')==expected and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          successor=['.github/workflows/equipment-07-05-incucyte-native-first.yml']+['scripts/equipment-models/07-05/'+p for p in ('browser.py','runtime.js','union.py')]
+          assert changes('HEAD~3','HEAD~2')==expected and changes('HEAD~2','HEAD~1')=={p:'A'for p in qa} and changes('HEAD~1','HEAD')=={p:'M'for p in successor}
           for p in qa+source:assert git('ls-tree','HEAD','--',p).decode().startswith('100644 blob ')
           leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
-          assert [leaves(x)for x in ('HEAD~2','HEAD~1','HEAD')]==[9589,9601,9609]
+          assert [leaves(x)for x in ('HEAD~3','HEAD~2','HEAD~1','HEAD')]==[9589,9601,9609,9609]
           pins=json.loads(pathlib.Path('scripts/equipment-models/07-05/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==58
           for r in pins:
            p=pathlib.Path(r['path']);b=p.read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
-           assert git('ls-tree','HEAD~1','--',r['path']).decode().split('\t')[0]==r['mode']+' blob '+r['git']
+           assert all(git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]==r['mode']+' blob '+r['git'] for ref in ('HEAD~2','HEAD~1'))
            assert git('ls-tree','HEAD','--',r['path']).decode().split('\t')[0]==r['mode']+' blob '+r['git']
           (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
-          record={'base':oid('HEAD~2'),'baseTree':oid('HEAD~2^{tree}'),'baseLeaves':leaves('HEAD~2'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'sourceLeaves':leaves('HEAD~1'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaLeaves':leaves('HEAD'),'qaPaths':sorted(qa)}
+          record={'base':oid('HEAD~3'),'baseTree':oid('HEAD~3^{tree}'),'baseLeaves':leaves('HEAD~3'),'sourceCommit':oid('HEAD~2'),'sourceTree':oid('HEAD~2^{tree}'),'sourceLeaves':leaves('HEAD~2'),'firstActual':oid('HEAD~1'),'firstActualTree':oid('HEAD~1^{tree}'),'firstActualLeaves':leaves('HEAD~1'),'firstQaPaths':sorted(qa),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaLeaves':leaves('HEAD'),'qaPaths':sorted(successor)}
           (out/'lineage.json').write_text(json.dumps(record,indent=2)+'\n')
           keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME')
           (out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
+          PY
+      - name: Prove immutable prior official terminal RED and exact 14 native job and artifact receipts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions/runs/53028883282"
+          gh api "$api" > "$RUNNER_TEMP/s3mask-prior-run.json"
+          gh api "$api/jobs?per_page=100" > "$RUNNER_TEMP/s3mask-prior-jobs.json"
+          gh api "$api/artifacts?per_page=100" > "$RUNNER_TEMP/s3mask-prior-artifacts.json"
+          python - <<'PY'
+          import json,os,pathlib,base64
+          t=pathlib.Path(os.environ['RUNNER_TEMP']);run=json.loads((t/'s3mask-prior-run.json').read_text());jobs=json.loads((t/'s3mask-prior-jobs.json').read_text());artifacts=json.loads((t/'s3mask-prior-artifacts.json').read_text())
+          expected=json.loads(base64.b64decode('eyJydW4iOnsiaWQiOjUzMDI4ODgzMjgyLCJoZWFkX3NoYSI6IjQzODFmMWIwMzNiZjY2ZmIwYzIyYWNhMTA1ODExMmMwNDBiMjQwZTMiLCJoZWFkX2JyYW5jaCI6ImVxdWlwbWVudC9xYS0wNy0wNS1pbmN1Y3l0ZS1maXJzdC1mN2E5ZDYiLCJldmVudCI6InB1c2giLCJydW5fYXR0ZW1wdCI6MSwic3RhdHVzIjoiY29tcGxldGVkIiwiY29uY2x1c2lvbiI6ImZhaWx1cmUifSwiam9icyI6eyJjYXB0dXJlIChsaWZlY3ljbGUpIjpbMTY0MjAwMTAwMTExLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKHZpc3VhbCkiOlsxNjQyMDAxMDAzNzIsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAoZ2wpIjpbMTY0MjAwMTAwMzg3LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKGNvbnNlbnQpIjpbMTY0MjAwMTAwNDI2LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKGludGVncml0eSkiOlsxNjQyMDAxMDA0NTQsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAocG9pbnRlcikiOlsxNjQyMDAxMDA0OTMsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAoYXV0aG9yaXR5KSI6WzE2NDIwMDEwMDUyMiwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlICh2aWV3cG9ydCkiOlsxNjQyMDAxMDA1MjcsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAobmFycm93XzMyMCkiOlsxNjQyMDAxMDA1MzMsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAobm9ybWFsKSI6WzE2NDIwMDEwMDU1NSwiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlIChuYXJyb3dfMzkwKSI6WzE2NDIwMDEwMDYyMywiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlIChuYXJyb3dfNzY4KSI6WzE2NDIwMDEwMDYzMCwiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlIChmb2N1cykiOlsxNjQyMDAxMDA4NjMsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwidW5pb24iOlsxNjQyMDQwOTEwMTYsImNvbXBsZXRlZCIsImZhaWx1cmUiXX0sImFydGlmYWN0cyI6eyJzM21hc2stMDcwNS1pbnRlZ3JpdHkiOlsxODM1NzE4NTE1MSwxNjQ3ODIsInNoYTI1NjoxY2U1ZDIyMjY3NTAzYmQ0ZmNiNDBjZDZkN2I5YmU0ZGFhZGEwYWIxMmI4Nzc2YWFhMjQ1OThlMWFiYWJjM2Q2Il0sInMzbWFzay0wNzA1LWdsIjpbMTgzNTcxNTAzMjEsMTY5MzEyLCJzaGEyNTY6MTI0ZGEwOTBjMWFlYjY2Yzc0NDg3OWY1ZWI2ZTRkZGJlZGY4M2Q3ZjdiMjY3YWYwMzBkZGQ2MWEwMWIxNDAxNCJdLCJzM21hc2stMDcwNS1jb25zZW50IjpbMTgzNTcxMTA0MzYsMjQ2MDAxLCJzaGEyNTY6NDAyMDllYWY3OTM3NGMxOTA3NmQ0YjQ5ZjA2YWI4MDE5ZTI3ZTYzZjE5NGYxMTBlODkzZGM3YTkxM2E5OTViYyJdLCJzM21hc2stMDcwNS1uYXJyb3dfNzY4IjpbMTgzNTY3OTU4MDAsNzc4NDg4LCJzaGEyNTY6MzEzNjJiNzA0YTU5ODBlMDVlMWY2Y2QxYTc3YjM5ZWQ1OTY2ODY2NGMyODk3YTk0MjFhODI0YzQzY2MyZTQ0MiJdLCJzM21hc2stMDcwNS1uYXJyb3dfMzkwIjpbMTgzNTY3NDYxMjcsNzIzNDU4LCJzaGEyNTY6ZDFlODIzMWFkMmY1ZWYzNDI3YjY4MTNiMzRhMmU0YTUyYzFiMWM4ZTY2MDczNWQ5Nzk2YzAxZGRlMTgzOGE2ZiJdLCJzM21hc2stMDcwNS1uYXJyb3dfMzIwIjpbMTgzNTY0MDY1MDksNzE1NDQwLCJzaGEyNTY6MTc0NjJkODA4OTE0NzI3YWNiMjAyM2ZmM2VkOTY1YjI2Y2E5OTYzY2M4OGNjZGMxYjZlNGE2ODA1YjAzZDE0YyJdLCJzM21hc2stMDcwNS1ub3JtYWwiOlsxODM1NjMyNjc5NCwxMzA5OTk2LCJzaGEyNTY6OTlkMGViZjZhNjVjNjA2NmNjMGUyMDZlMDI3OThkOTNjYzg2YmFjN2FkNjZhYzU4ZjcxZWQwMGViYWRhODdkNiJdLCJzM21hc2stMDcwNS1wb2ludGVyIjpbMTgzNTYyNjczMTIsNjIyMTg5LCJzaGEyNTY6NGY3YzhjNGNmYTM2MjViN2Y1NjAwMWM3NWU1M2ZmNDllY2ZlYjhjNmI2NzI0ZTZiN2VjNjM0Y2M4Zjc4NzNlNiJdLCJzM21hc2stMDcwNS1saWZlY3ljbGUiOlsxODM1NjEzODMwNSwxNTg1NDAsInNoYTI1NjpmZTg4NzIyZWQzYjNlM2UwMDA5MzZiNzRjZGI0NGI4YjQ4NmM0YjEzYTdjZTVkMTM2Mzg4Nzc1NDY1MThjZjIzIl0sInMzbWFzay0wNzA1LXN0cmljdC11bmlvbiI6WzE4MzU2MDA0NzIyLDQ4MzA2LCJzaGEyNTY6OTA0NjJmMzQ1ODRlYzE0OTkxZTQyNTZmZWMyNjE5MDNiODZhZTlmZDJmY2FlMWRiNTEzMDdhMTFiY2RkOTYxMSJdLCJzM21hc2stMDcwNS1hdXRob3JpdHkiOlsxODM1NTgxOTY4MCwyMDA5NjYsInNoYTI1NjphZWMyYjVhMzJjMWRhY2UyZGQxZmZiNjM3OGU4ZGU1ZDk3NjFmZWFjYmY0YjllOTAyYjM2NDFhZGRkZjhjZDhlIl0sInMzbWFzay0wNzA1LWZvY3VzIjpbMTgzNTU2NjM4MTYsMTY0MTc3NSwic2hhMjU2OjFhODI2M2FjYjgwYzI1ZjZmNTFkMjI1ZTg1M2RhODExYzAwZDgzNDNmM2ZhOWY5MWUxYWYzMDhkOGU3OGE3ODEiXSwiczNtYXNrLTA3MDUtdmlzdWFsIjpbMTgzNTUyNzg4MzYsMjAyOTgyMCwic2hhMjU2OmFmOTM3YjZmOGJmYmI0NzY2NjQxNGE4OTA4YTM2N2UxM2YzNmJkNTdlMjY3NzY0YjNiMzUwNTk4MjNlZDc2NzAiXSwiczNtYXNrLTA3MDUtdmlld3BvcnQiOlsxODM1NTA2NDM2NiwzMzExMzUsInNoYTI1NjpmODhlMjZlNDNkZDc2NjQyMDJmMjhmMmRkNmQ0NjIxZjc5MWFhODViNzFkNjY0NjYyZWJiNjEzYTVkYTBjYTk0Il19fQ=='))
+          assert jobs['total_count']==artifacts['total_count']==len(jobs['jobs'])==len(artifacts['artifacts'])==14
+          assert all(x['run_id']==53028883282 and x['status']=='completed' for x in jobs['jobs'])
+          got={'run':{k:run[k]for k in expected['run']},'jobs':{x['name']:[x['id'],x['status'],x['conclusion']]for x in jobs['jobs']},'artifacts':{x['name']:[x['id'],x['size_in_bytes'],x['digest']]for x in artifacts['artifacts']}}
+          assert got==expected
+          (pathlib.Path(os.environ['QA_OUT'])/'prior-terminal.json').write_text(json.dumps(got,indent=2)+'\n')
           PY
       - uses: actions/setup-node@v4
         with:
@@ -229,7 +251,7 @@ jobs:
           python - <<'PY'
           import json,os,pathlib
           e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-07-05-incucyte-first-f7a9d6'}
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-07-05-incucyte-second-4381f1'}
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
           evidence={k:e[k]for k in expected}
           assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
@@ -237,7 +259,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
       - uses: actions/setup-node@v4
         with:
           node-version: '24.24.0'

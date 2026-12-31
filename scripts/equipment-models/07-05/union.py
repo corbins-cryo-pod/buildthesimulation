@@ -1,9 +1,9 @@
 """Independently verify complete native Incucyte S3 evidence; modeled selftests never count as native."""
-import argparse,hashlib,json,math,pathlib,re,urllib.parse,functools,subprocess
+import argparse,hashlib,json,math,pathlib,re,urllib.parse,functools,subprocess,base64
 from PIL import Image,ImageFont,ImageDraw,ImageChops
 ROOT='/equipment-prototypes/07-05/current/';KEY='bts.07-05.independent-mask-review-journal.v1';SCHEMA=KEY;FIXTURE='BTS-STATIC-GRAPHIC-01+S3-ABSTRACT-FOUR-WELL-MASKS-001'
 LEGACY='/simulations/equipment/07-05/simulator/index.html';ORBIT='/vendor/three/OrbitControls.js';SOLVER='/equipment/07-05/graphic.mjs';PEER='/qa-peer.html';PEER_BYTES=b'<!doctype html><meta charset="utf-8"><title>Incucyte S3 QA peer only</title><p>Independent native storage peer.</p>\n'
-BRANCH='refs/heads/equipment/qa-07-05-incucyte-first-f7a9d6'
+BRANCH='refs/heads/equipment/qa-07-05-incucyte-second-4381f1'
 CASES=('normal','pointer','focus','authority','consent','gl','lifecycle','integrity','viewport','visual','narrow_320','narrow_390','narrow_768')
 BOM_SHA='6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48';TEXT_SHA='a5844d3cda630c78ea4f6c55ee11a0bd2172ba9a79cafec6e3fa35ccb3157991'
 FLAGS={'documentaryOnly':True,'independentAuthoredFixturesOnly':True,'physicalOperation':False,'acquiredImagery':False,'biological':False,'calibrated':False,'growthPrediction':False,'segmentationAlgorithm':False}
@@ -606,6 +606,16 @@ def source_gap_grid_alpha(p):
    alpha=area(X-h,Y-h,X+12+h,Y+12+h)-area(X+h,Y+h,X+12-h,Y+12-h)
    total=1-(1-total)*(1-alpha)
  return total
+def gap_grid_valid(report,sample,p,actual):
+ expected=source_gap_grid_alpha(p)
+ if expected>=.22 and max(.09,expected-.13)<=actual<=expected+.14:return True
+ # Actual first light Chromium backing: the row-major strokeRect upper-edge
+ # corner AA combines only a single edge at the first pixel, and two edges
+ # at the preceding cell's last pixel. This is not a color or dash waiver.
+ x,y=p;xm=(x-64)%12;ym=(y-45)%12
+ if report['original']['region']!='U' or report['original']['maskStatus']!='absent' or sample['marked'] is not False or p not in sample['pixels'] or not (64<=x<544 and 45<=y<333) or ym!=0 or xm not in (0,11):return False
+ alt=.225 if xm==0 else .399375;ideal=.399375 if xm==0 else .534515625
+ return abs(expected-ideal)<=.00001 and abs(actual-alt)<=.04
 def raster_geometry_verify(im,report,palette):
  samples=grid_samples(report,palette)
  for s in samples:
@@ -621,7 +631,7 @@ def raster_geometry_verify(im,report,palette):
   need(all(hits)if marked else not any(hits),'actual original exact region solid/dashed perimeter, supplied vs absent mask')
   if not marked:
    for p in s['pixels']:
-    expected=source_gap_grid_alpha(p);actual=blend_alpha(im.getpixel(p),raster_base(report,palette,*p),palette['grid']);need(expected>=.22 and max(.09,expected-.13)<=actual<=expected+.14,'actual dash gap retains exact source sequential fractional grid/base palette, not arbitrary non-ink')
+    actual=blend_alpha(im.getpixel(p),raster_base(report,palette,*p),palette['grid']);need(gap_grid_valid(report,s,p,actual),'actual dash gap retains exact source sequential fractional grid/base palette, including only verified U upper-corner AA')
   k=(s['edge'],marked);counts[k]=counts.get(k,0)+1
  need(all(counts.get((i,True),0)>=8 and (report['original']['maskStatus']=='present'or counts.get((i,False),0)>=4)for i in range(4)),'complete actual four-edge original region stroke and dash gap support')
  return len(samples)*2+len(edges)*2
@@ -792,6 +802,13 @@ def stroke_pixel(frame,x,y,target,bg,radius,opacity):
 def svg_pixel(frame,x,y,target,radius=2):
  ix,iy=round(x),round(y);need(0<=ix<frame.width and 0<=iy<frame.height,'actual source pixel in composed crop')
  return any(max(abs(a-b)for a,b in zip(frame.getpixel((X,Y)),target))<=35 for X in range(max(0,ix-radius),min(frame.width,ix+radius+1))for Y in range(max(0,iy-radius),min(frame.height,iy+radius+1)))
+def chart_scroll_verify(r,ov):
+ q=r['plotScroll'];need(set(q)=={'initial','tiled','restored'}and q['initial']==q['restored'],'exact integer original plot scroll restored before strict native plot reread')
+ a,b=q['initial'],q['tiled'];need(set(a)==set(b)=={'scroll','viewport','doc'}and a['viewport']==b['viewport']==ov['initial']['viewport']and a['doc']==b['doc']==ov['initial']['doc'],'exact unchanged native plot document layout across tiling and restore')
+ for v in (a,b):
+  z=v['scroll'];need(type(z)is list and len(z)==2 and all(type(x)is int for x in z)and z[0]==0 and 0<=z[1]<=max(0,v['doc'][1]-v['viewport'][1]),'actual scrollbar-native integer plot position')
+ need(a['scroll']==ov['initial']['scroll'] and b['scroll']==ov['tiles'][-1]['after']['scroll'],'native original and last tiled scroll join exact overview')
+ if r['id']!='raster':need(r['nativePlot']['scroll']==r['afterPlot']['scroll']==a['scroll']+[a['doc'][0],a['doc'][2],a['doc'][3]],'actual SVG native plot receipt at same original scroll')
 def charts_verify(p,rows,docs,case,seeds,overviews):
  rows=[r for r in rows if r['kind']=='chart'];ids=['projection','network','trace'];names=['normal-'+s for s in ids]if case=='normal'else[t+'-'+s for t in ('light','dark')for s in ids]if case=='visual'else[case.split('_')[1]+'-'+t+'-'+s for t in ('light','dark')for s in ids]if case.startswith('narrow_')else[]
  need([r['name']for r in rows]==names,'complete native chart roster');glyphs=pixels=0;ovs={o['name']:o for o in overviews}
@@ -799,6 +816,7 @@ def charts_verify(p,rows,docs,case,seeds,overviews):
   a,b=r['before'],r['snapshot'];unchanged(docs,a,b,'native chart exact retained journal');need(r['native']=={k:b[k]for k in ('page','loader','frame')}and r['nativePlot']==r['afterPlot']and r['scene']==r['afterScene']and a['authority']and b['authority'],'actual native chart source renderer ownership')
   raw=seeds['normal']['raw']if case=='normal'else seeds['visual']['raw'];need(a['raw']==b['raw']==raw,'exact chart source journal')
   q=r['nativePlot'];ov=ovs[r['overview']];need(ov['name']=='plot-'+r['name']and ov['file']==r['file']and ov['sha256']==r['sha256']and ov['native']['scene']==r['scene'] and ov['selector']=='#s3mask-'+r['id'] and ov['documentBox']==[math.floor(q['rect']['x']),math.floor(q['rect']['y']),math.ceil(q['rect']['x']+q['rect']['w']),math.ceil(q['rect']['y']+q['rect']['h'])],'native exact complete composed plot owner/box')
+  chart_scroll_verify(r,ov)
   frame=png(p,r);report=independent_report(raw)
   if r['id']=='raster':
    backing=png(p,r['backing']);g,n=raster_verify(backing,q,report,r['theme']);need(frame.width>100 and frame.height>100,'actual native original raster compositor')
@@ -1197,6 +1215,41 @@ def exact_write_roster(docs,sn,pairs):
    first=min(members,key=lambda q:(q['ordinal'],q['at']));last=max(members,key=lambda q:(q['ordinal'],q['at']))
    need(first['writes']==0 and last['writes']==end['writes'] and last['ordinal']<=end['ordinal'] and last['at']<=end['at'] and last['raw']==end['raw'] and end['rawUnits']==units(end['raw']),'first/terminal named snapshot complete write custody and exact final raw')
  return sum(len(w)for w in slots.values())
+def viewport_paint(p,s=None,current=False,trace=False):
+ need(set(p)=={'state','chartWidths','cssPalette','sharedPalette','rendererPalette','rendererCanvas'} and p['rendererCanvas'] is True and type(p['chartWidths'])is list and len(p['chartWidths'])==2 and all(type(x)is int and (x>=0 if trace else x>0)for x in p['chartWidths']),'actual current native renderer and two chart layout widths')
+ a=p['state'];keys=('raw','writes','draws','renderCalls','ordinal','authority','viewportState','canvasReady','theme','nativeLost')
+ need(all(k in a for k in keys)and a['nativeLost'] is False and type(a['ordinal'])is int and type(a['renderCalls'])is int and type(a['draws'])is int,'exact live native renderer paint state')
+ if s is not None:need(all(a[k]==s[k]for k in keys),'actual native paint witness joined to exact source snapshot')
+ matte={'light':'#e8dfce','dark':'#302f2d'}[a['theme']]
+ need(p['cssPalette']==p['sharedPalette']==matte and (re.fullmatch(r'#[0-9a-f]{6}',p['rendererPalette']) if trace else p['rendererPalette'] in ('#e8dfce','#302f2d')),'actual computed and shared palette, real renderer clear color')
+ if current:need(p['rendererPalette']==matte,'actual native renderer clear palette fully applied')
+ return a
+def parked_theme_drain(rows,before,after):
+ need(type(rows)is list and [r['stage']for r in rows]==['start','raf1','raf2','task']and all(set(r)=={'stage','stamp','paint'}for r in rows),'exact parked two native animation frames and following task roster')
+ need(rows[0]['stamp'] is None and rows[3]['stamp'] is None and all(type(r['stamp'])in(int,float) and math.isfinite(r['stamp']) for r in rows[1:3])and rows[1]['stamp']<rows[2]['stamp'],'two distinct native frame timestamps')
+ prior=before['at'];priorOrdinal=before['ordinal'];widths=rows[0]['paint']['chartWidths']
+ for i,r in enumerate(rows):
+  a=viewport_paint(r['paint'],current=i==3);need(prior<=a['at']<=after['at']and priorOrdinal<=a['ordinal']<=after['ordinal']and a['raw']==before['raw']==after['raw'] and a['writes']==before['writes']==after['writes'] and a['draws']==before['draws']==after['draws'] and a['renderCalls']==before['renderCalls']==after['renderCalls'] and a['authority'] and a['theme']=='dark'and a['viewportState']=='parked'and a['canvasReady']is None and r['paint']['chartWidths']==widths,'parked native theme callbacks drain with no draw, custody or chart width change')
+  if r['stamp'] is not None:need(r['stamp']<=a['at'],'native frame timestamp no later than its callback witness')
+  prior=a['at'];priorOrdinal=a['ordinal']
+ final=viewport_paint(rows[-1]['paint'],current=True);need(all(final[k]==after[k]for k in ('raw','writes','draws','renderCalls','authority','viewportState','canvasReady','theme','nativeLost')),'settled parked paint and following snapshot exact stable source state')
+def viewport_render_roster(ev):
+ rows=ev['viewportRenderEvidence'];need(type(rows)is list and [r['call']for r in rows]==list(range(1,ev['snapshot']['renderCalls']+1)),'exact every actual underlying renderer call roster')
+ for r in rows:
+  a,b=viewport_paint(r['before'],trace=True),viewport_paint(r['after'],trace=True)
+  need(r['start']==a['ordinal']<=r['end']==b['ordinal'] and a['renderCalls']+1==b['renderCalls']==r['call'] and a['draws']<=b['draws'] and r['drawDelta']==b['draws']-a['draws'] and a['raw']==b['raw'] and a['writes']==b['writes'],'actual exact render stack and draw interval')
+  need(type(r['stack'])is str and ROOT+'pointer.mjs' in r['stack'],'actual source outer render admission stack')
+  need(r['clear']==[c for c in ev['clears']if r['start']<c['ordinal']<=r['end']],'actual native clear receipts within renderer call')
+ return rows
+def viewport_external_paint(v,rows,zero=False):
+ pre,post=v['before'],v['after'];e=v['receipt']
+ for key,st in [('paintBefore','before'),('paintRequested','requestedState'),('paintAfter','after')]:viewport_paint(e[key],e[st])
+ q=viewport_paint(v['settledPaint'],current=not zero);need(q['ordinal']>=post['ordinal'] and q['at']>=post['at']and all(q[k]==post[k]for k in ('raw','writes','draws','renderCalls','authority','viewportState','canvasReady','theme','nativeLost')),'settled native paint and immediately prior snapshot exact source state')
+ need(e['paintAfter']['chartWidths']==v['settledPaint']['chartWidths'],'same final chart widths at synchronous and settled layout')
+ calls=[x for x in rows if pre['renderCalls']<x['call']<=post['renderCalls']]
+ if zero:need(not calls,'collapsed source admits no underlying render')
+ else:
+  need(len(calls)==1 and calls[0]['call']==e['after']['renderCalls']==post['renderCalls'] and calls[0]['drawDelta']==post['draws']-pre['draws']>0 and calls[0]['before']['chartWidths']==calls[0]['after']['chartWidths']==v['settledPaint']['chartWidths'] and calls[0]['clear'] and calls[0]['clear'][-1]==v['afterScene']['clear'],'one exact admitted native frame with stable chart widths, native clear and no redundant frame')
 def check_cases(p,case,docs,pages,seeds):
  snaps=load(p/'snapshots.json');sn={x['name']:x for x in snaps};need(case=='consent' or load(p/'chooser-cancel.json') is None,'no unrelated native chooser cancel receipt');need(len(sn)==len(snaps),'unique named native case snapshots')
  for q in snaps:compare_snapshot(docs,q)
@@ -1239,7 +1292,9 @@ def check_cases(p,case,docs,pages,seeds):
   r=actions[0];a,b=r['before'],r['after'];unchanged(docs,a,b,'native passive source selection exact raw');ev=doc(docs,a)['evidence'];down=event_match(ev,a,b,lambda e:e['type']=='pointerdown'and e['id']=='s3mask-model'and e['pointerType']=='mouse'and e['primary'] is True and e['button']==0 and e['buttons']==1);up=event_match(ev,a,b,lambda e:e['type']=='pointerup'and e['id']=='s3mask-model'and e['pointerType']=='mouse'and e['primary'] is True and e['button']==0 and e['buttons']==0)
   need(len(down)==len(up)==1 and down[0]['pointerId']==up[0]['pointerId']and down[0]['ordinal']<up[0]['ordinal']and all(abs(z['x']-r['x'])<=1 and abs(z['y']-r['y'])<=1 for z in down+up)and not b['plaqueHidden'],'native passive exact source pointer stationary ownership')
   need(r['beforeScene']['product']['fieldWidth']==1.64 and a['labels']['field']=='1640 mm common viewport field · 1640 mm current documentary field','actual starting metric field')
+  renderRows=viewport_render_roster(ev)
   def external(v,zero=False):
+   viewport_external_paint(v,renderRows,zero)
    pre,post=v['before'],v['after'];e=v['receipt'];unchanged(docs,pre,post,'controlled layout and outer redraw cannot mutate record')
    need(e['actualRenderer'] is True and e['before']['raw']==e['requestedState']['raw']==e['after']['raw']==pre['raw']==post['raw']and e['before']['writes']==e['requestedState']['writes']==e['after']['writes']==pre['writes']==post['writes'] and e['before']['ordinal']>=pre['ordinal']and e['after']['ordinal']<=post['ordinal']and e['before']['renderCalls']==e['requestedState']['renderCalls']==pre['renderCalls'],'same-task controlled actual renderer request')
    if zero:
@@ -1249,7 +1304,9 @@ def check_cases(p,case,docs,pages,seeds):
   external(actions[1]);external(actions[2],True);k=actions[3];delta(docs,k['before'],k['after'],'rewind',None,lambda e:e['id']=='s3mask-rewind'and e['type']=='click');need(k['before']['draws']==k['after']['draws']and k['before']['renderCalls']==k['after']['renderCalls']and k['after']['viewportState']=='parked','explicit trusted independent action only, no collapsed draw')
   k=actions[4];unchanged(docs,k['before'],k['after'],'collapsed theme no raw mutations');need(k['changed']is True and k['after']['theme']=='dark'and k['before']['draws']==k['after']['draws']and k['before']['renderCalls']==k['after']['renderCalls'],'native collapsed theme no actual render')
   need(len(event_match(doc(docs,k['before'])['evidence'],k['before'],k['after'],lambda e:e['type']=='click'and e['tag']=='BUTTON'and e['id'] in (None,'')))==1,'actual trusted theme button')
+  parked_theme_drain(k['drain'],k['before'],k['after'])
   external(actions[5]);need(actions[1]['receipt']['afterPlaque']['left']==actions[5]['receipt']['afterPlaque']['left']and actions[1]['receipt']['afterPlaque']['top']==actions[5]['receipt']['afterPlaque']['top'],'actual same-size restore exact anchored plaque')
+  final=ev['snapshot'];settled=actions[5]['after'];need(final['renderCalls']==settled['renderCalls'] and final['draws']==settled['draws']and final['raw']==settled['raw']and final['writes']==settled['writes'],'actual no later redundant render or write after settled viewport restore')
   names=standard
  elif case=='focus':
   verify_focus_controls(focus_control,pages,sn);verify_focus_driver(p.parent,focus_control)
@@ -1322,10 +1379,13 @@ def check_cases(p,case,docs,pages,seeds):
   for field,value in [('asset',asset),('view',view)]:
    xs=[x for x in ev['events']if x['trusted']and x['type']=='click'and x[field] is not None and x['ordinal']<=a['ordinal']];need(xs and xs[-1][field]==value and xs[-1]['raw']==a['raw'],'exact actual native fixed source/view choice')
  return len(sn),len(actions)
+PRIOR_TERMINAL=json.loads(base64.b64decode('eyJydW4iOnsiaWQiOjUzMDI4ODgzMjgyLCJoZWFkX3NoYSI6IjQzODFmMWIwMzNiZjY2ZmIwYzIyYWNhMTA1ODExMmMwNDBiMjQwZTMiLCJoZWFkX2JyYW5jaCI6ImVxdWlwbWVudC9xYS0wNy0wNS1pbmN1Y3l0ZS1maXJzdC1mN2E5ZDYiLCJldmVudCI6InB1c2giLCJydW5fYXR0ZW1wdCI6MSwic3RhdHVzIjoiY29tcGxldGVkIiwiY29uY2x1c2lvbiI6ImZhaWx1cmUifSwiam9icyI6eyJjYXB0dXJlIChsaWZlY3ljbGUpIjpbMTY0MjAwMTAwMTExLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKHZpc3VhbCkiOlsxNjQyMDAxMDAzNzIsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAoZ2wpIjpbMTY0MjAwMTAwMzg3LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKGNvbnNlbnQpIjpbMTY0MjAwMTAwNDI2LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKGludGVncml0eSkiOlsxNjQyMDAxMDA0NTQsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAocG9pbnRlcikiOlsxNjQyMDAxMDA0OTMsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAoYXV0aG9yaXR5KSI6WzE2NDIwMDEwMDUyMiwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlICh2aWV3cG9ydCkiOlsxNjQyMDAxMDA1MjcsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAobmFycm93XzMyMCkiOlsxNjQyMDAxMDA1MzMsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAobm9ybWFsKSI6WzE2NDIwMDEwMDU1NSwiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlIChuYXJyb3dfMzkwKSI6WzE2NDIwMDEwMDYyMywiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlIChuYXJyb3dfNzY4KSI6WzE2NDIwMDEwMDYzMCwiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlIChmb2N1cykiOlsxNjQyMDAxMDA4NjMsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwidW5pb24iOlsxNjQyMDQwOTEwMTYsImNvbXBsZXRlZCIsImZhaWx1cmUiXX0sImFydGlmYWN0cyI6eyJzM21hc2stMDcwNS1pbnRlZ3JpdHkiOlsxODM1NzE4NTE1MSwxNjQ3ODIsInNoYTI1NjoxY2U1ZDIyMjY3NTAzYmQ0ZmNiNDBjZDZkN2I5YmU0ZGFhZGEwYWIxMmI4Nzc2YWFhMjQ1OThlMWFiYWJjM2Q2Il0sInMzbWFzay0wNzA1LWdsIjpbMTgzNTcxNTAzMjEsMTY5MzEyLCJzaGEyNTY6MTI0ZGEwOTBjMWFlYjY2Yzc0NDg3OWY1ZWI2ZTRkZGJlZGY4M2Q3ZjdiMjY3YWYwMzBkZGQ2MWEwMWIxNDAxNCJdLCJzM21hc2stMDcwNS1jb25zZW50IjpbMTgzNTcxMTA0MzYsMjQ2MDAxLCJzaGEyNTY6NDAyMDllYWY3OTM3NGMxOTA3NmQ0YjQ5ZjA2YWI4MDE5ZTI3ZTYzZjE5NGYxMTBlODkzZGM3YTkxM2E5OTViYyJdLCJzM21hc2stMDcwNS1uYXJyb3dfNzY4IjpbMTgzNTY3OTU4MDAsNzc4NDg4LCJzaGEyNTY6MzEzNjJiNzA0YTU5ODBlMDVlMWY2Y2QxYTc3YjM5ZWQ1OTY2ODY2NGMyODk3YTk0MjFhODI0YzQzY2MyZTQ0MiJdLCJzM21hc2stMDcwNS1uYXJyb3dfMzkwIjpbMTgzNTY3NDYxMjcsNzIzNDU4LCJzaGEyNTY6ZDFlODIzMWFkMmY1ZWYzNDI3YjY4MTNiMzRhMmU0YTUyYzFiMWM4ZTY2MDczNWQ5Nzk2YzAxZGRlMTgzOGE2ZiJdLCJzM21hc2stMDcwNS1uYXJyb3dfMzIwIjpbMTgzNTY0MDY1MDksNzE1NDQwLCJzaGEyNTY6MTc0NjJkODA4OTE0NzI3YWNiMjAyM2ZmM2VkOTY1YjI2Y2E5OTYzY2M4OGNjZGMxYjZlNGE2ODA1YjAzZDE0YyJdLCJzM21hc2stMDcwNS1ub3JtYWwiOlsxODM1NjMyNjc5NCwxMzA5OTk2LCJzaGEyNTY6OTlkMGViZjZhNjVjNjA2NmNjMGUyMDZlMDI3OThkOTNjYzg2YmFjN2FkNjZhYzU4ZjcxZWQwMGViYWRhODdkNiJdLCJzM21hc2stMDcwNS1wb2ludGVyIjpbMTgzNTYyNjczMTIsNjIyMTg5LCJzaGEyNTY6NGY3YzhjNGNmYTM2MjViN2Y1NjAwMWM3NWU1M2ZmNDllY2ZlYjhjNmI2NzI0ZTZiN2VjNjM0Y2M4Zjc4NzNlNiJdLCJzM21hc2stMDcwNS1saWZlY3ljbGUiOlsxODM1NjEzODMwNSwxNTg1NDAsInNoYTI1NjpmZTg4NzIyZWQzYjNlM2UwMDA5MzZiNzRjZGI0NGI4YjQ4NmM0YjEzYTdjZTVkMTM2Mzg4Nzc1NDY1MThjZjIzIl0sInMzbWFzay0wNzA1LXN0cmljdC11bmlvbiI6WzE4MzU2MDA0NzIyLDQ4MzA2LCJzaGEyNTY6OTA0NjJmMzQ1ODRlYzE0OTkxZTQyNTZmZWMyNjE5MDNiODZhZTlmZDJmY2FlMWRiNTEzMDdhMTFiY2RkOTYxMSJdLCJzM21hc2stMDcwNS1hdXRob3JpdHkiOlsxODM1NTgxOTY4MCwyMDA5NjYsInNoYTI1NjphZWMyYjVhMzJjMWRhY2UyZGQxZmZiNjM3OGU4ZGU1ZDk3NjFmZWFjYmY0YjllOTAyYjM2NDFhZGRkZjhjZDhlIl0sInMzbWFzay0wNzA1LWZvY3VzIjpbMTgzNTU2NjM4MTYsMTY0MTc3NSwic2hhMjU2OjFhODI2M2FjYjgwYzI1ZjZmNTFkMjI1ZTg1M2RhODExYzAwZDgzNDNmM2ZhOWY5MWUxYWYzMDhkOGU3OGE3ODEiXSwiczNtYXNrLTA3MDUtdmlzdWFsIjpbMTgzNTUyNzg4MzYsMjAyOTgyMCwic2hhMjU2OmFmOTM3YjZmOGJmYmI0NzY2NjQxNGE4OTA4YTM2N2UxM2YzNmJkNTdlMjY3NzY0YjNiMzUwNTk4MjNlZDc2NzAiXSwiczNtYXNrLTA3MDUtdmlld3BvcnQiOlsxODM1NTA2NDM2NiwzMzExMzUsInNoYTI1NjpmODhlMjZlNDNkZDc2NjQyMDJmMjhmMmRkNmQ0NjIxZjc5MWFhODViNzFkNjY0NjYyZWJiNjEzYTVkYTBjYTk0Il19fQ=='))
+def prior_terminal(row):
+ need(row==PRIOR_TERMINAL,'exact prior official terminal RED run, all14 jobs and14 artifact digests')
 def first_event(row,revision):
  need(row=={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':revision,'ref':BRANCH} and row['created'] is True and row['forced'] is False and row['deleted'] is False,'exact unforced first natural branch creation event')
 def verify_inventory(folder,case,revision,run):
- first_event(load(folder/'first-natural-event.json'),revision)
+ first_event(load(folder/'first-natural-event.json'),revision);prior_terminal(load(folder/'prior-terminal.json'))
  m=load(folder/'artifact-inventory.json');q=load(folder/'runner.json');actual={}
  for p in folder.rglob('*'):
   if p.is_file()and p!=folder/'artifact-inventory.json':
@@ -1343,6 +1403,42 @@ def selftest(seeds):
  head='a'*40;event={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':head,'ref':BRANCH};pos('exact modeled first natural event',lambda:first_event(event,head))
  for k,v in [('created',False),('forced',True),('deleted',True),('before','b'*40),('after','c'*40),('ref','refs/heads/main'),('created',1)]:neg('counterfeit first event '+k+' '+str(v),lambda k=k,v=v:first_event({**event,k:v},head))
  for k,r in seeds.items():pos('exact seed '+k,lambda r=r:need(state(r['raw'])==r['record']and independent_report(r['raw'])==r['report'],'canonical independent arithmetic'))
+ pos('exact prior 14 terminal RED jobs, 14 artifact digests',lambda:prior_terminal(PRIOR_TERMINAL))
+ for k in ('run','jobs','artifacts'):
+  v=copy.deepcopy(PRIOR_TERMINAL);v[k]={};neg('prior official immutable '+k,lambda v=v:prior_terminal(v))
+ # Same actual integer scroll before and after re-reading plot. Native tiled
+ # overview changed the viewport row between them; all other layout is exact.
+ scr={'scroll':[0,2066],'viewport':[1440,1000,1],'doc':[1425,6000,1425,1425,1425]};tileScr={**scr,'scroll':[0,2543]}
+ r={'id':'tile','plotScroll':{'initial':scr,'tiled':tileScr,'restored':copy.deepcopy(scr)},'nativePlot':{'scroll':[0,2066,1425,1425,1425]},'afterPlot':{'scroll':[0,2066,1425,1425,1425]}}
+ ov={'initial':scr,'tiles':[{'after':tileScr}]};pos('exact native plot restored original integer scroll after tiled viewport',lambda:chart_scroll_verify(r,ov))
+ for key,changed in [('restored',tileScr),('tiled',scr),('initial',{**scr,'scroll':[0,2066.5]}),('restored',{**scr,'doc':[1425,5999,1425,1425,1425]})]:
+  q=copy.deepcopy(r);q['plotScroll'][key]=changed;neg('native plot scroll rejects '+key+str(changed['scroll']),lambda q=q:chart_scroll_verify(q,ov))
+ q=copy.deepcopy(r);q['nativePlot']['scroll'][1]=2543;neg('native SVG raw object wrong viewport scroll',lambda:chart_scroll_verify(q,ov))
+ # Actual deferred theme drain, source current native context read-only paint;
+ # test deliberately allows old applied palette only in initial parked steps.
+ def st(ordinal,at,theme='dark',calls=10,draws=860,park=True):
+  return {'raw':seeds['visual']['raw'],'writes':1,'draws':draws,'renderCalls':calls,'ordinal':ordinal,'at':at,'authority':True,'viewportState':'parked'if park else'ready','canvasReady':None if park else'true','theme':theme,'nativeLost':False}
+ def paint(a,current=True,widths=[657,657]):
+  matte='#302f2d'if a['theme']=='dark'else'#e8dfce';return{'state':copy.deepcopy(a),'chartWidths':list(widths),'cssPalette':matte,'sharedPalette':matte,'rendererPalette':matte if current else'#e8dfce','rendererCanvas':True}
+ aa,bb=st(40,100,theme='light'),st(44,151)
+ dr=[{'stage':'start','stamp':None,'paint':paint(st(41,105),False)},{'stage':'raf1','stamp':120,'paint':paint(st(42,122))},{'stage':'raf2','stamp':137,'paint':paint(st(43,138))},{'stage':'task','stamp':None,'paint':paint(st(44,150))}]
+ pos('native parked theme two frame callbacks and separate task, no actual render',lambda:parked_theme_drain(dr,aa,bb))
+ for label,mut in [('missing frame',lambda x:x.pop(1)),('same animation frames',lambda x:x[2].update(stamp=120)),('future timestamp',lambda x:x[1].update(stamp=140)),('stale applied palette',lambda x:x[-1]['paint'].update(rendererPalette='#e8dfce')),('fake native renderer',lambda x:x[-1]['paint'].update(rendererCanvas=False)),('changed raw',lambda x:x[2]['paint']['state'].update(raw=None)),('source write',lambda x:x[2]['paint']['state'].update(writes=2)),('extra raw draw',lambda x:x[2]['paint']['state'].update(draws=861)),('extra render',lambda x:x[2]['paint']['state'].update(renderCalls=11)),('unparked',lambda x:x[2]['paint']['state'].update(viewportState='ready')),('chart width drift',lambda x:x[2]['paint'].update(chartWidths=[658,657]))]:
+  q=copy.deepcopy(dr);mut(q);neg('parked theme drain rejects '+label,lambda q=q:parked_theme_drain(q,aa,bb))
+ # Each admitted source renderer wrapper call is cross-joined to actual clear
+ # ordinal, native stack, chart widths and exact call/draw interval.
+ pre=st(44,151,calls=0,draws=0);post=st(47,156,calls=1,draws=86,park=False);clear={'context':0,'ordinal':46,'rgba':[.18824100494384766,.184319406747818,.17647621035575867,1]}
+ rr={'call':1,'start':44,'end':47,'stack':'Error at renderer.render (http://127.0.0.1'+ROOT+'pointer.mjs:70:9)','before':paint(pre),'after':paint(post),'clear':[clear],'drawDelta':86}
+ ev={'snapshot':post,'viewportRenderEvidence':[rr],'clears':[clear]};pos('one exact native renderer stack and clear/draw interval',lambda:viewport_render_roster(ev))
+ for label,mut in [('foreign stack',lambda x:x['viewportRenderEvidence'][0].update(stack='foreign')),('wrong call ordinal',lambda x:x['viewportRenderEvidence'][0].update(call=2)),('wrong increment',lambda x:x['viewportRenderEvidence'][0].update(drawDelta=0)),('wrong clear',lambda x:x['viewportRenderEvidence'][0].update(clear=[])),('duplicate frame',lambda x:x['viewportRenderEvidence'].append(copy.deepcopy(rr))),('wrong context',lambda x:x['viewportRenderEvidence'][0]['before'].update(rendererCanvas=False))]:
+  q=copy.deepcopy(ev);mut(q);neg('native renderer trace rejects '+label,lambda q=q:viewport_render_roster(q))
+ # Same-task positive layout native paint with one exact underlying render.
+ # The later settled observation may have a later event ordinal but no state delta.
+ v={'before':pre,'after':post,'receipt':{'before':pre,'requestedState':pre,'after':post,'paintBefore':paint(pre),'paintRequested':paint(pre),'paintAfter':paint(post)},'settledPaint':paint({**post,'at':158,'ordinal':48}),'afterScene':{'clear':clear}}
+ pos('actual one admitted viewport frame and independent settled paint',lambda:viewport_external_paint(v,[rr]))
+ for label,mut in [('changed settled chart width',lambda x:x['settledPaint'].update(chartWidths=[658,657])),('changed settled draws',lambda x:x['settledPaint']['state'].update(draws=87)),('wrong native renderer clear',lambda x:x['afterScene'].update(clear={})),('source state mismatch',lambda x:x['receipt']['paintRequested']['state'].update(raw=None)),('wrong settled palette',lambda x:x['settledPaint'].update(rendererPalette='#e8dfce'))]:
+  q=copy.deepcopy(v);mut(q);neg('actual viewport paint rejects '+label,lambda q=q:viewport_external_paint(q,[rr]))
+ neg('actual viewport external paint rejects missing admitted frame',lambda:viewport_external_paint(v,[]))
  raw=seeds['a']['raw'];neg('noncanonical whitespace',lambda:state(raw+' '));neg('source pin forged',lambda:state(raw.replace(SOURCES['model'],'0'*64)));neg('checkpoint forged',lambda:state(raw.replace('"frame":4','"frame":5')))
  neg('invalid action',lambda:state(raw.replace('"action":"frame"','"action":"process"')))
  neg('sealed checkpoint forged',lambda:state(seeds['normal']['raw'].replace('"sealed":true','"sealed":false')))
@@ -1657,6 +1753,24 @@ def selftest(seeds):
   return im,q
  rr=independent_report(seeds['visual']['raw']);im,rq=modeled_raster(rr)
  pos('modeled exact source dashed outline, every grid boundary and raster glyph',lambda:raster_verify(im,rq,rr,'light'))
+ # Source U native Chromium upper-corner alternatives; model both palettes,
+ # preserving original strict ideal branch and all other edge/grid classes.
+ for mode in ('light','dark'):
+  pal=source_raster_palette(mode);native,q0=modeled_raster(rr,mode);points=[]
+  for gap in region_samples(rr):
+   if gap['marked']:continue
+   for pp in gap['pixels']:
+    xx,yy=pp;xm=(xx-64)%12;ym=(yy-45)%12
+    if ym==0 and xm in (0,11) and abs(source_gap_grid_alpha(pp)-(.399375 if xm==0 else .534515625))<.00001:
+     points.append((gap,pp));base=raster_base(rr,pal,*pp);alpha=.225 if xm==0 else .399375;native.putpixel(pp,tuple(round(v+(w-v)*alpha)for v,w in zip(base,pal['grid'])))
+  need(points,'exact U upper-corner source scope')
+  pos('modeled native exact U upper corner alternatives '+mode,lambda native=native,q0=q0,rr=rr,mode=mode:raster_verify(native,q0,rr,mode))
+  for label,pixel in [('erased',None),('foreign palette',(255,0,255)),('faint',(1,1,1))]:
+   bad=native.copy();gap,pp=points[0];base=raster_base(rr,pal,*pp);bad.putpixel(pp,base if pixel is None else pixel)
+   neg('native corner alternative rejects '+mode+' '+label,lambda bad=bad,q0=q0,rr=rr,mode=mode:raster_verify(bad,q0,rr,mode))
+  gap,pp=points[0];alt=.225 if (pp[0]-64)%12==0 else .399375
+  neg('corner alternative rejects wrong original region '+mode,lambda:need(gap_grid_valid({'original':{**rr['original'],'region':'B'}},gap,pp,alt),'scope'))
+
  for mode in ('light','dark'):
   for name,rep in [('present',independent_report(None)),('absent',rr)]:
    im0,q0=modeled_raster(rep,mode);pos('modeled original '+mode+' '+name+' exact grid and perimeter',lambda im0=im0,q0=q0,rep=rep,mode=mode:raster_verify(im0,q0,rep,mode))
@@ -1776,8 +1890,8 @@ def main():
  if a.selftest:return selftest(seeds)
  need(a.root and a.build and a.run and re.fullmatch(r'[a-f0-9]{40}',a.head),'official actual union args')
  oid=lambda ref:subprocess.check_output(['git','rev-parse',ref],text=True).strip()
- need(oid('HEAD')==a.head and oid('HEAD~2')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~2^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720' and oid('HEAD~1^{tree}')=='f7a9d6152965f0f927ac396a2d797bb2582f5d1c','fresh actual union checkout independent exact source lineage')
- for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2')]:need(subprocess.check_output(['git','rev-list','--parents','-n','1',ref],text=True).split()==[oid(ref),oid(parent)],'exact introduced parent chain, excluding main shallow boundary')
+ need(oid('HEAD')==a.head and oid('HEAD~3')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~3^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720' and oid('HEAD~2')=='a19014e4888116106ac405d0cb29db2edfca3e1d' and oid('HEAD~2^{tree}')=='f7a9d6152965f0f927ac396a2d797bb2582f5d1c'and oid('HEAD~1')=='4381f1b033bf66fb0c22aca1058112c040b240e3'and oid('HEAD~1^{tree}')=='eb12a6f19780c0904c66ee7b827299a6c0033ef9','fresh actual union checkout independent exact source and first actual lineage')
+ for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3')]:need(subprocess.check_output(['git','rev-list','--parents','-n','1',ref],text=True).split()==[oid(ref),oid(parent)],'exact introduced parent chain, excluding main shallow boundary')
  expected=json.loads(subprocess.check_output(['node','scripts/equipment-models/07-05/fixtures.mjs','--dist',str(a.build)],text=True));independent=json.loads(subprocess.check_output(['node','scripts/equipment-models/07-05/fixtures.mjs','--expected'],text=True));need(independent=={k:v for k,v in expected.items()if k!=LEGACY},'fresh exact publication transformation')
  need(sorted(x.name for x in a.root.iterdir())==sorted('s3mask-0705-'+c for c in CASES),'exact complete official natural native case artifact roster')
  fresh=json.loads(subprocess.check_output(['python','scripts/equipment-models/07-05/union.py','--selftest','--seeds',str(a.seeds)],text=True));result=[];lineages=[]
@@ -1789,12 +1903,12 @@ def main():
   need(load(folder/'static-python.json')==fresh and fresh['positive'] and fresh['negative'],'modeled independent adversary receipt')
   for name in ['source22.log','source24.log']:
    s=(folder/name).read_text();need(re.search(r'(?:#|ℹ) tests 33\b',s) and re.search(r'(?:#|ℹ) pass 33\b',s) and re.search(r'(?:#|ℹ) fail 0\b',s),'exact all 33 approved original/current tests')
-  ln=load(folder/'lineage.json');need(ln['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and ln['baseTree']=='a5c44951e5dce7673ced7994381c229e7c9ee720'and ln['sourceTree']=='f7a9d6152965f0f927ac396a2d797bb2582f5d1c'and re.fullmatch(r'[a-f0-9]{40}',ln['sourceCommit'])and len({ln['base'],ln['sourceCommit'],a.head})==3 and ln['qa']==a.head and ln['qaTree']==oid('HEAD^{tree}') and ln['sourceCommit']==oid('HEAD~1') and [ln[k]for k in ('baseLeaves','sourceLeaves','qaLeaves')]==[9589,9601,9609]and ln['qaPaths']==sorted(['.github/workflows/equipment-07-05-incucyte-native-first.yml']+['scripts/equipment-models/07-05/'+p for p in ('browser.py','fixtures.mjs','geometry.mjs','roles.json','runtime.js','union.py','source-pins.json')]),'exact source and sole eight-path additive QA ancestry');lineages.append(ln)
+  ln=load(folder/'lineage.json');need(ln['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and ln['baseTree']=='a5c44951e5dce7673ced7994381c229e7c9ee720'and ln['sourceTree']=='f7a9d6152965f0f927ac396a2d797bb2582f5d1c'and ln['sourceCommit']=='a19014e4888116106ac405d0cb29db2edfca3e1d'and ln['firstActual']=='4381f1b033bf66fb0c22aca1058112c040b240e3'and ln['firstActualTree']=='eb12a6f19780c0904c66ee7b827299a6c0033ef9'and ln['qa']==a.head and ln['qaTree']==oid('HEAD^{tree}') and [ln[k]for k in ('baseLeaves','sourceLeaves','firstActualLeaves','qaLeaves')]==[9589,9601,9609,9609]and ln['firstQaPaths']==sorted(['.github/workflows/equipment-07-05-incucyte-native-first.yml']+['scripts/equipment-models/07-05/'+p for p in ('browser.py','fixtures.mjs','geometry.mjs','roles.json','runtime.js','union.py','source-pins.json')])and ln['qaPaths']==sorted(['.github/workflows/equipment-07-05-incucyte-native-first.yml']+['scripts/equipment-models/07-05/'+p for p in ('browser.py','runtime.js','union.py')]),'exact source and sole four-path QA successor ancestry');lineages.append(ln)
   sourcePins=load(pathlib.Path(__file__).with_name('source-pins.json'));need(load(folder/'source-pins.json')==sourcePins and len(sourcePins)==58,'exact source pin receipt')
   for r in sourcePins:
    b=pathlib.Path(r['path']).read_bytes();need((len(b),SHA(b),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git']),'independent source pin '+r['path'])
   m22=load(folder/'matrix22.json');m24=load(folder/'matrix24.json');need(m22==m24==json.loads(subprocess.check_output(['node','scripts/equipment-models/07-05/fixtures.mjs','--matrix'],text=True))and matrix_verify(m22)==70,'exact dual/fresh source matrix and independent mask comparator')
-  status=load(p/'status.json');need(status['case']==case and status['revision']==a.head and status['browserType']=='native-headful'and status['error']is None and status['pageerrors']==[],'complete actual native case success')
+  status=load(p/'status.json');need(status['case']==case and status['revision']==a.head and status['browserType']=='native-headful'and status['error']is None and status['pageerrors']==[],'complete actual native case success');need(load(p/'plot-diagnostics.json')==[],'no unretained or mismatched actual plot producer diagnostics')
   docs,pages,t,labels=transport(p,pub,a.build,case);images=load(p/'images.json');rays=load(p/'rays.json');gi,ra=check_geometry(p,images,rays,docs,case,seeds);snap,act=check_cases(p,case,docs,pages,seeds);charts,glyphs,pixels=charts_verify(p,images,docs,case,seeds,load(p/'overviews.json'));roles=roles_verify(p,load(p/'roles.json'),images,docs,case,seeds);file_bounds=verify_file_bounds(p,load(p/'file-bounds.json'),images,docs,case,seeds);layout_elements=verify_narrow_layouts(p,images,docs,case,seeds);overviews=verify_overviews(p,load(p/'overviews.json'),images,docs,case)
   result.append({'case':case,'artifactFiles':n,'nativeHTTP':t,'nativeDocuments':len(docs),'modelImages':gi,'sourceOwnedRays':ra,'nativeCharts':charts,'nativeSVGglyphs':glyphs,'nativeSVGpixelSupports':pixels,'independentMatrixChecks':70,'nativeNamedSnapshots':snap,'actions':act,'nativeTextRoles':roles,'nativeFileGeometry':file_bounds,'nativeLayoutElements':layout_elements,'nativeTiledOverviews':overviews})
  need(all(x==lineages[0]for x in lineages),'one exact source+QA candidate union')

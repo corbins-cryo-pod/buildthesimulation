@@ -25,7 +25,7 @@ class QA:
  def __init__(self,a,b,server):
   self.a=a;self.b=b;self.server=server;self.origin=f'http://127.0.0.1:{server.server_port}';self.out=pathlib.Path(a.out);self.out.mkdir(parents=True,exist_ok=True)
   self.runtime=pathlib.Path(__file__).with_name('runtime.js').read_text();self.seeds=json.load(open(a.seeds));self.pins=json.load(open(a.pins));self.role_manifest=json.load(open(pathlib.Path(__file__).with_name('roles.json')))
-  self.pages=[];self.contexts=[];self.snapshots=[];self.raws=[];self.images=[];self.rays=[];self.roles=[];self.overviews=[];self.actions=[];self.downloads=[];self.files=[];self.errors=[];self.focus_controls=None;self.file_bounds=[];self.chooser_cancel=None
+  self.pages=[];self.contexts=[];self.snapshots=[];self.raws=[];self.images=[];self.rays=[];self.roles=[];self.overviews=[];self.actions=[];self.downloads=[];self.files=[];self.errors=[];self.focus_controls=None;self.file_bounds=[];self.chooser_cancel=None;self.plot_diagnostics=[]
  def need(self,q,m):
   if not q:raise AssertionError(m)
  def raw(self,k):return self.seeds[k]['raw']
@@ -33,7 +33,7 @@ class QA:
  def context(self,width=1440,height=1000,touch=False):
   c=self.b.new_context(viewport={'width':width,'height':height},device_scale_factor=1,accept_downloads=True,has_touch=touch,color_scheme='light');self.contexts.append(c);return c
  def page(self,c,label,route=ROOT,seed=None,seedEnabled=True,deny=False,aba=False):
-  p=c.new_page();p.add_init_script('('+self.runtime+')('+json.dumps({'key':KEY,'seed':seed,'seedEnabled':seedEnabled,'denied':deny,'aba':aba,'focusEvidence':self.a.case=='focus'})+')')
+  p=c.new_page();p.add_init_script('('+self.runtime+')('+json.dumps({'key':KEY,'seed':seed,'seedEnabled':seedEnabled,'denied':deny,'aba':aba,'focusEvidence':self.a.case=='focus','viewportEvidence':self.a.case=='viewport'})+')')
   s=c.new_cdp_session(p);n={'id':len(self.pages),'label':label,'origin':self.origin,'requests':{},'responses':{},'bodies':{},'scripts':[],'live':{},'documents':[],'pagehide':[],'failures':[],'finished':{},'redirects':[],'serverBodies':{}}
   self.pages.append((p,s,n));s.send('Page.enable');s.send('Network.enable',{'maxTotalBufferSize':64000000,'maxResourceBufferSize':12000000});s.send('Network.setCacheDisabled',{'cacheDisabled':True})
   s.on('Runtime.executionContextCreated',lambda e:n['live'].update({e['context']['id']:e['context']}));s.on('Runtime.executionContextDestroyed',lambda e:n['live'].pop(e['executionContextId'],None));s.on('Runtime.executionContextsCleared',lambda e:n['live'].clear());s.send('Runtime.enable');s.send('Debugger.enable')
@@ -256,12 +256,24 @@ class QA:
  def chart(self,p,name,id):
   l=p.locator('#s3mask-'+id);l.scroll_into_view_if_needed();p.mouse.move(0,0);p.wait_for_timeout(150);f=self.frame(p);n=self.info(p)[1]
   a=self.snap(p,'image:'+name+':before');scene=self.scene(p);expr='__s3maskqa.raster()' if id=='raster' else '__s3maskqa.plot('+json.dumps(id)+')';before=lossless(p,expr)
-  self.overview(p,'plot-'+name,'#s3mask-'+id);ov=self.overviews[-1];after=lossless(p,expr);b=self.snap(p,'image:'+name+':after');z=self.scene(p);ff=self.frame(p)
-  self.need(before==after and scene==z and a['raw']==b['raw'] and a['writes']==b['writes'] and ff['loaderId']==f['loaderId']and ff['id']==f['id'],'stable exact native plot including all viewport tiles')
+  scroll_expr='__s3maskqa.plotScroll()';initial=lossless(p,scroll_expr)
+  self.overview(p,'plot-'+name,'#s3mask-'+id);ov=self.overviews[-1];tiled=lossless(p,scroll_expr)
+  # The tiled capture deliberately changes scrollY. Restore exactly the original
+  # integer scroll before re-reading screen-space native glyph extents; do not
+  # normalize the tiny floating arithmetic differences or weaken equality.
+  self.need(initial['scroll'][0]==0 and type(initial['scroll'][1]) is int,'exact original integer plot scroll')
+  p.evaluate("([x,y])=>window.scrollTo({left:x,top:y,behavior:'instant'})",initial['scroll'])
+  restored=lossless(p,scroll_expr);after=lossless(p,expr);b=self.snap(p,'image:'+name+':after');z=self.scene(p);ff=self.frame(p)
+  receipt={'initial':initial,'tiled':tiled,'restored':restored}
+  stable=before==after and initial==restored and scene==z and a['raw']==b['raw'] and a['writes']==b['writes'] and a['authority'] and b['authority'] and ff['loaderId']==f['loaderId']and ff['id']==f['id']
+  if not stable:
+   # Retain both exact original native producer objects before the failure.
+   self.plot_diagnostics.append({'name':name,'beforePlot':before,'afterPlot':after,'plotScroll':receipt,'before':a,'after':b,'beforeScene':scene,'afterScene':z,'frameBefore':f,'frameAfter':ff})
+  self.need(stable,'stable exact native plot after restoring original scroll including all viewport tiles')
   backing=None
   if id=='raster':
    data=base64.b64decode(before.pop('data').split(',',1)[1]);after.pop('data');path=self.out/(name+'-backing.png');path.write_bytes(data);backing={'file':path.name,'bytes':len(data),'sha256':SHA(data),'bitmap':list(Image.open(path).size)}
-  self.images.append({'name':name,'kind':'chart','id':id,'file':ov['file'],'sha256':ov['sha256'],'bitmap':ov['bitmap'],'nativePlot':before,'afterPlot':after,'overview':ov['name'],'backing':backing,'scene':scene,'afterScene':z,'before':a,'snapshot':b,'theme':a['theme'],'native':{'page':n['id'],'frame':f['id'],'loader':f['loaderId']}})
+  self.images.append({'name':name,'kind':'chart','id':id,'file':ov['file'],'sha256':ov['sha256'],'bitmap':ov['bitmap'],'nativePlot':before,'afterPlot':after,'plotScroll':receipt,'overview':ov['name'],'backing':backing,'scene':scene,'afterScene':z,'before':a,'snapshot':b,'theme':a['theme'],'native':{'page':n['id'],'frame':f['id'],'loader':f['loaderId']}})
  def viewport(self):
   p=self.page(self.context(),'viewport',seed=self.raw('visual'));self.ready(p);self.pose(p,'direct','whole')
   external=lambda w,h,c=False:lossless(p,'__s3maskqa.externalViewport('+json.dumps({'width':w,'height':h,'collapse':c})+')')
@@ -270,14 +282,17 @@ class QA:
   self.need(point is not None,'actual passive source surface available');a=self.snap(p,'viewport-select:before');s=self.scene(p);g=self.geometry(p);p.mouse.click(point['x'],point['y']);self.wait(p,"()=>!document.getElementById('s3mask-plaque').hidden");b=self.snap(p,'viewport-select:after');z=self.scene(p);pl=lossless(p,'__s3maskqa.plaque()');self.need(a['raw']==b['raw']and a['writes']==b['writes']and not pl['hidden'],'actual passive plaque selection without source write')
   self.actions.append({'name':'viewport-select','kind':'passive-selection','before':a,'after':b,'beforeScene':s,'afterScene':z,'geometry':g,**point,'plaque':pl,'preparation':first})
   for name,w,h,collapsed in [('viewport-outer-first',1200,400,False),('viewport-zero',1200,400,True),('viewport-restore',1200,400,False)]:
-   pre=self.snap(p,name+':before');oldScene=self.scene(p);receipt=external(w,h,collapsed);newScene=self.scene(p);p.wait_for_timeout(180);after=self.snap(p,name+':after');finalScene=self.scene(p)
+   pre=self.snap(p,name+':before');oldScene=self.scene(p);receipt=external(w,h,collapsed);newScene=self.scene(p);p.wait_for_timeout(180);after=self.snap(p,name+':after');finalScene=self.scene(p);settledPaint=lossless(p,'__s3maskqa.viewportPaint()')
    self.need(pre['raw']==after['raw']and pre['writes']==after['writes'],'QA layout/render not a source action')
-   self.actions.append({'name':name,'kind':'viewport-external','before':pre,'after':after,'beforeScene':oldScene,'afterScene':newScene,'settledScene':finalScene,'receipt':receipt,'settledPlaque':lossless(p,'__s3maskqa.plaque()')})
+   self.actions.append({'name':name,'kind':'viewport-external','before':pre,'after':after,'beforeScene':oldScene,'afterScene':newScene,'settledScene':finalScene,'receipt':receipt,'settledPlaque':lossless(p,'__s3maskqa.plaque()'),'settledPaint':settledPaint})
    if collapsed:
     self.need(after['viewportState']=='parked' and after['canvasReady'] is None and after['draws']==pre['draws'],'actual source zero viewport suppresses native frame')
     self.action(p,'viewport-collapsed-action','rewind','rewind',None,None)
-    x=self.snap(p,'viewport-collapsed-theme:before');changed=self.theme(p,'dark');y=self.snap(p,'viewport-collapsed-theme:after');self.actions.append({'name':'viewport-collapsed-theme','kind':'theme','changed':changed,'before':x,'after':y})
-    self.need(x['raw']==y['raw']and x['writes']==y['writes']and y['draws']==pre['draws'],'actual collapsed action/theme no native draw')
+    x=self.snap(p,'viewport-collapsed-theme:before');changed=self.theme(p,'dark')
+    # The product queues its own deferred theme task; shared viewer queues a
+    # native rAF. Drain both while the source is still parked, not after restore.
+    drain=lossless(p,'__s3maskqa.parkedThemeDrain()');y=self.snap(p,'viewport-collapsed-theme:after');self.actions.append({'name':'viewport-collapsed-theme','kind':'theme','changed':changed,'before':x,'after':y,'drain':drain})
+    self.need(x['raw']==y['raw']and x['writes']==y['writes']and y['draws']==pre['draws'] and y['renderCalls']==x['renderCalls'] and y['viewportState']=='parked' and drain[-1]['paint']['rendererPalette']==drain[-1]['paint']['cssPalette']==drain[-1]['paint']['sharedPalette'],'actual collapsed dark source/shared palette settled without native draw')
  def overview(self,p,name,selector):
   l=p.locator(selector);p.mouse.move(0,0);n=self.info(p)[1];f=self.frame(p)
   witness="""e=>{const b=e.getBoundingClientRect(),r=document.documentElement;return {rect:{x:b.left+scrollX,y:b.top+scrollY,w:b.width,h:b.height},scroll:[scrollX,scrollY],viewport:[innerWidth,innerHeight,devicePixelRatio],doc:[r.scrollWidth,r.scrollHeight,r.clientWidth,document.body.scrollWidth,document.body.clientWidth],theme:r.dataset.theme,text:e.innerText??e.textContent,owner:{tag:e.tagName,id:e.id,connected:e.isConnected}}}"""
@@ -372,7 +387,7 @@ class QA:
    with urllib.request.urlopen(self.origin+'/vendor/three/OrbitControls.js',timeout=10) as response:
     b=response.read();orbit={'url':response.geturl(),'status':response.status,'bytes':len(b),'sha256':SHA(b),'bom':b[:3].hex()}
   except Exception as e:self.errors.append('transport '+str(e));orbit=None
-  for name,obj in [('focus-controls.json',self.focus_controls),('chooser-cancel.json',self.chooser_cancel),('file-bounds.json',self.file_bounds),('status.json',{'case':self.a.case,'revision':self.a.revision,'error':error,'pageerrors':self.errors,'browserType':'native-headful','poisonReceipts':self.server.poison_receipts}),('snapshots.json',self.snapshots),('raws.json',self.raws),('images.json',self.images),('rays.json',self.rays),('actions.json',self.actions),('downloads.json',self.downloads),('files.json',self.files),('roles.json',self.roles),('overviews.json',self.overviews),('transport.json',[{k:v for k,v in n.items() if k!='live'} for _,_,n in self.pages]),('orbit-server.json',orbit)]:
+  for name,obj in [('focus-controls.json',self.focus_controls),('chooser-cancel.json',self.chooser_cancel),('file-bounds.json',self.file_bounds),('status.json',{'case':self.a.case,'revision':self.a.revision,'error':error,'pageerrors':self.errors,'browserType':'native-headful','poisonReceipts':self.server.poison_receipts}),('snapshots.json',self.snapshots),('raws.json',self.raws),('images.json',self.images),('rays.json',self.rays),('actions.json',self.actions),('downloads.json',self.downloads),('files.json',self.files),('roles.json',self.roles),('overviews.json',self.overviews),('plot-diagnostics.json',self.plot_diagnostics),('transport.json',[{k:v for k,v in n.items() if k!='live'} for _,_,n in self.pages]),('orbit-server.json',orbit)]:
    (self.out/name).write_text(json.dumps(obj,indent=2)+'\n')
 def main():
  p=argparse.ArgumentParser();p.add_argument('--case',choices=CASES,required=True)
