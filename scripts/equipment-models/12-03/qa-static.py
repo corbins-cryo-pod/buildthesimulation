@@ -9,7 +9,7 @@ def bad(name,f):
  except (AssertionError,KeyError,TypeError,ValueError):tests.append(name);return
  raise AssertionError('adverse accepted: '+name)
 def inv():
- return {'case':'normal','external':{'GITHUB_RUN_ID':'42','GITHUB_SHA':'a'*40,'GITHUB_RUN_ATTEMPT':'1','GITHUB_REF':'refs/heads/equipment/qa-12-03-lsm980-profile-lcd-9e79c3','GITHUB_JOB':'capture','RUNNER_NAME':'runner'}}
+ return {'case':'normal','external':{'GITHUB_RUN_ID':'42','GITHUB_SHA':'a'*40,'GITHUB_RUN_ATTEMPT':'1','GITHUB_REF':'refs/heads/equipment/qa-12-03-lsm980-lineage-d23ddd','GITHUB_JOB':'capture','RUNNER_NAME':'runner'}}
 good('exact first natural inventory',lambda:inventory_identity(inv(),'normal','42','a'*40))
 for key,value in [('GITHUB_RUN_ATTEMPT','2'),('GITHUB_REF','refs/heads/main'),('GITHUB_JOB','union'),('GITHUB_RUN_ID','other'),('GITHUB_SHA','other'),('RUNNER_NAME','')]:
  def altered(k=key,v=value):
@@ -175,22 +175,22 @@ bad('source profile foreign DOM owner refused',lambda:row_change(2,'owner',False
 bad('source profile duplicate ordinal refused',lambda:row_change(2,'ordinal',1))
 
 
-from validate import prior_actual_guard,lineage_guard,FIRST_RED,SECOND_RED,PRIOR_JOB_ROWS,ORIGINAL_QA_PATHS,RUNNER_MODS,SOURCE_CORRECTIONS,QA_MODS,THIRD_RED,THIRD_JOB_ROWS,LCD_MODS
+from validate import prior_actual_guard,lineage_guard,FIRST_RED,SECOND_RED,PRIOR_JOB_ROWS,ORIGINAL_QA_PATHS,RUNNER_MODS,SOURCE_CORRECTIONS,QA_MODS,THIRD_RED,THIRD_JOB_ROWS,LCD_MODS,FOURTH_RED,FOURTH_JOB_ROWS,LINEAGE_MODS
 def red_fixture():
  keys=('id','head_sha','head_branch','event','run_attempt','status','conclusion')
- return dict(zip(keys,FIRST_RED)),{'total_count':0,'jobs':[]},dict(zip(keys,SECOND_RED)),{'total_count':13,'jobs':[{'name':n,'id':i,'status':s,'conclusion':c,'steps':[{'name':f,'conclusion':'failure'}]if f else []}for n,i,s,c,f in PRIOR_JOB_ROWS]},dict(zip(keys,THIRD_RED)),{'total_count':13,'jobs':[{'name':n,'id':i,'status':s,'conclusion':c,'steps':[{'name':f,'conclusion':'failure'}]if f else []}for n,i,s,c,f in THIRD_JOB_ROWS]}
+ return dict(zip(keys,FIRST_RED)),{'total_count':0,'jobs':[]},dict(zip(keys,SECOND_RED)),{'total_count':13,'jobs':[{'name':n,'id':i,'status':s,'conclusion':c,'steps':[{'name':f,'conclusion':'failure'}]if f else []}for n,i,s,c,f in PRIOR_JOB_ROWS]},dict(zip(keys,THIRD_RED)),{'total_count':13,'jobs':[{'name':n,'id':i,'status':s,'conclusion':c,'steps':[{'name':f,'conclusion':'failure'}]if f else []}for n,i,s,c,f in THIRD_JOB_ROWS]},dict(zip(keys,FOURTH_RED)),{'total_count':13,'jobs':[{'name':n,'id':i,'status':s,'conclusion':c,'steps':[{'name':f,'conclusion':'failure'}]if f else []}for n,i,s,c,f in FOURTH_JOB_ROWS]}
 good('exact actual first no-job RED and second 13-job RED lineage admitted',lambda:prior_actual_guard(*red_fixture()))
 def red_mutation(w,k,v):
- a,b,c,d,e,f=red_fixture();target=[a,b,c,d,e,f][w];target[k]=v;prior_actual_guard(a,b,c,d,e,f)
+ a,b,c,d,e,f,g,h=red_fixture();target=[a,b,c,d,e,f,g,h][w];target[k]=v;prior_actual_guard(a,b,c,d,e,f,g,h)
 for w,k,v in [(1,'total_count',1),(2,'head_sha','bad'),(2,'run_attempt',2),(2,'conclusion','success'),(3,'total_count',12)]:
  bad('prior RED rejects '+str(w)+' '+k,lambda w=w,k=k,v=v:red_mutation(w,k,v))
 def red_job_mutation(field,value):
- a,b,c,d,e,f=red_fixture();d['jobs'][0][field]=value;prior_actual_guard(a,b,c,d,e,f)
+ a,b,c,d,e,f,g,h=red_fixture();d['jobs'][0][field]=value;prior_actual_guard(a,b,c,d,e,f,g,h)
 bad('prior RED wrong native job id refused',lambda:red_job_mutation('id',0))
 bad('prior RED wrong job conclusion refused',lambda:red_job_mutation('conclusion','cancelled'))
 bad('prior RED wrong first failure gate refused',lambda:red_job_mutation('steps',[{'name':'wrong','conclusion':'failure'}]))
 def lineage_fixture():
- return {'base':'297db965b87f77216791451dea6f39d837d3f4d6','originalSource':'b3c8586be67780bf10bd39a4e08d7b62cf6dc762','originalSourceTree':'c67bdb6be2980f5c34290524a105867660b4ee3a','firstActual':'a99f5485c420e9197632ac6091f317206ae98291','firstActualTree':'f6f6c45ce92afd881bb91b0e20703afdddf11d81','firstActualRun':52960489739,'priorActual':'7565345d9f492e5c8679cf70e3e87fcddba48f85','priorActualTree':'a4c06f304a03cf7df7faf702089b58442fbff155','priorActualRun':52994017812,'source':'b'*40,'sourceTree':'fc105e85379252864ea629716d5fff0aeece0500','qa':'a'*40,'baseLeaves':9589,'originalSourceLeaves':9600,'firstActualQALeaves':9610,'priorActualQALeaves':9610,'sourceLeaves':9610,'qaLeaves':9610,'qaPaths':ORIGINAL_QA_PATHS,'runnerMods':RUNNER_MODS,'sourceCorrections':SOURCE_CORRECTIONS,'qaMods':QA_MODS,'thirdActual':THIRD_RED[1],'thirdActualTree':'02bb04454295837bfc437eb4b00c2b4b6c3cf5d1','thirdActualRun':THIRD_RED[0],'thirdActualLeaves':9610,'lcdMods':LCD_MODS}
+ return {'base':'297db965b87f77216791451dea6f39d837d3f4d6','originalSource':'b3c8586be67780bf10bd39a4e08d7b62cf6dc762','originalSourceTree':'c67bdb6be2980f5c34290524a105867660b4ee3a','firstActual':'a99f5485c420e9197632ac6091f317206ae98291','firstActualTree':'f6f6c45ce92afd881bb91b0e20703afdddf11d81','firstActualRun':52960489739,'priorActual':'7565345d9f492e5c8679cf70e3e87fcddba48f85','priorActualTree':'a4c06f304a03cf7df7faf702089b58442fbff155','priorActualRun':52994017812,'source':'b'*40,'sourceTree':'fc105e85379252864ea629716d5fff0aeece0500','qa':'a'*40,'baseLeaves':9589,'originalSourceLeaves':9600,'firstActualQALeaves':9610,'priorActualQALeaves':9610,'sourceLeaves':9610,'qaLeaves':9610,'qaPaths':ORIGINAL_QA_PATHS,'runnerMods':RUNNER_MODS,'sourceCorrections':SOURCE_CORRECTIONS,'qaMods':QA_MODS,'thirdActual':THIRD_RED[1],'thirdActualTree':'02bb04454295837bfc437eb4b00c2b4b6c3cf5d1','thirdActualRun':THIRD_RED[0],'thirdActualLeaves':9610,'lcdMods':LCD_MODS,'fourthActual':FOURTH_RED[1],'fourthActualTree':'87b88cdd7be2246cce00173dcbfab8eb51b7b681','fourthActualRun':FOURTH_RED[0],'fourthActualLeaves':9610,'lineageMods':LINEAGE_MODS}
 good('source correction and QA successor exact separate lineage admitted',lambda:lineage_guard(lineage_fixture(),'a'*40))
 def line_mutation(k,v):
  x=lineage_fixture();x[k]=v;lineage_guard(x,'a'*40)
@@ -234,4 +234,13 @@ bad('third actual cannot be relabeled green',lambda:red_mutation(4,'conclusion',
 bad('third actual 13-job roster cannot be truncated',lambda:red_mutation(5,'total_count',12))
 bad('third actual tree cannot be replaced',lambda:line_mutation('thirdActualTree','0'*40))
 bad('LCD scope cannot be omitted',lambda:line_mutation('lcdMods',LCD_MODS[:-1]))
+good('fourth early lineage RED retains all thirteen failed jobs',lambda:prior_actual_guard(*red_fixture()))
+bad('fourth RED cannot be relabeled green',lambda:red_mutation(6,'conclusion','success'))
+bad('fourth RED cannot be omitted',lambda:red_mutation(7,'total_count',12))
+def fourth_job_mutation(field,value):
+ a,b,c,d,e,f,g,h=red_fixture();h['jobs'][0][field]=value;prior_actual_guard(a,b,c,d,e,f,g,h)
+bad('fourth early lineage failure cannot be relabeled browser failure',lambda:fourth_job_mutation('steps',[{'name':'Actual native headful Chromium capture','conclusion':'failure'}]))
+bad('fourth job cannot change exact ID',lambda:fourth_job_mutation('id',0))
+bad('fourth actual tree cannot be replaced',lambda:line_mutation('fourthActualTree','0'*40))
+bad('lineage scope cannot be omitted',lambda:line_mutation('lineageMods',LINEAGE_MODS[:-1]))
 print(json.dumps({'mode':'strict modeled evidence verifier controls, no native browser','tests':tests},indent=2))
