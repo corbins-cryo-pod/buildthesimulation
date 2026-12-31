@@ -239,3 +239,38 @@ test('exact renderer admission updates source field and anchored plaque before R
  r.dims(0,0,0,0);r.renderer.render(r.scene,r.camera);assert(r.plaque.hidden);assert.match(r.field(),/Viewport unavailable/);assert.equal(r.renders().length,afterDraws);
  r.dims(1200,400,1200,400);r.resize();assert.match(r.field(),/^3750 mm/);assert.equal(r.plaque.hidden,false);assert.equal(r.plaque.style.left,afterX);assert.equal(r.plaque.style.top,afterY);assert.equal(r.renders().length,afterDraws+1);assert.equal(r.writes(),0);
 });
+
+test('exact source lexical boot viewport observer and resize closure are admitted before first refresh',()=>{
+ // The actual startup invokes resize in the inner verified-source try. Preserve
+ // the real lexical placement of its layoutChanged dependency in this modeled
+ // startup probe, not a flattened concatenation that would hide a scope bug.
+ const layout=app.match(/^ +const layoutChanged=.*$/m)?.[0];
+ assert.ok(layout&&app.match(/const layoutChanged=/g).length===1,'one exact source layout binding');
+ const bootAt=app.indexOf(" try{\n  const b={};"),layoutAt=app.indexOf(layout),resizeAt=app.indexOf(' function resize(){');
+ assert.ok(bootAt>resizeAt&&resizeAt>=0&&layoutAt>=0,'exact source lexical startup anchors');
+ const resizeSource=section(' function resize(){',' function setCamera');
+ const projectionSource=section(' const rectArray',' function retireProjection').replace(layout,'');
+ const startup=section('  resizeObserver=new ResizeObserver(resize);','  // Read-only current source inspection');
+ const outer=layoutAt<bootAt?layout:'',inner=layoutAt<bootAt?'':layout;
+ const probe=new Function('T',`
+  let terminal=false,down=null,viewEpoch=0,resizeObserver,layoutObserver,retireLayout,queue,observer,appliedPalette=null;
+  let syncs=0,draws=0,refreshes=0,clears=0,message='',rect={left:0,top:0,right:700,bottom:500,width:700,height:500};
+  const root={},host={},canvas={hidden:true,width:700,height:500,getBoundingClientRect:()=>rect},camera=new T.OrthographicCamera(-.95,.95,.625,-.625,.0001,20);
+  const listeners=new Map(),window={addEventListener:(k,f)=>listeners.set(k,f),removeEventListener:(k,f)=>{if(listeners.get(k)===f)listeners.delete(k)}};
+  const document={documentElement:{}},getComputedStyle=()=>({getPropertyValue:()=> '#e8dfce'});
+  const ResizeObserver=class{constructor(f){this.f=f}observe(t){this.target=t}},MutationObserver=class{constructor(f){this.f=f}observe(){}};
+  const deferredTheme=({apply})=>({request:apply}),renderer={setClearColor(){clears++}},removeDocGuard=()=>{};
+  const gate=()=>!terminal,readyViewport=()=>null,syncViewport=()=>{syncs++;return rect},draw=()=>draws++,refresh=()=>{if(!terminal)refreshes++},fail=m=>{terminal=true;message=m};
+  ${actualRetire}
+  ${projectionSource}
+  ${outer}
+  ${resizeSource}
+  function boot(){try{${inner}\n${startup}}catch(e){terminal=true;message=e.message}}
+  return {boot,status:()=>({terminal,message,syncs,draws,refreshes,clears,viewEpoch}),resizeTarget:()=>resizeObserver.target===host,gesture:()=>{down={rect:rectArray(rect),projection:projectionWitness()}},gestureActive:()=>!!down,scroll:()=>listeners.get('scroll')(),changeRect:()=>{rect={...rect,right:701,width:701}},visible:()=>{canvas.hidden=false},resize:()=>resizeObserver.f()};
+ `)(T);
+ probe.boot();
+ assert.equal(probe.status().terminal,false,probe.status().message);
+ assert.equal(probe.resizeTarget(),true);assert.equal(probe.status().syncs,1);assert.equal(probe.status().draws,0);assert.equal(probe.status().clears,1);assert.equal(probe.status().refreshes,2);
+ probe.gesture();probe.scroll();assert.equal(probe.gestureActive(),true);probe.changeRect();probe.scroll();assert.equal(probe.gestureActive(),false);assert.equal(probe.status().viewEpoch,1);
+ probe.visible();probe.resize();assert.equal(probe.status().syncs,2);assert.equal(probe.status().draws,1);assert.equal(probe.status().terminal,false);
+});
