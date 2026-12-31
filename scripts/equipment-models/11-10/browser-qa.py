@@ -1611,7 +1611,7 @@ def exact_paper_elements(mode,theme,elements,text):
   el("circle",dict(cx=107,cy=293,r=26,fill="none",stroke=ink,**{"stroke-width":4}));tx("1 V",160,285,30,"start");tx("normalized paper reference",160,316,25,"start");tx("NO FIXTURE CONNECTION",330,397,29,b=True)
   if not type(elements) is list or elements!=rows:return False
   texts=[r for r in rows if r["tag"]=="text"]
-  return len(text)==len(texts) and all(t["text"]==r["text"] and type(t["x"]) in (float,int) and type(t["y"]) in (float,int) and t["x"]==int(r["attributes"]["x"]) and t["y"]==int(r["attributes"]["y"]) and t["fontAttribute"]==r["attributes"]["font-size"] and t["anchorAttribute"]==r["attributes"]["text-anchor"] and t["fill"]=="rgb("+", ".join(str(int(r["attributes"]["fill"][n:n+2],16)) for n in (1,3,5))+")" for t,r in zip(text,texts))
+  return len(text)==len(texts) and all(t["text"]==r["text"] and type(t["x"]) in (float,int) and type(t["y"]) in (float,int) and t["x"]==int(r["attributes"]["x"]) and t["y"]==int(r["attributes"]["y"]) and t["fontAttribute"]==r["attributes"]["font-size"] and t["font"]==r["attributes"]["font-size"]+"px" and t["family"]=='"BTS Century", Georgia, serif' and t["anchorAttribute"]==t["anchor"]==r["attributes"]["text-anchor"] and t["fill"]=="rgb("+", ".join(str(int(r["attributes"]["fill"][n:n+2],16)) for n in (1,3,5))+")" for t,r in zip(text,texts))
  except (KeyError,TypeError,ValueError,AssertionError):return False
 def exact_svg_mapping(q):
  try:
@@ -2195,7 +2195,7 @@ def diagram_proof(p,n):
  failures.extend([[z["name"],"native source shape ink"] for z in q["shapePixels"] if not z["passColor"]])
  for v in text:
   x,y,w,h=v["screen"];box=[math.floor(x+sx-edges[0]),math.floor(y+sy-edges[1]),math.ceil(x+w+sx-edges[0]),math.ceil(y+h+sy-edges[1])];v["inkBox"]=box
-  if not (0<=box[0]<box[2]<=im.width and 0<=box[1]<box[3]<=im.height and v["font"]=="19px" and v["family"]=='"BTS Century", Georgia, serif'):failures.append([v["text"],"native clip or exact source font"]);continue
+  if not (0<=box[0]<box[2]<=im.width and 0<=box[1]<box[3]<=im.height and v["font"]==v["fontAttribute"]+"px" and v["family"]=='"BTS Century", Georgia, serif'):failures.append([v["text"],"native clip or exact source font"]);continue
   rgb=[int(x) for x in re.findall(r"\d+",v["fill"])[:3]];assert len(rgb)==3
   crop=im.crop(box);hits=[(i,j) for j in range(crop.height) for i in range(crop.width) if max(abs(x-y) for x,y in zip(crop.getpixel((i,j)),rgb))<=30]
   v["inkCount"]=len(hits);v["inkHeight"]=max((j for i,j in hits),default=-1)-min((j for i,j in hits),default=0)+1

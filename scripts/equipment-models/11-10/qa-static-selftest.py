@@ -408,7 +408,7 @@ except KeyError:negative+=1
 # Narrow modeled corrections: source-derived AST/actual original SVG element
 # roster and exact named native-shaped receipt joins. No Chrome/GPU claim.
 repo=q.resolve().parents[2]
-source_proof="""import fs from 'node:fs';import * as A from 'acorn';import {renderPaperDiagram} from './public/equipment-prototypes/11-10/current/diagram.mjs';import * as T from 'three';const src=fs.readFileSync('public/equipment-prototypes/11-10/current/session.mjs','utf8'),ast=A.parse(src,{sourceType:'module',ecmaVersion:'latest',locations:true});const fn=ast.body.find(x=>x.type==='ExportNamedDeclaration'&&x.declaration?.id?.name==='verifiedModule').declaration,prop=fn.params[2].left.properties.find(x=>x.key.name==='importModule'),arrow=prop.value.right,imp=arrow.body;if(prop.value.type!=='AssignmentPattern'||prop.value.left.name!=='importModule'||arrow.type!=='ArrowFunctionExpression'||arrow.params[0].name!=='url'||imp.type!=='ImportExpression'||imp.source.type!=='Identifier'||imp.source.name!=='url')throw Error('Wrong original import owner');globalThis.document={createElementNS(ns,tag){return{tag,attributes:{},textContent:'',setAttribute(k,v){this.attributes[k]=String(v)}}}};const rows=[];for(const mode of ['complete','gap'])for(const theme of ['dark','light']){const el={items:[],setAttribute(){},replaceChildren(){this.items=[]},append(x){this.items.push(x)}};renderPaperDiagram(el,{mode},theme);rows.push({mode,theme,elements:el.items.map(x=>({tag:x.tag,attributes:x.attributes,text:x.textContent})),text:el.items.filter(x=>x.tag==='text').map(x=>({text:x.textContent,x:+x.attributes.x,y:+x.attributes.y,fontAttribute:x.attributes['font-size'],anchorAttribute:x.attributes['text-anchor'],fill:'rgb('+x.attributes.fill.slice(1).match(/../g).map(v=>parseInt(v,16)).join(', ')+')'}))})}const matte={};for(const [n,h] of [['dark','#302f2d'],['light','#e8dfce']]){const rgb={};new T.Color(h).getRGB(rgb,T.SRGBColorSpace);matte[n]=[...Object.values(rgb).map(Math.fround),1]}console.log(JSON.stringify({operand:imp.source.loc.start,importExpression:imp.loc.start,owner:prop.key.name,rows,matte}));"""
+source_proof="""import fs from 'node:fs';import * as A from 'acorn';import {renderPaperDiagram} from './public/equipment-prototypes/11-10/current/diagram.mjs';import * as T from 'three';const src=fs.readFileSync('public/equipment-prototypes/11-10/current/session.mjs','utf8'),ast=A.parse(src,{sourceType:'module',ecmaVersion:'latest',locations:true});const fn=ast.body.find(x=>x.type==='ExportNamedDeclaration'&&x.declaration?.id?.name==='verifiedModule').declaration,prop=fn.params[2].left.properties.find(x=>x.key.name==='importModule'),arrow=prop.value.right,imp=arrow.body;if(prop.value.type!=='AssignmentPattern'||prop.value.left.name!=='importModule'||arrow.type!=='ArrowFunctionExpression'||arrow.params[0].name!=='url'||imp.type!=='ImportExpression'||imp.source.type!=='Identifier'||imp.source.name!=='url')throw Error('Wrong original import owner');globalThis.document={createElementNS(ns,tag){return{tag,attributes:{},textContent:'',setAttribute(k,v){this.attributes[k]=String(v)}}}};const rows=[];for(const mode of ['complete','gap'])for(const theme of ['dark','light']){const el={items:[],setAttribute(){},replaceChildren(){this.items=[]},append(x){this.items.push(x)}};renderPaperDiagram(el,{mode},theme);rows.push({mode,theme,elements:el.items.map(x=>({tag:x.tag,attributes:x.attributes,text:x.textContent})),text:el.items.filter(x=>x.tag==='text').map(x=>({text:x.textContent,x:+x.attributes.x,y:+x.attributes.y,fontAttribute:x.attributes['font-size'],font:x.attributes['font-size']+'px',family:'"BTS Century", Georgia, serif',anchorAttribute:x.attributes['text-anchor'],anchor:x.attributes['text-anchor'],fill:'rgb('+x.attributes.fill.slice(1).match(/../g).map(v=>parseInt(v,16)).join(', ')+')'}))})}const matte={};for(const [n,h] of [['dark','#302f2d'],['light','#e8dfce']]){const rgb={};new T.Color(h).getRGB(rgb,T.SRGBColorSpace);matte[n]=[...Object.values(rgb).map(Math.fround),1]}console.log(JSON.stringify({operand:imp.source.loc.start,importExpression:imp.loc.start,owner:prop.key.name,rows,matte}));"""
 srcproof=json.loads(subprocess.check_output(["node","--input-type=module","-e",source_proof],cwd=repo,text=True))
 assert srcproof["operand"]==dict(line=21,column=78) and srcproof["importExpression"]==dict(line=21,column=71) and srcproof["owner"]=="importModule"
 for v in srcproof["rows"]:
@@ -419,6 +419,33 @@ for v in srcproof["rows"]:
    bad=copy.deepcopy(v["elements"]);bad[i]["tag"]=tag;bad[i]["attributes"]=attrs;assert not env["exact_paper_elements"](v["mode"],v["theme"],bad,v["text"]);negative+=1
   bad=copy.deepcopy(v["elements"]);bad[0]["attributes"]["fill"]="#000000";assert not env["exact_paper_elements"](v["mode"],v["theme"],bad,v["text"]);negative+=1
   bad=copy.deepcopy(v["text"]);bad[0]["fill"]="rgb(0, 0, 0)";assert not env["exact_paper_elements"](v["mode"],v["theme"],v["elements"],bad);negative+=1
+  # Authored computed typography models, not browser-generated receipts.
+  # Challenge every distinct native text row independently; the true source
+  # attributes must not be used to excuse a wrong computed style.
+  checked=env["exact_paper_elements"];mode=v["mode"];theme=v["theme"];elements=v["elements"];texts=v["text"]
+  for index,t in enumerate(texts):
+   bad=copy.deepcopy(texts);bad[index]["font"]="19px";assert t["font"]!="19px" and not checked(mode,theme,elements,bad);negative+=1
+  for malformed in ("26px","32pt","32","32.0px",32,True,None):
+   bad=copy.deepcopy(texts);bad[0]["font"]=malformed;assert not checked(mode,theme,elements,bad);negative+=1
+  bad=copy.deepcopy(texts);del bad[0]["font"];assert not checked(mode,theme,elements,bad);negative+=1
+  bad=copy.deepcopy(texts)
+  for t in bad:t["font"]="19px"
+  assert not checked(mode,theme,elements,bad);negative+=1
+  # Coherent wrong authored-attribute and computed-style values still fail
+  # the independent fixed original element roster rather than self-attesting.
+  els=copy.deepcopy(elements);bad=copy.deepcopy(texts)
+  for t in els:
+   if t["tag"]=="text":t["attributes"]["font-size"]="19"
+  for t in bad:t["fontAttribute"]="19";t["font"]="19px"
+  assert not checked(mode,theme,els,bad);negative+=1
+  bad=copy.deepcopy(texts);bad[0]["family"]='"Not BTS Century", Georgia, serif';assert not checked(mode,theme,elements,bad);negative+=1
+  bad=copy.deepcopy(texts);bad[-2]["anchor"]="middle";assert not checked(mode,theme,elements,bad);negative+=1
+  bad=copy.deepcopy(texts);bad[1]["fill"]=bad[0]["fill"];assert not checked(mode,theme,elements,bad);negative+=1
+  els=copy.deepcopy(elements);bad=copy.deepcopy(texts)
+  for t in els:
+   if t["tag"]=="text":t["attributes"]["fill"]="#000000"
+  for t in bad:t["fill"]="rgb(0, 0, 0)"
+  assert not checked(mode,theme,els,bad);negative+=1
   # Actual local in-memory modeled raster only; independent exact source-relative pixel positions.
   img=Image.new("RGB",(660,436));geometry=dict(matrix=[1,0,0,1,0,0],scroll=[0,0]);points=env["paper_shape_pixels"](v["mode"],v["theme"],geometry,img,[0,0,660,436])
   assert len(points)==6 and not all(z["passColor"] for z in points)
@@ -761,4 +788,5 @@ for e in ast.walk(ast.parse(prog)):
  if isinstance(e,ast.Call) and isinstance(e.func,ast.Attribute) and e.func.attr in ("evaluate","wait_for_function") and e.args and isinstance(e.args[0],ast.Constant) and isinstance(e.args[0].value,str):jsrows.append(dict(line=e.lineno,source=e.args[0].value,kind="expr"))
 jsparse=subprocess.check_output(["node","--input-type=module","-e",'import fs from "node:fs";const a=JSON.parse(fs.readFileSync(0,"utf8"));let e=[];for(const q of a){try{new Function(q.kind==="script"?q.source:"return ("+q.source+String.fromCharCode(10)+")")}catch(x){e.push([q.line,x.message])}}console.log(JSON.stringify({count:a.length,errors:e}));if(e.length)process.exit(1)'],input=json.dumps(jsrows),text=True)
 assert json.loads(jsparse)==dict(count=len(jsrows),errors=[]) and len(jsrows)>150
+assert negative==1645 # prior 1461 plus 184 exact authored-typography adversaries
 print(json.dumps(dict(scope="Actual local loopback HTTP streams + modeled adversarial native transport, typed source and chart/chooser contracts only; no Chromium actual",routes=rows,icon=icon_http,negative=negative,actualLocalServerStreams=len(hr0),currentSourceActionRoster=6*10,staticSymbolResolution=True,javaScriptSyntaxExpressions=len(jsrows))))

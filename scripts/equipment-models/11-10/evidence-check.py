@@ -792,7 +792,7 @@ def exact_paper_elements(mode,theme,elements,text):
   el("circle",dict(cx=107,cy=293,r=26,fill="none",stroke=ink,**{"stroke-width":4}));tx("1 V",160,285,30,"start");tx("normalized paper reference",160,316,25,"start");tx("NO FIXTURE CONNECTION",330,397,29,b=True)
   if not type(elements) is list or elements!=rows:return False
   texts=[r for r in rows if r["tag"]=="text"]
-  return len(text)==len(texts) and all(t["text"]==r["text"] and type(t["x"]) in (float,int) and type(t["y"]) in (float,int) and t["x"]==int(r["attributes"]["x"]) and t["y"]==int(r["attributes"]["y"]) and t["fontAttribute"]==r["attributes"]["font-size"] and t["anchorAttribute"]==r["attributes"]["text-anchor"] and t["fill"]=="rgb("+", ".join(str(int(r["attributes"]["fill"][n:n+2],16)) for n in (1,3,5))+")" for t,r in zip(text,texts))
+  return len(text)==len(texts) and all(t["text"]==r["text"] and type(t["x"]) in (float,int) and type(t["y"]) in (float,int) and t["x"]==int(r["attributes"]["x"]) and t["y"]==int(r["attributes"]["y"]) and t["fontAttribute"]==r["attributes"]["font-size"] and t["font"]==r["attributes"]["font-size"]+"px" and t["family"]=='"BTS Century", Georgia, serif' and t["anchorAttribute"]==t["anchor"]==r["attributes"]["text-anchor"] and t["fill"]=="rgb("+", ".join(str(int(r["attributes"]["fill"][n:n+2],16)) for n in (1,3,5))+")" for t,r in zip(text,texts))
  except (KeyError,TypeError,ValueError,AssertionError):return False
 def exact_visibility_plan(q):
  try:
@@ -1696,7 +1696,7 @@ for q in charts:
  im=Image.open(file(q["png"]["name"]+".png"));assert im.format=="PNG" and im.size==(edges[2]-edges[0],edges[3]-edges[1]) and sha(content(q["png"]["name"]+".png"))==q["png"]["sha256"];im=im.convert("RGB");sx,sy=first["scroll"]
  shapes=paper_shape_pixels(mode,first["theme"],first,im,edges);assert shapes==q["shapePixels"] and all(z["passColor"] is True for z in shapes)
  for base,actual in zip(first["text"],ink):
-  assert all(actual[k]==v for k,v in base.items()) and base["font"]=="19px" and base["family"]=='"BTS Century", Georgia, serif' and base["anchor"]==base["anchorAttribute"];x,y,w,h=base["screen"];box=[math.floor(x+sx-edges[0]),math.floor(y+sy-edges[1]),math.ceil(x+w+sx-edges[0]),math.ceil(y+h+sy-edges[1])]
+  assert all(actual[k]==v for k,v in base.items()) and base["font"]==base["fontAttribute"]+"px" and base["family"]=='"BTS Century", Georgia, serif' and base["anchor"]==base["anchorAttribute"];x,y,w,h=base["screen"];box=[math.floor(x+sx-edges[0]),math.floor(y+sy-edges[1]),math.ceil(x+w+sx-edges[0]),math.ceil(y+h+sy-edges[1])]
   u,v,ww,hh=base["local"];a0,_,_,d0,tx,ty=first["matrix"];local_box=[math.floor(a0*u+tx+sx-edges[0]),math.floor(d0*v+ty+sy-edges[1]),math.ceil(a0*(u+ww)+tx+sx-edges[0]),math.ceil(d0*(v+hh)+ty+sy-edges[1])]
   assert box==local_box==actual["inkBox"] and 0<=box[0]<box[2]<=im.width and 0<=box[1]<box[3]<=im.height
   rgb=[int(x) for x in __import__("re").findall(r"\d+",base["fill"])[:3]];crop=im.crop(box);hits=[(i,j) for j in range(crop.height) for i in range(crop.width) if max(abs(x-y) for x,y in zip(crop.getpixel((i,j)),rgb))<=30]
