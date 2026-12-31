@@ -30,4 +30,8 @@ const display=x=>typeof x==='string'?x:Object.entries(x??{}).map(([k,v])=>k+': '
  #fez figure{min-width:0;max-width:100%}
 }
 @media(max-width:480px){.e-fields{grid-template-columns:minmax(0,1fr)}}
+/* The Layout owns this heading outside the component scope. Retain the site face and size. */
+@media(max-width:480px){
+ :global(body.equipment-instrument:has(article#fez) .hero h1.pageTitle){overflow-wrap:anywhere;word-break:normal;white-space:normal;min-width:0}
+}
 #fez caption{text-align:left}#fez input,#fez select,#fez button{min-width:0}#fez .e-hint{font-size:.92rem}#fez-diagram{width:min(100%,34rem);display:block;height:auto;background:#edeae0}#fez .legend{font-size:.88rem}</style>

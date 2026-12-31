@@ -34,3 +34,19 @@ test('Responsive source permits tracks and native controls to shrink, matching c
  declaration(hydraulic,'#fez-h-file','width:100%;min-width:0;max-width:100%');
  for(const text of [legacy,hydraulic])assert.doesNotMatch(text,/overflow(?:-x)?\s*:\s*(?:hidden|clip)\b/);
 });
+
+test('Only the Flow EZ documentary Layout heading can wrap emergency word breaks at 480px and below (source declaration, not native proof)',()=>{
+ const read=relative=>readFileSync(new URL(relative,import.meta.url),'utf8');
+ const legacy=read('../src/pages/simulations/equipment/06-08/simulator.astro');
+ const layout=read('../src/layouts/Layout.astro'), typography=read('../src/styles/title-typography.css');
+ assert.ok(legacy.includes('<Layout pageTitle="Fluigent Flow EZ documentary view"'));
+ assert.ok(legacy.includes('<article id="fez" class="equipment">'));
+ assert.ok(layout.includes('"equipment-instrument" : undefined'));
+ assert.ok(layout.includes('<h1 class="pageTitle">{pageTitle}</h1>'));
+ assert.ok(typography.includes('body .hero .pageTitle { font-size: clamp(40px, 4.8vw, 76px); }'));
+ const exact='@media(max-width:480px){\n :global(body.equipment-instrument:has(article#fez) .hero h1.pageTitle){overflow-wrap:anywhere;word-break:normal;white-space:normal;min-width:0}\n}';
+ assert.ok(legacy.includes(exact));
+ const globalRules=legacy.match(/:global\([^\n]*\)\s*\{/g);
+ assert.deepEqual(globalRules,[':global(body.equipment-instrument:has(article#fez) .hero h1.pageTitle){']);
+ assert.doesNotMatch(exact,/font(?:-size|-family)?\s*:|overflow(?:-x)?\s*:\s*(?:hidden|clip)\b|word-break\s*:\s*break-all/);
+});
