@@ -1,0 +1,218 @@
+{
+  "schema": "bts.12-03.current-source.v1",
+  "equipment": "12-03",
+  "model": "ZEISS LSM 980 with Airyscan 2 · documentary side-port",
+  "baseCommit": "297db965b87f77216791451dea6f39d837d3f4d6",
+  "baseTree": "a5c44951e5dce7673ced7994381c229e7c9ee720",
+  "originalPins": [
+    {
+      "path": "public/equipment/12-03/detail.webp",
+      "mode": "100644",
+      "git": "d5a9d7ed5f21217deb4512ae7907f3f0531c2cc9",
+      "bytes": 8628,
+      "sha256": "6c7c95e780186f8b89b2922ef7340e4ad086c681a987add718ce96296589ffa0"
+    },
+    {
+      "path": "public/equipment/12-03/example-section.json",
+      "mode": "100644",
+      "git": "4b0fcb4aa1263622e8f1d01d0106df35b2d5c06c",
+      "bytes": 31135,
+      "sha256": "5bfc9aaceb9f8fcdeb799b01c134ce393755bb2c2082d711a0925dbab1c34389"
+    },
+    {
+      "path": "public/equipment/12-03/front.webp",
+      "mode": "100644",
+      "git": "a239a4f345fb24e8ea7a2d51d114efba70d64bb5",
+      "bytes": 8116,
+      "sha256": "2e059d11ee2a5e28baad26b18c1fe31823d678c92e77ebcead010da2f3c7a46d"
+    },
+    {
+      "path": "public/equipment/12-03/lsm980-static.glb",
+      "mode": "100644",
+      "git": "3aff0357fe6ffe92b9a49fc7cecfb7915126346a",
+      "bytes": 129168,
+      "sha256": "04c851f8b758a419de0a7856152c2308c0359e8bf0260c3a6a1cfc5d5ed568d7"
+    },
+    {
+      "path": "public/equipment/12-03/model.py",
+      "mode": "100644",
+      "git": "3a3fa50379d16bc138cfa92dcd3bdf26670ac5bd",
+      "bytes": 6962,
+      "sha256": "3432763ed70167ce16a450d7112e8d65bcf3b44981d9ff0102001eec443920c3"
+    },
+    {
+      "path": "public/equipment/12-03/reference-cases.json",
+      "mode": "100644",
+      "git": "502282fcb63479e84907eee7a835f5f0851366ab",
+      "bytes": 1235,
+      "sha256": "c441d834e799b1d5a28809603f9ce939425f32c398fbedf9f2c4e107654c60dd"
+    },
+    {
+      "path": "public/equipment/12-03/solver.mjs",
+      "mode": "100644",
+      "git": "06f4dfce2ae8c2ea117e85c7a22a4ed3fc95d021",
+      "bytes": 4399,
+      "sha256": "d6875780e72f9ee9e8b6329b262105e0b7edb7cfdf21b4988475a5613d34d6d1"
+    },
+    {
+      "path": "public/equipment/12-03/verification.json",
+      "mode": "100644",
+      "git": "28d82569dda2159f58f8c04385ade23c62856d56",
+      "bytes": 2399,
+      "sha256": "b09c3f4761f99804a1f48ae0dd56aeb07890d53f30fd2c00776524bf796c52c6"
+    },
+    {
+      "path": "public/equipment/12-03/xr-manifest.json",
+      "mode": "100644",
+      "git": "b928ac427510f51fa9afaf474692f6f138c73ff6",
+      "bytes": 906,
+      "sha256": "27a75c4b379d0bd8595ee94e173de93ec78b1d3d40c3807593f0f62d14f82f37"
+    },
+    {
+      "path": "public/simulations/crystal-palace/working-models/12-03.glb.gz",
+      "mode": "100644",
+      "git": "80e8606887be4297b37a3595858c14bcc62e8116",
+      "bytes": 79659,
+      "sha256": "3d51e060db8d5991be39618717cac2b4e396bec4d836e5770e943bfe3008108f"
+    },
+    {
+      "path": "src/lib/equipment/12-03/browser.mjs",
+      "mode": "100644",
+      "git": "c5eb651a92f2dbe4988578482798b868d3611fc8",
+      "bytes": 5444,
+      "sha256": "5e5503b8d937a113ab83200b9c5901527e7fa30d6b9afd9928a80bedac1b5483"
+    },
+    {
+      "path": "src/pages/simulations/equipment/12-03/simulator.astro",
+      "mode": "100644",
+      "git": "974c58d89392c30ec054fe06f048e50de6db4e37",
+      "bytes": 7870,
+      "sha256": "74062f5cd55f18ea310cbd52e6d042917ccec2a3e28a48e9c8b4a021a4356118"
+    },
+    {
+      "path": "tests/equipment-12-03.mjs",
+      "mode": "100644",
+      "git": "65248a936c7b2862420ffea297415ae876ae1c4e",
+      "bytes": 4211,
+      "sha256": "84ee3da0db760bbd4d688005631683bd970553afcd60edc404e59d6fae80afd9"
+    }
+  ],
+  "assets": {
+    "direct": {
+      "path": "/equipment/12-03/lsm980-static.glb",
+      "bytes": 129168,
+      "sha256": "04c851f8b758a419de0a7856152c2308c0359e8bf0260c3a6a1cfc5d5ed568d7",
+      "nodes": 58,
+      "primitives": 57,
+      "triangles": 1452,
+      "action": {
+        "node": 56,
+        "name": "plane_select_overlay",
+        "action": "cycle",
+        "scope": "original virtual section display only"
+      },
+      "displayAnchor": {
+        "node": 55,
+        "name": "section_display_anchor",
+        "sizeM": [
+          0.411,
+          0.254
+        ]
+      },
+      "nominalTableTopM": [
+        1.2,
+        0.86,
+        0.9
+      ]
+    },
+    "history": {
+      "path": "/simulations/crystal-palace/working-models/12-03.glb.gz",
+      "bytes": 79659,
+      "sha256": "3d51e060db8d5991be39618717cac2b4e396bec4d836e5770e943bfe3008108f",
+      "decodedBytes": 579528,
+      "decodedSHA256": "c8c9bcd1ca656c6349550468cda4ca0491edf673ad16a4a5a67c6f801bffaf77",
+      "nodes": 120,
+      "primitives": 120,
+      "triangles": 9947,
+      "rigidOffsetM": [
+        0.3167495465278626,
+        0,
+        1.2890002810955048
+      ],
+      "registration": "Translate historical exact table-center to original table-center; no rotation or scale change. All historical meshes and markings remain passive.",
+      "actions": []
+    }
+  },
+  "phantom": {
+    "id": "BTS-SYN-GAUSS-12-03",
+    "revision": "analytic-r1",
+    "shape": [
+      41,
+      37,
+      31
+    ],
+    "spacingUm": [
+      0.1,
+      0.12,
+      0.2
+    ],
+    "originUm": [
+      -2,
+      -2.16,
+      -3
+    ],
+    "centerIndex": [
+      20,
+      18,
+      15
+    ],
+    "sigmaUm": [
+      0.2,
+      0.24,
+      0.4
+    ],
+    "background": 0.04,
+    "magnifiedMetresPerUm": 0.04,
+    "forms": [
+      "XY",
+      "XZ",
+      "YZ"
+    ],
+    "widths": "Original sampled center-line half-amplitude crossing, not displayed off-center slice width."
+  },
+  "scope": {
+    "documentary": true,
+    "analytic": true,
+    "physicalOperation": false,
+    "opticalAcquisition": false,
+    "calibratedOptics": false,
+    "biologicalData": false,
+    "airyscanReconstruction": false,
+    "headsetTest": false,
+    "formalEngineeringAcceptance": false,
+    "sourceOnly": true
+  },
+  "references": [
+    {
+      "basis": "ZEISS Rev. 5 Fig. 15 p66 side-port configuration",
+      "url": "https://www.zeiss.com.sg/content/dam/rms/countries/singapore/apac/lsm980-manual.pdf#page=66"
+    },
+    {
+      "basis": "ZEISS active table option, nominal metric anchor",
+      "url": "https://asset-downloads.zeiss.com/catalogs/download/mic/05fd8acd-c539-4a72-979d-c454c578e3d8/EN_product-info_LSM-980.pdf#page=37"
+    },
+    {
+      "basis": "Manufacturer Airyscan 2 detector principle: 32 spatial elements",
+      "url": "https://asset-downloads.zeiss.com/catalogs/download/mic/1896985e-e925-4998-8ad7-33ebd3277f15/EN_product-flyer_LSM-980_Airyscan-2.pdf#page=3"
+    },
+    {
+      "basis": "Nelson, Payne-Dwyer, QUAREP-LiMi WG5, measured bead PSF quality-control protocol 2022; not an acquisition demonstration here",
+      "url": "https://doi.org/10.17504/protocols.io.bp2l61ww1vqe/v1"
+    }
+  ],
+  "missingOriginalDonor": {
+    "entry": "ZEISS-LSM-980-Interactive.html",
+    "reportedSha256": "a49d0efaa639d24436c72a60206b51adb83a3e1b752c6478aa871d47dfe4dba5",
+    "status": "Revision metadata only; exact HTML not found in checked GitHub path, Library title search, or public web retrieval. Historical controls not reactivated without exact motion contract."
+  }
+}
