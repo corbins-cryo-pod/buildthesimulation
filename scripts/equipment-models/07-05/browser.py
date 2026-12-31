@@ -1,4 +1,4 @@
-import os,inspect,argparse,base64,hashlib,http.server,io,json,math,pathlib,threading,traceback,urllib.parse,urllib.request,subprocess,re
+import os,inspect,argparse,base64,hashlib,http.server,io,json,math,pathlib,threading,traceback,urllib.parse,urllib.request,subprocess,re,time
 from playwright.sync_api import sync_playwright
 from PIL import Image
 FOCUS_IGNORED=['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']
@@ -51,12 +51,51 @@ class QA:
   n=self.info(p)[1];f=self.frame(p);q=lossless(p,'__s3maskqa.snap()');q.update({'name':name,'page':n['id'],'loader':f['loaderId'],'frame':f['id']});self.snapshots.append(q)
   if model:self.raws.append({k:q[k] for k in ['name','page','loader','raw']})
   return q
- def flush(self,p):
-  s,n=self.info(p);p.wait_for_timeout(180);f=self.frame(p)
-  if any(z['frame']['loaderId']==f['loaderId'] for z in n['documents']):return
-  ids=[i for i,v in n['requests'].items() if v['loader']==f['loaderId'] and v['frame']==f['id']]
+ def network_settled(self,p,f):
+  # Keep the native document live until its exact HTTP requests have finished.
+  # A quiet interval alone does not prove the required lazy image was requested.
+  n=self.info(p)[1];deadline=time.monotonic()+20;previous=None;stable_since=None
   icons={'/favicon.ico','/favicon-16.png','/favicon-32.png','/favicon-48.png','/favicon.svg','/apple-touch-icon.png','/site.webmanifest'}
-  for i in dict.fromkeys(ids+[i for i,row in n['requests'].items() if urllib.parse.urlparse(row['url']).path in icons]):
+  while time.monotonic()<deadline:
+   now=self.frame(p);self.need((now['id'],now['loaderId'],now['url'])==(f['id'],f['loaderId'],f['url']),'native document changed during HTTP settlement')
+   ids=[i for i,v in n['requests'].items()if (v['loader'],v['frame'])==(f['loaderId'],f['id'])]
+   all_ids=list(dict.fromkeys(ids+[i for i,r in n['requests'].items()if urllib.parse.urlsplit(r['url']).path in icons]))
+   http=[i for i in all_ids if urllib.parse.urlsplit(n['requests'][i]['url']).scheme in ('http','https')]
+   failed={x['requestId']for x in n['failures']}
+   self.need(not failed.intersection(http),'actual current native HTTP request failed')
+   done=all(i in n['responses'] and i in n['finished'] for i in http)
+   identity=(tuple(ids),tuple(http))
+   if done and identity==previous:
+    if stable_since is None:stable_since=time.monotonic()
+    elif time.monotonic()-stable_since>=.18:return ids,http
+   else:stable_since=time.monotonic()if done else None
+   previous=identity;p.wait_for_timeout(60)
+  raise AssertionError('current native HTTP request roster did not finish and settle')
+ def reference(self,p):
+  # The storage-denied and poisoned source must still admit the documentary
+  # image through its real lazy HTML owner, never a QA fetch or borrowed bytes.
+  c='/equipment/07-05/front-reference.webp';selector='img[src="'+c+'"]';l=p.locator(selector)
+  self.need(l.count()==1,'exact current native lazy reference image owner');h=l.element_handle();self.need(h is not None,'actual current native image element')
+  owner="""e=>({tag:e.tagName,connected:e.isConnected,owner:e.ownerDocument===document,unique:document.querySelectorAll('img[src="/equipment/07-05/front-reference.webp"]').length===1&&document.querySelector('img[src="/equipment/07-05/front-reference.webp"]')===e,src:e.getAttribute('src'),resolved:e.src,currentSrc:e.currentSrc,loading:e.getAttribute('loading'),alt:e.getAttribute('alt'),width:e.getAttribute('width'),height:e.getAttribute('height'),parent:e.parentElement?.tagName,caption:e.parentElement?.querySelector('figcaption')?.textContent,complete:e.complete,natural:[e.naturalWidth,e.naturalHeight],visible:getComputedStyle(e).visibility==='visible',rect:[e.getBoundingClientRect().left,e.getBoundingClientRect().top,e.getBoundingClientRect().right,e.getBoundingClientRect().bottom],viewport:[innerWidth,innerHeight]})"""
+  f=self.frame(p);before=lossless(p,'__s3maskqa.snap()');first=h.evaluate(owner)
+  l.scroll_into_view_if_needed()
+  self.wait(p,"""()=>{const e=document.querySelector('img[src="/equipment/07-05/front-reference.webp"]');return e?.isConnected&&e.ownerDocument===document&&e.complete&&e.naturalWidth===596&&e.naturalHeight===410&&e.currentSrc===e.src}""")
+  after_owner=h.evaluate(owner);timings=h.evaluate("""e=>performance.getEntriesByName(e.src,'resource').map(t=>({name:t.name,entryType:t.entryType,initiatorType:t.initiatorType,startTime:t.startTime,requestStart:t.requestStart,responseStart:t.responseStart,responseEnd:t.responseEnd,decodedBodySize:t.decodedBodySize,encodedBodySize:t.encodedBodySize,transferSize:t.transferSize}))""")
+  after=lossless(p,'__s3maskqa.snap()');g=self.frame(p)
+  self.need((f['id'],f['loaderId'],f['url'])==(g['id'],g['loaderId'],g['url']) and len(timings)==1,'exact live image resource timing and document')
+  self.need(all(before[k]==after[k]for k in ('raw','rawUnits','writes','draws','phase','authority','hidden','dataHidden','actionDisabled','exportDisabled','importDisabled')),'native documentary image leaves held source unchanged')
+  return {'frame':f['id'],'loader':f['loaderId'],'url':f['url'],'before':before,'after':after,'beforeOwner':first,'afterOwner':after_owner,'timing':timings[0]}
+ def flush(self,p,reference=None):
+  s,n=self.info(p);f=self.frame(p);ids,http=self.network_settled(p,f)
+  previous=[z for z in n['documents']if z['frame']['loaderId']==f['loaderId']]
+  def check_record():
+   now_ids,now_http=self.network_settled(p,f)
+   self.need(ids==now_ids and http==now_http and all(i in n['bodies'] and 'error'not in n['bodies'][i] for i in http),'exact stable live HTTP roster and all native response bodies')
+   return {'ids':now_ids,'httpIds':[i for i in now_ids if i in now_http],'snapshot':lossless(p,'__s3maskqa.snap()')}
+  if previous:
+   self.need(len(previous)==1 and previous[0]['frame']['id']==f['id'] and previous[0]['frame']['url']==f['url'] and previous[0]['ids']==ids and reference is None,'exact repeated live document roster; no silent late native request')
+   previous[0]['flushChecks'].append(check_record());return
+  for i in http:
    if i in n['bodies'] or i not in n['responses']:continue
    r=n['responses'][i];u=urllib.parse.urlparse(r['url']);path=u.path+'index.html' if u.path.endswith('/') else u.path
    if not r['url'].startswith(self.origin+'/'):continue
@@ -75,7 +114,8 @@ class QA:
    if x['executionContextId'] in liveids and x['url'].startswith('blob:'+self.origin+'/') and 'bytes' not in x:
     try:b=s.send('Debugger.getScriptSource',{'scriptId':x['scriptId']})['scriptSource'].encode();x.update(bytes=len(b),sha256=SHA(b))
     except Exception as e:x['sourceError']=str(e)
-  n['documents'].append({'frame':f,'ids':ids,'contexts':live,'evidence':lossless(p,'__s3maskqa.evidence()'),'legacyReady':p.locator('#s3-view').get_attribute('data-ready') if f['url']==self.origin+LEGACY else None})
+  check=check_record()
+  n['documents'].append({'frame':f,'ids':ids,'contexts':live,'evidence':lossless(p,'__s3maskqa.evidence()'),'legacyReady':p.locator('#s3-view').get_attribute('data-ready') if f['url']==self.origin+LEGACY else None,'reference':reference,'flushChecks':[check]})
  def reload(self,p):self.flush(p);p.reload(wait_until='load');self.ready(p)
  def ready(self,p,writer=True):
   own="&&__s3maskqa.snap().authority===true" if writer else "&&__s3maskqa.snap().authorityText==='Read-only virtual inspection'"
@@ -242,8 +282,8 @@ class QA:
   self.wait(p,f"async()=>!(await navigator.locks.query()).held.some(x=>x.name==={json.dumps(KEY)})");lock_query=lossless(p,'navigator.locks.query()');self.need(not any(x['name']==KEY for x in lock_query['held']+lock_query['pending']),'actual native exclusive source lease released before explicit reopen')
   self.flush(p);p.goto(self.origin+ROOT,wait_until='load');self.ready(p);after=self.snap(p,'lifecycle-reopen');self.actions.append({'name':'native-pagehide','kind':'lifecycle','before':before,'armed':armed,'receipt':r,'peer':peer,'lockQuery':lock_query,'after':after})
  def integrity(self):
-  p=self.page(self.context(),'denied',deny=True);self.wait(p,"()=>document.querySelector('#s3mask-custody').dataset.phase==='unknown'");self.snap(p,'storage-denied');self.flush(p)
-  self.server.poison='/equipment/07-05/graphic.mjs';p=self.page(self.context(),'poison');self.wait(p,"()=>document.querySelector('#s3mask-custody').dataset.phase==='unknown'");self.snap(p,'poison-refused');self.flush(p);self.server.poison=None
+  p=self.page(self.context(),'denied',deny=True);self.wait(p,"()=>document.querySelector('#s3mask-custody').dataset.phase==='unknown'");self.snap(p,'storage-denied');self.flush(p,self.reference(p))
+  self.server.poison='/equipment/07-05/graphic.mjs';p=self.page(self.context(),'poison');self.wait(p,"()=>document.querySelector('#s3mask-custody').dataset.phase==='unknown'");self.snap(p,'poison-refused');self.flush(p,self.reference(p));self.server.poison=None
   damaged='readable damaged journal'+chr(0)+chr(0xd800);p=self.page(self.context(),'corrupt',seed=damaged);self.wait(p,"()=>document.querySelector('#s3mask-custody').dataset.phase==='corrupt'&&!document.querySelector('#s3mask-download').disabled");a=self.snap(p,'forensic-before',model=False);encoded=p.evaluate("()=>JSON.stringify({raw:__s3maskqa.snap().raw,rawUnits:__s3maskqa.snap().rawUnits})");self.need(a['raw']==damaged and a['rawUnits']==[ord(x)for x in damaged] and a['rawUnits'][-2:]==[0,55296] and json.loads(encoded)=={k:a[k] for k in ['raw','rawUnits']} and chr(92)+'ud800' in encoded.lower() and chr(92)+'u0000' in encoded.lower(),'lossless native damaged journal actual NUL and lone U+D800 JSON transport');(self.out/'utf16-bridge.json').write_text(json.dumps({'page':a['page'],'loader':a['loader'],'frame':a['frame'],'encoded':encoded})+chr(10))
   self.download(p,'#s3mask-download','forensic.utf16le','07-05-unvalidated-exact.utf16le');self.wait(p,"()=>!document.getElementById('s3mask-repair').disabled");self.click(p,'#s3mask-repair');self.affirm(p,'repair',self.raw('blank'),corrupt=True);self.ready(p);self.snap(p,'repair-recovered')
  def visual(self):

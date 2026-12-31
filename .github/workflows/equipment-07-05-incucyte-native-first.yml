@@ -1,7 +1,7 @@
-name: 07-05 Sartorius Incucyte S3 bounded native second
+name: 07-05 Sartorius Incucyte S3 bounded native third
 on:
   push:
-    branches: [equipment/qa-07-05-incucyte-second-4381f1]
+    branches: [equipment/qa-07-05-incucyte-third-b08b0e]
     paths:
       - 'scripts/equipment-models/07-05/**'
       - '.github/workflows/equipment-07-05-incucyte-native-first.yml'
@@ -10,7 +10,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: equipment-07-05-incucyte-native-second-${{ github.ref }}
+  group: equipment-07-05-incucyte-native-third-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   capture:
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 60
     env:
       QA_CASE: ${{ matrix.case }}
-      QA_BRANCH: refs/heads/equipment/qa-07-05-incucyte-second-4381f1
+      QA_BRANCH: refs/heads/equipment/qa-07-05-incucyte-third-b08b0e
     steps:
       - name: Initialize actual runner evidence directory and prove first natural branch creation
         shell: bash
@@ -35,7 +35,7 @@ jobs:
           python - <<'PY'
           import json,os,pathlib
           e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-07-05-incucyte-second-4381f1'}
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-07-05-incucyte-third-b08b0e'}
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
           evidence={k:e[k]for k in expected}
           assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
@@ -43,9 +43,9 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
-      - name: Prove exact immutable source, first actual parent and sole QA correction
+      - name: Prove exact immutable source, both actual parents and sole QA correction
         shell: bash
         run: |
           set -euo pipefail
@@ -54,49 +54,56 @@ jobs:
           out=pathlib.Path(os.environ['QA_OUT']);git=lambda *a:subprocess.check_output(['git',*a])
           oid=lambda ref:git('rev-parse',ref).decode().strip()
           assert oid('HEAD')==os.environ['GITHUB_SHA'] and os.environ['GITHUB_REF']==os.environ['QA_BRANCH']
-          assert oid('HEAD~3')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~3^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
-          assert oid('HEAD~2')=='a19014e4888116106ac405d0cb29db2edfca3e1d' and oid('HEAD~2^{tree}')=='f7a9d6152965f0f927ac396a2d797bb2582f5d1c'
-          assert oid('HEAD~1')=='4381f1b033bf66fb0c22aca1058112c040b240e3' and oid('HEAD~1^{tree}')=='eb12a6f19780c0904c66ee7b827299a6c0033ef9'
-          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3')]:
+          assert oid('HEAD~4')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~4^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
+          assert oid('HEAD~3')=='a19014e4888116106ac405d0cb29db2edfca3e1d' and oid('HEAD~3^{tree}')=='f7a9d6152965f0f927ac396a2d797bb2582f5d1c'
+          assert oid('HEAD~2')=='4381f1b033bf66fb0c22aca1058112c040b240e3' and oid('HEAD~2^{tree}')=='eb12a6f19780c0904c66ee7b827299a6c0033ef9'
+          assert oid('HEAD~1')=='b08b0e503dce023341c6e72a078c176087c953a2' and oid('HEAD~1^{tree}')=='4f0ef4ea6c7b75c3c8af5ac6f0671c4cf988c1df'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3'),('HEAD~3','HEAD~4')]:
            assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
           qa=['.github/workflows/equipment-07-05-incucyte-native-first.yml']+['scripts/equipment-models/07-05/'+p for p in ('browser.py','fixtures.mjs','geometry.mjs','roles.json','runtime.js','union.py','source-pins.json')]
           source=['public/equipment-prototypes/07-05/current/'+p for p in ('app.mjs','charts.mjs','index.html','manifest.json','original-model.mjs','pointer.mjs','rig.mjs','session.mjs','station.css','masks.mjs')]+['tests/equipment-07-05-current.mjs','docs/equipment-development/07-05-current.md','src/pages/simulations/equipment/07-05/simulator.astro']
           def changes(old,new):
            return dict((p,k)for k,p in (line.split('\t') for line in git('diff','--name-status','--no-renames',old,new).decode().splitlines()))
           expected={p:'A'for p in source};expected[source[-1]]='M'
-          successor=['.github/workflows/equipment-07-05-incucyte-native-first.yml']+['scripts/equipment-models/07-05/'+p for p in ('browser.py','runtime.js','union.py')]
-          assert changes('HEAD~3','HEAD~2')==expected and changes('HEAD~2','HEAD~1')=={p:'A'for p in qa} and changes('HEAD~1','HEAD')=={p:'M'for p in successor}
+          secondQa=['.github/workflows/equipment-07-05-incucyte-native-first.yml']+['scripts/equipment-models/07-05/'+p for p in ('browser.py','runtime.js','union.py')]
+          successor=['.github/workflows/equipment-07-05-incucyte-native-first.yml']+['scripts/equipment-models/07-05/'+p for p in ('browser.py','union.py')]
+          assert changes('HEAD~4','HEAD~3')==expected and changes('HEAD~3','HEAD~2')=={p:'A'for p in qa} and changes('HEAD~2','HEAD~1')=={p:'M'for p in secondQa} and changes('HEAD~1','HEAD')=={p:'M'for p in successor}
           for p in qa+source:assert git('ls-tree','HEAD','--',p).decode().startswith('100644 blob ')
           leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
-          assert [leaves(x)for x in ('HEAD~3','HEAD~2','HEAD~1','HEAD')]==[9589,9601,9609,9609]
+          assert [leaves(x)for x in ('HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD')]==[9589,9601,9609,9609,9609]
           pins=json.loads(pathlib.Path('scripts/equipment-models/07-05/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==58
           for r in pins:
            p=pathlib.Path(r['path']);b=p.read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
-           assert all(git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]==r['mode']+' blob '+r['git'] for ref in ('HEAD~2','HEAD~1'))
+           assert all(git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]==r['mode']+' blob '+r['git'] for ref in ('HEAD~3','HEAD~2','HEAD~1'))
            assert git('ls-tree','HEAD','--',r['path']).decode().split('\t')[0]==r['mode']+' blob '+r['git']
           (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
-          record={'base':oid('HEAD~3'),'baseTree':oid('HEAD~3^{tree}'),'baseLeaves':leaves('HEAD~3'),'sourceCommit':oid('HEAD~2'),'sourceTree':oid('HEAD~2^{tree}'),'sourceLeaves':leaves('HEAD~2'),'firstActual':oid('HEAD~1'),'firstActualTree':oid('HEAD~1^{tree}'),'firstActualLeaves':leaves('HEAD~1'),'firstQaPaths':sorted(qa),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaLeaves':leaves('HEAD'),'qaPaths':sorted(successor)}
+          record={'base':oid('HEAD~4'),'baseTree':oid('HEAD~4^{tree}'),'baseLeaves':leaves('HEAD~4'),'sourceCommit':oid('HEAD~3'),'sourceTree':oid('HEAD~3^{tree}'),'sourceLeaves':leaves('HEAD~3'),'firstActual':oid('HEAD~2'),'firstActualTree':oid('HEAD~2^{tree}'),'firstActualLeaves':leaves('HEAD~2'),'firstQaPaths':sorted(qa),'secondActual':oid('HEAD~1'),'secondActualTree':oid('HEAD~1^{tree}'),'secondActualLeaves':leaves('HEAD~1'),'secondQaPaths':sorted(secondQa),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaLeaves':leaves('HEAD'),'qaPaths':sorted(successor)}
           (out/'lineage.json').write_text(json.dumps(record,indent=2)+'\n')
           keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME')
           (out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
           PY
-      - name: Prove immutable prior official terminal RED and exact 14 native job and artifact receipts
+      - name: Prove both immutable prior official terminal RED runs and exact 28 native job and artifact receipts
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          api="repos/$GITHUB_REPOSITORY/actions/runs/53028883282"
-          gh api "$api" > "$RUNNER_TEMP/s3mask-prior-run.json"
-          gh api "$api/jobs?per_page=100" > "$RUNNER_TEMP/s3mask-prior-jobs.json"
-          gh api "$api/artifacts?per_page=100" > "$RUNNER_TEMP/s3mask-prior-artifacts.json"
+          for run in 53028883282 53032858835; do
+            api="repos/$GITHUB_REPOSITORY/actions/runs/$run"
+            gh api "$api" > "$RUNNER_TEMP/s3mask-prior-$run-run.json"
+            gh api "$api/jobs?per_page=100" > "$RUNNER_TEMP/s3mask-prior-$run-jobs.json"
+            gh api "$api/artifacts?per_page=100" > "$RUNNER_TEMP/s3mask-prior-$run-artifacts.json"
+          done
           python - <<'PY'
           import json,os,pathlib,base64
-          t=pathlib.Path(os.environ['RUNNER_TEMP']);run=json.loads((t/'s3mask-prior-run.json').read_text());jobs=json.loads((t/'s3mask-prior-jobs.json').read_text());artifacts=json.loads((t/'s3mask-prior-artifacts.json').read_text())
-          expected=json.loads(base64.b64decode('eyJydW4iOnsiaWQiOjUzMDI4ODgzMjgyLCJoZWFkX3NoYSI6IjQzODFmMWIwMzNiZjY2ZmIwYzIyYWNhMTA1ODExMmMwNDBiMjQwZTMiLCJoZWFkX2JyYW5jaCI6ImVxdWlwbWVudC9xYS0wNy0wNS1pbmN1Y3l0ZS1maXJzdC1mN2E5ZDYiLCJldmVudCI6InB1c2giLCJydW5fYXR0ZW1wdCI6MSwic3RhdHVzIjoiY29tcGxldGVkIiwiY29uY2x1c2lvbiI6ImZhaWx1cmUifSwiam9icyI6eyJjYXB0dXJlIChsaWZlY3ljbGUpIjpbMTY0MjAwMTAwMTExLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKHZpc3VhbCkiOlsxNjQyMDAxMDAzNzIsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAoZ2wpIjpbMTY0MjAwMTAwMzg3LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKGNvbnNlbnQpIjpbMTY0MjAwMTAwNDI2LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKGludGVncml0eSkiOlsxNjQyMDAxMDA0NTQsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAocG9pbnRlcikiOlsxNjQyMDAxMDA0OTMsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAoYXV0aG9yaXR5KSI6WzE2NDIwMDEwMDUyMiwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlICh2aWV3cG9ydCkiOlsxNjQyMDAxMDA1MjcsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAobmFycm93XzMyMCkiOlsxNjQyMDAxMDA1MzMsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAobm9ybWFsKSI6WzE2NDIwMDEwMDU1NSwiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlIChuYXJyb3dfMzkwKSI6WzE2NDIwMDEwMDYyMywiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlIChuYXJyb3dfNzY4KSI6WzE2NDIwMDEwMDYzMCwiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlIChmb2N1cykiOlsxNjQyMDAxMDA4NjMsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwidW5pb24iOlsxNjQyMDQwOTEwMTYsImNvbXBsZXRlZCIsImZhaWx1cmUiXX0sImFydGlmYWN0cyI6eyJzM21hc2stMDcwNS1pbnRlZ3JpdHkiOlsxODM1NzE4NTE1MSwxNjQ3ODIsInNoYTI1NjoxY2U1ZDIyMjY3NTAzYmQ0ZmNiNDBjZDZkN2I5YmU0ZGFhZGEwYWIxMmI4Nzc2YWFhMjQ1OThlMWFiYWJjM2Q2Il0sInMzbWFzay0wNzA1LWdsIjpbMTgzNTcxNTAzMjEsMTY5MzEyLCJzaGEyNTY6MTI0ZGEwOTBjMWFlYjY2Yzc0NDg3OWY1ZWI2ZTRkZGJlZGY4M2Q3ZjdiMjY3YWYwMzBkZGQ2MWEwMWIxNDAxNCJdLCJzM21hc2stMDcwNS1jb25zZW50IjpbMTgzNTcxMTA0MzYsMjQ2MDAxLCJzaGEyNTY6NDAyMDllYWY3OTM3NGMxOTA3NmQ0YjQ5ZjA2YWI4MDE5ZTI3ZTYzZjE5NGYxMTBlODkzZGM3YTkxM2E5OTViYyJdLCJzM21hc2stMDcwNS1uYXJyb3dfNzY4IjpbMTgzNTY3OTU4MDAsNzc4NDg4LCJzaGEyNTY6MzEzNjJiNzA0YTU5ODBlMDVlMWY2Y2QxYTc3YjM5ZWQ1OTY2ODY2NGMyODk3YTk0MjFhODI0YzQzY2MyZTQ0MiJdLCJzM21hc2stMDcwNS1uYXJyb3dfMzkwIjpbMTgzNTY3NDYxMjcsNzIzNDU4LCJzaGEyNTY6ZDFlODIzMWFkMmY1ZWYzNDI3YjY4MTNiMzRhMmU0YTUyYzFiMWM4ZTY2MDczNWQ5Nzk2YzAxZGRlMTgzOGE2ZiJdLCJzM21hc2stMDcwNS1uYXJyb3dfMzIwIjpbMTgzNTY0MDY1MDksNzE1NDQwLCJzaGEyNTY6MTc0NjJkODA4OTE0NzI3YWNiMjAyM2ZmM2VkOTY1YjI2Y2E5OTYzY2M4OGNjZGMxYjZlNGE2ODA1YjAzZDE0YyJdLCJzM21hc2stMDcwNS1ub3JtYWwiOlsxODM1NjMyNjc5NCwxMzA5OTk2LCJzaGEyNTY6OTlkMGViZjZhNjVjNjA2NmNjMGUyMDZlMDI3OThkOTNjYzg2YmFjN2FkNjZhYzU4ZjcxZWQwMGViYWRhODdkNiJdLCJzM21hc2stMDcwNS1wb2ludGVyIjpbMTgzNTYyNjczMTIsNjIyMTg5LCJzaGEyNTY6NGY3YzhjNGNmYTM2MjViN2Y1NjAwMWM3NWU1M2ZmNDllY2ZlYjhjNmI2NzI0ZTZiN2VjNjM0Y2M4Zjc4NzNlNiJdLCJzM21hc2stMDcwNS1saWZlY3ljbGUiOlsxODM1NjEzODMwNSwxNTg1NDAsInNoYTI1NjpmZTg4NzIyZWQzYjNlM2UwMDA5MzZiNzRjZGI0NGI4YjQ4NmM0YjEzYTdjZTVkMTM2Mzg4Nzc1NDY1MThjZjIzIl0sInMzbWFzay0wNzA1LXN0cmljdC11bmlvbiI6WzE4MzU2MDA0NzIyLDQ4MzA2LCJzaGEyNTY6OTA0NjJmMzQ1ODRlYzE0OTkxZTQyNTZmZWMyNjE5MDNiODZhZTlmZDJmY2FlMWRiNTEzMDdhMTFiY2RkOTYxMSJdLCJzM21hc2stMDcwNS1hdXRob3JpdHkiOlsxODM1NTgxOTY4MCwyMDA5NjYsInNoYTI1NjphZWMyYjVhMzJjMWRhY2UyZGQxZmZiNjM3OGU4ZGU1ZDk3NjFmZWFjYmY0YjllOTAyYjM2NDFhZGRkZjhjZDhlIl0sInMzbWFzay0wNzA1LWZvY3VzIjpbMTgzNTU2NjM4MTYsMTY0MTc3NSwic2hhMjU2OjFhODI2M2FjYjgwYzI1ZjZmNTFkMjI1ZTg1M2RhODExYzAwZDgzNDNmM2ZhOWY5MWUxYWYzMDhkOGU3OGE3ODEiXSwiczNtYXNrLTA3MDUtdmlzdWFsIjpbMTgzNTUyNzg4MzYsMjAyOTgyMCwic2hhMjU2OmFmOTM3YjZmOGJmYmI0NzY2NjQxNGE4OTA4YTM2N2UxM2YzNmJkNTdlMjY3NzY0YjNiMzUwNTk4MjNlZDc2NzAiXSwiczNtYXNrLTA3MDUtdmlld3BvcnQiOlsxODM1NTA2NDM2NiwzMzExMzUsInNoYTI1NjpmODhlMjZlNDNkZDc2NjQyMDJmMjhmMmRkNmQ0NjIxZjc5MWFhODViNzFkNjY0NjYyZWJiNjEzYTVkYTBjYTk0Il19fQ=='))
-          assert jobs['total_count']==artifacts['total_count']==len(jobs['jobs'])==len(artifacts['artifacts'])==14
-          assert all(x['run_id']==53028883282 and x['status']=='completed' for x in jobs['jobs'])
-          got={'run':{k:run[k]for k in expected['run']},'jobs':{x['name']:[x['id'],x['status'],x['conclusion']]for x in jobs['jobs']},'artifacts':{x['name']:[x['id'],x['size_in_bytes'],x['digest']]for x in artifacts['artifacts']}}
+          t=pathlib.Path(os.environ['RUNNER_TEMP'])
+          expected=json.loads(base64.b64decode('W3sicnVuIjp7ImlkIjo1MzAyODg4MzI4MiwiaGVhZF9zaGEiOiI0MzgxZjFiMDMzYmY2NmZiMGMyMmFjYTEwNTgxMTJjMDQwYjI0MGUzIiwiaGVhZF9icmFuY2giOiJlcXVpcG1lbnQvcWEtMDctMDUtaW5jdWN5dGUtZmlyc3QtZjdhOWQ2IiwiZXZlbnQiOiJwdXNoIiwicnVuX2F0dGVtcHQiOjEsInN0YXR1cyI6ImNvbXBsZXRlZCIsImNvbmNsdXNpb24iOiJmYWlsdXJlIn0sImpvYnMiOnsiY2FwdHVyZSAobGlmZWN5Y2xlKSI6WzE2NDIwMDEwMDExMSwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlICh2aXN1YWwpIjpbMTY0MjAwMTAwMzcyLCJjb21wbGV0ZWQiLCJmYWlsdXJlIl0sImNhcHR1cmUgKGdsKSI6WzE2NDIwMDEwMDM4NywiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChjb25zZW50KSI6WzE2NDIwMDEwMDQyNiwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChpbnRlZ3JpdHkpIjpbMTY0MjAwMTAwNDU0LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKHBvaW50ZXIpIjpbMTY0MjAwMTAwNDkzLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKGF1dGhvcml0eSkiOlsxNjQyMDAxMDA1MjIsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAodmlld3BvcnQpIjpbMTY0MjAwMTAwNTI3LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKG5hcnJvd18zMjApIjpbMTY0MjAwMTAwNTMzLCJjb21wbGV0ZWQiLCJmYWlsdXJlIl0sImNhcHR1cmUgKG5vcm1hbCkiOlsxNjQyMDAxMDA1NTUsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAobmFycm93XzM5MCkiOlsxNjQyMDAxMDA2MjMsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAobmFycm93Xzc2OCkiOlsxNjQyMDAxMDA2MzAsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAoZm9jdXMpIjpbMTY0MjAwMTAwODYzLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sInVuaW9uIjpbMTY0MjA0MDkxMDE2LCJjb21wbGV0ZWQiLCJmYWlsdXJlIl19LCJhcnRpZmFjdHMiOnsiczNtYXNrLTA3MDUtaW50ZWdyaXR5IjpbMTgzNTcxODUxNTEsMTY0NzgyLCJzaGEyNTY6MWNlNWQyMjI2NzUwM2JkNGZjYjQwY2Q2ZDdiOWJlNGRhYWRhMGFiMTJiODc3NmFhYTI0NTk4ZTFhYmFiYzNkNiJdLCJzM21hc2stMDcwNS1nbCI6WzE4MzU3MTUwMzIxLDE2OTMxMiwic2hhMjU2OjEyNGRhMDkwYzFhZWI2NmM3NDQ4NzlmNWViNmU0ZGRiZWRmODNkN2Y3YjI2N2FmMDMwZGRkNjFhMDFiMTQwMTQiXSwiczNtYXNrLTA3MDUtY29uc2VudCI6WzE4MzU3MTEwNDM2LDI0NjAwMSwic2hhMjU2OjQwMjA5ZWFmNzkzNzRjMTkwNzZkNGI0OWYwNmFiODAxOWUyN2U2M2YxOTRmMTEwZTg5M2RjN2E5MTNhOTk1YmMiXSwiczNtYXNrLTA3MDUtbmFycm93Xzc2OCI6WzE4MzU2Nzk1ODAwLDc3ODQ4OCwic2hhMjU2OjMxMzYyYjcwNGE1OTgwZTA1ZTFmNmNkMWE3N2IzOWVkNTk2Njg2NjRjMjg5N2E5NDIxYTgyNGM0M2NjMmU0NDIiXSwiczNtYXNrLTA3MDUtbmFycm93XzM5MCI6WzE4MzU2NzQ2MTI3LDcyMzQ1OCwic2hhMjU2OmQxZTgyMzFhZDJmNWVmMzQyN2I2ODEzYjM0YTJlNGE1MmMxYjFjOGU2NjA3MzVkOTc5NmMwMWRkZTE4MzhhNmYiXSwiczNtYXNrLTA3MDUtbmFycm93XzMyMCI6WzE4MzU2NDA2NTA5LDcxNTQ0MCwic2hhMjU2OjE3NDYyZDgwODkxNDcyN2FjYjIwMjNmZjNlZDk2NWIyNmNhOTk2M2NjODhjY2RjMWI2ZTRhNjgwNWIwM2QxNGMiXSwiczNtYXNrLTA3MDUtbm9ybWFsIjpbMTgzNTYzMjY3OTQsMTMwOTk5Niwic2hhMjU2Ojk5ZDBlYmY2YTY1YzYwNjZjYzBlMjA2ZTAyNzk4ZDkzY2M4NmJhYzdhZDY2YWM1OGY3MWVkMDBlYmFkYTg3ZDYiXSwiczNtYXNrLTA3MDUtcG9pbnRlciI6WzE4MzU2MjY3MzEyLDYyMjE4OSwic2hhMjU2OjRmN2M4YzRjZmEzNjI1YjdmNTYwMDFjNzVlNTNmZjQ5ZWNmZWI4YzZiNjcyNGU2YjdlYzYzNGNjOGY3ODczZTYiXSwiczNtYXNrLTA3MDUtbGlmZWN5Y2xlIjpbMTgzNTYxMzgzMDUsMTU4NTQwLCJzaGEyNTY6ZmU4ODcyMmVkM2IzZTNlMDAwOTM2Yjc0Y2RiNDRiOGI0ODZjNGIxM2E3Y2U1ZDEzNjM4ODc3NTQ2NTE4Y2YyMyJdLCJzM21hc2stMDcwNS1zdHJpY3QtdW5pb24iOlsxODM1NjAwNDcyMiw0ODMwNiwic2hhMjU2OjkwNDYyZjM0NTg0ZWMxNDk5MWU0MjU2ZmVjMjYxOTAzYjg2YWU5ZmQyZmNhZTFkYjUxMzA3YTExYmNkZDk2MTEiXSwiczNtYXNrLTA3MDUtYXV0aG9yaXR5IjpbMTgzNTU4MTk2ODAsMjAwOTY2LCJzaGEyNTY6YWVjMmI1YTMyYzFkYWNlMmRkMWZmYjYzNzhlOGRlNWQ5NzYxZmVhY2JmNGI5ZTkwMmIzNjQxYWRkZGY4Y2Q4ZSJdLCJzM21hc2stMDcwNS1mb2N1cyI6WzE4MzU1NjYzODE2LDE2NDE3NzUsInNoYTI1NjoxYTgyNjNhY2I4MGMyNWY2ZjUxZDIyNWU4NTNkYTgxMWMwMGQ4MzQzZjNmYTlmOTFlMWFmMzA4ZDhlNzhhNzgxIl0sInMzbWFzay0wNzA1LXZpc3VhbCI6WzE4MzU1Mjc4ODM2LDIwMjk4MjAsInNoYTI1NjphZjkzN2I2ZjhiZmJiNDc2NjY0MTRhODkwOGEzNjdlMTNmMzZiZDU3ZTI2Nzc2NGIzYjM1MDU5ODIzZWQ3NjcwIl0sInMzbWFzay0wNzA1LXZpZXdwb3J0IjpbMTgzNTUwNjQzNjYsMzMxMTM1LCJzaGEyNTY6Zjg4ZTI2ZTQzZGQ3NjY0MjAyZjI4ZjJkZDZkNDYyMWY3OTFhYTg1YjcxZDY2NDY2MmViYjYxM2E1ZGEwY2E5NCJdfX0seyJydW4iOnsiaWQiOjUzMDMyODU4ODM1LCJoZWFkX3NoYSI6ImIwOGIwZTUwM2RjZTAyMzM0MWM2ZTcyYTA3OGMxNzYwODdjOTUzYTIiLCJoZWFkX2JyYW5jaCI6ImVxdWlwbWVudC9xYS0wNy0wNS1pbmN1Y3l0ZS1zZWNvbmQtNDM4MWYxIiwiZXZlbnQiOiJwdXNoIiwicnVuX2F0dGVtcHQiOjEsInN0YXR1cyI6ImNvbXBsZXRlZCIsImNvbmNsdXNpb24iOiJmYWlsdXJlIn0sImpvYnMiOnsiY2FwdHVyZSAoZm9jdXMpIjpbMTY0MjEzMzAxNDY2LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKGNvbnNlbnQpIjpbMTY0MjEzMzAxNjUyLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKGF1dGhvcml0eSkiOlsxNjQyMTMzMDE3MTYsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAobm9ybWFsKSI6WzE2NDIxMzMwMTczMCwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChuYXJyb3dfMzIwKSI6WzE2NDIxMzMwMTc0OSwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChpbnRlZ3JpdHkpIjpbMTY0MjEzMzAxNzg4LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKG5hcnJvd183NjgpIjpbMTY0MjEzMzAxODA0LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKHZpc3VhbCkiOlsxNjQyMTMzMDE4MjAsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAocG9pbnRlcikiOlsxNjQyMTMzMDE4MjcsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAobmFycm93XzM5MCkiOlsxNjQyMTMzMDE4MzQsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAobGlmZWN5Y2xlKSI6WzE2NDIxMzMwMTg3NiwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChnbCkiOlsxNjQyMTMzMDE5MDQsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAodmlld3BvcnQpIjpbMTY0MjEzMzAxOTA5LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sInVuaW9uIjpbMTY0MjE2OTcxNzU2LCJjb21wbGV0ZWQiLCJmYWlsdXJlIl19LCJhcnRpZmFjdHMiOnsiczNtYXNrLTA3MDUtdmlld3BvcnQiOlsxODM1ODc3NTIyOCwzODE0MjUsInNoYTI1Njo5Yzc2Y2YyY2Y2NGZiM2QyMTc5MjYzNDZiZmY4OWQ5NTVjYWMwYjUyOGYxZjMzMTIwOTA0ZjcwMzcwNTBiYjVmIl0sInMzbWFzay0wNzA1LWF1dGhvcml0eSI6WzE4MzU4Njk1MzczLDIwMzkzOSwic2hhMjU2OjcyNTFlNWZkMzhkM2U4OGUxZGFmYmQ2ODYzYmQ4MWJmODBkOTVmNjU3Mzg3ZWFlODhiNDkwZDg1OTViZjQwMjIiXSwiczNtYXNrLTA3MDUtcG9pbnRlciI6WzE4MzU4NjU1NDM2LDYyNDQxMSwic2hhMjU2OjcxZjMwMDJjNWIyMjFlZDI1NzI4NjJjZTFjZmI3YmMzNTNhYjRhYTNlZmQxYmNhMDg3NmQ4NDcyYWExMDU2MmYiXSwiczNtYXNrLTA3MDUtaW50ZWdyaXR5IjpbMTgzNTg1MTEzNDQsMTY3MTA1LCJzaGEyNTY6YjljODI0NDNkZTM5MDJiZjQ5MDNlN2Q3ZDI5NTYxODU0MmQ0YTJlZmNlN2Q2MDMyODJhMmZjM2U4NzVhYWVkMyJdLCJzM21hc2stMDcwNS1uYXJyb3dfNzY4IjpbMTgzNTgzODU4NTgsMTk1MTExMDUsInNoYTI1NjoyYWI0NThjY2EyZmFlY2U3MjY3NTA0OWI2NDU3YTM2OWEyMjJhOGY2OTE2NWVlYzA5ODI4NDdhMDQ2MTFkYWM2Il0sInMzbWFzay0wNzA1LXZpc3VhbCI6WzE4MzU4MzYxMDQxLDUxMDczMTMsInNoYTI1NjpkYTYzMWM3NmMyOGRlZjc4NDc5YmY4NjgwODg5MTcwYzhlZmI3ZDk4NTBmNDBiMWRjNzgwYzczNjNiZjM3ZTdhIl0sInMzbWFzay0wNzA1LW5hcnJvd18zMjAiOlsxODM1ODIyMjA3MCwxNzczOTkxMiwic2hhMjU2OmNjNjlkMjA1NTEwNDk5MzQ1ZjJjYzgzMWQ1ZTI5YjYxMDUwZWNjNmRlM2E2NWNlNTE4OTFlMjQ3ZDM5YzAwMDEiXSwiczNtYXNrLTA3MDUtbmFycm93XzM5MCI6WzE4MzU3OTg3MzQ0LDE4MzUyNTc1LCJzaGEyNTY6ZTU4M2FjYWM3YTZjODc1OTYwMmM3ZDY3NDA4NWMxMjM5NWQ1YWJjZWRhYTg0ZWEzMTE5OGUyNTVjOTgwODdlMyJdLCJzM21hc2stMDcwNS1mb2N1cyI6WzE4MzU3OTA3MDA3LDE2NDI3NjQsInNoYTI1NjoxYjZlMDZlMmQ3Y2Y2MmRlYzdjNWU5MGQ1ZGU3YzU4OWM4M2MwOTAzZjY4NjllNWE2NzBjMzRiNDExNWYzMDQ0Il0sInMzbWFzay0wNzA1LWNvbnNlbnQiOlsxODM1NzgzODg2MywyNDk0MzcsInNoYTI1Njo3MWZjNWVlNzc1Mjk3ZmJkOTFhYzE3NTRlZDZiNzkwYTEwNjJlYzg0NDZhOTIxMmM4YTU1Nzc0NWE0MDI2MmZiIl0sInMzbWFzay0wNzA1LW5vcm1hbCI6WzE4MzU3NDg0Nzg3LDE5MDA3MzksInNoYTI1Njo3MzI1MzUxNGY2ZmU4MjdhZmVmODYzZjlmMjlmYTQzY2Q0ZDk5NjMwNGYwZjMyZTc2YWZjZDNmN2Q2NGFiY2MxIl0sInMzbWFzay0wNzA1LWdsIjpbMTgzNTc0MjgzNDMsMTcwMTA3LCJzaGEyNTY6MjZmMTFjY2ZmNGM3MmRjYzM4YTQ2MTIwZWU4ZDNjZTRiZWUxYzRjYWQxYWMzZWQ1OGUxNzkwMDI0YTg2MTRkYyJdLCJzM21hc2stMDcwNS1zdHJpY3QtdW5pb24iOlsxODM1NzQwOTMxOCw0OTgwOSwic2hhMjU2OmQ4OWY0NjU4ODc1Zjk3ZWY5ODRkNTU0NzU5YjQ2OWFiNTA5MGNlMjBkZjIxOWViYzdlYWYxM2RjYjNmNGM0MTMiXSwiczNtYXNrLTA3MDUtbGlmZWN5Y2xlIjpbMTgzNTY2OTQzNzgsMTYxNTgyLCJzaGEyNTY6MzhjNzcwMGVmMjc1NDUwYWQzNmYzMTk1YThhYzc4MzNkOTBhNWViODQ1M2NiZDQ1ZDIzNjBkN2Q3ZGViNDNiYSJdfX1d'))
+          got=[]
+          for item in expected:
+           rid=item['run']['id'];run=json.loads((t/f's3mask-prior-{rid}-run.json').read_text());jobs=json.loads((t/f's3mask-prior-{rid}-jobs.json').read_text());artifacts=json.loads((t/f's3mask-prior-{rid}-artifacts.json').read_text())
+           assert jobs['total_count']==artifacts['total_count']==len(jobs['jobs'])==len(artifacts['artifacts'])==14
+           assert all(x['run_id']==rid and x['status']=='completed' for x in jobs['jobs'])
+           got.append({'run':{k:run[k]for k in item['run']},'jobs':{x['name']:[x['id'],x['status'],x['conclusion']]for x in jobs['jobs']},'artifacts':{x['name']:[x['id'],x['size_in_bytes'],x['digest']]for x in artifacts['artifacts']}})
           assert got==expected
           (pathlib.Path(os.environ['QA_OUT'])/'prior-terminal.json').write_text(json.dumps(got,indent=2)+'\n')
           PY
@@ -251,7 +258,7 @@ jobs:
           python - <<'PY'
           import json,os,pathlib
           e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-07-05-incucyte-second-4381f1'}
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-07-05-incucyte-third-b08b0e'}
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
           evidence={k:e[k]for k in expected}
           assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted')),evidence
@@ -259,7 +266,7 @@ jobs:
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          fetch-depth: 5
       - uses: actions/setup-node@v4
         with:
           node-version: '24.24.0'
