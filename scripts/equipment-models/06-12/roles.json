@@ -1,0 +1,451 @@
+[
+  {
+    "role": "nav",
+    "selector": ".station-mast a",
+    "font": "BTS Gothic",
+    "tag": "A",
+    "texts": [
+      "Build the Simulation",
+      "Equipment",
+      "Simulations"
+    ],
+    "ids": [
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "theme",
+    "selector": ".station-mast button",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "__theme__"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "series",
+    "selector": "header .series",
+    "font": "BTS Gothic",
+    "tag": "P",
+    "texts": [
+      "Equipment register / 06-12 / Original exhibit"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "title",
+    "selector": "header h1",
+    "font": "BTS Headline",
+    "tag": "H1",
+    "texts": [
+      "CellScale MicroTester G2"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "lead",
+    "selector": "header .lead",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Metric inspection · Dry spring and series compliance"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "intro",
+    "selector": "header p:not(.series):not(.lead)",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Compare two retained documentary models at the same nominal instrument scale. The original dry spring illustrates why sensing-beam deflection must be separated from specimen displacement. The second exhibit is an independent dimensionless mathematical comparison, not a calibrated instrument or specimen."
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "status",
+    "selector": "#mt0612-status",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "__label:status__"
+    ],
+    "ids": [
+      "mt0612-status"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "heading",
+    "selector": "main h2",
+    "font": "BTS Gothic",
+    "tag": "H2",
+    "texts": [
+      "I. Original source geometry",
+      "II. Original dry spring",
+      "III. Independent compliance comparison",
+      "IV. Virtual record custody",
+      "V. Source evidence"
+    ],
+    "ids": [
+      "title-inspection",
+      "title-fixtures",
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "asset",
+    "selector": "[data-mt0612-asset]",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Original direct model",
+      "Installed historical model"
+    ],
+    "ids": [
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "view",
+    "selector": "[data-mt0612-view]",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Whole",
+      "Front",
+      "Rear",
+      "Side",
+      "Top",
+      "Fixture detail",
+      "Detached keys"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "feature",
+    "selector": "#mt0612-feature",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "__label:feature__"
+    ],
+    "ids": [
+      "mt0612-feature"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "body",
+    "selector": "main section > p:not([id])",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Drag to orbit, zoom or select original surfaces. Only the detached gold preview and green trace keys are active source controls. Three original dry fixture pivots move at true virtual scale; the historical model is entirely passive. Its only change of placement is a rigid translation to the direct bed datum. The optical housing, guard and upright are documentary surfaces, not live optics or working internal hardware.",
+      "Site-original fictitious spring and sensing beam, in series after a virtual 25 µm gap. The fictional spring constants, beam stiffness, 5 mN display ceiling and 0.01 mN display rounding are teaching conventions, not device specifications or operating instructions.",
+      "This local journal is an exact replay of typed virtual actions, not a real instrument or sample record. A separate exclusive browser writer coordinates cooperating tabs. Downloads and imports contain only virtual data.",
+      "CellScale product specifications and photographs · OEM manual, introduction and force-sensing microbeam · G2 brochure, pp. 1–2. Published nominal envelope: 560 × 140 × 240 mm (width, depth, height). Internal lengths are not specified or reconstructed. The original dry solver is retained without altering its conventions.",
+      "Original references · Original numeric checks · Original virtual source manifest · Original direct GLB · Historical installed GLB gzip"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "comparison-body",
+    "selector": "article.thermal > p",
+    "font": "BTS Century",
+    "tag": "P",
+    "texts": [
+      "Two ideal massless springs in series, with contact already established. Spring stiffness is normalized to one, sensing-beam stiffness is a selectable dimensionless ratio. For total normalized displacement u, spring displacement is u × ratio/(1 + ratio), beam displacement is u/(1 + ratio). Loads are equal; adding the two displacements recovers u. No empirical relaxation or material response is inferred."
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "readout-key",
+    "selector": "dl.readout dt",
+    "font": "BTS Century",
+    "tag": "DT",
+    "texts": [
+      "Source",
+      "Common scale",
+      "Requested virtual travel",
+      "Preview",
+      "Displayed force",
+      "Spring compression",
+      "Beam deflection",
+      "Apparent series slope",
+      "Recovered spring slope",
+      "Trace",
+      "Selected step",
+      "Stiffness ratio",
+      "Normalized spring displacement",
+      "Normalized beam displacement",
+      "Normalized load",
+      "Apparent normalized slope",
+      "Recovered normalized spring slope",
+      "Force balance residual",
+      "Virtual fixtures",
+      "Journal events",
+      "Custody"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "700"
+  },
+  {
+    "role": "readout-value",
+    "selector": "dl.readout dd",
+    "font": "BTS Gothic",
+    "tag": "DD",
+    "texts": [
+      "__label:source__",
+      "__label:field__",
+      "__label:request-travel__",
+      "__label:preview__",
+      "__label:force__",
+      "__label:spring-compression__",
+      "__label:beam-deflection__",
+      "__label:apparent__",
+      "__label:recovered__",
+      "__label:trace-status__",
+      "__label:comparison-step__",
+      "__label:comparison-ratio__",
+      "__label:normalized-spring__",
+      "__label:normalized-beam__",
+      "__label:normalized-load__",
+      "__label:normalized-slope__",
+      "__label:normalized-recovered__",
+      "__label:balance__",
+      "__label:fixture__",
+      "__label:sequence__",
+      "__label:lease-label__"
+    ],
+    "ids": [
+      "mt0612-source",
+      "mt0612-field",
+      "mt0612-request-travel",
+      "mt0612-preview",
+      "mt0612-force",
+      "mt0612-spring-compression",
+      "mt0612-beam-deflection",
+      "mt0612-apparent",
+      "mt0612-recovered",
+      "mt0612-trace-status",
+      "mt0612-comparison-step",
+      "mt0612-comparison-ratio",
+      "mt0612-normalized-spring",
+      "mt0612-normalized-beam",
+      "mt0612-normalized-load",
+      "mt0612-normalized-slope",
+      "mt0612-normalized-recovered",
+      "mt0612-balance",
+      "mt0612-fixture",
+      "mt0612-sequence",
+      "mt0612-lease-label"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-label",
+    "selector": "#mt0612-chart .actions label",
+    "font": "BTS Gothic",
+    "tag": "LABEL",
+    "texts": [
+      "Fictitious spring stiffness",
+      "Virtual travel (µm)",
+      "Dimensionless step",
+      "Beam : spring stiffness"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-select",
+    "selector": "#mt0612-chart select",
+    "font": "BTS Gothic",
+    "tag": "SELECT",
+    "texts": [
+      "0.04 mN/µm",
+      "20",
+      "16 : 1"
+    ],
+    "ids": [
+      "mt0612-stiffness",
+      "mt0612-step",
+      "mt0612-ratio"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-action",
+    "selector": "#mt0612-chart .actions button",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Toggle preview",
+      "Compute dry trace",
+      "Reset dry state",
+      "Original trace JSON",
+      "Original trace CSV",
+      "Previous step",
+      "Next step"
+    ],
+    "ids": [
+      "mt0612-togglePreview",
+      "mt0612-run",
+      "mt0612-reset",
+      "mt0612-legacy-json",
+      "mt0612-legacy-csv",
+      "mt0612-rewind",
+      "mt0612-advance"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "caption",
+    "selector": "main figcaption",
+    "font": "BTS Gothic",
+    "tag": "FIGCAPTION",
+    "texts": [
+      "Plate A · Exaggerated independent schematic; the original geometry moves at true virtual scale.",
+      "Plate B · Original virtual force trace; dashed ideal prediction and round displayed values.",
+      "Plate C · Dimensionless motion partition. Solid: spring displacement; dashed: beam displacement; vertical line: selected stroke.",
+      "Original direct model · documentary source rendering, not photograph.",
+      "Original close-up · dry teaching stand-in, not OEM fixture."
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "original-example",
+    "selector": "#mt0612-chart .actions a",
+    "font": "BTS Century",
+    "tag": "A",
+    "texts": [
+      "Original example"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "record-action",
+    "selector": "section:has(#mt0612-file) > .actions button",
+    "font": "BTS Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Exact journal / forensic bytes",
+      "Mathematical diagnostic",
+      "Seal journal",
+      "Repair after forensic export"
+    ],
+    "ids": [
+      "mt0612-download",
+      "mt0612-report",
+      "mt0612-seal",
+      "mt0612-repair"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "file-label",
+    "selector": ".file-row label",
+    "font": "BTS Century",
+    "tag": "LABEL",
+    "texts": [
+      "Import canonical virtual journal"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "footer",
+    "selector": "main footer",
+    "font": "BTS Century",
+    "tag": "FOOTER",
+    "texts": [
+      "Documentary and synthetic mathematical exhibit only. No physical operation, calibrated force, material characterization, biological tissue, implant qualification, or headset verification."
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "700"
+  }
+]
