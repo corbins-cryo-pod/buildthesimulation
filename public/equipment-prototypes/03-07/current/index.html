@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>03-07 | Oxford Plasmalab 80 Plus</title><link rel="stylesheet" href="./station.css"><script type="importmap">{"imports":{"three":"/vendor/three/three.module.js"}}</script></head>
+<body><main>
+<header><nav><a href="/simulations/equipment/prototypes/">Equipment development</a> / <a href="../">November prototype</a> / <a href="/simulations/equipment/03-07/simulator/">Historical inspection</a></nav><p class="eyebrow">03–07 · FILM DEPOSITION / DIELECTRIC INSPECTION</p><h1>Oxford Plasmalab 80 Plus</h1><p class="subtitle">Cold specimen custody &amp; an independent dielectric comparison</p><p class="boundary">Inert virtual instrument only. No RF, vacuum, gas, heating, deposition, real controller or electrical measurement is simulated. The separate teaching bench calculates ideal capacitance from pre-existing, authored coupon dimensions.</p></header>
+<div class="columns">
+<section class="viewer" aria-label="Instrument inspection">
+<h2>Instrument &amp; teaching bench</h2>
+<nav class="buttons" aria-label="Camera viewpoints"><button data-view="whole">Whole station</button><button data-view="hoist">Hoist controls</button><button data-view="platen">Chamber</button><button data-view="bench">Teaching bench</button><button data-view="probe">Probe detail</button></nav>
+<div class="viewport"><canvas id="model" aria-label="Orbitable Oxford cabinet and teaching fixture with physical control selection" tabindex="0"></canvas><div id="hover-label" aria-hidden="true" hidden></div></div>
+<p id="render-state" role="status" class="fine">Loading exact original model…</p>
+<p class="fine">Drag to orbit; scroll or pinch to magnify. Select a visible control or coupon. Hoist controls require two independently held inputs, not a toggle. The model uses its original schematic raised-and-offset lid path.*</p>
+
+</section>
+<section class="operation" id="virtual-controls" aria-label="Station operations">
+<h2>Virtual controls</h2><p id="storage" class="fine" role="status">Acquiring exclusive local writer…</p><p id="status" role="status" aria-live="polite">Inspect the original instrument while the geometry loads.</p>
+<div class="readout"><span id="hood-state">CLOSED</span><strong id="hood-travel">0 / 270 mm*</strong><span id="direction-state">UP selected</span><meter id="hood-meter" min="0" max="270" value="0"></meter></div>
+<fieldset><legend>1. Inert chamber</legend>
+<div class="buttons"><button data-direction="up">Chamber up</button><button data-direction="down">Chamber down</button><button id="stop" class="stop">Hold / stop</button></div>
+<div class="hoists"><button id="left" aria-pressed="false">Left hoist · Q</button><button id="right" aria-pressed="false">Right hoist · E</button></div>
+<p class="fine">Hold Q + E together on a keyboard, two touch targets on a touchscreen, or one physical button and the opposite key. Release either to stop travel immediately. Travel and tolerances are inferred, not hardware specifications.</p>
+<label for="slot">Specimen</label><select id="slot"><option value="A">A</option><option value="B">B</option></select>
+<div class="buttons"><button data-act="pickup">Pick up</button><button data-act="place">Place on platen</button><button data-act="retrieve">Retrieve</button></div>
+<div class="coordinates"><label>X offset (mm)<input id="x-offset" type="number" min="-30" max="30" step=".001" value="0"></label><label>Z offset (mm)<input id="z-offset" type="number" min="-30" max="30" step=".001" value="0"></label></div>
+<p class="fine">Open fully, pick up the selected specimen, place it, close and reopen, then retrieve the same body. A radial 2 mm target* is a teaching constraint, not a specified chamber alignment tolerance.</p>
+</fieldset>
+<fieldset><legend>2. Separate teaching fixture</legend>
+<div class="buttons"><button data-act="load">Load retrieved</button><button data-act="seat">Seat</button><button data-act="read">Calculate C</button><button data-act="recoverCoupon">Recover coupon</button><button data-act="returnRack">Return unread</button><button data-act="compare">Compare A / B</button></div>
+<div id="calc-readout" class="report">Read both recovered specimens to compare.</div>
+<p class="fine">The 22 × 22 × 2 mm nest and 35 mm probe travel are authored geometry. Fit or stroke refusals imply no completed inspection. No probe force, electrical signal or film growth is modeled.</p>
+</fieldset>
+<fieldset><legend>3. Session &amp; custody</legend><div class="buttons"><button id="session-export">Export session</button><button id="raw-export">Export stored bytes</button><button id="report-export">Export comparison</button><button id="recover-hold">Recover hold</button></div>
+<label for="fixture">Authored teaching pair</label><select id="fixture"><option value="twins">Twins: 400 / 800 nm</option><option value="tiled">Mixed gap A / uniform B</option><option value="oversize">Oversize receiver refusal</option></select>
+<label class="confirm"><input type="checkbox" id="replace"> I intend to replace the current session</label><button id="new-fixture">Start selected pair</button>
+<label for="pair-file">Import authored pair JSON</label><input id="pair-file" type="file" accept=".json,application/json">
+<label for="session-file">Import canonical replay session</label><input id="session-file" type="file" accept=".json,application/json">
+<p class="fine">Save before replacing. Invalid input or competing tabs do not overwrite current data. Recovery is explicit. Authoritative virtual actions require verified geometry and exclusive local writer support.</p>
+</fieldset>
+<h3 id="journal-title">Action journal</h3><p id="event-count" class="fine"></p><ol id="journal" aria-labelledby="journal-title"></ol>
+</section>
+<section class="analysis" aria-label="Calculated quantities and specimens">
+<figure class="panel"><h2>Ideal capacitance</h2>
+<svg id="cross" viewBox="0 0 340 160" role="img" aria-labelledby="cross-title">
+<title id="cross-title">Conceptual parallel plates. Dielectric thickness is exaggerated, not to scale.</title>
+<rect x="26" y="30" width="120" height="12" class="electrode"/><rect x="26" y="42" width="120" height="28" class="dielectric"/><rect x="26" y="70" width="120" height="12" class="electrode"/>
+<rect x="194" y="30" width="120" height="12" class="electrode"/><rect x="194" y="42" width="120" height="56" class="dielectric"/><rect x="194" y="98" width="120" height="12" class="electrode"/>
+<text x="86" y="18" text-anchor="middle">A</text><text x="254" y="18" text-anchor="middle">B</text>
+<text id="label-a" x="86" y="103" text-anchor="middle">400 nm</text><text id="label-b" x="254" y="132" text-anchor="middle">800 nm</text>
+<text x="170" y="155" text-anchor="middle">Schematic · gap exaggerated</text>
+</svg>
+<div id="bars" aria-label="Recorded ideal capacitance comparison"></div>
+<p class="fine">C = ε₀ εᵣ A / t. For a tiled specimen, the area-weighted regions act as parallel capacitors. This schematic is not the deposited material or physical electrode geometry.</p>
+</figure>
+<h2>Specimen register</h2><div id="specimen-cards"></div>
+</section></div>
+<section class="source"><h2>Source record &amp; scope</h2>
+<table><tbody>
+<tr><th>Reference machine</th><td>Oxford Plasmalab 80 Plus PECVD cabinet. AggieFab documents the selector and two-end hoist buttons, external computer, lift-open chamber and center placement. The installation is not the same as a verified serial-specific build.</td></tr>
+<tr><th>Original model</th><td>November 27 authored GLB retained byte-for-byte (121 named nodes, 20 materials, 16,536 source mesh triangles). Each specimen is the same named group through chamber and bench. No new substitute instrument.</td></tr>
+<tr><th>Inferred geometry*</th><td>*270 mm raise and 245 mm sideways cutaway*, *30 mm discrete travel*, *2 mm center target*, *maximum 2 mm tall teaching body*. These are original or bounded authored rehearsal constraints, not Oxford travel, interlock or clearance certification. The raised offset is a viewing aid; actual hoist is vertical. Minimum 1 mm body for the authored probe stroke. Chamber fit uses the source platen outline; no full collision simulation or hand-motion certification.</td></tr>
+<tr><th>Capacitance</th><td>CODATA 2022 ε₀ = 8.8541878188 × 10⁻¹² F/m. Ideal parallel equipotential plates; values recorded in integer micro-pF, area fractions in millionths, dimensions on the 1 µm grid and gap on integer nm. No parasitics, fringing, uncertainty or calibrated data. Sample identity/revision unchanged across custody.</td></tr>
+<tr><th>Not established</th><td>Controller firmware, vacuum interlocks, pneumatic pressures, process parameters, actual films, instrument tuning, native Palace/Foundry integration, XR hand/controller operation, physical instrument or Quest verification. The modeled STOP is a rehearsal hold, not an OEM safety function.</td></tr>
+</tbody></table><ul>
+<li><a href="https://www.nanofab.utah.edu/wp-content/uploads/2022/10/Oxford-80-Manual.pdf#page=117">Oxford Plasmalab 80 Plus user manual</a>, PDF p. 117 (manufacturer document hosted by Utah Nanofab; two-hand pneumatic hoist).</li>
+<li><a href="https://aggiefab.tamu.edu/wp-content/uploads/2021/02/Rev-A-Operation-Spec-Oxford-PECVD-Plasmalab-80Plus.pdf#page=2">AggieFab operation specification, Rev. A</a>, pp. 2–3, Figs. 3–4 (hoist face and placement reference photographs).</li>
+<li><a href="https://aggiefab.tamu.edu/equipment/oxford-plasmalab80plus-pecvd/">AggieFab equipment register</a> (specific installed reference).</li>
+<li><a href="https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf#page=45">NIST CODATA vacuum electric permittivity</a>.</li>
+</ul><p class="fine">Manual and reference photographs are linked, not rehosted. Original prototype and documentary assets remain unchanged.</p></section>
+<footer>Build the Simulation · station 03–07 · isolated development candidate, not an accepted instrument</footer>
+</main><script type="module" src="./app.mjs"></script></body></html>
