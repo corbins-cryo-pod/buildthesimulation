@@ -30,8 +30,31 @@ def exclusive(a):
 def image(p,s):
  b=(p/s['file']).read_bytes();assert H(b)==s['sha256'];im=Image.open(io.BytesIO(b));assert im.format=='PNG'and im.size==(s['viewport']['width'],s['viewport']['height']);return im.convert('RGB')
 def valid_font(s):return s in {name+', '+fallback for raw,fallback in [('BTS Gothic','sans-serif'),('BTS Century','serif'),('BTS Condensed','serif')]for name in (raw,'"'+raw+'"')}
+def responsive_font(name,z,width):
+ weight=z['weight'];assert type(weight)is str and re.fullmatch(r'[1-9][0-9]{2}',weight)
+ if name.endswith('-scope'):
+  assert weight=='700' and z['size']=='18px' and z['font']in ('BTS Century, serif','"BTS Century", serif')
+ elif name.endswith('-profile'):
+  assert weight=='700' and z['size']==('30px'if width<=600 else '18px') and z['font']in ('BTS Gothic, sans-serif','"BTS Gothic", sans-serif')
+ return True
+def profile_rows(g):
+ m=g['measurement'];rows=m['rows']
+ if not g['name'].endswith('-profile'):assert rows==[];return True
+ expected=['X µm','-2.00','2.00','Y µm','-2.16','2.16','Z µm','-3.00','3.00']
+ assert [z['text']for z in rows]==expected
+ assert ''.join(c for z in rows for c in z['text']if not c.isspace())==''.join(c for c in m['text']if not c.isspace())
+ x,y,w,h=m['rect'];bounds=[]
+ for i,z in enumerate(rows):
+  fields(z,'ordinal tag parent owner connected text font size weight rect'.split())
+  assert type(z['ordinal'])is int and z['ordinal']==i and z['tag']=='text' and z['parent']is z['owner']is z['connected']is True
+  responsive_font(g['name'],z,m['viewport'][0]);a,b,c,d=z['rect']
+  assert all(type(v)in(int,float)and math.isfinite(v)for v in z['rect'])and c>0 and d>0 and x<=a and y<=b and a+c<=x+w and b+d<=y+h
+  bounds.append((a,b,a+c,b+d))
+ for i,(a,b,c,d)in enumerate(bounds):
+  assert all(max(a,e)>=min(c,g) or max(b,f)>=min(d,h)for e,f,g,h in bounds[:i])
+ return True
 def text_proof(p,g):
- im=image(p,g['shot']);m=g['measurement'];assert m['root'][0]==m['root'][1]and m['scroll'][0]==0 and m['viewport']==[im.width,im.height]and m['text'].strip()
+ im=image(p,g['shot']);m=g['measurement'];assert m['root'][0]==m['root'][1]and m['scroll'][0]==0 and m['viewport']==[im.width,im.height]and m['text'].strip();profile_rows(g)
  for z in [{'rect':m['rect'],'text':m['text'],'font':m['font']},*m['rows']]:
   x,y,w,h=z['rect'];assert all(type(v)in(int,float)and math.isfinite(v)for v in [x,y,w,h])and 0<=x<x+w<=im.width and 0<=y<y+h<=im.height and z['text'].strip()and z['font']
   crop=im.crop((math.floor(x),math.floor(y),math.ceil(x+w),math.ceil(y+h)));colors=crop.getcolors(crop.width*crop.height);assert colors and len(colors)>=2 and max(max(c)-min(c)for _,c in colors)>=0
@@ -41,6 +64,7 @@ def text_proof(p,g):
  expected=''.join(x for x in m['text'] if not x.isspace()); observed=''.join(z['text']for z in glyphs);assert observed==expected,(g['name'],observed,expected)
  for z in glyphs:
   assert type(z['text'])is str and len(z['text'])==1 and not z['text'].isspace()and type(z['disabled'])is bool and z['opacity']==('0.52' if z['disabled'] else '1') and type(z['font'])is str and z['font'] and re.fullmatch(r'[0-9]+(?:\.[0-9]+)?px',z['size']) and float(z['size'][:-2])>0 and valid_font(z['font'])
+  responsive_font(g['name'],z,im.width)
   col=re.fullmatch(r'rgb\(([0-9]+), ([0-9]+), ([0-9]+)\)',z['color']);assert col is not None;ink=tuple(map(int,col.groups()));assert all(0<=c<=255 for c in ink)
   if z['disabled']:
    assert z['parent'] in ('BUTTON','INPUT','SELECT');bg=re.fullmatch(r'rgb\(([0-9]+), ([0-9]+), ([0-9]+)\)',z['backdrop']);assert bg is not None;rgb=tuple(map(int,bg.groups()));assert all(0<=c<=255 for c in rgb);ink=tuple(round(.52*c+.48*v)for c,v in zip(ink,rgb))
@@ -275,6 +299,19 @@ def native_act(g):
   hit=[e for e in rows if e['type']=='change' and e['target']==target];assert len(hit)==1 and hit[0]['trusted']is hit[0]['owner']is True and hit[0]['at']<=w['at']
   assert str(g['action']['payload'])==hit[0]['value']
  else:assert native_click_rows(rows,target)['at']<=w['at']
+def descendant_focus_proof(a,b,rows,d,u):
+ assert a['active']=={'tag':'BUTTON','id':'','view':'display','asset':None,'owner':True,'connected':True,'canvas':False}
+ assert b['active']!=a['active']
+ between=[e for e in rows if e['type']=='blur'and d['at']<=e['at']<=u['at'] and e['trusted']]
+ assert len(between)==1;ev=between[0]
+ assert ev['target']==''and ev['tag']=='BUTTON'and ev['view']=='display'and ev['owner']is ev['currentWindow']is ev['pathStart']is ev['pathDocument']is ev['pathWindow']is True
+ assert ev['targetWindow']is False and ev['canvas']is False and ev['document']is False and ev['root']is False
+ assert d['targetWindow']is u['targetWindow']is False and d['at']<=ev['at']<=u['at']
+ return True
+def forensic_exact(raw,payload):
+ assert type(raw)is str and raw=='foreign'+chr(0)+chr(0xd800)
+ assert type(payload)is bytes and payload==raw.encode('utf-16le','surrogatepass')
+ return True
 def tap_proof(g,models,results):
  a,b=g['before'],g['after'];rows=native_events(a,b);assert g['driver']['issueNs']<=g['driver']['returnNs']<=g['driver']['observedNs'];m=models[g['geometry']];r=results[g['geometry']]['ray'];native=m['probe']['native'];assert native['owned'] is True and native['point']==g['point'];assert frame(native['frame'])==frame(a['frame']);assert a['raw']==m['raw']and a['lease']==m['audit']['lease'];preposition(g['preposition'])
  if g['mode']=='wheel':
@@ -285,6 +322,9 @@ def tap_proof(g,models,results):
   if g['mode']=='drag':assert any(e['type']=='pointermove'and e['trusted']and e['buttons']==1 and [e['x'],e['y']]!=[x,y]for e in rows)
   if g['mode']=='right':assert any(e['type']=='pointermove'and e['trusted']and e['buttons']==2 and [e['x'],e['y']]==[x+25,y+12]for e in rows) and a['frame']['camera']['position']!=b['frame']['camera']['position']
   if g['mode']=='chord':assert any(e['type']=='pointermove'and e['trusted']and e['buttons']==3 for e in rows)
+  if g['action']:
+   assert not any(e['type']=='blur'and e['trusted']and e['targetWindow']and d['at']<=e['at']<=u['at']for e in rows)
+   if g['mode']=='left':descendant_focus_proof(a,b,rows,d,u)
  if g['action']:
   assert r['nearest']['name']=='plane_select_overlay'and r['nearest']['action']=='cycle'and r['nearest']['node']==56 and not r['nearest']['authored'];write_one(a,b,{'type':'cycle','payload':None})
  else:
@@ -472,7 +512,7 @@ def verify_case(root,case):
   q=g['peer-aba'];old=q['writerBefore']['raw'];assert q['peerAfter']['raw']==old and q['peerAfter']['writes'][-2]['raw']=='foreign' and q['peerAfter']['writes'][-1]['raw']==old
   for pre,post in [(q['writerBefore'],q['writerAfter']),(q['readerBefore'],q['readerAfter'])]:
    assert pre['raw']==post['raw']==old and pre['writes']==post['writes']and post['dom']['phase']=='held'and post['dom']['canvasHidden']and post['dom']['dataHidden']and not post['lease']['held'];ev=post['storage'][len(pre['storage']):];assert any(x['trusted'] and x['area']=='local'and x['key']==KEY and x['oldValue']==old and x['newValue']=='foreign'for x in ev)
-  q=g['exact-corrupt-repair'];assert q['before']['dom']['phase']=='corrupt' and q['before']['raw']=='foreign'+chr(0)+chr(0xd800) and q['open']['dom']['dialog'];download_proof(p,q['forensic'],'#forensic');assert q['after']['dom']['phase']=='ready';write_one(q['open'],q['after'])
+  q=g['exact-corrupt-repair'];assert q['before']['dom']['phase']=='corrupt' and q['open']['dom']['dialog'];download_proof(p,q['forensic'],'#forensic');assert q['forensic']['raw']==q['before']['raw']==q['open']['raw'];forensic_exact(q['before']['raw'],body(p,q['forensic']));assert q['after']['dom']['phase']=='ready';write_one(q['open'],q['after'])
  if case=='gl':
   q=g['synthetic-inert'];rows=unchanged(q['before'],q['after']);assert any(x['type']=='webglcontextlost'and not x['trusted']for x in rows) and not q['after']['frame']['contextLost']and not q['after']['dom']['canvasHidden']
   q=g['native-loss'];rows=unchanged(q['before'],q['after']);assert any(x['type']=='webglcontextlost'and x['trusted']and x['canvas']for x in rows)and q['after']['frame']['contextLost']and q['after']['dom']['canvasHidden']and q['after']['dom']['dataHidden']and q['before']['draws']==q['after']['draws']
@@ -511,23 +551,41 @@ def verify_case(root,case):
  pub=verify_publication(root);net=network_proof(p,r['base'],pub,read(p/'server.json'),case,gs)
  return {'case':case,'groups':len(gs),'models':len(models),'network':net,'images':len(list((p/'images').glob('*.png')))}
 def inventory_identity(inv,case,run,head):
- assert inv['case']==case and inv['external']['GITHUB_RUN_ID']==run and inv['external']['GITHUB_SHA']==head and inv['external']['GITHUB_RUN_ATTEMPT']=='1'and inv['external']['GITHUB_REF']=='refs/heads/equipment/qa-12-03-lsm980-runner-env-a99f54'and inv['external']['GITHUB_JOB']=='capture'and inv['external']['RUNNER_NAME']
+ assert inv['case']==case and inv['external']['GITHUB_RUN_ID']==run and inv['external']['GITHUB_SHA']==head and inv['external']['GITHUB_RUN_ATTEMPT']=='1'and inv['external']['GITHUB_REF']=='refs/heads/equipment/qa-12-03-lsm980-type-focus-756534'and inv['external']['GITHUB_JOB']=='capture'and inv['external']['RUNNER_NAME']
+FIRST_RED=(52960489739, 'a99f5485c420e9197632ac6091f317206ae98291', 'equipment/qa-12-03-lsm980-native-first', 'push', 1, 'completed', 'failure')
+SECOND_RED=(52994017812, '7565345d9f492e5c8679cf70e3e87fcddba48f85', 'equipment/qa-12-03-lsm980-runner-env-a99f54', 'push', 1, 'completed', 'failure')
+PRIOR_JOB_ROWS=[('capture (consent)', 164083475671, 'completed', 'success', None), ('capture (custody)', 164083476020, 'completed', 'success', None), ('capture (gl)', 164083476053, 'completed', 'success', None), ('capture (integrity)', 164083476252, 'completed', 'success', None), ('capture (lifecycle)', 164083476047, 'completed', 'success', None), ('capture (narrow_320)', 164083476227, 'completed', 'success', None), ('capture (narrow_390)', 164083476136, 'completed', 'failure', 'Node22 independent source and actual retained geometry replay'), ('capture (narrow_768)', 164083476156, 'completed', 'failure', 'Node22 independent source and actual retained geometry replay'), ('capture (normal)', 164083476134, 'completed', 'failure', 'Actual native headful Chromium capture'), ('capture (pointer)', 164083476283, 'completed', 'failure', 'Actual native headful Chromium capture'), ('capture (visual_direct)', 164083475982, 'completed', 'failure', 'Node22 independent source and actual retained geometry replay'), ('capture (visual_history)', 164083476175, 'completed', 'failure', 'Node22 independent source and actual retained geometry replay'), ('union', 164086031553, 'completed', 'failure', 'Independent all twelve native evidence cases')]
+ORIGINAL_QA_PATHS=['.github/workflows/equipment-12-03-lsm980-native-first.yml', 'scripts/equipment-models/12-03/browser-qa.py', 'scripts/equipment-models/12-03/qa-runtime.js', 'scripts/equipment-models/12-03/qa-published.mjs', 'scripts/equipment-models/12-03/qa-science.mjs', 'scripts/equipment-models/12-03/qa-geometry.mjs', 'scripts/equipment-models/12-03/qa-seeds.mjs', 'scripts/equipment-models/12-03/qa-static.mjs', 'scripts/equipment-models/12-03/qa-static.py', 'scripts/equipment-models/12-03/validate.py']
+RUNNER_MODS=['.github/workflows/equipment-12-03-lsm980-native-first.yml', 'scripts/equipment-models/12-03/qa-static.py', 'scripts/equipment-models/12-03/validate.py']
+SOURCE_CORRECTIONS=['public/equipment-prototypes/12-03/current/pointer.mjs', 'public/equipment-prototypes/12-03/current/app.mjs', 'public/equipment-prototypes/12-03/current/station.css', 'public/equipment-prototypes/12-03/current/index.html', 'tests/equipment-12-03-current.mjs']
+QA_MODS=['.github/workflows/equipment-12-03-lsm980-native-first.yml', 'scripts/equipment-models/12-03/browser-qa.py', 'scripts/equipment-models/12-03/qa-runtime.js', 'scripts/equipment-models/12-03/qa-science.mjs', 'scripts/equipment-models/12-03/qa-geometry.mjs', 'scripts/equipment-models/12-03/qa-static.mjs', 'scripts/equipment-models/12-03/qa-static.py', 'scripts/equipment-models/12-03/validate.py']
+def prior_actual_guard(first,firstjobs,previous,jobs):
+ keys=('id','head_sha','head_branch','event','run_attempt','status','conclusion')
+ assert tuple(first[k]for k in keys)==FIRST_RED and firstjobs['total_count']==0 and firstjobs['jobs']==[]
+ assert tuple(previous[k]for k in keys)==SECOND_RED and jobs['total_count']==len(jobs['jobs'])==13
+ rows=sorted((j['name'],j['id'],j['status'],j['conclusion'],next((x['name']for x in j['steps']if x['conclusion']=='failure'),None))for j in jobs['jobs'])
+ assert rows==PRIOR_JOB_ROWS
+ return True
+def lineage_guard(lineage,head):
+ assert lineage['base']=='297db965b87f77216791451dea6f39d837d3f4d6' and lineage['originalSource']=='b3c8586be67780bf10bd39a4e08d7b62cf6dc762' and lineage['originalSourceTree']=='c67bdb6be2980f5c34290524a105867660b4ee3a'
+ assert lineage['firstActual']=='a99f5485c420e9197632ac6091f317206ae98291' and lineage['firstActualTree']=='f6f6c45ce92afd881bb91b0e20703afdddf11d81' and lineage['firstActualRun']==52960489739
+ assert lineage['priorActual']=='7565345d9f492e5c8679cf70e3e87fcddba48f85' and lineage['priorActualTree']=='a4c06f304a03cf7df7faf702089b58442fbff155' and lineage['priorActualRun']==52994017812
+ assert type(lineage['source'])is str and re.fullmatch('[0-9a-f]{40}',lineage['source']) and lineage['source']not in (lineage['base'],lineage['originalSource'],lineage['firstActual'],lineage['priorActual'],head) and lineage['sourceTree']=='fc105e85379252864ea629716d5fff0aeece0500' and lineage['qa']==head
+ assert [lineage[k]for k in ['baseLeaves','originalSourceLeaves','firstActualQALeaves','priorActualQALeaves','sourceLeaves','qaLeaves']]==[9589,9600,9610,9610,9610,9610]
+ for key,expected in [('qaPaths',ORIGINAL_QA_PATHS),('runnerMods',RUNNER_MODS),('sourceCorrections',SOURCE_CORRECTIONS),('qaMods',QA_MODS)]:assert sorted(lineage[key])==sorted(expected)
+ return True
 def inventory(root,case,run,head):
  inv=read(root/'inventory.json');inventory_identity(inv,case,run,head);actual={}
  for f in root.rglob('*'):
   assert not f.is_symlink()
   if f.is_file()and f!=root/'inventory.json':b=f.read_bytes();actual[str(f.relative_to(root))]={'bytes':len(b),'sha256':H(b)}
  assert actual==inv['files']
- previous=read(root/'prior-actual-run.json');jobs=read(root/'prior-actual-jobs.json')
- assert (previous['id'],previous['head_sha'],previous['head_branch'],previous['event'],previous['run_attempt'],previous['status'],previous['conclusion'])==(52960489739,'a99f5485c420e9197632ac6091f317206ae98291','equipment/qa-12-03-lsm980-native-first','push',1,'completed','failure')
- assert jobs['total_count']==0 and jobs['jobs']==[]
- lineage=read(root/'lineage.json');assert lineage['base']=='297db965b87f77216791451dea6f39d837d3f4d6'and lineage['source']=='b3c8586be67780bf10bd39a4e08d7b62cf6dc762'and lineage['sourceTree']=='c67bdb6be2980f5c34290524a105867660b4ee3a'and lineage['qa']==head and lineage['priorActual']=='a99f5485c420e9197632ac6091f317206ae98291'and lineage['priorActualTree']=='f6f6c45ce92afd881bb91b0e20703afdddf11d81'and lineage['priorActualRun']==52960489739 and [lineage[k]for k in ['baseLeaves','sourceLeaves','priorActualQALeaves','qaLeaves']]==[9589,9600,9610,9610]
- assert set(lineage['qaPaths'])=={'.github/workflows/equipment-12-03-lsm980-native-first.yml','scripts/equipment-models/12-03/browser-qa.py','scripts/equipment-models/12-03/qa-runtime.js','scripts/equipment-models/12-03/qa-published.mjs','scripts/equipment-models/12-03/qa-science.mjs','scripts/equipment-models/12-03/qa-geometry.mjs','scripts/equipment-models/12-03/qa-seeds.mjs','scripts/equipment-models/12-03/qa-static.mjs','scripts/equipment-models/12-03/qa-static.py','scripts/equipment-models/12-03/validate.py'} and len(lineage['qaPaths'])==10
- assert sorted(lineage['qaMods'])==sorted(['.github/workflows/equipment-12-03-lsm980-native-first.yml','scripts/equipment-models/12-03/qa-static.py','scripts/equipment-models/12-03/validate.py'])
+ prior_actual_guard(read(root/'first-actual-run.json'),read(root/'first-actual-jobs.json'),read(root/'prior-actual-run.json'),read(root/'prior-actual-jobs.json'))
+ lineage_guard(read(root/'lineage.json'),head)
  for name in ['node22-tests.log','node24-tests.log']:
-  s=(root/name).read_text().splitlines();assert '# pass 49'in s and '# fail 0'in s
+  s=(root/name).read_text().splitlines();assert '# pass 51'in s and '# fail 0'in s
  for name in ['node22-canonical.json','node24-canonical.json']:assert H((root/name).read_bytes())=='9e8ebc1e35a6551f9a02bb6a58dc554d897f5d1f9eb2880e970765054a38954a'
- assert (root/'qa-static22.json').read_bytes()==(root/'qa-static24.json').read_bytes() and len(read(root/'qa-static22.json')['tests'])==18 and len(read(root/'qa-static-python.json')['tests'])==74
+ assert (root/'qa-static22.json').read_bytes()==(root/'qa-static24.json').read_bytes() and len(read(root/'qa-static22.json')['tests'])==26 and len(read(root/'qa-static-python.json')['tests'])==114
  pins=read(root/'pins.json');assert len(pins)==len({v['path']for v in pins})==65
  for row in pins:
   b=(ROOT/row['path']).read_bytes();assert len(b)==row['bytes']and H(b)==row['sha256']and hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==row['git']

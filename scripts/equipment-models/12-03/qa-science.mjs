@@ -90,11 +90,11 @@ export function proveProfile(raw,theme,actual){
  const make=(tag,attrs,text='')=>expected.push({tag,attributes:Object.fromEntries(Object.entries(attrs).map(([k,v])=>[k,String(v)])),text});
  for(let i=0;i<3;i++){
   let ix=solver.phantom.centerIndex.slice(),values=Array.from({length:solver.phantom.shape[i]},(_,j)=>{ix[i]=j;return solver.intensity(ix,p.channel)}),coord=values.map((_,j)=>solver.phantom.originUm[i]+j*solver.phantom.spacingUm[i]);
-  const left=62,right=581,y=15+i*80,base=y+51,min=coord[0],max=coord.at(-1),X=v=>left+(v-min)/(max-min)*(right-left),Y=v=>base-(v-.04)*48;
+  const left=88,right=581,y=15+i*80,base=y+51,min=coord[0],max=coord.at(-1),X=v=>left+(v-min)/(max-min)*(right-left),Y=v=>base-(v-.04)*48;
   make('line',{x1:left,y1:base,x2:right,y2:base,stroke:C.grid});make('text',{x:7,y:y+24},axis[i]+' µm');
   make('polyline',{points:values.map((v,k)=>X(coord[k])+','+Y(v)).join(' '),fill:'none',stroke:C.ink,'stroke-width':1.5});
   const width=solver.halfWidth(i,p.channel);if(width.crossingsUm){const [a,b]=width.crossingsUm;make('line',{x1:X(a),x2:X(b),y1:Y(.54),y2:Y(.54),stroke:C.accent,'stroke-width':2})}
-  make('text',{x:left,y:base+15},min.toFixed(2));make('text',{x:right,y:base+15,'text-anchor':'end'},max.toFixed(2));
+  make('text',{x:left,y:base+23},min.toFixed(2));make('text',{x:right,y:base+23,'text-anchor':'end'},max.toFixed(2));
  }assert.deepEqual(actual,expected);return expected.length;
 }
 export function exactCSV(raw){const r=replay(raw);assert(r.report);return solver.csv(r.report)}

@@ -18,9 +18,9 @@ bad('invalid plot byte count',()=>provePlot(raw,'light',{width:700,height:430,rg
 bad('fabricated profile nodes',()=>proveProfile(raw,'light',[]));
 add('original geometry and historical distinct',()=>{const d=reconstruct('direct'),h=reconstruct('history');assert.deepEqual([d.prim,d.tri,h.prim,h.tri],[57,1452,120,9947]);assert.notEqual(d.root.name,h.root.name)});
 add('background widths unresolved and registered original planes',()=>{const s=sections(rows[7].raw);assert(s.r.report.widths.every(x=>x.widthUm===null));assert.equal(s.panes.length,3)});
-function fixed(name){
+function fixed(name,width=800,height=600,client=[Math.round(width),Math.round(height)]){
  const roster={display:[[1.31,1.43,1.56],[.97,1.01,.03],.73,.66],rear:[[.15,1.02,-4.3],[.15,.75,0],2.7,1.75],whole:[[3.05,2.60,4.15],[.15,.75,0],2.95,1.95]};
- const [eye,target,w0,h0]=roster[name],w=Math.max(w0,h0*800/600),a=800/600,c=new T.OrthographicCamera(-w/2,w/2,w/a/2,-w/a/2,.00004,15),o=new OrbitControls(c);o.enableDamping=false;o.enablePan=true;o.minZoom=.5;o.maxZoom=10;c.zoom=1;c.position.fromArray(eye);o.target.fromArray(target);c.updateProjectionMatrix();o.update();c.updateMatrixWorld(true);return {canvas:{rect:[0,0,800,600]},viewport:[800,600],camera:{position:c.position.toArray(),quaternion:c.quaternion.toArray(),zoom:c.zoom,left:c.left,right:c.right,top:c.top,bottom:c.bottom,near:c.near,far:c.far,matrix:c.matrixWorld.toArray(),projection:c.projectionMatrix.toArray()}};
+ const [eye,target,w0,h0]=roster[name],a=client[0]/client[1],w=Math.max(w0,h0*a),c=new T.OrthographicCamera(-w/2,w/2,w/a/2,-w/a/2,.00004,15),o=new OrbitControls(c);o.enableDamping=false;o.enablePan=true;o.minZoom=.5;o.maxZoom=10;c.zoom=1;c.position.fromArray(eye);o.target.fromArray(target);c.updateProjectionMatrix();o.update();c.updateMatrixWorld(true);return {canvas:{rect:[0,0,width,height],backing:client.slice(),dpr:1},host:{id:'lsm-host',rect:[-1,-1,width+2,height+2],border:['1px','1px','1px','1px'],client:client.slice(),owner:true,contains:true},viewport:[Math.ceil(width),Math.ceil(height)],camera:{position:c.position.toArray(),quaternion:c.quaternion.toArray(),zoom:c.zoom,left:c.left,right:c.right,top:c.top,bottom:c.bottom,near:c.near,far:c.far,matrix:c.matrixWorld.toArray(),projection:c.projectionMatrix.toArray()}};
 }
 const display=fixed('display'),rear=fixed('rear');
 add('independent fixed display and real direct pad ray',()=>{assert(proveFixedView('display',display));const q=findProbe('direct',display,'plane_select_overlay');assert(q);assert.equal(q.nearest.action,'cycle');assert.equal(q.nearest.node,56);assert.deepEqual(expectedRay('direct',display,q.point),{nearest:q.nearest,underlyingAction:q.underlyingAction})});
@@ -36,4 +36,10 @@ function modeledPlot(){
 add('modeled exact native sample and accent stroke receipt admitted',()=>assert(provePlot(raw,'light',modeledPlot()).tested>1000));
 bad('erased scale stroke rejected',()=>{let z=modeledPlot(),b=Buffer.from(z.rgba,'base64');b.fill(0,4*(Math.floor(z.scale[0])+Math.floor(z.scale[1])*700),4*(Math.floor(z.scale[0])+Math.floor(z.scale[1])*700)+4);z.rgba=b.toString('base64');provePlot(raw,'light',z)});
 bad('erased crosshair stroke rejected',()=>{let z=modeledPlot(),b=Buffer.from(z.rgba,'base64');b.fill(0,4*(Math.floor(z.cross[0])+Math.floor(z.cross[1])*700),4*(Math.floor(z.cross[0])+Math.floor(z.cross[1])*700)+4);z.rgba=b.toString('base64');provePlot(raw,'light',z)});
+for(const [label,w,h]of [['desktop',825.578125,648],['390',353,364.59375],['768',704.9375,443.4375]])add('fractional CSS '+label+' exact native client aspect',()=>assert(proveFixedView('display',fixed('display',w,h))));
+bad('forged native client dimension rejected',()=>{let f=fixed('display',825.578125,648);f.host.client[0]-=1;proveFixedView('display',f)});
+bad('forged native backing rejected',()=>{let f=fixed('display',353,364.59375);f.canvas.backing[1]-=1;proveFixedView('display',f)});
+bad('foreign host border rejected',()=>{let f=fixed('display',704.9375,443.4375);f.host.border[1]='2px';proveFixedView('display',f)});
+bad('unadmitted device pixel ratio rejected',()=>{let f=fixed('display');f.canvas.dpr=2;proveFixedView('display',f)});
+bad('old fractional CSS camera rejected despite exact native dimensions',()=>{let f=fixed('display',825.578125,648);f.camera=fixed('display',825.578125,648,[825.578125,648]).camera;proveFixedView('display',f)});
 console.log(JSON.stringify({mode:'modeled independent source only',tests},null,2));

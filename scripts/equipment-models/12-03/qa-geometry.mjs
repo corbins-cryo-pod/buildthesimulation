@@ -89,7 +89,13 @@ const fixed={
  whole:[[3.05,2.60,4.15],[.15,.75,0],2.95,1.95],front:[[.15,.83,4.30],[.15,.75,0],2.7,1.75],rear:[[.15,1.02,-4.3],[.15,.75,0],2.7,1.75],side:[[3.7,1.1,0],[.1,.75,0],1.4,1.8],top:[[.15,4.2,.0012],[.15,.72,0],2.7,1.35],scan:[[-1.35,1.95,2.2],[-.28,1.09,0],1.18,.86],detector:[[-.9,1.87,-1.8],[-.281,1.171,-.21],.58,.46],stage:[[1.35,1.95,1.65],[.183,1.19,.068],.56,.46],display:[[1.31,1.43,1.56],[.97,1.01,.03],.73,.66],phantom:[[.42,.32,.43],[0,0,0],.34,.34]
 };
 export function proveFixedView(name,frame){
- const [eye,target,w0,h0]=fixed[name],[, ,width,height]=frame.canvas.rect,a=width/height,w=Math.max(w0,h0*a);
+ const [eye,target,w0,h0]=fixed[name],[x,y,width,height]=frame.canvas.rect,[bx,by,bw,bh]=frame.host.rect,[t,r,b,l]=frame.host.border.map(z=>{assert(/^(?:0|[0-9]+(?:\.[0-9]+)?)px$/.test(z));return Number(z.slice(0,-2))});
+ assert(frame.canvas.dpr===1&&width>0&&height>0&&finite(frame.canvas.rect,4)&&finite(frame.host.rect,4));
+ assert.equal(frame.host.id,'lsm-host');assert.equal(frame.host.owner,true);assert.equal(frame.host.contains,true);
+ sameArray([x,y,width,height],[bx+l,by+t,bw-l-r,bh-t-b]);
+ const [clientWidth,clientHeight]=frame.host.client;assert(Number.isInteger(clientWidth)&&Number.isInteger(clientHeight)&&clientWidth>0&&clientHeight>0);
+ sameArray([clientWidth,clientHeight],[Math.round(width),Math.round(height)]);sameArray(frame.canvas.backing,[clientWidth,clientHeight]);
+ const a=clientWidth/clientHeight,w=Math.max(w0,h0*a);
  const c=new T.OrthographicCamera(-w/2,w/2,w/a/2,-w/a/2,.00004,15),o=new OrbitControls(c);o.enableDamping=false;o.enablePan=true;o.minZoom=.5;o.maxZoom=10;c.zoom=1;c.position.fromArray(eye);o.target.fromArray(target);c.updateProjectionMatrix();o.update();c.updateMatrixWorld(true);
  const f=frame.camera;assert.equal(f.zoom,1);assert.equal(f.near,.00004);assert.equal(f.far,15);sameArray([f.left,f.right,f.top,f.bottom],[c.left,c.right,c.top,c.bottom],1e-11);
  sameArray(f.position,c.position.toArray(),1e-10);const q=c.quaternion.toArray(),sign=f.quaternion.reduce((x,v,i)=>x+v*q[i],0)>=0?1:-1;sameArray(f.quaternion,q.map(x=>x*sign),1e-10);sameArray(f.matrix,c.matrixWorld.toArray(),1e-10);sameArray(f.projection,c.projectionMatrix.toArray(),1e-10);
