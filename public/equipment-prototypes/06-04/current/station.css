@@ -1,0 +1,30 @@
+@font-face{font-family:'BTS Century';src:url('/fonts/tex-gyre-schola/texgyreschola-regular.otf') format('opentype');font-weight:400;font-display:swap}
+@font-face{font-family:'BTS Century';src:url('/fonts/tex-gyre-schola/texgyreschola-bold.otf') format('opentype');font-weight:700;font-display:swap}
+@font-face{font-family:'BTS Gothic';src:url('/fonts/urw-base35/URWGothic-Demi.otf') format('opentype');font-weight:600;font-display:swap}
+@font-face{font-family:'BTS Headline';src:url('/fonts/bodoni/BodoniMT-Compressed.ttf') format('truetype');font-display:swap}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;color:var(--ink);background:var(--outer);font:400 16px/1.53 'BTS Century',Georgia,serif;overflow-wrap:anywhere}
+main{max-width:1320px;margin:auto;background:var(--paper);padding:clamp(.8rem,2.5vw,2rem);min-width:0}
+.mast{max-width:1320px;margin:auto;display:flex;gap:.7rem;flex-wrap:wrap;align-items:center;padding:.7rem 1rem;border-bottom:1px solid var(--rule);background:var(--paper)}
+.mast a{color:var(--ink);font:600 14px 'BTS Gothic',sans-serif}.mast button{margin-left:auto}
+.head{border-bottom:1px solid var(--rule);padding:.6rem 0 .9rem}.head p{max-width:90ch;margin:.3rem 0}.kicker{font:600 12px 'BTS Gothic',sans-serif;letter-spacing:.08em;color:var(--muted)}
+h1{font:400 clamp(3.4rem,7vw,6.8rem)/.94 'BTS Headline','BTS Century',serif;letter-spacing:.015em;margin:.3rem 0 .75rem}
+h2{font:600 clamp(1.2rem,2vw,1.65rem)/1.22 'BTS Gothic',sans-serif;margin:1.05rem 0 .6rem}
+h3{font:600 1.1rem/1.3 'BTS Gothic',sans-serif;margin:.8rem 0 .4rem}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.2em}
+button,select,input{font:600 14px/1.25 'BTS Gothic',sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:0;max-width:100%;min-width:0;min-height:42px;padding:.48rem .58rem}
+button{cursor:pointer}button:hover:not(:disabled),button[aria-pressed=true]{background:var(--accent);color:#111}button:disabled,select:disabled,input:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.toolbar{display:flex;flex-wrap:wrap;gap:.4rem;margin:.8rem 0;max-width:100%}.toolbar button{flex:0 1 auto;overflow-wrap:anywhere}
+.visual-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:1.1rem}.visual-grid>*{min-width:0}
+.host{position:relative;width:100%;aspect-ratio:4/3;min-height:230px;background:var(--viewer-bg);border:1px solid var(--viewer-rule);overflow:hidden}
+#f4-model{width:100%;height:100%;display:block;touch-action:none}.host #hold{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:1rem;margin:0;color:var(--viewer-ink)}.plaque{position:absolute;z-index:2;pointer-events:none;max-width:min(260px,85%);background:var(--viewer-scrim);color:var(--viewer-ink);border:1px solid var(--viewer-rule);padding:.35rem .5rem;font:600 14px/1.3 'BTS Gothic',sans-serif}
+.scope-row{border-bottom:1px solid var(--rule);padding:.6rem 0;display:grid;grid-template-columns:minmax(0,10rem) minmax(0,1fr);gap:.7rem}.scope-row p{margin:0}.scope-row strong{font:600 14px/1.4 'BTS Gothic',sans-serif}
+.statusbar{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;padding:.5rem 0;border-bottom:1px solid var(--rule);font:600 14px 'BTS Gothic',sans-serif}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.controls label,.data>label,.records label{display:flex;flex-direction:column;gap:.25rem;font:600 14px/1.3 'BTS Gothic',sans-serif}
+.controls select,.data>label select{width:100%}.controls input[type=range]{width:100%;padding:0;border:0}
+figure{margin:.75rem 0}figure canvas{width:100%;height:auto;display:block;border:1px solid var(--viewer-rule)}figcaption,.small{font-size:14px;color:var(--muted)}
+.readout,.reference dl{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);border-top:1px solid var(--rule);margin:.6rem 0}
+dt,dd{margin:0;padding:.42rem 0;border-bottom:1px solid var(--rule);min-width:0}dt{font:600 14px/1.4 'BTS Gothic',sans-serif;padding-right:.5rem}dd{line-height:1.45}.multiline{white-space:pre-line}
+.records{border-top:1px solid var(--rule);padding:.6rem 0;display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}.records h3{width:100%;margin:0 0 .15rem}.records label{max-width:100%;min-width:0}.records span{font-size:14px;min-width:0}
+dialog{max-width:min(520px,calc(100% - 2rem));border:1px solid var(--rule);background:var(--paper);color:var(--ink);padding:1rem}dialog::backdrop{background:#0009}
+.reference{border-top:1px solid var(--rule);margin:1rem 0;padding-top:.6rem}.reference dl{grid-template-columns:minmax(0,15rem) minmax(0,1fr)}.photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.photos img{width:100%;height:auto;border:1px solid var(--rule)}footer{border-top:1px solid var(--rule);padding-top:.6rem;font:600 14px/1.5 'BTS Gothic',sans-serif;color:var(--muted)}
+@media(max-width:960px){.visual-grid{grid-template-columns:1fr}.host{max-height:540px}}@media(max-width:520px){.mast button{margin-left:0}.controls,.photos,.scope-row{grid-template-columns:1fr}.reference dl,.readout{grid-template-columns:minmax(0,1fr)}dt{border-bottom:0;padding-bottom:0}dd{padding-top:.1rem}.toolbar button{flex:1 1 44%}.host{min-height:220px}.records button{flex:1 1 44%}}

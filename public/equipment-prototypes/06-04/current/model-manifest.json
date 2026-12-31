@@ -1,0 +1,293 @@
+{
+  "schema": "bts.06-04.current-source.v1",
+  "equipment": "06-04",
+  "model": "Formlabs Form 4 · closed documentary standard configuration",
+  "baseCommit": "297db965b87f77216791451dea6f39d837d3f4d6",
+  "baseTree": "a5c44951e5dce7673ced7994381c229e7c9ee720",
+  "originalPins": [
+    {
+      "path": "public/equipment/06-04/clearance-example.json",
+      "mode": "100644",
+      "git": "052d08a7ceed548ecfd32da26c2041ca6042b920",
+      "sha256": "a52b3987cb7f5a3be1341617ce9a258ea4f980ab8972b08ba10abaaff1acf48f",
+      "bytes": 829
+    },
+    {
+      "path": "public/equipment/06-04/detail.webp",
+      "mode": "100644",
+      "git": "c365e774bd525d199158c432b0fb5d53af1a49d1",
+      "sha256": "fbd2fd25bfe98329f615dc4775eef752bebbdd2c62fab629a7a7239de1296a04",
+      "bytes": 6510
+    },
+    {
+      "path": "public/equipment/06-04/form4-static.glb",
+      "mode": "100644",
+      "git": "0490f21b3a5cba3256eebae785376d981732efd9",
+      "sha256": "28621661b721aa264e3e508bf2bc1cdc38f4ed3679f252c497d5f56623475072",
+      "bytes": 84512
+    },
+    {
+      "path": "public/equipment/06-04/front.webp",
+      "mode": "100644",
+      "git": "63b70f7d5dbb7045cdbc97bf8f1896dcb341a741",
+      "sha256": "74bc966657bc6acfd6b574799b523ffca8c77795d020015f1d9726299b8237a5",
+      "bytes": 6150
+    },
+    {
+      "path": "public/equipment/06-04/model.py",
+      "mode": "100644",
+      "git": "d99ad36afb4a589dfe86e68c6c94c3896f310424",
+      "sha256": "ae21c699a019aee77b99f40441c1cd850ae1caf125f0497090e3f345b458273c",
+      "bytes": 6040
+    },
+    {
+      "path": "public/equipment/06-04/reference-cases.json",
+      "mode": "100644",
+      "git": "8c94e913374d35a9db965818dc5fb3194d0a56ab",
+      "sha256": "8783a47020e5bed1c5f3743667b0627d5d184aedb417706048b7002cba9a1581",
+      "bytes": 929
+    },
+    {
+      "path": "public/equipment/06-04/solver.mjs",
+      "mode": "100644",
+      "git": "5b9bb42e4c7504a3540e13a297785543b1fa2e38",
+      "sha256": "7e5b446964c37fe407e6623b037d6dc7c6563e58e118055393894d7369358574",
+      "bytes": 1599
+    },
+    {
+      "path": "public/equipment/06-04/verification.json",
+      "mode": "100644",
+      "git": "957e6bd0ac8db303a9eefa1a8ce079245753b18e",
+      "sha256": "b4de331660655223c53a0e13a5f339541e568728af23c09d6f707286f2c6bcca",
+      "bytes": 1961
+    },
+    {
+      "path": "public/equipment/06-04/xr-manifest.json",
+      "mode": "100644",
+      "git": "f01cb8f4e5a765118151204cc7f4ffbdb209856c",
+      "sha256": "a31ea12ab05c755b968cea163fb66a4793b921dffc06669692ba56676f05660c",
+      "bytes": 1019
+    },
+    {
+      "path": "public/simulations/crystal-palace/working-models/06-04.glb.gz",
+      "mode": "100644",
+      "git": "02c29670296e7a8c5a263af8a9bc5c124548e867",
+      "sha256": "7036a9c26492331021d6e209e2d4d64229b27840fb8180d1a8777fcc65a96993",
+      "bytes": 34850
+    },
+    {
+      "path": "src/lib/equipment/06-04/browser.mjs",
+      "mode": "100644",
+      "git": "c3041a053351dbbe54142eb4b60bc4c327c3eb12",
+      "sha256": "18b1a0bab8bbf21233bf4ea557f46ba968f40428ef65c206bc8ad5ad5b4127b0",
+      "bytes": 4733
+    },
+    {
+      "path": "src/pages/simulations/equipment/06-04/simulator.astro",
+      "mode": "100644",
+      "git": "5a00e6403505f93abf23dcf1e4e3e611a6c37bbb",
+      "sha256": "07f6d5784a1c26729d8f139c0413464f217adaa8d17edaf5f6c75460096a5523",
+      "bytes": 7028
+    },
+    {
+      "path": "tests/equipment-06-04-browser.py",
+      "mode": "100644",
+      "git": "568e50215e1fa7e200dfe36e26c713f1686c73b4",
+      "sha256": "35093c292174f5fcb22de1abbb829e64e1c56d85091958f121c35d33f68220e7",
+      "bytes": 2806
+    },
+    {
+      "path": "tests/equipment-06-04.mjs",
+      "mode": "100644",
+      "git": "e319d3d6321ba119bb65af495a1b3f816ab801aa",
+      "sha256": "f9509be81f24f942ec96ab10475c5181380824695d0a564adcd5425aed741f5d",
+      "bytes": 4383
+    }
+  ],
+  "assets": {
+    "direct": {
+      "path": "/equipment/06-04/form4-static.glb",
+      "bytes": 84512,
+      "sha256": "28621661b721aa264e3e508bf2bc1cdc38f4ed3679f252c497d5f56623475072",
+      "nodes": 46,
+      "meshes": 45,
+      "draws": 45,
+      "triangles": 796,
+      "closedEnvelopeM": [
+        0.398,
+        0.554,
+        0.367
+      ],
+      "nodeDatum": "Y vertical; Z operator; dimensions in original node metric coordinates.",
+      "action": {
+        "node": 45,
+        "name": "detached_position_switch",
+        "action": "clearance-cycle",
+        "scope": "Independent original teaching block only"
+      },
+      "block": {
+        "node": 44,
+        "name": "detached_demo_block",
+        "translationXOffsetM": [
+          0,
+          0.011,
+          0.014
+        ]
+      }
+    },
+    "history": {
+      "path": "/simulations/crystal-palace/working-models/06-04.glb.gz",
+      "bytes": 34850,
+      "sha256": "7036a9c26492331021d6e209e2d4d64229b27840fb8180d1a8777fcc65a96993",
+      "decodedBytes": 137580,
+      "decodedSHA256": "a2a644212c3de2a8c74afdab737bc6054ea2fb7f40faecb2e66fcbb4986c7c02",
+      "nodes": 62,
+      "meshes": 32,
+      "draws": 62,
+      "triangles": 12178,
+      "rigidOffsetM": [
+        0,
+        -0.76,
+        0
+      ],
+      "registration": "Rigid vertical translation subtracts original historical table placement only; no rescale or rotation.",
+      "embeddedOriginalPNG": {
+        "bytes": 6828,
+        "sha256": "305daa55cc3e728b24c8ef86b0d6e1c666424c2e3eaf47d62b973c7a3e27f0d7",
+        "width": 580,
+        "height": 100
+      },
+      "actions": []
+    }
+  },
+  "originalFixture": {
+    "sourceRevision": "PASSIVE-BOX-DISPLAY-A",
+    "path": "/equipment/06-04/solver.mjs",
+    "bytes": 1599,
+    "sha256": "7e5b446964c37fe407e6623b037d6dc7c6563e58e118055393894d7369358574",
+    "windowMm": [
+      128,
+      96,
+      120
+    ],
+    "objectMm": [
+      106,
+      72,
+      88
+    ],
+    "centerOffsetsMm": [
+      0,
+      11,
+      14
+    ],
+    "rightGapMm": [
+      11,
+      0,
+      -3
+    ],
+    "scope": "Original independent box geometry; not a printer build frame."
+  },
+  "synthetic": {
+    "id": "BTS-F4-RECTANGULAR-COUPON-A",
+    "dimensionsUm": [
+      10000,
+      8000,
+      1000
+    ],
+    "nominalMaximumEnvelopeUm": {
+      "min": [
+        -100000,
+        -62500,
+        0
+      ],
+      "max": [
+        100000,
+        62500,
+        210000
+      ]
+    },
+    "orientation": [
+      "flat",
+      "edge-x",
+      "edge-y"
+    ],
+    "spacingUm": [
+      25,
+      50,
+      100,
+      200
+    ],
+    "placements": [
+      "center",
+      "right-touch",
+      "right-outside"
+    ],
+    "elevations": [
+      "base",
+      "raised"
+    ],
+    "supports": [
+      "none",
+      "touch",
+      "overlap",
+      "gap"
+    ],
+    "baseRequiresNoSupports": true,
+    "coordinateMapping": "Right-handed rotation X,Z,-Y of authored logical X,Y,Z to world; one micrometre = 1e-6 m in build view and 1e-5 m in magnified coupon view.",
+    "layerRule": "Half-open Z bin; evaluate occupancy at exact midpointUm2/2. Not printer layer execution, illumination, cure or compensation.",
+    "supportRule": "Four author-defined geometric rectangular posts in raised configurations. Report only projected intersection area, signed Z gap, face-touch area and exact overlap volume; no mechanics, material or adhesion.",
+    "journalSchema": "bts.06-04.virtual-geometry-journal.v1",
+    "eventLimit": 256,
+    "byteLimit": 131072,
+    "exportTypes": [
+      "canonical JSON",
+      "original detached JSON",
+      "synthetic geometry JSON",
+      "synthetic geometry CSV",
+      "selected layer PNG tied to current authority",
+      "exact forensic UTF-16LE"
+    ]
+  },
+  "scope": {
+    "documentary": true,
+    "analytic": true,
+    "physicalOperation": false,
+    "manufacturing": false,
+    "printability": false,
+    "materialBehavior": false,
+    "opticalExposure": false,
+    "calibration": false,
+    "implantSafety": false,
+    "biocompatible": false,
+    "headsetTest": false,
+    "formalEngineeringAcceptance": false,
+    "sourceOnly": true
+  },
+  "references": [
+    {
+      "basis": "OEM technical comparison: selected standard model nominal exterior and maximum build envelope; listed general layer range is material-dependent.",
+      "url": "https://formlabs.com/global/3d-printers/tech-compare/"
+    },
+    {
+      "basis": "OEM Form 4 Basic Package product identification; not Form 4B or 4L.",
+      "url": "https://formlabs.com/products/form-4-basic-package/"
+    },
+    {
+      "basis": "OEM manual, Rev 02 December 2025, components and specifications; no physical workflow in this exhibit.",
+      "url": "https://media.formlabs.com/m/3e4df0e3abd6c913/original/-ENUS-Form-4-Manual.pdf"
+    },
+    {
+      "basis": "OEM illustrated components and hardware labeling.",
+      "url": "https://formlabs.com/support/Quick-Start-Guide-Form-4/"
+    },
+    {
+      "basis": "OEM LFD technology explanation, context only.",
+      "url": "https://formlabs.com/global/blog/technology-behind-form-4/"
+    },
+    {
+      "basis": "OEM support geometry documentation, context only; synthetic posts not PreForm.",
+      "url": "https://formlabs.com/support/Supporting-a-model-PreForm/"
+    }
+  ],
+  "historicalLimit": "The retained installed geometry contains the sealed historical exterior and markings but no independently verified moving internal mechanism; no original motion contract is added. Historical asset is passive."
+}
