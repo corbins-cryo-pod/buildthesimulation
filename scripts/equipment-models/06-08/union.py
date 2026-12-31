@@ -358,8 +358,121 @@ def role_member_ink(full,p,m,box,fg,bg):
   if kind=='bracket':return bracket_support(full,p,m,box,fg,bg)
   if kind=='pipe':return pipe_support(full,p,m,box,fg,bg)
   raise
-def role(case,p,r):
+CHART_TICKS=[('5','25','1'),('0','105','.5'),('5','185','0'),('25','199','0'),('170','199','30'),('310','199','60')]
+CHART_ROLE='#fez-hydraulic svg'
+# Pinned Schola regular OTF SHA c362df39...: unitsPerEm1000; hhea/typo
+# ascent737, descent202; all source digits advance556, decimal278.
+# Exact shared Layout applies -.025em spacing. Prior actual3 all 8 chart
+# roles independently measured first x at source anchor within 0.000083
+# CSS px, native digit ~.531em, decimal ~.253em. Font line asc/desc
+# rounds to physical CSS pixels: prior actual tops .74867-.78323em and
+# bottoms .18939-.24956em. Use one CSS pixel of metric rounding instead
+# of an arbitrary geometric tolerance, plus 1/64 native layout quantum.
+CHART_FONT_ASC=.737
+CHART_FONT_DESC=.202
+CHART_SPACING=-.025
+def tick_advance(ch,size):
+ need(ch in '0123456789.','source chart digit/decimal only')
+ return size*((.278 if ch=='.' else .556)+CHART_SPACING)
+def tick_baseline(y,top,bottom,effective):
+ tol=1+1/64
+ need(abs((y-top)-effective*CHART_FONT_ASC)<=tol and abs((bottom-y)-effective*CHART_FONT_DESC)<=tol,'native chart tick baseline pinned face ascent/descent and one CSS pixel metric rounding')
+def chart_selector(selector):
+ need(type(selector)is str,'actual scoped chart selector')
+ compact=re.sub(r'\s+','',selector);scopes=re.findall(r'data-astro-cid-([a-z0-9]+)',compact)
+ need(scopes and len(set(scopes))==1,'actual component style scope')
+ bare=re.sub(r':where\(\[data-astro-cid-[a-z0-9]+\]\)|\[data-astro-cid-[a-z0-9]+\]','',compact)
+ need(bare=='.fez-h-chart>g>text','exact scoped chart tick rule selector')
+ return compact
+def chart_style_geometry(p):
+ if p['selector']!=CHART_ROLE:
+  need(p.get('chartStyle') is None and p.get('chartStyleAfter') is None,'chart style cannot be attributed to foreign role')
+  return None
+ o=p['owner'];v=p['before']['viewport'];q=p['chartStyle']
+ need(p['index']==0 and p['name']==f"role-{p['theme']}-11-0" and o['tag']=='svg' and q==p['chartStyleAfter'] and q['viewport']==v==p['after']['viewport'] and v[0] in (320,390,768,1440),'exact native chart role, viewport and stable pre/post receipt')
+ need(q['className']=='fez-h-chart' and q['viewBox']==[0,0,350,215] and q['box']==o['box'] and q['groupTag']=='g' and q['groupFont']=='11' and q['groupComputed']=='11px','exact native source chart and inherited 11-unit desktop group')
+ narrow=v[0]<=480;size=17 if narrow else 11
+ need(q['media'] is narrow and len(q['rules'])==1,'unique actual component rule in native CSSOM and media decision')
+ rule=q['rules'][0];chart_selector(rule['selector'])
+ need(rule['size']=='17px' and rule['priority']=='' and rule['media']==['(max-width: 480px)'] and rule['active'] is narrow and rule['sheetDisabled'] is False and rule['sheetMedia'] in ('','all') and rule['matches']==[True]*6,'actual matching scoped source media rule, no important or override')
+ finite=lambda values,n:len(values)==n and all(type(x)in(int,float)and math.isfinite(x)for x in values)
+ close=lambda a,b:abs(a-b)<=1/64
+ box=q['box'];M=q['matrix'];need(finite(box,4)and finite(M,6),'finite actual chart dimensions')
+ x,y,x2,y2=box;w=x2-x;h=y2-y;scale=min(w/350,h/215)
+ need(w>0 and h>0 and scale>0 and M[1]==M[2]==0 and close(M[0],scale)and close(M[3],scale)and close(M[4],x+(w-350*scale)/2)and close(M[5],y+(h-215*scale)/2),'exact actual SVG viewBox-to-client matrix')
+ need(not narrow or M[0]*size>=12,'native narrow chart painted typographic scale at least 12 CSS px')
+ labels=q['labels'];need(len(labels)==6,'six exact native chart text elements');seen=[];members=[];range_seen=set()
+ for i,(t,(tx,ty,val)) in enumerate(zip(labels,CHART_TICKS)):
+  need(t['tag']=='text' and t['parent']=='g' and (t['x'],t['y'],t['text'])==(tx,ty,val) and t['ownFont'] is None and t['inlineFont']=='' and t['size']==f'{size}px' and t['font']=='"TeX Gyre Schola", "Times New Roman", serif' and t['weight']=='400' and t['style']=='normal' and t['textAnchor']=='start' and re.fullmatch(r'-[0-9]+(?:\.[0-9]+)?px',t['letterSpacing']) and abs(float(t['letterSpacing'][:-2])-size*CHART_SPACING)<=1e-5,'actual source tick computed font, start anchor and pinned letter spacing')
+  need(t['matrix']==M and finite(t['bbox'],4)and finite(t['box'],4),'native SVG text matrix and bounds')
+  bx,by,bw,bh=t['bbox'];need(bw>0 and bh>0 and bx>=-1/64 and by>=0 and bx+bw<=350 and by+bh<=215,'actual source tick bbox within viewBox')
+  transformed=[M[4]+bx*M[0],M[5]+by*M[3],M[4]+(bx+bw)*M[0],M[5]+(by+bh)*M[3]]
+  need(all(close(a,b)for a,b in zip(transformed,t['box'])),'actual SVG tick DOM box transforms from native bbox')
+  source_x=M[4]+float(tx)*M[0];source_y=M[5]+float(ty)*M[3];effective=size*M[3];right_x=source_x+sum(tick_advance(ch,size)for ch in val)*M[0]
+  need(close(t['box'][0],source_x) and abs(t['box'][2]-right_x)<=abs(CHART_SPACING)*effective+2/64,'native tick bbox bound to exact source x anchor and pinned font advance (trailing letter-spacing and native rounding only)')
+  tick_baseline(source_y,t['box'][1],t['box'][3],effective)
+  need(all(a[2]<=bx or bx+bw<=a[0]or a[3]<=by or by+bh<=a[1]for a in seen),'native text bbox nonoverlap');seen.append((bx,by,bx+bw,by+bh))
+  need(len(t['ranges'])==len(val),'exact independent native tick character Range roster')
+  end_x=source_x;previous=None
+  for j,a in enumerate(t['ranges']):
+   rr=a['rect'];need(a['ch']==val[j] and a['offset']==j and finite(rr,4) and x-1/64<=rr[0]<rr[2]<=x2+1/64 and y-1/64<=rr[1]<rr[3]<=y2+1/64,'actual tick Range inside owner')
+   nxt=end_x+tick_advance(val[j],size)*M[0]
+   need(abs(rr[0]-end_x)<=(1/64 if j==0 else 2/64) and abs(rr[2]-nxt)<=2/64,'native chart character Range exact anchored pinned advance with native rounding')
+   need(t['box'][0]-1/64<=rr[0]<rr[2]<=t['box'][2]+2/64 and t['box'][1]-1/64<=rr[1]<rr[3]<=t['box'][3]+1/64,'native chart character Range lies within its own tick bbox')
+   tick_baseline(source_y,rr[1],rr[3],effective)
+   need(tuple(rr)not in range_seen,'distinct native chart character Range crops');range_seen.add(tuple(rr))
+   if previous is not None:need(previous[0]<rr[0] and previous[2]<rr[2] and abs(previous[2]-rr[0])<=2/64 and close(previous[1],rr[1])and close(previous[3],rr[3]),'ordered adjacent native character Ranges on same source tick baseline')
+   previous=rr;end_x=nxt
+   members.append((val[j],[3,i,0],j,rr,f'{size}px'))
+ need([(m['ch'],m['path'],m['offset'],m['rect'],m['size'])for m in o['members']]==members,'native exact independently recaptured labels, member Range geometry and font')
+ return rule
+class InlineStyles(HTMLParser):
+ def __init__(self):super().__init__(convert_charrefs=False);self.styles=[];self.active=None
+ def handle_starttag(self,tag,attrs):
+  if tag=='style':self.active=[]
+ def handle_data(self,data):
+  if self.active is not None:self.active.append(data)
+ def handle_endtag(self,tag):
+  if tag=='style' and self.active is not None:self.styles.append(''.join(self.active));self.active=None
+def chart_rule_exact_text(text,selector):
+ # The built source rule must be uniquely inside its exact responsive media
+ # block. Read the actual served bytes; never admit a guessed external rule.
+ text=re.sub(r"/\*[\s\S]*?\*/|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'",'',text)
+ text=re.sub(r'\s+','',text);needle=chart_selector(selector)+'{font-size:17px'
+ offsets=[]
+ for m in re.finditer(r'@media\(max-width:480px\)\{',text):
+  start=m.end();depth=1;end=start
+  while end<len(text)and depth:
+   if text[end]=='{':depth+=1
+   elif text[end]=='}':depth-=1
+   end+=1
+  need(depth==0,'actual built media rule syntax')
+  body=text[start:end-1]
+  offsets.extend(start+z.start()for z in re.finditer(re.escape(needle)+r';?\}',body))
+ need(len(set(offsets))==1 and len(list(re.finditer(re.escape(needle)+r';?\}',text)))==1,'exact unique built scoped chart declaration in max480 media block')
+def chart_style_origin(p,r,dist,rule):
+ if rule is None:return
+ a=p['before'];page=r['pages'][a['page']];docs=[d for d in page['documents'] if d['frame']['id']==a['frame'] and d['frame']['loaderId']==a['loader']]
+ need(len(docs)==1 and docs[0]['frame']['url']==page['origin']+'/simulations/equipment/06-08/simulator/','actual native chart stylesheet document')
+ doc=docs[0]
+ if rule['sheetHref'] is None:
+  need(rule['ownerTag']=='STYLE' and rule['ownerHref'] is None and type(rule['inlineCss'])is str,'exact native inline style owner')
+  parser=InlineStyles();parser.feed((dist/ROUTE.lstrip('/')).read_text());need(parser.styles.count(rule['inlineCss'])==1,'native inline stylesheet exact built entry bytes')
+  text=rule['inlineCss']
+ else:
+  href=rule['sheetHref'];rel=relative_url(href,page['origin'])
+  need(rule['ownerTag']=='LINK' and rule['inlineCss'] is None and rel and resource_ref('/simulations/equipment/06-08/simulator/',rule['ownerHref'])==rel and rel.startswith('/_astro/')and rel.endswith('.css'),'exact native linked component CSS URL')
+  file=dist/rel.lstrip('/');raw=file.read_bytes();text=raw.decode()
+  ids=[i for i in doc['requestIds']if page['requests'][i]['url']==href and page['requests'][i]['type']=='Stylesheet']
+  need(len(ids)==1,'same native document exact component stylesheet HTTP receipt')
+  i=ids[0];q=page['responses'][i];b=page['bodies'][i]
+  need(q['url']==href and q['status']==200 and q['frame']==a['frame'] and q['loader']==a['loader'] and i in page['finished'] and b['path']==rel and b['bytes']==b['expectedBytes']==len(raw)and b['sha256']==b['expectedSha256']==SHA(raw),'exact native linked built stylesheet bytes')
+ chart_rule_exact_text(text,rule['selector'])
+def role(case,p,r,dist=None):
  role_binding(r,p)
+ rule=chart_style_geometry(p)
+ if rule is not None:
+  need(dist is not None,'independent actual built chart stylesheet required');chart_style_origin(p,r,dist,rule)
  im,full=crop(case,p);o=p['owner'];need(o['visible'] and o['text'].strip() and o['members'],'nonempty visible native text role')
  x0,y0,x1,y1=p['crop'];count=0
  for m in o['members']:
@@ -652,7 +765,7 @@ def capture_diagnostics(r,sn):
  for d in rows:
   kind,x=wanted[d['name']];a=x['before'];need(d['kind']==kind and d['before']==a==sn[a['name']]and d['scene']==x['scene']and d['crop']==x['crop']and d['viewport']=={'width':a['viewport'][0],'height':a['viewport'][1]},'exact independently admitted preassert document, scene and crop')
   if kind=='photo':need(d['id']==x['id']and d['locatorBox']==x['scene']['box'],'actual native locator canvas box matches reciprocal geometry')
-  else:need(d['owner']==x['owner']and d['selector']==x['selector']and d['index']==x['index']and d['theme']==x['theme'],'actual exact preassert owner and all DOM Range bounds')
+  else:need(d['owner']==x['owner']and d['selector']==x['selector']and d['index']==x['index']and d['theme']==x['theme'] and d.get('chartStyle')==x.get('chartStyle') and d.get('chartStyleAfter')==x.get('chartStyleAfter'),'actual exact preassert owner, all DOM Range bounds and chart computed CSS receipts')
 def special(r,case,folder):
  roster={'normal':(['normal'],['limited','sensor-off','pressure','zero','sensor-on','flow','target','alternate'],['original-before','hydraulic-before','hydraulic-after']),'pointer':(['pointer','touch'],[],['pointer-model']),'authority':(['owner','contender','peer','storage-denied'],['owner-reset','successor-write'],[]),'consent':(['consent'],[],[]),'gl':(['gl','gl-stale'],['gl-limited','gl-after-counterfeit-reset','gl-resumed','gl-stale-reset'],['gl-before','gl-restored']),'lifecycle':(['departing'],['depart-reset','after-pagehide-reset'],[]),'visual':(['visual'],[],['original-light','network-light','original-dark','network-dark'])};names=roster.get(case,(['narrow'],[],['network-light','network-dark']))
  need([p['label']for p in r['pages']]==names[0]and [x['name']for x in r['actions']]==names[1]and [x['name']for x in r['photos']]==names[2],'exact native case page/action/photo names')
@@ -796,9 +909,9 @@ def terminal_writes(r,case):
   need([(x['before'],x['raw'])for x in d['external']]==external[k],'exact source/peer external custody roster')
   need((d['snapshot']['reading']is not None)==(path=='/simulations/equipment/06-08/simulator/'),'exact terminal source document view')
   snap(d['snapshot'])
-PRIOR_TERMINAL=json.loads(base64.b64decode('eyJmaXJzdCI6eyJydW4iOnsiaWQiOjUzMDE0NjM0MDY2LCJoZWFkX3NoYSI6IjIyNzI5Nzc4MjRmYjU3MjU0OTFmZmMyZDdiODJlYjU5MDJmZDcxZDYiLCJzdGF0dXMiOiJjb21wbGV0ZWQiLCJjb25jbHVzaW9uIjoiZmFpbHVyZSIsInJ1bl9hdHRlbXB0IjoxLCJldmVudCI6InB1c2giLCJoZWFkX2JyYW5jaCI6ImVxdWlwbWVudC9xYS0wNi0wOC1mbG93ZXotZmlyc3QtYjRhODZmIn0sImpvYnMiOnsiY2FwdHVyZSAoZ2wpIjpbMTY0MTUyNjU3NzQzLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKG5vcm1hbCkiOlsxNjQxNTI2NTc5NTcsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAobmFycm93XzMyMCkiOlsxNjQxNTI2NTc5ODUsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAobGlmZWN5Y2xlKSI6WzE2NDE1MjY1ODAwOCwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChuYXJyb3dfNzY4KSI6WzE2NDE1MjY1ODAwOSwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChjb25zZW50KSI6WzE2NDE1MjY1ODAxMywiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlIChhdXRob3JpdHkpIjpbMTY0MTUyNjU4MDE1LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKHZpc3VhbCkiOlsxNjQxNTI2NTgwNDgsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAobmFycm93XzM5MCkiOlsxNjQxNTI2NTgwODcsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAocG9pbnRlcikiOlsxNjQxNTI2NTgwOTAsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwidW5pb24iOlsxNjQxNTUxMTEzMDMsImNvbXBsZXRlZCIsImZhaWx1cmUiXX0sImFydGlmYWN0cyI6eyJmbG93ZXotMDYwOC11bmlvbiI6WzE4MzUxMjgwODQzLDcyMDYsInNoYTI1NjpjMTE1OTU4MmI2ZWIxZWRiY2JmMTI0ZThmOTM5ZTJiOWJjZDQ4NzQ1MzZkMGQ3Y2UwMTliMmI2NDRlM2FhYTgxIl0sImZsb3dlei0wNjA4LWxpZmVjeWNsZSI6WzE4MzUxMDE1NTQxLDI3NDk5LCJzaGEyNTY6Y2MyOTA1NGRmOThmZTk4M2VjNWMwZDEyMjNmM2FhMDllN2M3ZTRlNmNiMTAwOTc0MmQ5MDQ2ZGYxMDhlMDJkMyJdLCJmbG93ZXotMDYwOC1jb25zZW50IjpbMTgzNTA4NDY1ODUsMjc1NjUsInNoYTI1NjowY2E5M2E2Njk4ZTk1MDExYWFkYTIxNDIyNzc4NDIxY2MwNWExMjk3YzlmNjY1MjM5NjE5YzJkN2M5NzY0NmI1Il0sImZsb3dlei0wNjA4LW5hcnJvd183NjgiOlsxODM1MDgwMDkzMSw1OTQ0NDc3LCJzaGEyNTY6ZWJhNGM2ZTU3MGI5ZDQ2OTI4YTJmOTQwZWNiNDJhNmEzODBiYmEyYzYwNzg0MWIzNmNkYjk3YWYxZTlmODIzMyJdLCJmbG93ZXotMDYwOC1wb2ludGVyIjpbMTgzNTA1OTY0OTgsMjU5NjIxLCJzaGEyNTY6NThkNWVlNTYzODFmNjUzZjc5OTNmNWJmZWYzMzRhMGQyNzIyNzdlOGQ3NGE4NWIzNmYwOWE3MTZlYWI0YjE4NiJdLCJmbG93ZXotMDYwOC1ub3JtYWwiOlsxODM1MDQzMjI1MywxODY4NCwic2hhMjU2OmM1NjI3NTFkNzJkMzMxMDlmN2RkZmNmNDU3ZGY5NDU2ZjQwYWE5MDUxMWQ2YWUyMmZiYWRkMjM0NjljMzk3ODQiXSwiZmxvd2V6LTA2MDgtbmFycm93XzMyMCI6WzE4MzUwMzIxODU2LDE2MDMyLCJzaGEyNTY6N2U2NDEyNGE5MzQ1MGNiOTJlNDQ2ZmJhNjRjMWFlYTRkNWYzNjczYzQ4ZjNjODlkOGViZjcwMDYxZTY0ZjA3MiJdLCJmbG93ZXotMDYwOC1uYXJyb3dfMzkwIjpbMTgzNTAxMDkxOTAsMzg0NTIzLCJzaGEyNTY6NzZiOGI3NDQzN2ZhNTZhZTIwOWVmZTM3N2IwMGM5NTNjNTZmZjNlY2FjNzZlNzQ0MWZiNzY1NTZlZDVhOTNhMiJdLCJmbG93ZXotMDYwOC1nbCI6WzE4MzUwMDc0NDYyLDI5OTc0OSwic2hhMjU2OjI4YTg2YjU5YjlkNDEyZTBmZDVmNGQxOGRkM2Q3ODk3ZTlmMTc3YjY4OWFjZDBkZWI4MjlmMGJhNWUxOGMzYWIiXSwiZmxvd2V6LTA2MDgtdmlzdWFsIjpbMTgzNTAwNTc3NjMsMTcwOTUsInNoYTI1NjpjNjJjZmE5OTM1NDE0ZGNkODliYzg2ZDc4ZjBlM2UzNzg4MmY4M2M0MDUzNjA1YmE0YzgxODBiNmZjODQ1MGU5Il0sImZsb3dlei0wNjA4LWF1dGhvcml0eSI6WzE4MzQ5MjQ0NjEyLDM4Mjk4LCJzaGEyNTY6MWFlZjAxZmNmOThmNTFiOTQ5MGQ0NmE1ZTk3M2JhNmQ2ODdiMmRkZjFhY2M1M2I3NjIyZjZlYjk4Y2U0ZDE0OCJdfX0sInNlY29uZCI6eyJydW4iOnsiaWQiOjUzMDE4NDg1MDAxLCJoZWFkX3NoYSI6ImY0NmUxNjM3YmU1YzI1MjMxY2U2N2NhNTI2ZjYyZDQxOTYyNmE4NDUiLCJzdGF0dXMiOiJjb21wbGV0ZWQiLCJjb25jbHVzaW9uIjoiZmFpbHVyZSIsInJ1bl9hdHRlbXB0IjoxLCJldmVudCI6InB1c2giLCJoZWFkX2JyYW5jaCI6ImVxdWlwbWVudC9xYS0wNi0wOC1mbG93ZXotc2Vjb25kLTIyNzI5NyJ9LCJqb2JzIjp7ImNhcHR1cmUgKGdsKSI6WzE2NDE2NTQ5ODE1MCwiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlIChuYXJyb3dfMzkwKSI6WzE2NDE2NTQ5ODQxNSwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChuYXJyb3dfMzIwKSI6WzE2NDE2NTQ5ODQxOCwiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlICh2aXN1YWwpIjpbMTY0MTY1NDk4NDYwLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKGNvbnNlbnQpIjpbMTY0MTY1NDk4NDgxLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKG5vcm1hbCkiOlsxNjQxNjU0OTg0OTEsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAobGlmZWN5Y2xlKSI6WzE2NDE2NTQ5ODUzNSwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChhdXRob3JpdHkpIjpbMTY0MTY1NDk4NTY3LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKG5hcnJvd183NjgpIjpbMTY0MTY1NDk4NTg1LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKHBvaW50ZXIpIjpbMTY0MTY1NDk4NjkzLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sInVuaW9uIjpbMTY0MTY3ODc5ODY4LCJjb21wbGV0ZWQiLCJmYWlsdXJlIl19LCJhcnRpZmFjdHMiOnsiZmxvd2V6LTA2MDgtbGlmZWN5Y2xlIjpbMTgzNTI5MDUxODcsMjkwNzIsInNoYTI1NjpmZjEzOTNjMDBmYWY4ZjkyNDYwMzEwYmJjMDgzYmVlM2M0NGM1MmI5MDVmMWQzNWVjYjhkZGNiZjQxZmZjZTRiIl0sImZsb3dlei0wNjA4LW5hcnJvd18zMjAiOlsxODM1MjcxNTE5MSwzNjE1Miwic2hhMjU2OmY5OTUyN2NjZGU4NTJlNTdhODg2N2EwODAyOWM3NzVkM2ViM2YzNzVmOGU2Y2U5ZDAzNGNiN2Y5MDNlNzhlODIiXSwiZmxvd2V6LTA2MDgtbm9ybWFsIjpbMTgzNTI1NDU4MDIsNjI3Njk3LCJzaGEyNTY6MzIwZTRkMWU5Yzg5NWRjOTQ4MTdjMWEyODFkN2Y2NDVjMDJjMjkwOGVkMzY5M2FiMmE4OTcwNDQyMTQ1OTIxZCJdLCJmbG93ZXotMDYwOC11bmlvbiI6WzE4MzUyMTIxODkxLDc3MDIsInNoYTI1Njo3NmY5OWYyOWRmOTE5MGEyMjk1YWNkMjQzOGJlYWU5NGMzNjRmZmRiZjcxNzc5MTc2ZGQ2NzIwNjFjN2VlMzIyIl0sImZsb3dlei0wNjA4LXZpc3VhbCI6WzE4MzUyMDYxOTMyLDk0Nzk3NDAsInNoYTI1Njo3MTY2NjAzNDU2OGZkMjNhNWE4OGZlYjVlZjE5ZGViNzRlNTQxYjRmMDMyNTBiNGJmYWI2ZDgyZDYyM2M4ZThjIl0sImZsb3dlei0wNjA4LW5hcnJvd18zOTAiOlsxODM1MTkxMjE2Niw1NjU3NTY1LCJzaGEyNTY6Zjk0OTViYTdiNDA2NTU3MDRiOGI0Y2Q0ZDgwMTg4MTdmM2UzMDlmMmE2MTdjYjQ2OWYyZjZmMzgzOTE4NzM3MCJdLCJmbG93ZXotMDYwOC1wb2ludGVyIjpbMTgzNTE1MDc0MjMsMjcxNjkwLCJzaGEyNTY6ZjAyZjZiMGQ1ZDRkZDk5MDdlMzgwODU0NmFlZjI1MTFjMjQ3MDI0NzFiZmY2NTE4N2JjYjc2ZjllMzZjNThiZSJdLCJmbG93ZXotMDYwOC1uYXJyb3dfNzY4IjpbMTgzNTEzOTk1NjgsNjc4MzAzOSwic2hhMjU2OjA5ZmFiY2YyY2I1NGQ0ZTU0NDA4MjNhNjFiZjM0NTk1NDRkMTk3MDJjYTVmNDdmZjhiOTM4YjgzNDYzMzAxNmQiXSwiZmxvd2V6LTA2MDgtYXV0aG9yaXR5IjpbMTgzNTEzNjQ3OTAsMzk4NDEsInNoYTI1Njo1OWNhNzk4NDY4ZGRhMjM2MjIwM2FmN2Y0ZmZiMzkxNGU3NzhjOTI2ZmYyMmJjNDdmODYyZmZlY2NmMzg3ZTI1Il0sImZsb3dlei0wNjA4LWdsIjpbMTgzNTA4MTk3NTYsMjQwNDMyLCJzaGEyNTY6OWEwOTAzMGU1N2FmNTYyNjNmMDIyNGZlNWZmZGUyMTdlMTJmMmIzNTkzYzUzOGVmODVmNjkwNGQwOTI2MTBiNyJdLCJmbG93ZXotMDYwOC1jb25zZW50IjpbMTgzNTA0Nzk4MTEsMzk1MzUsInNoYTI1NjozOTRiOGQ4MDRjNWQyZDljYzAyZGQ2YjU5MGY5Njk1MWI4ZjNmZDVkODRhZGZiMTg2NDY0MjZhYWVkZjNlN2FhIl19fX0='))
+PRIOR_TERMINAL=json.loads(base64.b64decode('eyJmaXJzdCI6eyJydW4iOnsiaWQiOjUzMDE0NjM0MDY2LCJoZWFkX3NoYSI6IjIyNzI5Nzc4MjRmYjU3MjU0OTFmZmMyZDdiODJlYjU5MDJmZDcxZDYiLCJzdGF0dXMiOiJjb21wbGV0ZWQiLCJjb25jbHVzaW9uIjoiZmFpbHVyZSIsInJ1bl9hdHRlbXB0IjoxLCJldmVudCI6InB1c2giLCJoZWFkX2JyYW5jaCI6ImVxdWlwbWVudC9xYS0wNi0wOC1mbG93ZXotZmlyc3QtYjRhODZmIn0sImpvYnMiOnsiY2FwdHVyZSAoZ2wpIjpbMTY0MTUyNjU3NzQzLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKG5vcm1hbCkiOlsxNjQxNTI2NTc5NTcsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAobmFycm93XzMyMCkiOlsxNjQxNTI2NTc5ODUsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAobGlmZWN5Y2xlKSI6WzE2NDE1MjY1ODAwOCwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChuYXJyb3dfNzY4KSI6WzE2NDE1MjY1ODAwOSwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChjb25zZW50KSI6WzE2NDE1MjY1ODAxMywiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlIChhdXRob3JpdHkpIjpbMTY0MTUyNjU4MDE1LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKHZpc3VhbCkiOlsxNjQxNTI2NTgwNDgsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAobmFycm93XzM5MCkiOlsxNjQxNTI2NTgwODcsImNvbXBsZXRlZCIsImZhaWx1cmUiXSwiY2FwdHVyZSAocG9pbnRlcikiOlsxNjQxNTI2NTgwOTAsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwidW5pb24iOlsxNjQxNTUxMTEzMDMsImNvbXBsZXRlZCIsImZhaWx1cmUiXX0sImFydGlmYWN0cyI6eyJmbG93ZXotMDYwOC11bmlvbiI6WzE4MzUxMjgwODQzLDcyMDYsInNoYTI1NjpjMTE1OTU4MmI2ZWIxZWRiY2JmMTI0ZThmOTM5ZTJiOWJjZDQ4NzQ1MzZkMGQ3Y2UwMTliMmI2NDRlM2FhYTgxIl0sImZsb3dlei0wNjA4LWxpZmVjeWNsZSI6WzE4MzUxMDE1NTQxLDI3NDk5LCJzaGEyNTY6Y2MyOTA1NGRmOThmZTk4M2VjNWMwZDEyMjNmM2FhMDllN2M3ZTRlNmNiMTAwOTc0MmQ5MDQ2ZGYxMDhlMDJkMyJdLCJmbG93ZXotMDYwOC1jb25zZW50IjpbMTgzNTA4NDY1ODUsMjc1NjUsInNoYTI1NjowY2E5M2E2Njk4ZTk1MDExYWFkYTIxNDIyNzc4NDIxY2MwNWExMjk3YzlmNjY1MjM5NjE5YzJkN2M5NzY0NmI1Il0sImZsb3dlei0wNjA4LW5hcnJvd183NjgiOlsxODM1MDgwMDkzMSw1OTQ0NDc3LCJzaGEyNTY6ZWJhNGM2ZTU3MGI5ZDQ2OTI4YTJmOTQwZWNiNDJhNmEzODBiYmEyYzYwNzg0MWIzNmNkYjk3YWYxZTlmODIzMyJdLCJmbG93ZXotMDYwOC1wb2ludGVyIjpbMTgzNTA1OTY0OTgsMjU5NjIxLCJzaGEyNTY6NThkNWVlNTYzODFmNjUzZjc5OTNmNWJmZWYzMzRhMGQyNzIyNzdlOGQ3NGE4NWIzNmYwOWE3MTZlYWI0YjE4NiJdLCJmbG93ZXotMDYwOC1ub3JtYWwiOlsxODM1MDQzMjI1MywxODY4NCwic2hhMjU2OmM1NjI3NTFkNzJkMzMxMDlmN2RkZmNmNDU3ZGY5NDU2ZjQwYWE5MDUxMWQ2YWUyMmZiYWRkMjM0NjljMzk3ODQiXSwiZmxvd2V6LTA2MDgtbmFycm93XzMyMCI6WzE4MzUwMzIxODU2LDE2MDMyLCJzaGEyNTY6N2U2NDEyNGE5MzQ1MGNiOTJlNDQ2ZmJhNjRjMWFlYTRkNWYzNjczYzQ4ZjNjODlkOGViZjcwMDYxZTY0ZjA3MiJdLCJmbG93ZXotMDYwOC1uYXJyb3dfMzkwIjpbMTgzNTAxMDkxOTAsMzg0NTIzLCJzaGEyNTY6NzZiOGI3NDQzN2ZhNTZhZTIwOWVmZTM3N2IwMGM5NTNjNTZmZjNlY2FjNzZlNzQ0MWZiNzY1NTZlZDVhOTNhMiJdLCJmbG93ZXotMDYwOC1nbCI6WzE4MzUwMDc0NDYyLDI5OTc0OSwic2hhMjU2OjI4YTg2YjU5YjlkNDEyZTBmZDVmNGQxOGRkM2Q3ODk3ZTlmMTc3YjY4OWFjZDBkZWI4MjlmMGJhNWUxOGMzYWIiXSwiZmxvd2V6LTA2MDgtdmlzdWFsIjpbMTgzNTAwNTc3NjMsMTcwOTUsInNoYTI1NjpjNjJjZmE5OTM1NDE0ZGNkODliYzg2ZDc4ZjBlM2UzNzg4MmY4M2M0MDUzNjA1YmE0YzgxODBiNmZjODQ1MGU5Il0sImZsb3dlei0wNjA4LWF1dGhvcml0eSI6WzE4MzQ5MjQ0NjEyLDM4Mjk4LCJzaGEyNTY6MWFlZjAxZmNmOThmNTFiOTQ5MGQ0NmE1ZTk3M2JhNmQ2ODdiMmRkZjFhY2M1M2I3NjIyZjZlYjk4Y2U0ZDE0OCJdfX0sInNlY29uZCI6eyJydW4iOnsiaWQiOjUzMDE4NDg1MDAxLCJoZWFkX3NoYSI6ImY0NmUxNjM3YmU1YzI1MjMxY2U2N2NhNTI2ZjYyZDQxOTYyNmE4NDUiLCJzdGF0dXMiOiJjb21wbGV0ZWQiLCJjb25jbHVzaW9uIjoiZmFpbHVyZSIsInJ1bl9hdHRlbXB0IjoxLCJldmVudCI6InB1c2giLCJoZWFkX2JyYW5jaCI6ImVxdWlwbWVudC9xYS0wNi0wOC1mbG93ZXotc2Vjb25kLTIyNzI5NyJ9LCJqb2JzIjp7ImNhcHR1cmUgKGdsKSI6WzE2NDE2NTQ5ODE1MCwiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlIChuYXJyb3dfMzkwKSI6WzE2NDE2NTQ5ODQxNSwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChuYXJyb3dfMzIwKSI6WzE2NDE2NTQ5ODQxOCwiY29tcGxldGVkIiwiZmFpbHVyZSJdLCJjYXB0dXJlICh2aXN1YWwpIjpbMTY0MTY1NDk4NDYwLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKGNvbnNlbnQpIjpbMTY0MTY1NDk4NDgxLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKG5vcm1hbCkiOlsxNjQxNjU0OTg0OTEsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAobGlmZWN5Y2xlKSI6WzE2NDE2NTQ5ODUzNSwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChhdXRob3JpdHkpIjpbMTY0MTY1NDk4NTY3LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKG5hcnJvd183NjgpIjpbMTY0MTY1NDk4NTg1LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKHBvaW50ZXIpIjpbMTY0MTY1NDk4NjkzLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sInVuaW9uIjpbMTY0MTY3ODc5ODY4LCJjb21wbGV0ZWQiLCJmYWlsdXJlIl19LCJhcnRpZmFjdHMiOnsiZmxvd2V6LTA2MDgtbGlmZWN5Y2xlIjpbMTgzNTI5MDUxODcsMjkwNzIsInNoYTI1NjpmZjEzOTNjMDBmYWY4ZjkyNDYwMzEwYmJjMDgzYmVlM2M0NGM1MmI5MDVmMWQzNWVjYjhkZGNiZjQxZmZjZTRiIl0sImZsb3dlei0wNjA4LW5hcnJvd18zMjAiOlsxODM1MjcxNTE5MSwzNjE1Miwic2hhMjU2OmY5OTUyN2NjZGU4NTJlNTdhODg2N2EwODAyOWM3NzVkM2ViM2YzNzVmOGU2Y2U5ZDAzNGNiN2Y5MDNlNzhlODIiXSwiZmxvd2V6LTA2MDgtbm9ybWFsIjpbMTgzNTI1NDU4MDIsNjI3Njk3LCJzaGEyNTY6MzIwZTRkMWU5Yzg5NWRjOTQ4MTdjMWEyODFkN2Y2NDVjMDJjMjkwOGVkMzY5M2FiMmE4OTcwNDQyMTQ1OTIxZCJdLCJmbG93ZXotMDYwOC11bmlvbiI6WzE4MzUyMTIxODkxLDc3MDIsInNoYTI1Njo3NmY5OWYyOWRmOTE5MGEyMjk1YWNkMjQzOGJlYWU5NGMzNjRmZmRiZjcxNzc5MTc2ZGQ2NzIwNjFjN2VlMzIyIl0sImZsb3dlei0wNjA4LXZpc3VhbCI6WzE4MzUyMDYxOTMyLDk0Nzk3NDAsInNoYTI1Njo3MTY2NjAzNDU2OGZkMjNhNWE4OGZlYjVlZjE5ZGViNzRlNTQxYjRmMDMyNTBiNGJmYWI2ZDgyZDYyM2M4ZThjIl0sImZsb3dlei0wNjA4LW5hcnJvd18zOTAiOlsxODM1MTkxMjE2Niw1NjU3NTY1LCJzaGEyNTY6Zjk0OTViYTdiNDA2NTU3MDRiOGI0Y2Q0ZDgwMTg4MTdmM2UzMDlmMmE2MTdjYjQ2OWYyZjZmMzgzOTE4NzM3MCJdLCJmbG93ZXotMDYwOC1wb2ludGVyIjpbMTgzNTE1MDc0MjMsMjcxNjkwLCJzaGEyNTY6ZjAyZjZiMGQ1ZDRkZDk5MDdlMzgwODU0NmFlZjI1MTFjMjQ3MDI0NzFiZmY2NTE4N2JjYjc2ZjllMzZjNThiZSJdLCJmbG93ZXotMDYwOC1uYXJyb3dfNzY4IjpbMTgzNTEzOTk1NjgsNjc4MzAzOSwic2hhMjU2OjA5ZmFiY2YyY2I1NGQ0ZTU0NDA4MjNhNjFiZjM0NTk1NDRkMTk3MDJjYTVmNDdmZjhiOTM4YjgzNDYzMzAxNmQiXSwiZmxvd2V6LTA2MDgtYXV0aG9yaXR5IjpbMTgzNTEzNjQ3OTAsMzk4NDEsInNoYTI1Njo1OWNhNzk4NDY4ZGRhMjM2MjIwM2FmN2Y0ZmZiMzkxNGU3NzhjOTI2ZmYyMmJjNDdmODYyZmZlY2NmMzg3ZTI1Il0sImZsb3dlei0wNjA4LWdsIjpbMTgzNTA4MTk3NTYsMjQwNDMyLCJzaGEyNTY6OWEwOTAzMGU1N2FmNTYyNjNmMDIyNGZlNWZmZGUyMTdlMTJmMmIzNTkzYzUzOGVmODVmNjkwNGQwOTI2MTBiNyJdLCJmbG93ZXotMDYwOC1jb25zZW50IjpbMTgzNTA0Nzk4MTEsMzk1MzUsInNoYTI1NjozOTRiOGQ4MDRjNWQyZDljYzAyZGQ2YjU5MGY5Njk1MWI4ZjNmZDVkODRhZGZiMTg2NDY0MjZhYWVkZjNlN2FhIl19fSwidGhpcmQiOnsicnVuIjp7ImlkIjo1MzAyMTA2NzU4OSwiaGVhZF9zaGEiOiI3MmY4NWRmN2RkYmVjZmE3YzcyOTMxMDAzZDJkZGUwZjY2MmE0ZGQ5Iiwic3RhdHVzIjoiY29tcGxldGVkIiwiY29uY2x1c2lvbiI6ImZhaWx1cmUiLCJydW5fYXR0ZW1wdCI6MSwiZXZlbnQiOiJwdXNoIiwiaGVhZF9icmFuY2giOiJlcXVpcG1lbnQvcWEtMDYtMDgtZmxvd2V6LXRoaXJkLWY0NmUxNiJ9LCJqb2JzIjp7ImNhcHR1cmUgKHBvaW50ZXIpIjpbMTY0MTc0MTg4NDgxLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKG5hcnJvd18zOTApIjpbMTY0MTc0MTg4NzAyLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKGxpZmVjeWNsZSkiOlsxNjQxNzQxODg3MzcsImNvbXBsZXRlZCIsInN1Y2Nlc3MiXSwiY2FwdHVyZSAoYXV0aG9yaXR5KSI6WzE2NDE3NDE4ODc0NywiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChuYXJyb3dfNzY4KSI6WzE2NDE3NDE4ODc1NiwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChub3JtYWwpIjpbMTY0MTc0MTg4ODMyLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKGNvbnNlbnQpIjpbMTY0MTc0MTg4ODU4LCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sImNhcHR1cmUgKGdsKSI6WzE2NDE3NDE4ODg3MCwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlIChuYXJyb3dfMzIwKSI6WzE2NDE3NDE4ODkxNiwiY29tcGxldGVkIiwic3VjY2VzcyJdLCJjYXB0dXJlICh2aXN1YWwpIjpbMTY0MTc0MTg4OTIzLCJjb21wbGV0ZWQiLCJzdWNjZXNzIl0sInVuaW9uIjpbMTY0MTc3NDk5MTIxLCJjb21wbGV0ZWQiLCJmYWlsdXJlIl19LCJhcnRpZmFjdHMiOnsiZmxvd2V6LTA2MDgtbmFycm93Xzc2OCI6WzE4MzUzODE1NDg5LDY3ODU1MDksInNoYTI1NjpkYzJmNGM4ZWVjNjk4MDdiZTg2OGFiMjk2MTdjMWIzNmZjODBlZDViNDNjZGI1ZDc2YjA2NjJhZjYyZThlNTAzIl0sImZsb3dlei0wNjA4LW5vcm1hbCI6WzE4MzUzNjg1MTg5LDYyODYxNSwic2hhMjU2OjY4N2MyOTA3NDU5MDU1N2M4ODQwNzgwNjBhNWM4ZDQyNjk0MWMwNzlkMzVhNzVhODJmZmZiYjY4YTQwNDk2YzgiXSwiZmxvd2V6LTA2MDgtbmFycm93XzM5MCI6WzE4MzUzMTQyNjg4LDU2NTc0MjksInNoYTI1NjozM2EwNzA0MmQwNzZiNGQ3MTk0NzE5MzdjZTZiYmE4NjE4MDdiOWE3YzU5NjVlYzViNWU3MjEwMmVmZTJiZWM1Il0sImZsb3dlei0wNjA4LWF1dGhvcml0eSI6WzE4MzUzMTI3NzQ4LDQwNzk2LCJzaGEyNTY6Mzg4MzgwZDYyNzA4MjhhNjNhNzk2NzgyZTdkOTM3ZWVlMDg1YzkzZjliMTFhZDQ3ZTczZWE0ZjVmYzhhNzVjYSJdLCJmbG93ZXotMDYwOC1nbCI6WzE4MzUyNjg3Mzc5LDMzNTQzNCwic2hhMjU2OjgzNDU1NTE2NmE3YTllM2JiZjJjMmYwNDkyYjM2ODM5NGVlOWQ0NDBhMTlhMTQzYjk5Yzk4YjM2YzNhMmEyMzMiXSwiZmxvd2V6LTA2MDgtdW5pb24iOlsxODM1MjQ3OTIxMSw4MDQyLCJzaGEyNTY6OWVkMWZlZjk3MjcwNGFhZTIyODE1ODIyZDIyZTg4N2E3OTIwODJiZTEzOWQxNWQyNThjMTk4OWRiMWY1YzMxYSJdLCJmbG93ZXotMDYwOC12aXN1YWwiOlsxODM1MjE1Mzg2MCw5NDgwNDI2LCJzaGEyNTY6NTM0ZDlmYWQ1Y2VjYWMzYzZiMDU3ZmMwMzgxY2ExMTI3MDZlNDkzNGMxNzMwMmQ4NTBmYjI5ZDMyYzBhNGFlMSJdLCJmbG93ZXotMDYwOC1wb2ludGVyIjpbMTgzNTIxMjkzMjksMjcyNTY4LCJzaGEyNTY6ZmNmN2NiMWM1NGViNzk0ZTI1NTAwYTE0MGYxYWQ5ZDgwNzdhYjM5YjQyYmJlOWFlMGMyNDc1NjY2ZWQwZmUxMyJdLCJmbG93ZXotMDYwOC1uYXJyb3dfMzIwIjpbMTgzNTIxMDk1NzAsNTMxODM1Mywic2hhMjU2OmMzYzM1NmVlMDAyYTc3Y2E1MDA2ZmY1ZTk4MjBjMGRmYTAwNjMzMTNmZTQ3NmY4M2U1MzI3NTFmYzFhMjYxZjIiXSwiZmxvd2V6LTA2MDgtY29uc2VudCI6WzE4MzUxODM0NzY2LDQwNDIyLCJzaGEyNTY6MmNlZjQ3YWNkMTk2YjcwMTM3ZWExZDUzMjY4MDUyYjZiZmQyMzM0NTJlY2JjOWFhZmY1MzQ1Yzg1ZDBhMGRlNyJdLCJmbG93ZXotMDYwOC1saWZlY3ljbGUiOlsxODM1MTUxOTU3MywyOTk3NSwic2hhMjU2OmZiZTk4NWE5YjlkZGViODIxMjRjOTczMTQ5MWY3OTUzZTgyMzdhMzQ5ZmNhNzgwMzg4YTIxZTU2Y2RhZjRiN2IiXX19fQ=='))
 def prior_terminal(row):
- need(row==PRIOR_TERMINAL,"exact two prior official terminal RED runs and each eleven job and artifact digests")
+ need(row==PRIOR_TERMINAL,"exact three prior official terminal RED runs and each eleven job and artifact digests")
 def artifact_inventory(folder,r):
  index=json.loads((folder/'inventory.json').read_text());need(type(index)is list,'exact artifact file inventory')
  meta={x['path']:x for x in index};need(len(meta)==len(index),'unique artifact file paths')
@@ -820,7 +933,7 @@ def main():
   for s in r['snapshots']:snap(s)
   allpaths|=transport(r,dist)
   for p in r['photos']:photo(folder,p,r);total['photos']+=1
-  for p in r['roles']:total['glyphs']+=role(folder,p,r);total['roles']+=1
+  for p in r['roles']:total['glyphs']+=role(folder,p,r,dist);total['roles']+=1
   for x in r['actions']:action(r,x);total['actions']+=1
   for x in r['rays']:ray(r,x);total['rays']+=1
   for x in r['files']:need(SHA((folder/x['name']).read_bytes())==x['sha'] and (folder/x['name']).stat().st_size==x['bytes'],'native chosen bytes')
@@ -1118,6 +1231,12 @@ def selftest():
  refused(lambda:capture_diagnostics(proof|{'captureDiagnostics':[]},ls))
  refused(lambda:capture_diagnostics(proof|{'captureDiagnostics':[diag|{'locatorBox':box|{'x':26}}]},ls))
  refused(lambda:capture_diagnostics(proof|{'captureDiagnostics':[diag|{'crop':[25,100,280,379]}]},ls))
+ style={'viewBox':[0,0,340,215],'labels':[{'size':'17px'}]};rol={'name':'role-light-11-0','selector':CHART_ROLE,'index':0,'theme':'light','owner':{'tag':'svg'},'scene':scene,'before':la,'crop':shot['crop'],'chartStyle':style,'chartStyleAfter':copy.deepcopy(style)}
+ rd={'kind':'role','name':rol['name'],'selector':rol['selector'],'index':0,'theme':'light','owner':rol['owner'],'scene':scene,'before':la,'viewport':diag['viewport'],'crop':rol['crop'],'chartStyle':style,'chartStyleAfter':copy.deepcopy(style)}
+ rp={'photos':[],'roles':[rol],'captureDiagnostics':[rd]};capture_diagnostics(rp,ls);positives+=1
+ refused(lambda:capture_diagnostics(rp|{'captureDiagnostics':[rd|{'chartStyle':None}]},ls))
+ refused(lambda:capture_diagnostics(rp|{'captureDiagnostics':[rd|{'chartStyleAfter':{'labels':[{'size':'11px'}]}}]},ls))
+
  # Seven exact tiny source-colored native PNG crops retained from official actual2.
  # This modeled replay does not substitute the live native capture or its owner proof.
  import io
@@ -1156,11 +1275,64 @@ def selftest():
    q=full.copy();faint=tuple(round(b+.10*(f-b))for f,b in zip(fg,bg));q.putpixel((350,box[1]+1),faint);q.putpixel((350,box[1]+2),faint);refused(lambda:actual_range_fringe(q,p,m,fg,bg))
    q=full.copy();q.putpixel((350,box[1]+1),(245,0,0));refused(lambda:actual_range_fringe(q,p,m,fg,bg))
    q=full.copy();q.putpixel((350,box[1]+1),(bg[0]+(20 if fg[0]>bg[0] else -20),bg[1],bg[2]));refused(lambda:actual_range_fringe(q,p,m,fg,bg))
+ # Model actual pinned OTF and source letter-spacing identity independently.
+ schola=ImageFont.truetype(FONT_PATHS['schola'],1000);need(schola.getmetrics()==(737,202)and all(schola.getlength(ch)==556 for ch in '0123456789')and schola.getlength('.')==278 and 'letter-spacing: -0.025em !important;' in pathlib.Path('src/layouts/Layout.astro').read_text(),'pinned source font metrics and shared letter spacing');positives+=1
+ # Responsive source chart metrics/native stylesheet modeled receipt. Real
+ # Chromium chart CSSOM, geometry and strict glyphs are mandatory in union.
+ selector='.fez-h-chart[data-astro-cid-ab12cd34] > g[data-astro-cid-ab12cd34] > text[data-astro-cid-ab12cd34]'
+ css='@media (max-width: 480px){'+selector+'{font-size:17px}}'
+ def modeled_chart(viewport):
+  w=viewport-65;scale=w/350;size=17 if viewport<=480 else 11;box=[25,400,25+w,400+215*scale];M=[scale,0,0,scale,25,400];rule={'selector':selector,'size':'17px','priority':'','media':['(max-width: 480px)'],'sheetDisabled':False,'sheetMedia':'','active':viewport<=480,'matches':[True]*6,'sheetHref':origin+'/_astro/chart.css','ownerTag':'LINK','ownerHref':'/_astro/chart.css','inlineCss':None};labels=[];members=[]
+  for i,(x,y,val)in enumerate(CHART_TICKS):
+   bx=float(x);by=float(y)-size*CHART_FONT_ASC;bw=sum(tick_advance(ch,size)for ch in val);bh=size*(CHART_FONT_ASC+CHART_FONT_DESC)
+   r=[M[4]+bx*scale,M[5]+by*scale,M[4]+(bx+bw)*scale,M[5]+(by+bh)*scale];ranges=[];left=r[0]
+   for j,ch in enumerate(val):
+    right=left+tick_advance(ch,size)*scale;rr=[left,r[1],right,r[3]];left=right;ranges.append({'ch':ch,'offset':j,'rect':rr});members.append({'ch':ch,'path':[3,i,0],'offset':j,'rect':rr,'size':f'{size}px'})
+   labels.append({'tag':'text','parent':'g','x':x,'y':y,'text':val,'ownFont':None,'inlineFont':'','size':f'{size}px','font':'"TeX Gyre Schola", "Times New Roman", serif','weight':'400','style':'normal','letterSpacing':f'{size*CHART_SPACING:.3f}px','textAnchor':'start','box':r,'bbox':[bx,by,bw,bh],'matrix':M,'ranges':ranges})
+  q={'className':'fez-h-chart','viewBox':[0,0,350,215],'box':box,'matrix':M,'viewport':[viewport,1000,1],'media':viewport<=480,'groupTag':'g','groupFont':'11','groupComputed':'11px','labels':labels,'rules':[rule]}
+  a={'viewport':q['viewport'],'page':0,'frame':'F','loader':'L'}
+  return {'selector':CHART_ROLE,'index':0,'name':'role-light-11-0','theme':'light','owner':{'tag':'svg','box':box,'members':members},'before':a,'after':a,'chartStyle':q,'chartStyleAfter':copy.deepcopy(q)}
+ # Actual source fixture sizes not claimed; modeled scale arithmetic and provenance.
+ c=modeled_chart(320);rule=chart_style_geometry(c);positives+=1
+ need(chart_style_geometry(modeled_chart(768))['active'] is False);positives+=1
+ chart_rule_exact_text(css,selector);positives+=1
+ raw=css.encode();rel='/_astro/chart.css';chartDoc={'frame':{'id':'F','loaderId':'L','url':origin+'/simulations/equipment/06-08/simulator/'},'requestIds':['css']};chartPage={'origin':origin,'documents':[chartDoc],'requests':{'css':{'url':origin+rel,'type':'Stylesheet'}},'responses':{'css':{'url':origin+rel,'status':200,'frame':'F','loader':'L'}},'finished':{'css':len(raw)},'bodies':{'css':{'path':rel,'bytes':len(raw),'expectedBytes':len(raw),'sha256':SHA(raw),'expectedSha256':SHA(raw)}}};chartReceipt={'pages':[chartPage]}
+ chart_style_origin(c,chartReceipt,FakePath({rel[1:]:raw}),rule);positives+=1
+ inline=rule|{'sheetHref':None,'ownerTag':'STYLE','ownerHref':None,'inlineCss':css}
+ chart_style_origin(c,chartReceipt,FakePath({ROUTE[1:]:('<style>'+css+'</style>').encode()}),inline);positives+=1
+ for key,value in [('viewBox',[0,0,340,215]),('media',False),('groupFont','17'),('groupComputed','17px'),('matrix',[1,0,0,1,25,400]),('rules',[])]:
+  q=copy.deepcopy(c);q['chartStyle'][key]=value;q['chartStyleAfter']=copy.deepcopy(q['chartStyle']);refused(lambda:chart_style_geometry(q))
+ for key,value in [('selector','.fez-h-chart > g > text'),('active',False),('sheetDisabled',True),('size','11px'),('media',['(max-width:481px)']),('priority','important'),('matches',[True]*5+[False])]:
+  q=copy.deepcopy(c);q['chartStyle']['rules'][0][key]=value;q['chartStyleAfter']=copy.deepcopy(q['chartStyle']);refused(lambda:chart_style_geometry(q))
+ for key,value in [('size','11px'),('ownFont','17'),('inlineFont','17px'),('x','6'),('text','9'),('bbox',[-20,13,9,12]),('box',[0,0,1,1]),('matrix',[1,0,0,1,25,400]),('ranges',[])]:
+  q=copy.deepcopy(c);q['chartStyle']['labels'][0][key]=value;q['chartStyleAfter']=copy.deepcopy(q['chartStyle']);refused(lambda:chart_style_geometry(q))
+ q=copy.deepcopy(c);q['chartStyleAfter']['labels'][0]['size']='11px';refused(lambda:chart_style_geometry(q))
+ q=copy.deepcopy(c);q['owner']['members'][0]['rect'][0]+=1;refused(lambda:chart_style_geometry(q))
+ q=copy.deepcopy(c);q['owner']['members'][0]['size']='11px';refused(lambda:chart_style_geometry(q))
+ # Same-character zero ranges cannot swap between distinct native source
+ # y-axis and x-axis labels even if the forged owner members match them.
+ q=copy.deepcopy(c);a,b0=q['chartStyle']['labels'][2]['ranges'][0],q['chartStyle']['labels'][3]['ranges'][0];a['rect'],b0['rect']=b0['rect'],a['rect'];q['owner']['members'][3]['rect']=a['rect'];q['owner']['members'][4]['rect']=b0['rect'];q['chartStyleAfter']=copy.deepcopy(q['chartStyle']);refused(lambda:chart_style_geometry(q))
+ # Moving entire tick bbox, DOM box, matching ranges preserves internal
+ # transform but violates source y anchor and pinned font metrics.
+ q=copy.deepcopy(c);t=q['chartStyle']['labels'][0];dy=40*t['matrix'][3];t['bbox'][1]+=40;t['box'][1]+=dy;t['box'][3]+=dy;t['ranges'][0]['rect'][1]+=dy;t['ranges'][0]['rect'][3]+=dy;q['owner']['members'][0]['rect']=t['ranges'][0]['rect'];q['chartStyleAfter']=copy.deepcopy(q['chartStyle']);refused(lambda:chart_style_geometry(q))
+ q=copy.deepcopy(c);t=q['chartStyle']['labels'][0];dx=5*t['matrix'][0];t['bbox'][0]+=5;t['box'][0]+=dx;t['box'][2]+=dx;t['ranges'][0]['rect'][0]+=dx;t['ranges'][0]['rect'][2]+=dx;q['owner']['members'][0]['rect']=t['ranges'][0]['rect'];q['chartStyleAfter']=copy.deepcopy(q['chartStyle']);refused(lambda:chart_style_geometry(q))
+ q=copy.deepcopy(c);t=q['chartStyle']['labels'][1];t['ranges'][1]['rect']=t['ranges'][0]['rect'];q['owner']['members'][2]['rect']=t['ranges'][1]['rect'];q['chartStyleAfter']=copy.deepcopy(q['chartStyle']);refused(lambda:chart_style_geometry(q))
+ q=copy.deepcopy(c);q['chartStyle']['labels'][0]['letterSpacing']='0px';q['chartStyleAfter']=copy.deepcopy(q['chartStyle']);refused(lambda:chart_style_geometry(q))
+ q=copy.deepcopy(c);q['chartStyle']['labels'][0]['textAnchor']='middle';q['chartStyleAfter']=copy.deepcopy(q['chartStyle']);refused(lambda:chart_style_geometry(q))
+ q=copy.deepcopy(c);q['selector']='#foreign svg';refused(lambda:chart_style_geometry(q))
+ for foreign in (css.replace('480px','481px'),css.replace('17px','11px'),css+css,selector+'{font-size:17px}',css.replace('ab12cd34','wrong'),'/*'+css+'*/',"a{content:'"+css+"'}","a{content:\""+css+"\"}"):
+  refused(lambda:chart_rule_exact_text(foreign,selector))
+ refused(lambda:chart_style_origin(c,chartReceipt,FakePath({rel[1:]:raw}),rule|{'sheetHref':origin+'/_astro/other.css'}))
+ q=copy.deepcopy(chartReceipt);q['pages'][0]['responses']['css']['status']=404;refused(lambda:chart_style_origin(c,q,FakePath({rel[1:]:raw}),rule))
+ q=copy.deepcopy(chartReceipt);q['pages'][0]['documents'][0]['requestIds']=[];refused(lambda:chart_style_origin(c,q,FakePath({rel[1:]:raw}),rule))
+ q=copy.deepcopy(chartReceipt);q['pages'][0]['bodies']['css']['sha256']='0'*64;refused(lambda:chart_style_origin(c,q,FakePath({rel[1:]:raw}),rule))
+ refused(lambda:chart_style_origin(c,chartReceipt,FakePath({ROUTE[1:]:('<style>'+css+'</style>').encode()}),inline|{'inlineCss':css+' '}))
  prior_terminal(PRIOR_TERMINAL);positives+=1
- for key in ('first','second'):
+ for key in ('first','second','third'):
   old=PRIOR_TERMINAL[key];refused(lambda:prior_terminal(PRIOR_TERMINAL|{key:old|{'run':old['run']|{'status':'in_progress'}}}))
   name=next(iter(old['jobs']));refused(lambda:prior_terminal(PRIOR_TERMINAL|{key:old|{'jobs':old['jobs']|{name:[0,'completed','success']}}}))
   name=next(iter(old['artifacts']));refused(lambda:prior_terminal(PRIOR_TERMINAL|{key:old|{'artifacts':old['artifacts']|{name:[0,0,'sha256:'+'0'*64]}}}))
  refused(lambda:prior_terminal({'first':PRIOR_TERMINAL['first']}))
+ refused(lambda:prior_terminal({k:PRIOR_TERMINAL[k]for k in ('first','second')}))
  print(json.dumps({'modeledPositive':positives,'modeledNegative':negatives}))
 if __name__=='__main__':main()
