@@ -1,0 +1,206 @@
+name: 12-03 ZEISS LSM980 original source native evidence
+on:
+  push:
+    branches: [equipment/qa-12-03-lsm980-native-first]
+permissions:
+  contents: read
+concurrency:
+  group: lsm980-1203-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [normal, pointer, consent, custody, gl, integrity, visual_direct, visual_history, narrow_320, narrow_390, narrow_768, lifecycle]
+    env:
+      QA_CASE: ${{ matrix.case }}
+      QA_OUT: ${{ runner.temp }}/lsm980-1203-${{ matrix.case }}
+    steps:
+      - name: Retain exact runner identity before checkout
+        shell: bash
+        run: |
+          mkdir -p "$QA_OUT"
+          printf '%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" "$GITHUB_JOB" "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH" > "$QA_OUT/runner.txt"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact first natural push, approved source tree, immutable base and QA-only scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "$QA_OUT" <<'PY'
+          import hashlib,json,os,pathlib,subprocess,sys
+          out=pathlib.Path(sys.argv[1]);event=json.load(open(os.environ['GITHUB_EVENT_PATH']))
+          def git(*v):return subprocess.check_output(['git',*v],text=True).strip()
+          assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1'
+          assert os.environ['GITHUB_REF']==event['ref']=='refs/heads/equipment/qa-12-03-lsm980-native-first'
+          assert event['created'] is True and event['forced'] is event['deleted'] is False and event['before']=='0'*40 and event['after']==os.environ['GITHUB_SHA']==git('rev-parse','HEAD')
+          assert len(git('rev-list','--parents','-n','1','HEAD').split())==2
+          assert len(git('rev-list','--parents','-n','1','HEAD^').split())==2
+          assert git('rev-parse','HEAD^^')=='297db965b87f77216791451dea6f39d837d3f4d6'
+          assert git('rev-parse','HEAD^^^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
+          assert git('rev-parse','HEAD^^{tree}')=='c67bdb6be2980f5c34290524a105867660b4ee3a'
+          def tree(ref):
+           return {line.split('\t',1)[1]:line.split('\t',1)[0] for line in git('ls-tree','-r',ref).splitlines()}
+          base,source,qa=map(tree,['HEAD^^','HEAD^','HEAD'])
+          assert len(base)==9589 and len(source)==9600 and len(qa)==9610
+          source_changes=[["A","docs/equipment-development/12-03-current-source.md"],["A","public/equipment-prototypes/12-03/current/app.mjs"],["A","public/equipment-prototypes/12-03/current/index.html"],["A","public/equipment-prototypes/12-03/current/model-manifest.json"],["A","public/equipment-prototypes/12-03/current/original-model.mjs"],["A","public/equipment-prototypes/12-03/current/phantom-view.mjs"],["A","public/equipment-prototypes/12-03/current/pointer.mjs"],["A","public/equipment-prototypes/12-03/current/rig.mjs"],["A","public/equipment-prototypes/12-03/current/session.mjs"],["A","public/equipment-prototypes/12-03/current/station.css"],["M","src/pages/simulations/equipment/12-03/simulator.astro"],["A","tests/equipment-12-03-current.mjs"]]
+          assert sorted([line.split('\t')for line in git('diff','--name-status','HEAD^^','HEAD^').splitlines()])==sorted(source_changes)
+          qapaths=[".github/workflows/equipment-12-03-lsm980-native-first.yml","scripts/equipment-models/12-03/browser-qa.py","scripts/equipment-models/12-03/qa-runtime.js","scripts/equipment-models/12-03/qa-published.mjs","scripts/equipment-models/12-03/qa-science.mjs","scripts/equipment-models/12-03/qa-geometry.mjs","scripts/equipment-models/12-03/qa-seeds.mjs","scripts/equipment-models/12-03/qa-static.mjs","scripts/equipment-models/12-03/qa-static.py","scripts/equipment-models/12-03/validate.py"]
+          assert sorted([line.split('\t')for line in git('diff','--name-status','HEAD^','HEAD').splitlines()])==sorted([['A',p]for p in qapaths])
+          assert all(qa[p]==v for p,v in source.items()) and len(set(qa)-set(source))==10
+          pins=[{"path":"public/equipment/12-03/detail.webp","mode":"100644","git":"d5a9d7ed5f21217deb4512ae7907f3f0531c2cc9","bytes":8628,"sha256":"6c7c95e780186f8b89b2922ef7340e4ad086c681a987add718ce96296589ffa0"},{"path":"public/equipment/12-03/example-section.json","mode":"100644","git":"4b0fcb4aa1263622e8f1d01d0106df35b2d5c06c","bytes":31135,"sha256":"5bfc9aaceb9f8fcdeb799b01c134ce393755bb2c2082d711a0925dbab1c34389"},{"path":"public/equipment/12-03/front.webp","mode":"100644","git":"a239a4f345fb24e8ea7a2d51d114efba70d64bb5","bytes":8116,"sha256":"2e059d11ee2a5e28baad26b18c1fe31823d678c92e77ebcead010da2f3c7a46d"},{"path":"public/equipment/12-03/lsm980-static.glb","mode":"100644","git":"3aff0357fe6ffe92b9a49fc7cecfb7915126346a","bytes":129168,"sha256":"04c851f8b758a419de0a7856152c2308c0359e8bf0260c3a6a1cfc5d5ed568d7"},{"path":"public/equipment/12-03/model.py","mode":"100644","git":"3a3fa50379d16bc138cfa92dcd3bdf26670ac5bd","bytes":6962,"sha256":"3432763ed70167ce16a450d7112e8d65bcf3b44981d9ff0102001eec443920c3"},{"path":"public/equipment/12-03/reference-cases.json","mode":"100644","git":"502282fcb63479e84907eee7a835f5f0851366ab","bytes":1235,"sha256":"c441d834e799b1d5a28809603f9ce939425f32c398fbedf9f2c4e107654c60dd"},{"path":"public/equipment/12-03/solver.mjs","mode":"100644","git":"06f4dfce2ae8c2ea117e85c7a22a4ed3fc95d021","bytes":4399,"sha256":"d6875780e72f9ee9e8b6329b262105e0b7edb7cfdf21b4988475a5613d34d6d1"},{"path":"public/equipment/12-03/verification.json","mode":"100644","git":"28d82569dda2159f58f8c04385ade23c62856d56","bytes":2399,"sha256":"b09c3f4761f99804a1f48ae0dd56aeb07890d53f30fd2c00776524bf796c52c6"},{"path":"public/equipment/12-03/xr-manifest.json","mode":"100644","git":"b928ac427510f51fa9afaf474692f6f138c73ff6","bytes":906,"sha256":"27a75c4b379d0bd8595ee94e173de93ec78b1d3d40c3807593f0f62d14f82f37"},{"path":"public/simulations/crystal-palace/working-models/12-03.glb.gz","mode":"100644","git":"80e8606887be4297b37a3595858c14bcc62e8116","bytes":79659,"sha256":"3d51e060db8d5991be39618717cac2b4e396bec4d836e5770e943bfe3008108f"},{"path":"src/lib/equipment/12-03/browser.mjs","mode":"100644","git":"c5eb651a92f2dbe4988578482798b868d3611fc8","bytes":5444,"sha256":"5e5503b8d937a113ab83200b9c5901527e7fa30d6b9afd9928a80bedac1b5483"},{"path":"tests/equipment-12-03.mjs","mode":"100644","git":"65248a936c7b2862420ffea297415ae876ae1c4e","bytes":4211,"sha256":"84ee3da0db760bbd4d688005631683bd970553afcd60edc404e59d6fae80afd9"},{"path":".gitattributes","mode":"100644","git":"cf8522444938654dc4856c89b7c535624f8e92d1","bytes":249,"sha256":"cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a"},{"path":"astro.config.mjs","mode":"100644","git":"8cc659952d6fcb86efb788749df697c3abd08407","bytes":5849,"sha256":"d2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a"},{"path":"package.json","mode":"100644","git":"afb6053b49e73f0967d71c992ec1227e1cabc73d","bytes":860,"sha256":"541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1"},{"path":"package-lock.json","mode":"100644","git":"9176eed8fefe13dd59f4a1b1bfe38203c57b7641","bytes":218828,"sha256":"2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d"},{"path":"public/favicon.ico","mode":"100644","git":"e8da43bf72c3ef25e07126aa67b28fd3f01d99c7","bytes":2630,"sha256":"6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5"},{"path":"public/favicon-16.png","mode":"100644","git":"59da6a617087cff482fa3448d9156a9d6e27a6df","bytes":438,"sha256":"cbff309e6b2dfd6f36253d92c9f6725f94062ffadbe14dbfa51e032835ff0b58"},{"path":"public/favicon-32.png","mode":"100644","git":"2fb6164bea54de4a25c8c52fd47daef541a508b8","bytes":821,"sha256":"c9c57e4132d54359b0b75fb550778c7d5218f1169bddf8ef9cb930d27b5b0b3e"},{"path":"public/fonts/bodoni/BodoniMT-Compressed.ttf","mode":"100644","git":"2dd7db5253491207e8e65014f3c9f9186b0fc47e","bytes":80580,"sha256":"0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843"},{"path":"public/fonts/urw-base35/C059-Roman.otf","mode":"100644","git":"310713a8e691890a86ea7a99da9c3a58c47fc13d","bytes":97476,"sha256":"e00cc7b88f0cf25ae43f0e48de39d0043fe042b55719a3ac32669ab3369542ec"},{"path":"public/fonts/urw-base35/URWGothic-Demi.otf","mode":"100644","git":"14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e","bytes":83580,"sha256":"5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae"},{"path":"public/fonts/tex-gyre-schola/texgyreschola-regular.otf","mode":"100644","git":"62761b3de40f7fd71c8322a7d7a59577d6556d6f","bytes":206044,"sha256":"c362df3941cb94782e1407ba1d76fd3023d03397218f75d9b163e235c0dbef2c"},{"path":"public/fonts/tex-gyre-schola/texgyreschola-bold.otf","mode":"100644","git":"821fcb84df25b46d8d762cc013a3634a0179440e","bytes":208840,"sha256":"d15c819163f73e502c3b57e077e23a39d41215e80d8432daada6e1cf009713bb"},{"path":"public/scripts/theme.js","mode":"100644","git":"826c0b6fac0d8a86ca46b5ca3541f8dd3d5f00ee","bytes":1801,"sha256":"fb8bd7a0862e98ba4463983569a948ea9961025adca6ca35637f52ad1495c0e9"},{"path":"public/scripts/viewer-theme.js","mode":"100644","git":"672f4c6c1284474c5ccd99e40e187baecc88e3af","bytes":4093,"sha256":"abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6"},{"path":"public/styles/technical-publication.css","mode":"100644","git":"559cd14f138131a66a6ca776ec2c7f21fa0a8123","bytes":5799,"sha256":"c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79"},{"path":"public/styles/theme.css","mode":"100644","git":"5b6c8c409e978855ef0c50f532dfeebc162d6d00","bytes":1496,"sha256":"8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b"},{"path":"public/styles/viewer-theme.css","mode":"100644","git":"7499b77c6046f66c9f8eb7da74b131be8eb7b02b","bytes":1283,"sha256":"a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61"},{"path":"public/vendor/three/OrbitControls.js","mode":"100644","git":"26fa6c874463439ff90d211fd91d1882af7286fe","bytes":38797,"sha256":"6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48"},{"path":"public/vendor/three/three.core.js","mode":"100644","git":"7116812350e046ca1bdbcd4cfc1db831446980ca","bytes":1408569,"sha256":"283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90"},{"path":"public/vendor/three/three.module.js","mode":"100644","git":"08dd84044224ad57e10b3edbe7dcaf3a99c89341","bytes":631039,"sha256":"d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f"},{"path":"scripts/technical-publication.mjs","mode":"100644","git":"a6f1f9ac6514352108ad535f9c4e8b0f5beb1f3f","bytes":11472,"sha256":"98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b"},{"path":"scripts/viewer-publication.mjs","mode":"100644","git":"92c5d50cf7681f42f104b8e3082eb6132abdffaf","bytes":9389,"sha256":"390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29"},{"path":"src/data/equipment-model-history.json","mode":"100644","git":"89419d90f8382edd9bba5331cb8aa48b71289a71","bytes":127255,"sha256":"7496b2e4b0053749719ba4f80aceb721f8d3b465fd31f7cfd0b24c8fca6ff74d"},{"path":"src/data/equipment-program/ledger.json","mode":"100644","git":"27db2fcd83e93d0fe37d27b322540afe13940dc2","bytes":7419,"sha256":"1955a012a0be863de4ced78a7ea35aac140b230066376e98dd73f94047f616ab"},{"path":"src/data/equipment/publication.mjs","mode":"100644","git":"43edabb3359f6eac41413e8f5781309c23f2a67e","bytes":394,"sha256":"fb30ecba1477e82dc3993b166cf87fddef37fd399f4db72ac1098d09f090e91d"},{"path":"src/data/equipment/sources.json","mode":"100644","git":"86b69dc7c8ce7dab13cfc649d52bc16493ccd796","bytes":11769,"sha256":"cb0a28e39af11155f0465824944f4384dcbc2b61ff1b8e34894516df3080e8b0"},{"path":"src/data/equipment/zones/12.json","mode":"100644","git":"3fa878998852240c2ecb62652453f8d7bf9d71d9","bytes":13710,"sha256":"f96303fda3e4afb0c7db5487d635b18c6d678f3eca0cdb1f11a28d73c91364ff"},{"path":"src/layouts/Layout.astro","mode":"100644","git":"20c1cba43d6f8384763bb5d4aa2f219d30d80632","bytes":13267,"sha256":"ef3304cf7db973fd7e6a1dca0b59257ca9f9e963053dd3ba72f16ea0e75e7a69"},{"path":"src/styles/equipment.css","mode":"100644","git":"1aabf48932be96d0b4e5880984907da5f674c59f","bytes":4014,"sha256":"0f302068f352a4d58afe39302250a1e2682ba0cca768fbdf2acae7f43949a106"},{"path":"src/styles/site.css","mode":"100644","git":"b70787f417ed57e2d174f228129453bef98d6d9a","bytes":3747,"sha256":"06c47ec9a278b7de6c27247a5e1ef8069e8fb8ef8ddf749ce862780796655746"},{"path":"src/styles/title-typography.css","mode":"100644","git":"4d30418047e2bcc0e9dad84d7f22e3961a984eec","bytes":2311,"sha256":"5d273fcd01d613dca3eadedf532ab032bcdc8a52ef15fea02a8a9888603f6ee0"},{"path":"tsconfig.json","mode":"100644","git":"8bf91d3bb997dfb0ea4a592b849545656f0fcebe","bytes":109,"sha256":"b5b0a5b04a14cddd7713c5e1c82e86c79c17c2f86b170e26e9b170b3d5e01cd9"},{"path":"docs/equipment-development/12-03-current-source.md","mode":"100644","git":"a015ef217a6f87605c1b9566ba445ff9e911bd02","bytes":7463,"sha256":"74649ed539a0c5df7091b5d457492d39e2c9d57c969898f4959776c2baf81876"},{"path":"public/equipment-prototypes/12-03/current/app.mjs","mode":"100644","git":"11c156852528bed787b2516e34c82c990f77f33b","bytes":19825,"sha256":"9c3b8a0088ddc766b15c7892257d4971a68701af5a2c360db04a186daaa4ec43"},{"path":"public/equipment-prototypes/12-03/current/index.html","mode":"100644","git":"f783ab62d5e6c66618153b6e8e63ce2d74fb90c2","bytes":8102,"sha256":"f5d122d10b0ff36ed474a03cc814f46361d905c9afc5000d3808880d7863b55d"},{"path":"public/equipment-prototypes/12-03/current/model-manifest.json","mode":"100644","git":"c8639f8b52e1d23df6011a0ffad50f0670c37470","bytes":7141,"sha256":"5d1e7e04bf3c313d0d8636b0b2abbead5f586a19d994c168093affd1090a2386"},{"path":"public/equipment-prototypes/12-03/current/original-model.mjs","mode":"100644","git":"42317086dcca4e05cb20b1dd9618312f9777334a","bytes":7197,"sha256":"bd1db148a25fbfc0bf3baff5c917aa1b71c1f2b26ce5610957988a5132445726"},{"path":"public/equipment-prototypes/12-03/current/phantom-view.mjs","mode":"100644","git":"69650c9b365f7e850ceefab17a635323bbd1be98","bytes":2233,"sha256":"02dff7335954f3adf9fb8d3b816d22443578d80150fa1206466dbe701b674225"},{"path":"public/equipment-prototypes/12-03/current/pointer.mjs","mode":"100644","git":"bcf0f559eeef0c9a23a043e6bff218657d11a945","bytes":11010,"sha256":"442648d4e582092f2d2be987367dd543a491f4f9bb4aef5a979e45a4d4d9a3a4"},{"path":"public/equipment-prototypes/12-03/current/rig.mjs","mode":"100644","git":"662e7e33e4dcebc51ccddd6602e6a60a9ab2b327","bytes":8586,"sha256":"d1df981ef8eada717ac96ce58b860c089f338e304fdfd4f4fad6a09ad346cb9c"},{"path":"public/equipment-prototypes/12-03/current/session.mjs","mode":"100644","git":"423a07b3fb3424c207fb3d38607030f01e8dfd05","bytes":10552,"sha256":"ea7a1630c50de361c3b8626a779c4d20f211d076bfff61a574e3e7dd1f46f005"},{"path":"public/equipment-prototypes/12-03/current/station.css","mode":"100644","git":"cd05c4769c36121f205c3ad6e595911af290ccde","bytes":4913,"sha256":"740acb6d5adeca25e838459cdbab1cc71ba1e4b1c2dd3cb3906ecd5946b96d05"},{"path":"src/pages/simulations/equipment/12-03/simulator.astro","mode":"100644","git":"30a2441ea396f24de92fa5a394ef0a37f35ec080","bytes":7946,"sha256":"1ed2379113d9a0d497cc7f4c7d7daab589daccc4f1e99b5c806bb8ef97af5b60"},{"path":"tests/equipment-12-03-current.mjs","mode":"100644","git":"b8537a82bc78939d01dc25886b1dd340c16998aa","bytes":42115,"sha256":"981c13757c4fa2a66b92dd62da6c5b314c5e065e463af77d386d0095f140d67c"},{"path":"scripts/equipment-models/12-03/browser-qa.py","mode":"100644","bytes":30365,"sha256":"9785045b0b0eb6cdbc968a8ee9c93eeddee02ef3328631a26cd951fdba2e470c","git":"17b0f2ca1c0779cf0450536e991426f77893bd6d"},{"path":"scripts/equipment-models/12-03/qa-runtime.js","mode":"100644","bytes":13812,"sha256":"206b66066dd2d6e17a4fcf8e1f9d3e360782444442c6a4a502a30ec03f6edb11","git":"4c832f31ae5e7932dfa07e6c68922ea2a2c951c7"},{"path":"scripts/equipment-models/12-03/qa-published.mjs","mode":"100644","bytes":2748,"sha256":"1bb46fe7372ae71ee21d69015fc894b4454bb5a2d3113e27b1313145dc4d7ccc","git":"f0c4a0d79543ae6ca4a75602b9081dfa25cb6d8e"},{"path":"scripts/equipment-models/12-03/qa-science.mjs","mode":"100644","bytes":9697,"sha256":"3da7cc19bfdaad6521ce2e9dcbf2d96322769400a0adfb6f7530f016a1ceb3a1","git":"789b6f26a93708b6244770a3dd0cfc8c43334a73"},{"path":"scripts/equipment-models/12-03/qa-geometry.mjs","mode":"100644","bytes":13824,"sha256":"54b7ecce8ebdc90ff73614c735a4cf35819920b70c807c73c8b90ce9591bf244","git":"58b6def76b7726c48a7828c088a8c379d14a1f0e"},{"path":"scripts/equipment-models/12-03/qa-seeds.mjs","mode":"100644","bytes":3141,"sha256":"0f769d233094e7bf3875f5f10136b2ecba9ecf61e42b759968432ab2c1773c4a","git":"ca2b055d05c98b7247d41ef042aff38ed92adc55"},{"path":"scripts/equipment-models/12-03/qa-static.mjs","mode":"100644","bytes":5249,"sha256":"98392a031e07d4ab51ba368fea5162b18cc04e411ca1f97d5342f6fb1d6a6d89","git":"741fc80c702fce872a8d62b33dc4bd2179a5c013"},{"path":"scripts/equipment-models/12-03/qa-static.py","mode":"100644","bytes":13397,"sha256":"0c1df1d54a17450c9e0263e5d1b9c31db88dc85ad35ee265b4518e7fe7a34ab6","git":"e2d8be8fd11937a97f4d8ffef06bb4cdeef1c19d"},{"path":"scripts/equipment-models/12-03/validate.py","mode":"100644","bytes":55739,"sha256":"d37467e9428a17d576aaac1fd9f42d009da79eab16d8b9724b730188e1d1ceb3","git":"63a08ebe8e95200214707130266622f839133991"}]
+          assert len(pins)==len({row['path']for row in pins})==65
+          for row in pins:
+           p=pathlib.Path(row['path']);b=p.read_bytes()
+           assert len(b)==row['bytes'] and hashlib.sha256(b).hexdigest()==row['sha256']
+           assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==row['git']
+           assert qa[row['path']]==row['mode']+' blob '+row['git']
+          (out/'pins.json').write_text(json.dumps(pins,indent=2)+'\n')
+          (out/'lineage.json').write_text(json.dumps({'base':git('rev-parse','HEAD^^'),'source':git('rev-parse','HEAD^'),'sourceTree':git('rev-parse','HEAD^^{tree}'),'qa':git('rev-parse','HEAD'),'qaTree':git('rev-parse','HEAD^{tree}'),'baseLeaves':len(base),'sourceLeaves':len(source),'qaLeaves':len(qa),'qaPaths':qapaths},indent=2)+'\n')
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.15.0
+          cache: npm
+      - name: Install pinned project dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci 2>&1 | tee "$QA_OUT/npm-ci.log"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - name: Real native browser and image dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome-version.txt"
+          echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+      - name: Node22 original and source tests plus strict independent models
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          node --test --test-concurrency=1 --test-reporter=tap tests/equipment-12-03.mjs tests/equipment-12-03-current.mjs | tee "$QA_OUT/node22-tests.log"
+          grep -Fx '# pass 49' "$QA_OUT/node22-tests.log"
+          grep -Fx '# fail 0' "$QA_OUT/node22-tests.log"
+          node scripts/equipment-models/12-03/qa-seeds.mjs > "$QA_OUT/node22-canonical.json"
+          echo "9e8ebc1e35a6551f9a02bb6a58dc554d897f5d1f9eb2880e970765054a38954a  $QA_OUT/node22-canonical.json" | sha256sum -c -
+          node scripts/equipment-models/12-03/qa-static.mjs > "$QA_OUT/qa-static22.json"
+          python scripts/equipment-models/12-03/qa-static.py > "$QA_OUT/qa-static-python.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.24.0
+      - name: Reciprocal Node24 independent original and source models
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v24.24.0
+          node --test --test-concurrency=1 --test-reporter=tap tests/equipment-12-03.mjs tests/equipment-12-03-current.mjs | tee "$QA_OUT/node24-tests.log"
+          grep -Fx '# pass 49' "$QA_OUT/node24-tests.log"
+          grep -Fx '# fail 0' "$QA_OUT/node24-tests.log"
+          node scripts/equipment-models/12-03/qa-seeds.mjs > "$QA_OUT/node24-canonical.json"
+          cmp "$QA_OUT/node22-canonical.json" "$QA_OUT/node24-canonical.json"
+          node scripts/equipment-models/12-03/qa-static.mjs > "$QA_OUT/qa-static24.json"
+          cmp "$QA_OUT/qa-static22.json" "$QA_OUT/qa-static24.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.15.0
+      - name: Ordinary complete site build with exact publication transforms
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build 2>&1 | tee "$QA_OUT/standard-build.log"
+          node scripts/equipment-models/12-03/qa-published.mjs dist "$QA_OUT"
+          cp dist/technical-publication.json dist/viewer-theme-coverage.json "$QA_OUT/"
+      - name: Actual native headful Chromium capture
+        shell: bash
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 2560x1800x24' python scripts/equipment-models/12-03/browser-qa.py --case "$QA_CASE" --dist dist --out "$QA_OUT/browser" --chrome "$QA_CHROME" 2>&1 | tee "$QA_OUT/browser.log"
+      - name: Node22 independent source and actual retained geometry replay
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          node scripts/equipment-models/12-03/qa-seeds.mjs --replay "$QA_OUT/browser/model-input.json" "$QA_OUT/model22.json"
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: 24.24.0
+      - name: Node24 reciprocal retained scientific source and exact geometry
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v24.24.0
+          node scripts/equipment-models/12-03/qa-seeds.mjs --replay "$QA_OUT/browser/model-input.json" "$QA_OUT/model24.json"
+          cmp "$QA_OUT/model22.json" "$QA_OUT/model24.json"
+      - name: Complete or partial artifact byte inventory
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_OUT"
+          python - "$QA_OUT" <<'PY'
+          import hashlib,json,os,pathlib,sys
+          p=pathlib.Path(sys.argv[1]);external={k:os.environ[k]for k in ('GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_NAME')}
+          files={}
+          for q in sorted(p.rglob('*')):
+           assert not q.is_symlink()
+           if q.is_file()and q!=p/'inventory.json':
+            b=q.read_bytes();files[str(q.relative_to(p))]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          (p/'inventory.json').write_text(json.dumps({'case':os.environ['QA_CASE'],'external':external,'files':files},indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lsm980-1203-${{ matrix.case }}
+          path: ${{ runner.temp }}/lsm980-1203-${{ matrix.case }}
+          if-no-files-found: warn
+          retention-days: 14
+  union:
+    needs: capture
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.24.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: python -m pip install Pillow==12.1.0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lsm980-1203-*
+          merge-multiple: false
+          path: ${{ runner.temp }}/lsm980-1203-union
+      - name: Independent all twelve native evidence cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/equipment-models/12-03/validate.py "$RUNNER_TEMP/lsm980-1203-union" --run "$GITHUB_RUN_ID" --head "$GITHUB_SHA" > "$RUNNER_TEMP/lsm980-1203-union.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lsm980-1203-independent-union
+          path: ${{ runner.temp }}/lsm980-1203-union.json
+          if-no-files-found: warn
+          retention-days: 14
