@@ -1,0 +1,384 @@
+[
+  {
+    "role": "nav",
+    "selector": ".station-mast a",
+    "font": "S3 Gothic",
+    "tag": "A",
+    "texts": [
+      "Build the Simulation",
+      "Equipment",
+      "Simulations"
+    ],
+    "ids": [
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "theme",
+    "selector": ".station-mast button",
+    "font": "S3 Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "__theme__"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "series",
+    "selector": "header .series",
+    "font": "S3 Gothic",
+    "tag": "P",
+    "texts": [
+      "Equipment register / 07-05 / Original exhibit"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "title",
+    "selector": "header h1",
+    "font": "S3 Condensed",
+    "tag": "H1",
+    "texts": [
+      "Incucyte S3"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "lead",
+    "selector": "header .lead",
+    "font": "S3 Century",
+    "tag": "P",
+    "texts": [
+      "Closed exterior \u00b7 Independent printed graphic and mask coverage"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "section",
+    "selector": "main h2",
+    "font": "S3 Gothic",
+    "tag": "H2",
+    "texts": [
+      "I. Original source geometry",
+      "II. Independent graphic and mask studies",
+      "III. Virtual journal",
+      "IV. Documentary references"
+    ],
+    "ids": [
+      "title-inspection",
+      "title-fixtures",
+      "title-custody",
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "subhead",
+    "selector": "#s3mask-chart h3",
+    "font": "S3 Gothic",
+    "tag": "H3",
+    "texts": [
+      "Original static printed graphic",
+      "Four independent artificial masks"
+    ],
+    "ids": [
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "asset",
+    "selector": "[data-s3mask-asset]",
+    "font": "S3 Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Current original",
+      "Installed historical"
+    ],
+    "ids": [
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "view",
+    "selector": "[data-s3mask-view]",
+    "font": "S3 Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Whole",
+      "Front",
+      "Rear",
+      "Side",
+      "Top",
+      "Microscope",
+      "Controller",
+      "Graphic reader"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "region",
+    "selector": "[data-s3mask-region]",
+    "font": "S3 Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Read A",
+      "Read B",
+      "Read U"
+    ],
+    "ids": [
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-select",
+    "selector": "#s3mask-frame, #s3mask-well, #s3mask-policy",
+    "font": "S3 Gothic",
+    "tag": "SELECT",
+    "texts": [
+      "5",
+      "All four",
+      "Additionally withhold W4"
+    ],
+    "ids": [
+      "s3mask-frame",
+      "s3mask-well",
+      "s3mask-policy"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "fixture-action",
+    "selector": "#s3mask-rewind, #s3mask-advance, #s3mask-reset",
+    "font": "S3 Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Previous frame",
+      "Next frame",
+      "Reset study"
+    ],
+    "ids": [
+      "s3mask-rewind",
+      "s3mask-advance",
+      "s3mask-reset"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "record-action",
+    "selector": "#s3mask-download, #s3mask-report, #s3mask-seal, #s3mask-repair",
+    "font": "S3 Gothic",
+    "tag": "BUTTON",
+    "texts": [
+      "Download journal / forensic bytes",
+      "Export diagnostic",
+      "Seal virtual journal",
+      "Repair exact corrupt record"
+    ],
+    "ids": [
+      "s3mask-download",
+      "s3mask-report",
+      "s3mask-seal",
+      "s3mask-repair"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "file-label",
+    "selector": ".file-box",
+    "font": "S3 Gothic",
+    "tag": "LABEL",
+    "texts": [
+      "Choose exact journal"
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "readout-title",
+    "selector": "dl.readout dt",
+    "font": "S3 Century",
+    "tag": "DT",
+    "texts": [
+      "Source",
+      "Metric field",
+      "Region",
+      "Mask status",
+      "Marked pixels",
+      "Marked fraction",
+      "Marked area",
+      "Authored frame",
+      "Selected well",
+      "Mask policy",
+      "Observed denominator",
+      "Observed marked units",
+      "Observed occupied fraction",
+      "Observed coverage",
+      "Complete-domain possible range",
+      "Fixture identity",
+      "Sequence",
+      "Custody"
+    ],
+    "ids": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "weight": "700"
+  },
+  {
+    "role": "readout",
+    "selector": "dl.readout dd",
+    "font": "S3 Gothic",
+    "tag": "DD",
+    "texts": [
+      "__label:source__",
+      "__label:field__",
+      "__label:region__",
+      "__label:region-status__",
+      "__label:region-marked__",
+      "__label:region-fraction__",
+      "__label:region-area__",
+      "__label:frame-label__",
+      "__label:selection__",
+      "__label:policy-label__",
+      "__label:mask-observed__",
+      "__label:mask-marked__",
+      "__label:mask-fraction__",
+      "__label:mask-coverage__",
+      "__label:mask-range__",
+      "__label:fixture__",
+      "__label:sequence__",
+      "__label:lease-label__"
+    ],
+    "ids": [
+      "s3mask-source",
+      "s3mask-field",
+      "s3mask-region",
+      "s3mask-region-status",
+      "s3mask-region-marked",
+      "s3mask-region-fraction",
+      "s3mask-region-area",
+      "s3mask-frame-label",
+      "s3mask-selection",
+      "s3mask-policy-label",
+      "s3mask-mask-observed",
+      "s3mask-mask-marked",
+      "s3mask-mask-fraction",
+      "s3mask-mask-coverage",
+      "s3mask-mask-range",
+      "s3mask-fixture",
+      "s3mask-sequence",
+      "s3mask-lease-label"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "legend",
+    "selector": ".legend span",
+    "font": "S3 Gothic",
+    "tag": "SPAN",
+    "texts": [
+      "Observed occupancy",
+      "Coverage",
+      "Complete-domain bounds"
+    ],
+    "ids": [
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "status",
+    "selector": "#s3mask-status",
+    "font": "S3 Century",
+    "tag": "P",
+    "texts": [
+      "__label:status__"
+    ],
+    "ids": [
+      "s3mask-status"
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "caption",
+    "selector": "main figcaption",
+    "font": "S3 Gothic",
+    "tag": "FIGCAPTION",
+    "texts": [
+      "Tan/brown squares are marked. Crossed squares are unknown, not blank. Selected denominators have a highlighted perimeter.",
+      "Dots: observed occupancy, absent if no observed denominator. Square/dashed series: coverage. Vertical bars: minimum and maximum possible complete-domain occupancy, not confidence intervals. Lines never bridge a missing occupancy observation.",
+      "Retained browser rendering, not a photograph or internal view."
+    ],
+    "ids": [
+      null,
+      null,
+      null
+    ],
+    "weight": "400"
+  },
+  {
+    "role": "footer",
+    "selector": "main footer",
+    "font": "S3 Century",
+    "tag": "FOOTER",
+    "texts": [
+      "Documentary and independent mathematical comparison only. No physical instrument operation, experimental image acquisition, biological interpretation, growth prediction, real segmentation, optical calibration, settings or immersive verification claim."
+    ],
+    "ids": [
+      null
+    ],
+    "weight": "700"
+  }
+]
