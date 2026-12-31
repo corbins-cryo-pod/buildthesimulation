@@ -1,5 +1,5 @@
 import {parse} from 'acorn';
-import {readFileSync,readdirSync,statSync} from 'node:fs';
+import {readFileSync,readdirSync,statSync,mkdirSync,writeFileSync} from 'node:fs';
 import {join,relative} from 'node:path';
 import {createHash} from 'node:crypto';
 const need=(p,m)=>{if(!p)throw Error(m)},sha=b=>createHash('sha256').update(b).digest('hex');
@@ -7,6 +7,9 @@ function* walkFiles(root){for(const n of readdirSync(root)){const p=join(root,n)
 const child=n=>Object.entries(n).flatMap(([k,v])=>k==='loc'||k==='range'?[]:Array.isArray(v)?v.filter(x=>x&&typeof x.type==='string'):v&&typeof v.type==='string'?[v]:[]);
 const fn=n=>['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression'].includes(n.type);
 const field=(n,k)=>n?.type==='MemberExpression'&&!n.computed&&n.property?.name===k;
+// Exact booleans only: source AST literals and the canonical esbuild
+// minified forms !0 / !1. Do not evaluate arbitrary truthy expressions.
+function sourceBoolean(n){if(n?.type==='Literal'&&typeof n.value==='boolean')return n.value;if(n?.type==='UnaryExpression'&&n.operator==='!'&&n.prefix===true&&n.end-n.start===2&&n.argument?.start===n.start+1&&n.argument?.type==='Literal'&&typeof n.argument.value==='number'&&((n.argument.value===0&&n.argument.raw==='0')||(n.argument.value===1&&n.argument.raw==='1')))return n.argument.value===0;return null}
 export function sites(source,file){
  const ast=parse(source,{ecmaVersion:'latest',sourceType:'module',locations:true}),out=[];
  function visit(n,anc){
@@ -17,9 +20,9 @@ export function sites(source,file){
    const desk=!doc&&enclosing.some(s=>s.includes('Fictional record tray slab')&&s.includes('FICTIONAL RECORDS ONLY')&&s.includes('Record_'))&&body.includes('.render(')&&!body.includes('Fictional record tray slab');
    if(doc||desk)out.push({phase:'render',kind:doc?'documentary':'desk',file,line:n.loc.start.line-1,column:n.loc.start.column,renderer:n.callee.object.name,scene:n.arguments[0].name,camera:n.arguments[1].name,call:source.slice(n.start,n.end),functionBytes:Buffer.byteLength(body),functionSha256:sha(body)});
   }
-  if(n.type==='CallExpression'&&(field(n.callee,'intersectObject')||field(n.callee,'intersectObjects'))&&n.callee.object.type==='Identifier'&&n.arguments.length===2&&n.arguments[0].type==='Identifier'&&n.arguments[1].type==='Literal'&&typeof n.arguments[1].value==='boolean'){
-   const parent=anc.at(-1),enclosing=anc.filter(fn).slice().reverse().map(x=>source.slice(x.start,x.end)),doc=n.callee.property.name==='intersectObject'&&n.arguments[1].value===true&&enclosing.some(x=>x.includes('detached_outline_panel')&&x.includes('Documentary graphics held')),desk=n.callee.property.name==='intersectObjects'&&n.arguments[1].value===false&&enclosing.some(x=>x.includes('Fictional record tray slab')&&x.includes('FICTIONAL RECORDS ONLY')&&x.includes('Record_'));
-   if((doc||desk)&&parent?.type==='CallExpression'&&parent.arguments[0]===n&&parent.arguments[1]?.type==='Identifier')out.push({phase:'ray',kind:doc?'documentary':'desk',file,line:n.loc.start.line-1,column:n.loc.start.column,ray:n.callee.object.name,model:n.arguments[0].name,owners:parent.arguments[1].name,recursive:n.arguments[1].value,call:source.slice(n.start,n.end),functionBytes:Buffer.byteLength(source.slice(anc.slice().reverse().find(fn).start,anc.slice().reverse().find(fn).end)),functionSha256:sha(source.slice(anc.slice().reverse().find(fn).start,anc.slice().reverse().find(fn).end))})
+  if(n.type==='CallExpression'&&(field(n.callee,'intersectObject')||field(n.callee,'intersectObjects'))&&n.callee.object.type==='Identifier'&&n.arguments.length===2&&n.arguments[0].type==='Identifier'&&sourceBoolean(n.arguments[1])!==null){
+   const parent=anc.at(-1),enclosing=anc.filter(fn).slice().reverse().map(x=>source.slice(x.start,x.end)),doc=n.callee.property.name==='intersectObject'&&sourceBoolean(n.arguments[1])===true&&enclosing.some(x=>x.includes('detached_outline_panel')&&x.includes('Documentary graphics held')),desk=n.callee.property.name==='intersectObjects'&&sourceBoolean(n.arguments[1])===false&&enclosing.some(x=>x.includes('Fictional record tray slab')&&x.includes('FICTIONAL RECORDS ONLY')&&x.includes('Record_'));
+   if((doc||desk)&&parent?.type==='CallExpression'&&parent.arguments[0]===n&&parent.arguments[1]?.type==='Identifier')out.push({phase:'ray',kind:doc?'documentary':'desk',file,line:n.loc.start.line-1,column:n.loc.start.column,ray:n.callee.object.name,model:n.arguments[0].name,owners:parent.arguments[1].name,recursive:sourceBoolean(n.arguments[1]),call:source.slice(n.start,n.end),functionBytes:Buffer.byteLength(source.slice(anc.slice().reverse().find(fn).start,anc.slice().reverse().find(fn).end)),functionSha256:sha(source.slice(anc.slice().reverse().find(fn).start,anc.slice().reverse().find(fn).end))})
   }
   if(n.type==='CallExpression'&&n.callee?.type==='MemberExpression'&&!n.callee.computed&&n.arguments.length>0){
    const f=anc.slice().reverse().find(fn),body=f?source.slice(f.start,f.end):'',stack=anc.filter(fn).map(x=>source.slice(x.start,x.end)),write=n.callee.property.name==='setItem'&&n.callee.object.name==='localStorage'&&body.includes('Write could not be confirmed')&&body.includes('Saved fictional record revision'),blob=n.callee.property.name==='createObjectURL'&&n.callee.object.name==='URL'&&stack.some(x=>x.includes('lonza-fictional-records-')||x.includes('drawingId')&&x.includes('viewId'));
@@ -100,6 +103,21 @@ async function dependencies(dist){
  return {entry,files}
 }
 
+function retainCompiled(dist,out){
+ mkdirSync(out,{recursive:true});const rows=[];
+ for(const p of walkFiles(join(dist,'_astro'))){const b=readFileSync(p),source=b.toString('utf8');if(!(source.includes('detached_outline_panel')&&source.includes('Documentary graphics held'))&&!(source.includes('Fictional record tray slab')&&source.includes('FICTIONAL RECORDS ONLY')&&source.includes('Record_')))continue;
+  const file='/'+relative(dist,p).replaceAll('\\','/'),name=relative(join(dist,'_astro'),p).replaceAll('\\','/');need(!name.includes('/')&&!name.includes('..'),'flat exact emitted station chunk');writeFileSync(join(out,name),b);
+  const candidates=[];const ast=parse(source,{ecmaVersion:'latest',sourceType:'module',locations:true});
+  function walk(n,anc){if(n.type==='CallExpression'&&(field(n.callee,'intersectObject')||field(n.callee,'intersectObjects'))){const parent=anc.at(-1),a=n.arguments[1],f=anc.slice().reverse().find(fn),body=f?source.slice(f.start,f.end):'';candidates.push({line:n.loc.start.line-1,column:n.loc.start.column,call:source.slice(n.start,n.end),parent:parent?.type,ownerArgument:parent?.arguments?.[1]?source.slice(parent.arguments[1].start,parent.arguments[1].end):null,booleanAST:a??null,recognized:sourceBoolean(a),functionBytes:Buffer.byteLength(body),functionSha256:sha(body)})}for(const c of child(n))walk(c,[...anc,n])}
+  walk(ast,[]);rows.push({file,name,bytes:b.length,sha256:sha(b),candidates,accepted:sites(source,file)})
+ }
+ need(rows.length>0,'retain exact emitted station source chunks before strict scan');rows.sort((a,b)=>a.file.localeCompare(b.file));writeFileSync(join(out,'manifest.json'),JSON.stringify(rows,null,2)+'\n');return rows
+}
+async function minifierSelftest(){
+ const m=await import('esbuild');need(m.version==='0.25.12','exact lock-pinned esbuild minifier');const input='export function fixture(ray,m,meshes,owners,pick){return [pick(ray.intersectObject(m,true),owners),pick(ray.intersectObjects(meshes,false),owners)]}';const output=m.transformSync(input,{minify:true,format:'esm',target:'esnext'}).code,ast=parse(output,{ecmaVersion:'latest',sourceType:'module',locations:true}),rows=[];
+ function walk(n){if(n.type==='CallExpression'&&(field(n.callee,'intersectObject')||field(n.callee,'intersectObjects')))rows.push({call:output.slice(n.start,n.end),type:n.arguments[1].type,raw:output.slice(n.arguments[1].start,n.arguments[1].end),decoded:sourceBoolean(n.arguments[1])});for(const c of child(n))walk(c)}
+ walk(ast);need(rows.length===2&&rows[0].type==='UnaryExpression'&&rows[0].raw==='!0'&&rows[0].decoded===true&&rows[1].type==='UnaryExpression'&&rows[1].raw==='!1'&&rows[1].decoded===false,'exact lock-pinned minifier idiom fixture');console.log(JSON.stringify({version:m.version,input,output,rows}))
+}
 function selftest(){
  const d='async function m(){const title="detached_outline_panel",hold="Documentary graphics held";function draw(){r.setClearColor(1);r.render(s,c);x.textContent="Metric GLB loaded"}}';
  const l='function rig(){const marker="Fictional record tray slab",id="FICTIONAL RECORDS ONLY",k="Record_";function draw(){if(!ok())return;clear();r.render(s,c)}}';
@@ -111,9 +129,9 @@ function selftest(){
  need(edges.length===2&&edges[0].line===1&&edges[0].column===inline.split(/\r\n|\n/)[1].indexOf('"./z.js"')&&edges[0].callStartColumn===22,'exact inline AST absolute opening-tag end coordinates');
  need(edges[1].line===2&&edges[1].column===6&&edges[1].callStartLine===2&&edges[1].callStartColumn===0&&edges[1].loaderMethod==='fetch','exact inline loader absolute multiline span');
  need(edges[0].column!==0&&edges[1].callStartLine!==0,'reject former tag-start/local inline coordinates');
- console.log(JSON.stringify({positive:6,negative:8}));
+ const drMin=dr.replace('m,true','m,!0'),lrMin=lr.replace('meshes,false','meshes,!1');need(sites(drMin,'d').some(x=>x.phase==='ray'&&x.recursive===true)&&sites(lrMin,'l').some(x=>x.phase==='ray'&&x.recursive===false),'exact canonical minified Boolean AST');for(const bad of ['!1','!2','!true','!!0','!0x0','!0.0','!(0)','! 0','!/*x*/0','1===1','1','flag'])need(!sites(dr.replace('m,true','m,'+bad),'d').some(x=>x.phase==='ray'),'not exact source/minifier true '+bad);for(const bad of ['!0','!2','!false','!!1','!0x1','!1.0','!(1)','! 1','!/*x*/1','0===1','0','flag'])need(!sites(lr.replace('meshes,false','meshes,'+bad),'l').some(x=>x.phase==='ray'),'not exact source/minifier false '+bad);const blocked=drMin.replace('pick(ray.intersectObject(m,!0),owners)','if(sprite.visible&&ray.intersectObject(sprite)[0])return;pick(ray.intersectObject(m,!0),owners)');const bs=sites(blocked,'d').filter(x=>x.phase==='ray');need(bs.length===1&&bs[0].model==='m'&&bs[0].recursive===true,'one-argument original label sprite occlusion is not a source action');need(!sites(dr.replace('pick(ray.intersectObject(m,true),owners)','if(sprite.visible&&ray.intersectObject(sprite)[0])return'),'d').some(x=>x.phase==='ray'),'label sprite alone cannot substitute owned source ray');console.log(JSON.stringify({positive:8,negative:33}));
 }
-if(process.argv[2]==='--selftest')selftest();else if(process.argv[2]==='--dependencies')console.log(JSON.stringify(await dependencies(process.argv[3])));else{
+if(process.argv[2]==='--selftest')selftest();else if(process.argv[2]==='--minifier-selftest')await minifierSelftest();else if(process.argv[2]==='--retain-compiled')retainCompiled(process.argv[3],process.argv[4]);else if(process.argv[2]==='--dependencies')console.log(JSON.stringify(await dependencies(process.argv[3])));else{
  const dist=process.argv[2];need(dist,'dist directory');let found=[];
  for(const p of walkFiles(join(dist,'_astro'))){const b=readFileSync(p),s=b.toString('utf8');if(!s.includes('detached_outline_panel')&&!s.includes('Fictional record tray slab')&&!s.includes('lonza-fictional-records-'))continue;for(const a of sites(s,'/'+relative(dist,p).replaceAll('\\','/')))found.push({...a,bytes:b.length,sha256:sha(b)})}
  need(found.length===7&&found.map(x=>x.kind+'-'+x.phase).sort().join('|')==='desk-blob|desk-ray|desk-render|desk-write|documentary-blob|documentary-ray|documentary-render','exact four native render/ray and three static sites: '+JSON.stringify(found));

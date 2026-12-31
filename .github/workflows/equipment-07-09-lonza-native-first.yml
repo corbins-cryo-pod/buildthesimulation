@@ -1,7 +1,7 @@
-name: 07-09 Lonza bounded native first
+name: 07-09 Lonza bounded native second
 on:
   push:
-    branches: [equipment/qa-07-09-lonza-first-99ad68]
+    branches: [equipment/qa-07-09-lonza-second-2063e6]
     paths:
       - 'scripts/equipment-models/07-09/**'
       - '.github/workflows/equipment-07-09-lonza-native-first.yml'
@@ -10,7 +10,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: equipment-07-09-lonza-native-first-${{ github.ref }}
+  group: equipment-07-09-lonza-native-second-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   capture:
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 65
     env:
       QA_CASE: ${{ matrix.case }}
-      QA_BRANCH: refs/heads/equipment/qa-07-09-lonza-first-99ad68
+      QA_BRANCH: refs/heads/equipment/qa-07-09-lonza-second-2063e6
     steps:
       - name: First natural event and evidence root
         shell: bash
@@ -39,9 +39,37 @@ jobs:
           evidence={k:e[k]for k in expected};assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted'))
           (pathlib.Path(os.environ['QA_OUT'])/'first-natural-event.json').write_text(json.dumps(evidence,indent=2)+'\n')
           PY
+      - name: Preserve exact first natural terminal RED and artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior="$QA_OUT/prior-first"
+          mkdir -p "$prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53041757524" > "$prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53041757524/attempts/1/jobs?per_page=100" > "$prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53041757524/artifacts?per_page=100" > "$prior/artifacts.json"
+          python - "$prior" <<'PY'
+          import json,pathlib,sys
+          d=pathlib.Path(sys.argv[1]);read=lambda n:json.loads((d/n).read_text());r=read('run.json');head='2063e6e34be68d13d12a2d1d9ed1e47a8f405f1b'
+          assert (r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(53041757524,head,'equipment/qa-07-09-lonza-first-99ad68',1,'push','completed','failure')
+          expected_jobs={"capture (authority)":164242642352,"capture (consent)":164242642319,"capture (focus)":164242641946,"capture (gl)":164242642415,"capture (integrity)":164242642276,"capture (lifecycle)":164242642639,"capture (narrow_320)":164242642430,"capture (narrow_390)":164242642325,"capture (narrow_768)":164242642486,"capture (normal)":164242642563,"capture (pointer)":164242642249,"capture (viewport)":164242642412,"capture (visual)":164242642331,"strict-union":164244354152}
+          jobs=read('jobs.json');assert jobs['total_count']==len(jobs['jobs'])==14 and {j['name']:j['id']for j in jobs['jobs']}==expected_jobs
+          for j in jobs['jobs']:
+           assert (j['run_id'],j['head_sha'],j['run_attempt'],j['status'],j['conclusion'])==(53041757524,head,1,'completed','failure')
+           steps={s['name']:s for s in j['steps']}
+           gate='Independent fresh standard production rebuild' if j['name']=='strict-union' else 'Pinned Node 24 and unchanged standard production build'
+           skipped='Exact official natural jobs and independent strict union' if j['name']=='strict-union' else 'Actual headful native Chromium case'
+           assert steps[gate]['conclusion']=='failure' and steps[skipped]['conclusion']=='skipped'
+          expected_artifacts={"lonza-0709-authority":[18360949954,176351,"sha256:7359075a9f144779ba8a8e71bc6714725ec1f62e570542a163e6a19a1802f917"],"lonza-0709-consent":[18361711229,176148,"sha256:83b22e126ae4a001d16ac534aa414e391768a9123cc34b03d329bb237d92325f"],"lonza-0709-focus":[18360129860,176194,"sha256:cfde77a85b8fec7e4ec7a36ccfd9464381e1be8c7f0db33302c829949abdb03d"],"lonza-0709-gl":[18361232096,175450,"sha256:441ed827a94cc1d124d31485c0d5d1c6bdf435580f91abdd837c119e4a2a29c9"],"lonza-0709-integrity":[18361027773,175411,"sha256:186c0403a087a61175aab7ce8767460a177678d23513d9ce9deabbf2ccfa4e93"],"lonza-0709-lifecycle":[18360089367,176238,"sha256:0285e1c138c98fb687852cdd02bac0aa6679483f366a36e37f68cae251e3c1db"],"lonza-0709-narrow_320":[18362265161,175841,"sha256:c90c7c6031ecf0a83e761d588afc1fa1503970f4b729dfa2224db5c9a9c3b045"],"lonza-0709-narrow_390":[18362305007,175921,"sha256:1b1b5f18055ad84232bea4f8dc7809715836e9cbad0c2f6a3b014a28539c5915"],"lonza-0709-narrow_768":[18361632871,175680,"sha256:05856a3bd2b260697cffc667212f5e4140ff2b12c0e8f100b44ced9f6ba66158"],"lonza-0709-normal":[18362085652,175652,"sha256:a2bd7648485734adeeb599a7400c44ef1954d87dfd924c4e29a078435a4e11cf"],"lonza-0709-pointer":[18360618922,175662,"sha256:47e0702aacafc9d94e64d1726dcbf387cb4662081fcdc50c1e162556b5158b67"],"lonza-0709-strict-union":[18362106035,43194,"sha256:1aeb03cfb849e49593758c4c904daeca3a6c5492ef3d7593e9e4f7c723169790"],"lonza-0709-viewport":[18361441594,175815,"sha256:e04257329a557ec140ffcb1a5fb66c471ed4f6aea858f0192cb9b7e0c0a3ae63"],"lonza-0709-visual":[18361592932,176393,"sha256:177fee814c887df7f3c63f16fb9fbd07586d7083d155d24a847fdd678aeaa43a"]}
+          artifacts=read('artifacts.json');assert artifacts['total_count']==len(artifacts['artifacts'])==14 and {a['name']:[a['id'],a['size_in_bytes'],a['digest']]for a in artifacts['artifacts']}==expected_artifacts
+          assert all(a['workflow_run']['id']==53041757524 and a['workflow_run']['head_sha']==head and a['workflow_run']['head_branch']==r['head_branch'] for a in artifacts['artifacts'])
+          (d/'verified.json').write_text(json.dumps({'run':53041757524,'head':head,'jobs':expected_jobs,'artifacts':expected_artifacts,'conclusion':'failure','nativeBrowserStarted':False},indent=2)+'\n')
+          PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 4
           persist-credentials: false
       - name: Exact independently reviewed source and separate additive QA ancestry
         shell: bash
@@ -51,22 +79,24 @@ jobs:
           import hashlib,json,os,pathlib,subprocess
           out=pathlib.Path(os.environ['QA_OUT']);git=lambda *a:subprocess.check_output(['git',*a]);oid=lambda x:git('rev-parse',x).decode().strip()
           assert oid('HEAD')==os.environ['GITHUB_SHA']
-          assert oid('HEAD~2')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~2^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
-          assert oid('HEAD~1^{tree}')=='99ad685f96a3ba5612cfe88ddeb2320144832ba7'
-          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          assert oid('HEAD~3')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~3^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
+          assert oid('HEAD~2')=='256aa87e3a6b2095deb1304c0e9572b963a6500a' and oid('HEAD~2^{tree}')=='99ad685f96a3ba5612cfe88ddeb2320144832ba7'
+          assert oid('HEAD~1')=='2063e6e34be68d13d12a2d1d9ed1e47a8f405f1b' and oid('HEAD~1^{tree}')=='e4e92284304d64ae1bd5a676333cafb0c180ba97'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
           qa=['.github/workflows/equipment-07-09-lonza-native-first.yml','docs/equipment-development/07-09-native-qa.md']+['scripts/equipment-models/07-09/'+p for p in ('scan.mjs','runtime.js','geometry.mjs','ray.py','browser.py','union.py','build-index.py','source-pins.json')]
           pins=json.loads(pathlib.Path('scripts/equipment-models/07-09/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==65
           source={r['path']:('M'if r['mainGit']else'A')for r in pins if r['mainGit']!=r['git']};assert len(source)==11 and list(source.values()).count('A')==9
           def changes(a,b):return {p:k for k,p in (x.split('\t')for x in git('diff','--name-status','--no-renames',a,b).decode().splitlines())}
-          assert changes('HEAD~2','HEAD~1')==source and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          assert changes('HEAD~3','HEAD~2')==source and changes('HEAD~2','HEAD~1')=={p:'A'for p in qa}
+          changed=['.github/workflows/equipment-07-09-lonza-native-first.yml','docs/equipment-development/07-09-native-qa.md','scripts/equipment-models/07-09/scan.mjs','scripts/equipment-models/07-09/union.py'];assert changes('HEAD~1','HEAD')=={p:'M'for p in changed}
           leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
-          assert [leaves(x)for x in ('HEAD~2','HEAD~1','HEAD')]==[9589,9598,9608]
+          assert [leaves(x)for x in ('HEAD~3','HEAD~2','HEAD~1','HEAD')]==[9589,9598,9608,9608]
           for r in pins:
            b=pathlib.Path(r['path']).read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
-           for ref in ('HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]=='100644 blob '+r['git']
-           base=git('ls-tree','HEAD~2','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
+           for ref in ('HEAD~2','HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]=='100644 blob '+r['git']
+           base=git('ls-tree','HEAD~3','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
           (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
-          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~2'),'baseTree':oid('HEAD~2^{tree}'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
+          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~3'),'baseTree':oid('HEAD~3^{tree}'),'sourceCommit':oid('HEAD~2'),'sourceTree':oid('HEAD~2^{tree}'),'priorQA':oid('HEAD~1'),'priorQATree':oid('HEAD~1^{tree}'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
           keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME');(out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
           PY
       - uses: actions/setup-node@v4
@@ -96,6 +126,8 @@ jobs:
           node scripts/equipment-models/07-09/scan.mjs --selftest > "$QA_OUT/scan24-selftest.json"
           node --test --test-reporter=tap --test-name-pattern="Original" tests/equipment-07-09-ledger.test.mjs | tee "$QA_OUT/original24.tap"
           npm run build --ignore-scripts | tee "$QA_OUT/build.log"
+          node scripts/equipment-models/07-09/scan.mjs --retain-compiled dist "$QA_OUT/compiled"
+          node scripts/equipment-models/07-09/scan.mjs --minifier-selftest > "$QA_OUT/minifier-fixture.json"
           node scripts/equipment-models/07-09/scan.mjs dist > "$QA_OUT/scan.json"
           node scripts/equipment-models/07-09/scan.mjs --dependencies dist > "$QA_OUT/graph.json"
           python scripts/equipment-models/07-09/build-index.py dist "$QA_OUT/graph.json" > "$QA_OUT/built-index.json"
@@ -178,9 +210,65 @@ jobs:
           echo "QA_UNION=$RUNNER_TEMP/lonza-0709-union" >> "$GITHUB_ENV"
           echo "QA_INPUT=$RUNNER_TEMP/lonza-0709-input" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/lonza-0709-union" "$RUNNER_TEMP/lonza-0709-input"
+      - name: Preserve exact first natural terminal RED and artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior="$QA_UNION/prior-first"
+          mkdir -p "$prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53041757524" > "$prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53041757524/attempts/1/jobs?per_page=100" > "$prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53041757524/artifacts?per_page=100" > "$prior/artifacts.json"
+          python - "$prior" <<'PY'
+          import json,pathlib,sys
+          d=pathlib.Path(sys.argv[1]);read=lambda n:json.loads((d/n).read_text());r=read('run.json');head='2063e6e34be68d13d12a2d1d9ed1e47a8f405f1b'
+          assert (r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(53041757524,head,'equipment/qa-07-09-lonza-first-99ad68',1,'push','completed','failure')
+          expected_jobs={"capture (authority)":164242642352,"capture (consent)":164242642319,"capture (focus)":164242641946,"capture (gl)":164242642415,"capture (integrity)":164242642276,"capture (lifecycle)":164242642639,"capture (narrow_320)":164242642430,"capture (narrow_390)":164242642325,"capture (narrow_768)":164242642486,"capture (normal)":164242642563,"capture (pointer)":164242642249,"capture (viewport)":164242642412,"capture (visual)":164242642331,"strict-union":164244354152}
+          jobs=read('jobs.json');assert jobs['total_count']==len(jobs['jobs'])==14 and {j['name']:j['id']for j in jobs['jobs']}==expected_jobs
+          for j in jobs['jobs']:
+           assert (j['run_id'],j['head_sha'],j['run_attempt'],j['status'],j['conclusion'])==(53041757524,head,1,'completed','failure')
+           steps={s['name']:s for s in j['steps']}
+           gate='Independent fresh standard production rebuild' if j['name']=='strict-union' else 'Pinned Node 24 and unchanged standard production build'
+           skipped='Exact official natural jobs and independent strict union' if j['name']=='strict-union' else 'Actual headful native Chromium case'
+           assert steps[gate]['conclusion']=='failure' and steps[skipped]['conclusion']=='skipped'
+          expected_artifacts={"lonza-0709-authority":[18360949954,176351,"sha256:7359075a9f144779ba8a8e71bc6714725ec1f62e570542a163e6a19a1802f917"],"lonza-0709-consent":[18361711229,176148,"sha256:83b22e126ae4a001d16ac534aa414e391768a9123cc34b03d329bb237d92325f"],"lonza-0709-focus":[18360129860,176194,"sha256:cfde77a85b8fec7e4ec7a36ccfd9464381e1be8c7f0db33302c829949abdb03d"],"lonza-0709-gl":[18361232096,175450,"sha256:441ed827a94cc1d124d31485c0d5d1c6bdf435580f91abdd837c119e4a2a29c9"],"lonza-0709-integrity":[18361027773,175411,"sha256:186c0403a087a61175aab7ce8767460a177678d23513d9ce9deabbf2ccfa4e93"],"lonza-0709-lifecycle":[18360089367,176238,"sha256:0285e1c138c98fb687852cdd02bac0aa6679483f366a36e37f68cae251e3c1db"],"lonza-0709-narrow_320":[18362265161,175841,"sha256:c90c7c6031ecf0a83e761d588afc1fa1503970f4b729dfa2224db5c9a9c3b045"],"lonza-0709-narrow_390":[18362305007,175921,"sha256:1b1b5f18055ad84232bea4f8dc7809715836e9cbad0c2f6a3b014a28539c5915"],"lonza-0709-narrow_768":[18361632871,175680,"sha256:05856a3bd2b260697cffc667212f5e4140ff2b12c0e8f100b44ced9f6ba66158"],"lonza-0709-normal":[18362085652,175652,"sha256:a2bd7648485734adeeb599a7400c44ef1954d87dfd924c4e29a078435a4e11cf"],"lonza-0709-pointer":[18360618922,175662,"sha256:47e0702aacafc9d94e64d1726dcbf387cb4662081fcdc50c1e162556b5158b67"],"lonza-0709-strict-union":[18362106035,43194,"sha256:1aeb03cfb849e49593758c4c904daeca3a6c5492ef3d7593e9e4f7c723169790"],"lonza-0709-viewport":[18361441594,175815,"sha256:e04257329a557ec140ffcb1a5fb66c471ed4f6aea858f0192cb9b7e0c0a3ae63"],"lonza-0709-visual":[18361592932,176393,"sha256:177fee814c887df7f3c63f16fb9fbd07586d7083d155d24a847fdd678aeaa43a"]}
+          artifacts=read('artifacts.json');assert artifacts['total_count']==len(artifacts['artifacts'])==14 and {a['name']:[a['id'],a['size_in_bytes'],a['digest']]for a in artifacts['artifacts']}==expected_artifacts
+          assert all(a['workflow_run']['id']==53041757524 and a['workflow_run']['head_sha']==head and a['workflow_run']['head_branch']==r['head_branch'] for a in artifacts['artifacts'])
+          (d/'verified.json').write_text(json.dumps({'run':53041757524,'head':head,'jobs':expected_jobs,'artifacts':expected_artifacts,'conclusion':'failure','nativeBrowserStarted':False},indent=2)+'\n')
+          PY
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 4
           persist-credentials: false
+      - name: Independently reprove exact source, first actual QA and successor ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          out=pathlib.Path(os.environ['QA_UNION']);git=lambda *a:subprocess.check_output(['git',*a]);oid=lambda x:git('rev-parse',x).decode().strip()
+          assert oid('HEAD')==os.environ['GITHUB_SHA']
+          assert oid('HEAD~3')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~3^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
+          assert oid('HEAD~2')=='256aa87e3a6b2095deb1304c0e9572b963a6500a' and oid('HEAD~2^{tree}')=='99ad685f96a3ba5612cfe88ddeb2320144832ba7'
+          assert oid('HEAD~1')=='2063e6e34be68d13d12a2d1d9ed1e47a8f405f1b' and oid('HEAD~1^{tree}')=='e4e92284304d64ae1bd5a676333cafb0c180ba97'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          qa=['.github/workflows/equipment-07-09-lonza-native-first.yml','docs/equipment-development/07-09-native-qa.md']+['scripts/equipment-models/07-09/'+p for p in ('scan.mjs','runtime.js','geometry.mjs','ray.py','browser.py','union.py','build-index.py','source-pins.json')]
+          pins=json.loads(pathlib.Path('scripts/equipment-models/07-09/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==65
+          source={r['path']:('M'if r['mainGit']else'A')for r in pins if r['mainGit']!=r['git']};assert len(source)==11 and list(source.values()).count('A')==9
+          def changes(a,b):return {p:k for k,p in (x.split('\t')for x in git('diff','--name-status','--no-renames',a,b).decode().splitlines())}
+          assert changes('HEAD~3','HEAD~2')==source and changes('HEAD~2','HEAD~1')=={p:'A'for p in qa}
+          changed=['.github/workflows/equipment-07-09-lonza-native-first.yml','docs/equipment-development/07-09-native-qa.md','scripts/equipment-models/07-09/scan.mjs','scripts/equipment-models/07-09/union.py'];assert changes('HEAD~1','HEAD')=={p:'M'for p in changed}
+          leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
+          assert [leaves(x)for x in ('HEAD~3','HEAD~2','HEAD~1','HEAD')]==[9589,9598,9608,9608]
+          for r in pins:
+           b=pathlib.Path(r['path']).read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
+           for ref in ('HEAD~2','HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]=='100644 blob '+r['git']
+           base=git('ls-tree','HEAD~3','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
+          (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
+          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~3'),'baseTree':oid('HEAD~3^{tree}'),'sourceCommit':oid('HEAD~2'),'sourceTree':oid('HEAD~2^{tree}'),'priorQA':oid('HEAD~1'),'priorQATree':oid('HEAD~1^{tree}'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
+          PY
       - uses: actions/setup-node@v4
         with:
           node-version: '24.24.0'
@@ -191,6 +279,8 @@ jobs:
           set -euo pipefail
           npm ci
           npm run build --ignore-scripts | tee "$QA_UNION/build.log"
+          node scripts/equipment-models/07-09/scan.mjs --retain-compiled dist "$QA_UNION/compiled"
+          node scripts/equipment-models/07-09/scan.mjs --minifier-selftest > "$QA_UNION/minifier-fixture.json"
           node scripts/equipment-models/07-09/scan.mjs dist > "$QA_UNION/scan.json"
           node scripts/equipment-models/07-09/scan.mjs --dependencies dist > "$QA_UNION/graph.json"
           python scripts/equipment-models/07-09/build-index.py dist "$QA_UNION/graph.json" > "$QA_UNION/built-index.json"

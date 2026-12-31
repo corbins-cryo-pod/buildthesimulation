@@ -5,7 +5,7 @@ from PIL import Image,ImageDraw,ImageFont
 from ray import nearest,ray as independent_ray
 CASES=('normal','pointer','focus','authority','consent','gl','lifecycle','integrity','viewport','visual','narrow_320','narrow_390','narrow_768')
 ROOT='/simulations/equipment/07-09/simulator/';ENTRY=ROOT+'index.html'
-BRANCH='refs/heads/equipment/qa-07-09-lonza-first-99ad68'
+BRANCH='refs/heads/equipment/qa-07-09-lonza-second-2063e6'
 BASE='297db965b87f77216791451dea6f39d837d3f4d6';BASE_TREE='a5c44951e5dce7673ced7994381c229e7c9ee720';SOURCE_TREE='99ad685f96a3ba5612cfe88ddeb2320144832ba7'
 KEY='bts.equipment.07-09.opaque-records.v1';DOC='lonza09-canvas';DESK='lonza-record-model'
 PEER=b'<!doctype html><meta charset="utf-8"><title>Lonza QA independent peer</title><p>Independent storage peer only.</p>\n'
@@ -699,6 +699,42 @@ def image_verify(root,row,snap,transport,expected,geometry=None):
  elif k=='file':
   need(q['input']['id']=='lonza-record-file'and q['input']['type']=='file'and q['input']['tag']=='INPUT'and contains([q['rect'][k]for k in ('x','y','width','height')],q['input']['rect'],1),'actual complete native contained chooser image')
  return im
+def prior_receipt(root,fresh):
+ def proof(path):
+  d=pathlib.Path(path)/'prior-first';v=read(d/'verified.json');r=read(d/'run.json');j=read(d/'jobs.json');a=read(d/'artifacts.json');head='2063e6e34be68d13d12a2d1d9ed1e47a8f405f1b'
+  need((r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(53041757524,head,'equipment/qa-07-09-lonza-first-99ad68',1,'push','completed','failure'),'exact immutable prior official natural run status')
+  need(j['total_count']==len(j['jobs'])==14 and a['total_count']==len(a['artifacts'])==14,'exact prior official terminal job/artifact roster')
+  jobs={x['name']:x['id']for x in j['jobs']};artifacts={x['name']:[x['id'],x['size_in_bytes'],x['digest']]for x in a['artifacts']}
+  need(len(jobs)==len(artifacts)==14 and all((x['run_id'],x['head_sha'],x['run_attempt'],x['status'],x['conclusion'])==(53041757524,head,1,'completed','failure')for x in j['jobs'])and all(x['workflow_run']['id']==53041757524 and x['workflow_run']['head_sha']==head and x['workflow_run']['head_branch']==r['head_branch']for x in a['artifacts']),'exact immutable prior official job/artifact ownership')
+  for x in j['jobs']:
+   ss={y['name']:y['conclusion']for y in x['steps']};gate='Independent fresh standard production rebuild'if x['name']=='strict-union'else'Pinned Node 24 and unchanged standard production build';skipped='Exact official natural jobs and independent strict union'if x['name']=='strict-union'else'Actual headful native Chromium case';need(ss[gate]=='failure'and ss[skipped]=='skipped','prior exact emitted scanner RED, native/aggregate skipped')
+  need(v=={'run':53041757524,'head':head,'jobs':jobs,'artifacts':artifacts,'conclusion':'failure','nativeBrowserStarted':False},'exact prior retained verified identity summary')
+  return v
+ need(proof(root)==proof(fresh),'each capture matches independently guarded exact previous official terminal identities')
+ return True
+PRIOR_COMPILED_0709={'/_astro/LonzaRecordDesk.astro_astro_type_script_index_0_lang.CgbLl3QV.js':(18638,'ae3fb7ec0d7fb9d724577166793a775d43490413d59d5d223850c8bb40a6f385'),'/_astro/simulator.astro_astro_type_script_index_0_lang.B02ea0Sj.js':(15348,'74d94010b42c600b4dd158557d085193f9b2d4f22fc02db2cd4c7b91d8f1dc13')}
+def compiled_check(rows,other,actual,fresh,sites,required=None):
+ need(rows==other and len(rows)==2,'exact independently retained emitted station chunk roster')
+ expected={q['file']:(q['bytes'],q['sha256'])for q in sites};need(len(expected)==2 and set(expected)=={r['file']for r in rows},'exact retained compiled chunks own all source sites')
+ if required is not None:need(expected==required,'unchanged actual emitted source bytes match prior official first-run scanner SHA receipts')
+ need(set(actual)=={r['name']for r in rows}==set(fresh),'exact compiled raw file inventory')
+ for r in rows:
+  need(r['file']=='/_astro/'+r['name'] and '/'not in r['name']and '..'not in r['name'],'exact flat emitted source chunk filename')
+  raw=actual[r['name']];need(raw==fresh[r['name']]and (len(raw),SHA(raw))==(r['bytes'],r['sha256'])==expected[r['file']],'actual retained complete emitted bytes match fresh independent build')
+  declared=[{k:v for k,v in q.items()if k not in ('bytes','sha256')}for q in sites if q['file']==r['file']]
+  need(r['accepted']==declared and len([x for x in r['accepted']if x['phase']=='ray'])==1,'exact emitted accepted source site roster')
+  q=next(x for x in r['accepted']if x['phase']=='ray');hits=[x for x in r['candidates']if x['line']==q['line']and x['column']==q['column']and x['call']==q['call']and x['recognized'] is q['recursive']and x['ownerArgument']==q['owners']]
+  need(len(hits)==1 and hits[0]['parent']=='CallExpression'and hits[0]['functionBytes']==q['functionBytes']and hits[0]['functionSha256']==q['functionSha256'],'exact actual retained AST ray call and parent ownership diagnostic')
+  guards=[x for x in r['candidates']if x not in hits]
+  if q['kind']=='documentary':need(len(guards)==1 and guards[0]['recognized'] is None and guards[0]['booleanAST'] is None and guards[0]['ownerArgument'] is None and guards[0]['parent']=='MemberExpression'and re.fullmatch(r'[$\w]+\.intersectObject\([$\w]+\)',guards[0]['call']),'original one-argument label sprite occlusion retained, never source action')
+  else:need(not guards,'no extra desk ray candidate')
+ return True
+def compiled_receipt(root,fresh,sites):
+ a=pathlib.Path(root)/'compiled';b=pathlib.Path(fresh)/'compiled';rows=read(a/'manifest.json')
+ def files(p):
+  need(all(x.is_file()and not x.is_symlink()for x in p.iterdir()),'exact ordinary retained compiled evidence files')
+  return {x.name:x.read_bytes()for x in p.iterdir()if x.name!='manifest.json'}
+ return compiled_check(rows,read(b/'manifest.json'),files(a),files(b),sites,PRIOR_COMPILED_0709)
 def verify(root,case,revision,independent):
  b=root/'browser';status=read(b/'status.json');need(status=={'case':case,'revision':revision,'error':None,'pageerrors':[]},'official native case producer status')
  expected=read(independent/'expected24.json');need(equal_numeric(read(root/'expected24.json'),expected)and equal_numeric(read(root/'expected22.json'),expected),'actual independent dual Node geometry and canonical oracle')
@@ -707,10 +743,13 @@ def verify(root,case,revision,independent):
  need(len(expected['fixtures'])==120 and len({r['raw']for r in expected['fixtures']})==120 and expected['drawings']==[drawing(False),drawing(True)],'independent all120 record combinations and both original drawing outcomes')
  build=read(independent/'built-index.json');sites=read(independent/'scan.json');need(read(root/'built-index.json')==build and read(root/'graph.json')==read(independent/'graph.json')and read(root/'scan.json')==sites,'independent standard rebuilt exact emitted route/AST closure and compiled source sites')
  need(len(sites)==7 and {q['phase']+':'+q['kind']for q in sites}=={'render:desk','render:documentary','ray:desk','ray:documentary','write:desk','blob:desk','blob:documentary'},'exact native structural source call roster')
- sourcepins=read(root/'source-pins.json');need(sourcepins==read(pathlib.Path(__file__).with_name('source-pins.json'))and len(sourcepins)==65,'exact source pin roster retained');pins={q['path']:q for q in sourcepins}
+ prior_receipt(root,independent)
+ compiled_receipt(root,independent,sites)
+ minifier=read(root/'minifier-fixture.json');need(minifier==read(independent/'minifier-fixture.json')and minifier['version']=='0.25.12'and [(x['type'],x['raw'],x['decoded'])for x in minifier['rows']]==[('UnaryExpression','!0',True),('UnaryExpression','!1',False)],'exact independent lock-pinned actual minifier fixture syntax')
+ sourcepins=read(root/'source-pins.json');need(sourcepins==read(pathlib.Path(__file__).with_name('source-pins.json'))==read(independent/'source-pins.json')and len(sourcepins)==65,'exact source pin roster retained');pins={q['path']:q for q in sourcepins}
  for p,q in pins.items():
   raw=pathlib.Path(p).read_bytes();need(len(raw)==q['bytes']and SHA(raw)==q['sha256']and hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()==q['git'],'independent raw source pin '+p)
- lineage=read(root/'lineage.json');need(lineage['base']==BASE and lineage['baseTree']==BASE_TREE and lineage['sourceTree']==SOURCE_TREE and lineage['qa']==revision,'exact source-only and additive QA lineage')
+ lineage=read(root/'lineage.json');need(lineage==read(independent/'lineage.json')and lineage['base']==BASE and lineage['baseTree']==BASE_TREE and lineage['sourceTree']==SOURCE_TREE and lineage['qa']==revision and lineage['sourceCommit']=='256aa87e3a6b2095deb1304c0e9572b963a6500a' and lineage['priorQA']=='2063e6e34be68d13d12a2d1d9ed1e47a8f405f1b' and lineage['priorQATree']=='e4e92284304d64ae1bd5a676333cafb0c180ba97','exact source-only and immutable first actual QA successor lineage')
  natural=read(root/'first-natural-event.json');need(natural=={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':revision,'ref':BRANCH}and natural['created']is True and natural['forced']is False and natural['deleted']is False,'exact first natural branch event')
  for version in ('22','24'):
   tap=(root/('source'+version+'.tap')).read_text();need(re.search(r'^# tests 45$',tap,re.M)and re.search(r'^# pass 45$',tap,re.M)and re.search(r'^# fail 0$',tap,re.M)and re.search(r'^# cancelled 0$',tap,re.M)and re.search(r'^# skipped 0$',tap,re.M),'exact dual source45 TAP')
@@ -951,6 +990,28 @@ def selftest():
  for field,value in [('id',DOC),('stage','post-task'),('pointerId',18),('context',5),('ordinal',0),('eventToken',1),('documentToken','foreign'),('canvasCurrent',False),('phase',0),('primary',False),('targetWindow',True),('pointerType','mouse')]:
   neg(lambda field=field,value=value:touch_cancel([dict(cancel,**{field:value})],down,3),'foreign or out-of-order native touch cancel '+field)
  neg(lambda:touch_cancel([cancel,dict(cancel,type='pointerup',ordinal=3)],down,3),'canceled source gesture must not commit on release')
+ # Independent complete emitted byte/AST receipt fixtures, not native actual.
+ raws={'d.js':b'documentary source','l.js':b'desk source'};rs=[];ss=[]
+ for name,kind,rec in [('d.js','documentary',True),('l.js','desk',False)]:
+  site=dict(file='/_astro/'+name,phase='ray',kind=kind,line=0,column=7,call='r.intersectObject(m,!0)'if rec else'r.intersectObjects(m,!1)',owners='owners',recursive=rec,functionBytes=23,functionSha256='f'*64)
+  row=dict(file=site['file'],name=name,bytes=len(raws[name]),sha256=SHA(raws[name]),accepted=[site],candidates=[dict(line=0,column=7,call=site['call'],recognized=rec,ownerArgument='owners',parent='CallExpression',functionBytes=23,functionSha256='f'*64)])
+  if kind=='documentary':row['candidates'].append(dict(line=0,column=3,call='r.intersectObject(sprite)',recognized=None,booleanAST=None,ownerArgument=None,parent='MemberExpression',functionBytes=23,functionSha256='f'*64))
+  rs.append(row);ss.append(dict(site,bytes=row['bytes'],sha256=row['sha256']))
+ pos(compiled_check(rs,copy.deepcopy(rs),raws,dict(raws),ss,{q['file']:(q['bytes'],q['sha256'])for q in ss}),'exact complete emitted bytes and reviewed AST site receipt')
+ neg(lambda:compiled_check(rs,copy.deepcopy(rs),raws,dict(raws),ss,PRIOR_COMPILED_0709),'native successor cannot substitute different prior emitted source SHA')
+ for kind in ('missing','extra','changed','wrongAST','wrongOwner','wrongSHA','wrongCoordinate','wrongFreshManifest','missingGuard','promotedGuard'):
+  r=copy.deepcopy(rs);other=copy.deepcopy(rs);a=dict(raws);f=dict(raws)
+  if kind=='missing':a.pop('d.js')
+  elif kind=='extra':a['extra.js']=b'other'
+  elif kind=='changed':a['d.js']=b'changed'
+  elif kind=='wrongAST':r[0]['candidates'][0]['recognized']=False;other=copy.deepcopy(r)
+  elif kind=='wrongOwner':r[0]['candidates'][0]['ownerArgument']='foreign';other=copy.deepcopy(r)
+  elif kind=='wrongSHA':r[0]['sha256']='0'*64;other=copy.deepcopy(r)
+  elif kind=='wrongCoordinate':r[0]['candidates'][0]['column']=999;other=copy.deepcopy(r)
+  elif kind=='missingGuard':r[0]['candidates'].pop();other=copy.deepcopy(r)
+  elif kind=='promotedGuard':r[0]['candidates'][1]['recognized']=True;other=copy.deepcopy(r)
+  else:other[0]['name']='other.js'
+  neg(lambda r=r,other=other,a=a,f=f:compiled_check(r,other,a,f,ss),'compiled source '+kind)
  print(json.dumps({'positive':positive,'negative':negative,'scope':'modeled verifier adversaries, not native actual'}))
 def main():
  ap=argparse.ArgumentParser();ap.add_argument('--selftest',action='store_true');ap.add_argument('--input');ap.add_argument('--jobs');ap.add_argument('--revision');ap.add_argument('--run');ap.add_argument('--independent');a=ap.parse_args()
