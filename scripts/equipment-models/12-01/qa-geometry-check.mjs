@@ -1,0 +1,76 @@
+// Independent Original GLB accessor, world datum, real admitted camera and nearest-source replay.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';import {gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';import * as T from '../../../public/vendor/three/three.module.js';
+import {OrbitControls} from '../../../public/vendor/three/OrbitControls.js';
+const source=(p,sha,gzip=false)=>{const raw=readFileSync(new URL('../../../public'+p,import.meta.url));assert.equal(createHash('sha256').update(raw).digest('hex'),sha);return gzip?gunzipSync(raw):raw};
+const D=source('/equipment/12-01/zeiss-discovery-v12.glb','ddbe57602e80ed06cdc4cf10aeed7b3b31d2720810c7f79a9f7d40bdca7eff13'),H=source('/simulations/crystal-palace/working-models/12-01.glb.gz','30325c06e9ab44ef868d1bc4667421ef641675831f5703a8e676f0d8efdc8563',true);
+const sha=(b)=>createHash('sha256').update(b).digest('hex'),bytes=x=>Buffer.from(x.buffer,x.byteOffset,x.byteLength).toString('base64');
+const num=x=>typeof x==='number'&&Number.isFinite(x),integer=x=>Number.isSafeInteger(x)&&x>=0,id=x=>typeof x==='string'&&x.length>0;
+const same=(x,y)=>assert.deepEqual(x,y);
+const close=(a,b,e=1e-12)=>{assert.ok(a.length===b.length);for(let i=0;i<a.length;i++)assert.ok(num(a[i])&&num(b[i])&&Math.abs(a[i]-b[i])<=e*Math.max(1,Math.abs(b[i])),JSON.stringify([i,a[i],b[i]]))};
+function glb(b){assert.equal(b.readUInt32LE(0),0x46546c67);assert.equal(b.readUInt32LE(4),2);assert.equal(b.readUInt32LE(8),b.length);const n=b.readUInt32LE(12);assert.equal(b.readUInt32LE(16),0x4e4f534a);assert.equal(b.readUInt32LE(n+24),0x004e4942);return{json:JSON.parse(b.subarray(20,20+n)),bin:b.subarray(n+28)}}
+function accessor(doc,i){const a=doc.json.accessors[i],v=doc.json.bufferViews[a.bufferView],size=a.componentType===5123?2:4,count={SCALAR:1,VEC2:2,VEC3:3}[a.type];assert.ok(count&&[5123,5126].includes(a.componentType)&&!a.sparse&&!a.normalized&&v.buffer===0);const out=Buffer.alloc(a.count*count*size),stride=v.byteStride??count*size,start=(a.byteOffset??0)+(v.byteOffset??0);for(let k=0;k<a.count;k++){const x=start+k*stride;assert.ok(x+count*size<=doc.bin.length);doc.bin.copy(out,k*count*size,x,x+count*size)}return{arr:a.componentType===5123?new Uint16Array(Uint8Array.from(out).buffer):new Float32Array(Uint8Array.from(out).buffer),dtype:a.componentType===5123?'Uint16Array':'Float32Array',itemSize:count,count:a.count,normalized:false,bytes:out.toString('base64')}}
+const I=new T.Matrix4(),ident=I.toArray(),offset=new T.Matrix4().makeTranslation(-.010,-.887,.981);
+const model={direct:glb(D),history:glb(H)},actions={zoom_control:'cycle',oculars:'view',ruler:'center'};
+const views={whole:{eye:[.63,.62,.90],target:[0,.255,.020],width:.94},front:{eye:[0,.255,.90],target:[0,.255,.020],width:.79},rear:{eye:[0,.255,-.90],target:[0,.255,.020],width:.79},side:{eye:[.90,.255,.020],target:[0,.255,.020],width:.79},top:{eye:[0,1.10,.020001],target:[0,.255,.020],width:.68}};
+const macros={direct:{oculars:{t:[0,.325,.12],w:.18},controls:{t:[.09,.214,.095],w:.14},ruler:{t:[0,.064,.079],w:.038},focus:{t:[-.084,.226,.043],w:.14}},history:{oculars:{t:[0,.445,.16],w:.18},controls:{t:[.109,.283,.111],w:.14},ruler:{t:[0,.073,.079],w:.038},focus:{t:[-.106,.288,-.027],w:.14}}};
+function fixed(asset,view){if(views[view])return views[view];const m=macros[asset][view],d=view==='ruler'?[.025,.06,.14]:view==='focus'?[-.25,.03,.15]:[.060,.045,.28];return{eye:m.t.map((x,i)=>x+d[i]),target:m.t,width:m.w}}
+function shape(view){assert.ok(view&&id(view.sceneUUID)&&id(view.cameraUUID)&&id(view.owner)&&id(view.direct)&&id(view.anchor)&&id(view.history)&&new Set([view.sceneUUID,view.cameraUUID,view.owner,view.direct,view.anchor,view.history]).size===6)}
+function checkGeometry(g){
+ const f=g.frame;shape(f);assert.ok(num(f.timeOrigin)&&f.timeOrigin>=0&&typeof f.documentURL==='string'&&f.documentURL.startsWith('http://127.0.0.1:')&&f.documentURL.endsWith('/equipment-prototypes/12-01/current/'));assert.equal(f.admitted.authority,'true');assert.ok(['ready','sealed'].includes(f.admitted.phase));assert.equal(f.admitted.raw,g.raw);assert.ok(g.raw===null||typeof g.raw==='string');assert.ok(integer(f.admitted.reads)&&integer(g.reads)&&f.admitted.reads<=g.reads&&integer(f.admitted.writes)&&integer(g.writes)&&f.admitted.writes===g.writes);assert.equal(g.attached,1);assert.equal(g.contextSame,true);assert.equal(g.nativeLost,false);
+ const o=new Map(f.objects.map(x=>[x.uuid,x]));assert.equal(o.size,f.objects.length);assert.ok([...o.keys()].every(id));const owner=o.get(f.owner),d=o.get(f.direct),a=o.get(f.anchor),h=o.get(f.history);
+ for(const k of [owner,d,a,h])assert.equal(k.type,'Group');
+ assert.equal(owner.name,'Original source and separate historical V12 documentary comparison');assert.equal(owner.parent,f.sceneUUID);same(owner.children,[f.direct,f.anchor]);same(owner.matrix,ident);same(owner.world,ident);assert.equal(owner.effectiveVisible,true);
+ assert.equal(d.name,'Exact original interactive inert V12');assert.equal(d.parent,f.owner);assert.equal(h.name,'Exact distinct historical documentary V12');assert.equal(h.parent,f.anchor);assert.equal(a.parent,f.owner);assert.equal(a.name,'Historical rigid bottom and stage-center datum only');same(a.children,[f.history]);same(a.matrix,offset.toArray());same(a.world,offset.toArray());same(d.matrix,ident);same(d.world,ident);same(h.matrix,ident);same(h.world,offset.toArray());
+ const active=f.admitted.asset;assert.ok(['direct','history'].includes(active));same([d.visible,a.visible,h.visible],[active==='direct',active==='history',true]);same([d.effectiveVisible,a.effectiveVisible,h.effectiveVisible],[active==='direct',active==='history',active==='history']);
+ const all=new Set([owner.uuid,d.uuid,a.uuid,h.uuid]),geos=new Set(),meshes=[],mats=new Map();
+ for(const asset of ['direct','history']){
+  const doc=model[asset],parent=asset==='direct'?d:h,counts={nodes:0,draws:0,triangles:0,vertices:0};assert.equal(parent.children.length,doc.json.nodes.length);
+  for(let i=0;i<doc.json.nodes.length;i++){
+   const n=doc.json.nodes[i],group=o.get(parent.children[i]);assert.ok(group&&group.type==='Group'&&group.name===n.name&&group.parent===parent.uuid&&group.visible===true&&group.effectiveVisible===(asset===active)&&!all.has(group.uuid));all.add(group.uuid);counts.nodes++;
+   const matrix=n.matrix?new T.Matrix4().fromArray(n.matrix):new T.Matrix4().makeTranslation(...n.translation),world=(asset==='direct'?I:offset).clone().multiply(matrix);
+   same(group.matrixAutoUpdate,asset==='direct');same(group.matrix64,bytes(new Float64Array(matrix.toArray())));close(group.matrix,matrix.toArray(),0);close(group.world,world.toArray(),0);
+   const primitives=doc.json.meshes[n.mesh].primitives;assert.equal(group.children.length,primitives.length);
+   for(let k=0;k<primitives.length;k++){
+    const p=primitives[k],m=o.get(group.children[k]);assert.ok(m&&m.type==='Mesh'&&m.parent===group.uuid&&m.children.length===0&&m.name===n.name+' · original primitive '+k&&m.visible===true&&m.effectiveVisible===(asset===active)&&m.instance===false&&!all.has(m.uuid)&&id(m.geometry)&&!geos.has(m.geometry));all.add(m.uuid);geos.add(m.geometry);same(m.matrix,ident);close(m.world,world.toArray(),0);
+    const attr={},geo=new T.BufferGeometry();for(const [src,key]of [['POSITION','position'],['NORMAL','normal'],['TEXCOORD_0','uv']])if(p.attributes[src]!==undefined){const {arr,...v}=accessor(doc,p.attributes[src]);attr[key]=v;geo.setAttribute(key,new T.BufferAttribute(arr,v.itemSize))}const {arr,...index}=accessor(doc,p.indices);geo.setIndex(new T.BufferAttribute(arr,1));same(g.geometryBytes[m.geometry],{attributes:attr,index});
+    const mat=doc.json.materials[p.material],factors=mat.pbrMetallicRoughness,v=m.material;assert.ok(v&&id(v.uuid));const label=asset+':'+p.material;if(mats.has(label))assert.equal(v.uuid,mats.get(label));else{assert.ok(![...mats.values()].includes(v.uuid));mats.set(label,v.uuid)}
+    same(v.name,mat.name);same(v.type,'MeshStandardMaterial');same(v.color,factors.baseColorFactor.slice(0,3));same(v.metalness,factors.metallicFactor);same(v.roughness,factors.roughnessFactor);same(v.opacity,1);same(v.transparent,false);same(v.side,mat.doubleSided?T.DoubleSide:T.FrontSide);same(v.depthWrite,true);same(v.flatShading,false);same(v.textureNames,[null,null,null,null,null]);same(v.emissive,mat.emissiveFactor??[0,0,0]);same(v.emissiveIntensity,mat.extensions?.KHR_materials_emissive_strength?.emissiveStrength??1);
+    const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:v.side}));mesh.matrixWorld.copy(world);mesh.matrixAutoUpdate=false;mesh.userData={asset,node:i,primitive:k,uuid:m.uuid,source:true,authored:false,name:n.name,action:asset==='direct'?(actions[n.name]??null):null,value:null};mesh.visible=m.effectiveVisible;meshes.push(mesh);counts.draws++;counts.triangles+=arr.length/3;counts.vertices+=attr.position.count;
+   }
+  }
+  same(counts,asset==='direct'?{nodes:14,draws:32,triangles:5216,vertices:11464}:{nodes:170,draws:170,triangles:18708,vertices:20440});
+ }
+ assert.equal(all.size,o.size);same([...geos].sort(),Object.keys(g.geometryBytes).sort());
+ const submissions=f.admitted.submissions;assert.ok(Array.isArray(submissions)&&submissions.length>0);let draw=f.admitted.drawBefore,last=f.admitted.startedAt;const used=new Set();
+ for(const z of submissions){const m=o.get(z.uuid);assert.ok(m?.type==='Mesh'&&m.effectiveVisible&&z.geometry===m.geometry&&z.material===m.material.uuid&&z.group===null&&z.groupType==='object'&&z.receiverSame===true&&z.arity===6&&z.camera===f.cameraUUID&&z.scene===f.sceneUUID&&!used.has(z.uuid));used.add(z.uuid);assert.ok(integer(z.drawBefore)&&integer(z.drawAfter)&&z.drawBefore===draw&&z.drawAfter===draw+1&&num(z.at)&&num(z.returnedAt)&&last<=z.at&&z.at<=z.returnedAt&&z.returnedAt<=f.admitted.returnedAt);draw=z.drawAfter;last=z.returnedAt}
+ const m=f.nativeMatte,theme=f.admitted.theme,palette={light:'#e8dfce',dark:'#302f2d'}[theme];assert.ok(palette&&m&&Object.keys(m).sort().join(',')==='at,drawOrdinal,method,palette,rgba,sameContext,theme'&&m.sameContext===true&&m.theme===theme&&m.palette===palette&&m.method==='drawElements'&&integer(m.drawOrdinal)&&m.drawOrdinal===f.admitted.drawBefore+1&&num(m.at)&&f.admitted.startedAt<=m.at&&m.at>=submissions[0].at&&m.at<=submissions[0].returnedAt&&m.at<=f.admitted.returnedAt);
+ const rgba=palette.slice(1).match(/../g).map(x=>Math.fround(parseInt(x,16)/255));same(m.rgba,[...rgba,1]);
+ assert.equal(draw,f.admitted.drawAfter);assert.equal(g.draws,f.admitted.drawAfter);assert.ok(num(f.admitted.startedAt)&&num(f.admitted.returnedAt)&&num(g.at)&&f.admitted.startedAt>=0&&f.admitted.startedAt<=f.admitted.returnedAt&&f.admitted.returnedAt<=g.at&&integer(f.admitted.ordinal));
+ return {meshes:meshes.filter(m=>m.visible),meshCount:meshes.length,drawCount:submissions.length};
+}
+function camera(g,asset,view,isFixed){
+ const f=g.frame,c=f.camera,w=f.canvas.bitmap,r=g.currentRect,host=f.canvas.hostRect;assert.equal(c.uuid,f.cameraUUID);assert.equal(c.type,'OrthographicCamera');assert.equal(f.canvas.owner,true);assert.equal(f.canvas.connected,true);assert.equal(f.canvas.sameCanvas,true);assert.equal(f.canvas.id,'v12-model');assert.equal(f.canvas.dpr,1);same(w,g.bitmap);assert.ok(w.every(x=>integer(x)&&x>0)&&Object.values(r).every(num)&&r.w>0&&r.h>0&&r.w===f.canvas.rect.w&&r.h===f.canvas.rect.h);
+ assert.equal(c.near,.00004);assert.equal(c.far,5);assert.ok(num(c.zoom)&&c.zoom>=.5&&c.zoom<=10&&c.left===-c.right&&c.bottom===-c.top);
+ const actual=new T.OrthographicCamera(c.left,c.right,c.top,c.bottom,c.near,c.far);actual.zoom=c.zoom;actual.updateProjectionMatrix();close(actual.projectionMatrix.toArray(),c.projection,0);actual.position.fromArray(c.position);actual.quaternion.fromArray(c.quaternion);actual.updateMatrixWorld(true);close(actual.matrixWorld.toArray(),c.world,1e-14);close(actual.matrixWorldInverse.toArray(),c.inverse,1e-14);
+ if(isFixed){const expected=fixed(asset,view);assert.equal(c.zoom,1);assert.equal(c.right,expected.width/2);assert.equal(c.top,expected.width/(host.w/host.h)/2);const no=()=>{},doc={addEventListener:no,removeEventListener:no},dom={style:{},ownerDocument:doc,getRootNode:()=>doc,addEventListener:no,removeEventListener:no,clientWidth:w[0],clientHeight:w[1]};
+  const nominal=new T.OrthographicCamera(c.left,c.right,c.top,c.bottom,c.near,c.far),orbit=new OrbitControls(nominal,dom);nominal.position.fromArray(expected.eye);orbit.target.fromArray(expected.target);orbit.minZoom=.5;orbit.maxZoom=10;orbit.update();nominal.updateMatrixWorld(true);close(c.position,nominal.position.toArray());close(c.world,nominal.matrixWorld.toArray());close(c.inverse,nominal.matrixWorldInverse.toArray());orbit.dispose();}
+ actual.matrixWorld.fromArray(c.world);actual.matrixWorldInverse.fromArray(c.inverse);actual.projectionMatrix.fromArray(c.projection);actual.projectionMatrixInverse.copy(actual.projectionMatrix).invert();return actual;
+}
+function replay(data){
+ const {geometry:g,asset,view,isFixed,queries=[],grid=false,target=null}=data;const f=g.frame;assert.equal(f.admitted.asset,asset);assert.equal(f.admitted.view,view);
+ const {meshes,meshCount,drawCount}=checkGeometry(g),cam=camera(g,asset,view,isFixed),r=g.currentRect;
+ const ray=new T.Raycaster(),find=(x,y)=>{assert.ok(num(x)&&num(y));if(x<r.x||x>=r.x+r.w||y<r.y||y>=r.y+r.h)return null;ray.setFromCamera({x:2*(x-r.x)/r.w-1,y:1-2*(y-r.y)/r.h},cam);const hit=ray.intersectObjects(meshes,false)[0];return hit?{...hit.object.userData,face:hit.faceIndex,distance:hit.distance,world:hit.point.toArray()}:null};
+ const bounds={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};let vertices=0;
+ for(const m of meshes){const a=m.geometry.attributes.position;for(let i=0;i<a.count;i++){const p=new T.Vector3().fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld).project(cam).toArray();for(let k=0;k<3;k++){bounds.min[k]=Math.min(bounds.min[k],p[k]);bounds.max[k]=Math.max(bounds.max[k],p[k])}vertices++}}
+ if(isFixed&&Object.hasOwn(views,view)&&r.w/r.h===4/3)assert.ok(bounds.min.every(x=>x>=-1)&&bounds.max.every(x=>x<=1),'all original visible source vertices within fixed matched whole');
+ const samples=[];if(grid){for(let y=1;y<22;y++)for(let x=1;x<22;x++){const X=Math.floor(r.x+r.w*x/22)+.5,Y=Math.floor(r.y+r.h*y/22)+.5,hit=find(X,Y);samples.push({x:X,y:Y,hit})}}
+ const targets=[];if(target!==null){
+  assert.ok(integer(target));for(let y=1;y<52;y++)for(let x=1;x<52;x++){const X=Math.floor(r.x+r.w*x/52),Y=Math.floor(r.y+r.h*y/52),hit=find(X,Y);if(hit?.node!==target)continue;
+   const robust=[-.35,0,.35].every(dx=>[-.35,0,.35].every(dy=>find(X+dx,Y+dy)?.uuid===hit.uuid));if(robust)targets.push({x:X,y:Y,hit});if(targets.length>=12)break}
+  assert.ok(targets.length,'visible original genuine nearest source target unavailable');
+ }
+ return {schema:'bts.12-01.native-geometry-replay.v1',asset,view,isFixed,frame:f.admitted.ordinal,sourceRoot:f.owner,sceneUUID:f.sceneUUID,cameraUUID:f.cameraUUID,meshCount,drawCount,vertices,bounds,rect:r,bitmap:g.bitmap,camera:f.camera,queries:queries.map(([x,y])=>({x,y,hit:find(x,y)})),samples,targets};
+}
+const text=readFileSync(0,'utf8');console.log(JSON.stringify(replay(JSON.parse(text))));
