@@ -441,4 +441,88 @@ def scroll_source_syntax():
  text=c.SCROLL_HOST_NATIVE_JS;assert text.count('Reflect.apply(native,window,[{left:requested[0],top:requested[1],behavior:')==1 and text.count('Reflect.apply(then,result,')==1 and 'Object.getPrototypeOf(result)===proto' in text and "Object.getOwnPropertyDescriptor(value,'interrupted')" in text
  p=subprocess.run(['node','--input-type=module','-e','new Function("return ("+process.argv[1]+")")',text],capture_output=True,text=True);assert p.returncode==0,p.stderr
 good('exact scoped native scroll method continuation static syntax',scroll_source_syntax)
+# Exact original five hosted native context dicts and error strings, no old
+# screenshot exists. Only the path regression's PNG is MODELED local pixels.
+SHOT_PATH_ACTUAL_NATIVE = [{'case': 'early', 'name': 'early-remove', 'receiptSHA256': '82712b3b9ade3d4d7b84ff646aa60fc1f8b3bd01f45b7741b60d99a9cadec088', 'native': {'url': 'http://127.0.0.1:34205/simulations/equipment/10-15/simulator/', 'timeOrigin': 1798680446206.6, 'at': 897.8000000000466, 'locks': {'held': [], 'pending': []}, 'attachment': {'count': 0, 'contextCount': 0, 'rendererCanvas': None, 'contextCanvas': None}, 'viewport': {'width': 1440, 'height': 1000, 'client': 1425, 'dpr': 1, 'scrollX': 0, 'scrollY': 287}, 'canvas': {'id': 'am-model', 'connected': True, 'ownerDocument': True, 'rect': {'x': 0, 'y': 0, 'width': 0, 'height': 0}, 'bitmap': [300, 150]}, 'nativeLost': None}, 'error': 'Unsupported screenshot mime type for path "{\'url\': \'http://127.0.0.1:34205/simulations/equipment/10-15/simulator/\', \'timeOrigin\': 1798680446206.6, \'at\': 897.8000000000466, \'locks\': {\'held\': [], \'pending\': []}, \'attachment\': {\'count\': 0, \'contextCount\': 0, \'rendererCanvas\': None, \'contextCanvas\': None}, \'viewport\': {\'width\': 1440, \'height\': 1000, \'client\': 1425, \'dpr\': 1, \'scrollX\': 0, \'scrollY\': 287}, \'canvas\': {\'id\': \'am-model\', \'connected\': True, \'ownerDocument\': True, \'rect\': {\'x\': 0, \'y\': 0, \'width\': 0, \'height\': 0}, \'bitmap\': [300, 150]}, \'nativeLost\': None}": None'}, {'case': 'authority', 'name': 'B-A-prior', 'receiptSHA256': 'ff9d7c310786c6f951f44822be4db1736b804ed07379c009a7fa7071b90269f7', 'native': {'url': 'http://127.0.0.1:44139/simulations/equipment/10-15/simulator/', 'timeOrigin': 1798680474110.6, 'at': 2310.5, 'locks': {'held': [{'name': 'bts.equipment.10-15.passive-custody.v1', 'mode': 'exclusive', 'clientId': '1456ACE989C4AAECED11E27E72553C73'}], 'pending': []}, 'attachment': {'count': 1, 'contextCount': 1, 'rendererCanvas': True, 'contextCanvas': True}, 'viewport': {'width': 1440, 'height': 1000, 'client': 1425, 'dpr': 1, 'scrollX': 0, 'scrollY': 287}, 'canvas': {'id': 'am-model', 'connected': True, 'ownerDocument': True, 'rect': {'x': 124.6875, 'y': 540.109375, 'width': 648.984375, 'height': 460}, 'bitmap': [648, 460]}, 'nativeLost': False}, 'error': 'Unsupported screenshot mime type for path "{\'url\': \'http://127.0.0.1:44139/simulations/equipment/10-15/simulator/\', \'timeOrigin\': 1798680474110.6, \'at\': 2310.5, \'locks\': {\'held\': [{\'name\': \'bts.equipment.10-15.passive-custody.v1\', \'mode\': \'exclusive\', \'clientId\': \'1456ACE989C4AAECED11E27E72553C73\'}], \'pending\': []}, \'attachment\': {\'count\': 1, \'contextCount\': 1, \'rendererCanvas\': True, \'contextCanvas\': True}, \'viewport\': {\'width\': 1440, \'height\': 1000, \'client\': 1425, \'dpr\': 1, \'scrollX\': 0, \'scrollY\': 287}, \'canvas\': {\'id\': \'am-model\', \'connected\': True, \'ownerDocument\': True, \'rect\': {\'x\': 124.6875, \'y\': 540.109375, \'width\': 648.984375, \'height\': 460}, \'bitmap\': [648, 460]}, \'nativeLost\': False}": None'}, {'case': 'shared', 'name': 'shared-prior', 'receiptSHA256': '7985ea21f90ac09aac1ee1135708411623ba8b3564e1b044c7df8a0bf8831ce6', 'native': {'url': 'http://127.0.0.1:35611/simulations/equipment/10-15/simulator/', 'timeOrigin': 1798680420365.5, 'at': 2457, 'locks': {'held': [{'name': 'bts.equipment.10-15.passive-custody.v1', 'mode': 'exclusive', 'clientId': 'D7F2087F706FDBB28EDB171CAACD13F0'}], 'pending': []}, 'attachment': {'count': 1, 'contextCount': 1, 'rendererCanvas': True, 'contextCanvas': True}, 'viewport': {'width': 1440, 'height': 1000, 'client': 1425, 'dpr': 1, 'scrollX': 0, 'scrollY': 287}, 'canvas': {'id': 'am-model', 'connected': True, 'ownerDocument': True, 'rect': {'x': 124.6875, 'y': 540.109375, 'width': 648.984375, 'height': 460}, 'bitmap': [648, 460]}, 'nativeLost': False}, 'error': 'Unsupported screenshot mime type for path "{\'url\': \'http://127.0.0.1:35611/simulations/equipment/10-15/simulator/\', \'timeOrigin\': 1798680420365.5, \'at\': 2457, \'locks\': {\'held\': [{\'name\': \'bts.equipment.10-15.passive-custody.v1\', \'mode\': \'exclusive\', \'clientId\': \'D7F2087F706FDBB28EDB171CAACD13F0\'}], \'pending\': []}, \'attachment\': {\'count\': 1, \'contextCount\': 1, \'rendererCanvas\': True, \'contextCanvas\': True}, \'viewport\': {\'width\': 1440, \'height\': 1000, \'client\': 1425, \'dpr\': 1, \'scrollX\': 0, \'scrollY\': 287}, \'canvas\': {\'id\': \'am-model\', \'connected\': True, \'ownerDocument\': True, \'rect\': {\'x\': 124.6875, \'y\': 540.109375, \'width\': 648.984375, \'height\': 460}, \'bitmap\': [648, 460]}, \'nativeLost\': False}": None'}, {'case': 'consent', 'name': 'consent-before', 'receiptSHA256': '33971919e63b566c21052e891dc502cda3d894e8a7ddd5e91aebd859c6b58400', 'native': {'url': 'http://127.0.0.1:39897/simulations/equipment/10-15/simulator/', 'timeOrigin': 1798680674112.6, 'at': 973.2999999999884, 'locks': {'held': [{'name': 'bts.equipment.10-15.passive-custody.v1', 'mode': 'exclusive', 'clientId': 'F23C3A685BA67EB2952F5803CA0D0FD2'}], 'pending': []}, 'attachment': {'count': 1, 'contextCount': 1, 'rendererCanvas': True, 'contextCanvas': True}, 'viewport': {'width': 1440, 'height': 1000, 'client': 1425, 'dpr': 1, 'scrollX': 0, 'scrollY': 287}, 'canvas': {'id': 'am-model', 'connected': True, 'ownerDocument': True, 'rect': {'x': 124.6875, 'y': 540.109375, 'width': 648.984375, 'height': 460}, 'bitmap': [648, 460]}, 'nativeLost': False}, 'error': 'Unsupported screenshot mime type for path "{\'url\': \'http://127.0.0.1:39897/simulations/equipment/10-15/simulator/\', \'timeOrigin\': 1798680674112.6, \'at\': 973.2999999999884, \'locks\': {\'held\': [{\'name\': \'bts.equipment.10-15.passive-custody.v1\', \'mode\': \'exclusive\', \'clientId\': \'F23C3A685BA67EB2952F5803CA0D0FD2\'}], \'pending\': []}, \'attachment\': {\'count\': 1, \'contextCount\': 1, \'rendererCanvas\': True, \'contextCanvas\': True}, \'viewport\': {\'width\': 1440, \'height\': 1000, \'client\': 1425, \'dpr\': 1, \'scrollX\': 0, \'scrollY\': 287}, \'canvas\': {\'id\': \'am-model\', \'connected\': True, \'ownerDocument\': True, \'rect\': {\'x\': 124.6875, \'y\': 540.109375, \'width\': 648.984375, \'height\': 460}, \'bitmap\': [648, 460]}, \'nativeLost\': False}": None'}, {'case': 'gl', 'name': 'GL-before', 'receiptSHA256': 'f0475ce3eb1d5f4ca9257dcca006ea37d44052011b1b7a944e0d75b99de6c42a', 'native': {'url': 'http://127.0.0.1:46677/simulations/equipment/10-15/simulator/', 'timeOrigin': 1798680680018.4, 'at': 1886.2999999999884, 'locks': {'held': [{'name': 'bts.equipment.10-15.passive-custody.v1', 'mode': 'exclusive', 'clientId': '0B3EF825986FC2BCB610DC3F457053DA'}], 'pending': []}, 'attachment': {'count': 1, 'contextCount': 1, 'rendererCanvas': True, 'contextCanvas': True}, 'viewport': {'width': 1440, 'height': 1000, 'client': 1425, 'dpr': 1, 'scrollX': 0, 'scrollY': 287}, 'canvas': {'id': 'am-model', 'connected': True, 'ownerDocument': True, 'rect': {'x': 124.6875, 'y': 540.109375, 'width': 648.984375, 'height': 460}, 'bitmap': [648, 460]}, 'nativeLost': False}, 'error': 'Unsupported screenshot mime type for path "{\'url\': \'http://127.0.0.1:46677/simulations/equipment/10-15/simulator/\', \'timeOrigin\': 1798680680018.4, \'at\': 1886.2999999999884, \'locks\': {\'held\': [{\'name\': \'bts.equipment.10-15.passive-custody.v1\', \'mode\': \'exclusive\', \'clientId\': \'0B3EF825986FC2BCB610DC3F457053DA\'}], \'pending\': []}, \'attachment\': {\'count\': 1, \'contextCount\': 1, \'rendererCanvas\': True, \'contextCanvas\': True}, \'viewport\': {\'width\': 1440, \'height\': 1000, \'client\': 1425, \'dpr\': 1, \'scrollX\': 0, \'scrollY\': 287}, \'canvas\': {\'id\': \'am-model\', \'connected\': True, \'ownerDocument\': True, \'rect\': {\'x\': 124.6875, \'y\': 540.109375, \'width\': 648.984375, \'height\': 460}, \'bitmap\': [648, 460]}, \'nativeLost\': False}": None'}]
+def exact_authored_full_shot_path(row=None):
+ import inspect,textwrap
+ from playwright._impl._element_handle import determine_screenshot_type
+ from playwright._impl._errors import Error
+ current=textwrap.dedent(inspect.getsource(c.QA.shot))
+ assert current.count('nativeContext=p.evaluate(HOST_CONTEXT_NATIVE_JS)')==1 and current.count("'native':nativeContext")==1
+ old=current.replace('nativeContext=p.evaluate(HOST_CONTEXT_NATIVE_JS)','native=p.evaluate(HOST_CONTEXT_NATIVE_JS)').replace("'native':nativeContext","'native':native")
+ assert hashlib.sha256(old.encode()).hexdigest()=='7659ef092a7a1bc53d2b7fb19e5b4a237f61edc84894239eae6a1149c0d57448'
+ oldScope=dict(vars(c));exec(compile(old,'<exact prior immutable authored shot>','exec'),oldScope);oldShot=oldScope['shot']
+ phase='early-neutral'if row and row['case']=='early'else'healthy'
+ q,b,v,postb,postv,owner,anchor,receipts,case,name,ready=host_context_shape(phase)
+ native=copy.deepcopy(row['native'])if row else None
+ if row:
+  case,name=row['case'],row['name'];assert native['viewport']==v
+  def native_doc(x):
+   if type(x)is dict:
+    for k,val in x.items():
+     if k=='url':x[k]=native['url']
+     elif k in ['timeOrigin','documentId']:x[k]=native['timeOrigin']
+     else:native_doc(val)
+   elif type(x)is list:
+    for val in x:native_doc(val)
+  for x in [q,owner,anchor,receipts,ready]:
+   if x is not None:native_doc(x)
+  # All non-dict data is the already independently tested typed model, not
+  # retrofitted actual evidence; only the five exact observed dicts above
+  # and original captured MIME errors are immutable inputs.
+  a=owner['context']['audit'];a['dom']['canvas']['bitmap']=native['canvas']['bitmap'];anchor['dom']['canvas']['bitmap']=native['canvas']['bitmap']
+  for w in [q['before'],q['after']]:
+   w['locks']=copy.deepcopy(native['locks']);w['source']['canvas']['bitmap']=native['canvas']['bitmap']
+  for r in receipts:r['observerSnapshot']['dom']['canvas']['bitmap']=native['canvas']['bitmap']
+  if ready:
+   ready['audit']['dom']['canvas']['bitmap']=native['canvas']['bitmap'];ready['hostNative']['receipt']['locks']=copy.deepcopy(native['locks']);ready['hostNative']['receipt']['canvas']['bitmap']=native['canvas']['bitmap']
+  for z in [q['before'],q['after']]:z['at']+=native['at']
+  for k in ['issuedAt','returnedAt','settledAt']:q['action'][k]+=native['at']
+  q['action']['events'][0]['at']+=native['at'];q['action']['returnObservation']['fulfilledAt']+=native['at']
+ else:
+  b=postb;v=postv;name='no-spill-path';case='authority';ready=None;receipts=[]
+ class ModeledPage:
+  def __init__(self,root):self.root=root;self.scrolls=0;self.aligned=False;self.capture=[];self.nativeCalls=0;self.alignCalls=0
+  def locator(self,selector):assert selector=='#am-host';return self
+  def scroll_into_view_if_needed(self):self.scrolls+=1
+  def bounding_box(self):return copy.deepcopy(postb if self.aligned else b)
+  def evaluate(self,js):
+   if js==c.HOST_CONTEXT_NATIVE_JS:
+    assert row is not None and not self.aligned;self.nativeCalls+=1;return copy.deepcopy(native)
+   if js==c.SCROLL_HOST_NATIVE_JS:
+    assert row is not None and self.nativeCalls==1 and not self.aligned;self.aligned=True;self.alignCalls+=1;return copy.deepcopy(q)
+   assert js=='()=>({width:innerWidth,height:innerHeight,client:document.documentElement.clientWidth,dpr:devicePixelRatio,scrollX,scrollY})';return copy.deepcopy(postv if self.aligned else v)
+  def screenshot(self,**kw):
+   self.capture.append(kw);assert kw['full_page'] is False and kw['animations']=='allow' and kw['timeout']==90000
+   # Pinned PW real native MIME classifier; no PW page/browser or screenshot.
+   assert determine_screenshot_type(kw['path'])=='png'
+   expected=self.root/'images'/(name+'-viewport.png');assert pathlib.Path(kw['path'])==expected
+   im=Image.new('RGB',(1440,1000),(20,40,60));im.putpixel((125,540),(90,120,140));im.save(expected)
+ class ModelHarness:
+  def __init__(self,root):self.out=root;self.images=[];self.case=case;self.documents={'page-1':1};self.preActionReceipts=[ready]if ready else[];self.nativeReceipts=receipts
+  def pid(self,p):return 'page-1'
+  def save(self,name,data):return c.QA.save(self,name,data)
+ def run(shot,oldError=False):
+  with tempfile.TemporaryDirectory()as td:
+   root=pathlib.Path(td);p=ModeledPage(root);h=ModelHarness(root)
+   if oldError:
+    try:shot(h,p,name,'#am-host',host_audit=owner['context']['audit'])
+    except Error as e:assert str(e)==row['error']
+    else:raise AssertionError('Exact old authored path failed to reproduce prior actual MIME rejection')
+    assert p.capture[0]['path']==str(native) and len(p.capture)==1 and p.nativeCalls==p.alignCalls==1 and p.scrolls==1 and not h.images and not list((root/'images').glob('*.png'))
+    return
+   z=shot(h,p,name,'#am-host',host_audit=owner['context']['audit']if row else None);assert p.scrolls==1 and p.nativeCalls==p.alignCalls==(1 if row else 0)
+   full=root/'images'/(name+'-viewport.png');crop=root/'images'/(name+'.png')
+   assert p.capture==[{'path':str(full),'full_page':False,'animations':'allow','timeout':90000}] and z['viewportPath']==str(full.relative_to(root)) and z['path']==str(crop.relative_to(root)) and z['viewportSHA']==c.SHA(full.read_bytes())and z['sha256']==c.SHA(crop.read_bytes())
+   with Image.open(full)as i,Image.open(crop)as o:assert i.format==o.format=='PNG' and i.size==(1440,1000)and list(o.size)==z['size'] and i.crop(z['clip']).tobytes()==o.tobytes()
+   assert z['box']==z['postBox']==postb and z['afterViewport']==z['viewport']==postv and json.loads((root/'images.json').read_text())==h.images==[z]
+   if row:
+    assert z['alignmentOwner']['context']['native']==native and z['alignment']==q and json.loads((root/z['alignmentPath']).read_text())=={'receipt':q,'owner':z['alignmentOwner']}
+   else:assert z['alignment']is z['alignmentPath']is z['alignmentOwner'] is None
+ if row:run(oldShot,True)
+ run(c.QA.shot)
+ if row is None:run(oldShot)
+for row in SHOT_PATH_ACTUAL_NATIVE:good('exact authored whole shot local PNG path old pinned PW MIME refusal new path '+row['case'],lambda row=row:exact_authored_full_shot_path(row))
+good('exact authored original no-spill PNG path both versions unchanged',exact_authored_full_shot_path)
 print(json.dumps({'scope':'local typed and actual loopback QA controls only; no browser or physical claim','cases':rows}))

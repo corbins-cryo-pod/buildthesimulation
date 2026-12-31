@@ -874,7 +874,7 @@ class QA:
    pre=[r for r in self.preActionReceipts if (r['page'],r['document'])==(pid,doc)];anchor=pre[0]['audit']if phase=='healthy'and len(pre)==1 else host_audit
    assert phase!='healthy'or len(pre)==1
    recs=[r for r in self.nativeReceipts if (r['page'],r['document'])==(pid,doc)]
-   nativeStarted=time.monotonic();native=p.evaluate(HOST_CONTEXT_NATIVE_JS);nativeFinished=time.monotonic();context={'case':self.case,'image':name,'phase':phase,'audit':host_audit,'native':native,'nativeHostBefore':nativeStarted,'nativeHostAfter':nativeFinished}
+   nativeStarted=time.monotonic();nativeContext=p.evaluate(HOST_CONTEXT_NATIVE_JS);nativeFinished=time.monotonic();context={'case':self.case,'image':name,'phase':phase,'audit':host_audit,'native':nativeContext,'nativeHostBefore':nativeStarted,'nativeHostAfter':nativeFinished}
    started=time.monotonic();alignment=p.evaluate(SCROLL_HOST_NATIVE_JS);finished=time.monotonic();alignmentOwner={'page':pid,'document':doc,'hostBefore':started,'hostAfter':finished,'context':context};assert pid==self.pid(p)and doc==self.documents[pid];alignmentPath='host-alignments/'+name+'.json';self.save(alignmentPath,{'receipt':alignment,'owner':alignmentOwner});verify_host_context(alignment,alignmentOwner,anchor,recs,self.case,name,pre[0]if phase=='healthy'else None)
    box=el.bounding_box();viewport=p.evaluate('()=>({width:innerWidth,height:innerHeight,client:document.documentElement.clientWidth,dpr:devicePixelRatio,scrollX,scrollY})');verify_host_alignment(alignment,initialBox,initialViewport,box,viewport)
   p.screenshot(path=str(native),full_page=False,animations='allow',timeout=90000)

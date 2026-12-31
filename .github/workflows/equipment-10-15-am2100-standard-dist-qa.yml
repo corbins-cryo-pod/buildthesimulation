@@ -1,7 +1,7 @@
 name: 10-15 AM2100 original documentary and dry fixture standard-dist evidence
 on:
   push:
-    branches: [equipment/qa-10-15-am2100-native-clip-root-a751510]
+    branches: [equipment/qa-10-15-am2100-native-shot-path-f18b611]
 permissions:
   contents: read
 concurrency:
@@ -42,24 +42,27 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-10-15-am2100-native-clip-root-a751510
+          test "$GITHUB_REF" = refs/heads/equipment/qa-10-15-am2100-native-shot-path-f18b611
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python - <<'PY2'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
           assert e['created'] is True and e['forced'] is False and e['deleted'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY2
-          for c in HEAD HEAD~1 HEAD~2; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
-          test "$(git rev-parse HEAD~1)" = a751510f47c8a4843e305337c2f9c642ae4f1afc
-          test "$(git rev-parse HEAD~1^{tree})" = 4308239957e213feee583b0caa9ea5f16a9cbc88
-          test "$(git rev-parse HEAD~2)" = bf5ff24dabfc231c5ffec155fa54da97c5614d6a
-          test "$(git rev-parse HEAD~2^{tree})" = 5f11eb45e60f472995d5ba2b2a9162433a489470
-          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          git log -4 --format="%H %T %P" > "$QA_OUT/lineage.txt"
-          git diff-tree -r --no-renames --name-status HEAD~3 HEAD~2 > "$QA_OUT/product-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~2 HEAD > "$QA_OUT/qa-diff.txt"
+          for c in HEAD HEAD~1 HEAD~2 HEAD~3; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~1)" = f18b6117fedbdfaef012344d6fec251d41343f51
+          test "$(git rev-parse HEAD~1^{tree})" = 508646b16a2a357b470240db44ed081857820b19
+          test "$(git rev-parse HEAD~2)" = a751510f47c8a4843e305337c2f9c642ae4f1afc
+          test "$(git rev-parse HEAD~2^{tree})" = 4308239957e213feee583b0caa9ea5f16a9cbc88
+          test "$(git rev-parse HEAD~3)" = bf5ff24dabfc231c5ffec155fa54da97c5614d6a
+          test "$(git rev-parse HEAD~3^{tree})" = 5f11eb45e60f472995d5ba2b2a9162433a489470
+          test "$(git rev-parse HEAD~4)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~4^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          git log -5 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          git diff-tree -r --no-renames --name-status HEAD~4 HEAD~3 > "$QA_OUT/product-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~3 HEAD > "$QA_OUT/qa-diff.txt"
           git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/successor-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/prior-successor-diff.txt"
           cat > "$QA_OUT/expected-product.txt" <<'EOF_PRODUCT'
           A	docs/equipment-development/10-15-passive-custody.md
           A	public/equipment/10-15/passive-session.mjs
@@ -85,14 +88,21 @@ jobs:
           A	scripts/equipment-models/10-15/qa_narrow.py
           A	scripts/equipment-models/10-15/validate-union.py
           EOF_QA
-          cat > "$QA_OUT/expected-successor.txt" <<'EOF_SUCCESSOR'
+          cat > "$QA_OUT/expected-prior-successor.txt" <<'EOF_PRIOR_SUCCESSOR'
           M	.github/workflows/equipment-10-15-am2100-standard-dist-qa.yml
           M	scripts/equipment-models/10-15/browser-qa.py
           M	scripts/equipment-models/10-15/qa-runtime.js
           M	scripts/equipment-models/10-15/qa-static.py
           M	scripts/equipment-models/10-15/qa_geometry.py
           M	scripts/equipment-models/10-15/validate-union.py
+          EOF_PRIOR_SUCCESSOR
+          cat > "$QA_OUT/expected-successor.txt" <<'EOF_SUCCESSOR'
+          M	.github/workflows/equipment-10-15-am2100-standard-dist-qa.yml
+          M	scripts/equipment-models/10-15/browser-qa.py
+          M	scripts/equipment-models/10-15/qa-static.py
+          M	scripts/equipment-models/10-15/validate-union.py
           EOF_SUCCESSOR
+          diff -u "$QA_OUT/expected-prior-successor.txt" "$QA_OUT/prior-successor-diff.txt"
           diff -u "$QA_OUT/expected-successor.txt" "$QA_OUT/successor-diff.txt"
           diff -u "$QA_OUT/expected-product.txt" "$QA_OUT/product-diff.txt"
           diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
@@ -104,12 +114,13 @@ jobs:
             if r:
              i,p=r.split(bytes([9]),1);p=p.decode();assert p not in out;out[p]=i.decode()
            return out
-          b,p,o,q=map(leaves,['HEAD~3','HEAD~2','HEAD~1','HEAD']);assert [len(x)for x in (b,p,o,q)]==[9589,9598,9609,9609] and set(b)<set(p)<set(o)==set(q)
-          assert {k for k in o if o[k]!=q[k]}=={'scripts/equipment-models/10-15/qa-static.py', 'scripts/equipment-models/10-15/validate-union.py', 'scripts/equipment-models/10-15/browser-qa.py', 'scripts/equipment-models/10-15/qa_geometry.py', 'scripts/equipment-models/10-15/qa-runtime.js', '.github/workflows/equipment-10-15-am2100-standard-dist-qa.yml'} and all(o[k].startswith('100644 blob ')and q[k].startswith('100644 blob ')for k in set(q)-set(p)) and all(o[k]==p[k]for k in p)
+          b,p,o,r,q=map(leaves,['HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD']);assert [len(x)for x in (b,p,o,r,q)]==[9589,9598,9609,9609,9609] and set(b)<set(p)<set(o)==set(r)==set(q)
+          assert {k for k in o if o[k]!=r[k]}=={'scripts/equipment-models/10-15/qa-static.py', 'scripts/equipment-models/10-15/validate-union.py', 'scripts/equipment-models/10-15/browser-qa.py', 'scripts/equipment-models/10-15/qa_geometry.py', 'scripts/equipment-models/10-15/qa-runtime.js', '.github/workflows/equipment-10-15-am2100-standard-dist-qa.yml'} and all(o[k].startswith('100644 blob ')and r[k].startswith('100644 blob ')for k in set(q)-set(p)) and all(o[k]==p[k]for k in p)
+          assert {k for k in r if r[k]!=q[k]}=={'scripts/equipment-models/10-15/qa-static.py', 'scripts/equipment-models/10-15/validate-union.py', 'scripts/equipment-models/10-15/browser-qa.py', '.github/workflows/equipment-10-15-am2100-standard-dist-qa.yml'} and all(r[k].startswith('100644 blob ')and q[k].startswith('100644 blob ')for k in set(q)-set(p)) and all(r[k]==p[k]for k in p)
           assert {k for k in b if b[k]!=p[k]}=={'src/pages/simulations/equipment/10-15/simulator.astro'}
           assert set(p)-set(b)=={'src/lib/equipment/10-15/passive-rig.mjs', 'src/lib/equipment/10-15/passive.css', 'public/equipment/10-15/passive-session.mjs', 'docs/equipment-development/10-15-passive-custody.md', 'tests/equipment-10-15-passive-authority.mjs', 'tests/equipment-10-15-passive.mjs', 'src/lib/equipment/10-15/passive-boundary.mjs', 'scripts/equipment-models/10-15/passive-seeds.mjs', 'src/lib/equipment/10-15/passive-client.mjs'} and all(p[k].startswith('100644 blob ')for k in set(p)-set(b))
           assert set(q)-set(p)=={'scripts/equipment-models/10-15/qa-runtime.js', 'scripts/equipment-models/10-15/locate-source.mjs', 'scripts/equipment-models/10-15/browser-qa.py', 'scripts/equipment-models/10-15/validate-union.py', 'scripts/equipment-models/10-15/qa_narrow.py', 'scripts/equipment-models/10-15/qa-static.mjs', 'scripts/equipment-models/10-15/qa_geometry.py', 'scripts/equipment-models/10-15/qa-geometry-check.mjs', 'scripts/equipment-models/10-15/qa-replay.mjs', '.github/workflows/equipment-10-15-am2100-standard-dist-qa.yml', 'scripts/equipment-models/10-15/qa-static.py'} and all(p[k]==q[k]for k in p) and all(q[k].startswith('100644 blob ')for k in set(q)-set(p))
-          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(b),'productLeaves':len(p),'qaLeaves':len(q),'productInheritedExact':len(b)-1,'qaInheritedExact':len(p),'priorActualQALeaves':len(o),'priorActualQAModified':sorted(k for k in o if o[k]!=q[k]),'qaAdds':sorted(set(q)-set(p))},indent=2)+chr(10))
+          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(b),'productLeaves':len(p),'qaLeaves':len(q),'productInheritedExact':len(b)-1,'qaInheritedExact':len(p),'firstActualQALeaves':len(o),'priorActualQALeaves':len(r),'firstToSecondActualQAModified':sorted(k for k in o if o[k]!=r[k]),'priorActualQAModified':sorted(k for k in r if r[k]!=q[k]),'qaAdds':sorted(set(q)-set(p))},indent=2)+chr(10))
           PY2
           cat > "$QA_OUT/pins.sha256" <<'EOF_PINS'
           cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a  .gitattributes
@@ -134,17 +145,17 @@ jobs:
           c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79  public/styles/technical-publication.css
           8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b  public/styles/theme.css
           a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61  public/styles/viewer-theme.css
-          5e3b1521eadfefffcdeacf842a61c1defa15249a66a805ec135d2b4a3d13f48a  scripts/equipment-models/10-15/browser-qa.py
+          15066efa3e22f861e63e3d209bf6369587354ba4dd1db1bb807818517cbb0bd8  scripts/equipment-models/10-15/browser-qa.py
           1ccf8cee90251c2311d952f6af514748812e4d4509abb220c83aaab75e5a66d8  scripts/equipment-models/10-15/locate-source.mjs
           462db48d38a8504dc6dd7a8d953e7f4bee1842a66abc756dba7f88617e6acd84  scripts/equipment-models/10-15/passive-seeds.mjs
           9fff00a973faac96c6ce5fff4dff6a98b42cebde1f8c624950b1e84749309c8b  scripts/equipment-models/10-15/qa-geometry-check.mjs
           f6cfaf83906cfb8bb3eb988b652a9c3f1264549c7478282bd6f43fad1823e932  scripts/equipment-models/10-15/qa-replay.mjs
           fa183b089adc32dfd7f8e2c98519e855c8aab99c8f8bc2db13c863b8e71f51a4  scripts/equipment-models/10-15/qa-runtime.js
           44cb6859c289c495c16753e60779123ed09863d99b544bb643b4f322584e03aa  scripts/equipment-models/10-15/qa-static.mjs
-          505f0477faa7bc34ac40fc8c34638b44dae3d7825562a81f71f429bc1b819743  scripts/equipment-models/10-15/qa-static.py
+          cf6ca01edc8a5f23429b6393a2678f2441a57bebdf37ef35e981472f55891f8c  scripts/equipment-models/10-15/qa-static.py
           5e64621025b50835c5d05a6c7cc7fbc592c8f56d45cc41b4c3ce5ae035bf2df0  scripts/equipment-models/10-15/qa_geometry.py
           4f07fd2458dfb497e5855a336a7a51c1f62708ea892be4c6f7fa26cd8603bb38  scripts/equipment-models/10-15/qa_narrow.py
-          8a57f3a59d87bdf1015d37ca9e6abadb3c97d4606c16a107180c38b86d2d56b9  scripts/equipment-models/10-15/validate-union.py
+          906a49975a4398214a4d445d49aa48f783f585d336b37ac0248ad97dea69f99b  scripts/equipment-models/10-15/validate-union.py
           b499c7c2d79752c87f812ab5f54afce4287ee18593d63a29f11d1279e68833fd  scripts/equipment/10-15/metric.py
           30129c9dbe633e5d0cd6609b5c406e3f3a3521b6088f7f99e05431e6cc7aa7fb  scripts/equipment/10-15/smoke.py
           98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b  scripts/technical-publication.mjs
@@ -235,7 +246,7 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/equipment-models/10-15/qa-static.py | tee "$QA_OUT/qa-static-python.json"
-          printf '%s  %s\n' 097a1359c1ce7886fb73700402e4e9f5223435f12f3648dd037738c3607b766d "$QA_OUT/qa-static-python.json" | sha256sum -c -
+          printf '%s  %s\n' 1543e7cfe135d7b2c69a871d28dfcec88cdb0294a160f408eb44b96a15bbe13b "$QA_OUT/qa-static-python.json" | sha256sum -c -
       - name: Full ordinary standard website publisher and exact source bytes
         shell: bash
         run: |
