@@ -1,0 +1,58 @@
+---
+import {groups,fixtures} from '../../lib/equipment/07-08/ledger.mjs';
+---
+<section class="macs-ledger" id="macs-record-desk">
+ <div class="macs-kicker">Detached exhibit / Fictional records only</div>
+ <h2>Record provenance desk</h2>
+ <p>The cabinet above remains closed and inert. The eight groups on this separate desk are invented ledger groups, not instrument positions or samples. Reported means a label in the fictional input record, not an instrument measurement. Compare explicit unclassified records with records that are missing entirely.</p>
+ <div class="macs-grid">
+  <section class="macs-card">
+   <h3>01 · Inspect the fictional ledger in 3D</h3>
+   <div class="macs-row"><button type="button" id="macs-ledger-overview">Overview</button><button type="button" id="macs-ledger-records">Record groups</button></div>
+   <canvas data-bts-preserve-backdrop id="macs-ledger-model" aria-label="Independent orbitable fictional record desk, not an instrument or processing accessory"></canvas>
+   <p class="macs-note">Drag to orbit, scroll or pinch to zoom. The labelled group tiles, fixture keys and reported/bounds keys select the same fictional state as the controls. Passive surfaces do not write. No physical Octo controls are operating.</p>
+   <ul class="macs-legend"><li><i class="macs-a"></i>Class A label</li><li><i class="macs-b"></i>Class B label</li><li><i class="macs-u"></i>Explicit unclassified</li><li><i class="macs-m"></i>Missing source record</li></ul>
+  </section>
+  <section class="macs-card">
+   <h3>02 · Compare explicitly labelled records</h3>
+   <p><strong id="macs-ledger-authority" role="status">Read only</strong> · <button id="macs-ledger-claim" type="button" disabled>Request exclusive writer</button></p>
+   <fieldset id="macs-ledger-controls" disabled>
+    <legend>Fictional comparison</legend>
+    <label>Fixture <select id="macs-ledger-fixture"><option value="complete">Complete labelled record set</option><option value="gaps">Incomplete record set</option><option value="none">No source records</option></select></label>
+    <label>Scope <select id="macs-ledger-group"><option value="all">All groups</option>{groups.map(g=><option value={g}>Group {g}</option>)}</select></label>
+    <label>Readout <select id="macs-ledger-view"><option value="reported">Reported labels</option><option value="bounds">Arithmetic uncertainty bounds</option></select></label>
+    <button id="macs-ledger-reset" type="button">Reset fictional comparison</button>
+   </fieldset>
+   <p id="macs-ledger-status" role="status">Loading read-only comparison…</p>
+   <output id="macs-ledger-reading" aria-live="polite">No current record.</output>
+   <p id="macs-ledger-bounds" role="status"></p>
+   <div class="macs-io"><button id="macs-ledger-save" disabled type="button">Export canonical state</button><button id="macs-ledger-report" disabled type="button">Export fictional report</button><label>Import canonical state <input id="macs-ledger-file" disabled type="file" accept=".json,application/json"/></label></div>
+   <dialog id="macs-ledger-consent"><h4>Replace fictional state?</h4><p id="macs-ledger-import-note"></p><div class="macs-row"><button id="macs-ledger-reject" type="button">Cancel</button><button id="macs-ledger-accept" type="button">Replace</button></div></dialog>
+  </section>
+ </div>
+ <h3>03 · All fixture group totals</h3>
+ <div class="macs-scroll"><table><caption>Declared = reported A + reported B + explicitly unclassified + missing source records.</caption><thead><tr>{['Group','Declared','Reported','A','B','Unclassified','Missing','A range','B range'].map(x=><th scope="col">{x}</th>)}</tr></thead><tbody id="macs-ledger-group-table"></tbody></table></div>
+ <p class="macs-note">The optional range assigns every unresolved record to one category for an independent arithmetic bound. The two upper bounds cannot both be interpreted as a joint prediction. Missing records are not recoded as zero; an empty observed ledger can have nonzero declared placeholders.</p>
+ <h3>04 · Source record identities in selected scope</h3>
+ <div class="macs-scroll"><table><caption>Every present record retains its fictional parent fixture and explicit source label. Missing records have no fabricated identity.</caption><thead><tr><th scope="col">Record</th><th scope="col">Reported label</th><th scope="col">Provenance</th><th scope="col">Parent</th></tr></thead><tbody id="macs-ledger-record-table"></tbody></table></div>
+ <p>No measured specimen, biological process, viability estimate, yield estimate, equipment program, instrument operating settings, firmware, clinical claim, or physical calibration is represented. This is an auditable integer record comparison only.</p>
+</section>
+<script>import '../../lib/equipment/07-08/ledger-client.mjs';</script>
+<style>
+.macs-ledger{margin:2rem 0;min-width:0;max-width:100%;--macs-rule:color-mix(in srgb,currentColor 26%,transparent)}
+.macs-kicker{font-family:var(--font-label,Arial,sans-serif);font-size:.9rem;letter-spacing:.04em}
+.macs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.macs-card{min-width:0;border:1px solid var(--macs-rule);padding:.8rem}
+.macs-row{display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0}.macs-note{font-size:.95rem}
+#macs-ledger-model{display:block;width:100%;height:clamp(300px,37vw,470px);background:var(--panel);touch-action:none;min-width:0}
+.macs-ledger button,.macs-ledger select,.macs-ledger input{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);padding:.4rem;box-sizing:border-box;min-width:0;max-width:100%;min-height:2.45rem;border-radius:3px}
+.macs-ledger button:disabled{opacity:.52}#macs-ledger-controls{display:grid;gap:.5rem;min-width:0;max-width:100%;margin-inline:0}
+.macs-ledger label{display:grid;gap:.2rem;font-size:1rem;min-width:0;max-width:100%}
+.macs-ledger select,#macs-ledger-file{width:100%;min-width:0;max-width:100%}
+.macs-io{display:grid;gap:.5rem;min-width:0}#macs-ledger-consent{background:var(--panel);color:var(--text);border:1px solid var(--border);max-width:min(90vw,34rem)}
+#macs-ledger-reading{display:block;overflow-wrap:anywhere;font-weight:600}.macs-scroll{overflow:auto;max-width:100%}
+.macs-scroll table{border-collapse:collapse;width:100%;font-size:.9rem}.macs-scroll caption{text-align:left}
+.macs-scroll :is(th,td){text-align:left;border-bottom:1px solid var(--macs-rule);padding:.45rem;white-space:nowrap}
+.macs-legend{display:flex;flex-wrap:wrap;gap:.5rem 1rem;list-style:none;padding:0;font-size:.9rem}.macs-legend i{display:inline-block;width:.9em;height:.9em;margin-right:.35em;border:1px solid var(--border)}
+.macs-a{background:#ae8251}.macs-b{background:#5c625f}.macs-u{background:#d5c7b0}.macs-m{background:#8e8a81}
+@media(max-width:850px){.macs-grid{grid-template-columns:minmax(0,1fr)}.macs-grid>*{min-width:0;max-width:100%}}
+</style>
