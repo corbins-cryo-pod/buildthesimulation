@@ -1,0 +1,12 @@
+{
+  "schema": "bts.equipment-current.v1",
+  "equipmentId": "07-05",
+  "scope": "documentary closed original source geometry and independent authored masks",
+  "original": "/equipment/07-05/incucyte-s3.glb",
+  "historical": "/simulations/crystal-palace/working-models/07-05.glb.gz",
+  "legacy": "/simulations/equipment/07-05/simulator/",
+  "graphic": "/equipment/07-05/graphic.mjs",
+  "interaction": "/equipment/07-05/xr.json",
+  "journal": "bts.07-05.independent-mask-review-journal.v1",
+  "flags": {"documentaryOnly":true,"independentAuthoredFixturesOnly":true,"physicalOperation":false,"acquiredImagery":false,"biological":false,"calibrated":false,"growthPrediction":false,"segmentationAlgorithm":false}
+}
