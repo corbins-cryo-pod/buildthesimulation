@@ -675,6 +675,84 @@ page=CoherentModelPage(raw);proof=dict(returnWait=dict(samples={}),phases=[]);ke
 bp["time"]=CoherentModelClock();bp["binding"]=lambda _p:copy.deepcopy(pd)
 p0coherent=bp["capture_coherent_pinch_phase"](page,proof,"returned-immediate",lambda:kept.append(copy.deepcopy(proof)))
 assert page.calls==1 and bp["coherent_pinch_sample_bound"](proof["returnWait"]["samples"]["returned-immediate"],p0coherent) and len(kept)==4
+oc_names={"front_occlusion_hover_bound","front_occlusion_driver_bound","observe_front_occlusion_approach","clear_front_occlusion_approach","drive_front_occlusion_pair","current_gesture_bound","typed_current_frame","exact_gesture_plan","exact_writer_bracket","independent_writer_bracket","mesh_owner_matches","independent_mesh_owner_matches"}
+ocb=namespace(q/"browser-qa.py",oc_names);oci=namespace(q/"evidence-check.py",oc_names)
+oc_document=dict(documentKey=["model",1,1,document],receiptCompletedMonotonicNs=1)
+oc_pt=[331.5789454861691,414.49878647818724];oc_xy=list(struct.unpack("<2f",struct.pack("<2f",*oc_pt)))
+oc_cam=copy.deepcopy(frame["camera"]);oc_scene=dict(scene,reviewVisible=True,canvasVisible=True)
+oc_lease=dict(held=[dict(name="bts.instrument.11-10.current.v1",mode="exclusive",clientId="modeled-occlusion-owner")],pending=[])
+oc_evidence=dict(raw="modeled-occlusion-raw",reads=3,writes=0,attempts=0,draws=76,authority="Exclusive writer lease",scene=oc_scene,nativeLease=oc_lease,held=[dict(name=oc_lease["held"][0]["name"],mode="exclusive")])
+oc_owner=dict(uuid="modeled-cowl",index=17,originalName="empty_fixed_base_center_cowl",nodeName="empty_fixed_base_center_cowl",rootUUID=scene["sourceUUID"],world=ident)
+oc_hit=dict(node=oc_owner["nodeName"],sourceNode=oc_owner["originalName"],uuid=oc_owner["uuid"],action=None,point=[0,0,0],distance=1)
+oc_roster=dict(**scene,meshes=[oc_owner])
+def oc_frame(t):return dict(copy.deepcopy(frame),camera=copy.deepcopy(oc_cam),sequence=76,observedTime=t)
+def oc_event(kind,t,button,buttons):
+ f=oc_frame(t+.125);ray=dict(**scene,pose="front",review=True,owned=True,hit=oc_hit,owner=oc_owner,rayOrigin=[0,0,1],rayDirection=[0,0,-1],frameSequence=f["sequence"],camera=f["camera"],rect=f["rect"])
+ return dict(**scene,kind=kind,nativeTime=t-.125,observedTime=t,frame=f,ray=ray,x=oc_xy[0],y=oc_xy[1],trusted=True,primary=True,pointerType="mouse",pointerId=1,button=button,buttons=buttons,targetInstrument=True,currentDocument=True,targetDocument=False,targetNode="CANVAS",target="instrument",raw=oc_evidence["raw"],authority=oc_evidence["authority"],reads=3,writes=0,attempts=0)
+oc_hover=oc_event("pointermove",11,-1,0);oc_down=oc_event("pointerdown",15,0,1);oc_up=oc_event("pointerup",15.5,0,0)
+oc_projection=dict(point=oc_pt,sourceUUID=scene["sourceUUID"],rows=[dict(hit=oc_hit,owner=oc_owner)]*9)
+oc_approach=dict(name="front-occlusion-approach",documentBefore=oc_document,documentAfter=oc_document,nativeFrameBefore=oc_frame(10),nativeFrameAfter=oc_frame(12),nativeBefore=[],native=[oc_hover],localObservedTime=12.125,driverIssueNs=100,driverReturnNs=110,ready=dict(event=oc_hover,frame=oc_frame(11.25),localObservedTime=11.375),readyObservedNs=120,driverObservedNs=130,after=oc_evidence)
+oc_clear=dict(issueNs=140,observedNs=150,before=[oc_hover],after=[],frame=oc_frame(13),localObservedTime=13.125)
+oc_plan=dict(name="front-occlusion",tiny=False,projection=oc_projection,native=[oc_down,oc_up],documentBefore=oc_document,documentAfter=oc_document,nativeFrameBefore=oc_frame(14),nativeFrameAfter=oc_frame(16),driverIssueNs=160,driverReturnNs=190,driverObservedNs=200)
+oc_proof=dict(before=oc_evidence,after=oc_evidence,projection=oc_projection,events=oc_plan["native"],source=oc_roster,plan=oc_plan,approach=oc_approach,clear=oc_clear,clickDrivers=[dict(method="mouse.down",button="left",issueNs=160,returnNs=170),dict(method="mouse.up",button="left",issueNs=180,returnNs=190)])
+for env in (ocb,oci):
+ fn=env["front_occlusion_driver_bound"];assert fn(oc_proof)
+ # Old genuine extra hover is not silently dropped or accepted.
+ bad=copy.deepcopy(oc_proof);h=oc_event("pointermove",14.5,-1,0);bad["events"].insert(0,h);bad["plan"]["native"]=bad["events"];assert not env["exact_gesture_plan"](bad["plan"],True) and not fn(bad);negative+=1
+ for path,val in ((("approach","nativeBefore"),[oc_hover]),(("approach","native"),[]),(("approach","ready","event","trusted"),False),(("approach","ready","event","pointerId"),True),(("approach","ready","frame","sourceUUID"),"foreign"),(("approach","readyObservedNs"),False),(("approach","after","raw"),"foreign"),(("clear","before"),[]),(("clear","after"),[oc_hover]),(("clear","issueNs"),129),(("clear","observedNs"),161),(("clear","frame","sourceUUID"),"foreign"),(("clickDrivers",0,"method"),"mouse.click"),(("clickDrivers",1,"button"),"right"),(("clickDrivers",0,"returnNs"),True),(("clickDrivers",1,"returnNs"),191)):
+  bad=copy.deepcopy(oc_proof);v=bad
+  for k in path[:-1]:v=v[k]
+  v[path[-1]]=val;assert not fn(bad),path;negative+=1
+ for key in ("approach","clear","clickDrivers"):
+  bad=copy.deepcopy(oc_proof);bad.pop(key);assert not fn(bad);negative+=1
+ # Coherent wrong hover owner, native identity, buttons, raw/authority:
+ # adversaries change all actual sample aliases, not merely one duplicate.
+ for field,val in (("trusted",False),("primary",False),("buttons",1),("button",0),("pointerId",True),("targetInstrument",False),("currentDocument",False),("x",oc_xy[0]+1),("raw","wrong"),("authority","wrong")):
+  bad=copy.deepcopy(oc_proof);h=bad["approach"]["native"][0];h[field]=val;bad["approach"]["ready"]["event"]=copy.deepcopy(h);bad["clear"]["before"]=[copy.deepcopy(h)];assert not fn(bad),field;negative+=1
+
+# Mock receiver exact actual QA helper control order (not native Chrome).
+# Source before/after and event rows explicitly modeled; old static genuine
+# pinned source geometry/solver tests retained separate, no physical claim.
+class OcModelReady:
+ def json_value(self):return copy.deepcopy(oc_approach["ready"])
+class OcModelClock:
+ def __init__(self):self.v=iter((100,110,120,130,140,150,160,170,180,190))
+ def monotonic_ns(self):return next(self.v)
+class OcModelMouse:
+ def __init__(self,owner):self.owner=owner
+ def move(self,*p):
+  assert list(p)==oc_pt;self.owner.trace.append("move")
+ def down(self,button):
+  assert button=="left" and self.owner.cleared;self.owner.trace.append("down")
+ def up(self,button):
+  assert button=="left" and self.owner.cleared;self.owner.trace.append("up")
+class OcModelPage:
+ def __init__(self,fail=False):self.trace=[];self.cleared=False;self.mouse=OcModelMouse(self);self.fail=fail;self.frameCalls=0
+ def evaluate(self,source):
+  if source=="qaCurrentNativeFrame()":self.frameCalls+=1;assert self.frameCalls==1;return copy.deepcopy(oc_approach["nativeFrameBefore"])
+  if source=="()=>structuredClone(qaPointer)":return []
+  if source.startswith("()=>structuredClone({native:qaPointer"):
+   self.trace.append("observe");return copy.deepcopy(dict(native=oc_approach["native"],frame=oc_approach["nativeFrameAfter"],localObservedTime=oc_approach["localObservedTime"]))
+  if source.startswith("()=>{const before=structuredClone(qaPointer)"):
+   assert self.trace==["move","wait","observe"];self.trace.append("clear");self.cleared=True;return {k:copy.deepcopy(oc_clear[k]) for k in ("before","after","frame","localObservedTime")}
+  raise AssertionError(source)
+ def wait_for_function(self,source,arg):
+  assert self.trace==["move"] and arg==dict(x=oc_pt[0],y=oc_pt[1],source=oc_projection["sourceUUID"],hit=oc_hit["uuid"]) and "qaPointer.length!==1" in source and "Math.fround(a.x)" in source
+  self.trace.append("wait")
+  if self.fail:raise RuntimeError("modeled missing native approach")
+  return OcModelReady()
+ocb["binding"]=lambda _p:copy.deepcopy(oc_document);ocb["early_state"]=lambda _p:copy.deepcopy(oc_evidence)
+ocb["time"]=OcModelClock();pp=OcModelPage();receipt={};kept=[]
+ocb["observe_front_occlusion_approach"](pp,oc_projection,oc_evidence,receipt,lambda:kept.append(copy.deepcopy(receipt)))
+ocb["clear_front_occlusion_approach"](pp,receipt,lambda:kept.append(copy.deepcopy(receipt)))
+assert ocb["drive_front_occlusion_pair"](pp,receipt,lambda:kept.append(copy.deepcopy(receipt)))==(160,190)
+assert pp.trace==["move","wait","observe","clear","down","up"] and receipt["approach"]==oc_approach and receipt["clear"]==oc_clear and receipt["clickDrivers"]==oc_proof["clickDrivers"]
+ocb["time"]=OcModelClock();pp=OcModelPage(True);receipt={};kept=[]
+try:ocb["observe_front_occlusion_approach"](pp,oc_projection,oc_evidence,receipt,lambda:kept.append(copy.deepcopy(receipt)))
+except RuntimeError:pass
+else:raise AssertionError("missing native approach advanced")
+assert pp.trace==["move","wait","observe"] and "failure" in kept[-1]["approach"] and kept[-1]["approach"]["failureObservation"]["native"]==[oc_hover] and "clear" not in receipt and "clickDrivers" not in receipt;negative+=1
+
 # Exact static JavaScript syntax of all native observer and constant driver
 # expressions; no browser, DOM emulation or actual input executed.
 jsrows=[dict(line=0,source=expr,kind="expr")]

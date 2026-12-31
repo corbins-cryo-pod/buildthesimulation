@@ -442,6 +442,45 @@ def exact_gesture_plan(q,ordinary):
    if type(f["sequence"]) is not int or v["observedTime"]>f["observedTime"] or not all(type(x) is int and x>0 for x in f["backing"]+f["viewport"]):return False
   return type(q["driverIssueNs"]) is int and type(q["driverReturnNs"]) is int and q["documentBefore"]["receiptCompletedMonotonicNs"]<=q["driverIssueNs"]<=q["driverReturnNs"]<=q["driverObservedNs"] and type(q["driverObservedNs"]) is int
  except (KeyError,TypeError,IndexError,ValueError,struct.error,OverflowError):return False
+def front_occlusion_hover_bound(a,q,old):
+ try:
+  if a["name"]!="front-occlusion-approach" or a["nativeBefore"]!=[] or not current_gesture_bound(a) or len(a["native"])!=1:return False
+  e=a["native"][0];f=e["frame"];r=e["ray"];ready=a["ready"];g=ready["frame"];b=a["after"];projected=q["rows"][4]
+  if [e["kind"],e["pointerType"]]!=["pointermove","mouse"] or e["trusted"] is not True or e["primary"] is not True or e["targetInstrument"] is not True or e["currentDocument"] is not True or e["targetDocument"] is not False or e["targetNode"]!="CANVAS" or e["target"]!="instrument" or type(e["pointerId"]) is not int or e["pointerId"]<0 or type(e["button"]) is not int or e["button"]!=-1 or type(e["buttons"]) is not int or e["buttons"]!=0:return False
+  if [e["x"],e["y"]]!=list(struct.unpack("<2f",struct.pack("<2f",*q["point"]))) or not all(type(e[k]) in (int,float) and math.isfinite(e[k]) for k in ("x","y")):return False
+  if r["owned"] is not True or r["hit"]["sourceNode"]!="empty_fixed_base_center_cowl" or r["hit"]["action"] is not None or r["hit"]["uuid"]!=projected["hit"]["uuid"] or r["owner"]!=projected["owner"] or r["sourceUUID"]!=q["sourceUUID"] or r["pose"]!="front" or r["review"] is not True:return False
+  if not independent_writer_bracket(old,b) or not all(old[k]==b[k] for k in ("raw","writes","attempts")) or e["raw"]!=old["raw"] or e["authority"]!=old["authority"] or not all(type(e[k]) is int and old[k]<=e[k]<=b[k] for k in ("reads","writes","attempts")):return False
+  if old["scene"]["sourceUUID"]!=q["sourceUUID"] or not all(f[k]==old["scene"][k]==b["scene"][k] for k in ("sceneUUID","cameraUUID","sourceUUID")):return False
+  if not typed_current_frame(g) or json.dumps(ready["event"],sort_keys=True)!=json.dumps(e,sort_keys=True) or not all(g[k]==f[k]==a["nativeFrameAfter"][k] for k in ("documentURL","timeOrigin","sourceUUID","sceneUUID","cameraUUID","viewport","rect","backing")):return False
+  if not f["sequence"]<=g["sequence"]<=a["nativeFrameAfter"]["sequence"] or (f["sequence"]==g["sequence"] and f["camera"]!=g["camera"]) or (g["sequence"]==a["nativeFrameAfter"]["sequence"] and g["camera"]!=a["nativeFrameAfter"]["camera"]):return False
+  if not a["nativeFrameBefore"]["camera"]==f["camera"]==g["camera"]==a["nativeFrameAfter"]["camera"]:return False
+  ts=[f["observedTime"],g["observedTime"],ready["localObservedTime"],a["nativeFrameAfter"]["observedTime"],a["localObservedTime"]]
+  if any(type(x) not in (int,float) or not math.isfinite(x) or x<0 for x in ts) or ts!=sorted(ts):return False
+  h=[a["documentBefore"]["receiptCompletedMonotonicNs"],a["driverIssueNs"],a["driverReturnNs"],a["readyObservedNs"],a["driverObservedNs"]]
+  return all(type(x) is int and x>=0 for x in h) and h==sorted(h)
+ except (KeyError,TypeError,ValueError,IndexError,AssertionError,struct.error,OverflowError):return False
+
+def front_occlusion_driver_bound(q):
+ try:
+  a=q["approach"];clear=q["clear"];p=q["plan"];before=q["before"];after=q["after"];rows=q["events"];roster=q["source"];projection=q["projection"]
+  if not front_occlusion_hover_bound(a,projection,before) or not exact_gesture_plan(p,True) or p["native"]!=rows or p["projection"]!=projection or p["name"]!="front-occlusion" or p["tiny"] is not False:return False
+  e=a["native"][0]
+  if not independent_mesh_owner_matches(e["ray"],roster) or not independent_writer_bracket(a["after"],after) or not all(before[k]==a["after"][k]==after[k] for k in ("raw","writes","attempts")):return False
+  if type(clear["before"]) is not list or json.dumps(clear["before"],sort_keys=True)!=json.dumps(a["native"],sort_keys=True) or clear["after"]!=[] or type(clear["after"]) is not list:return False
+  f=clear["frame"];b=a["nativeFrameAfter"];z=p["nativeFrameBefore"]
+  if not typed_current_frame(f) or not all(f[k]==b[k]==z[k] for k in ("documentURL","timeOrigin","sourceUUID","sceneUUID","cameraUUID","viewport","rect","backing","camera")) or not b["sequence"]<=f["sequence"]<=z["sequence"]:return False
+  t=[a["localObservedTime"],f["observedTime"],clear["localObservedTime"],z["observedTime"]]
+  if any(type(v) not in (int,float) or not math.isfinite(v) or v<0 for v in t) or t!=sorted(t):return False
+  if not a["documentBefore"]==a["documentAfter"]==p["documentBefore"]==p["documentAfter"]:return False
+  ds=q["clickDrivers"]
+  if type(ds) is not list or len(ds)!=2 or [(d["method"],d["button"]) for d in ds]!=[("mouse.down","left"),("mouse.up","left")]:return False
+  h=[a["driverObservedNs"],clear["issueNs"],clear["observedNs"],p["driverIssueNs"],ds[0]["issueNs"],ds[0]["returnNs"],ds[1]["issueNs"],ds[1]["returnNs"],p["driverReturnNs"],p["driverObservedNs"]]
+  if any(type(v) is not int or v<0 for v in h) or h!=sorted(h) or p["driverIssueNs"]!=ds[0]["issueNs"] or p["driverReturnNs"]!=ds[1]["returnNs"]:return False
+  motion=[v for v in rows if v["kind"] in ("pointerdown","pointerup")]
+  if [v["kind"] for v in motion]!=["pointerdown","pointerup"] or not all(type(v["pointerId"]) is int and v["pointerId"]==e["pointerId"] for v in motion):return False
+  return all(v["ray"]["hit"]["sourceNode"]=="empty_fixed_base_center_cowl" and v["ray"]["hit"]["uuid"]==e["ray"]["hit"]["uuid"] and v["ray"]["hit"]["action"] is None for v in motion)
+ except (KeyError,TypeError,ValueError,IndexError,AssertionError,struct.error,OverflowError):return False
+
 def independent_native_gesture(q,ordinary):
  # Complete ordered actual canvas event stream. Native capture coordinates
  # are metadata, not the motion coordinates. Actual source action and
@@ -1088,6 +1127,8 @@ for q in ptr+motions:
  for e in q["native"]:
   if e["kind"] in ("pointerdown","pointermove","pointerup") and e["ray"] and e["ray"]["hit"]:verify_native_ray(e["ray"],[e["x"],e["y"]],e["ray"]["hit"]["sourceNode"],False,False,r)
 occlusion=load("native-front-occlusion.json");assert occlusion["plan"]["native"]==occlusion["events"] and occlusion["plan"]["projection"]==occlusion["projection"] and exact_gesture_plan(occlusion["plan"],True);assert independent_writer_bracket(occlusion["before"],occlusion["after"]) and all(occlusion["before"][k]==occlusion["after"][k] for k in ("raw","writes","attempts"));r=occlusion["source"];exact_source_roster(r);assert exact_source_projection(occlusion["projection"],r)
+assert front_occlusion_driver_bound(occlusion)
+hover=occlusion["approach"]["native"][0];verify_native_ray(hover["ray"],[hover["x"],hover["y"]],"empty_fixed_base_center_cowl",False,False,r)
 for q in occlusion["projection"]["rows"]:verify_native_ray(q,q["point"],"empty_fixed_base_center_cowl",False,False,r)
 moved=[e for e in occlusion["events"] if e["kind"] in ("pointerdown","pointerup")];assert [e["kind"] for e in moved]==["pointerdown","pointerup"] and type(moved[0]["pointerId"]) is int and moved[0]["pointerId"]==moved[1]["pointerId"] and [e["buttons"] for e in moved]==[1,0]
 for e in moved:assert e["trusted"] is e["primary"] is e["targetInstrument"] is e["currentDocument"] is True and e["pointerType"]=="mouse" and e["targetNode"]=="CANVAS" and e["ray"]["hit"]["action"] is None;verify_native_ray(e["ray"],[e["x"],e["y"]],"empty_fixed_base_center_cowl",False,False,r)
@@ -1499,7 +1540,7 @@ for c0 in load("consent-cases.json"):
   if c0[k] is not None:verify_action_binding(c0[k]["document"],c0[k]["observedMonotonicNs"])
 for v in load("theme-proof.json")[:2]:
  assert verify_action_binding(v["documentBefore"],v["issueNs"])==verify_action_binding(v["documentAfter"],v["observedNs"])
-for v in load("pointers.json")+load("motions.json")+[load("native-front-occlusion.json")["plan"]]:
+for v in load("pointers.json")+load("motions.json")+[load("native-front-occlusion.json")["plan"],load("native-front-occlusion.json")["approach"]]:
  assert verify_action_binding(v["documentBefore"],v["driverIssueNs"])==verify_action_binding(v["documentAfter"],v["driverObservedNs"])
 for v in load("charts.json"):
  assert all(type(v[k]) is int and v[k]>=0 for k in ("beforeHostMonotonicNs","afterHostMonotonicNs")) and v["beforeHostMonotonicNs"]<=v["afterHostMonotonicNs"]

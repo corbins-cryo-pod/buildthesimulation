@@ -1371,6 +1371,45 @@ def exact_gesture_plan(q,ordinary):
    if type(f["sequence"]) is not int or v["observedTime"]>f["observedTime"] or not all(type(x) is int and x>0 for x in f["backing"]+f["viewport"]):return False
   return type(q["driverIssueNs"]) is int and type(q["driverReturnNs"]) is int and q["documentBefore"]["receiptCompletedMonotonicNs"]<=q["driverIssueNs"]<=q["driverReturnNs"]<=q["driverObservedNs"] and type(q["driverObservedNs"]) is int
  except (KeyError,TypeError,IndexError,ValueError,struct.error,OverflowError):return False
+def front_occlusion_hover_bound(a,q,old):
+ try:
+  if a["name"]!="front-occlusion-approach" or a["nativeBefore"]!=[] or not current_gesture_bound(a) or len(a["native"])!=1:return False
+  e=a["native"][0];f=e["frame"];r=e["ray"];ready=a["ready"];g=ready["frame"];b=a["after"];projected=q["rows"][4]
+  if [e["kind"],e["pointerType"]]!=["pointermove","mouse"] or e["trusted"] is not True or e["primary"] is not True or e["targetInstrument"] is not True or e["currentDocument"] is not True or e["targetDocument"] is not False or e["targetNode"]!="CANVAS" or e["target"]!="instrument" or type(e["pointerId"]) is not int or e["pointerId"]<0 or type(e["button"]) is not int or e["button"]!=-1 or type(e["buttons"]) is not int or e["buttons"]!=0:return False
+  if [e["x"],e["y"]]!=list(struct.unpack("<2f",struct.pack("<2f",*q["point"]))) or not all(type(e[k]) in (int,float) and math.isfinite(e[k]) for k in ("x","y")):return False
+  if r["owned"] is not True or r["hit"]["sourceNode"]!="empty_fixed_base_center_cowl" or r["hit"]["action"] is not None or r["hit"]["uuid"]!=projected["hit"]["uuid"] or r["owner"]!=projected["owner"] or r["sourceUUID"]!=q["sourceUUID"] or r["pose"]!="front" or r["review"] is not True:return False
+  if not exact_writer_bracket(old,b) or not all(old[k]==b[k] for k in ("raw","writes","attempts")) or e["raw"]!=old["raw"] or e["authority"]!=old["authority"] or not all(type(e[k]) is int and old[k]<=e[k]<=b[k] for k in ("reads","writes","attempts")):return False
+  if old["scene"]["sourceUUID"]!=q["sourceUUID"] or not all(f[k]==old["scene"][k]==b["scene"][k] for k in ("sceneUUID","cameraUUID","sourceUUID")):return False
+  if not typed_current_frame(g) or json.dumps(ready["event"],sort_keys=True)!=json.dumps(e,sort_keys=True) or not all(g[k]==f[k]==a["nativeFrameAfter"][k] for k in ("documentURL","timeOrigin","sourceUUID","sceneUUID","cameraUUID","viewport","rect","backing")):return False
+  if not f["sequence"]<=g["sequence"]<=a["nativeFrameAfter"]["sequence"] or (f["sequence"]==g["sequence"] and f["camera"]!=g["camera"]) or (g["sequence"]==a["nativeFrameAfter"]["sequence"] and g["camera"]!=a["nativeFrameAfter"]["camera"]):return False
+  if not a["nativeFrameBefore"]["camera"]==f["camera"]==g["camera"]==a["nativeFrameAfter"]["camera"]:return False
+  ts=[f["observedTime"],g["observedTime"],ready["localObservedTime"],a["nativeFrameAfter"]["observedTime"],a["localObservedTime"]]
+  if any(type(x) not in (int,float) or not math.isfinite(x) or x<0 for x in ts) or ts!=sorted(ts):return False
+  h=[a["documentBefore"]["receiptCompletedMonotonicNs"],a["driverIssueNs"],a["driverReturnNs"],a["readyObservedNs"],a["driverObservedNs"]]
+  return all(type(x) is int and x>=0 for x in h) and h==sorted(h)
+ except (KeyError,TypeError,ValueError,IndexError,AssertionError,struct.error,OverflowError):return False
+
+def front_occlusion_driver_bound(q):
+ try:
+  a=q["approach"];clear=q["clear"];p=q["plan"];before=q["before"];after=q["after"];rows=q["events"];roster=q["source"];projection=q["projection"]
+  if not front_occlusion_hover_bound(a,projection,before) or not exact_gesture_plan(p,True) or p["native"]!=rows or p["projection"]!=projection or p["name"]!="front-occlusion" or p["tiny"] is not False:return False
+  e=a["native"][0]
+  if not mesh_owner_matches(e["ray"],roster) or not exact_writer_bracket(a["after"],after) or not all(before[k]==a["after"][k]==after[k] for k in ("raw","writes","attempts")):return False
+  if type(clear["before"]) is not list or json.dumps(clear["before"],sort_keys=True)!=json.dumps(a["native"],sort_keys=True) or clear["after"]!=[] or type(clear["after"]) is not list:return False
+  f=clear["frame"];b=a["nativeFrameAfter"];z=p["nativeFrameBefore"]
+  if not typed_current_frame(f) or not all(f[k]==b[k]==z[k] for k in ("documentURL","timeOrigin","sourceUUID","sceneUUID","cameraUUID","viewport","rect","backing","camera")) or not b["sequence"]<=f["sequence"]<=z["sequence"]:return False
+  t=[a["localObservedTime"],f["observedTime"],clear["localObservedTime"],z["observedTime"]]
+  if any(type(v) not in (int,float) or not math.isfinite(v) or v<0 for v in t) or t!=sorted(t):return False
+  if not a["documentBefore"]==a["documentAfter"]==p["documentBefore"]==p["documentAfter"]:return False
+  ds=q["clickDrivers"]
+  if type(ds) is not list or len(ds)!=2 or [(d["method"],d["button"]) for d in ds]!=[("mouse.down","left"),("mouse.up","left")]:return False
+  h=[a["driverObservedNs"],clear["issueNs"],clear["observedNs"],p["driverIssueNs"],ds[0]["issueNs"],ds[0]["returnNs"],ds[1]["issueNs"],ds[1]["returnNs"],p["driverReturnNs"],p["driverObservedNs"]]
+  if any(type(v) is not int or v<0 for v in h) or h!=sorted(h) or p["driverIssueNs"]!=ds[0]["issueNs"] or p["driverReturnNs"]!=ds[1]["returnNs"]:return False
+  motion=[v for v in rows if v["kind"] in ("pointerdown","pointerup")]
+  if [v["kind"] for v in motion]!=["pointerdown","pointerup"] or not all(type(v["pointerId"]) is int and v["pointerId"]==e["pointerId"] for v in motion):return False
+  return all(v["ray"]["hit"]["sourceNode"]=="empty_fixed_base_center_cowl" and v["ray"]["hit"]["uuid"]==e["ray"]["hit"]["uuid"] and v["ray"]["hit"]["action"] is None for v in motion)
+ except (KeyError,TypeError,ValueError,IndexError,AssertionError,struct.error,OverflowError):return False
+
 def exact_native_gesture(q,ordinary):
  # Complete ordered actual canvas event stream. Native capture coordinates
  # are metadata, not the motion coordinates. Actual source action and
@@ -2332,15 +2371,53 @@ def ui_action(p,selector,kind,payload=None):
  else:click(p,selector)
  b=early_state(p);assert raw(p)==expected_append(old,kind,payload) and writes(p)==w+1 and b["attempts"]==a["attempts"]+1 and body_ids(metric_data(p))==ids and original_pose_same(a["scene"],b["scene"])
  step("actual detached abstract paper action "+kind)
+def observe_front_occlusion_approach(p,q,old,proof,retain):
+ a=dict(name="front-occlusion-approach",documentBefore=binding(p),nativeFrameBefore=p.evaluate("qaCurrentNativeFrame()"),nativeBefore=p.evaluate("()=>structuredClone(qaPointer)"));proof["approach"]=a;retain()
+ assert a["nativeBefore"]==[]
+ a["driverIssueNs"]=time.monotonic_ns();retain()
+ p.mouse.move(*q["point"]);a["driverReturnNs"]=time.monotonic_ns();retain()
+ try:
+  args=dict(x=q["point"][0],y=q["point"][1],source=q["sourceUUID"],hit=q["rows"][4]["hit"]["uuid"])
+  native_ready=p.wait_for_function("""a=>{if(qaPointer.length!==1)return false;const e=qaPointer[0],r=e.ray;if(e.kind!=='pointermove'||e.trusted!==true||e.primary!==true||e.pointerType!=='mouse'||e.pointerId<0||!Number.isInteger(e.pointerId)||e.button!==-1||e.buttons!==0||e.targetInstrument!==true||e.currentDocument!==true||e.targetNode!=='CANVAS'||e.target!=='instrument'||e.x!==Math.fround(a.x)||e.y!==Math.fround(a.y)||r?.owned!==true||r.sourceUUID!==a.source||r.hit?.sourceNode!=='empty_fixed_base_center_cowl'||r.hit.uuid!==a.hit||r.hit.action!==null)return false;return structuredClone({event:e,frame:qaCurrentNativeFrame(),localObservedTime:performance.now()})}""",arg=args)
+  a["ready"]=native_ready.json_value();a["readyObservedNs"]=time.monotonic_ns();retain()
+  snap=p.evaluate("()=>structuredClone({native:qaPointer,frame:qaCurrentNativeFrame(),localObservedTime:performance.now()})");a.update(native=snap["native"],nativeFrameAfter=snap["frame"],localObservedTime=snap["localObservedTime"],driverObservedNs=time.monotonic_ns());retain()
+  a["documentAfter"]=binding(p);a["after"]=early_state(p);retain()
+  assert front_occlusion_hover_bound(a,q,old),a
+ except BaseException as err:
+  a["failure"]=repr(err)
+  try:a["failureObservation"]=p.evaluate("()=>structuredClone({native:qaPointer,frame:qaCurrentNativeFrame(),localObservedTime:performance.now()})")
+  except BaseException as inner:a["failureObservationError"]=repr(inner)
+  retain();raise
+ return a
+
+def clear_front_occlusion_approach(p,proof,retain):
+ c=dict(issueNs=time.monotonic_ns());proof["clear"]=c;retain()
+ rec=p.evaluate("()=>{const before=structuredClone(qaPointer),frame=qaCurrentNativeFrame();qaPointer=[];return {before,after:structuredClone(qaPointer),frame,localObservedTime:performance.now()}}")
+ c.update(rec,observedNs=time.monotonic_ns());retain()
+ assert type(c["before"]) is list and json.dumps(c["before"],sort_keys=True)==json.dumps(proof["approach"]["native"],sort_keys=True) and type(c["after"]) is list and c["after"]==[],c
+
+def drive_front_occlusion_pair(p,proof,retain):
+ ds=[];proof["clickDrivers"]=ds
+ for method,fn in (("mouse.down",p.mouse.down),("mouse.up",p.mouse.up)):
+  e=dict(method=method,button="left",issueNs=time.monotonic_ns());ds.append(e);retain()
+  fn(button="left");e["returnNs"]=time.monotonic_ns();retain()
+ return ds[0]["issueNs"],ds[1]["returnNs"]
+
 def source_occlusion(p):
  pose(p,"front");fix=pointer_canvas(p)
+ proof={}
+ def retain():save("native-front-occlusion.json",proof)
  try:
-  actual_pointer_setup(p);a=early_state(p);q=projected_target(p,"opaque_external_contact_mark",[0,0,0]);assert exact_offset_points(q["rows"],q["point"],.5)
+  actual_pointer_setup(p);a=early_state(p);q=projected_target(p,"opaque_external_contact_mark",[0,0,0]);proof.update(before=a,projection=q);retain();assert exact_offset_points(q["rows"],q["point"],.5)
   assert all(x["hit"]["sourceNode"]=="empty_fixed_base_center_cowl" and x["hit"]["action"] is None for x in q["rows"])
-  p.mouse.move(*q["point"]);p.evaluate("qaPointer=[]");doc=binding(p);native_before=p.evaluate("qaCurrentNativeFrame()");issue=time.monotonic_ns();p.mouse.click(*q["point"]);returned=time.monotonic_ns();settle(p);capture=p.evaluate("()=>({native:qaPointer,frame:qaCurrentNativeFrame()})");actual=capture["native"];native_after=capture["frame"];observed=time.monotonic_ns();end=binding(p);b=early_state(p)
+  observe_front_occlusion_approach(p,q,a,proof,retain);clear_front_occlusion_approach(p,proof,retain)
+  doc=binding(p);native_before=p.evaluate("qaCurrentNativeFrame()");issue,returned=drive_front_occlusion_pair(p,proof,retain);settle(p);capture=p.evaluate("()=>({native:qaPointer,frame:qaCurrentNativeFrame()})");actual=capture["native"];native_after=capture["frame"];observed=time.monotonic_ns();end=binding(p);b=early_state(p)
   plan=dict(tiny=False,name="front-occlusion",projection=q,native=actual,documentBefore=doc,documentAfter=end,nativeFrameBefore=native_before,nativeFrameAfter=native_after,driverIssueNs=issue,driverReturnNs=returned,driverObservedNs=observed)
-  roster=source_scene_roster(p);save("native-front-occlusion.json",dict(before=a,after=b,projection=q,events=actual,source=roster,plan=plan));assert exact_gesture_plan(plan,True) and exact_source_projection(q,roster)
+  roster=source_scene_roster(p);proof.update(after=b,events=actual,source=roster,plan=plan);retain();assert exact_gesture_plan(plan,True) and exact_source_projection(q,roster)
+  assert front_occlusion_driver_bound(proof)
   motion=[e for e in actual if e["kind"] in ("pointerdown","pointerup")];assert [e["kind"] for e in motion]==["pointerdown","pointerup"] and type(motion[0]["pointerId"]) is int and motion[0]["pointerId"]==motion[1]["pointerId"] and [e["buttons"] for e in motion]==[1,0] and exact_writer_bracket(a,b) and all(a[k]==b[k] for k in ("raw","writes","attempts")) and all(e["trusted"] is e["primary"] is e["targetInstrument"] is True and e["targetNode"]=="CANVAS" and e["currentDocument"] is True and e["pointerType"]=="mouse" and e["ray"]["owned"] is True and e["ray"]["hit"]["sourceNode"]=="empty_fixed_base_center_cowl" and e["ray"]["hit"]["action"] is None for e in motion)
+ except BaseException as err:
+  proof["failure"]=repr(err);retain();raise
  finally:pointer_unfix(p,fix)
 def run(browser):
  c=ctx(browser,touch=True,stored=fixtures["initial"]["raw"]);p=page_new(c,"desktop")
