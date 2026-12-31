@@ -1,0 +1,415 @@
+name: 07-09 Lonza bounded native fourth
+on:
+  push:
+    branches: [equipment/qa-07-09-lonza-fourth-573d05]
+    paths:
+      - 'scripts/equipment-models/07-09/**'
+      - '.github/workflows/equipment-07-09-lonza-native-first.yml'
+      - 'src/lib/equipment/07-09/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: equipment-07-09-lonza-native-fourth-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [normal, pointer, focus, authority, consent, gl, lifecycle, integrity, viewport, visual, narrow_320, narrow_390, narrow_768]
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      QA_CASE: ${{ matrix.case }}
+      QA_BRANCH: refs/heads/equipment/qa-07-09-lonza-fourth-573d05
+    steps:
+      - name: First natural event and evidence root
+        shell: bash
+        run: |
+          set -euo pipefail
+          export QA_OUT="$RUNNER_TEMP/lonza-0709-evidence"
+          echo "QA_OUT=$QA_OUT" >> "$GITHUB_ENV"
+          mkdir -p "$QA_OUT"
+          python - <<'PY'
+          import json,os,pathlib
+          e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':os.environ['QA_BRANCH']}
+          assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
+          evidence={k:e[k]for k in expected};assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted'))
+          (pathlib.Path(os.environ['QA_OUT'])/'first-natural-event.json').write_text(json.dumps(evidence,indent=2)+'\n')
+          PY
+      - name: Preserve exact first natural terminal RED and artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior="$QA_OUT/prior-first"
+          mkdir -p "$prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53041757524" > "$prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53041757524/attempts/1/jobs?per_page=100" > "$prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53041757524/artifacts?per_page=100" > "$prior/artifacts.json"
+          python - "$prior" <<'PY'
+          import json,pathlib,sys
+          d=pathlib.Path(sys.argv[1]);read=lambda n:json.loads((d/n).read_text());r=read('run.json');head='2063e6e34be68d13d12a2d1d9ed1e47a8f405f1b'
+          assert (r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(53041757524,head,'equipment/qa-07-09-lonza-first-99ad68',1,'push','completed','failure')
+          expected_jobs={"capture (authority)":164242642352,"capture (consent)":164242642319,"capture (focus)":164242641946,"capture (gl)":164242642415,"capture (integrity)":164242642276,"capture (lifecycle)":164242642639,"capture (narrow_320)":164242642430,"capture (narrow_390)":164242642325,"capture (narrow_768)":164242642486,"capture (normal)":164242642563,"capture (pointer)":164242642249,"capture (viewport)":164242642412,"capture (visual)":164242642331,"strict-union":164244354152}
+          jobs=read('jobs.json');assert jobs['total_count']==len(jobs['jobs'])==14 and {j['name']:j['id']for j in jobs['jobs']}==expected_jobs
+          for j in jobs['jobs']:
+           assert (j['run_id'],j['head_sha'],j['run_attempt'],j['status'],j['conclusion'])==(53041757524,head,1,'completed','failure')
+           steps={s['name']:s for s in j['steps']}
+           gate='Independent fresh standard production rebuild' if j['name']=='strict-union' else 'Pinned Node 24 and unchanged standard production build'
+           skipped='Exact official natural jobs and independent strict union' if j['name']=='strict-union' else 'Actual headful native Chromium case'
+           assert steps[gate]['conclusion']=='failure' and steps[skipped]['conclusion']=='skipped'
+          expected_artifacts={"lonza-0709-authority":[18360949954,176351,"sha256:7359075a9f144779ba8a8e71bc6714725ec1f62e570542a163e6a19a1802f917"],"lonza-0709-consent":[18361711229,176148,"sha256:83b22e126ae4a001d16ac534aa414e391768a9123cc34b03d329bb237d92325f"],"lonza-0709-focus":[18360129860,176194,"sha256:cfde77a85b8fec7e4ec7a36ccfd9464381e1be8c7f0db33302c829949abdb03d"],"lonza-0709-gl":[18361232096,175450,"sha256:441ed827a94cc1d124d31485c0d5d1c6bdf435580f91abdd837c119e4a2a29c9"],"lonza-0709-integrity":[18361027773,175411,"sha256:186c0403a087a61175aab7ce8767460a177678d23513d9ce9deabbf2ccfa4e93"],"lonza-0709-lifecycle":[18360089367,176238,"sha256:0285e1c138c98fb687852cdd02bac0aa6679483f366a36e37f68cae251e3c1db"],"lonza-0709-narrow_320":[18362265161,175841,"sha256:c90c7c6031ecf0a83e761d588afc1fa1503970f4b729dfa2224db5c9a9c3b045"],"lonza-0709-narrow_390":[18362305007,175921,"sha256:1b1b5f18055ad84232bea4f8dc7809715836e9cbad0c2f6a3b014a28539c5915"],"lonza-0709-narrow_768":[18361632871,175680,"sha256:05856a3bd2b260697cffc667212f5e4140ff2b12c0e8f100b44ced9f6ba66158"],"lonza-0709-normal":[18362085652,175652,"sha256:a2bd7648485734adeeb599a7400c44ef1954d87dfd924c4e29a078435a4e11cf"],"lonza-0709-pointer":[18360618922,175662,"sha256:47e0702aacafc9d94e64d1726dcbf387cb4662081fcdc50c1e162556b5158b67"],"lonza-0709-strict-union":[18362106035,43194,"sha256:1aeb03cfb849e49593758c4c904daeca3a6c5492ef3d7593e9e4f7c723169790"],"lonza-0709-viewport":[18361441594,175815,"sha256:e04257329a557ec140ffcb1a5fb66c471ed4f6aea858f0192cb9b7e0c0a3ae63"],"lonza-0709-visual":[18361592932,176393,"sha256:177fee814c887df7f3c63f16fb9fbd07586d7083d155d24a847fdd678aeaa43a"]}
+          artifacts=read('artifacts.json');assert artifacts['total_count']==len(artifacts['artifacts'])==14 and {a['name']:[a['id'],a['size_in_bytes'],a['digest']]for a in artifacts['artifacts']}==expected_artifacts
+          assert all(a['workflow_run']['id']==53041757524 and a['workflow_run']['head_sha']==head and a['workflow_run']['head_branch']==r['head_branch'] for a in artifacts['artifacts'])
+          (d/'verified.json').write_text(json.dumps({'run':53041757524,'head':head,'jobs':expected_jobs,'artifacts':expected_artifacts,'conclusion':'failure','nativeBrowserStarted':False},indent=2)+'\n')
+          PY
+      - name: Preserve exact second natural terminal RED and artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior="$QA_OUT/prior-second"
+          mkdir -p "$prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53043454446" > "$prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53043454446/attempts/1/jobs?per_page=100" > "$prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53043454446/artifacts?per_page=100" > "$prior/artifacts.json"
+          python - "$prior" <<'PY'
+          import json,pathlib,sys
+          d=pathlib.Path(sys.argv[1]);read=lambda n:json.loads((d/n).read_text());r=read('run.json');head='87f08f786b8840e5536d428afccffa342cd67888'
+          assert (r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(53043454446,head,'equipment/qa-07-09-lonza-second-2063e6',1,'push','completed','failure')
+          expected_jobs={"capture (authority)":[164248247237,"success"],"capture (consent)":[164248247524,"success"],"capture (focus)":[164248246995,"success"],"capture (gl)":[164248247406,"failure"],"capture (integrity)":[164248247409,"success"],"capture (lifecycle)":[164248247441,"success"],"capture (narrow_320)":[164248247455,"failure"],"capture (narrow_390)":[164248247488,"failure"],"capture (narrow_768)":[164248247460,"failure"],"capture (normal)":[164248247335,"success"],"capture (pointer)":[164248247426,"success"],"capture (viewport)":[164248247252,"failure"],"capture (visual)":[164248247437,"success"],"strict-union":[164250714661,"failure"]}
+          jobs=read('jobs.json');assert jobs['total_count']==len(jobs['jobs'])==14 and {j['name']:[j['id'],j['conclusion']]for j in jobs['jobs']}==expected_jobs
+          for j in jobs['jobs']:
+           assert (j['run_id'],j['head_sha'],j['run_attempt'],j['status'])==(53043454446,head,1,'completed')
+           steps={s['name']:s['conclusion']for s in j['steps']}
+           gate='Exact official natural jobs and independent strict union' if j['name']=='strict-union' else 'Actual headful native Chromium case'
+           assert steps[gate]==j['conclusion']
+          expected_artifacts={"lonza-0709-authority":[18362096892,283785,"sha256:185a0b1ffd2758156901c3bbdd1894d5ab5964abafddd01c8c3d8ffdeeb12c52"],"lonza-0709-consent":[18361034033,269336,"sha256:04bba37a369ec36ccd3e67509826f4ee248e78fce35ad4ab4dbb6068d75df11a"],"lonza-0709-focus":[18360994797,322620,"sha256:68ff816985813ed13f8f33b461abd1b86aa25d34c01cb8ba24973f8d6bf4bf79"],"lonza-0709-gl":[18362291785,232378,"sha256:438bec62abe4dfcb3765f62c9b1369f9382d98e32e8223a2c172439a92270ed8"],"lonza-0709-integrity":[18361273443,242536,"sha256:9883a7b0f93349aa5ed50f95da22071e6e7864e1b0e292f3718700656c2ff2a0"],"lonza-0709-lifecycle":[18362910934,294248,"sha256:e157365445ba7c3ce746cb6657157695107bc18e6a065abc3e46226f3102fa2c"],"lonza-0709-narrow_320":[18362231946,274539,"sha256:9c51136e7b511cfc45cd0964502f3af75f2866fcb397c21b7a3839aef0311c52"],"lonza-0709-narrow_390":[18362570780,273883,"sha256:53ce9e8cd551b375296a542d49d78790f8c0fb624b88a41347cddcf9663692e4"],"lonza-0709-narrow_768":[18362012157,2321304,"sha256:8090c43fa4c20dd33e2f3a90036942290b1edcc08130e0ca189835588d40108e"],"lonza-0709-normal":[18362146832,506153,"sha256:1e662ff69228f63183f8c90f03698e43c7d0682f96c7eae2034e6d1dac38b551"],"lonza-0709-pointer":[18361394042,493657,"sha256:4417ae79826232fe7623a6f6253a5c1f5a6179bd9b51c05810bfd5d4ec780a65"],"lonza-0709-strict-union":[18363385173,146543,"sha256:85871596c0be6495fba233189ad92fc45fb9b16891eb09685a4479fe33441b4d"],"lonza-0709-viewport":[18362087409,273969,"sha256:5b24e2c92fc6848e211a7511b0edf1c58f2604f25558a3460e56ad031c30e788"],"lonza-0709-visual":[18362321771,16773623,"sha256:8129c62dec24c2c081656a74df72aa0d8b4de9c1337719e9da92a2c8757296a0"]}
+          artifacts=read('artifacts.json');assert artifacts['total_count']==len(artifacts['artifacts'])==14 and {a['name']:[a['id'],a['size_in_bytes'],a['digest']]for a in artifacts['artifacts']}==expected_artifacts
+          assert all(a['workflow_run']['id']==53043454446 and a['workflow_run']['head_sha']==head and a['workflow_run']['head_branch']==r['head_branch'] for a in artifacts['artifacts'])
+          (d/'verified.json').write_text(json.dumps({'run':53043454446,'head':head,'jobs':expected_jobs,'artifacts':expected_artifacts,'conclusion':'failure','captureGreen':8,'captureRed':5},indent=2)+'\n')
+          PY
+      - name: Preserve exact third natural terminal RED and artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior="$QA_OUT/prior-third"
+          mkdir -p "$prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53050234242" > "$prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53050234242/attempts/1/jobs?per_page=100" > "$prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53050234242/artifacts?per_page=100" > "$prior/artifacts.json"
+          python - "$prior" <<'PY'
+          import json,pathlib,sys
+          d=pathlib.Path(sys.argv[1]);read=lambda n:json.loads((d/n).read_text());r=read('run.json');head='4534db39e9f18a7ef718c229913fbbc3de2edc35'
+          assert (r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(53050234242,head,'equipment/qa-07-09-lonza-third-573d05',1,'push','completed','failure')
+          expected_jobs={"capture (normal)":[164270524445,"success"],"capture (focus)":[164270524708,"success"],"capture (narrow_390)":[164270524709,"success"],"capture (authority)":[164270524732,"success"],"capture (consent)":[164270524748,"success"],"capture (gl)":[164270524761,"success"],"capture (narrow_768)":[164270524777,"success"],"capture (pointer)":[164270524778,"success"],"capture (lifecycle)":[164270524817,"success"],"capture (visual)":[164270524861,"success"],"capture (viewport)":[164270524940,"success"],"capture (integrity)":[164270524995,"success"],"capture (narrow_320)":[164270525133,"success"],"strict-union":[164272414656,"failure"]}
+          jobs=read('jobs.json');assert jobs['total_count']==len(jobs['jobs'])==14 and {j['name']:[j['id'],j['conclusion']]for j in jobs['jobs']}==expected_jobs
+          for j in jobs['jobs']:
+           assert (j['run_id'],j['head_sha'],j['run_attempt'],j['status'])==(53050234242,head,1,'completed')
+           steps={s['name']:s['conclusion']for s in j['steps']}
+           gate='Exact official natural jobs and independent strict union' if j['name']=='strict-union' else 'Actual headful native Chromium case'
+           assert steps[gate]==j['conclusion']
+          expected_artifacts={"lonza-0709-pointer":[18365840210,595897,"sha256:280a79f3a4d891533b2987dc20992ea0fcec9392d81bb79cca3ccbb4c9533c49"],"lonza-0709-narrow_390":[18365775790,8822011,"sha256:9141243182031e447080661f3f9aa435f05deac006383f62cde2985b4b883115"],"lonza-0709-authority":[18365636423,345428,"sha256:65266f5297ad6dcada405908fb1fd2175169e9bab17eef28a115d1c3e9c58627"],"lonza-0709-strict-union":[18365367892,155541,"sha256:e0c5ee2228eab3d400ea151ff3befcdb329ff5fcd34111eef7f1f5d82a5e2e7c"],"lonza-0709-narrow_768":[18365117792,11581076,"sha256:99186fa0de25909043694d6f98ee02815e576df918c6ada0591ba2f897a4c952"],"lonza-0709-consent":[18365102847,322919,"sha256:1de593af948f52d60f68d0e99cee6c36d65fb1d91bf616e877780b94d215b32f"],"lonza-0709-normal":[18364931890,695369,"sha256:59847e914850e03d9544e24e8697eccd0425950ff26452e1360d2d9613b83f85"],"lonza-0709-lifecycle":[18364931878,372902,"sha256:a3c4887da113cb65a40e10a3d31c0e7a1c5d202f12380e3375d7768dbeeee833"],"lonza-0709-gl":[18364927210,375465,"sha256:2b8b17a4ec2fc0e6b636e4d7d3ae0e4b7c89bc8e3f3949e261abe229fb32172e"],"lonza-0709-narrow_320":[18364708059,7480110,"sha256:1bd10adb47a12c375f31c70fe9d73933a7c43c9e58ccef0a69bc76a5cc3cc1bc"],"lonza-0709-viewport":[18364449864,310115,"sha256:8f76d8e08da882024022b33fbebdc0b3a9f1483aed99b4541774bf2de63d320e"],"lonza-0709-integrity":[18364357864,275073,"sha256:729131fcc0aa3a5fcf7a020981a0898beafe16e0b05bccd5e41736881c16ab52"],"lonza-0709-visual":[18364153461,17528006,"sha256:0a065aa1418f5a61b0cc5582c4787475152227c146c0048905382cd0e0be3e67"],"lonza-0709-focus":[18363868804,389346,"sha256:f9f648535b26c2306242f4f51f9537572363f21f51a30b6a12461f5f0574cca5"]}
+          artifacts=read('artifacts.json');assert artifacts['total_count']==len(artifacts['artifacts'])==14 and {a['name']:[a['id'],a['size_in_bytes'],a['digest']]for a in artifacts['artifacts']}==expected_artifacts
+          assert all(a['workflow_run']['id']==53050234242 and a['workflow_run']['head_sha']==head and a['workflow_run']['head_branch']==r['head_branch'] for a in artifacts['artifacts'])
+          (d/'verified.json').write_text(json.dumps({'run':53050234242,'head':head,'jobs':expected_jobs,'artifacts':expected_artifacts,'conclusion':'failure','captureGreen':13,'captureRed':0},indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact independently reviewed source and separate additive QA ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          out=pathlib.Path(os.environ['QA_OUT']);git=lambda *a:subprocess.check_output(['git',*a]);oid=lambda x:git('rev-parse',x).decode().strip()
+          assert oid('HEAD')==os.environ['GITHUB_SHA']
+          assert oid('HEAD~2')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~2^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
+          assert oid('HEAD~1')=='573d0526434b87574b22a5f73e1e59647430e6b2' and oid('HEAD~1^{tree}')=='10ffd2f31932eaf752eb89fb835ed75a1ac221e7'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          qa=['.github/workflows/equipment-07-09-lonza-native-first.yml','docs/equipment-development/07-09-native-qa.md']+['scripts/equipment-models/07-09/'+p for p in ('scan.mjs','runtime.js','geometry.mjs','ray.py','browser.py','union.py','build-index.py','source-pins.json')]
+          pins=json.loads(pathlib.Path('scripts/equipment-models/07-09/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==65
+          source={r['path']:('M'if r['mainGit']else'A')for r in pins if r['mainGit']!=r['git']};assert len(source)==11 and list(source.values()).count('A')==9
+          def changes(a,b):return {p:k for k,p in (x.split('\t')for x in git('diff','--name-status','--no-renames',a,b).decode().splitlines())}
+          assert changes('HEAD~2','HEAD~1')==source and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
+          assert [leaves(x)for x in ('HEAD~2','HEAD~1','HEAD')]==[9589,9598,9608]
+          for r in pins:
+           b=pathlib.Path(r['path']).read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
+           for ref in ('HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]=='100644 blob '+r['git']
+           base=git('ls-tree','HEAD~2','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
+          (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
+          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~2'),'baseTree':oid('HEAD~2^{tree}'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'priorQA':'2063e6e34be68d13d12a2d1d9ed1e47a8f405f1b','priorQATree':'e4e92284304d64ae1bd5a676333cafb0c180ba97','priorSecondQA':'87f08f786b8840e5536d428afccffa342cd67888','priorSecondQATree':'2c6a8c95aeeaef79fbf1b4839d38ee2f4b4e26ed','priorThirdQA':'4534db39e9f18a7ef718c229913fbbc3de2edc35','priorThirdQATree':'7af173abb83f17bce7c471b97837b87208976b50','qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
+          keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME');(out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Pinned Node 22 source and independent geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node22.txt"
+          npm ci
+          node --test --test-reporter=tap tests/equipment-07-09-ledger.test.mjs tests/equipment-07-09-ledger-client.test.mjs | tee "$QA_OUT/source22.tap"
+          node scripts/equipment-models/07-09/geometry.mjs > "$QA_OUT/expected22.json"
+          node scripts/equipment-models/07-09/scan.mjs --selftest > "$QA_OUT/scan22-selftest.json"
+          node --test --test-reporter=tap --test-name-pattern="Original" tests/equipment-07-09-ledger.test.mjs | tee "$QA_OUT/original22.tap"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Pinned Node 24 and unchanged standard production build
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node24.txt"
+          node --test --test-reporter=tap tests/equipment-07-09-ledger.test.mjs tests/equipment-07-09-ledger-client.test.mjs | tee "$QA_OUT/source24.tap"
+          node scripts/equipment-models/07-09/geometry.mjs > "$QA_OUT/expected24.json"
+          node scripts/equipment-models/07-09/scan.mjs --selftest > "$QA_OUT/scan24-selftest.json"
+          node --test --test-reporter=tap --test-name-pattern="Original" tests/equipment-07-09-ledger.test.mjs | tee "$QA_OUT/original24.tap"
+          npm run build --ignore-scripts | tee "$QA_OUT/build.log"
+          node scripts/equipment-models/07-09/scan.mjs --retain-compiled dist "$QA_OUT/compiled"
+          node scripts/equipment-models/07-09/scan.mjs --minifier-selftest > "$QA_OUT/minifier-fixture.json"
+          node scripts/equipment-models/07-09/scan.mjs dist > "$QA_OUT/scan.json"
+          node scripts/equipment-models/07-09/scan.mjs --dependencies dist > "$QA_OUT/graph.json"
+          python scripts/equipment-models/07-09/build-index.py dist "$QA_OUT/graph.json" > "$QA_OUT/built-index.json"
+          git diff --exit-code -- src/lib/equipment/07-09/ src/components/equipment/LonzaRecordDesk.astro src/pages/simulations/equipment/07-09/ public/equipment/07-09/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Actual runner native prerequisites and modeled verifier negatives
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome.txt"
+          echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          if [ "$QA_CASE" = focus ] && ! command -v xdotool >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xdotool; fi
+          python scripts/equipment-models/07-09/ray.py > "$QA_OUT/ray-selftest.txt"
+          python scripts/equipment-models/07-09/union.py --selftest > "$QA_OUT/union-selftest.json"
+      - name: Actual headful native Chromium case
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_OUT/browser"
+          if [ "$QA_CASE" = focus ]; then
+            driver_root="$RUNNER_TEMP/lonza-focus-driver"
+            wheel_dir="$RUNNER_TEMP/lonza-focus-wheel"
+            mkdir -p "$driver_root" "$wheel_dir"
+            python -m pip download --no-deps --only-binary=:all: --dest "$wheel_dir" playwright==1.57.0
+            wheel="$wheel_dir/playwright-1.57.0-py3-none-manylinux1_x86_64.whl"
+            python -m pip install --no-deps --no-index --target "$driver_root" "$wheel"
+            python - "$wheel" "$driver_root" "$QA_OUT" <<'PY'
+          import sys,pathlib,hashlib,json,zipfile
+          wheel,root,out=map(pathlib.Path,sys.argv[1:]);root=root.resolve();sha=lambda b:hashlib.sha256(b).hexdigest();member='playwright/driver/package/lib/server/chromium/crPage.js';path=root/member
+          wb=wheel.read_bytes();assert (len(wb),sha(wb))==(45975252,'284ed5a706b7c389a06caa431b2f0ba9ac4130113c3a779767dda758c2497bb1')
+          with zipfile.ZipFile(wheel)as z:pre=z.read(member)
+          assert path.read_bytes()==pre and (len(pre),sha(pre))==(46641,'71aab16b0912f23cb9aa3095b8072bfc6fbd6e47e4e13a7be3684b796aa1cd28')
+          old=b'promises.push(this._client.send("Emulation.setFocusEmulationEnabled", { enabled: true }));';assert pre.count(old)==1
+          post=pre.replace(old,old.replace(b'true',b'false'));assert (len(post),sha(post))==(46642,'13b187fcf0558fb182751ada23d5864f5ba1daba7a7b5b585cfd7a7b974c63cd')
+          path.write_bytes(post);(out/'focus-crPage-original.js').write_bytes(pre);(out/'focus-crPage-patched.js').write_bytes(post)
+          (out/'focus-driver.json').write_text(json.dumps({'version':'1.57.0','originalSHA256':sha(pre),'patchedSHA256':sha(post),'wheelSHA256':sha(wb),'replacements':1},indent=2)+'\n')
+          PY
+            export PYTHONPATH="$driver_root${PYTHONPATH:+:$PYTHONPATH}"
+            export LONZA_FOCUS_DRIVER_ROOT="$driver_root"
+          fi
+          xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/07-09/browser.py --case "$QA_CASE" --dist "$GITHUB_WORKSPACE/dist" --out "$QA_OUT/browser" --chrome "$QA_CHROME" --sites "$QA_OUT/scan.json" --expected "$QA_OUT/expected24.json" --revision "$GITHUB_SHA" 2>&1 | tee "$QA_OUT/browser.log"
+      - name: Retain all native and partial evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_OUT"
+          python - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ['QA_OUT']);r=root/'runner.json';runner=json.loads(r.read_text())if r.exists()else{}
+          files={}
+          for p in sorted(root.rglob('*')):
+           if p.is_file()and p.name!='artifact-inventory.json':
+            assert not p.is_symlink();b=p.read_bytes();files[p.relative_to(root).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          (root/'artifact-inventory.json').write_text(json.dumps({'runner':runner,'files':files},indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lonza-0709-${{ matrix.case }}
+          path: ${{ env.QA_OUT }}
+          if-no-files-found: warn
+          retention-days: 14
+  strict-union:
+    if: always()
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Initialize strict actual aggregate paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "QA_UNION=$RUNNER_TEMP/lonza-0709-union" >> "$GITHUB_ENV"
+          echo "QA_INPUT=$RUNNER_TEMP/lonza-0709-input" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/lonza-0709-union" "$RUNNER_TEMP/lonza-0709-input"
+      - name: Preserve exact first natural terminal RED and artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior="$QA_UNION/prior-first"
+          mkdir -p "$prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53041757524" > "$prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53041757524/attempts/1/jobs?per_page=100" > "$prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53041757524/artifacts?per_page=100" > "$prior/artifacts.json"
+          python - "$prior" <<'PY'
+          import json,pathlib,sys
+          d=pathlib.Path(sys.argv[1]);read=lambda n:json.loads((d/n).read_text());r=read('run.json');head='2063e6e34be68d13d12a2d1d9ed1e47a8f405f1b'
+          assert (r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(53041757524,head,'equipment/qa-07-09-lonza-first-99ad68',1,'push','completed','failure')
+          expected_jobs={"capture (authority)":164242642352,"capture (consent)":164242642319,"capture (focus)":164242641946,"capture (gl)":164242642415,"capture (integrity)":164242642276,"capture (lifecycle)":164242642639,"capture (narrow_320)":164242642430,"capture (narrow_390)":164242642325,"capture (narrow_768)":164242642486,"capture (normal)":164242642563,"capture (pointer)":164242642249,"capture (viewport)":164242642412,"capture (visual)":164242642331,"strict-union":164244354152}
+          jobs=read('jobs.json');assert jobs['total_count']==len(jobs['jobs'])==14 and {j['name']:j['id']for j in jobs['jobs']}==expected_jobs
+          for j in jobs['jobs']:
+           assert (j['run_id'],j['head_sha'],j['run_attempt'],j['status'],j['conclusion'])==(53041757524,head,1,'completed','failure')
+           steps={s['name']:s for s in j['steps']}
+           gate='Independent fresh standard production rebuild' if j['name']=='strict-union' else 'Pinned Node 24 and unchanged standard production build'
+           skipped='Exact official natural jobs and independent strict union' if j['name']=='strict-union' else 'Actual headful native Chromium case'
+           assert steps[gate]['conclusion']=='failure' and steps[skipped]['conclusion']=='skipped'
+          expected_artifacts={"lonza-0709-authority":[18360949954,176351,"sha256:7359075a9f144779ba8a8e71bc6714725ec1f62e570542a163e6a19a1802f917"],"lonza-0709-consent":[18361711229,176148,"sha256:83b22e126ae4a001d16ac534aa414e391768a9123cc34b03d329bb237d92325f"],"lonza-0709-focus":[18360129860,176194,"sha256:cfde77a85b8fec7e4ec7a36ccfd9464381e1be8c7f0db33302c829949abdb03d"],"lonza-0709-gl":[18361232096,175450,"sha256:441ed827a94cc1d124d31485c0d5d1c6bdf435580f91abdd837c119e4a2a29c9"],"lonza-0709-integrity":[18361027773,175411,"sha256:186c0403a087a61175aab7ce8767460a177678d23513d9ce9deabbf2ccfa4e93"],"lonza-0709-lifecycle":[18360089367,176238,"sha256:0285e1c138c98fb687852cdd02bac0aa6679483f366a36e37f68cae251e3c1db"],"lonza-0709-narrow_320":[18362265161,175841,"sha256:c90c7c6031ecf0a83e761d588afc1fa1503970f4b729dfa2224db5c9a9c3b045"],"lonza-0709-narrow_390":[18362305007,175921,"sha256:1b1b5f18055ad84232bea4f8dc7809715836e9cbad0c2f6a3b014a28539c5915"],"lonza-0709-narrow_768":[18361632871,175680,"sha256:05856a3bd2b260697cffc667212f5e4140ff2b12c0e8f100b44ced9f6ba66158"],"lonza-0709-normal":[18362085652,175652,"sha256:a2bd7648485734adeeb599a7400c44ef1954d87dfd924c4e29a078435a4e11cf"],"lonza-0709-pointer":[18360618922,175662,"sha256:47e0702aacafc9d94e64d1726dcbf387cb4662081fcdc50c1e162556b5158b67"],"lonza-0709-strict-union":[18362106035,43194,"sha256:1aeb03cfb849e49593758c4c904daeca3a6c5492ef3d7593e9e4f7c723169790"],"lonza-0709-viewport":[18361441594,175815,"sha256:e04257329a557ec140ffcb1a5fb66c471ed4f6aea858f0192cb9b7e0c0a3ae63"],"lonza-0709-visual":[18361592932,176393,"sha256:177fee814c887df7f3c63f16fb9fbd07586d7083d155d24a847fdd678aeaa43a"]}
+          artifacts=read('artifacts.json');assert artifacts['total_count']==len(artifacts['artifacts'])==14 and {a['name']:[a['id'],a['size_in_bytes'],a['digest']]for a in artifacts['artifacts']}==expected_artifacts
+          assert all(a['workflow_run']['id']==53041757524 and a['workflow_run']['head_sha']==head and a['workflow_run']['head_branch']==r['head_branch'] for a in artifacts['artifacts'])
+          (d/'verified.json').write_text(json.dumps({'run':53041757524,'head':head,'jobs':expected_jobs,'artifacts':expected_artifacts,'conclusion':'failure','nativeBrowserStarted':False},indent=2)+'\n')
+          PY
+      - name: Preserve exact second natural terminal RED and artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior="$QA_UNION/prior-second"
+          mkdir -p "$prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53043454446" > "$prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53043454446/attempts/1/jobs?per_page=100" > "$prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53043454446/artifacts?per_page=100" > "$prior/artifacts.json"
+          python - "$prior" <<'PY'
+          import json,pathlib,sys
+          d=pathlib.Path(sys.argv[1]);read=lambda n:json.loads((d/n).read_text());r=read('run.json');head='87f08f786b8840e5536d428afccffa342cd67888'
+          assert (r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(53043454446,head,'equipment/qa-07-09-lonza-second-2063e6',1,'push','completed','failure')
+          expected_jobs={"capture (authority)":[164248247237,"success"],"capture (consent)":[164248247524,"success"],"capture (focus)":[164248246995,"success"],"capture (gl)":[164248247406,"failure"],"capture (integrity)":[164248247409,"success"],"capture (lifecycle)":[164248247441,"success"],"capture (narrow_320)":[164248247455,"failure"],"capture (narrow_390)":[164248247488,"failure"],"capture (narrow_768)":[164248247460,"failure"],"capture (normal)":[164248247335,"success"],"capture (pointer)":[164248247426,"success"],"capture (viewport)":[164248247252,"failure"],"capture (visual)":[164248247437,"success"],"strict-union":[164250714661,"failure"]}
+          jobs=read('jobs.json');assert jobs['total_count']==len(jobs['jobs'])==14 and {j['name']:[j['id'],j['conclusion']]for j in jobs['jobs']}==expected_jobs
+          for j in jobs['jobs']:
+           assert (j['run_id'],j['head_sha'],j['run_attempt'],j['status'])==(53043454446,head,1,'completed')
+           steps={s['name']:s['conclusion']for s in j['steps']}
+           gate='Exact official natural jobs and independent strict union' if j['name']=='strict-union' else 'Actual headful native Chromium case'
+           assert steps[gate]==j['conclusion']
+          expected_artifacts={"lonza-0709-authority":[18362096892,283785,"sha256:185a0b1ffd2758156901c3bbdd1894d5ab5964abafddd01c8c3d8ffdeeb12c52"],"lonza-0709-consent":[18361034033,269336,"sha256:04bba37a369ec36ccd3e67509826f4ee248e78fce35ad4ab4dbb6068d75df11a"],"lonza-0709-focus":[18360994797,322620,"sha256:68ff816985813ed13f8f33b461abd1b86aa25d34c01cb8ba24973f8d6bf4bf79"],"lonza-0709-gl":[18362291785,232378,"sha256:438bec62abe4dfcb3765f62c9b1369f9382d98e32e8223a2c172439a92270ed8"],"lonza-0709-integrity":[18361273443,242536,"sha256:9883a7b0f93349aa5ed50f95da22071e6e7864e1b0e292f3718700656c2ff2a0"],"lonza-0709-lifecycle":[18362910934,294248,"sha256:e157365445ba7c3ce746cb6657157695107bc18e6a065abc3e46226f3102fa2c"],"lonza-0709-narrow_320":[18362231946,274539,"sha256:9c51136e7b511cfc45cd0964502f3af75f2866fcb397c21b7a3839aef0311c52"],"lonza-0709-narrow_390":[18362570780,273883,"sha256:53ce9e8cd551b375296a542d49d78790f8c0fb624b88a41347cddcf9663692e4"],"lonza-0709-narrow_768":[18362012157,2321304,"sha256:8090c43fa4c20dd33e2f3a90036942290b1edcc08130e0ca189835588d40108e"],"lonza-0709-normal":[18362146832,506153,"sha256:1e662ff69228f63183f8c90f03698e43c7d0682f96c7eae2034e6d1dac38b551"],"lonza-0709-pointer":[18361394042,493657,"sha256:4417ae79826232fe7623a6f6253a5c1f5a6179bd9b51c05810bfd5d4ec780a65"],"lonza-0709-strict-union":[18363385173,146543,"sha256:85871596c0be6495fba233189ad92fc45fb9b16891eb09685a4479fe33441b4d"],"lonza-0709-viewport":[18362087409,273969,"sha256:5b24e2c92fc6848e211a7511b0edf1c58f2604f25558a3460e56ad031c30e788"],"lonza-0709-visual":[18362321771,16773623,"sha256:8129c62dec24c2c081656a74df72aa0d8b4de9c1337719e9da92a2c8757296a0"]}
+          artifacts=read('artifacts.json');assert artifacts['total_count']==len(artifacts['artifacts'])==14 and {a['name']:[a['id'],a['size_in_bytes'],a['digest']]for a in artifacts['artifacts']}==expected_artifacts
+          assert all(a['workflow_run']['id']==53043454446 and a['workflow_run']['head_sha']==head and a['workflow_run']['head_branch']==r['head_branch'] for a in artifacts['artifacts'])
+          (d/'verified.json').write_text(json.dumps({'run':53043454446,'head':head,'jobs':expected_jobs,'artifacts':expected_artifacts,'conclusion':'failure','captureGreen':8,'captureRed':5},indent=2)+'\n')
+          PY
+      - name: Preserve exact third natural terminal RED and artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior="$QA_UNION/prior-third"
+          mkdir -p "$prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53050234242" > "$prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53050234242/attempts/1/jobs?per_page=100" > "$prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53050234242/artifacts?per_page=100" > "$prior/artifacts.json"
+          python - "$prior" <<'PY'
+          import json,pathlib,sys
+          d=pathlib.Path(sys.argv[1]);read=lambda n:json.loads((d/n).read_text());r=read('run.json');head='4534db39e9f18a7ef718c229913fbbc3de2edc35'
+          assert (r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(53050234242,head,'equipment/qa-07-09-lonza-third-573d05',1,'push','completed','failure')
+          expected_jobs={"capture (normal)":[164270524445,"success"],"capture (focus)":[164270524708,"success"],"capture (narrow_390)":[164270524709,"success"],"capture (authority)":[164270524732,"success"],"capture (consent)":[164270524748,"success"],"capture (gl)":[164270524761,"success"],"capture (narrow_768)":[164270524777,"success"],"capture (pointer)":[164270524778,"success"],"capture (lifecycle)":[164270524817,"success"],"capture (visual)":[164270524861,"success"],"capture (viewport)":[164270524940,"success"],"capture (integrity)":[164270524995,"success"],"capture (narrow_320)":[164270525133,"success"],"strict-union":[164272414656,"failure"]}
+          jobs=read('jobs.json');assert jobs['total_count']==len(jobs['jobs'])==14 and {j['name']:[j['id'],j['conclusion']]for j in jobs['jobs']}==expected_jobs
+          for j in jobs['jobs']:
+           assert (j['run_id'],j['head_sha'],j['run_attempt'],j['status'])==(53050234242,head,1,'completed')
+           steps={s['name']:s['conclusion']for s in j['steps']}
+           gate='Exact official natural jobs and independent strict union' if j['name']=='strict-union' else 'Actual headful native Chromium case'
+           assert steps[gate]==j['conclusion']
+          expected_artifacts={"lonza-0709-pointer":[18365840210,595897,"sha256:280a79f3a4d891533b2987dc20992ea0fcec9392d81bb79cca3ccbb4c9533c49"],"lonza-0709-narrow_390":[18365775790,8822011,"sha256:9141243182031e447080661f3f9aa435f05deac006383f62cde2985b4b883115"],"lonza-0709-authority":[18365636423,345428,"sha256:65266f5297ad6dcada405908fb1fd2175169e9bab17eef28a115d1c3e9c58627"],"lonza-0709-strict-union":[18365367892,155541,"sha256:e0c5ee2228eab3d400ea151ff3befcdb329ff5fcd34111eef7f1f5d82a5e2e7c"],"lonza-0709-narrow_768":[18365117792,11581076,"sha256:99186fa0de25909043694d6f98ee02815e576df918c6ada0591ba2f897a4c952"],"lonza-0709-consent":[18365102847,322919,"sha256:1de593af948f52d60f68d0e99cee6c36d65fb1d91bf616e877780b94d215b32f"],"lonza-0709-normal":[18364931890,695369,"sha256:59847e914850e03d9544e24e8697eccd0425950ff26452e1360d2d9613b83f85"],"lonza-0709-lifecycle":[18364931878,372902,"sha256:a3c4887da113cb65a40e10a3d31c0e7a1c5d202f12380e3375d7768dbeeee833"],"lonza-0709-gl":[18364927210,375465,"sha256:2b8b17a4ec2fc0e6b636e4d7d3ae0e4b7c89bc8e3f3949e261abe229fb32172e"],"lonza-0709-narrow_320":[18364708059,7480110,"sha256:1bd10adb47a12c375f31c70fe9d73933a7c43c9e58ccef0a69bc76a5cc3cc1bc"],"lonza-0709-viewport":[18364449864,310115,"sha256:8f76d8e08da882024022b33fbebdc0b3a9f1483aed99b4541774bf2de63d320e"],"lonza-0709-integrity":[18364357864,275073,"sha256:729131fcc0aa3a5fcf7a020981a0898beafe16e0b05bccd5e41736881c16ab52"],"lonza-0709-visual":[18364153461,17528006,"sha256:0a065aa1418f5a61b0cc5582c4787475152227c146c0048905382cd0e0be3e67"],"lonza-0709-focus":[18363868804,389346,"sha256:f9f648535b26c2306242f4f51f9537572363f21f51a30b6a12461f5f0574cca5"]}
+          artifacts=read('artifacts.json');assert artifacts['total_count']==len(artifacts['artifacts'])==14 and {a['name']:[a['id'],a['size_in_bytes'],a['digest']]for a in artifacts['artifacts']}==expected_artifacts
+          assert all(a['workflow_run']['id']==53050234242 and a['workflow_run']['head_sha']==head and a['workflow_run']['head_branch']==r['head_branch'] for a in artifacts['artifacts'])
+          (d/'verified.json').write_text(json.dumps({'run':53050234242,'head':head,'jobs':expected_jobs,'artifacts':expected_artifacts,'conclusion':'failure','captureGreen':13,'captureRed':0},indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Independently reprove exact source, first actual QA and successor ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          out=pathlib.Path(os.environ['QA_UNION']);git=lambda *a:subprocess.check_output(['git',*a]);oid=lambda x:git('rev-parse',x).decode().strip()
+          assert oid('HEAD')==os.environ['GITHUB_SHA']
+          assert oid('HEAD~2')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~2^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
+          assert oid('HEAD~1')=='573d0526434b87574b22a5f73e1e59647430e6b2' and oid('HEAD~1^{tree}')=='10ffd2f31932eaf752eb89fb835ed75a1ac221e7'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          qa=['.github/workflows/equipment-07-09-lonza-native-first.yml','docs/equipment-development/07-09-native-qa.md']+['scripts/equipment-models/07-09/'+p for p in ('scan.mjs','runtime.js','geometry.mjs','ray.py','browser.py','union.py','build-index.py','source-pins.json')]
+          pins=json.loads(pathlib.Path('scripts/equipment-models/07-09/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==65
+          source={r['path']:('M'if r['mainGit']else'A')for r in pins if r['mainGit']!=r['git']};assert len(source)==11 and list(source.values()).count('A')==9
+          def changes(a,b):return {p:k for k,p in (x.split('\t')for x in git('diff','--name-status','--no-renames',a,b).decode().splitlines())}
+          assert changes('HEAD~2','HEAD~1')==source and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
+          assert [leaves(x)for x in ('HEAD~2','HEAD~1','HEAD')]==[9589,9598,9608]
+          for r in pins:
+           b=pathlib.Path(r['path']).read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
+           for ref in ('HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]=='100644 blob '+r['git']
+           base=git('ls-tree','HEAD~2','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
+          (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
+          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~2'),'baseTree':oid('HEAD~2^{tree}'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'priorQA':'2063e6e34be68d13d12a2d1d9ed1e47a8f405f1b','priorQATree':'e4e92284304d64ae1bd5a676333cafb0c180ba97','priorSecondQA':'87f08f786b8840e5536d428afccffa342cd67888','priorSecondQATree':'2c6a8c95aeeaef79fbf1b4839d38ee2f4b4e26ed','priorThirdQA':'4534db39e9f18a7ef718c229913fbbc3de2edc35','priorThirdQATree':'7af173abb83f17bce7c471b97837b87208976b50','qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+          cache: npm
+      - name: Independent fresh standard production rebuild
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build --ignore-scripts | tee "$QA_UNION/build.log"
+          node scripts/equipment-models/07-09/scan.mjs --retain-compiled dist "$QA_UNION/compiled"
+          node scripts/equipment-models/07-09/scan.mjs --minifier-selftest > "$QA_UNION/minifier-fixture.json"
+          node scripts/equipment-models/07-09/scan.mjs dist > "$QA_UNION/scan.json"
+          node scripts/equipment-models/07-09/scan.mjs --dependencies dist > "$QA_UNION/graph.json"
+          python scripts/equipment-models/07-09/build-index.py dist "$QA_UNION/graph.json" > "$QA_UNION/built-index.json"
+          node scripts/equipment-models/07-09/geometry.mjs > "$QA_UNION/expected24.json"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lonza-0709-*
+          path: ${{ env.QA_INPUT }}
+          merge-multiple: false
+      - name: Exact official natural jobs and independent strict union
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install Pillow==12.1.0
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/1/jobs?per_page=100" > "$QA_UNION/jobs.json"
+          python scripts/equipment-models/07-09/union.py --input "$QA_INPUT" --jobs "$QA_UNION/jobs.json" --revision "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --independent "$QA_UNION" | tee "$QA_UNION/union.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lonza-0709-strict-union
+          path: ${{ env.QA_UNION }}
+          if-no-files-found: warn
+          retention-days: 14
