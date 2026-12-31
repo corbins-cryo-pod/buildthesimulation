@@ -92,3 +92,17 @@ test('actual r182 same-ID unheld mouse/pen cleanup retains projection, foreign m
 });
 test('actual r182 held touch retains vendor motion and no source append after drag',async()=>{const r=model(await actualRig());try{begin(r,'touch');const before=r.camera.matrixWorld.elements.slice();r.point('pointermove',{pointerType:'touch',buttons:0,clientX:410,pageX:410});assert.equal(r.orbit._pointers.length,1);assert.notDeepEqual(r.camera.matrixWorld.elements,before);assert.equal(r.down(),null);release(r,'touch');assert.equal(r.writes(),0)}finally{r.close()}});
 test('actual app lifecycle callback preserves source journal on trusted pagehide and genuine native context loss (modeled)',async()=>{const rig=await actualRig();for(const kind of ['pagehide','contextloss']){const r=model(rig);try{begin(r);if(kind==='pagehide')r.dispatch(r.window,'pagehide');else{r.dispatch(r.canvas,'webglcontextlost',{isTrusted:false});assert(r.down());r.loss(true);r.dispatch(r.canvas,'webglcontextlost')}assert(r.terminal());assert.equal(r.down(),null);assert.equal(r.writes(),0);assert.equal(r.raw(),null)}finally{r.close()}}});
+
+test('nested native chooser is independently bounded by its flex label without hiding horizontal overflow (modeled layout)',()=>{
+ const css=read('/equipment-prototypes/06-06/current/station.css').toString(),html=read('/equipment-prototypes/06-06/current/index.html').toString();
+ assert.match(html,/<label>Choose exact journal <input type="file" id="nslab-file" accept="\.json,application\/json"><\/label>/);
+ const sourceRule=text=>{const m=text.match(/#nslab-file\s*\{([^}]*)\}/);if(!m)return null;return Object.fromEntries(m[1].split(';').filter(Boolean).map(s=>s.trim().split(':').map(v=>v.trim())))};
+ const check=text=>{const r=sourceRule(text);assert.deepEqual(r,{'min-width':'0','max-width':'100%'});assert.match(text,/\*\{box-sizing:border-box\}/);return r};
+ check(css);assert.throws(()=>check(css.replace('#nslab-file{min-width:0;max-width:100%}','#nslab-file{min-width:0;max-width:none}')));assert.throws(()=>check(css.replace('#nslab-file{min-width:0;max-width:100%}','#nslab-file{overflow:hidden}')));
+ // Exact previous native 320 viewport witness: 305 client, 285 label at
+ // x=10, and 337 document extent. Model the intrinsic 327px child and
+ // its specified border-box percentage limit rather than claiming browser reflow.
+ const client=305,labelWidth=285,labelX=10,intrinsic=327;
+ assert.equal(labelX+intrinsic,337);assert(labelX+intrinsic>client);
+ const bounded=Math.min(intrinsic,labelWidth);assert.equal(labelX+bounded,295);assert(labelX+bounded<=client);
+});
