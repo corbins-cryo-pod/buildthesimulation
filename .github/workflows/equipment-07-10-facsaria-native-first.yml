@@ -1,0 +1,323 @@
+name: 07-10 FACSAria bounded native second
+on:
+  push:
+    branches: [equipment/qa-07-10-facsaria-second-39ec64]
+    paths:
+      - 'scripts/equipment-models/07-10/**'
+      - '.github/workflows/equipment-07-10-facsaria-native-first.yml'
+      - 'src/lib/equipment/07-10/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: equipment-07-10-facsaria-native-first-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [normal, pointer, focus, authority, consent, gl, lifecycle, integrity, viewport, visual, narrow_320, narrow_390, narrow_768]
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      QA_CASE: ${{ matrix.case }}
+      QA_BRANCH: refs/heads/equipment/qa-07-10-facsaria-second-39ec64
+    steps:
+      - name: First natural event and evidence root
+        shell: bash
+        run: |
+          set -euo pipefail
+          export QA_OUT="$RUNNER_TEMP/facsaria-0710-evidence"
+          echo "QA_OUT=$QA_OUT" >> "$GITHUB_ENV"
+          mkdir -p "$QA_OUT"
+          python - <<'PY'
+          import json,os,pathlib
+          e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':os.environ['QA_BRANCH']}
+          assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
+          evidence={k:e[k]for k in expected};assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted'))
+          (pathlib.Path(os.environ['QA_OUT'])/'first-natural-event.json').write_text(json.dumps(evidence,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact independently reviewed source and separate additive QA ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          out=pathlib.Path(os.environ['QA_OUT']);git=lambda *a:subprocess.check_output(['git',*a]);oid=lambda x:git('rev-parse',x).decode().strip()
+          assert oid('HEAD')==os.environ['GITHUB_SHA']
+          assert oid('HEAD~2')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~2^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
+          assert oid('HEAD~1')=='8b4fb868472cea76f1e16b163b4ed8939430cb37' and oid('HEAD~1^{tree}')=='39ec6438faae774e18da6c731a69e5afd16dc11b'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          qa=['.github/workflows/equipment-07-10-facsaria-native-first.yml','docs/equipment-development/07-10-native-qa.md']+['scripts/equipment-models/07-10/'+p for p in ('scan.mjs','runtime.js','geometry.mjs','ray.py','browser.py','union.py','build-index.py','source-pins.json')]
+          pins=json.loads(pathlib.Path('scripts/equipment-models/07-10/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==73
+          source={r['path']:('M'if r['mainGit']else'A')for r in pins if r['mainGit']!=r['git']};assert len(source)==16 and list(source.values()).count('A')==14
+          def changes(a,b):return {p:k for k,p in (x.split('\t')for x in git('diff','--name-status','--no-renames',a,b).decode().splitlines())}
+          assert changes('HEAD~2','HEAD~1')==source and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
+          assert [leaves(x)for x in ('HEAD~2','HEAD~1','HEAD')]==[9589,9603,9613]
+          for r in pins:
+           b=pathlib.Path(r['path']).read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
+           for ref in ('HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]=='100644 blob '+r['git']
+           base=git('ls-tree','HEAD~2','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
+          (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
+          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~2'),'baseTree':oid('HEAD~2^{tree}'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
+          keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME');(out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
+          PY
+      - name: Preserve exact first official RED history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior="$QA_OUT/prior-first"
+          mkdir -p "$prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53048551039" > "$prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53048551039/attempts/1/jobs?per_page=100" > "$prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53048551039/artifacts?per_page=100" > "$prior/artifacts.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18363324129/zip" > "$prior/normal.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18364602931/zip" > "$prior/strict-union.zip"
+          python - "$prior" <<'PYPRIOR'
+          import json,pathlib,sys,hashlib,zipfile
+          d=pathlib.Path(sys.argv[1]);read=lambda n:json.loads((d/n).read_text())
+          expected=json.loads("{\"run\":53048551039,\"head\":\"29015ac10da6052ec34a13cb756afdd423093fdd\",\"branch\":\"equipment/qa-07-10-facsaria-first-39ec64\",\"jobs\":{\"capture (pointer)\":164265047427,\"capture (narrow_768)\":164265047543,\"capture (viewport)\":164265047555,\"capture (visual)\":164265047562,\"capture (normal)\":164265047563,\"capture (gl)\":164265047580,\"capture (authority)\":164265047605,\"capture (integrity)\":164265047610,\"capture (narrow_320)\":164265047628,\"capture (lifecycle)\":164265047656,\"capture (focus)\":164265047662,\"capture (consent)\":164265047691,\"capture (narrow_390)\":164265047768,\"strict-union\":164266697036},\"artifacts\":{\"facsaria-0710-authority\":[18365185275,875124,\"sha256:dbbb69ceb3a3a246ff33607826b2fe0ab2c7b719ac433010e27177ca5ce4f3e5\"],\"facsaria-0710-consent\":[18365175249,875433,\"sha256:7df928ec385c125e67674857c276db37606365aae95e71655a7a3f587afb3493\"],\"facsaria-0710-pointer\":[18364871271,874481,\"sha256:6d73261775f45b5e1a79b798ac4de1677c6f9009b9d9a0c7fcd52e2e7efa92de\"],\"facsaria-0710-viewport\":[18364830589,874748,\"sha256:428fcd0eedc61de04587f2120767a96de39421b8347da9c0eaea092d71e7e2df\"],\"facsaria-0710-strict-union\":[18364602931,50730,\"sha256:ad20ed6b73676cc1a17f9384cd7332c3bc53ea3be7217d22fd837db5c911cfce\"],\"facsaria-0710-integrity\":[18364306636,874544,\"sha256:a8dd6ef604908d5efff18ecf77d19d40d207bac590bc1840c2b5d3a3dab1e64c\"],\"facsaria-0710-focus\":[18364243423,875447,\"sha256:9df564d54f6b20a4e43f3e8e7c9a547bcedcef5c9f129a9d5979b837c5083286\"],\"facsaria-0710-narrow_390\":[18364133676,875119,\"sha256:803ec12c9b4becd12d76bd090fced7e695e5a1b3d5fc650884b1483c72f14738\"],\"facsaria-0710-visual\":[18363987239,875078,\"sha256:1a538c5803da344dfb2131ddb451cf22a35377febbe2fc633dc290a121a7dfde\"],\"facsaria-0710-narrow_768\":[18363627911,875212,\"sha256:518d17b625a8d43f9b9bfafca2eb14657f468ba110a83be94b0b862ed1eb5784\"],\"facsaria-0710-gl\":[18363587927,875094,\"sha256:201f53996ea8cf6cb455e71b6057643992464a7496ea65a2ce346a69ee8a76cf\"],\"facsaria-0710-narrow_320\":[18363568113,874966,\"sha256:744c8b4f01a17ab7155dda9836e81055a2b35f5574d2710e76b15a07e4e8529b\"],\"facsaria-0710-normal\":[18363324129,875484,\"sha256:9d382e517528ec9041d8d9a1698feedccf22fe99b6c96565aaa8c240d9463d29\"],\"facsaria-0710-lifecycle\":[18363104666,874607,\"sha256:40ecbe6f395442cf6a6db4d69b01b1e55831c6d3de5ec78a3a6341ccc326f768\"]},\"conclusion\":\"failure\",\"nativeBrowserStarted\":false}")
+          r,j,a=read('run.json'),read('jobs.json'),read('artifacts.json')
+          assert (r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(expected['run'],expected['head'],expected['branch'],1,'push','completed','failure')
+          assert j['total_count']==len(j['jobs'])==14 and a['total_count']==len(a['artifacts'])==14
+          assert {x['name']:x['id']for x in j['jobs']}==expected['jobs']
+          for x in j['jobs']:
+           assert (x['run_id'],x['head_sha'],x['run_attempt'],x['status'],x['conclusion'])==(expected['run'],expected['head'],1,'completed','failure')
+           steps={s['name']:s['conclusion']for s in x['steps']}
+           assert steps['Independent fresh standard production rebuild'if x['name']=='strict-union'else'Pinned Node 24 and unchanged standard production build']=='failure'
+           assert steps['Exact official natural jobs and independent strict union'if x['name']=='strict-union'else'Actual headful native Chromium case']=='skipped'
+          assert {x['name']:[x['id'],x['size_in_bytes'],x['digest']]for x in a['artifacts']}==expected['artifacts']
+          assert all(x['workflow_run']['id']==expected['run']and x['workflow_run']['head_sha']==expected['head']and x['workflow_run']['head_branch']==expected['branch']for x in a['artifacts'])
+          for name,artifact,count in [('normal.zip','facsaria-0710-normal',16),('strict-union.zip','facsaria-0710-strict-union',3)]:
+           raw=(d/name).read_bytes();_,size,digest=expected['artifacts'][artifact];assert (len(raw),'sha256:'+hashlib.sha256(raw).hexdigest())==(size,digest)
+           with zipfile.ZipFile(d/name)as z:
+            assert len(z.namelist())==count and z.testzip()is None
+            lineage=json.loads(z.read('lineage.json'));assert (lineage['qa'],lineage['qaTree'],lineage['sourceCommit'],lineage['sourceTree'])==(expected['head'],'d252821817efb067e839ebf4f85fba551a0a7d3f','8b4fb868472cea76f1e16b163b4ed8939430cb37','39ec6438faae774e18da6c731a69e5afd16dc11b')
+            assert 'compiled/manifest.json'not in z.namelist()and not any(n.startswith('browser/')for n in z.namelist())
+          (d/'verified.json').write_text(json.dumps(expected,indent=2)+'\n')
+          PYPRIOR
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Pinned Node 22 source and independent geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node22.txt"
+          npm ci
+          node --test --test-reporter=tap tests/equipment-07-10.test.mjs tests/equipment-07-10-current.test.mjs tests/equipment-07-10-point-client.test.mjs tests/equipment-07-10-documentary.test.mjs tests/equipment-07-10-camera-input.test.mjs tests/equipment-07-10-publication.test.mjs | tee "$QA_OUT/source22.tap"
+          node scripts/equipment-models/07-10/geometry.mjs > "$QA_OUT/expected22.json"
+          node scripts/equipment-models/07-10/scan.mjs --selftest > "$QA_OUT/scan22-selftest.json"
+          node --test --test-reporter=tap tests/equipment-07-10.test.mjs | tee "$QA_OUT/original22.tap"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Pinned Node 24 and unchanged standard production build
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node24.txt"
+          node --test --test-reporter=tap tests/equipment-07-10.test.mjs tests/equipment-07-10-current.test.mjs tests/equipment-07-10-point-client.test.mjs tests/equipment-07-10-documentary.test.mjs tests/equipment-07-10-camera-input.test.mjs tests/equipment-07-10-publication.test.mjs | tee "$QA_OUT/source24.tap"
+          node scripts/equipment-models/07-10/geometry.mjs > "$QA_OUT/expected24.json"
+          node scripts/equipment-models/07-10/scan.mjs --selftest > "$QA_OUT/scan24-selftest.json"
+          node --test --test-reporter=tap tests/equipment-07-10.test.mjs | tee "$QA_OUT/original24.tap"
+          npm run build --ignore-scripts | tee "$QA_OUT/build.log"
+          node scripts/equipment-models/07-10/scan.mjs --retain-compiled dist "$QA_OUT/compiled"
+          node scripts/equipment-models/07-10/scan.mjs --minifier-selftest > "$QA_OUT/minifier-fixture.json"
+          node scripts/equipment-models/07-10/scan.mjs dist > "$QA_OUT/scan.json"
+          node scripts/equipment-models/07-10/scan.mjs --dependencies dist > "$QA_OUT/graph.json"
+          python scripts/equipment-models/07-10/build-index.py dist "$QA_OUT/graph.json" > "$QA_OUT/built-index.json"
+          git diff --exit-code -- src/lib/equipment/07-10/ src/components/equipment/AriaPointReview.astro src/pages/simulations/equipment/07-10/ public/equipment/07-10/ public/simulations/crystal-palace/working-models/07-10.glb.gz
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Actual runner native prerequisites and modeled verifier negatives
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0 CairoSVG==2.8.2
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome.txt"
+          echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          if [ "$QA_CASE" = focus ] && ! command -v xdotool >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xdotool; fi
+          python scripts/equipment-models/07-10/ray.py > "$QA_OUT/ray-selftest.txt"
+          python scripts/equipment-models/07-10/union.py --selftest > "$QA_OUT/union-selftest.json"
+      - name: Actual headful native Chromium case
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_OUT/browser"
+          if [ "$QA_CASE" = focus ]; then
+            driver_root="$RUNNER_TEMP/facsaria-focus-driver"
+            wheel_dir="$RUNNER_TEMP/facsaria-focus-wheel"
+            mkdir -p "$driver_root" "$wheel_dir"
+            python -m pip download --no-deps --only-binary=:all: --dest "$wheel_dir" playwright==1.57.0
+            wheel="$wheel_dir/playwright-1.57.0-py3-none-manylinux1_x86_64.whl"
+            python -m pip install --no-deps --no-index --target "$driver_root" "$wheel"
+            python - "$wheel" "$driver_root" "$QA_OUT" <<'PY'
+          import sys,pathlib,hashlib,json,zipfile
+          wheel,root,out=map(pathlib.Path,sys.argv[1:]);root=root.resolve();sha=lambda b:hashlib.sha256(b).hexdigest();member='playwright/driver/package/lib/server/chromium/crPage.js';path=root/member
+          wb=wheel.read_bytes();assert (len(wb),sha(wb))==(45975252,'284ed5a706b7c389a06caa431b2f0ba9ac4130113c3a779767dda758c2497bb1')
+          with zipfile.ZipFile(wheel)as z:pre=z.read(member)
+          assert path.read_bytes()==pre and (len(pre),sha(pre))==(46641,'71aab16b0912f23cb9aa3095b8072bfc6fbd6e47e4e13a7be3684b796aa1cd28')
+          old=b'promises.push(this._client.send("Emulation.setFocusEmulationEnabled", { enabled: true }));';assert pre.count(old)==1
+          post=pre.replace(old,old.replace(b'true',b'false'));assert (len(post),sha(post))==(46642,'13b187fcf0558fb182751ada23d5864f5ba1daba7a7b5b585cfd7a7b974c63cd')
+          path.write_bytes(post);(out/'focus-crPage-original.js').write_bytes(pre);(out/'focus-crPage-patched.js').write_bytes(post)
+          (out/'focus-driver.json').write_text(json.dumps({'version':'1.57.0','originalSHA256':sha(pre),'patchedSHA256':sha(post),'wheelSHA256':sha(wb),'replacements':1},indent=2)+'\n')
+          PY
+            export PYTHONPATH="$driver_root${PYTHONPATH:+:$PYTHONPATH}"
+            export ARIA_FOCUS_DRIVER_ROOT="$driver_root"
+          fi
+          xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/07-10/browser.py --case "$QA_CASE" --dist "$GITHUB_WORKSPACE/dist" --out "$QA_OUT/browser" --chrome "$QA_CHROME" --sites "$QA_OUT/scan.json" --expected "$QA_OUT/expected24.json" --revision "$GITHUB_SHA" 2>&1 | tee "$QA_OUT/browser.log"
+      - name: Retain all native and partial evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_OUT"
+          python - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ['QA_OUT']);r=root/'runner.json';runner=json.loads(r.read_text())if r.exists()else{}
+          files={}
+          for p in sorted(root.rglob('*')):
+           if p.is_file()and p.name!='artifact-inventory.json':
+            assert not p.is_symlink();b=p.read_bytes();files[p.relative_to(root).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          (root/'artifact-inventory.json').write_text(json.dumps({'runner':runner,'files':files},indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: facsaria-0710-${{ matrix.case }}
+          path: ${{ env.QA_OUT }}
+          if-no-files-found: warn
+          retention-days: 14
+  strict-union:
+    if: always()
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Initialize strict actual aggregate paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "QA_UNION=$RUNNER_TEMP/facsaria-0710-union" >> "$GITHUB_ENV"
+          echo "QA_INPUT=$RUNNER_TEMP/facsaria-0710-input" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/facsaria-0710-union" "$RUNNER_TEMP/facsaria-0710-input"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Independently reprove exact direct-source and first additive QA ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          out=pathlib.Path(os.environ['QA_UNION']);git=lambda *a:subprocess.check_output(['git',*a]);oid=lambda x:git('rev-parse',x).decode().strip()
+          assert oid('HEAD')==os.environ['GITHUB_SHA']
+          assert oid('HEAD~2')=='297db965b87f77216791451dea6f39d837d3f4d6' and oid('HEAD~2^{tree}')=='a5c44951e5dce7673ced7994381c229e7c9ee720'
+          assert oid('HEAD~1')=='8b4fb868472cea76f1e16b163b4ed8939430cb37' and oid('HEAD~1^{tree}')=='39ec6438faae774e18da6c731a69e5afd16dc11b'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          qa=['.github/workflows/equipment-07-10-facsaria-native-first.yml','docs/equipment-development/07-10-native-qa.md']+['scripts/equipment-models/07-10/'+p for p in ('scan.mjs','runtime.js','geometry.mjs','ray.py','browser.py','union.py','build-index.py','source-pins.json')]
+          pins=json.loads(pathlib.Path('scripts/equipment-models/07-10/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==73
+          source={r['path']:('M'if r['mainGit']else'A')for r in pins if r['mainGit']!=r['git']};assert len(source)==16 and list(source.values()).count('A')==14
+          def changes(a,b):return {p:k for k,p in (x.split('\t')for x in git('diff','--name-status','--no-renames',a,b).decode().splitlines())}
+          assert changes('HEAD~2','HEAD~1')==source and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
+          assert [leaves(x)for x in ('HEAD~2','HEAD~1','HEAD')]==[9589,9603,9613]
+          for r in pins:
+           b=pathlib.Path(r['path']).read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
+           for ref in ('HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]=='100644 blob '+r['git']
+           base=git('ls-tree','HEAD~2','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
+          (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
+          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~2'),'baseTree':oid('HEAD~2^{tree}'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
+          PY
+      - name: Preserve exact first official RED history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior="$QA_UNION/prior-first"
+          mkdir -p "$prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53048551039" > "$prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53048551039/attempts/1/jobs?per_page=100" > "$prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53048551039/artifacts?per_page=100" > "$prior/artifacts.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18363324129/zip" > "$prior/normal.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18364602931/zip" > "$prior/strict-union.zip"
+          python - "$prior" <<'PYPRIOR'
+          import json,pathlib,sys,hashlib,zipfile
+          d=pathlib.Path(sys.argv[1]);read=lambda n:json.loads((d/n).read_text())
+          expected=json.loads("{\"run\":53048551039,\"head\":\"29015ac10da6052ec34a13cb756afdd423093fdd\",\"branch\":\"equipment/qa-07-10-facsaria-first-39ec64\",\"jobs\":{\"capture (pointer)\":164265047427,\"capture (narrow_768)\":164265047543,\"capture (viewport)\":164265047555,\"capture (visual)\":164265047562,\"capture (normal)\":164265047563,\"capture (gl)\":164265047580,\"capture (authority)\":164265047605,\"capture (integrity)\":164265047610,\"capture (narrow_320)\":164265047628,\"capture (lifecycle)\":164265047656,\"capture (focus)\":164265047662,\"capture (consent)\":164265047691,\"capture (narrow_390)\":164265047768,\"strict-union\":164266697036},\"artifacts\":{\"facsaria-0710-authority\":[18365185275,875124,\"sha256:dbbb69ceb3a3a246ff33607826b2fe0ab2c7b719ac433010e27177ca5ce4f3e5\"],\"facsaria-0710-consent\":[18365175249,875433,\"sha256:7df928ec385c125e67674857c276db37606365aae95e71655a7a3f587afb3493\"],\"facsaria-0710-pointer\":[18364871271,874481,\"sha256:6d73261775f45b5e1a79b798ac4de1677c6f9009b9d9a0c7fcd52e2e7efa92de\"],\"facsaria-0710-viewport\":[18364830589,874748,\"sha256:428fcd0eedc61de04587f2120767a96de39421b8347da9c0eaea092d71e7e2df\"],\"facsaria-0710-strict-union\":[18364602931,50730,\"sha256:ad20ed6b73676cc1a17f9384cd7332c3bc53ea3be7217d22fd837db5c911cfce\"],\"facsaria-0710-integrity\":[18364306636,874544,\"sha256:a8dd6ef604908d5efff18ecf77d19d40d207bac590bc1840c2b5d3a3dab1e64c\"],\"facsaria-0710-focus\":[18364243423,875447,\"sha256:9df564d54f6b20a4e43f3e8e7c9a547bcedcef5c9f129a9d5979b837c5083286\"],\"facsaria-0710-narrow_390\":[18364133676,875119,\"sha256:803ec12c9b4becd12d76bd090fced7e695e5a1b3d5fc650884b1483c72f14738\"],\"facsaria-0710-visual\":[18363987239,875078,\"sha256:1a538c5803da344dfb2131ddb451cf22a35377febbe2fc633dc290a121a7dfde\"],\"facsaria-0710-narrow_768\":[18363627911,875212,\"sha256:518d17b625a8d43f9b9bfafca2eb14657f468ba110a83be94b0b862ed1eb5784\"],\"facsaria-0710-gl\":[18363587927,875094,\"sha256:201f53996ea8cf6cb455e71b6057643992464a7496ea65a2ce346a69ee8a76cf\"],\"facsaria-0710-narrow_320\":[18363568113,874966,\"sha256:744c8b4f01a17ab7155dda9836e81055a2b35f5574d2710e76b15a07e4e8529b\"],\"facsaria-0710-normal\":[18363324129,875484,\"sha256:9d382e517528ec9041d8d9a1698feedccf22fe99b6c96565aaa8c240d9463d29\"],\"facsaria-0710-lifecycle\":[18363104666,874607,\"sha256:40ecbe6f395442cf6a6db4d69b01b1e55831c6d3de5ec78a3a6341ccc326f768\"]},\"conclusion\":\"failure\",\"nativeBrowserStarted\":false}")
+          r,j,a=read('run.json'),read('jobs.json'),read('artifacts.json')
+          assert (r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(expected['run'],expected['head'],expected['branch'],1,'push','completed','failure')
+          assert j['total_count']==len(j['jobs'])==14 and a['total_count']==len(a['artifacts'])==14
+          assert {x['name']:x['id']for x in j['jobs']}==expected['jobs']
+          for x in j['jobs']:
+           assert (x['run_id'],x['head_sha'],x['run_attempt'],x['status'],x['conclusion'])==(expected['run'],expected['head'],1,'completed','failure')
+           steps={s['name']:s['conclusion']for s in x['steps']}
+           assert steps['Independent fresh standard production rebuild'if x['name']=='strict-union'else'Pinned Node 24 and unchanged standard production build']=='failure'
+           assert steps['Exact official natural jobs and independent strict union'if x['name']=='strict-union'else'Actual headful native Chromium case']=='skipped'
+          assert {x['name']:[x['id'],x['size_in_bytes'],x['digest']]for x in a['artifacts']}==expected['artifacts']
+          assert all(x['workflow_run']['id']==expected['run']and x['workflow_run']['head_sha']==expected['head']and x['workflow_run']['head_branch']==expected['branch']for x in a['artifacts'])
+          for name,artifact,count in [('normal.zip','facsaria-0710-normal',16),('strict-union.zip','facsaria-0710-strict-union',3)]:
+           raw=(d/name).read_bytes();_,size,digest=expected['artifacts'][artifact];assert (len(raw),'sha256:'+hashlib.sha256(raw).hexdigest())==(size,digest)
+           with zipfile.ZipFile(d/name)as z:
+            assert len(z.namelist())==count and z.testzip()is None
+            lineage=json.loads(z.read('lineage.json'));assert (lineage['qa'],lineage['qaTree'],lineage['sourceCommit'],lineage['sourceTree'])==(expected['head'],'d252821817efb067e839ebf4f85fba551a0a7d3f','8b4fb868472cea76f1e16b163b4ed8939430cb37','39ec6438faae774e18da6c731a69e5afd16dc11b')
+            assert 'compiled/manifest.json'not in z.namelist()and not any(n.startswith('browser/')for n in z.namelist())
+          (d/'verified.json').write_text(json.dumps(expected,indent=2)+'\n')
+          PYPRIOR
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+          cache: npm
+      - name: Independent fresh standard production rebuild
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build --ignore-scripts | tee "$QA_UNION/build.log"
+          node scripts/equipment-models/07-10/scan.mjs --retain-compiled dist "$QA_UNION/compiled"
+          node scripts/equipment-models/07-10/scan.mjs --minifier-selftest > "$QA_UNION/minifier-fixture.json"
+          node scripts/equipment-models/07-10/scan.mjs dist > "$QA_UNION/scan.json"
+          node scripts/equipment-models/07-10/scan.mjs --dependencies dist > "$QA_UNION/graph.json"
+          python scripts/equipment-models/07-10/build-index.py dist "$QA_UNION/graph.json" > "$QA_UNION/built-index.json"
+          node scripts/equipment-models/07-10/geometry.mjs > "$QA_UNION/expected24.json"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: facsaria-0710-*
+          path: ${{ env.QA_INPUT }}
+          merge-multiple: false
+      - name: Exact official natural jobs and independent strict union
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install Pillow==12.1.0 CairoSVG==2.8.2
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/1/jobs?per_page=100" > "$QA_UNION/jobs.json"
+          python scripts/equipment-models/07-10/union.py --input "$QA_INPUT" --jobs "$QA_UNION/jobs.json" --revision "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --independent "$QA_UNION" | tee "$QA_UNION/union.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: facsaria-0710-strict-union
+          path: ${{ env.QA_UNION }}
+          if-no-files-found: warn
+          retention-days: 14
