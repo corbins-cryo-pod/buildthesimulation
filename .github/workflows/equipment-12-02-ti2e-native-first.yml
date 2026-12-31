@@ -1,0 +1,232 @@
+name: 12-02 original Ti2-E and separate synthetic reticle native evidence
+on:
+  push:
+    branches: [equipment/qa-12-02-ti2e-native-first]
+permissions:
+  contents: read
+concurrency:
+  group: equipment-ti2e-1202-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        # 12 independent actual cases (desktop visual split by asset plus lifecycle).
+        case: [normal, pointer, consent, custody, gl, integrity, lifecycle, visual_direct, visual_history, narrow_320, narrow_390, narrow_768]
+    env:
+      QA_CASE: ${{ matrix.case }}
+    steps:
+      - name: Retain runner identity before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ti2e-1202-$QA_CASE"
+          mkdir -p "$out/browser"
+          echo "QA_OUT=$out" >> "$GITHUB_ENV"
+          python - "$out/runner.json" <<'PY'
+          import json,os,platform,sys
+          k=('GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','QA_CASE','RUNNER_NAME','RUNNER_OS','RUNNER_ARCH','ImageOS','ImageVersion')
+          open(sys.argv[1],'w').write(json.dumps({**{i:os.environ.get(i) for i in k},'uname':list(platform.uname())},indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify first natural event, sole source and QA ancestry, exact frozen path scopes and pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF" = refs/heads/equipment/qa-12-02-ti2e-native-first
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD~1^{tree})" = 56a0b4c6a5b3e5ada209348d498d03be2c1a6404
+          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          for c in HEAD HEAD~1; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          git log -3 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          python - "$QA_OUT" <<'PY'
+          import hashlib,json,os,pathlib,subprocess,sys
+          out=pathlib.Path(sys.argv[1]);event=json.load(open(os.environ['GITHUB_EVENT_PATH']))
+          assert event['created'] is True and event['forced'] is False and event['deleted'] is False
+          assert event['before']=='0'*40 and event['after']==os.environ['GITHUB_SHA'] and event['ref']==os.environ['GITHUB_REF']
+          (out/'first-natural-event.json').write_text(json.dumps({k:event[k]for k in ('created','forced','deleted','before','after','ref')},indent=2)+'\n')
+          def leaves(ref):
+           d={}
+           for row in subprocess.check_output(['git','ls-tree','-rz',ref]).split(b'\0'):
+            if row:
+             a,p=row.split(b'\t',1);n=p.decode('utf-8');assert n not in d;d[n]=a.decode()
+           return d
+          base,source,qa=map(leaves,('HEAD~2','HEAD~1','HEAD'))
+          source_paths=['docs/equipment-development/12-02.md','public/equipment-prototypes/12-02/current/app.mjs','public/equipment-prototypes/12-02/current/index.html','public/equipment-prototypes/12-02/current/model-manifest.json','public/equipment-prototypes/12-02/current/pointer.mjs','public/equipment-prototypes/12-02/current/rig.mjs','public/equipment-prototypes/12-02/current/session.mjs','public/equipment-prototypes/12-02/current/station.css','tests/equipment-12-02-current.mjs']
+          qa_paths=[".github/workflows/equipment-12-02-ti2e-native-first.yml","scripts/equipment-models/12-02/browser-qa.py","scripts/equipment-models/12-02/qa-model.mjs","scripts/equipment-models/12-02/qa-published.mjs","scripts/equipment-models/12-02/qa-runtime.js","scripts/equipment-models/12-02/qa-seeds.mjs","scripts/equipment-models/12-02/qa-static.mjs","scripts/equipment-models/12-02/qa-static.py","scripts/equipment-models/12-02/validate.py"]
+          assert len(source_paths)==9 and len(qa_paths)==len(set(qa_paths))
+          assert len(base)==9589 and len(source)==9598 and len(qa)==9598+len(qa_paths)
+          assert set(base)<set(source)<set(qa)
+          assert set(source)-set(base)==set(source_paths) and set(qa)-set(source)==set(qa_paths)
+          assert all(base[k]==source[k]==qa[k]for k in base) and all(source[k]==qa[k]for k in source)
+          assert all(source[k].startswith('100644 blob ')for k in source_paths) and all(qa[k].startswith('100644 blob ')for k in qa_paths)
+          def changed(a,b):return subprocess.check_output(['git','diff','--name-status','--no-renames',a,b],text=True).splitlines()
+          assert changed('HEAD~2','HEAD~1')==['A\t'+k for k in sorted(source_paths)]
+          assert changed('HEAD~1','HEAD')==['A\t'+k for k in sorted(qa_paths)]
+          (out/'exact-tree-scope.json').write_text(json.dumps({'baseLeaves':len(base),'sourceLeaves':len(source),'qaLeaves':len(qa),'sourceAdds':source_paths,'qaAdds':qa_paths},indent=2)+'\n')
+          # Embedded literal all original pins + source additions + ordinary publisher/global favicon/astro pins + QA except self-reference.
+          pins=[{'path': 'astro.config.mjs', 'bytes': 5849, 'sha256': 'd2e0c76f72fdf0542b8583f0b82bc0cdfdb51888c40fc895a02625726d6d708a', 'git': '8cc659952d6fcb86efb788749df697c3abd08407'}, {'path': 'docs/equipment-development/12-02.md', 'bytes': 5344, 'sha256': '0a444f59721a0d049c6a544fac69ef91d0c411cffeb04a413fce3f79c91a2e62', 'git': '66e1f43a387f7b254034d0f3b3d1b6aac74342e1'}, {'path': 'package-lock.json', 'bytes': 218828, 'sha256': '2538e603d9af13018f2e48653d3689fd18cdf7bb327745bb396aea00bc978f9d', 'git': '9176eed8fefe13dd59f4a1b1bfe38203c57b7641'}, {'path': 'package.json', 'bytes': 860, 'sha256': '541919e08a2ba33ea9ab827485613931f7e98454feba5ce3a2e7ea19193b94c1', 'git': 'afb6053b49e73f0967d71c992ec1227e1cabc73d'}, {'path': 'public/equipment/12-02/example-pitch.json', 'bytes': 764, 'sha256': 'a10ea7da3a1af429d14f4b408337f2383a0b36ab7edec2676938a055e7d40d87', 'git': '3073b9ca752b6a52cbd676f5049a924226d582b9'}, {'path': 'public/equipment/12-02/nikon-ti2-optical.glb', 'bytes': 40280, 'sha256': '74d37b64efe3c334201ebaff4a75e1b152464bd1eacc9865869879f9e58becae', 'git': 'd06af80a2a4d1d4905d02614a7dffd289883835e'}, {'path': 'public/equipment/12-02/reference-plan.json', 'bytes': 757, 'sha256': 'caebe2063a7b9ad3bb5b6551853bbcb3b7ec3d48894f90b7910616f8a774979c', 'git': 'ad483f792006c7d8c40c9bb3f6febd96fdba66a9'}, {'path': 'public/equipment/12-02/references.json', 'bytes': 1467, 'sha256': '448603858ee841f9f3ca16172112d60aaf0a7738898f562afe78e0f29837389f', 'git': '87c6d7e970da2a0bb83ce7b9ac61f73fee93c4ca'}, {'path': 'public/equipment/12-02/reticle.mjs', 'bytes': 3414, 'sha256': '3e2d531680fa14ff8a90b14a16321b3138f159438d185373554a154efbc10814', 'git': '7f52ae2c5418f79c3309023856090633c2780975'}, {'path': 'public/equipment/12-02/verification.json', 'bytes': 2787, 'sha256': '59eacbcdf3fb9341336c298585c70da9b886378e9518dc0b0dad344cd769ce28', 'git': '5696e9531fadd2133639b242d2e840a69f1cbb76'}, {'path': 'public/equipment/12-02/vr-station.json', 'bytes': 1421, 'sha256': '0bc60f0a6529815ca3afdaf2f6e4cb92003ba5c399ee327a7daa7409d52b0d2f', 'git': '4cd5b76366a9a21fa12c3da3d638d0ab065fb307'}, {'path': 'public/equipment-prototypes/12-02/current/app.mjs', 'bytes': 28030, 'sha256': 'aaa3d92ec1a97749af73fd46557f2c02cb102972802135208045cb7cc5078fa0', 'git': 'a614016dc451f00ecb6ba21eadd87d1a0b625ddb'}, {'path': 'public/equipment-prototypes/12-02/current/index.html', 'bytes': 7315, 'sha256': 'bf465bf1039b6453ada77fc00b942cfb52cbc48aa3b72833b4262795733e9c38', 'git': '29bd0831eda94ab9bdad9a2bb53d931983186374'}, {'path': 'public/equipment-prototypes/12-02/current/model-manifest.json', 'bytes': 4045, 'sha256': '813ef76fe55669c1893ed1cfc2cad42ca2904ab1f4c645ea6e6368549aa225f8', 'git': 'eca118e8d61b86e9d65b207de7c08ce8c2f2607a'}, {'path': 'public/equipment-prototypes/12-02/current/pointer.mjs', 'bytes': 7876, 'sha256': 'bd61178f9e1b2868cb9fc6627db7b793a0d6da9db3fc0c9b2debcbf6dce2b838', 'git': '20356cdae5a1c994319b0536a4411a2d15388b1a'}, {'path': 'public/equipment-prototypes/12-02/current/rig.mjs', 'bytes': 12566, 'sha256': '2a969293a4f1c1a708b3adea18070c9590d1fd918550fbf9893652cc97b9f903', 'git': '807a1bdd78d0ff57ce73a2701d5f15b9dcfdb8e2'}, {'path': 'public/equipment-prototypes/12-02/current/session.mjs', 'bytes': 12376, 'sha256': 'b4ac8a97a525fd4626dddee7e7c4b28ce60071bde66994b6f6e00814ae2102b4', 'git': 'c3480ec4c749203ae3abf93fbaf2056fbbd855e9'}, {'path': 'public/equipment-prototypes/12-02/current/station.css', 'bytes': 4527, 'sha256': '624f574300265d3b8b8a956c4d800c5a55ca1d17acc91d3040fe219b40f3d6be', 'git': '51c2b669d31a86e540b473bfb9969ec4069920bc'}, {'path': 'public/favicon-16.png', 'bytes': 438, 'sha256': 'cbff309e6b2dfd6f36253d92c9f6725f94062ffadbe14dbfa51e032835ff0b58', 'git': '59da6a617087cff482fa3448d9156a9d6e27a6df'}, {'path': 'public/favicon-32.png', 'bytes': 821, 'sha256': 'c9c57e4132d54359b0b75fb550778c7d5218f1169bddf8ef9cb930d27b5b0b3e', 'git': '2fb6164bea54de4a25c8c52fd47daef541a508b8'}, {'path': 'public/favicon.ico', 'bytes': 2630, 'sha256': '6461bcbe5e68b0fa6fbe57572c68a18e7cd51f1afad248837e67e1cc7d56c4b5', 'git': 'e8da43bf72c3ef25e07126aa67b28fd3f01d99c7'}, {'path': 'public/fonts/bodoni/BodoniMT-Compressed.ttf', 'bytes': 80580, 'sha256': '0f1f746f293e547f8189783c49aee22a8b839698f7493b5915cc5b432c65d843', 'git': '2dd7db5253491207e8e65014f3c9f9186b0fc47e'}, {'path': 'public/fonts/urw-base35/C059-Roman.otf', 'bytes': 97476, 'sha256': 'e00cc7b88f0cf25ae43f0e48de39d0043fe042b55719a3ac32669ab3369542ec', 'git': '310713a8e691890a86ea7a99da9c3a58c47fc13d'}, {'path': 'public/fonts/urw-base35/URWGothic-Demi.otf', 'bytes': 83580, 'sha256': '5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae', 'git': '14a4d40a8f4f7e24edfda6cdde4ad9a1a258911e'}, {'path': 'public/scripts/theme.js', 'bytes': 1801, 'sha256': 'fb8bd7a0862e98ba4463983569a948ea9961025adca6ca35637f52ad1495c0e9', 'git': '826c0b6fac0d8a86ca46b5ca3541f8dd3d5f00ee'}, {'path': 'public/scripts/viewer-theme.js', 'bytes': 4093, 'sha256': 'abb9e96cb1ffbe06035a6673e2176f1f1af1baced1268e84f2eadeda25a7c4d6', 'git': '672f4c6c1284474c5ccd99e40e187baecc88e3af'}, {'path': 'public/simulations/crystal-palace/working-models/12-02.glb.gz', 'bytes': 128530, 'sha256': '858716530f3c05d6066805fc9510877d213781ef97987126ef1d1c8fc69f6773', 'git': 'b5a88f2fc1f5dceff85f20abec0369da4c4285f4'}, {'path': 'public/styles/technical-publication.css', 'bytes': 5799, 'sha256': 'c552dbbcd5712b1bcf949ae4e6cb06c2dc3813e8f9ceb1e7cfba8e427b331b79', 'git': '559cd14f138131a66a6ca776ec2c7f21fa0a8123'}, {'path': 'public/styles/theme.css', 'bytes': 1496, 'sha256': '8790afb554a7eb6016605e5375d0730ab9727317db6def7bbb8bfc156a7ca27b', 'git': '5b6c8c409e978855ef0c50f532dfeebc162d6d00'}, {'path': 'public/styles/viewer-theme.css', 'bytes': 1283, 'sha256': 'a1c3edce94e2d806dfccbf8642e7d375f9de6616e85cfecdbcc4ba22c6a10b61', 'git': '7499b77c6046f66c9f8eb7da74b131be8eb7b02b'}, {'path': 'public/vendor/three/OrbitControls.js', 'bytes': 38797, 'sha256': '6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48', 'git': '26fa6c874463439ff90d211fd91d1882af7286fe'}, {'path': 'public/vendor/three/three.core.js', 'bytes': 1408569, 'sha256': '283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90', 'git': '7116812350e046ca1bdbcd4cfc1db831446980ca'}, {'path': 'public/vendor/three/three.module.js', 'bytes': 631039, 'sha256': 'd835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f', 'git': '08dd84044224ad57e10b3edbe7dcaf3a99c89341'}, {'path': 'scripts/equipment-models/12-02/browser-qa.py', 'bytes': 28650, 'sha256': '1af610f0f6db799d7086aa8bf09e99572f12f6a3ae216659cde0fbaac6ab6d67', 'git': '21c785ffa7846294c53c5701859df63451fbf580'}, {'path': 'scripts/equipment-models/12-02/qa-model.mjs', 'bytes': 13743, 'sha256': 'aa17d224b1b7156d6c8b14bf58c92369c18cfea0fe294c8485d9ac00e88205e2', 'git': '3ef4f37734c6e3d5b279ef5a01888bd2c82b1589'}, {'path': 'scripts/equipment-models/12-02/qa-published.mjs', 'bytes': 2621, 'sha256': '071ed9682b2cdb87e267de64c8db8583fcb112dbe126659d4222c73bc0787a37', 'git': 'ec1c082bb79d80469bf5a7b29a51d8538041ce43'}, {'path': 'scripts/equipment-models/12-02/qa-runtime.js', 'bytes': 10091, 'sha256': '7818b6965d73b2cdb3fc6bee40b1db65692064b7d957d9aee97346b4df0a5a98', 'git': 'cbf9968fb4b8af2dd5cc9f481189693b919b4d25'}, {'path': 'scripts/equipment-models/12-02/qa-seeds.mjs', 'bytes': 1222, 'sha256': 'c5d81d7536ee61b1ed62a972044e64928e79f4f82e647f90e9f6f8075d1b3cb1', 'git': '26c394a9605beaf62ec3d70de5b1a31accb708b8'}, {'path': 'scripts/equipment-models/12-02/qa-static.mjs', 'bytes': 6917, 'sha256': '4a4c6e9984308a8b23d94b52c01dc4b6571dc8e45a1393121e922ff79fbaf216', 'git': 'cf0613257c8d92bcb8697cbbcd18dc79baced4ac'}, {'path': 'scripts/equipment-models/12-02/qa-static.py', 'bytes': 22411, 'sha256': 'c99837e032bd509e8ebcbb91202c631a90fd099fb1b10ff60a21039912e1d8f7', 'git': '9437b8e25dcd99e8258192455f8e30e013474944'}, {'path': 'scripts/equipment-models/12-02/validate.py', 'bytes': 44438, 'sha256': 'ca5d93c2686f5a64216dd6ccc29844c460b9dfed05373d558249f720a996dbc0', 'git': '10243aa26322d2827e4e8d0817697bc6151fd949'}, {'path': 'scripts/technical-publication.mjs', 'bytes': 11472, 'sha256': '98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b', 'git': 'a6f1f9ac6514352108ad535f9c4e8b0f5beb1f3f'}, {'path': 'scripts/viewer-publication.mjs', 'bytes': 9389, 'sha256': '390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29', 'git': '92c5d50cf7681f42f104b8e3082eb6132abdffaf'}, {'path': 'src/lib/equipment/12-02/client.mjs', 'bytes': 4369, 'sha256': 'f8ff0a4fdfc9c41a0c74686d2a97ffd402519ab1ee6c892b29d04c05c35e3417', 'git': 'e4442780dbbd02f412d34bc0fd4268331d5722d5'}, {'path': 'src/pages/simulations/equipment/12-02/simulator.astro', 'bytes': 6685, 'sha256': 'd7ad53403336632ea3ff3c51f46ddb34e9922ce9456a0b7a618d00b07f4ec222', 'git': 'c463b9c677a71290a2964d7f258a5b8b6f5626c2'}, {'path': 'tests/equipment-12-02-current.mjs', 'bytes': 23163, 'sha256': 'bf2113b67b46eac8be3247b94cab3f4c3c32eda2e4d053cf268b3189333bf997', 'git': '1746b8f893d21998bf73bcad4cd80a65983bb27b'}, {'path': 'tests/equipment-12-02-ti2.mjs', 'bytes': 1875, 'sha256': 'dac5c0e1b8ae19e249b390470b1a0d94d9308a4f4cd7919b515000db7e457b2d', 'git': 'b52c55acd4cf60218ef0d948ffe6c69fab31ae6d'}]
+          assert len(pins)==len({v['path']for v in pins})
+          for row in pins:
+           p=pathlib.Path(row['path']);b=p.read_bytes()
+           assert len(b)==row['bytes']and hashlib.sha256(b).hexdigest()==row['sha256']
+           assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()==row['git']
+           assert qa[row['path']]=='100644 blob '+row['git']
+          (out/'pins.json').write_text(json.dumps(pins,indent=2)+'\n')
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.15.0
+          cache: npm
+      - name: Install exact locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci 2>&1 | tee "$QA_OUT/npm-ci.log"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install exact native observation dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0 PyYAML==6.0.3
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome-version.txt"
+          echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+      - name: Node22 exact original plus candidate source and independent modeled QA controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          node --test --test-concurrency=1 --test-reporter=tap tests/equipment-12-02-ti2.mjs tests/equipment-12-02-current.mjs | tee "$QA_OUT/node22-tests.log"
+          grep -Fx '# pass 21' "$QA_OUT/node22-tests.log"
+          grep -Fx '# fail 0' "$QA_OUT/node22-tests.log"
+          node scripts/equipment-models/12-02/qa-seeds.mjs > "$QA_OUT/node22-canonical.json"
+          echo "7725af582d6b483c2446aaa001768777c716e1e0c1ea5f0ae52bb0bd2bb792f8  $QA_OUT/node22-canonical.json" | sha256sum -c -
+          node scripts/equipment-models/12-02/qa-static.mjs > "$QA_OUT/qa-static22.json"
+          python scripts/equipment-models/12-02/qa-static.py > "$QA_OUT/qa-static-python.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.24.0
+      - name: Node24 reciprocal exact source and independently generated modeled QA controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v24.24.0
+          node --test --test-concurrency=1 --test-reporter=tap tests/equipment-12-02-ti2.mjs tests/equipment-12-02-current.mjs | tee "$QA_OUT/node24-tests.log"
+          grep -Fx '# pass 21' "$QA_OUT/node24-tests.log"
+          grep -Fx '# fail 0' "$QA_OUT/node24-tests.log"
+          node scripts/equipment-models/12-02/qa-seeds.mjs > "$QA_OUT/node24-canonical.json"
+          cmp "$QA_OUT/node22-canonical.json" "$QA_OUT/node24-canonical.json"
+          node scripts/equipment-models/12-02/qa-static.mjs > "$QA_OUT/qa-static24.json"
+          cmp "$QA_OUT/qa-static22.json" "$QA_OUT/qa-static24.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.15.0
+      - name: Ordinary full standard website build, exact original and allowed publisher transforms
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          npm run build 2>&1 | tee "$QA_OUT/standard-build.log"
+          test -f dist/equipment-prototypes/12-02/current/index.html
+          test -f dist/technical-publication.json
+          test -f dist/viewer-theme-coverage.json
+          node scripts/equipment-models/12-02/qa-published.mjs dist "$QA_OUT"
+          cp dist/technical-publication.json dist/viewer-theme-coverage.json "$QA_OUT/"
+      - name: One exact actual native headful Chromium case
+        shell: bash
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          xvfb-run -a -s '-screen 0 2560x1800x24' python scripts/equipment-models/12-02/browser-qa.py --case "$QA_CASE" --dist dist --out "$QA_OUT/browser" --chrome "$QA_CHROME" 2>&1 | tee "$QA_OUT/browser.log"
+      - name: Replay exact retained native geometry and canonical raw evidence under Node22
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v22.15.0
+          node scripts/equipment-models/12-02/qa-model.mjs "$QA_OUT/browser/model-input.json" > "$QA_OUT/model22.json"
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: 24.24.0
+      - name: Reciprocal independent retained model+raw rows Node24
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v24.24.0
+          node scripts/equipment-models/12-02/qa-model.mjs "$QA_OUT/browser/model-input.json" > "$QA_OUT/model24.json"
+          cmp "$QA_OUT/model22.json" "$QA_OUT/model24.json"
+      - name: Retain complete or partial actual case inventory
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="${QA_OUT:-$RUNNER_TEMP/ti2e-1202-$QA_CASE}"
+          mkdir -p "$out"
+          python - "$out" <<'PY'
+          import hashlib,json,pathlib,os,sys
+          p=pathlib.Path(sys.argv[1]);external={k:os.environ[k] for k in ('GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF')}
+          files={}
+          for q in sorted(p.rglob('*')):
+           assert not q.is_symlink()
+           if q.is_file() and q!=p/'inventory.json':
+            b=q.read_bytes();files[str(q.relative_to(p))]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          (p/'inventory.json').write_text(json.dumps({'case':os.environ['QA_CASE'],'external':external,'files':files},indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ti2e-1202-${{ matrix.case }}
+          path: ${{ runner.temp }}/ti2e-1202-${{ matrix.case }}
+          if-no-files-found: warn
+          retention-days: 14
+  union:
+    needs: capture
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.24.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install independent image proof dependencies
+        run: python -m pip install Pillow==12.1.0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ti2e-1202-*
+          merge-multiple: false
+          path: ${{ runner.temp }}/ti2e-union
+      - name: Independently replay all twelve actual cases and exact source/body/raw/PNG/native proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/equipment-models/12-02/validate.py "$RUNNER_TEMP/ti2e-union" --run "$GITHUB_RUN_ID" --head "$GITHUB_SHA" > "$RUNNER_TEMP/ti2e-union.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ti2e-1202-independent-union
+          path: ${{ runner.temp }}/ti2e-union.json
+          if-no-files-found: warn
+          retention-days: 14

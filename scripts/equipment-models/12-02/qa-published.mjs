@@ -1,0 +1,13 @@
+// Standard-dist source bytes, exact allowed publisher modifications only.
+import {readFileSync as read,writeFileSync as write,mkdirSync} from 'node:fs';import {resolve,join} from 'node:path';import {createHash} from 'node:crypto';import assert from 'node:assert/strict';
+import {adaptStaticDocument,adaptStaticScript} from '../../viewer-publication.mjs';
+const out=resolve(process.argv[3]),dist=resolve(process.argv[2]),H=b=>createHash('sha256').update(b).digest('hex');
+const prefix='equipment-prototypes/12-02/current/',paths=[prefix+'index.html',prefix+'app.mjs',prefix+'station.css',prefix+'session.mjs',prefix+'rig.mjs',prefix+'pointer.mjs',prefix+'model-manifest.json','vendor/three/three.module.js','vendor/three/three.core.js','vendor/three/OrbitControls.js','scripts/theme.js','scripts/viewer-theme.js','styles/theme.css','styles/viewer-theme.css','styles/technical-publication.css','equipment/12-02/nikon-ti2-optical.glb','equipment/12-02/reticle.mjs','equipment/12-02/reference-plan.json','equipment/12-02/vr-station.json','equipment/12-02/example-pitch.json','equipment/12-02/references.json','equipment/12-02/verification.json','simulations/crystal-palace/working-models/12-02.glb.gz','fonts/bodoni/BodoniMT-Compressed.ttf','fonts/urw-base35/C059-Roman.otf','fonts/urw-base35/URWGothic-Demi.otf','favicon.ico','favicon-16.png','favicon-32.png'];
+const coverage=JSON.parse(read(join(dist,'viewer-theme-coverage.json')));mkdirSync(join(out,'published'),{recursive:true});
+const rows=paths.map((path,i)=>{const raw=read(join('public',path)),served=read(join(dist,path));let expected=raw;
+ if(path===prefix+'index.html'){expected=Buffer.from(adaptStaticDocument(raw.toString('utf8'),path).code);assert.equal(coverage.changed.filter(x=>x.file===path&&x.bundled===0).length,1);assert.equal((served.toString().match(/src="\.\/app\.mjs\?viewer-theme=1"/g)||[]).length,1)}
+ if(path==='vendor/three/three.module.js'){expected=Buffer.from(adaptStaticScript(raw.toString('utf8'),path).code);assert.equal(coverage.changed.filter(x=>x.file===path&&x.bundled===1).length,1);assert.equal(served.length-raw.length,36)}
+ if(path==='styles/technical-publication.css'){assert(served.subarray(served.length-raw.length).equals(raw));expected=served} // separately derive exact canonical namespace prefix in independent validator
+ assert.deepEqual(served,expected,path);const name='published/'+i+'.bin';write(join(out,name),served);
+ return {path,name,sourceBytes:raw.length,sourceSHA:H(raw),bytes:served.length,sha256:H(served),changed:!raw.equals(served)};
+});write(join(out,'published.json'),JSON.stringify(rows,null,2)+'\n');
