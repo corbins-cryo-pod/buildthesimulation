@@ -1,14 +1,15 @@
-name: 06-08 Flow EZ native bounded comparison
+name: 06-08 Flow EZ second native bounded comparison
 on:
   push:
-    branches: [equipment/qa-06-08-flowez-first-b4a86f]
+    branches: [equipment/qa-06-08-flowez-second-227297]
     paths:
       - 'scripts/equipment-models/06-08/**'
       - '.github/workflows/equipment-06-08-flowez-native-first.yml'
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: equipment-06-08-flowez-native-first-${{ github.ref }}
+  group: equipment-06-08-flowez-native-second-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   capture:
@@ -31,24 +32,27 @@ jobs:
           python - <<'PY'
           import json,os,pathlib
           e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-08-flowez-first-b4a86f'}
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-08-flowez-second-227297'}
           assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
           got={k:e[k]for k in expected};assert got==expected and all(e[k] is expected[k] for k in ('created','forced','deleted'))
           pathlib.Path(os.environ['QA_OUT'],'first-natural-event.json').write_text(json.dumps(got,indent=2)+'\n')
           PY
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 5
       - name: Verify immutable approved parent and QA-only exact scope
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD~2)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~2^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD^1^{tree})" = b4a86f66be48ec814399d0efc0b9b42daaef71a3
-          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
-          test "$(git rev-list --parents -n 1 HEAD^ | wc -w)" = 2
+          test "$(git rev-parse HEAD~4)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~4^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~3)" = c69f6dfb8999454b1eccc4e23de841febd58b440
+          test "$(git rev-parse HEAD~3^{tree})" = b4a86f66be48ec814399d0efc0b9b42daaef71a3
+          test "$(git rev-parse HEAD~2)" = 2272977824fb5725491ffc2d7b82eb5902fd71d6
+          test "$(git rev-parse HEAD~2^{tree})" = fdc71c6409745dc92607f9331b391cdebc31cad4
+          test "$(git rev-parse HEAD^1^{tree})" = ea6882ca7a4a1c890bd19c2ca216dc021aa56b85
+          for ref in HEAD HEAD^ HEAD~2 HEAD~3; do test "$(git rev-list --parents -n 1 "$ref" | wc -w)" = 2; done
           python - <<'PY'
           import json,os,pathlib,subprocess
           run=lambda *a:subprocess.check_output(['git',*a]).decode()
@@ -56,14 +60,38 @@ jobs:
           expected={p['path']:'M' if p['path'].endswith('simulator.astro') else 'A' for p in source}
           qa=['.github/workflows/equipment-06-08-flowez-native-first.yml']+['scripts/equipment-models/06-08/'+x for x in ('browser.py','runtime.js','union.py','geometry.mjs','publication.py','pins.json')]
           changes=lambda a,b:{p:k for k,p in (x.split('\t') for x in run('diff','--name-status','--no-renames',a,b).splitlines())}
-          assert changes('HEAD~2','HEAD^')==expected and changes('HEAD^','HEAD')=={p:'A' for p in qa}
-          assert [len(run('ls-tree','-r','--name-only',r).splitlines()) for r in ('HEAD~2','HEAD^','HEAD')]==[9589,9596,9603]
+          correction=['src/pages/simulations/equipment/06-08/simulator.astro','src/components/equipment/FlowEZSynthetic.astro','tests/equipment-06-08-synthetic.test.mjs','docs/equipment-development/06-08-current-source.md']
+          successor=['.github/workflows/equipment-06-08-flowez-native-first.yml']+['scripts/equipment-models/06-08/'+x for x in ('browser.py','runtime.js','union.py','pins.json')]
+          assert changes('HEAD~4','HEAD~3')==expected and changes('HEAD~3','HEAD~2')=={p:'A' for p in qa}
+          assert changes('HEAD~2','HEAD^')=={p:'M' for p in correction} and changes('HEAD^','HEAD')=={p:'M' for p in successor}
+          assert [len(run('ls-tree','-r','--name-only',r).splitlines()) for r in ('HEAD~4','HEAD~3','HEAD~2','HEAD^','HEAD')]==[9589,9596,9603,9603,9603]
           for p in source:assert run('rev-parse','HEAD^:'+p['path']).strip()==p['git']
-          for p in qa:assert run('ls-tree','HEAD','--',p).startswith('100644 blob ')
-          record={'base':run('rev-parse','HEAD~2').strip(),'baseTree':run('rev-parse','HEAD~2^{tree}').strip(),'source':run('rev-parse','HEAD^').strip(),'sourceTree':run('rev-parse','HEAD^1^{tree}').strip(),'head':run('rev-parse','HEAD').strip(),'headTree':run('rev-parse','HEAD^{tree}').strip(),'qaPaths':sorted(qa),'sourceLeaves':9596,'headLeaves':9603}
+          for p in qa+correction:assert run('ls-tree','HEAD','--',p).startswith('100644 blob ')
+          record={'base':run('rev-parse','HEAD~4').strip(),'baseTree':run('rev-parse','HEAD~4^{tree}').strip(),'originalSource':run('rev-parse','HEAD~3').strip(),'originalSourceTree':run('rev-parse','HEAD~3^{tree}').strip(),'priorActual':run('rev-parse','HEAD~2').strip(),'priorActualTree':run('rev-parse','HEAD~2^{tree}').strip(),'source':run('rev-parse','HEAD^').strip(),'sourceTree':run('rev-parse','HEAD^1^{tree}').strip(),'head':run('rev-parse','HEAD').strip(),'headTree':run('rev-parse','HEAD^{tree}').strip(),'qaPaths':sorted(successor),'sourcePaths':sorted(correction),'originalSourceLeaves':9596,'priorActualLeaves':9603,'sourceLeaves':9603,'headLeaves':9603}
           out=pathlib.Path(os.environ['QA_OUT']);(out/'lineage.json').write_text(json.dumps(record,indent=2)+'\n')
           keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME','GITHUB_EVENT_NAME','GITHUB_WORKFLOW')
           (out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
+          PY
+      - name: Verify exact prior official terminal RED and all 11 job/artifact digests
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions/runs/53014634066"
+          gh api "$api" > "$RUNNER_TEMP/flowez-prior-run.json"
+          gh api "$api/jobs?per_page=100" > "$RUNNER_TEMP/flowez-prior-jobs.json"
+          gh api "$api/artifacts?per_page=100" > "$RUNNER_TEMP/flowez-prior-artifacts.json"
+          python - <<'PY'
+          import json,os,pathlib
+          t=pathlib.Path(os.environ['RUNNER_TEMP']);run=json.loads((t/'flowez-prior-run.json').read_text());jobs0=json.loads((t/'flowez-prior-jobs.json').read_text());artifacts0=json.loads((t/'flowez-prior-artifacts.json').read_text())
+          expected={'id': 53014634066, 'head_sha': '2272977824fb5725491ffc2d7b82eb5902fd71d6', 'status': 'completed', 'conclusion': 'failure', 'run_attempt': 1, 'event': 'push', 'head_branch': 'equipment/qa-06-08-flowez-first-b4a86f'}
+          assert {k:run[k]for k in expected}==expected
+          assert jobs0['total_count']==artifacts0['total_count']==len(jobs0['jobs'])==len(artifacts0['artifacts'])==11 and all(j['run_id']==expected['id']and j['status']=='completed'for j in jobs0['jobs'])
+          jobs={x['name']:[x['id'],x['status'],x['conclusion']]for x in jobs0['jobs']};artifacts={x['name']:[x['id'],x['size_in_bytes'],x['digest']]for x in artifacts0['artifacts']}
+          assert jobs=={'capture (gl)': [164152657743, 'completed', 'success'], 'capture (normal)': [164152657957, 'completed', 'failure'], 'capture (narrow_320)': [164152657985, 'completed', 'failure'], 'capture (lifecycle)': [164152658008, 'completed', 'success'], 'capture (narrow_768)': [164152658009, 'completed', 'success'], 'capture (consent)': [164152658013, 'completed', 'failure'], 'capture (authority)': [164152658015, 'completed', 'success'], 'capture (visual)': [164152658048, 'completed', 'failure'], 'capture (narrow_390)': [164152658087, 'completed', 'failure'], 'capture (pointer)': [164152658090, 'completed', 'success'], 'union': [164155111303, 'completed', 'failure']}
+          assert artifacts=={'flowez-0608-union': [18351280843, 7206, 'sha256:c1159582b6eb1edbcbf124e8f939e2b9bcd4874536d0d7ce019b2b644e3aaa81'], 'flowez-0608-lifecycle': [18351015541, 27499, 'sha256:cc29054df98fe983ec5c0d1223f3aa09e7c7e4e6cb1009742d9046df108e02d3'], 'flowez-0608-consent': [18350846585, 27565, 'sha256:0ca93a6698e95011aada21422778421cc05a1297c9f665239619c2d7c97646b5'], 'flowez-0608-narrow_768': [18350800931, 5944477, 'sha256:eba4c6e570b9d46928a2f940ecb42a6a380bba2c607841b36cdb97af1e9f8233'], 'flowez-0608-pointer': [18350596498, 259621, 'sha256:58d5ee56381f653f7993f5bfef334a0d272277e8d74a85b36f09a716eab4b186'], 'flowez-0608-normal': [18350432253, 18684, 'sha256:c562751d72d33109f7ddfcf457df9456f40aa90511d6ae22fbadd23469c39784'], 'flowez-0608-narrow_320': [18350321856, 16032, 'sha256:7e64124a93450cb92e446fba64c1aea4d5f3673c48f3c89d8ebf70061e64f072'], 'flowez-0608-narrow_390': [18350109190, 384523, 'sha256:76b8b74437fa56ae209efe377b00c953c56ff3ecac76e7441fb76556ed5a93a2'], 'flowez-0608-gl': [18350074462, 299749, 'sha256:28a86b59b9d412e0fd5f4d18dd3d7897e9f177b689acd0deb829f0ba5e18c3ab'], 'flowez-0608-visual': [18350057763, 17095, 'sha256:c62cfa9935414dcd89bc86d78f0e3e37882f83c4053605ba4c8180b6fc8450e9'], 'flowez-0608-authority': [18349244612, 38298, 'sha256:1aef01fcf98f51b9490d46a5e973ba6d687b2ddf1acc53b7622f6eb98ce4d148']}
+          (pathlib.Path(os.environ['QA_OUT'])/'prior-terminal.json').write_text(json.dumps({'run':expected,'jobs':jobs,'artifacts':artifacts},indent=2)+'\n')
           PY
       - uses: actions/setup-node@v4
         with:
@@ -78,7 +106,7 @@ jobs:
           set -euo pipefail
           npm ci
           node --test --test-reporter=tap tests/equipment-06-08.test.mjs tests/equipment-06-08-synthetic.test.mjs tests/equipment-06-08-synthetic-client.test.mjs | tee "$QA_OUT/source.tap"
-          grep -Fx '# pass 32' "$QA_OUT/source.tap"
+          grep -Fx '# pass 33' "$QA_OUT/source.tap"
           grep -Fx '# fail 0' "$QA_OUT/source.tap"
           npm run build --ignore-scripts
           python scripts/equipment-models/06-08/publication.py dist "$QA_OUT/publication.json"
@@ -122,7 +150,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 3
+          fetch-depth: 5
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -139,7 +167,7 @@ jobs:
           mkdir -p "$QA_OUT"
           npm ci
           node --test --test-reporter=tap tests/equipment-06-08.test.mjs tests/equipment-06-08-synthetic.test.mjs tests/equipment-06-08-synthetic-client.test.mjs | tee "$QA_OUT/source22.tap"
-          grep -Fx '# pass 32' "$QA_OUT/source22.tap"
+          grep -Fx '# pass 33' "$QA_OUT/source22.tap"
           grep -Fx '# fail 0' "$QA_OUT/source22.tap"
           npm run build --ignore-scripts
           python scripts/equipment-models/06-08/publication.py dist "$QA_OUT/publication.json"
@@ -167,17 +195,19 @@ jobs:
            inventory=json.loads((p/'inventory.json').read_text());files={x['path']:x for x in inventory};assert len(files)==len(inventory) and set(files)=={str(q.relative_to(p))for q in p.rglob('*')if q.is_file()and q.name!='inventory.json'}
            for k,v in files.items():
             b=(p/k).read_bytes();assert v=={'path':k,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
-           tap=(p/'source.tap').read_text().splitlines();assert tap.count('# pass 32')==tap.count('# fail 0')==1
-           assert event=={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-08-flowez-first-b4a86f'} and all(type(event[k]) is bool for k in ('created','forced','deleted'))
+           tap=(p/'source.tap').read_text().splitlines();assert tap.count('# pass 33')==tap.count('# fail 0')==1
+           assert event=={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':'refs/heads/equipment/qa-06-08-flowez-second-227297'} and all(type(event[k]) is bool for k in ('created','forced','deleted'))
            assert json.loads((p/'publication.json').read_text())==own
            git=lambda *a:subprocess.check_output(['git',*a]).decode().strip()
-           qa=['.github/workflows/equipment-06-08-flowez-native-first.yml']+['scripts/equipment-models/06-08/'+x for x in ('browser.py','runtime.js','union.py','geometry.mjs','publication.py','pins.json')]
-           assert lineage=={'base':'297db965b87f77216791451dea6f39d837d3f4d6','baseTree':'a5c44951e5dce7673ced7994381c229e7c9ee720','source':git('rev-parse','HEAD^'),'sourceTree':'b4a86f66be48ec814399d0efc0b9b42daaef71a3','head':os.environ['GITHUB_SHA'],'headTree':git('rev-parse','HEAD^{tree}'),'qaPaths':sorted(qa),'sourceLeaves':9596,'headLeaves':9603}
+           qa=['.github/workflows/equipment-06-08-flowez-native-first.yml']+['scripts/equipment-models/06-08/'+x for x in ('browser.py','runtime.js','union.py','pins.json')]
+           correction=['src/pages/simulations/equipment/06-08/simulator.astro','src/components/equipment/FlowEZSynthetic.astro','tests/equipment-06-08-synthetic.test.mjs','docs/equipment-development/06-08-current-source.md']
+           assert lineage=={'base':'297db965b87f77216791451dea6f39d837d3f4d6','baseTree':'a5c44951e5dce7673ced7994381c229e7c9ee720','originalSource':'c69f6dfb8999454b1eccc4e23de841febd58b440','originalSourceTree':'b4a86f66be48ec814399d0efc0b9b42daaef71a3','priorActual':'2272977824fb5725491ffc2d7b82eb5902fd71d6','priorActualTree':'fdc71c6409745dc92607f9331b391cdebc31cad4','source':git('rev-parse','HEAD^'),'sourceTree':'ea6882ca7a4a1c890bd19c2ca216dc021aa56b85','head':os.environ['GITHUB_SHA'],'headTree':git('rev-parse','HEAD^{tree}'),'qaPaths':sorted(qa),'sourcePaths':sorted(correction),'originalSourceLeaves':9596,'priorActualLeaves':9603,'sourceLeaves':9603,'headLeaves':9603}
            lineages.append(lineage)
           assert all(x==lineages[0] for x in lineages)
           (out/'lineage.json').write_text(json.dumps(lineages[0],indent=2)+'\n')
           PY
           python scripts/equipment-models/06-08/union.py --artifacts "$RUNNER_TEMP/flowez-cases" --dist dist | tee "$QA_OUT/union.json"
+          test "${{ needs.capture.result }}" = success
       - uses: actions/setup-node@v4
         if: always()
         with:
@@ -189,7 +219,7 @@ jobs:
         run: |
           set -euo pipefail
           node --test --test-reporter=tap tests/equipment-06-08.test.mjs tests/equipment-06-08-synthetic.test.mjs tests/equipment-06-08-synthetic-client.test.mjs | tee "$QA_OUT/source24.tap"
-          grep -Fx '# pass 32' "$QA_OUT/source24.tap"
+          grep -Fx '# pass 33' "$QA_OUT/source24.tap"
           grep -Fx '# fail 0' "$QA_OUT/source24.tap"
       - name: Independent actual geometry replay on Node 24
         if: always()

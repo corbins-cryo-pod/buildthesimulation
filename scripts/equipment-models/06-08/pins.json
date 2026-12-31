@@ -316,27 +316,27 @@
     },
     {
       "path": "src/components/equipment/FlowEZSynthetic.astro",
-      "git": "64408bcd2e7617374178c3c2b44fb94164439c2f",
-      "sha256": "89e545d0339de3a461f39af8d2e033503d6c175fd6971b6226a6cb1516765976",
-      "bytes": 6134
+      "git": "2097fd5381135c25ffbf0a95da226bd68b09ab0f",
+      "sha256": "b666300e347749a7b58b8056e349aa1376324c0f1bc2ab3bf46735a81c8d685d",
+      "bytes": 6870
     },
     {
       "path": "src/pages/simulations/equipment/06-08/simulator.astro",
-      "git": "bb342da21f62252fd906ee3a22e7d0262c1be659",
-      "sha256": "31e18a54818f5cd1e21f86d2c6770a2fba2b7153833274e9bb302b08fd9605a1",
-      "bytes": 7572
+      "git": "3dcfa6a7a4d91aaa200d553687ecf316e278d883",
+      "sha256": "8975067a473daab00481d8f1551df225a65efad0b3d483614123be27aeaa45eb",
+      "bytes": 7831
     },
     {
       "path": "tests/equipment-06-08-synthetic.test.mjs",
-      "git": "1062b2d2a4851ccd3afdbc56601463c5d76b36cb",
-      "sha256": "e638f2f40c108b41ec2970cf57290f603fe7aaa6eaee3e9902996ea0acfad5ba",
-      "bytes": 4143
+      "git": "09f229e081dd70791dd9be6b23b538409f180673",
+      "sha256": "59720c39c1ed5571f097066e4c269a91664271f7a31da060a68a63e9285e6a94",
+      "bytes": 6146
     },
     {
       "path": "docs/equipment-development/06-08-current-source.md",
-      "git": "663a3a93334300f967cd8a09f1c9229513d92f4e",
-      "sha256": "449621ba8308f6fc5d81b7526ab1e8610c5a0f7deb10e4fea0c7df2e92212e4d",
-      "bytes": 5311
+      "git": "1b37958169f04d1bc485357416317fa3e29e84ec",
+      "sha256": "2ed9208ab6d6598df03ce64c7aa4a3217ea87072fe0d25d0fb3fb58a1f2aa598",
+      "bytes": 7184
     },
     {
       "path": "tests/equipment-06-08-synthetic-client.test.mjs",

@@ -1,4 +1,4 @@
-import argparse,functools,hashlib,json,math,pathlib,re,subprocess,sys,urllib.parse,base64
+import argparse,functools,hashlib,json,math,pathlib,re,subprocess,sys,urllib.parse,base64,struct
 from html.parser import HTMLParser
 from PIL import Image,ImageFont,ImageDraw
 CASES=('normal','pointer','authority','consent','gl','lifecycle','visual','narrow_320','narrow_390','narrow_768')
@@ -98,11 +98,20 @@ def crop(case,p):
  f=case/p['png'];q=case/p['compositor'];need(SHA(f.read_bytes())==p['sha'] and SHA(q.read_bytes())==p['compositorSha'],'native PNG digest')
  im=Image.open(f).convert('RGB');full=Image.open(q).convert('RGB');x0,y0,x1,y1=p['crop'];need(0<=x0<x1<=full.width and 0<=y0<y1<=full.height,'native crop bounds')
  need(full.crop((x0,y0,x1,y1)).tobytes()==im.tobytes(),'exact compositor crop');return im,full
+def matte_clear(theme):
+ need(theme in ('light','dark'),'exact native theme')
+ rgb=(48,47,45)if theme=='dark'else(232,223,206)
+ # Exact pinned Three r182 ColorManagement SRGBToLinear and LinearToSRGB,
+ # followed by native WebGL COLOR_CLEAR_VALUE float32 storage. Not RGB/255.
+ f32=lambda x:struct.unpack('f',struct.pack('f',x))[0]
+ return '#'+bytes(rgb).hex(),[f32(1.055*((v/255*.9478672986+.0521327014)**2.4)**.41666-.055)for v in rgb]+[1.]
+def exact_matte(theme,scene):
+ m,v=matte_clear(theme);need(scene['matte']==m and scene['clear']==v,'exact pinned r182 native float32 GL clear matte')
 def photo(case,p,r):
  im,full=crop(case,p);d=native_doc(r,p['before']);need(d['snapshot']['ordinal']>=p['after']['ordinal'] and p['scene']['renderOrdinal']<=p['before']['ordinal'] and p['afterScene']['renderOrdinal']<=p['after']['ordinal'],'exact native photo document and render time');need(list(im.size)==p['bitmap'] and len(p['samples'])==81,'complete raster sample grid')
  need(p['before']['raw']==p['after']['raw'] and p['before']['writes']==p['after']['writes'] and same_doc(p['before'],p['after']),'native screenshot state')
  a,b=p['scene'],p['afterScene'];native_scene(r,p['before'],a,p['id']);native_scene(r,p['after'],b,p['id']);need(stable_scene(a)==stable_scene(b),'screenshot scene conservation')
- matte=(48,47,45) if p['after']['theme']=='dark' else (232,223,206);need(a['matte']=='#'+bytes(matte).hex() and a['clear'] is not None and len(a['clear'])==4 and all(abs(v-w/255)<2e-6 for v,w in zip(a['clear'],[*matte,255])),'exact native GL clear matte')
+ matte=(48,47,45) if p['after']['theme']=='dark' else (232,223,206);exact_matte(p['after']['theme'],a)
  bounds=[a['box']['x'],a['box']['y'],a['box']['x']+a['box']['width'],a['box']['y']+a['box']['height']];layout_gate(p['before'],bounds);layout_gate(p['after'],bounds);layout_gate(p['before'],p['crop']);layout_gate(p['after'],p['crop']);need(p['crop']==[math.ceil(a['box']['x']),math.ceil(a['box']['y']),math.floor(a['box']['x']+a['box']['width']),math.floor(a['box']['y']+a['box']['height'])],'exact actual canvas crop')
  expected=[(math.floor(xx*(im.width-1)+.5),math.floor(yy*(im.height-1)+.5))for yy in (.08,.185,.29,.395,.5,.605,.71,.815,.92)for xx in (.08,.185,.29,.395,.5,.605,.71,.815,.92)]
  need([(x['px'],x['py'])for x in p['samples']]==expected,'exact independent native pixel sample roster')
@@ -233,6 +242,17 @@ def source_role_roster():
    result[sel,j]={'i':i,'id':id,'tag':tag,'members':members}
  return result
 ROLE_ROSTER=None
+def exact_role_crop(s,owner):
+ box=owner['box'];layout_gate(s,box)
+ rects=[m['rect']for m in owner['members']];need(rects,'nonempty actual DOM member bounds')
+ for q in rects:
+  need(len(q)==4 and all(type(v)in(int,float)and math.isfinite(v)for v in q),'finite actual DOM member bounds')
+  layout_gate(s,q)
+  # One native 1/64 CSS pixel layout quantum permits a genuine fractional
+  # Range line ending at its owner edge; no arbitrary padding or hidden crop.
+  need(box[0]-1/64<=q[0]<q[2]<=box[2]+1/64 and box[1]-1/64<=q[1]<q[3]<=box[3]+1/64,'actual Range within native owner plus one layout quantum')
+ out=[min(math.ceil(box[0]),*(math.floor(q[0])for q in rects)),min(math.ceil(box[1]),*(math.floor(q[1])for q in rects)),max(math.floor(box[2]),*(math.ceil(q[2])for q in rects)),max(math.floor(box[3]),*(math.ceil(q[3])for q in rects))]
+ layout_gate(s,out);return out
 def role_binding(r,p):
  global ROLE_ROSTER
  if ROLE_ROSTER is None:ROLE_ROSTER=source_role_roster()
@@ -247,7 +267,7 @@ def role_binding(r,p):
  a,b=p['before'],p['after'];need(same_doc(a,b) and a['ordinal']<=b['ordinal'] and a['at']<=b['at'] and a['raw']==b['raw'] is None and a['writes']==b['writes']==0 and a['theme']==b['theme']==p['theme'] and a['authority'] and b['authority'] and a['viewport']==b['viewport'] and a['scroll']==b['scroll'],'native role document state and time')
  d=native_doc(r,a);need(d['snapshot']['ordinal']>=b['ordinal'],'role bound to actual document receipt')
  s,z=p['scene'],p['afterScene'];native_scene(r,a,s,'fez-h-model');native_scene(r,b,z,'fez-h-model');need(stable_scene(s)==stable_scene(z),'role native scene conservation')
- layout_gate(a,o['box']);layout_gate(b,o['box']);layout_gate(a,p['crop']);layout_gate(b,p['crop']);need(p['crop']==[math.ceil(o['box'][0]),math.ceil(o['box'][1]),math.floor(o['box'][2]),math.floor(o['box'][3])],'exact owner crop')
+ need(p['crop']==exact_role_crop(a,o)==exact_role_crop(b,o),'exact native owner interior and outward Range union crop')
  loaded=[x for x in o['fontFaces'] if x['status']=='loaded']
  for m in members:
   face=m['font'].split(',')[0].strip().strip('"');owner=m['owner']
@@ -274,13 +294,8 @@ def role(case,p,r):
   need(m['contained'] is True and m['ownerHit'] is True,'native DOM Range owner')
   r=m['rect'];left,top,right,bottom=math.floor(r[0]),math.floor(r[1]),math.ceil(r[2]),math.ceil(r[3]);need(0<=left<right<=min(p['before']['layout']['docClient'],p['before']['layout']['bodyClient']) and 0<=top<bottom<=full.height,'native Range actual scrollbar-reduced viewport')
   fg,bg=composed_palette(m);need(max(abs(a-b)for a,b in zip(fg,bg))>=40,'native role contrast')
-  # A glyph's outward Range may overhang the element's line box. Require visible ink only inside the crop.
-  inner=(max(left,x0),max(top,y0),min(right,x1),min(bottom,y1));need(inner[0]<inner[2] and inner[1]<inner[3],'native Range intersects role')
-  for y in range(top,bottom):
-   for x in range(left,right):
-    if inner[0]<=x<inner[2] and inner[1]<=y<inner[3]:continue
-    v=full.getpixel((x,y));need(max(abs(a-b)for a,b in zip(v,bg))<=12,'role glyph clipping or neighbor overlap')
-  ink_support(full,inner,m['ch'],font(m),float(m['size'].removesuffix('px')),fg,bg);count+=1
+  need(x0<=left<right<=x1 and y0<=top<bottom<=y1,'complete actual native outward Range inside exact member-union crop')
+  ink_support(full,(left,top,right,bottom),m['ch'],font(m),float(m['size'].removesuffix('px')),fg,bg);count+=1
  ctl=o['control'];need((ctl is not None)==(p['selector']=='#fez-hydraulic label' and p['index'] in (0,1)),'exact native SELECT role presence')
  if ctl:
   k='profile'if p['index']==0 else 'mode';expected=p['before']['selected'][k];need(ctl['id']=='fez-h-'+k and ctl['value']==expected['value'] and ctl['text']==expected['text'] and ctl['index']==expected['index'] and ctl['ownerHit'] is True and ctl['font'].split(',')[0].strip().strip('"')=='Arial','native painted SELECT value and ownership')
@@ -483,6 +498,89 @@ def lifecycle(r,s):
   d=native_doc(r,snap);live_lease(d,q['ordinal'],snap['ordinal']);need(len(d['leases'])==1 and d['leases'][0]['requested']<d['leases'][0]['callback']<=q['ordinal'],'fresh exact same-document lease request and grant')
  need(queries[1]['held']==[]and queries[1]['pending']==[],'exact peer native lock query empty after source retirement')
  # Browser may reuse a client ID for same tab; distinct actual document loaders above are mandatory.
+def native_drag(events,a,b,scene,after,planned):
+ box=scene['box'];need(scene['id']==after['id']=='fez-h-model'and box==after['box'] and a['viewport']==b['viewport']and a['scroll']==b['scroll'],'exact native canvas drag box and viewport conservation')
+ need(set(box)=={'x','y','width','height'}and all(type(v)in(int,float)and math.isfinite(v)for v in box.values())and box['width']>0 and box['height']>0,'finite native drag box')
+ x,y,w,h=(box[k]for k in ('x','y','width','height'));bounds=[x,y,x+w,y+h];layout_gate(a,bounds);layout_gate(b,bounds)
+ point=[x+w*.5,y+h*.5];end=[point[0]+45,point[1]+20];need(planned=={'from':point,'to':end,'steps':5},'exact independently derived native canvas center and planned 45/20 movement')
+ def at(e,q):return e['tag']=='CANVAS'and e['id']=='fez-h-model'and all(type(e[k])in(int,float)and math.isfinite(e[k])for k in ('x','y'))and x<=e['x']<=x+w and y<=e['y']<=y+h and abs(e['x']-q[0])<=1/64 and abs(e['y']-q[1])<=1/64 and e['raw']==a['raw']and e['writes']==a['writes']
+ ordered=[e for e in events if e['trusted']is True and a['ordinal']<e['ordinal']<=b['ordinal']]
+ need([e['ordinal']for e in ordered]==sorted({e['ordinal']for e in ordered}),'exact ordered distinct native drag events')
+ down=[e for e in ordered if e['type']=='pointerdown'and e['id']=='fez-h-model'and e['pointerType']=='mouse'];up=[e for e in ordered if e['type']=='pointerup'and e['id']=='fez-h-model'and e['pointerType']=='mouse']
+ need(len(down)==len(up)==1,'exact one trusted native canvas mouse down and up')
+ d,z=down[0],up[0];need(type(d['pointerId'])is int and d['pointerId']==z['pointerId']and d['primary']is z['primary']is True and d['button']==z['button']==0 and d['buttons']==1 and z['buttons']==0 and d['ordinal']<z['ordinal'],'exact held native primary mouse identity')
+ between=[e for e in ordered if d['ordinal']<e['ordinal']<z['ordinal']]
+ moves=[e for e in between if e['type']=='pointermove'and e['pointerId']==d['pointerId']]
+ need(len(moves)==5 and at(d,point)and at(z,end)and all(at(e,[point[0]+9*(j+1),point[1]+4*(j+1)])and e['pointerType']=='mouse'and e['buttons']==1 and e['primary']is True for j,e in enumerate(moves)),'exact native down, five planned same-ID held canvas moves and up all within actual verified canvas')
+ need(not any(e['pointerId']==d['pointerId']and e['type']in ('pointerdown','pointerup','pointercancel','lostpointercapture','pointerleave') for e in between),'no same-ID native gesture invalidation')
+ need(not any(e['type']=='blur'and e['id']is None and e['tag']is None for e in between),'no intervening native Window blur')
+ need(any(abs(e['x']-d['x'])>4 or abs(e['y']-d['y'])>4 for e in moves)and scene['camera']!=after['camera'],'actual held native mouse camera displacement')
+def native_cancel(r,record,events):
+ a,b=record['before'],record['after']
+ need(record['method']=='Page.setInterceptFileChooserDialog' and record['enable']=={'enabled':True,'cancel':True}and record['enable']['enabled']is record['enable']['cancel']is True and record['enableResult']=={}and record['disable']=={'enabled':False}and record['disable']['enabled']is False and record['disableResult']=={},'exact CDP native chooser cancellation enable and disable')
+ need(a['name']=='native-chooser-cancel:before'and b['name']=='native-chooser-cancel:after'and same_doc(a,b)and a['ordinal']<b['ordinal']and a['raw']==b['raw']and a['writes']==b['writes']==1 and a['authority']is b['authority']is True and not a['modal']and not b['modal'],'exact named native cancel unchanged writer/raw and no journal write or modal')
+ ev=[e for e in events if a['ordinal']<e['ordinal']<=b['ordinal']and e['id']=='fez-h-file'and e['type']in ('click','cancel','input','change')]
+ need([e['type']for e in ev]==['click','cancel']and all(e['trusted']is True and e['tag']=='INPUT'and e['files']==[] and e['raw']==a['raw'] and e['writes']==a['writes']and e['authority']is True and e['modal']is False for e in ev),'native trusted file input click then cancel, no simulated selection')
+ return ev[1]
+def layout_census(record,sn):
+ a,b=record['before'],record['after'];need(a['name']==record['name'] and b['name']==record['name']+':after'and a==sn[a['name']]and b==sn[b['name']]and same_doc(a,b)and a['ordinal']<=b['ordinal']and a['at']<=b['at']and a['raw']==b['raw']and a['writes']==b['writes']and a['theme']==b['theme']and a['layout']==b['layout'],'exact native layout census document, time and source state')
+ layout_gate(a);layout_gate(b);root=min(a['layout']['docClient'],a['layout']['bodyClient']);nodes=record['nodes'];paths={}
+ for x in nodes:
+  p=tuple(x['path']);q=x['rect'];need(p not in paths and all(type(i)is int and i>=0 for i in p)and len(q)==4 and all(type(v)in(int,float)and math.isfinite(v)for v in q)and q[0]<=q[2] and q[1]<=q[3]and type(x['client'])is int and type(x['scroll'])is int and x['client']>=0 and x['scroll']>=0,'exact unique actual layout node bounds')
+  need(x['exceeds'] is (q[0]<0 or q[2]>root) and x['ownOverflow'] is (x['scroll']>x['client']),'independent exact layout candidate classification');paths[p]=x
+ need(()in paths and paths[()]['tag']=='HTML' and paths[()]['client']==a['layout']['docClient'] and paths[()]['scroll']==a['layout']['docScroll'],'actual root layout owner')
+ body=[x for x in nodes if x['tag']=='BODY'];need(len(body)==1 and body[0]['client']==a['layout']['bodyClient']and body[0]['scroll']==a['layout']['bodyScroll'],'actual body layout owner')
+ clipping=('auto','scroll','hidden','clip')
+ def ancestors(p):return [paths[p[:n]]for n in range(len(p))]
+ def path_of(x):return tuple(x['path'])
+ def inside(x):return 0<=x['rect'][0]<x['rect'][2]<=root
+ def under(p,q):return len(p)>=len(q)and p[:len(q)]==q
+ # Record every light-DOM node, including display:none/contents ancestors.
+ # Independent nearest overflow ancestor is reconstructed from that census.
+ for p,x in paths.items():
+  need(type(x['visible'])is bool and isinstance(x['classes'],str)and all(p[:n]in paths for n in range(len(p))),'complete actual light-DOM path ancestry and layout presence')
+  active=[v for v in ancestors(p)if v['overflowX']in clipping];c=x['clip']
+  expect=None if not active else {k:active[-1][k]for k in ('path','id','overflowX','rect')}
+  need(c==expect,'actual nearest horizontal clipping ancestor, including absent witness')
+ core_tags={'CANVAS','SELECT','BUTTON','INPUT','LABEL','FIELDSET'}
+ required={'fez':'ARTICLE','fez-model':'CANVAS','fez-hydraulic':'SECTION','fez-h-model':'CANVAS','fez-frame':'SELECT','fez-h-file':'INPUT','fez-h-controls':'FIELDSET','fez-h-profile':'SELECT','fez-h-mode':'SELECT','fez-h-sensor':'INPUT','fez-h-target':'INPUT','fez-h-pressure':'INPUT','fez-h-claim':'BUTTON','fez-h-zero':'BUTTON','fez-h-reset':'BUTTON','fez-h-save':'BUTTON','fez-reset':'BUTTON','fez-json':'BUTTON','fez-xr':'BUTTON','fez-diagram':'svg'}
+ byid={}
+ for id,tag in required.items():
+  m=[x for x in nodes if x['id']==id];need(len(m)==1 and m[0]['visible']and m[0]['tag']==tag and inside(m[0]),'exact one visible source-tagged horizontal in-client station owner '+id);byid[id]=m[0]
+ station=path_of(byid['fez']);hydraulic=path_of(byid['fez-hydraulic']);controls=path_of(byid['fez-h-controls'])
+ need(len(station)>len(path_of(body[0]))and under(station,path_of(body[0]))and hydraulic[:-1]==station and len(controls)>len(hydraulic)and under(controls,hydraulic),'actual article in body, direct independent hydraulic section, nested synthetic fieldset')
+ field_controls={'fez-h-profile','fez-h-mode','fez-h-sensor','fez-h-target','fez-h-pressure','fez-h-zero','fez-h-reset'}
+ for id,owner in byid.items():
+  p=path_of(owner)
+  need(not any(v['overflowX']in clipping for v in ancestors(p)),'required source owner has no horizontal clipping ancestor '+id)
+  if id=='fez':continue
+  need(len(p)>len(station)and under(p,station),'required owner is actual station descendant '+id)
+  if id=='fez-hydraulic':continue
+  if id.startswith('fez-h-'):
+   need(len(p)>len(hydraulic)and under(p,hydraulic),'required independent circuit owner is actual hydraulic descendant '+id)
+   if id in field_controls:need(len(p)>len(controls)and under(p,controls),'native synthetic field control belongs to actual fieldset '+id)
+   elif id!='fez-h-controls':need(not under(p,controls),'native independent external control belongs outside fieldset '+id)
+  else:need(not under(p,hydraulic),'required original shell owner belongs outside independent circuit '+id)
+ for p,x in paths.items():
+  if not x['visible']or not under(p,station):continue
+  # Every intended interactive element and its label is visible inside the
+  # root client and never under a horizontal clipping/scroll ancestor.
+  if x['tag']in core_tags or x['id']in required:
+   need(inside(x)and not any(v['overflowX']in clipping for v in ancestors(p)),'station control/label/canvas fully in-client, no horizontal masking ancestor')
+  if x['exceeds']:
+   # Actual content may extend only inside the existing explicitly scoped
+   # table scroll container; arbitrary hidden clipping never qualifies.
+   wrappers=[v for v in ancestors(p)if v['tag']=='DIV'and 'e-over'in v['classes'].split()and v['overflowX']in ('auto','scroll')and inside(v)]
+   need(wrappers and any(v['tag']=='TABLE'and under(path_of(v),path_of(wrappers[-1]))for v in ancestors(p)+[x]) and not any(v['overflowX']in ('hidden','clip')for v in ancestors(p)),'off-client station content only under actual local table scroll container')
+ file=byid['fez-h-file'];fp=path_of(file);label=paths[fp[:-1]]
+ q,z=file['rect'],label['rect'];need(file['tag']=='INPUT'and label['tag']=='LABEL'and label['visible']and inside(label)and z[0]<=q[0]<q[2]<=z[2]and z[1]<=q[1]<q[3]<=z[3],'actual native file input fully within its own visible label')
+def capture_diagnostics(r,sn):
+ rows=r['captureDiagnostics'];wanted={x['name']:('photo',x)for x in r['photos']};wanted.update({x['name']:('role',x)for x in r['roles']})
+ need(len(rows)==len(wanted)and len({x['name']for x in rows})==len(rows)and {x['name']for x in rows}==set(wanted),'exact complete preassert photo and role diagnostic roster')
+ for d in rows:
+  kind,x=wanted[d['name']];a=x['before'];need(d['kind']==kind and d['before']==a==sn[a['name']]and d['scene']==x['scene']and d['crop']==x['crop']and d['viewport']=={'width':a['viewport'][0],'height':a['viewport'][1]},'exact independently admitted preassert document, scene and crop')
+  if kind=='photo':need(d['id']==x['id']and d['locatorBox']==x['scene']['box'],'actual native locator canvas box matches reciprocal geometry')
+  else:need(d['owner']==x['owner']and d['selector']==x['selector']and d['index']==x['index']and d['theme']==x['theme'],'actual exact preassert owner and all DOM Range bounds')
 def special(r,case,folder):
  roster={'normal':(['normal'],['limited','sensor-off','pressure','zero','sensor-on','flow','target','alternate'],['original-before','hydraulic-before','hydraulic-after']),'pointer':(['pointer','touch'],[],['pointer-model']),'authority':(['owner','contender','peer','storage-denied'],['owner-reset','successor-write'],[]),'consent':(['consent'],[],[]),'gl':(['gl','gl-stale'],['gl-limited','gl-after-counterfeit-reset','gl-resumed','gl-stale-reset'],['gl-before','gl-restored']),'lifecycle':(['departing'],['depart-reset','after-pagehide-reset'],[]),'visual':(['visual'],[],['original-light','network-light','original-dark','network-dark'])};names=roster.get(case,(['narrow'],[],['network-light','network-dark']))
  need([p['label']for p in r['pages']]==names[0]and [x['name']for x in r['actions']]==names[1]and [x['name']for x in r['photos']]==names[2],'exact native case page/action/photo names')
@@ -490,7 +588,12 @@ def special(r,case,folder):
  actual=(len(r['pages']),sum(len(p['documents'])for p in r['pages']),len(r['actions']),len(r['photos']),len(r['rays']),len(r['files']),len(r['downloads']),len(r['roles']),len(r['pointerStages']));need(actual==expected.get(case,(1,1,0,2,0,0,0,48,0)),'exact native case evidence roster '+str(actual))
  s={x['name']:x for x in r['snapshots']};need(len(s)==len(r['snapshots']),'unique snapshot roster')
  for x in r['snapshots']:need(native_doc(r,x)['snapshot']['ordinal']>=x['ordinal'],'native snapshot admitted document ordinal')
- for k in ('actions','rays','photos','roles','files','downloads','pointerStages'):
+ layout_names=['gl-restored-layout']if case=='gl'else ['narrow-layout-light','narrow-layout-dark']if case.startswith('narrow_')else []
+ need([x['name']for x in r['layoutChecks']]==layout_names,'exact native diagnostic layout census roster')
+ for row in r['layoutChecks']:layout_census(row,s)
+ need(len(r['chooserCancels'])==(1 if case=='consent'else 0),'exact native chooser cancellation receipt roster')
+ capture_diagnostics(r,s)
+ for k in ('actions','rays','photos','roles','files','downloads','pointerStages','chooserCancels'):
   for x in r[k]:
    for m in ('before','after','start'):
     if m in x:need(x[m]['name']in s and x[m]==s[x[m]['name']],'exact nested snapshot roster binding')
@@ -504,7 +607,7 @@ def special(r,case,folder):
    a,b=x['before'],x['after'];native_scene(r,a,x['scene'],'fez-h-model');native_scene(r,b,x['afterScene'],'fez-h-model');need(same_doc(a,b)and a['raw']==b['raw']and a['writes']==b['writes'],'pointer stage no write')
    d=native_doc(r,a);ev=[e for e in d['events']if e['trusted']is True and e['id']=='fez-h-model'and a['ordinal']<e['ordinal']<=b['ordinal']]
    if x['name']=='drag':
-    need(x['scene']['camera']!=x['afterScene']['camera'] and any(e['type']=='pointermove'and e['buttons']==1 and e['pointerType']=='mouse'for e in ev),'native held drag changed camera only')
+    native_drag(d['events'],a,b,x['scene'],x['afterScene'],x['planned'])
    else:
     start=x['start'];downs=[e for e in d['events']if e['trusted']is True and e['id']=='fez-h-model'and e['type']=='pointerdown'and e['pointerType']=='pen'and e['buttons']==1 and start['ordinal']<e['ordinal']<=a['ordinal']];moves=[e for e in ev if e['type']=='pointermove'and e['buttons']==0 and e['pointerType']=='pen'];need(len(downs)==1 and len(moves)>=1 and all(e['pointerId']==downs[0]['pointerId']for e in moves)and x['scene']['camera']==x['afterScene']['camera'],'native same-ID unheld pen no camera motion')
  elif case=='authority':
@@ -519,13 +622,13 @@ def special(r,case,folder):
  elif case=='consent':
   a,b=s['B-modal'],s['B-stale-reject'];need(a['modal'] and b['modal'] and a['status']==b['status'] and a['raw']==b['raw'],'stale rejection preserves current modal')
   need(not s['chooser-cancel']['modal'] and s['chooser-cancel']['writes']==1,'chooser cancel suppressed old read')
-  d=native_doc(r,b);need(any(e['type']=='cancel' and e['trusted'] is True and e['id']=='fez-h-file' for e in d['events']),'native chooser cancel event')
+  d=native_doc(r,b);c=r['chooserCancels'][0];need(same_doc(b,c['before']) and c['before']['name']=='native-chooser-cancel:before'and c['after']['name']=='native-chooser-cancel:after','exact native current chooser cancellation bracket');cancel_event=native_cancel(r,c,d['events'])
   need(state(s['B-accepted']['raw'])['profile']=='alternate' and state(s['valid-accepted']['raw'])['profile']=='limited' and s['valid-accepted']['writes']==2,'affirmed imports only')
   for name in ('bom.json','malformed.json','enum.json','duplicate.json'):need(not s['refused:'+name]['modal'] and s['refused:'+name]['writes']==1,'invalid file refusal')
   rows=native_files(r,folder);need(set(rows)=={'A.json','B.json','cancel-prior.json','bom.json','malformed.json','enum.json','duplicate.json','valid.json'},'exact consent native file roster')
   aa,bb=rows['A.json'][0],rows['B.json'][0];need(aa['defer'] is True and bb['defer'] is True and aa['rejected'] is True and bb['rejected'] is False and aa['selection']['ordinal']<bb['selection']['ordinal']<bb['delivered']<=s['B-modal']['ordinal']<aa['delivered']<=s['B-stale-reject']['ordinal'],'exact stale A and current B generation')
   cc=rows['cancel-prior.json'][0];cancel=[e for e in d['events']if e['type']=='cancel'and e['trusted']is True and e['id']=='fez-h-file'and cc['selection']['ordinal']<e['ordinal']<cc['delivered']]
-  need(len(cancel)==1 and cc['delivered']<=s['chooser-cancel']['ordinal'] and not cc['rejected'],'current native chooser cancel before late read delivery')
+  need(cancel==[cancel_event] and cc['delivered']<=s['chooser-cancel']['ordinal'] and not cc['rejected'] and c['after']['ordinal']<cc['delivered'],'current native chooser cancel before late read delivery')
   consent_write(r,s['B-stale-reject'],s['B-accepted'],rows['B.json'],s['B-modal']);consent_write(r,s['valid-modal'],s['valid-accepted'],rows['valid.json'],s['valid-modal'])
   need(len(d['modal'])==4 and [x['type']for x in d['modal']]==['open','close','open','close'] and len(d['writes'])==2,'exact consent modal and write totals')
  elif case=='gl':
@@ -621,11 +724,15 @@ def terminal_writes(r,case):
   need([(x['before'],x['raw'])for x in d['external']]==external[k],'exact source/peer external custody roster')
   need((d['snapshot']['reading']is not None)==(path=='/simulations/equipment/06-08/simulator/'),'exact terminal source document view')
   snap(d['snapshot'])
+PRIOR_TERMINAL={'run': {'id': 53014634066, 'head_sha': '2272977824fb5725491ffc2d7b82eb5902fd71d6', 'status': 'completed', 'conclusion': 'failure', 'run_attempt': 1, 'event': 'push', 'head_branch': 'equipment/qa-06-08-flowez-first-b4a86f'}, 'jobs': {'capture (gl)': [164152657743, 'completed', 'success'], 'capture (normal)': [164152657957, 'completed', 'failure'], 'capture (narrow_320)': [164152657985, 'completed', 'failure'], 'capture (lifecycle)': [164152658008, 'completed', 'success'], 'capture (narrow_768)': [164152658009, 'completed', 'success'], 'capture (consent)': [164152658013, 'completed', 'failure'], 'capture (authority)': [164152658015, 'completed', 'success'], 'capture (visual)': [164152658048, 'completed', 'failure'], 'capture (narrow_390)': [164152658087, 'completed', 'failure'], 'capture (pointer)': [164152658090, 'completed', 'success'], 'union': [164155111303, 'completed', 'failure']}, 'artifacts': {'flowez-0608-union': [18351280843, 7206, 'sha256:c1159582b6eb1edbcbf124e8f939e2b9bcd4874536d0d7ce019b2b644e3aaa81'], 'flowez-0608-lifecycle': [18351015541, 27499, 'sha256:cc29054df98fe983ec5c0d1223f3aa09e7c7e4e6cb1009742d9046df108e02d3'], 'flowez-0608-consent': [18350846585, 27565, 'sha256:0ca93a6698e95011aada21422778421cc05a1297c9f665239619c2d7c97646b5'], 'flowez-0608-narrow_768': [18350800931, 5944477, 'sha256:eba4c6e570b9d46928a2f940ecb42a6a380bba2c607841b36cdb97af1e9f8233'], 'flowez-0608-pointer': [18350596498, 259621, 'sha256:58d5ee56381f653f7993f5bfef334a0d272277e8d74a85b36f09a716eab4b186'], 'flowez-0608-normal': [18350432253, 18684, 'sha256:c562751d72d33109f7ddfcf457df9456f40aa90511d6ae22fbadd23469c39784'], 'flowez-0608-narrow_320': [18350321856, 16032, 'sha256:7e64124a93450cb92e446fba64c1aea4d5f3673c48f3c89d8ebf70061e64f072'], 'flowez-0608-narrow_390': [18350109190, 384523, 'sha256:76b8b74437fa56ae209efe377b00c953c56ff3ecac76e7441fb76556ed5a93a2'], 'flowez-0608-gl': [18350074462, 299749, 'sha256:28a86b59b9d412e0fd5f4d18dd3d7897e9f177b689acd0deb829f0ba5e18c3ab'], 'flowez-0608-visual': [18350057763, 17095, 'sha256:c62cfa9935414dcd89bc86d78f0e3e37882f83c4053605ba4c8180b6fc8450e9'], 'flowez-0608-authority': [18349244612, 38298, 'sha256:1aef01fcf98f51b9490d46a5e973ba6d687b2ddf1acc53b7622f6eb98ce4d148']}}
+def prior_terminal(row):
+ need(row==PRIOR_TERMINAL,"exact prior official terminal RED and all eleven job and artifact digests")
 def artifact_inventory(folder,r):
  index=json.loads((folder/'inventory.json').read_text());need(type(index)is list,'exact artifact file inventory')
  meta={x['path']:x for x in index};need(len(meta)==len(index),'unique artifact file paths')
  actual={str(x.relative_to(folder))for x in folder.rglob('*')if x.is_file()and x.name!='inventory.json'}
- expected={'receipt.json','first-natural-event.json','lineage.json','runner.json','source.tap','publication.json','chromium.txt','capture.log'}
+ expected={'receipt.json','first-natural-event.json','lineage.json','runner.json','source.tap','publication.json','chromium.txt','capture.log','prior-terminal.json'}
+ prior_terminal(json.loads((folder/'prior-terminal.json').read_text()))
  for p in r['photos']+r['roles']:expected|={p['png'],p['compositor']}
  for p in r['files']+r['downloads']:expected.add(p['name'])
  need(actual==set(meta)==expected,'exact complete artifact inventory '+str(actual^expected))
@@ -675,7 +782,7 @@ def selftest():
  refused(lambda:exact_write(r,a,b,INITIAL));d['leases'][0]['name']='foreign';refused(lambda:exact_write(r,a,b,state(raw)));d['leases'][0]['name']=KEY;d['leases'].append(d['leases'][0].copy());refused(lambda:exact_write(r,a,b,state(raw)));d['leases'].pop()
  # Independent modeled role source roster, exact native font and member adversaries.
  roles=source_role_roster();need(len(roles)>=20 and len(roles[('#fez-hydraulic h3',0)]['members'])>20,'exact role source roster');positives+=1
- key=('#fez-hydraulic h3',0);spec=roles[key];members=[{'ch':ch,'owner':owner,'path':[0],'offset':i,'font':'"Twentieth Century", "Bodoni MT Compressed", Arial, sans-serif','weight':'400','style':'normal','color':'rgb(17, 17, 17)','layers':[{'tag':'H3','background':'rgba(0, 0, 0, 0)','opacity':'1','disabled':False},{'tag':'HTML','background':'rgb(222, 212, 195)','opacity':'1','disabled':False}]}for i,(ch,owner)in enumerate(spec['members'])]
+ key=('#fez-hydraulic h3',0);spec=roles[key];members=[{'ch':ch,'owner':owner,'path':[0],'offset':i,'rect':[1,1,5,19],'font':'"Twentieth Century", "Bodoni MT Compressed", Arial, sans-serif','weight':'400','style':'normal','color':'rgb(17, 17, 17)','layers':[{'tag':'H3','background':'rgba(0, 0, 0, 0)','opacity':'1','disabled':False},{'tag':'HTML','background':'rgb(222, 212, 195)','opacity':'1','disabled':False}]}for i,(ch,owner)in enumerate(spec['members'])]
  old={'page':0,'frame':'F','loader':'L','ordinal':2,'at':1,'raw':None,'writes':0,'theme':'light','authority':True,'viewport':[390,1000,1],'scroll':[0,0],'layout':{'innerWidth':390,'innerHeight':1000,'docClient':375,'docScroll':375,'bodyClient':375,'bodyScroll':375,'scrollX':0,'scrollY':0}};new=old|{'ordinal':3,'at':2}
  clear={'id':'fez-h-model','ordinal':1,'rgba':[.9,.8,.7,1]};rr={'pages':[{'documents':[{'frame':{'id':'F','loaderId':'L'},'evidence':{'snapshot':{'ordinal':4},'clears':[clear]}}]}]}
  scene={'id':'fez-h-model','renderStartOrdinal':0,'renderOrdinal':2,'clearReceipt':clear,'clear':clear['rgba']};obj={'name':'role-light-0-0','theme':'light','selector':key[0],'index':0,'owner':{'id':'','tag':'H3','text':''.join(x[0]for x in spec['members']),'members':members,'box':[0,0,50,20],'fontFaces':[{'family':'Twentieth Century','status':'loaded','weight':'700','style':'normal'}]},'before':old,'after':new,'scene':scene,'afterScene':scene,'crop':[0,0,50,20]}
@@ -843,5 +950,105 @@ def selftest():
  refused(lambda:terminal_writes(q,'normal'))
  q=copy.deepcopy(fixture);q['pages'][0]['pagehide'][3]['writes']=2;refused(lambda:terminal_writes(q,'normal'))
  q=copy.deepcopy(fixture);q['pages'][0]['documents'][0]['evidence']['external']=[{'before':None,'raw':raw}];refused(lambda:terminal_writes(q,'normal'))
+ # Exact pinned r182 real retained float32 clear values, not naive RGB/255.
+ for theme,matte,clear in [('light','#e8dfce',[.9098052978515625,.8745116591453552,.8078458905220032,1]),('dark','#302f2d',[.18824100494384766,.184319406747818,.17647621035575867,1])]:
+  exact_matte(theme,{'matte':matte,'clear':clear});positives+=1
+  refused(lambda:exact_matte(theme,{'matte':matte,'clear':[v/255 for v in bytes.fromhex(matte[1:])]+[1]}))
+  refused(lambda:exact_matte(theme,{'matte':matte,'clear':[clear[0]+.000001,*clear[1:]]}))
+  refused(lambda:exact_matte(theme,{'matte':'#ffffff','clear':clear}))
+ # Exact native retained fractional citation edge and tight Range/member union.
+ wide=copy.deepcopy(snap0);wide['viewport']=[768,1000,1];wide['layout'].update(innerWidth=768,innerHeight=1000,docClient=753,docScroll=753,bodyClient=753,bodyScroll=753)
+ owner={'box':[25,604.71875,728,687.21875],'members':[{'rect':[715.921875,607.71875,728.015625,627.71875]}]}
+ need(exact_role_crop(wide,owner)==[25,605,729,687]);positives+=1
+ q=copy.deepcopy(owner);q['members'][0]['rect'][2]=728.03125;refused(lambda:exact_role_crop(wide,q))
+ q=copy.deepcopy(owner);q['members'][0]['rect'][2]=754;refused(lambda:exact_role_crop(wide,q))
+ refused(lambda:need(exact_role_crop(wide,owner)==[25,605,728,687],'forged inward crop'))
+ refused(lambda:need(exact_role_crop(wide,owner)==[24,604,730,688],'forged arbitrary padding'))
+ # Same-ID native drag bound to exact actual scene box and planned five steps.
+ a=copy.deepcopy(snap0)|{'ordinal':41,'writes':0};b=a|{'ordinal':50}
+ box={'x':25,'y':100,'width':255,'height':280};scene={'id':'fez-h-model','box':box,'camera':[0]};after=scene|{'camera':[1]}
+ planned={'from':[152.5,240],'to':[197.5,260],'steps':5}
+ def ev(t,o,x,y,buttons,**k):return {'trusted':True,'id':'fez-h-model','tag':'CANVAS','pointerId':1,'pointerType':'mouse','primary':True,'button':0,'buttons':buttons,'type':t,'ordinal':o,'x':x,'y':y,'raw':None,'writes':0}|k
+ down=ev('pointerdown',42,152.5,240,1);moves=[ev('pointermove',44+j,152.5+9*(j+1),240+4*(j+1),1,button=-1)for j in range(5)];up=ev('pointerup',49,197.5,260,0);events=[down,*moves,up]
+ native_drag(events,a,b,scene,after,planned);positives+=1
+ for forged in [ev('pointermove',43,153,240,0,id='',tag='LABEL',button=-1),ev('pointercancel',43,152.5,240,0),ev('lostpointercapture',43,152.5,240,1),ev('pointerleave',43,152.5,240,1),ev('blur',43,152.5,240,0,id=None,tag=None,pointerId=None,pointerType=None),ev('pointerup',43,152.5,240,0)]:
+  refused(lambda forged=forged:native_drag([down,forged,*moves,up],a,b,scene,after,planned))
+ refused(lambda:native_drag(events,a,b,scene,scene,planned))
+ refused(lambda:native_drag([down,moves[0]|{'pointerId':2},*moves[1:],up],a,b,scene,after,planned))
+ q=[e|{'x':900,'y':900}for e in events];refused(lambda:native_drag(q,a,b,scene,after,planned))
+ refused(lambda:native_drag([down|{'tag':'DIV'},*moves,up],a,b,scene,after,planned))
+ refused(lambda:native_drag([down,*moves[:-1],up],a,b,scene,after,planned))
+ refused(lambda:native_drag([down,*moves[:-1],moves[-1]|{'x':197.6},up],a,b,scene,after,planned))
+ refused(lambda:native_drag(events,a,b,scene,after|{'box':box|{'x':26}},planned))
+ refused(lambda:native_drag(events,a,b,scene,after,planned|{'from':[900,900]}))
+ refused(lambda:native_drag([down,*moves,up|{'raw':'foreign'}],a,b,scene,after,planned))
+ # Native interception exact named click/cancel, empty FileLists, not simulated input/change.
+ c0={'name':'native-chooser-cancel:before','page':0,'frame':'F','loader':'L','ordinal':5,'writes':1,'raw':raw,'modal':False,'authority':True};c1=c0|{'ordinal':8,'name':'native-chooser-cancel:after'}
+ record={'before':c0,'after':c1,'method':'Page.setInterceptFileChooserDialog','enable':{'enabled':True,'cancel':True},'enableResult':{},'disable':{'enabled':False},'disableResult':{}}
+ click={'ordinal':6,'type':'click','id':'fez-h-file','tag':'INPUT','files':[],'trusted':True,'raw':raw,'writes':1,'authority':True,'modal':False};cancel=click|{'ordinal':8,'type':'cancel'}
+ need(native_cancel({},record,[click,cancel])==cancel);positives+=1
+ refused(lambda:native_cancel({},record,[click,cancel|{'trusted':False}]))
+ refused(lambda:native_cancel({},record,[click,click|{'ordinal':7,'type':'input','trusted':False},cancel]))
+ refused(lambda:native_cancel({},record,[click,click|{'ordinal':7,'type':'change','trusted':False},cancel]))
+ refused(lambda:native_cancel({},record|{'enable':{'enabled':True,'cancel':False}},[click,cancel]))
+ refused(lambda:native_cancel({},record|{'disableResult':{'error':'failure'}},[click,cancel]))
+ refused(lambda:native_cancel({},record|{'after':c1|{'writes':2}},[click,cancel]))
+ refused(lambda:native_cancel({},record,[click|{'tag':'DIV'},cancel]))
+ refused(lambda:native_cancel({},record,[click,cancel|{'files':[{'name':'unexpected.json'}]}]))
+ refused(lambda:native_cancel({},record,[click|{'files':[{'name':'prior.json'}]},cancel]))
+ refused(lambda:native_cancel({},record|{'after':c1|{'name':'foreign'}},[click,cancel]))
+ # Full native DOM census: core controls and labels fit client; only known
+ # local table cell may extend outside its own scroll container.
+ la=copy.deepcopy(snap0)|{'name':'narrow-layout-light','page':0,'frame':'F','loader':'L','ordinal':1,'at':1,'theme':'light','writes':0};lb=la|{'name':'narrow-layout-light:after','ordinal':2,'at':2}
+ def node(path,id,tag,rect=(0,0,305,100),client=305,scroll=305,classes='',overflow='visible',clip=None):
+  return {'path':path,'id':id,'tag':tag,'classes':classes,'visible':True,'rect':list(rect),'client':client,'scroll':scroll,'overflowX':overflow,'minWidth':'0px','maxWidth':'none','display':'block','clip':clip,'exceeds':rect[0]<0 or rect[2]>305,'ownOverflow':scroll>client}
+ nodes=[node([],'','HTML'),node([1],'','BODY'),node([1,0],'fez','ARTICLE'),node([1,0,0],'fez-hydraulic','SECTION')]
+ for i,(id,tag) in enumerate((('fez-model','CANVAS'),('fez-frame','SELECT'),('fez-reset','BUTTON'),('fez-json','BUTTON'),('fez-xr','BUTTON'),('fez-diagram','svg'))):
+  nodes.append(node([1,0,i+1],id,tag))
+ nodes.extend([node([1,0,0,0],'','LABEL'),node([1,0,0,0,0],'fez-h-file','INPUT',(20,20,285,80),265,265)])
+ for i,(id,tag) in enumerate((('fez-h-model','CANVAS'),('fez-h-controls','FIELDSET'),('fez-h-claim','BUTTON'),('fez-h-save','BUTTON')),2):
+  nodes.append(node([1,0,0,i],id,tag))
+ for i,(id,tag) in enumerate((('fez-h-profile','SELECT'),('fez-h-mode','SELECT'),('fez-h-sensor','INPUT'),('fez-h-target','INPUT'),('fez-h-pressure','INPUT'),('fez-h-zero','BUTTON'),('fez-h-reset','BUTTON'))):
+  nodes.append(node([1,0,0,3,i],id,tag))
+ wrapper=node([1,0,0,1],'','DIV',(20,10,285,80),265,400,'e-over','auto');clip={k:wrapper[k]for k in ('path','id','overflowX','rect')}
+ nodes.extend([wrapper,node([1,0,0,1,0],'','TABLE',(20,10,420,80),400,400,clip=clip),node([1,0,0,1,0,0],'','TD',(20,10,420,80),400,400,clip=clip)])
+ layout={'name':la['name'],'before':la,'after':lb,'nodes':nodes};ls={la['name']:la,lb['name']:lb}
+ layout_census(layout,ls);positives+=1
+ def fnode(row,id):return next(x for x in row['nodes']if x['id']==id)
+ q=copy.deepcopy(layout);q['nodes'][2]['exceeds']=True;refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);q['nodes'][2]['ownOverflow']=True;refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);q['nodes']=[x for x in q['nodes']if x['id']!='fez-h-file'];refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);q['nodes'][0]['scroll']=334;refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);q['nodes'][2]['clip']={'path':[1,9],'id':'fake','overflowX':'hidden','rect':[0,0,305,100]};refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);fnode(q,'fez-h-file').update(rect=[25,10,334,50],exceeds=True);refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);fnode(q,'fez-h-file').update(rect=[25,10,334,50],exceeds=True);parent=fnode(q,'fez');parent['overflowX']='hidden'
+ for x in q['nodes']:
+  if len(x['path'])>2 and x['path'][:2]==parent['path'] and x['clip']is None:x['clip']={k:parent[k]for k in ('path','id','overflowX','rect')}
+ refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);next(x for x in q['nodes']if x['tag']=='LABEL')['rect']=[40,0,290,100];refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);fnode(q,'fez-h-model').update(rect=[25,10,334,50],exceeds=True);refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);next(x for x in q['nodes']if x['classes']=='e-over')['classes']='foreign';refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);fnode(q,'fez')['overflowX']='clip';refused(lambda:layout_census(q,ls))
+ # Exact independent false accepts: moved file/label out of station with
+ # coherent foreign hidden wrapper and exact clip receipts; wrong canvas tag.
+ q=copy.deepcopy(layout);foreign=node([1,1],'','DIV',(0,0,100,100),100,100,overflow='hidden');q['nodes'].append(foreign);fc={k:foreign[k]for k in ('path','id','overflowX','rect')}
+ next(x for x in q['nodes']if x['tag']=='LABEL').update(path=[1,1,0],clip=fc);fnode(q,'fez-h-file').update(path=[1,1,0,0],clip=fc);refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);fnode(q,'fez-h-model').update(path=[1,1]);refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);fnode(q,'fez-h-model').update(tag='DIV');refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);fnode(q,'fez-h-profile').update(path=[1,0,20]);refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);fnode(q,'fez-h-profile').update(path=[1,0,0,20]);refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);fnode(q,'fez-model').update(path=[1,0,0,20]);refused(lambda:layout_census(q,ls))
+ q=copy.deepcopy(layout);q['nodes'].append(fnode(q,'fez-h-model')|{'path':[1,0,0,20],'visible':False});refused(lambda:layout_census(q,ls))
+
+ # Exact preassert bounds match actual completed capture, not discard on failure.
+ shot={'name':'example','id':'fez-h-model','before':la,'scene':scene,'crop':[25,100,280,380]};diag={'kind':'photo','name':'example','id':'fez-h-model','before':la,'scene':scene,'locatorBox':box,'viewport':{'width':320,'height':844},'crop':shot['crop']}
+ proof={'photos':[shot],'roles':[],'captureDiagnostics':[diag]};capture_diagnostics(proof,ls);positives+=1
+ refused(lambda:capture_diagnostics(proof|{'captureDiagnostics':[]},ls))
+ refused(lambda:capture_diagnostics(proof|{'captureDiagnostics':[diag|{'locatorBox':box|{'x':26}}]},ls))
+ refused(lambda:capture_diagnostics(proof|{'captureDiagnostics':[diag|{'crop':[25,100,280,379]}]},ls))
+ prior_terminal(PRIOR_TERMINAL);positives+=1
+ refused(lambda:prior_terminal(PRIOR_TERMINAL|{'run':PRIOR_TERMINAL['run']|{'status':'in_progress'}}))
+ refused(lambda:prior_terminal(PRIOR_TERMINAL|{'jobs':PRIOR_TERMINAL['jobs']|{'capture (normal)':[164152657957,'completed','success']}}))
+ refused(lambda:prior_terminal(PRIOR_TERMINAL|{'artifacts':PRIOR_TERMINAL['artifacts']|{'flowez-0608-normal':[18350432253,18684,'sha256:'+'0'*64]}}))
  print(json.dumps({'modeledPositive':positives,'modeledNegative':negatives}))
 if __name__=='__main__':main()

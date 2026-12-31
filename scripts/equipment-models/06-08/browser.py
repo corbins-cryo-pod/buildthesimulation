@@ -23,7 +23,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 class QA:
  def __init__(self,a,b,server):
   self.a=a;self.b=b;self.origin=f'http://127.0.0.1:{server.server_port}';self.out=pathlib.Path(a.out);self.out.mkdir(parents=True,exist_ok=True);self.dist=pathlib.Path(a.dist).resolve()
-  self.runtime=pathlib.Path(__file__).with_name('runtime.js').read_text();self.pages=[];self.contexts=[];self.actions=[];self.snaps=[];self.photos=[];self.rays=[];self.files=[];self.downloads=[];self.roles=[];self.pointerStages=[];self.errors=[]
+  self.runtime=pathlib.Path(__file__).with_name('runtime.js').read_text();self.pages=[];self.contexts=[];self.actions=[];self.snaps=[];self.photos=[];self.rays=[];self.files=[];self.downloads=[];self.roles=[];self.pointerStages=[];self.layoutChecks=[];self.chooserCancels=[];self.captureDiagnostics=[];self.errors=[]
  def context(self,width=1440,height=1000,touch=False,theme='light'):
   c=self.b.new_context(viewport={'width':width,'height':height},device_scale_factor=1,accept_downloads=True,has_touch=touch,color_scheme=theme);self.contexts.append(c);return c
  def page(self,c,label,route=ROUTE,aba=False,denied=False):
@@ -39,6 +39,13 @@ class QA:
  def evaluate(self,p,e):return json.loads(p.evaluate('async()=>JSON.stringify(await ('+e+'))'))
  def snap(self,p,name):
   f=self.frame(p);n=self.info(p)[1];x=self.evaluate(p,'__fezqa.snap()');x.update(name=name,page=n['id'],frame=f['id'],loader=f['loaderId']);self.snaps.append(x);return x
+ def center(self,l):
+  l.evaluate("e=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})")
+ def layout_check(self,p,name):
+  a=self.snap(p,name)
+  rows=p.evaluate("""()=>{const path=e=>{const a=[];for(let x=e;x.parentElement;x=x.parentElement)a.unshift([...x.parentElement.children].indexOf(x));return a};const rect=e=>{const b=e.getBoundingClientRect();return[b.left,b.top,b.right,b.bottom]};const root=Math.min(document.documentElement.clientWidth,document.body.clientWidth);return [...document.querySelectorAll('*')].map(e=>{const b=rect(e),s=getComputedStyle(e);let clip=null;for(let q=e.parentElement;q;q=q.parentElement){const z=getComputedStyle(q);if(['auto','scroll','hidden','clip'].includes(z.overflowX)){clip={path:path(q),id:q.id,overflowX:z.overflowX,rect:rect(q)};break}}return{path:path(e),id:e.id,tag:e.tagName,classes:e.getAttribute('class')||'',visible:!!e.getClientRects().length,rect:b,client:e.clientWidth,scroll:e.scrollWidth,overflowX:s.overflowX,minWidth:s.minWidth,maxWidth:s.maxWidth,display:s.display,clip,exceeds:b[0]<0||b[2]>root,ownOverflow:e.scrollWidth>e.clientWidth}})}""")
+  b=self.snap(p,name+':after');self.layoutChecks.append({'name':name,'before':a,'after':b,'nodes':rows})
+  q=a['layout'];need(q['docScroll']<=q['docClient'] and q['bodyScroll']<=q['bodyClient'] and q['scrollX']==0,'page horizontal overflow against actual scrollbar-reduced client; retained DOM census '+name)
  def flush(self,p,depart=False):
   p.wait_for_load_state('networkidle',timeout=20000);p.evaluate('()=>document.fonts.ready.then(()=>true)');p.wait_for_timeout(150);s,n=self.info(p);f=self.frame(p)
   if any(x['frame']['loaderId']==f['loaderId'] for x in n['documents']):return
@@ -78,17 +85,18 @@ class QA:
   p.wait_for_function('t=>document.documentElement.dataset.theme===t',arg=t)
  def scene(self,p,id):return self.evaluate(p,'__fezqa.scene('+json.dumps(id)+')')
  def photo(self,p,name,id='fez-h-model'):
-  l=p.locator('#'+id);l.scroll_into_view_if_needed();p.wait_for_timeout(200);s=self.scene(p,id);a=self.snap(p,name+':before');need(s and s['id']==id,'live scene missing')
-  box=l.bounding_box();need(box and box['x']>=0 and box['y']>=0,'canvas off viewport');vw=p.viewport_size
+  l=p.locator('#'+id);self.center(l);p.wait_for_timeout(200);s=self.scene(p,id);a=self.snap(p,name+':before');box=l.bounding_box();vw=p.viewport_size
+  diag={'kind':'photo','name':name,'id':id,'before':a,'scene':s,'locatorBox':box,'viewport':vw,'crop':None};self.captureDiagnostics.append(diag)
+  need(s and s['id']==id,'live scene missing');need(box and box['x']>=0 and box['y']>=0,'canvas off viewport')
   # Native viewport screenshot, then integer interior crop avoids element-screenshot reflow.
-  x0=math.ceil(box['x']);y0=math.ceil(box['y']);x1=math.floor(box['x']+box['width']);y1=math.floor(box['y']+box['height']);need(box['x']+box['width']<=min(a['layout']['docClient'],a['layout']['bodyClient']) and box['y']+box['height']<=vw['height'] and x1<=min(a['layout']['docClient'],a['layout']['bodyClient']) and y1<=vw['height'],'canvas clipped by actual client')
+  x0=math.ceil(box['x']);y0=math.ceil(box['y']);x1=math.floor(box['x']+box['width']);y1=math.floor(box['y']+box['height']);diag['crop']=[x0,y0,x1,y1];need(box['x']+box['width']<=min(a['layout']['docClient'],a['layout']['bodyClient']) and box['y']+box['height']<=vw['height'] and x1<=min(a['layout']['docClient'],a['layout']['bodyClient']) and y1<=vw['height'],'canvas clipped by actual client')
   screen=p.screenshot(animations='disabled');full=Image.open(io.BytesIO(screen)).convert('RGB');im=full.crop((x0,y0,x1,y1));f=self.out/(name+'.png');im.save(f);com=self.out/(name+'-compositor.png');com.write_bytes(screen)
   samples=p.evaluate("""async ({id,x0,y0,w,h})=>{const out=[];for(const yy of [.08,.185,.29,.395,.5,.605,.71,.815,.92])for(const xx of [.08,.185,.29,.395,.5,.605,.71,.815,.92]){const px=Math.round(xx*(w-1)),py=Math.round(yy*(h-1)),x=x0+px+.5,y=y0+py+.5;out.push({px,py,x,y,owner:document.elementFromPoint(x,y)?.id??null,hit:await __fezqa.hitAt(id,x,y)})}return out}""",{'id':id,'x0':x0,'y0':y0,'w':im.width,'h':im.height})
   for q in samples:q['rgb']=list(im.getpixel((q['px'],q['py'])))
   z=self.scene(p,id);b=self.snap(p,name+':after');need(a['raw']==b['raw'] and a['writes']==b['writes'] and stable_scene(s)==stable_scene(z),'screenshot source drift')
   self.photos.append({'name':name,'id':id,'png':f.name,'compositor':com.name,'sha':SHA(f.read_bytes()),'compositorSha':SHA(screen),'crop':[x0,y0,x1,y1],'bitmap':list(im.size),'before':a,'after':b,'scene':s,'afterScene':z,'samples':samples})
  def ray(self,p,name,key,kind='mouse'):
-  l=p.locator('#fez-h-model');l.scroll_into_view_if_needed();p.wait_for_timeout(150);x=-1.11+['reachable','limited','alternate','zero'].index(key)*.74
+  l=p.locator('#fez-h-model');self.center(l);p.wait_for_timeout(150);x=-1.11+['reachable','limited','alternate','zero'].index(key)*.74
   h=p.evaluate("""async x=>{const [a,b]=await __fezqa.project('fez-h-model',[x,.114,.65]);for(const [dx,dy]of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const xx=a+dx,yy=b+dy,hit=await __fezqa.hitAt('fez-h-model',xx,yy);if(hit?.action&&document.elementFromPoint(xx,yy)?.id==='fez-h-model')return{x:xx,y:yy,hit}}return null}""",x);need(h,'key ray unavailable')
   s=self.scene(p,'fez-h-model');a=self.snap(p,name+':before')
   if kind=='mouse':p.mouse.click(h['x'],h['y'])
@@ -117,11 +125,11 @@ class QA:
   self.flush(p,depart=True);p.reload(wait_until='load');self.ready(p);self.snap(p,'reload')
  def pointer(self):
   p=self.page(self.context(),'pointer');self.ready(p);self.ray(p,'mouse-limited','limited');self.ray(p,'pen-alternate','alternate','pen');self.photo(p,'pointer-model')
-  t=self.page(self.context(touch=True),'touch');self.ready(t);self.ray(t,'touch-zero','zero','touch')
   # Trusted orbit drag must not commit. The subsequent genuine same-ID unheld pen move must not rotate further.
-  l=p.locator('#fez-h-model');l.scroll_into_view_if_needed();b=l.bounding_box();x=b['x']+b['width']*.5;y=b['y']+b['height']*.5
-  preDrag=self.scene(p,'fez-h-model');a=self.snap(p,'drag:before');p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+45,y+20,steps=5);p.mouse.up();postDrag=self.scene(p,'fez-h-model');z=self.snap(p,'drag:after');self.pointerStages.append({'name':'drag','before':a,'after':z,'scene':preDrag,'afterScene':postDrag});need(a['raw']==z['raw'] and a['writes']==z['writes'],'drag write')
+  l=p.locator('#fez-h-model');self.center(l);p.wait_for_timeout(150);b=l.bounding_box();x=b['x']+b['width']*.5;y=b['y']+b['height']*.5
+  preDrag=self.scene(p,'fez-h-model');a=self.snap(p,'drag:before');p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+45,y+20,steps=5);p.mouse.up();p.wait_for_timeout(150);postDrag=self.scene(p,'fez-h-model');z=self.snap(p,'drag:after');self.pointerStages.append({'name':'drag','before':a,'after':z,'scene':preDrag,'afterScene':postDrag,'planned':{'from':[x,y],'to':[x+45,y+20],'steps':5}});need(a['raw']==z['raw'] and a['writes']==z['writes'] and preDrag['camera']!=postDrag['camera'],'uncontaminated native held drag must move camera without write')
   cdp=self.info(p)[0];penStart=self.snap(p,'unheld-pen:start');cdp.send('Input.dispatchMouseEvent',{'type':'mousePressed','x':x,'y':y,'button':'left','buttons':1,'clickCount':1,'pointerType':'pen'});pre=self.scene(p,'fez-h-model');n=self.snap(p,'unheld-pen:before');cdp.send('Input.dispatchMouseEvent',{'type':'mouseMoved','x':x+25,'y':y+10,'button':'none','buttons':0,'pointerType':'pen'});after=self.scene(p,'fez-h-model');v=self.snap(p,'unheld-pen:after');self.pointerStages.append({'name':'unheld-pen','start':penStart,'before':n,'after':v,'scene':pre,'afterScene':after});need(pre['camera']==after['camera'] and n['raw']==v['raw'] and n['writes']==v['writes'],'unheld pen movement or write');cdp.send('Input.dispatchMouseEvent',{'type':'mouseReleased','x':x+25,'y':y+10,'button':'left','buttons':0,'clickCount':1,'pointerType':'pen'})
+  t=self.page(self.context(touch=True),'touch');self.ready(t);self.ray(t,'touch-zero','zero','touch')
  def authority(self):
   c=self.context();p=self.page(c,'owner',aba=True);self.ready(p);self.action(p,'owner-reset','reset');a=self.snap(p,'owner-A')
   contender=self.page(c,'contender');self.ready(contender,False);contender.wait_for_function('()=>__fezqa.leases.some(x=>x.granted===false&&x.released)');self.snap(contender,'contender-denied');
@@ -135,8 +143,13 @@ class QA:
   self.file(p,'A.json',a,True);self.file(p,'B.json',b,True);self.deliver(p,'B.json');p.wait_for_function('()=>__fezqa.snap().modal');self.snap(p,'B-modal')
   self.deliver(p,'A.json',True);self.snap(p,'B-stale-reject');self.click(p,'accept');self.wait_writes(p,1);self.snap(p,'B-accepted')
   self.file(p,'cancel-prior.json',a,True)
-  with p.expect_file_chooser() as evt:self.click(p,'file')
-  evt.value.set_files([]);p.wait_for_function("()=>__fezqa.events.some(x=>x.type==='cancel'&&x.id==='fez-h-file'&&x.trusted)",timeout=12000)
+  cdp,_=self.info(p);before=self.snap(p,'native-chooser-cancel:before')
+  params={'enabled':True,'cancel':True};enable=cdp.send('Page.setInterceptFileChooserDialog',params)
+  try:
+   self.click(p,'file');p.wait_for_function("n=>__fezqa.events.some(x=>x.ordinal>n&&x.type==='cancel'&&x.id==='fez-h-file'&&x.trusted)",arg=before['ordinal'],timeout=12000)
+   after=self.snap(p,'native-chooser-cancel:after')
+  finally:disable=cdp.send('Page.setInterceptFileChooserDialog',{'enabled':False})
+  self.chooserCancels.append({'before':before,'after':after,'method':'Page.setInterceptFileChooserDialog','enable':params,'enableResult':enable,'disable':{'enabled':False},'disableResult':disable})
   self.deliver(p,'cancel-prior.json');need(not self.snap(p,'chooser-cancel')['modal'],'canceled read reopened consent')
   for name,data in [('bom.json',b'\xef\xbb\xbf'+a.encode()),('malformed.json',b'\xff'),('enum.json',changed(profile=['limited'])),('duplicate.json',a.replace('"revision":0','"revision":0,"revision":0'))]:
    self.file(p,name,data);p.wait_for_function("()=>__fezqa.snap().status?.startsWith('Import refused:')");need(not self.snap(p,'refused:'+name)['modal'],'invalid imported')
@@ -154,7 +167,7 @@ class QA:
     self.snap(p,'gl-held');p.set_viewport_size({'width':320,'height':844});p.wait_for_timeout(150);self.snap(p,'gl-held-resized')
    p.evaluate('()=>__fezqa.restore()');p.wait_for_function('()=>__fezqa.snap().lost===false&&__fezqa.snap().authority',timeout=20000)
    self.snap(p,'arm-'+key+':restored')
-   if key=='reset':self.photo(p,'gl-restored');self.snap(p,'gl-restored-state')
+   if key=='reset':self.layout_check(p,'gl-restored-layout');self.photo(p,'gl-restored');self.snap(p,'gl-restored-state')
   need(not chooser and not downloads,'native pre-event loss produced chooser/download');self.action(p,'gl-resumed','reset')
   z=self.page(self.context(),'gl-stale');self.ready(z);self.action(z,'gl-stale-reset','reset');v=self.snap(z,'gl-stale-base')
   z.evaluate('()=>__fezqa.loss()');z.wait_for_function('()=>__fezqa.snap().lost===true&&!__fezqa.snap().authority');self.snap(z,'gl-stale-held')
@@ -172,7 +185,7 @@ class QA:
  def narrow(self,w):
   p=self.page(self.context(w,1000),'narrow');self.ready(p)
   for theme in ('light','dark'):
-   self.theme(p,theme);need(p.evaluate('()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth&&document.body.scrollWidth<=document.body.clientWidth&&scrollX===0'),'page horizontal overflow against actual scrollbar-reduced client');self.capture_roles(p,theme);self.photo(p,'network-'+theme)
+   self.theme(p,theme);self.layout_check(p,'narrow-layout-'+theme);self.capture_roles(p,theme);self.photo(p,'network-'+theme)
  def capture_roles(self,p,theme):
   p.evaluate('()=>document.fonts.ready.then(()=>true)')
   # Native viewport crop of exact text owner and DOM Range members; no element screenshot reflow.
@@ -180,9 +193,11 @@ class QA:
   for i,sel in enumerate(selectors):
    for j,l in enumerate(p.locator(sel).all()):
     if not l.is_visible():continue
-    l.scroll_into_view_if_needed();p.wait_for_timeout(100);name=f'role-{theme}-{i}-{j}';sceneBefore=self.scene(p,'fez-h-model');before=self.snap(p,name+':before')
+    self.center(l);p.wait_for_timeout(100);name=f'role-{theme}-{i}-{j}';sceneBefore=self.scene(p,'fez-h-model');before=self.snap(p,name+':before')
     rec=l.evaluate("""e=>{const b=e.getBoundingClientRect(),s=getComputedStyle(e);const members=[],walk=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);for(let n; n=walk.nextNode();){const p=n.parentElement;if(!p||p.closest('select,option,input')||!p.getClientRects().length)continue;const cs=getComputedStyle(p);let bg=p;while(bg&&getComputedStyle(bg).backgroundColor==='rgba(0, 0, 0, 0)')bg=bg.parentElement;const back=bg?getComputedStyle(bg).backgroundColor:'rgb(255, 255, 255)';for(let k=0;k<n.length;k++){const offset=k;let ch=n.data[k];if(/\s/.test(ch))continue;for(const cl of ['ffi','ffl','ff','fi','fl'])if(n.data.startsWith(cl,k)){ch=cl;break}const r=document.createRange();r.setStart(n,k);r.setEnd(n,k+ch.length);k+=ch.length-1;const a=r.getBoundingClientRect();if(a.width<=0||a.height<=0)continue;const path=[];for(let n0=n;n0!==e;n0=n0.parentNode)path.unshift([...n0.parentNode.childNodes].indexOf(n0));members.push({ch,path,offset,rect:[a.left,a.top,a.right,a.bottom],owner:p.tagName,color:cs.color,font:cs.fontFamily,size:cs.fontSize,weight:cs.fontWeight,style:cs.fontStyle,background:back,layers:(()=>{let q=p,out=[];while(q){const z=getComputedStyle(q);out.push({tag:q.tagName,id:q.id,background:z.backgroundColor,opacity:z.opacity,disabled:q.matches(':disabled')});q=q.parentElement}return out})(),contained:e.contains(p),ownerHit:(()=>{const hit=document.elementFromPoint((a.left+a.right)/2,(a.top+a.bottom)/2);return !!hit&&(hit===p||p.contains(hit)||e===hit||e.contains(hit))})()})}}const select=e.querySelector('select');const control=select?(()=>{const r=select.getBoundingClientRect(),s=getComputedStyle(select);let q=select,layers=[];while(q){const z=getComputedStyle(q);layers.push({tag:q.tagName,id:q.id,background:z.backgroundColor,opacity:z.opacity,disabled:q.matches(':disabled')});q=q.parentElement}return{id:select.id,owner:'SELECT',value:select.value,text:select.selectedOptions[0]?.textContent,index:select.selectedIndex,rect:[r.left,r.top,r.right,r.bottom],font:s.fontFamily,size:s.fontSize,weight:s.fontWeight,style:s.fontStyle,color:s.color,layers,ownerHit:document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)===select}})():null;return{text:e.innerText??e.textContent,members,control,box:[b.left,b.top,b.right,b.bottom],color:s.color,font:s.fontFamily,size:s.fontSize,weight:s.fontWeight,background:s.backgroundColor,tag:e.tagName,id:e.id,visible:!!e.getClientRects().length,fontFaces:[...document.fonts].map(f=>({family:f.family,status:f.status,weight:f.weight,style:f.style}))}}""")
-    x0,y0,x1,y1=[math.ceil(rec['box'][0]),math.ceil(rec['box'][1]),math.floor(rec['box'][2]),math.floor(rec['box'][3])];vw=p.viewport_size
+    diag={'kind':'role','name':name,'theme':theme,'selector':sel,'index':j,'before':before,'scene':sceneBefore,'owner':rec,'viewport':p.viewport_size,'crop':None};self.captureDiagnostics.append(diag)
+    box=rec['box'];rects=[m['rect']for m in rec['members']];need(rects,'native role has no visible Range members')
+    x0=min(math.ceil(box[0]),*(math.floor(r[0])for r in rects));y0=min(math.ceil(box[1]),*(math.floor(r[1])for r in rects));x1=max(math.floor(box[2]),*(math.ceil(r[2])for r in rects));y1=max(math.floor(box[3]),*(math.ceil(r[3])for r in rects));vw=p.viewport_size;diag['crop']=[x0,y0,x1,y1]
     need(0<=rec['box'][0]<rec['box'][2]<=min(before['layout']['docClient'],before['layout']['bodyClient']) and 0<=rec['box'][1]<rec['box'][3]<=vw['height'] and 0<=x0<x1<=min(before['layout']['docClient'],before['layout']['bodyClient']) and 0<=y0<y1<=vw['height'],'clipped text owner against actual client '+sel)
     screen=p.screenshot(animations='disabled');img=Image.open(io.BytesIO(screen)).convert('RGB');comp=self.out/(name+'-compositor.png');comp.write_bytes(screen);crop=self.out/(name+'.png');img.crop((x0,y0,x1,y1)).save(crop)
     after=l.evaluate("e=>{const b=e.getBoundingClientRect();return[b.left,b.top,b.right,b.bottom]}");need(after==rec['box'],'role reflow');sceneAfter=self.scene(p,'fez-h-model');post=self.snap(p,name+':after');need(before['raw']==post['raw'] and before['writes']==post['writes'] and stable_scene(sceneBefore)==stable_scene(sceneAfter),'role model conservation')
@@ -194,7 +209,7 @@ class QA:
   for p,s,n in self.pages:
    try:self.flush(p)
    except Exception as e:self.errors.append('flush '+str(e))
-  result={'case':self.a.case,'error':err,'pageErrors':self.errors,'pages':[n for p,s,n in self.pages],'actions':self.actions,'snapshots':self.snaps,'photos':self.photos,'rays':self.rays,'files':self.files,'downloads':self.downloads,'roles':self.roles,'pointerStages':self.pointerStages}
+  result={'case':self.a.case,'error':err,'pageErrors':self.errors,'pages':[n for p,s,n in self.pages],'actions':self.actions,'snapshots':self.snaps,'photos':self.photos,'rays':self.rays,'files':self.files,'downloads':self.downloads,'roles':self.roles,'pointerStages':self.pointerStages,'layoutChecks':self.layoutChecks,'chooserCancels':self.chooserCancels,'captureDiagnostics':self.captureDiagnostics}
   (self.out/'receipt.json').write_text(json.dumps(result,indent=2)+'\n')
   for c in self.contexts:c.close()
   if err or self.errors:raise RuntimeError(str(err or self.errors))
