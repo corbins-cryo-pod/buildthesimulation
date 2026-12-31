@@ -13,8 +13,8 @@ export function paperLayout(mode,theme="dark"){
  if(open){path([[282,195],[304,195]]);path([[356,195],[378,195]]);path([[304,195],[352,169]],c.mark,5)}else path([[282,195],[378,195]]);
  rect(146,175,108,40,c.panel);rect(406,175,108,40,c.panel);
  text("R1",200,205,26,"middle",c.ink,true);text("R2",460,205,26,"middle",c.ink,true);
- text("3.3 kΩ",200,151,31);text("6.8 kΩ",460,151,31);
- items.push({kind:"circle",x:107,y:293,r:26,color:c.ink,width:4});text("1 V",160,285,30,"start");text("normalized paper reference",160,316,25,"start");
+ text("3.3 kΩ",200,151,31,"middle",c.ink,true);text("6.8 kΩ",460,151,31,"middle",c.ink,true);
+ items.push({kind:"circle",x:107,y:293,r:26,color:c.ink,width:4});text("1 V",160,285,30,"start");text("normalized paper reference",160,316,28,"start",c.ink,true);
  text("NO FIXTURE CONNECTION",330,397,29,"middle",c.ink,true);
  return items
 }

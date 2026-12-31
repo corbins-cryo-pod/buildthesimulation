@@ -223,8 +223,8 @@ test('exact original authored nine paper text colors, sizes and anchors survive 
    ['DETACHED IDEAL PAPER CARD',330,43,32,'middle','bold',palette.ink],
    [mode==='gap'?'OPEN GAP':'CONTINUOUS SERIES',330,87,32,'middle','bold',palette.mark],
    ['R1',200,205,26,'middle','bold',palette.ink],['R2',460,205,26,'middle','bold',palette.ink],
-   ['3.3 kΩ',200,151,31,'middle','normal',palette.ink],['6.8 kΩ',460,151,31,'middle','normal',palette.ink],
-   ['1 V',160,285,30,'start','normal',palette.ink],['normalized paper reference',160,316,25,'start','normal',palette.ink],
+   ['3.3 kΩ',200,151,31,'middle','bold',palette.ink],['6.8 kΩ',460,151,31,'middle','bold',palette.ink],
+   ['1 V',160,285,30,'start','normal',palette.ink],['normalized paper reference',160,316,28,'start','bold',palette.ink],
    ['NO FIXTURE CONNECTION',330,397,29,'middle','bold',palette.ink]
   ];
   const actual=svg.children.filter(o=>o.name==='text');
@@ -239,4 +239,21 @@ test('exact original authored nine paper text colors, sizes and anchors survive 
   assert.equal(canvas.width,1320);assert.equal(canvas.height,872);
  }
  }finally{globalThis.document=previous}
+});
+
+test('narrow ink typography changes exactly three shared paper labels and preserves all original shape paths, geometry and palette',()=>{
+ const palettes={dark:{back:"#28231e",ink:"#f2dfbb",wire:"#abd6ca",panel:"#344f4a",mark:"#e5b372"},light:{back:"#f4e9d4",ink:"#352b23",wire:"#315c59",panel:"#c6d8ca",mark:"#9c542b"}};
+ for(const theme of ['dark','light'])for(const mode of ['complete','gap']){
+  const c=palettes[theme],open=mode==='gap',p=paperLayout(mode,theme);
+  const path=(points,color=c.wire,width=5)=>({kind:'path',points,color,width});
+  const rect=(x,y,w,h,fill,stroke=c.ink,width=3)=>({kind:'rect',x,y,w,h,fill,stroke,width});
+  const shapes=[rect(0,0,660,436,c.back,c.back,0),path([[107,267],[107,195],[146,195]]),path([[254,195],[282,195]]),path([[378,195],[406,195]]),path([[514,195],[553,195],[553,339],[107,339],[107,319]])];
+  if(open)shapes.push(path([[282,195],[304,195]]),path([[356,195],[378,195]]),path([[304,195],[352,169]],c.mark,5));
+  else shapes.push(path([[282,195],[378,195]]));
+  shapes.push(rect(146,175,108,40,c.panel),rect(406,175,108,40,c.panel),{kind:'circle',x:107,y:293,r:26,color:c.ink,width:4});
+  assert.deepEqual(p.filter(x=>x.kind!=='text'),shapes);
+  const labels=p.filter(x=>x.kind==='text'),want=[['DETACHED IDEAL PAPER CARD',330,43,32,'middle',c.ink,true],[open?'OPEN GAP':'CONTINUOUS SERIES',330,87,32,'middle',c.mark,true],['R1',200,205,26,'middle',c.ink,true],['R2',460,205,26,'middle',c.ink,true],['3.3 kΩ',200,151,31,'middle',c.ink,true],['6.8 kΩ',460,151,31,'middle',c.ink,true],['1 V',160,285,30,'start',c.ink,false],['normalized paper reference',160,316,28,'start',c.ink,true],['NO FIXTURE CONNECTION',330,397,29,'middle',c.ink,true]];
+  assert.deepEqual(labels.map(({s,x,y,size,anchor,color,bold})=>[s,x,y,size,anchor,color,bold]),want);
+  assert.deepEqual(PAPER_SIZE,[660,436]);
+ }
 });
