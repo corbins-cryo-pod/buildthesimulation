@@ -24,11 +24,17 @@ for(const f of files(join(root,'_astro'))){
  const revoke=revokes[0];let scope=parents.get(revoke);while(scope&&scope.type!=='TryStatement')scope=parents.get(scope);
  const declaration=parents.get(decl);if(!scope||!scope.finalizer||parents.get(scope)!==parents.get(declaration)||declaration.end>scope.start)throw Error('Verified solver URL must bind original surrounding try');
  const imports=nodes.filter(n=>n.type==='ImportExpression'&&n.source.type==='Identifier'&&n.source.name===decl.id.name&&n.start>=scope.block.start&&n.end<=scope.block.end);
- if(imports.length!==1)throw Error('Unique original verified solver URL import absent');const originalImport=imports[0];if(originalImport.loc.start.line!==originalImport.loc.end.line)throw Error('Unanticipated split original import callsite');
+ if(imports.length!==1)throw Error('Unique original verified solver URL import absent');const originalImport=imports[0];if(originalImport.loc.start.line!==originalImport.loc.end.line)throw Error('Unanticipated split original import callsite');const originalOperand=originalImport.source;if(originalOperand.type!=='Identifier'||text(originalOperand)!==decl.id.name||originalOperand.loc.start.line!==originalOperand.loc.end.line||originalOperand.start<=originalImport.start||originalOperand.end>=originalImport.end)throw Error('Exact verified solver URL operand absent');
  // Unique original URL binding in this lexical scope, not an unrelated shadow.
  for(let p=parents.get(originalImport);p!==scope;p=parents.get(p)){if(!p||['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression','ClassDeclaration','ClassExpression'].includes(p.type))throw Error('Foreign solver import binding');if(p.type==='BlockStatement'&&p.body.some(n=>n.type==='VariableDeclaration'&&n.declarations.some(d=>d.id.type==='Identifier'&&d.id.name===decl.id.name)))throw Error('Shadowed solver import binding')}
 
- const path='/'+relative(root,f).replaceAll('\\','/');results.push({path,sha256:createHash('sha256').update(code).digest('hex'),bytes:Buffer.byteLength(code),timerSite:{path,...timers[0]},rawRenderer:loc(ctor),explicitAttach:loc(attach[0]),solverBlob:{create:loc(create),import:loc(originalImport),revoke:loc(revoke),binding:decl.id.name},receiver});
+ // The nearest actual enclosing callable is the lexical owner of the
+ // original verified import operand. Never skip an intervening anonymous
+ // or foreign callable to search a deeper stack.
+ const nearestFunction=n=>{for(let p=parents.get(n);p;p=parents.get(p))if(['FunctionDeclaration','FunctionExpression','ArrowFunctionExpression'].includes(p.type))return p;return null};
+ const owner=nearestFunction(originalOperand);if(owner?.type!=='FunctionDeclaration'||owner.async!==true||owner.id?.type!=='Identifier'||!owner.id.name||text(owner.id)!==owner.id.name||nearestFunction(create)!==owner||nearestFunction(revoke)!==owner)throw Error('Exact nearest named async solver owner absent');
+ const ownerFunction={type:owner.type,async:owner.async,name:owner.id.name,identifier:{...loc(owner.id),type:owner.id.type},line:owner.loc.start.line,columnStart:owner.loc.start.column+1,endLine:owner.loc.end.line,columnEnd:owner.loc.end.column+1};
+ const path='/'+relative(root,f).replaceAll('\\','/');results.push({path,sha256:createHash('sha256').update(code).digest('hex'),bytes:Buffer.byteLength(code),timerSite:{path,...timers[0]},rawRenderer:loc(ctor),explicitAttach:loc(attach[0]),solverBlob:{create:loc(create),import:loc(originalImport),importOperand:{...loc(originalOperand),type:originalOperand.type},ownerFunction,revoke:loc(revoke),binding:decl.id.name},receiver});
 }
 if(results.length!==1)throw Error('Expected single exact candidate source '+JSON.stringify(results));
 console.log(JSON.stringify(results[0],null,2));

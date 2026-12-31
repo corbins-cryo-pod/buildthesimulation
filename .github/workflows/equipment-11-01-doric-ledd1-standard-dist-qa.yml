@@ -1,7 +1,7 @@
 name: 11-01 Doric LEDD_1 dormant documentary and detached count-card standard-dist evidence
 on:
   push:
-    branches: [equipment/qa-11-01-doric-ledd1-72095c5-standard-dist]
+    branches: [equipment/qa-11-01-doric-ledd1-import-operand-588ee7c]
 permissions:
   contents: read
 concurrency:
@@ -42,22 +42,27 @@ jobs:
           set -euo pipefail
           test "$GITHUB_EVENT_NAME" = push
           test "$GITHUB_RUN_ATTEMPT" = 1
-          test "$GITHUB_REF" = refs/heads/equipment/qa-11-01-doric-ledd1-72095c5-standard-dist
+          test "$GITHUB_REF" = refs/heads/equipment/qa-11-01-doric-ledd1-import-operand-588ee7c
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python - <<'PY2'
           import json,os
           e=json.load(open(os.environ['GITHUB_EVENT_PATH']))
           assert e['created'] is True and e['forced'] is False and e['deleted'] is False and e['before']=='0'*40 and e['after']==os.environ['GITHUB_SHA'] and e['ref']==os.environ['GITHUB_REF']
           PY2
-          for c in HEAD HEAD~1 HEAD~2; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
-          test "$(git rev-parse HEAD~3)" = 297db965b87f77216791451dea6f39d837d3f4d6
-          test "$(git rev-parse HEAD~3^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
-          test "$(git rev-parse HEAD~2^{tree})" = 71e7a062673198f6288fc08c1c74cb854b0d1a3e
-          test "$(git rev-parse HEAD~1^{tree})" = 72095c5dc48655691b28ccae3ae54a427faaeadf
-          git log -4 --format="%H %T %P" > "$QA_OUT/lineage.txt"
-          git diff-tree -r --no-renames --name-status HEAD~3 HEAD~1 > "$QA_OUT/product-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~2 HEAD~1 > "$QA_OUT/correction-diff.txt"
-          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/qa-diff.txt"
+          for c in HEAD HEAD~1 HEAD~2 HEAD~3; do test "$(git rev-list --parents -n 1 "$c" | awk '{print NF}')" = 2; done
+          test "$(git rev-parse HEAD~4)" = 297db965b87f77216791451dea6f39d837d3f4d6
+          test "$(git rev-parse HEAD~4^{tree})" = a5c44951e5dce7673ced7994381c229e7c9ee720
+          test "$(git rev-parse HEAD~3)" = a5487f759d9c9e487ffaf1e1dd6119f105713b98
+          test "$(git rev-parse HEAD~3^{tree})" = 71e7a062673198f6288fc08c1c74cb854b0d1a3e
+          test "$(git rev-parse HEAD~2)" = 47a24a5b51cce17e08d42eac727a567a22eddbd7
+          test "$(git rev-parse HEAD~2^{tree})" = 72095c5dc48655691b28ccae3ae54a427faaeadf
+          test "$(git rev-parse HEAD~1)" = 49fdccff22532e97f0deba73ef09f7d0f66be93d
+          test "$(git rev-parse HEAD~1^{tree})" = 588ee7ca97fd8c00d72708a11605970cea4f7d1e
+          git log -5 --format="%H %T %P" > "$QA_OUT/lineage.txt"
+          git diff-tree -r --no-renames --name-status HEAD~4 HEAD~2 > "$QA_OUT/product-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~3 HEAD~2 > "$QA_OUT/correction-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~2 HEAD > "$QA_OUT/qa-diff.txt"
+          git diff-tree -r --no-renames --name-status HEAD~1 HEAD > "$QA_OUT/operand-qa-diff.txt"
           cat > "$QA_OUT/expected-product.txt" <<'EOF_PRODUCT'
           A	docs/equipment-development/11-01-doric-ledd1-detached-cards.md
           A	public/equipment/11-01/passive-session.mjs
@@ -91,6 +96,14 @@ jobs:
           EOF_CORRECTION
           diff -u "$QA_OUT/expected-correction.txt" "$QA_OUT/correction-diff.txt"
           diff -u "$QA_OUT/expected-qa.txt" "$QA_OUT/qa-diff.txt"
+          cat > "$QA_OUT/expected-operand-qa.txt" <<'EOF_OPERAND_QA'
+          M	.github/workflows/equipment-11-01-doric-ledd1-standard-dist-qa.yml
+          M	scripts/equipment-models/11-01/browser-qa.py
+          M	scripts/equipment-models/11-01/locate-source.mjs
+          M	scripts/equipment-models/11-01/qa-static.py
+          M	scripts/equipment-models/11-01/validate-union.py
+          EOF_OPERAND_QA
+          diff -u "$QA_OUT/expected-operand-qa.txt" "$QA_OUT/operand-qa-diff.txt"
           python - "$QA_OUT/recursive-tree.json" <<'PY2'
           import json,subprocess,sys
           def leaves(ref):
@@ -99,11 +112,12 @@ jobs:
             if r:
              i,p=r.split(bytes([9]),1);p=p.decode();assert p not in out;out[p]=i.decode()
            return out
-          b,h,p,q=map(leaves,['HEAD~3','HEAD~2','HEAD~1','HEAD']);assert [len(x)for x in (b,h,p,q)]==[9589,9598,9598,9609] and set(b)<set(h)==set(p)<set(q)
+          b,h,p,r,q=map(leaves,['HEAD~4','HEAD~3','HEAD~2','HEAD~1','HEAD']);assert [len(x)for x in (b,h,p,r,q)]==[9589,9598,9598,9609,9609] and set(b)<set(h)==set(p)<set(r)==set(q)
+          changed={'.github/workflows/equipment-11-01-doric-ledd1-standard-dist-qa.yml','scripts/equipment-models/11-01/browser-qa.py','scripts/equipment-models/11-01/locate-source.mjs','scripts/equipment-models/11-01/qa-static.py','scripts/equipment-models/11-01/validate-union.py'};assert {k for k in r if r[k]!=q[k]}==changed and all(p[k]==r[k]==q[k]for k in p)
           assert {k for k in b if b[k]!=p[k]}=={'src/pages/simulations/equipment/11-01/simulator.astro'}
           assert set(p)-set(b)=={'scripts/equipment-models/11-01/portable-fixtures.mjs', 'src/lib/equipment/11-01/passive-boundary.mjs', 'tests/equipment-11-01-passive-authority.mjs', 'docs/equipment-development/11-01-doric-ledd1-detached-cards.md', 'public/equipment/11-01/passive-session.mjs', 'src/lib/equipment/11-01/passive.css', 'src/lib/equipment/11-01/passive-client.mjs', 'tests/equipment-11-01-current.mjs', 'src/lib/equipment/11-01/passive-rig.mjs'} and all(p[k].startswith('100644 blob ')for k in set(p)-set(b))
           assert {k for k in h if h[k]!=p[k]}=={'src/lib/equipment/11-01/passive-client.mjs', 'tests/equipment-11-01-passive-authority.mjs', 'src/lib/equipment/11-01/passive-boundary.mjs'} and set(q)-set(p)=={'scripts/equipment-models/11-01/qa_narrow.py', 'scripts/equipment-models/11-01/locate-source.mjs', 'scripts/equipment-models/11-01/qa-static.mjs', 'scripts/equipment-models/11-01/qa-geometry-check.mjs', '.github/workflows/equipment-11-01-doric-ledd1-standard-dist-qa.yml', 'scripts/equipment-models/11-01/validate-union.py', 'scripts/equipment-models/11-01/browser-qa.py', 'scripts/equipment-models/11-01/qa-runtime.js', 'scripts/equipment-models/11-01/qa_geometry.py', 'scripts/equipment-models/11-01/qa-replay.mjs', 'scripts/equipment-models/11-01/qa-static.py'} and all(p[k]==q[k]for k in p) and all(q[k].startswith('100644 blob ')for k in set(q)-set(p))
-          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(b),'heldLeaves':len(h),'productLeaves':len(p),'qaLeaves':len(q),'productInheritedExact':len(b)-1,'qaInheritedExact':len(p),'qaAdds':sorted(set(q)-set(p))},indent=2)+chr(10))
+          open(sys.argv[1],'w').write(json.dumps({'baseLeaves':len(b),'heldLeaves':len(h),'productLeaves':len(p),'qaLeaves':len(q),'productInheritedExact':len(b)-1,'qaInheritedExact':len(p),'qaAdds':sorted(set(q)-set(p)),'priorQALeaves':len(r),'operandQAChanges':sorted(changed)},indent=2)+chr(10))
           PY2
           cat > "$QA_OUT/pins.sha256" <<'EOF_PINS'
           cd272c3e56e76d47a956df2f619861cccb609c26b09e5797517c79867f6d237a  .gitattributes
@@ -139,17 +153,17 @@ jobs:
           6b8f8278099ee184d09dbfdb639304a8510cc00a548be9050536f68db0101f48  public/vendor/three/OrbitControls.js
           283be43b2229e15f46dac84cd19354ede5f06cac7ffb185e765cfcfb2c1eec90  public/vendor/three/three.core.js
           d835eab0b3bca3fdfd51e2ce7d06911f4a089b08db73cc3cd70fe5e3005a623f  public/vendor/three/three.module.js
-          703306e56ebdde3bfa6c2e8037db0e1d81a33105e179d28b57a70c89929d9562  scripts/equipment-models/11-01/browser-qa.py
-          359f0406e449d19b91c5e015608d4fbc15fcb5799e9a75f004ce179b2b92bff6  scripts/equipment-models/11-01/locate-source.mjs
+          f7497ef5c240845b28c9873ddedc2b37062a8d7179cd39742d39aefa9c728209  scripts/equipment-models/11-01/browser-qa.py
+          d627a802387d5352af13d5afc33e7dd90ebcf93fb26d8462904ce25925d7c3fa  scripts/equipment-models/11-01/locate-source.mjs
           f9a9ca617268a8749f7a7d400a737a111d53c7560447b5cbd3bc7ba89a2184ed  scripts/equipment-models/11-01/portable-fixtures.mjs
           e76475b67d26f5ef92a4c7e82967a7f6657a969a706c704f0b43ec88c9afff30  scripts/equipment-models/11-01/qa-geometry-check.mjs
           ad2883b86f9e2b8f65bee19ee004fc8a5f23fb80a7fdc1d98ac2bfd1f1f9bd37  scripts/equipment-models/11-01/qa-replay.mjs
           1e7365beebd6dcc33d01adf42242b726674eee27b4bc22e98336b9caa3f92a0f  scripts/equipment-models/11-01/qa-runtime.js
           a3f41430a593636ea4e62511c2562c07bebe483abd8ec8c1f378a406ab417ace  scripts/equipment-models/11-01/qa-static.mjs
-          e2684ed2699429e948df5dddc2e0de033594b27eeea7f77088affa9bc340361b  scripts/equipment-models/11-01/qa-static.py
+          b9b8d87199aff5ae751ac765aa583e4f004e51131939e022bb6958e657c3d330  scripts/equipment-models/11-01/qa-static.py
           fbe48239e2e1dd31557dd790ffe265af227f54b17d85d3fd500b9547aa1e8e77  scripts/equipment-models/11-01/qa_geometry.py
           a4edc3ee9ed1d4207103126d9a52cad1b033d653dc1aa6e26998d1bb1d605400  scripts/equipment-models/11-01/qa_narrow.py
-          cf44562ecd127d9d93b8cb371dd278c91e41224b6c106b64be30a74ad59971cc  scripts/equipment-models/11-01/validate-union.py
+          0bbe120e73d571185eb7bc8fb232f7e0d7d2da8c5342d7c6c16813fb593d621b  scripts/equipment-models/11-01/validate-union.py
           98509eab56af7d71220d70b71e13c6cf2c751cd6fb7ed6f194359a316cf6b91b  scripts/technical-publication.mjs
           390ef71db009f067d78d48935f5c2dbbf4b027dc3dacd00c16db50d463d22a29  scripts/viewer-publication.mjs
           7496b2e4b0053749719ba4f80aceb721f8d3b465fd31f7cfd0b24c8fca6ff74d  src/data/equipment-model-history.json
@@ -240,7 +254,7 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/equipment-models/11-01/qa-static.py | tee "$QA_OUT/qa-static-python.json"
-          printf '%s  %s\n' c14d8ea4a5571f0f44a6c99273cc18e0e5056942d02385d8b7865537bf22edfe "$QA_OUT/qa-static-python.json" | sha256sum -c -
+          printf '%s  %s\n' 00e058f84d1f1bf3079ddcd74144843ead4880dc2008ef4036d458f07f2d3cb5 "$QA_OUT/qa-static-python.json" | sha256sum -c -
       - name: Full ordinary standard website publisher and exact source bytes
         shell: bash
         run: |
@@ -264,6 +278,12 @@ jobs:
           cmp public/equipment/11-01/front-quarter.webp dist/equipment/11-01/front-quarter.webp
           cmp public/scripts/viewer-theme.js dist/scripts/viewer-theme.js
           node scripts/equipment-models/11-01/locate-source.mjs dist > "$QA_OUT/actual-compiled-locator.json"
+          python - "$QA_OUT/actual-compiled-locator.json" <<'PY_OPERAND'
+          import json,sys,pathlib,hashlib
+          a=json.load(open(sys.argv[1]));assert a['path']=='/_astro/simulator.astro_astro_type_script_index_0_lang.D6RlKA7t.js' and a['bytes']==38621 and a['sha256']=='b856bb8c3b44dc190c4a28a1d549eeb97edf56d0bc844861ff57e9950c7b87bc'
+          b=(pathlib.Path('dist')/a['path'][1:]).read_bytes();assert len(b)==a['bytes'] and hashlib.sha256(b).hexdigest()==a['sha256']
+          s=a['solverBlob'];assert s['binding']=='n' and s['import']=={'line':2,'columnStart':4230,'columnEnd':4239,'endLine':2,'text':'import(n)'} and s['importOperand']=={'line':2,'columnStart':4237,'columnEnd':4238,'endLine':2,'text':'n','type':'Identifier'} and s['ownerFunction']=={'type':'FunctionDeclaration','async':True,'name':'lr','identifier':{'line':1,'columnStart':22134,'columnEnd':22136,'endLine':1,'text':'lr','type':'Identifier'},'line':1,'columnStart':22119,'endLine':2,'columnEnd':7561}
+          PY_OPERAND
           cp dist/technical-publication.json dist/viewer-theme-coverage.json "$QA_OUT/"
           python - "$QA_OUT" <<'PY'
           import hashlib,json,pathlib,sys

@@ -209,12 +209,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     n=outputfile.write(b);assert n==len(b);digest.update(b);count+=n;return n
   array_headers(receipt['responseHeaderArray'],receipt['responseHeaders']);super().copyfile(source,Writer());receipt.update(bodyBytes=count,bodySHA256=digest.hexdigest(),complete=True)
 def solver_import_site(start,origin,locator):
- site=locator['solverBlob']['import'];assert type(site['line'])is type(site['columnStart'])is int and site['line']>0 and site['columnStart']>0
+ original=locator['solverBlob'];site=original['importOperand'];expr=original['import'];binding=original['binding']
+ assert type(binding)is str and binding and site['type']=='Identifier'and site['text']==binding
+ assert all(type(v)is int and v>0 for v in [site['line'],site['endLine'],site['columnStart'],site['columnEnd'],expr['line'],expr['endLine'],expr['columnStart'],expr['columnEnd']]) and site['line']==site['endLine']==expr['line']==expr['endLine'] and expr['columnStart']<site['columnStart']<site['columnEnd']<expr['columnEnd']
+ assert site['columnEnd']-site['columnStart']==len(binding) and expr['text'][site['columnStart']-expr['columnStart']:site['columnEnd']-expr['columnStart']]==binding
+ owner=original['ownerFunction'];ownerName=owner['name'];ident=owner['identifier'];assert owner['type']=='FunctionDeclaration' and owner['async']is True and type(ownerName)is str and ownerName and ident['type']=='Identifier' and ident['text']==ownerName
+ assert all(type(v)is int and v>0 for v in [owner['line'],owner['columnStart'],owner['endLine'],owner['columnEnd'],ident['line'],ident['columnStart'],ident['endLine'],ident['columnEnd']]) and ident['line']==ident['endLine'] and ident['columnEnd']-ident['columnStart']==len(ownerName)
+ assert (owner['line'],owner['columnStart'])<(ident['line'],ident['columnStart'])<(ident['endLine'],ident['columnEnd'])<(site['line'],site['columnStart'])<(site['endLine'],site['columnEnd'])<(owner['endLine'],owner['columnEnd'])
  initiator=start['initiator'];assert initiator['type']=='script' and start['type']=='Script'
  stack=initiator['stack'];frames=stack['callFrames'];assert type(frames)is list and frames
  # The actual immediate native script stack must name the pinned compiled URL
- # and its unique original import expression (CDP positions are zero-based).
- f=frames[0];assert f['url']==origin+locator['path'] and type(f['lineNumber'])is type(f['columnNumber'])is int and (f['lineNumber'],f['columnNumber'])==(site['line']-1,site['columnStart']-1)
+ # and the exact original lexically bound URL operand Identifier start.
+ # CDP positions are zero-based; observed Chrome reports operand, not keyword.
+ f=frames[0];assert type(f['functionName'])is str and f['functionName'] and f['functionName']==ownerName;assert f['url']==origin+locator['path'] and type(f['lineNumber'])is type(f['columnNumber'])is int and (f['lineNumber'],f['columnNumber'])==(site['line']-1,site['columnStart']-1)
 
 class QA:
  def __init__(self,browser,base,out,seeds,dist,locator,case,utf8_manifest,nominal):

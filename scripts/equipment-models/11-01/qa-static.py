@@ -55,10 +55,10 @@ def wrongclock():
 bad('response-header-after-transfer',wrongclock)
 def locator():
  with tempfile.TemporaryDirectory()as d:
-  p=pathlib.Path(d)/'_astro';p.mkdir();f=p/'source.js';fixture="const x='doric-custody',y='Exact source hash mismatch',z='Original Doric LEDD_1 dormant source';const q={schedule:cb=>setTimeout(cb,0),cancel:id=>clearTimeout(id),apply:foo};let renderer=Reflect.construct(T.WebGLRenderer,[{canvas,context,alpha:false,antialias:true}]);window.BTSViewer.attach(renderer);const url=URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}));try{await import(url)}finally{URL.revokeObjectURL(url)};"
+  p=pathlib.Path(d)/'_astro';p.mkdir();f=p/'source.js';fixture="const x='doric-custody',y='Exact source hash mismatch',z='Original Doric LEDD_1 dormant source';const q={schedule:cb=>setTimeout(cb,0),cancel:id=>clearTimeout(id),apply:foo};let renderer=Reflect.construct(T.WebGLRenderer,[{canvas,context,alpha:false,antialias:true}]);window.BTSViewer.attach(renderer);async function sourceOwner(){const url=URL.createObjectURL(new Blob([bytes],{type:'text/javascript'}));try{await import(url)}finally{URL.revokeObjectURL(url)}};"
   f.write_text(fixture);run=lambda:subprocess.run(['node',str(HERE/'locate-source.mjs'),d],capture_output=True,text=True)
-  a=run();assert a.returncode==0 and json.loads(a.stdout)['path']=='/_astro/source.js' and json.loads(a.stdout)['receiver']=='renderer';f.write_text(fixture.replace('alpha:false','alpha:!1').replace('antialias:true','antialias:!0'));assert run().returncode==0
-  for change in [fixture.replace('cb,0','cb,1'),fixture+"const other={schedule:cb=>setTimeout(cb,0),cancel:id=>clearTimeout(id),apply:foo};",fixture.replace('attach(renderer)','attach(foreign)'),fixture.replace('alpha:false','alpha:true'),fixture+'window.BTSViewer.constructorFor(T.WebGLRenderer);',fixture.replace('import(url)','import(foreign)'),fixture.replace('try{await import(url)}','try{await import(url);await import(url)}'),fixture.replace('try{await import(url)}','try{const url=foreign;await import(url)}'),fixture.replace('try{await import(url)}','try{await (async()=>import(url))()}')]:
+  a=run();assert a.returncode==0 and json.loads(a.stdout)['path']=='/_astro/source.js' and json.loads(a.stdout)['receiver']=='renderer';site=json.loads(a.stdout)['solverBlob'];at=fixture.index('import(url)')+len('import(');assert site['binding']=='url'and site['importOperand']=={'line':1,'columnStart':at+1,'columnEnd':at+4,'endLine':1,'text':'url','type':'Identifier'};ownerAt=fixture.index('sourceOwner');assert site['ownerFunction']['name']=='sourceOwner' and site['ownerFunction']['type']=='FunctionDeclaration' and site['ownerFunction']['async']is True and site['ownerFunction']['identifier']=={'line':1,'columnStart':ownerAt+1,'columnEnd':ownerAt+12,'endLine':1,'text':'sourceOwner','type':'Identifier'};f.write_text(fixture.replace('alpha:false','alpha:!1').replace('antialias:true','antialias:!0'));assert run().returncode==0
+  for change in [fixture.replace('cb,0','cb,1'),fixture+"const other={schedule:cb=>setTimeout(cb,0),cancel:id=>clearTimeout(id),apply:foo};",fixture.replace('attach(renderer)','attach(foreign)'),fixture.replace('alpha:false','alpha:true'),fixture+'window.BTSViewer.constructorFor(T.WebGLRenderer);',fixture.replace('import(url)','import(foreign)'),fixture.replace('import(url)','import(String(url))'),fixture.replace('import(url)','import(\\u0075rl)'),fixture.replace('try{await import(url)}','try{await import(url);await import(url)}'),fixture.replace('try{await import(url)}','try{const url=foreign;await import(url)}'),fixture.replace('try{await import(url)}','try{await (async()=>import(url))()}'),fixture.replace('async function sourceOwner(){','const anonymous=async function(){'),fixture.replace('async function sourceOwner(){','const anonymous=async()=>{'),fixture.replace('async function sourceOwner(){','{')]:
    f.write_text(change);assert run().returncode!=0
 good('exact timer locator static fixture and wrong duplicate/delay reject',locator)
 
@@ -166,10 +166,17 @@ def hoverproof():
 good('separately typed native-shaped initial stationary hover',hoverproof)
 # Exact native-shaped CDP Script stack location. Neither wrong type, foreign
 # source, neighboring column nor claimed script type with no stack is proof.
+def both_solver_helpers(fn):
+ failures=[]
+ for m in [c,u]:
+  try:fn(m)
+  except (AssertionError,KeyError,TypeError,ValueError) as e:failures.append(e)
+ if len(failures)==1:raise RuntimeError('Native import capture and independent proof disagree')
+ if failures:raise failures[0]
 def importproof(mut=None):
- _,_,loc=blob();loc['solverBlob']['import']={'line':3,'columnStart':7,'columnEnd':17};origin='http://127.0.0.1:1';r={'type':'Script','initiator':{'type':'script','stack':{'callFrames':[{'url':origin+loc['path'],'lineNumber':2,'columnNumber':6}]}}}
+ _,_,loc=blob();loc['solverBlob'].update(binding='url',importOperand={'line':3,'endLine':3,'columnStart':14,'columnEnd':17,'text':'url','type':'Identifier'},ownerFunction={'type':'FunctionDeclaration','async':True,'name':'sourceOwner','identifier':{'line':2,'columnStart':16,'columnEnd':27,'endLine':2,'text':'sourceOwner','type':'Identifier'},'line':2,'columnStart':1,'endLine':4,'columnEnd':3});loc['solverBlob']['import']={'line':3,'endLine':3,'columnStart':7,'columnEnd':18,'text':'import(url)'};origin='http://127.0.0.1:1';r={'type':'Script','initiator':{'type':'script','stack':{'callFrames':[{'url':origin+loc['path'],'lineNumber':2,'columnNumber':13,'functionName':'sourceOwner'}]}}}
  if mut:mut(r)
- for m in [c,u]:m.solver_import_site(r,origin,loc)
+ both_solver_helpers(lambda m:m.solver_import_site(r,origin,loc))
 good('exact compiled bound native-shaped script import start',importproof)
 for name,mut in [('other',lambda r:r['initiator'].update(type='other')),('foreign',lambda r:r['initiator']['stack']['callFrames'][0].update(url='http://foreign.invalid/other.js')),('wrong-column',lambda r:r['initiator']['stack']['callFrames'][0].update(columnNumber=7)),('boolean-line',lambda r:r['initiator']['stack']['callFrames'][0].update(lineNumber=True)),('missing-stack',lambda r:r['initiator'].pop('stack')),('empty-frames',lambda r:r['initiator']['stack'].update(callFrames=[]))]:bad('wrong-original-solver-native-import-'+name,lambda mut=mut:importproof(mut))
 # Exact native-shaped scroll/document facts. Genuine separate scrolls may
@@ -227,4 +234,20 @@ for kind in ['pointerdown','pointerup','pointercancel','pointermove']:
  bad('adjacent-hover-extra-physical-'+kind,lambda kind=kind:tail(lambda e,rows:rows.insert(0,{**e,'type':kind,'at':18,'eventTime':17})))
 for k,v in [('x',331),('y',246),('pointerId',4),('primary',False),('button',0),('buttons',1)]:
  bad('adjacent-hover-wrong-'+k,lambda k=k,v=v:tail(lambda e,rows:e.update({k:v})))
+# Exact actual-derived emitted source operand coordinates as modeled controls.
+# No fabricated native request or complete source receipt.
+def actual_operand_proof(mut=None):
+ origin='http://127.0.0.1:1';path='/_astro/simulator.astro_astro_type_script_index_0_lang.D6RlKA7t.js';loc={'path':path,'bytes':38621,'sha256':'b856bb8c3b44dc190c4a28a1d549eeb97edf56d0bc844861ff57e9950c7b87bc','solverBlob':{'binding':'n','import':{'line':2,'endLine':2,'columnStart':4230,'columnEnd':4239,'text':'import(n)'},'importOperand':{'line':2,'endLine':2,'columnStart':4237,'columnEnd':4238,'text':'n','type':'Identifier'},'ownerFunction':{'type':'FunctionDeclaration','async':True,'name':'lr','identifier':{'line':1,'columnStart':22134,'columnEnd':22136,'endLine':1,'text':'lr','type':'Identifier'},'line':1,'columnStart':22119,'endLine':2,'columnEnd':7561}}}
+ r={'type':'Script','initiator':{'type':'script','stack':{'callFrames':[{'url':origin+path,'lineNumber':1,'columnNumber':4236,'functionName':'lr'}]}}}
+ if mut:mut(r,loc)
+ both_solver_helpers(lambda m:m.solver_import_site(r,origin,loc))
+good('exact actual-derived original bound operand start model',actual_operand_proof)
+for col in [4229,4235,4237,4238]:
+ bad('original-bound-operand-not-keyword-or-adjacent-'+str(col),lambda col=col:actual_operand_proof(lambda r,l:r['initiator']['stack']['callFrames'][0].update(columnNumber=col)))
+for name,mut in [('wrong-binding',lambda r,l:l['solverBlob'].update(binding='x')),('wrong-operand-text',lambda r,l:l['solverBlob']['importOperand'].update(text='x')),('wrong-operand-type',lambda r,l:l['solverBlob']['importOperand'].update(type='Literal')),('wrong-operand-range',lambda r,l:l['solverBlob']['importOperand'].update(columnEnd=4239)),('wrong-expression-text',lambda r,l:l['solverBlob']['import'].update(text='import(x)')),('foreign-first-correct-deeper',lambda r,l:r['initiator']['stack']['callFrames'].insert(0,{'url':'http://foreign.invalid/app.js','lineNumber':1,'columnNumber':4236})),('foreign-stack',lambda r,l:r['initiator']['stack']['callFrames'][0].update(url='http://foreign.invalid/app.js')),('other',lambda r,l:r['initiator'].update(type='other')),('boolean-column',lambda r,l:r['initiator']['stack']['callFrames'][0].update(columnNumber=True))]:bad('original-bound-operand-'+name,lambda mut=mut:actual_operand_proof(mut))
+# Exact lexical owner proof joined to actual immediate frame, not opaque ID
+# or a correct deeper frame. These are native-shaped controls only.
+for value in ['foreign','',None,True]:
+ bad('original-bound-operand-wrong-immediate-owner-'+str(value),lambda value=value:actual_operand_proof(lambda r,l:r['initiator']['stack']['callFrames'][0].update(functionName=value)))
+for name,mut in [('missing-owner-name',lambda r,l:r['initiator']['stack']['callFrames'][0].pop('functionName')),('foreign-immediate-correct-deeper-owner',lambda r,l:r['initiator']['stack']['callFrames'].insert(0,{**r['initiator']['stack']['callFrames'][0],'functionName':'foreign'})),('non-async-owner',lambda r,l:l['solverBlob']['ownerFunction'].update({'async':False})),('anonymous-owner',lambda r,l:l['solverBlob']['ownerFunction'].update(name='')),('foreign-derived-owner',lambda r,l:l['solverBlob']['ownerFunction'].update(name='x')),('non-declaration-owner',lambda r,l:l['solverBlob']['ownerFunction'].update(type='FunctionExpression')),('non-identifier-owner',lambda r,l:l['solverBlob']['ownerFunction']['identifier'].update(type='Literal')),('owner-identifier-outside-function',lambda r,l:l['solverBlob']['ownerFunction']['identifier'].update(columnStart=1,columnEnd=3)),('operand-outside-owner-end',lambda r,l:l['solverBlob']['ownerFunction'].update(endLine=2,columnEnd=4236))]:bad('original-bound-operand-'+name,lambda mut=mut:actual_operand_proof(mut))
 print(json.dumps({'scope':'local typed and actual loopback QA controls only; no browser or physical claim','cases':rows}))
