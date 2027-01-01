@@ -1,0 +1,77 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import '../../../../styles/equipment.css';
+import {rises,alignments,pairs} from '../../../../lib/equipment/08-03/loop-ledger.mjs';
+const a='/equipment/08-03/';
+const oem='https://www.fsbondtec.at/maschinen/series-56i/?lang=en';
+const data='https://www.epfl.ch/research/facilities/cmi/wp-content/uploads/2022/06/DataSheet_5630i_EN_02.pdf';
+const manual='https://www.epfl.ch/research/facilities/cmi/wp-content/uploads/2022/06/56xxi_manual_en.pdf';
+const epfl='https://www.epfl.ch/research/facilities/cmi/equipment/packaging-miscellaneous/';
+---
+<Layout pageTitle="F&S Bondtec 5630i · Assembly geometry" subtitle="" description="Inspect two original instrument models and compare the continuous geometry of a fixed fictional wire plan." wide={true}>
+<article class="equipment bond0803">
+<nav class="eq-nav"><a href="/simulations/equipment/08-03/">← Equipment 08-03</a><a href="/simulations/equipment/08-03/simulator/">Original simulator</a><a href="/simulations/equipment/">Equipment register</a><a href="#bond-loop">Loop bench</a><a href="#bond-evidence">Sources</a></nav>
+<header class="eq-mast"><span class="eq-meta">08-03 / Wedge-wedge bonder / Documentary review</span><h2>F&amp;S Bondtec 5630i</h2><p>Inspect the original instrument and its installed Palace counterpart. Then use the separate, enlarged fictional coupon to compare a nominal wire path against a fixed keep-out and its declared net connectivity.</p></header>
+<section class="bond-panel">
+<h3>01 · Instrument inspection</h3>
+<div class="bond-row" id="bond-doc-views">{[['whole','Whole station'],['front','Machine front'],['rear','Machine rear'],['stage','Workholder'],['head','Bond head'],['console','Console']].map(([v,t])=><button type="button" data-view={v}>{t}</button>)}<button type="button" id="bond-doc-camera-reset">Reset view</button></div>
+<div class="bond-row bond-doc-fields"><label>Documentary asset<select id="bond-doc-asset-mode" disabled><option value="direct">Original metric 5630i</option><option value="history">Installed Palace counterpart</option></select></label><label>Inspect a source part<select id="bond-doc-part" aria-label="Inspect a source part"></select></label><label> <input type="checkbox" id="bond-doc-label-toggle" checked/> Floating label</label></div>
+<div class="bond-doc-frame" id="bond-doc-viewport"><canvas id="bond-doc-model" data-bts-preserve-backdrop="" aria-label="Original source wedge bonder with head, camera, workholder and console"></canvas><div id="bond-doc-part-label" hidden aria-hidden="true"></div></div>
+<p id="bond-doc-part-info" role="status">Loading source part labels…</p><p id="bond-doc-asset" role="status">Loading metric model…</p>
+<p>Drag to orbit, scroll or pinch to zoom; tap a labeled part to inspect it. Original source and installed geometry are distinct author reconstructions, preserved unchanged. No control on this documentary model actuates hardware or writes the plan.</p>
+</section>
+<section id="bond-loop">
+<header><p class="eq-meta">Separate teaching surface / virtual nominal geometry</p><h3>02 · Loop and fixture comparison</h3><p>Two fixed fictional pad pairs share a coupon. Choose the hypothetical rise, fiducial transform and wire. The continuous mathematical centerline is compared to a radius-expanded rectangular fixture. All virtual values below are teaching geometry, not machine settings or a fabricated assembly. The 3D board exaggerates vertical scale fourfold and line diameter for inspection.</p></header>
+<div class="bond-grid"><section class="bond-panel"><h4>Detached 3D planning board</h4><div class="bond-row"><button type="button" id="bond-loop-overview">Oblique</button><button type="button" id="bond-loop-cards">Plan</button><button type="button" id="bond-loop-claim" disabled>Request exclusive writer</button></div>
+<canvas id="bond-loop-model" hidden data-bts-preserve-backdrop="" aria-label="Separate orbitable fictional coupon with two schematic wire paths, tab and labeled review keys"></canvas>
+<p>Tap a wire or labeled key on the board to select the path, vary the fictional rise or transform, seat the virtual coupon or confirm virtual alignment. None of the keys represents OEM firmware.</p>
+<p><strong id="bond-loop-authority" role="status">Read only</strong> · <span id="bond-loop-status" role="status">Loading fictional loop plan…</span></p>
+</section><section class="bond-panel"><h4>Candidate record</h4><fieldset id="bond-loop-controls" disabled><legend>Virtual plan controls</legend>
+<div class="bond-fields"><label>Loop rise (virtual µm)<select id="bond-loop-rise">{rises.map(v=><option value={v}>{v}</option>)}</select></label>
+<label>Fiducial transform<select id="bond-loop-alignment">{alignments.map((v,i)=><option value={v}>{['Registered','Shift right (400 virtual µm)','Quarter-turn (90°)'][i]}</option>)}</select></label>
+<label>Inspect wire<select id="bond-loop-wire">{pairs.map(v=><option value={v}>{v}</option>)}</select></label></div>
+<div class="bond-row"><button type="button" id="bond-loop-seat">Remove fictional coupon</button><button type="button" id="bond-loop-align">Confirm fictional alignment</button><button type="button" id="bond-loop-reset">Reset example</button></div>
+</fieldset><output id="bond-loop-reading" aria-live="polite">No verified loop plan.</output><p id="bond-loop-comparison" role="status">Current geometry unknown.</p><p id="bond-loop-selection" role="status">No current coupon or alignment.</p>
+<div class="bond-row bond-io"><button type="button" id="bond-loop-save" disabled>Export state</button><button type="button" id="bond-loop-report" disabled>Export geometry report</button><label>Import state<input id="bond-loop-file" type="file" accept=".json,application/json" disabled/></label></div>
+<dialog id="bond-loop-consent" aria-labelledby="bond-loop-consent-title"><h4 id="bond-loop-consent-title">Replace fictional loop plan?</h4><p id="bond-loop-import-note"></p><div class="bond-row"><button type="button" id="bond-loop-accept">Replace state</button><button type="button" id="bond-loop-reject">Cancel</button></div></dialog>
+</section></div>
+<div class="bond-grid"><section class="bond-panel"><h4>Plan · same XY scale</h4>
+<svg id="bond-loop-plan" hidden class="bond-graph" viewBox="0 0 320 260" role="img" aria-label="Two fictional wire projections and rectangular fixture tab">
+<rect class="graph-paper" x="0" y="0" width="320" height="260"/><path class="graph-grid" d="M44 132 H276 M160 30 V235"/><text x="160" y="20" text-anchor="middle">Fictional coupon</text><text x="279" y="126">+X</text><text x="165" y="44">+Y</text><rect id="bond-loop-plan-fixture" class="graph-fixture"/><rect id="bond-loop-plan-expanded" class="graph-expanded"/>
+<path id="bond-loop-plan-W1" class="graph-wire"/><path id="bond-loop-plan-W2" class="graph-wire"/><g id="bond-loop-plan-pads"></g><text x="160" y="252" text-anchor="middle">XY · virtual geometry</text>
+</svg></section><section class="bond-panel"><h4>Section · selected wire</h4>
+<svg id="bond-loop-profile" hidden class="bond-graph" viewBox="0 0 320 260" role="img" aria-label="Continuous fictional wire section and expanded keep-out interval">
+<rect class="graph-paper" x="0" y="0" width="320" height="260"/><text id="bond-loop-profile-title" x="160" y="20" text-anchor="middle">Virtual section</text>
+<path class="graph-grid" d="M40 212 H284 M40 62 H284 M40 137 H284 M40 62 V212"/>
+<text x="33" y="67" text-anchor="end">500</text><text x="33" y="142" text-anchor="end">250</text><text x="33" y="217" text-anchor="end">0</text>
+<rect id="bond-loop-profile-band" class="graph-band"/><path id="bond-loop-profile-path" class="graph-wire"/><text x="40" y="245" text-anchor="start">t=0</text><text x="284" y="245" text-anchor="end">t=1</text><text x="160" y="245" text-anchor="middle">Virtual µm</text></svg>
+</section></div>
+<p id="bond-loop-chart-note" role="status">No verified plan to display.</p>
+<div class="bond-scroll"><table><caption>Derived virtual geometry and declared connectivity only.</caption><thead><tr>{['Path','Pad pair','Declared net','Geometry','Z separation (virtual µm)','Declared edge'].map(v=><th scope="col">{v}</th>)}</tr></thead><tbody id="bond-loop-record-table"></tbody></table></div>
+<p>The positive-height parabola takes its minimum over a horizontal slab interval at one interval endpoint. A stationary maximum, where present, is included in the vertical range. The closed radius-expanded cuboid overlap is a conservative axis-aligned clearance test, not an exact Euclidean swept-wire solid. Touching counts as overlap. A clear path creates a declared eligible edge only after the fictional coupon is seated and the hypothetical alignment confirmed. Reports do not demonstrate physical continuity or wire quality.</p>
+</section>
+<section id="bond-evidence" class="bond-panel"><h3>03 · Source record</h3>
+<div class="bond-scroll"><table><thead><tr><th>Documentary feature</th><th>Published evidence</th><th>Model qualification</th></tr></thead><tbody>
+<tr><th>Base and head</th><td><a href={data+'#page=1'}>OEM 5630i datasheet, p.1</a> · white/grey 5600i base, scarlet wedge-wedge head, camera, display.</td><td>Original direct metric geometry preserved; no new undocumented interior components.</td></tr>
+<tr><th>Nominal envelope</th><td><a href={data+'#page=2'}>OEM datasheet, p.2</a> · 700 × 650 × 700 mm W × D × H, excluding adjacent console in the authored model.</td><td>Exact direct geometry nominal body envelope. Historical model differs in individual authored parts and retains Palace world coordinates.</td></tr>
+<tr><th>Workholder</th><td><a href={data+'#page=2'}>OEM standard workholder photograph</a>, mechanical clamp and vacuum support; <a href={oem}>manufacturer 56i product family</a>.</td><td>Direct simplified original chuck and historical alternate perforated plate are inferred exterior implementations; no actual clamp or vacuum function.</td></tr>
+<tr><th>Head and tool</th><td><a href={manual+'#page=19'}>OEM 2020 manual p.17, §4.4.2</a>, 5630i thin-wire wedge-wedge head; <a href={manual+'#page=13'}>p.11</a>, nominal 25.4 mm tool.</td><td>Static original head and visible tool. Manufacturer documents differ on lower wire diameter range; no physical material choice, process settings or recipe supplied here.</td></tr>
+<tr><th>Installed reference</th><td><a href={epfl}>EPFL CMi packaging equipment register</a>, exact 5630i installation reference.</td><td>Photographs are linked, not republished. Model labels describe authored geometry, not metrology.</td></tr>
+<tr><th>Fictional fixture</th><td>Original source <a href={a+'program.json'}>four-pad demonstration</a> and <a href={a+'bench.mjs'}>prior 32-segment geometry module</a>.</td><td>New separate continuous virtual comparator and three arbitrary fiducials. No actual machine commands, wire deformation, sag, ultrasonic process, measured continuity, force, yield or hardware collision certification.</td></tr>
+</tbody></table></div>
+<p><a href={a+'bondtec-5630i.glb'} download>Original metric GLB</a> · <a href="/simulations/crystal-palace/working-models/08-03.glb.gz" download>Original installed Palace archive</a> · <a href={a+'build-model.py'} download>Editable original builder</a> · <a href={a+'xr.json'}>Original source geometry and targets</a> · <a href={manual}>Manufacturer handbook</a> · <a href="/simulations/equipment/08-03/simulator/">Preserved earlier simulator</a>. No headset session tested.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/08-03/review-client.mjs';import '../../../../lib/equipment/08-03/loop-client.mjs';</script>
+<style>
+.bond0803{--bond-matte:#e8dfce;--bond-grid:#887d6e;--bond-clear:#925a25;--bond-overlap:#9a4f2f;--bond-gridpaper:#e8dfce;--bond-fixture:#887d6e;max-width:1360px;margin:auto}
+:global(html[data-theme=dark]) .bond0803{--bond-matte:#302f2d;--bond-grid:#928674;--bond-clear:#e7b878;--bond-overlap:#ef9d74;--bond-gridpaper:#302f2d;--bond-fixture:#968b77}
+.bond-panel{min-width:0;border:1px solid var(--border);padding:.8rem;margin:.7rem 0}.bond-panel h3,.bond-panel h4{margin:.2rem 0 .55rem}
+.bond-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}.bond-row{display:flex;gap:.45rem;flex-wrap:wrap;align-items:end;margin:.5rem 0}.bond-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}.bond0803 :is(button,select,input){font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);padding:.43rem;min-height:2.4rem;min-width:0;max-width:100%;box-sizing:border-box;border-radius:3px}.bond0803 input[type=checkbox]{min-height:0}.bond0803 :is(button,fieldset):disabled{opacity:.65}.bond0803 label{display:grid;gap:.18rem;min-width:0;max-width:100%}.bond0803 select,#bond-loop-file{width:100%;min-width:0;max-width:100%}.bond-io label{flex:1 1 13rem}.bond0803 fieldset{min-width:0;border:1px solid var(--border);padding:.55rem}.bond0803 p{overflow-wrap:anywhere}.bond0803 dialog{max-width:min(30rem,82vw);background:var(--panel);color:var(--text)}
+.bond-doc-frame{width:100%;height:clamp(340px,51vw,680px);position:relative;background:var(--bond-matte);min-width:0}.bond-doc-frame canvas,#bond-loop-model{width:100%;height:100%;display:block;touch-action:none;background:var(--bond-matte)}#bond-loop-model{height:clamp(340px,37vw,560px)}#bond-loop-model[hidden],.bond-graph[hidden]{display:none}
+#bond-doc-part-label{position:absolute;z-index:1;transform:translate(-50%,-110%);pointer-events:none;max-width:80%;padding:.22rem .36rem;background:var(--panel);color:var(--text);border:1px solid var(--border);font:inherit;font-size:.9rem;text-align:center}
+.bond-graph{width:100%;height:auto;display:block;font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);font-size:16px;fill:var(--text)}.graph-paper{fill:var(--bond-gridpaper)}.graph-grid{fill:none;stroke:var(--bond-grid);stroke-width:.8}.graph-fixture{fill:var(--bond-fixture);fill-opacity:.7}.graph-expanded{fill:none;stroke:var(--bond-overlap);stroke-width:1.8;stroke-dasharray:4 3}.graph-band{fill:var(--bond-fixture);fill-opacity:.55;stroke:var(--bond-overlap);stroke-dasharray:4 3;stroke-width:1.4}.graph-wire{fill:none;stroke:var(--bond-clear);stroke-width:2}.graph-wire[data-path-status=overlap]{stroke:var(--bond-overlap);stroke-dasharray:5 3}.graph-wire[data-selected=true]{stroke-width:3} .bond0803 :global(.loop-pad){fill:var(--bond-clear);stroke:var(--text);stroke-width:1}
+.bond-scroll{overflow:auto;max-width:100%}.bond-scroll table{width:100%;border-collapse:collapse}.bond-scroll caption{text-align:left}.bond-scroll :is(th,td){padding:.42rem;border-bottom:1px solid var(--border);text-align:left}.bond0803 :global(tr[data-selected=true]){background:var(--panelStrong);font-weight:600}#bond-loop-reading{font-weight:600;display:block;overflow-wrap:anywhere}
+@media(max-width:850px){.bond-grid{grid-template-columns:1fr}.bond-doc-frame{height:400px}}
+@media(max-width:480px){:global(body:has(article.bond0803) .pageTitle){overflow-wrap:anywhere;white-space:normal;min-width:0}.bond-fields{grid-template-columns:1fr}.bond-panel{padding:.55rem}.bond-doc-frame,#bond-loop-model{height:340px}}
+</style>
