@@ -1,0 +1,47 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import '../../../../styles/equipment.css';
+const views=[['overview','Three-quarter'],['front','Front'],['side','Side'],['rear','Rear'],['controls','Inactive controls'],['load','Load-lock'],['chamber','Process vessel'],['coil','Source internals'],['carrier','Dry carrier'],['services','Rear interface']];
+---
+<Layout pageTitle="Oxford PlasmaLab 100 ICP" subtitle="" description="Photo-informed standalone physical inspection of the Oxford three-frame ICP family. Original models and independent etch simulation remain available." wide={true}>
+<article id="icp-doc-root" class="equipment icp-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/04-02/simulator/">Original calibrated-fixture simulation</a><a href="/simulations/equipment/">Equipment register</a><a href="#icp-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">04-02 / Documentary physical model</span><h2>Oxford PlasmaLab System 100</h2><p>Inspect the three-frame cabinet, exact modeled openings, side-hinged load-lock, passive source housing, illustrative carrier and chamber seat. The display is unpowered and documents one published family configuration, not an identified installed machine.</p></header>
+<section id="icp-doc-section">
+<div class="icp-toolbar"><label>Model <select id="icp-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric ICP reference</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="icp-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="icp-doc-reset" disabled>Reset view</button></div>
+<div id="icp-doc-views" class="icp-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'icp-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="icp-doc-frame"><canvas id="icp-doc-canvas" aria-label="Oxford ICP physical source model, drag or pinch to inspect"></canvas><div id="icp-doc-label" hidden></div></div>
+<p id="icp-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="icp-toolbar" aria-label="Illustrative dry geometry controls"><button id="icp-doc-lid" disabled>Open dry cover</button><button id="icp-doc-transfer" disabled>Move dry carrier</button><button id="icp-doc-seat" disabled>Seat dry witness</button><button id="icp-doc-cut" disabled>Sectional inspection</button></div>
+<p id="icp-doc-part" aria-live="polite">Select a visible component.</p>
+<p class="icp-note">The inert witness remains on the same modeled fork. Sectional inspection only changes visibility of the authored panels, not a real machine operation. Neither the dry geometry gestures nor this viewer issue any hardware or process command. The original simulation remains separate; existing arithmetic calibration examples are not experimental validation.</p>
+</section>
+<section id="icp-evidence">
+<h3>Photographic and dimensional basis</h3>
+<p><strong>Nominal closed family envelope:</strong> 1,630 × 1,592 × 747 mm (width × height × depth), from the Oxford 3-frame ICP 180 installation drawing. These are typical family callouts, not an independently measured installed device.</p>
+<ul>
+<li><a href="https://www.nanofab.utah.edu/wp-content/uploads/2022/10/University-of-Utah-94-721002-System-Manual.pdf#page=202">Oxford Instruments system manual, Installation Data ICP 180, Figure 1, printed page 6</a>: three-frame arrangement and family envelope. <a href="https://www.nanofab.utah.edu/wp-content/uploads/2022/10/University-of-Utah-94-721002-System-Manual.pdf#page=245">ICP 180 source Figure 1</a> and <a href="https://www.nanofab.utah.edu/wp-content/uploads/2022/10/University-of-Utah-94-721002-System-Manual.pdf#page=247">Figure 2</a>: principal source components, hollow dielectric tube, external coil, collars, chamber lid and separate matching enclosure.</li>
+<li><a href="https://www.nanophys.kth.se/nanolab/rie-cryo/webman/DSCN0273-sm-web.jpg">KTH Albanova Nanolab actual PlasmaLab 100 photo</a>: blue uprights, pale three-frame enclosure, steel worktop, high white cover, right-side control bay and horizontal PC/keyboard arrangement. Facility variant, not a selected serial number.</li>
+<li><a href="https://stories.uh.edu/2022-microchips-space/">University of Houston facility photo</a>: rectangular metallic load-lock with its side-hinged cover and round viewport, circular sample on a flat transfer support, central metal chamber enclosure. The variant differs in accessory placement. <a href="https://www.cnfusers.cornell.edu/node/122">Cornell CNF family equipment record</a> corroborates the automatic single-wafer transfer load-lock and one process module architecture.</li>
+</ul>
+<p>Individual panels, supports, bolt positions, interface fittings and dry travel dimensions are photo-informed or illustrative estimates. The modeled guide carriage and dry witness seat are an independent mechanical visualization rather than a reproduced Oxford robot, chamber interlock, vacuum seal or electrical design. The passive source components represent architectural relationships only; no circuit, power, gas, cooling, pressure, etch recipe, actual plasma or process behavior is reconstructed here.</p>
+<h3>Original material</h3><p><a href="/equipment/04-02/oxford-icp180.gltf" download>Original metric glTF</a> · <a href="/simulations/crystal-palace/working-models/04-02.glb.gz" download>Original historical model</a> · <a href="/equipment/04-02/model-source.json">Original geometry description</a> · <a href="/simulations/equipment/04-02/simulator/">Original independent etch simulation</a>. Both model bytes are checked before parsing; the existing mathematical solver, original output and route remain unchanged.</p>
+</section>
+</article>
+</Layout>
+<script>import '../../../../lib/equipment/04-02/physical-client.mjs';</script>
+<style>
+.icp-doc{max-width:1420px;margin:auto;min-width:0;--icp-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.icp-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.icp-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.icp-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--icp-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.icp-doc :is(button,select):disabled{opacity:.5;cursor:default}.icp-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#icp-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--icp-matte:#e8dfce;background:var(--icp-matte);border:1px solid var(--icp-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #icp-doc-frame{--icp-matte:#252624}
+#icp-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#icp-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #icp-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#icp-doc-label[hidden]{display:none!important}
+.icp-doc :is(p,li){overflow-wrap:anywhere}.icp-note{font-size:.9rem}.icp-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#icp-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#icp-doc-frame{height:460px}}
+</style>
