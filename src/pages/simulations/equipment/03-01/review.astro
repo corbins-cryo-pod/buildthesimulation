@@ -1,0 +1,36 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {PHOTO,RECORD} from '../../../../lib/equipment/03-01/physical-detail.mjs';
+const wayne='https://nfab.eng.wayne.edu/_resources/images/bjd.jpg';
+const views=[['overview','Overview'],['front','Front'],['side','Side'],['rear','Rear'],['rack','Rack'],['rack-detail','Rack details'],['chamber','Chamber'],['hinge','Inferred hinge'],['holder','Holder display']];
+---
+<Layout pageTitle="Temescal BJD-1800" description="Photo-informed inert documentary reconstruction, original model comparators and separately preserved ideal optical worksheet." wide={true}>
+<article id="bjd-review" class="bjd-review">
+<nav><a href="/simulations/equipment/">Equipment register</a> · <a href="/simulations/equipment/03-01/">Equipment 03-01</a> · <a href="/simulations/equipment/03-01/simulator/">Original simulator</a> · <a href="/equipment/03-01/current/">Preserved witness journal and previous exterior</a> · <a href="#bjd-references">Source notes</a></nav>
+<header><p>03-01 / Thin film equipment / Documentary inspection</p><p>Inspect the instrument family from the Technion facility photograph at the original virtual donor scale, including the separate instrument rack and stationary silver-framed clear-looking guard, ivory access faces, red edge trim, hollow polished shell, tall dark top and opaque viewport. Original and historical models remain available without changes. No serial-specific dimensions, working mechanism or factory internal layout are claimed.</p></header>
+<section class="bjd-panel">
+<h3>01 · Physical model</h3>
+<p>Rotate and zoom, choose a view, or select a visible component. The cover opens as a single attached documentary assembly on an inferred hinge to reveal a passive six-position holder display. This is not the previous virtual witness cover-lift animation, and does not touch that journal. The model never actuates real equipment or predicts deposition.</p>
+<div class="bjd-tools"><label>Model <select id="bjd-asset" disabled><option value="physical">Photo-informed documentary model</option><option value="original">Exact original metric donor</option><option value="installed">Exact historical Palace model</option></select></label><button type="button" id="bjd-hinge" disabled aria-pressed="false">Open documentary cover</button></div>
+<div id="bjd-views" class="bjd-tools">{views.map(([id,label])=><button type="button" disabled data-view={'physical-'+id} aria-pressed={id==='overview'?'true':'false'}>{label}</button>)}</div>
+<div id="bjd-frame" class="bjd-frame"><canvas id="bjd-canvas" data-bts-preserve-backdrop="true" aria-label="Interactive inert documentary chamber with matched source model comparators"></canvas></div>
+<p id="bjd-status" role="status" aria-live="polite">Checking exact original and historical assets.</p><p id="bjd-part" aria-live="polite">Select a visible part.</p>
+</section>
+<section class="bjd-panel">
+<h3>02 · Inert witness and geometric worksheet</h3>
+<p>The earlier source-controlled journal contains one exact original witness body, the six original positions and separate ideal parallel-light worksheet. It retains the previous comparison and source integrity contracts. The linked journal is a virtual handling exercise, not part of this inferred lid mechanism.</p>
+<p><a href="/equipment/03-01/current/">Open preserved witness and optical exercise</a> · <a href="/simulations/equipment/03-01/simulator/">Open original simulator</a></p>
+</section>
+<section class="bjd-panel" id="bjd-references">
+<h3>03 · Sources and model boundaries</h3>
+<div class="bjd-table"><table><thead><tr><th>Source</th><th>Visible or documented feature</th><th>Limits</th></tr></thead><tbody>
+<tr><td><a href={RECORD}>Technion facility record</a> · <a href={PHOTO}>Original facility photograph</a></td><td>Separate left rack, dark faces and pale side, one visible caster, framed upper guard and sparse lower controls, broad ivory bench door with off-centre circular face, tall dark upper housing, wide polished shell and six 4-inch holder configuration.</td><td>Proportions, rear, concealed mounting and all geometry dimensions are inferred at original nominal model scale. Inactive blank faces behind a clear-looking guard (material unverified); no OEM face markings or operational controls reconstructed.</td></tr>
+<tr><td><a href={wayne}>Wayne State family photograph</a></td><td>Corroborates metallic chamber, black tall cylindrical head, red trim, separate rack; installation differs.</td><td>No conflation of unique installation-specific components.</td></tr>
+<tr><td>Inferred dry display geometry</td><td>Hollow shell with attached opaque boss, fixed and moving hinge parts, six inert discs on a common internal display backing and four unidentified blind lower markers.</td><td>Actual internals and hinge travel are unknown. No source apparatus, electron gun, wiring, beam, vacuum, material processing or physical operation is modeled.</td></tr>
+<tr><td><a href="/equipment/03-01/bjd-1800-witness.glb">Exact original GLB</a> · <a href="/simulations/crystal-palace/working-models/03-01.glb.gz">Exact historical GLB</a></td><td>Original source and archival Palace model and all original solver files retained.</td><td>These are virtual reference artifacts, not manufacturer CAD or physical measurements.</td></tr>
+</tbody></table></div></section>
+</article></Layout>
+<script>import '../../../../lib/equipment/03-01/physical-client.mjs';</script>
+<style>
+.bjd-review{max-width:1360px;margin:auto;min-width:0}.bjd-review header{margin:1.2rem 0;max-width:92ch}.bjd-panel{margin:1.4rem 0;padding-top:1rem;border-top:1px solid var(--border);min-width:0}.bjd-panel>p{max-width:100ch}.bjd-tools{display:flex;gap:.5rem;flex-wrap:wrap;align-items:end;margin:.7rem 0;min-width:0}.bjd-tools label{display:flex;flex-direction:column;gap:.22rem;max-width:100%;min-width:0}.bjd-tools button,.bjd-tools select{font:inherit;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:0;padding:.52rem .7rem;min-height:42px;min-width:0;max-width:100%;box-sizing:border-box}.bjd-tools button[aria-pressed=true]{outline:2px solid var(--border);outline-offset:-3px}.bjd-tools button:disabled,.bjd-tools select:disabled{opacity:.5}.bjd-frame{--bjd-matte:#e8dfce;position:relative;width:100%;height:clamp(380px,53vw,740px);min-width:0;background:var(--bjd-matte)}:global(html[data-theme=dark]) .bjd-frame{--bjd-matte:#302f2d}.bjd-frame canvas{display:block;width:100%;height:100%;touch-action:none;background:var(--bjd-matte)}#bjd-status,#bjd-part{overflow-wrap:anywhere;font-size:.95rem}.bjd-table{width:100%;overflow-x:auto}.bjd-table table{border-collapse:collapse;min-width:34rem;width:100%}.bjd-table td,.bjd-table th{padding:.5rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--border)}@media(max-width:480px){.bjd-tools label{width:100%}.bjd-tools select{width:100%}.bjd-frame{height:460px}:global(body:has(#bjd-review) .pageTitle){overflow-wrap:anywhere;min-width:0}}
+</style>
