@@ -1,0 +1,44 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import '../../../../styles/equipment.css';
+const views=[['overview','Three-quarter'],['front','Front'],['side','Side'],['rear','Rear'],['latch','Latch'],['controls','Inactive controls'],['chamber','Open housing'],['groove','Empty split cradle'],['hinge','Rear pivot'],['gauge','Original gauge']];
+---
+<Layout pageTitle="Lindberg/Blue M Mini-Mite" subtitle="" description="Photo-informed dry inspection of a split-hinge tube furnace, with the original documentary sources preserved." wide={true}>
+<article id="mm-doc-root" class="equipment mm-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/03-09/simulator/">Original documentary fit exercise</a><a href="/simulations/equipment/">Equipment register</a><a href="#mm-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">03-09 / Documentary physical model</span><h2>Mini-Mite TF55035A-1</h2><p>Inspect the reconstructed cream cabinet, recessed blue control panel, two-piece empty insulation cradle and physical dry hinge. The furnace is unpowered. No installed process tube, heater, electrical circuit, gas train or thermal behavior is modeled.</p></header>
+<section id="mm-doc-section">
+<div class="mm-toolbar"><label>Model <select id="mm-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric model and gauge</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="mm-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="mm-doc-reset" disabled>Reset view</button></div>
+<div id="mm-doc-views" class="mm-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'mm-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="mm-doc-frame"><canvas id="mm-doc-canvas" aria-label="Mini-Mite physical source model, drag or pinch to inspect"></canvas><div id="mm-doc-label" hidden></div></div>
+<p id="mm-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="mm-toolbar"><button id="mm-doc-latch" disabled>Release dry latch</button><button id="mm-doc-lid" disabled>Raise dry lid</button></div>
+<p id="mm-doc-part" aria-live="polite">Select a visible component.</p>
+<p class="mm-note">Release the illustrative latch before opening the same virtual lid. Inspect the empty split cradle and actual perforated screens. Lower the lid before seating the latch. A selected surface belongs to the frontmost visible source mesh. The original models remain passive; the separate original <a href="/simulations/equipment/03-09/simulator/">22 mm mock-gauge exercise</a> retains its own inert clearance calculation.</p>
+</section>
+<section id="mm-evidence">
+<h3>Photographic and dimensional basis</h3>
+<p><strong>Nominal closed envelope:</strong> 406.4 × 381 × 279.4 mm (width × height × depth), converted exactly from the published 16 × 15 × 11 inches. These are catalog dimensions, not an independently measured instrument.</p>
+<ul><li><a href="https://www.thermofisher.com/order/catalog/product/TF55035A-1">Thermo Fisher TF55035A-1 catalog record</a>: exact model identification and split-hinge construction.</li><li><a href="https://documents.thermofisher.com/TFS-Assets/LED/brochures/LED-FurnacesBrochure-BRFURNACE0316-EN.pdf#page=15">Thermo Scientific Furnaces, printed page 15</a>: closed family photograph and exact model table. The visible recessed upper grip, central silver latch, lower blue control inset, dark controller, rocker, warning plate and support feet inform the exterior.</li><li><a href="https://newfos.arizona.edu/sites/default/files/2025-10/NewFoS-Equipment-Catalog.pdf#page=15">University of Arizona NewFoS Equipment Catalog, printed page 14</a> and <a href="https://documents.thermofisher.com/TFS-Assets/LED/Catalogs/2017%20ELED%20Catalog.pdf#page=76">Thermo Scientific 2017 ELED Catalog, printed page 76</a>: the same older open product photograph shows opposed white split insulation and inner perforated retaining strips. It is not evidence of a particular installed machine or controller variant.</li></ul>
+<p>The model chooses the closed brochure façade and the open family shell architecture rather than mixing the older visible control details. Individual panel, notch, hinge, latch, fastener, groove and aperture dimensions are illustrative photo-derived or inferred construction. There is no confirmed installed Crystal Palace machine configuration. Actual equipment clearances, interlocks and operating procedures are outside this model.</p>
+<p>The nominal source catalog identifies a separately purchased process tube. It is deliberately absent; the modeled empty smooth split cradle only documents the visible architectural form. Nothing is heated, wired, energized, calibrated, or fitted as an actual process component.</p>
+<h3>Original material</h3><p><a href="/equipment/03-09/mini-mite-display.glb" download>Original metric GLB</a> · <a href="/simulations/crystal-palace/working-models/03-09.glb.gz" download>Original historical model</a> · <a href="/equipment/03-09/references.json">Original reference notes</a> · <a href="/simulations/equipment/03-09/simulator/">Original independent teaching fit exercise</a>. Both original model bytes are checked before parsing; the old analytical solver and route remain unchanged.</p>
+</section>
+</article>
+</Layout>
+<script>import '../../../../lib/equipment/03-09/physical-client.mjs';</script>
+<style>
+.mm-doc{max-width:1270px;margin:auto;min-width:0;--mm-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.mm-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.mm-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.mm-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--mm-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.mm-doc :is(button,select):disabled{opacity:.5;cursor:default}.mm-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#mm-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--mm-matte:#e8dfce;background:var(--mm-matte);border:1px solid var(--mm-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #mm-doc-frame{--mm-matte:#252624}
+#mm-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#mm-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #mm-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#mm-doc-label[hidden]{display:none!important}
+.mm-doc :is(p,li){overflow-wrap:anywhere}.mm-note{font-size:.9rem}.mm-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#mm-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#mm-doc-frame{height:460px}}
+</style>
