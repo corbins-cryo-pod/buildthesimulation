@@ -1,0 +1,277 @@
+name: 02-01 MA6 focused native physical reconstruction
+on:
+  push:
+    branches: [equipment/qa-02-01-ma6-physical-first-33792a]
+    paths:
+      - 'scripts/equipment-models/02-01-physical/**'
+      - '.github/workflows/equipment-02-01-ma6-physical-native.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ma6-physical-native-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [desktop, narrow_320, narrow_390, narrow_768]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      QA_CASE: ${{ matrix.case }}
+      QA_BRANCH: refs/heads/equipment/qa-02-01-ma6-physical-first-33792a
+    steps:
+      - name: Exact first natural isolated source QA push
+        shell: bash
+        run: |
+          set -euo pipefail
+          export QA_OUT="$RUNNER_TEMP/ma6-physical"
+          echo "QA_OUT=$QA_OUT" >> "$GITHUB_ENV"
+          mkdir -p "$QA_OUT"
+          python - <<'PYTHON'
+          import json,os,pathlib
+          event=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':os.environ['QA_BRANCH']}
+          assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
+          actual={k:event[k]for k in expected};assert actual==expected and all(actual[k]is expected[k]for k in ('created','forced','deleted'))
+          out=pathlib.Path(os.environ['QA_OUT']);(out/'first-natural-event.json').write_text(json.dumps(actual,indent=2)+'\n')
+          keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME')
+          (out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
+          PYTHON
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact approved MA6 V2 source and additive focused QA ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import hashlib,json,os,pathlib,subprocess
+          out=pathlib.Path(os.environ['QA_OUT']);git=lambda *a:subprocess.check_output(['git',*a]);oid=lambda x:git('rev-parse',x).decode().strip()
+          assert oid('HEAD')==os.environ['GITHUB_SHA']
+          assert oid('HEAD~2')=='f61a565f8e28431fab814ec4996d48542cd3a3de' and oid('HEAD~2^{tree}')=='be02ea4d232a3c6db5989f4f9feedb3854cdd550'
+          assert oid('HEAD~1')=='33792a242166754d8be357b75b6cd3867ca780bd' and oid('HEAD~1^{tree}')=='f6e57c7bdf6e862f3f1f568ea2ad524aaa5baad2'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          qa=['.github/workflows/equipment-02-01-ma6-physical-native.yml']+['scripts/equipment-models/02-01-physical/'+p for p in ('oracle.mjs','union.py','browser.py','source-pins.json')]
+          raw=pathlib.Path('scripts/equipment-models/02-01-physical/source-pins.json').read_bytes();pins=json.loads(raw);assert len(pins)==len({r['path']for r in pins})==74
+          source={r['path']:('M'if r['mainGit']else'A')for r in pins if r['mainGit']!=r['git']};assert len(source)==15 and list(source.values()).count('A')==14
+          def changes(a,b):return {p:k for k,p in (x.split('\t')for x in git('diff','--name-status','--no-renames',a,b).decode().splitlines())}
+          assert changes('HEAD~2','HEAD~1')==source and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
+          assert [leaves(x)for x in ('HEAD~2','HEAD~1','HEAD')]==[9589,9603,9608]
+          for r in pins:
+           b=pathlib.Path(r['path']).read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
+           for ref in ('HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]==r['mode']+' blob '+r['git']
+           base=git('ls-tree','HEAD~2','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
+          (out/'source-pins.json').write_bytes(raw)
+          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~2'),'baseTree':oid('HEAD~2^{tree}'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
+          PYTHON
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Pinned Node 22 source and physical oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node22.txt"
+          npm ci
+          node --test --test-reporter=tap tests/equipment-02-01*.mjs | tee "$QA_OUT/source22.tap"
+          node scripts/equipment-models/02-01-physical/oracle.mjs > "$QA_OUT/oracle22.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Pinned Node 24 exact standard production current build
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node24.txt"
+          node --test --test-reporter=tap tests/equipment-02-01*.mjs | tee "$QA_OUT/source24.tap"
+          node scripts/equipment-models/02-01-physical/oracle.mjs > "$QA_OUT/oracle.json"
+          cmp "$QA_OUT/oracle22.json" "$QA_OUT/oracle.json"
+          npm run build --ignore-scripts | tee "$QA_OUT/build.log"
+          git diff --exit-code -- public/equipment/02-01/ public/equipment-prototypes/02-01/current/ src/pages/simulations/equipment/02-01/ public/simulations/crystal-palace/working-models/02-01.glb.gz
+          python - <<'PYTHON'
+          import os,pathlib,hashlib,json
+          out=pathlib.Path(os.environ['QA_OUT']);dist=pathlib.Path('dist');manifest={}
+          oracle=json.loads((out/'oracle.json').read_text());expected=oracle['publicationManifest']
+          assert len(expected)>20
+          raw={x['path'].lstrip('/'):x for x in oracle['published']}
+          for relative,receipt in expected.items():
+           dst=dist/relative;src=pathlib.Path('public')/relative
+           assert dst.is_file() and src.is_file(),relative
+           b=dst.read_bytes();r=src.read_bytes();record={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+           assert {'bytes':len(r),'sha256':hashlib.sha256(r).hexdigest()}=={'bytes':raw[relative]['rawBytes'],'sha256':raw[relative]['rawSha256']},relative
+           assert record==receipt and (not raw[relative]['transformed'] or b!=r),relative
+           if not raw[relative]['transformed']:assert b==r,relative
+           manifest[relative]=record
+          (out/'published-source-manifest.json').write_text(json.dumps(manifest,sort_keys=True,indent=2)+'\n')
+          PYTHON
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Current modeled aggregate prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0
+          python scripts/equipment-models/02-01-physical/union.py --selftest > "$QA_OUT/union-selftest.json"
+      - name: Genuine native current physical source inspection
+        shell: bash
+        run: |
+          set -euo pipefail
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome.txt"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          timeout --signal=TERM --kill-after=15s 30m xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/02-01-physical/browser.py --chrome "$chrome" --root dist --out "$QA_OUT" --case "$QA_CASE" --revision "$GITHUB_SHA" 2>&1 | tee "$QA_OUT/browser.log"
+      - name: Exact native artifact inventory
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import pathlib,os,json,hashlib
+          root=pathlib.Path(os.environ['QA_OUT']);rp=root/'runner.json'
+          files={}
+          for p in sorted(root.rglob('*')):
+           if p.is_file() and p.name!='artifact-inventory.json':
+            with p.open('rb')as f:sha=hashlib.file_digest(f,'sha256').hexdigest()
+            files[p.relative_to(root).as_posix()]={'bytes':p.stat().st_size,'sha256':sha}
+          (root/'artifact-inventory.json').write_text(json.dumps({'runner':json.loads(rp.read_text())if rp.exists()else None,'files':files},indent=2)+'\n')
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ma6-physical-${{ matrix.case }}
+          path: ${{ env.QA_OUT }}
+          if-no-files-found: warn
+          retention-days: 14
+  strict-union:
+    if: always()
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Initialize current independent strict artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "QA_OUT=$RUNNER_TEMP/ma6-physical-union" >> "$GITHUB_ENV"
+          echo "QA_INPUT=$RUNNER_TEMP/ma6-physical-input" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/ma6-physical-union" "$RUNNER_TEMP/ma6-physical-input"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Exact approved MA6 V2 source and additive focused QA ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYTHON'
+          import hashlib,json,os,pathlib,subprocess
+          out=pathlib.Path(os.environ['QA_OUT']);git=lambda *a:subprocess.check_output(['git',*a]);oid=lambda x:git('rev-parse',x).decode().strip()
+          assert oid('HEAD')==os.environ['GITHUB_SHA']
+          assert oid('HEAD~2')=='f61a565f8e28431fab814ec4996d48542cd3a3de' and oid('HEAD~2^{tree}')=='be02ea4d232a3c6db5989f4f9feedb3854cdd550'
+          assert oid('HEAD~1')=='33792a242166754d8be357b75b6cd3867ca780bd' and oid('HEAD~1^{tree}')=='f6e57c7bdf6e862f3f1f568ea2ad524aaa5baad2'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          qa=['.github/workflows/equipment-02-01-ma6-physical-native.yml']+['scripts/equipment-models/02-01-physical/'+p for p in ('oracle.mjs','union.py','browser.py','source-pins.json')]
+          raw=pathlib.Path('scripts/equipment-models/02-01-physical/source-pins.json').read_bytes();pins=json.loads(raw);assert len(pins)==len({r['path']for r in pins})==74
+          source={r['path']:('M'if r['mainGit']else'A')for r in pins if r['mainGit']!=r['git']};assert len(source)==15 and list(source.values()).count('A')==14
+          def changes(a,b):return {p:k for k,p in (x.split('\t')for x in git('diff','--name-status','--no-renames',a,b).decode().splitlines())}
+          assert changes('HEAD~2','HEAD~1')==source and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
+          assert [leaves(x)for x in ('HEAD~2','HEAD~1','HEAD')]==[9589,9603,9608]
+          for r in pins:
+           b=pathlib.Path(r['path']).read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
+           for ref in ('HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]==r['mode']+' blob '+r['git']
+           base=git('ls-tree','HEAD~2','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
+          (out/'source-pins.json').write_bytes(raw)
+          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~2'),'baseTree':oid('HEAD~2^{tree}'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
+          PYTHON
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Pinned Node 22 source and physical oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node22.txt"
+          npm ci
+          node --test --test-reporter=tap tests/equipment-02-01*.mjs | tee "$QA_OUT/source22.tap"
+          node scripts/equipment-models/02-01-physical/oracle.mjs > "$QA_OUT/oracle22.json"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Pinned Node 24 exact standard production current build
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node24.txt"
+          node --test --test-reporter=tap tests/equipment-02-01*.mjs | tee "$QA_OUT/source24.tap"
+          node scripts/equipment-models/02-01-physical/oracle.mjs > "$QA_OUT/oracle.json"
+          cmp "$QA_OUT/oracle22.json" "$QA_OUT/oracle.json"
+          npm run build --ignore-scripts | tee "$QA_OUT/build.log"
+          git diff --exit-code -- public/equipment/02-01/ public/equipment-prototypes/02-01/current/ src/pages/simulations/equipment/02-01/ public/simulations/crystal-palace/working-models/02-01.glb.gz
+          python - <<'PYTHON'
+          import os,pathlib,hashlib,json
+          out=pathlib.Path(os.environ['QA_OUT']);dist=pathlib.Path('dist');manifest={}
+          oracle=json.loads((out/'oracle.json').read_text());expected=oracle['publicationManifest']
+          assert len(expected)>20
+          raw={x['path'].lstrip('/'):x for x in oracle['published']}
+          for relative,receipt in expected.items():
+           dst=dist/relative;src=pathlib.Path('public')/relative
+           assert dst.is_file() and src.is_file(),relative
+           b=dst.read_bytes();r=src.read_bytes();record={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+           assert {'bytes':len(r),'sha256':hashlib.sha256(r).hexdigest()}=={'bytes':raw[relative]['rawBytes'],'sha256':raw[relative]['rawSha256']},relative
+           assert record==receipt and (not raw[relative]['transformed'] or b!=r),relative
+           if not raw[relative]['transformed']:assert b==r,relative
+           manifest[relative]=record
+          (out/'published-source-manifest.json').write_text(json.dumps(manifest,sort_keys=True,indent=2)+'\n')
+          PYTHON
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Current modeled aggregate prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0
+          python scripts/equipment-models/02-01-physical/union.py --selftest > "$QA_OUT/union-selftest.json"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ma6-physical-*
+          path: ${{ env.QA_INPUT }}
+      - name: Independent current source and exact official native job reconciliation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/1/jobs?per_page=100" > "$QA_OUT/jobs.json"
+          python - <<'PYTHON'
+          import pathlib,json,os,hashlib
+          root=pathlib.Path(os.environ['QA_INPUT']);out=pathlib.Path(os.environ['QA_OUT']);jobs=json.loads((out/'jobs.json').read_text());qs=('desktop','narrow_320','narrow_390','narrow_768')
+          named={x['name']:x for x in jobs['jobs']};assert jobs['total_count']==len(named)==5 and set(named)=={'strict-union',*('capture ('+x+')'for x in qs)}
+          for case in qs:
+           j=named['capture ('+case+')'];assert j['status']=='completed' and j['conclusion']=='success'and j['head_sha']==os.environ['GITHUB_SHA']and j['run_id']==int(os.environ['GITHUB_RUN_ID'])and j['run_attempt']==1
+           d=root/('ma6-physical-'+case);r=json.loads((d/'artifact-inventory.json').read_text());assert r['runner']['QA_CASE']==case and r['runner']['GITHUB_SHA']==os.environ['GITHUB_SHA']
+           files={p.relative_to(d).as_posix():p for p in d.rglob('*') if p.is_file()and p.name!='artifact-inventory.json'}
+           assert set(files)==set(r['files'])
+           for k,p in files.items():
+            b=p.read_bytes();assert (len(b),hashlib.sha256(b).hexdigest())==(r['files'][k]['bytes'],r['files'][k]['sha256'])
+           for k in ('source-pins.json','lineage.json','oracle.json','oracle22.json','published-source-manifest.json','union-selftest.json'):
+            assert (d/k).read_bytes()==(out/k).read_bytes(),(case,k)
+          PYTHON
+          python scripts/equipment-models/02-01-physical/union.py --root "$QA_INPUT" --oracle "$QA_OUT/oracle.json" --revision "$GITHUB_SHA" | tee "$QA_OUT/union.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ma6-physical-strict-union
+          path: ${{ env.QA_OUT }}
+          if-no-files-found: warn
+          retention-days: 14
