@@ -1,0 +1,48 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import '../../../../styles/equipment.css';
+const views=[['overview','Three-quarter'],['front','Front'],['side','Side'],['rear','Rear'],['controls','Inactive controls'],['load','Load-lock'],['chamber','Process vessel'],['coil','Source internals'],['carrier','Dry carrier'],['clamp','Dry clamp'],['services','Rear interface']];
+---
+<Layout pageTitle="Oxford PlasmaPro 100 Cobra" subtitle="" description="Photo-informed physical inspection of the Oxford Cobra family. Original source models and independent mathematical fixture remain available." wide={true}>
+<article id="cobra-doc-root" class="equipment cobra-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/04-03/simulator/">Original calibrated-fixture simulation</a><a href="/simulations/equipment/">Equipment register</a><a href="#cobra-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">04-03 / Documentary physical model</span><h2>Oxford PlasmaPro 100 Cobra 300</h2><p>Inspect the tall source module, hinged stainless load-lock, persistent dry wafer witness, annular clamp, and separate control rack. This unpowered reconstruction follows the published UCSD six-inch configuration without claiming exact installed-device dimensions.</p></header>
+<section id="cobra-doc-section">
+<div class="cobra-toolbar"><label>Model <select id="cobra-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric glTF reference</option><option value="binary">Exact original metric GLB reference</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="cobra-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="cobra-doc-reset" disabled>Reset view</button></div>
+<div id="cobra-doc-views" class="cobra-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'cobra-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="cobra-doc-frame"><canvas id="cobra-doc-canvas" aria-label="Oxford Cobra physical source model, drag or pinch to inspect"></canvas><div id="cobra-doc-label" hidden></div></div>
+<p id="cobra-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="cobra-toolbar" aria-label="Illustrative dry geometry controls"><button id="cobra-doc-lid" disabled>Open dry cover</button><button id="cobra-doc-transfer" disabled>Move dry carrier</button><button id="cobra-doc-seat" disabled>Seat dry witness</button><button id="cobra-doc-clamp" disabled>Lower dry clamp</button><button id="cobra-doc-cut" disabled>Sectional inspection</button></div>
+<p id="cobra-doc-part" aria-live="polite">Select a visible component.</p>
+<p class="cobra-note">The same inert witness and circular platen travel with the modeled fork. A separate central dry lift and the annular clamp illustrate seated support. Sectional inspection only changes visibility of the authored panels, not a real machine operation. Neither the dry geometry gestures nor this viewer issue any hardware or process command. The original simulation remains separate; existing arithmetic calibration examples are not experimental validation.</p>
+</section>
+<section id="cobra-evidence">
+<h3>Photographic and dimensional basis</h3>
+<p><strong>Nominal family envelope:</strong> process module 786 × 1,738 × 1,749 mm (width × representative height × depth); separate rack 612 × 1,096 × 639 mm, excluding its monitor. These callouts are from a different documented family configuration, not an installed UCSD dimensional survey. Small handles and controls may project.</p>
+<ul>
+<li><a href="https://nanofab.ucsd.edu/new-tool-announcement_deep-si-and-ale-etching/">UC San Diego Nanofabrication Facility, published Cobra installation</a> and <a href="https://nanofab.ucsd.edu/wp-content/uploads/2025/07/Cobra-300-768x564.png">actual facility photograph</a>: blue and white upper cover with ventilation apertures, projecting stainless lid and viewport, angular lower cowl, passive front stop and separate rack on the right. The facility describes a six-inch configuration with mechanical clamp.</li>
+<li><a href="https://media-moov-co.s3.us-west-1.amazonaws.com/user_media/listingFile/77845/03da19656473458c975da1a0c773c4d9/4b5dd96633424aecbdfa517c7aef0fdd_oxfordplasmapro100cobra_f.pdf#page=15">Oxford Instruments FIS, 2022, printed page 13 and Figure 4</a>: nominal process module and rack dimensions, different family configuration.</li>
+<li><a href="https://cns1.rc.fas.harvard.edu/facilities/docs/Oxford_Operation_Manual_220275_Part2.pdf#page=8">Oxford Instruments operator manual, Figures 2-13, 2-14 and 2-16</a>: documentary structural evidence for annular chamber components, wafer lift and clamp, rectangular hinged load-lock, circular viewport, slit and hinged support struts.</li>
+<li><a href="https://www.nist.gov/image/oxford-silicon-plasmapro-100-cobra-etcher">NIST facility family photograph</a>: corroborates source enclosure, projecting lid and rack family appearance; rack placement differs from the selected UCSD photograph.</li>
+</ul>
+<p>Individual shapes, hinge travel, support dimensions, guide arrangement and internal source silhouette are explicitly illustrative estimates. The wafer witness is nominally 150 mm, not 300 mm. Sectional inspection only changes authored panel visibility. No actual robot, interlock, seal performance, plasma, electrical circuit, external pump placement, gas, etch settings, or calibrated motion is reconstructed. The passive display does not issue hardware commands.</p>
+<h3>Original material</h3><p><a href="/equipment/04-03/cobra.gltf" download>Original metric glTF</a> · <a href="/equipment/04-03/cobra.glb" download>Original metric GLB</a> · <a href="/simulations/crystal-palace/working-models/04-03.glb.gz" download>Original historical model</a> · <a href="/equipment/04-03/model-source.json">Original geometry description</a> · <a href="/simulations/equipment/04-03/simulator/">Original independent simulation</a>. All three source assets are checked before parsing; original solver, output and route remain unchanged.</p>
+</section>
+</article>
+</Layout>
+<script>import '../../../../lib/equipment/04-03/physical-client.mjs';</script>
+<style>
+.cobra-doc{max-width:1420px;margin:auto;min-width:0;--cobra-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.cobra-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.cobra-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.cobra-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--cobra-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.cobra-doc :is(button,select):disabled{opacity:.5;cursor:default}.cobra-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#cobra-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--cobra-matte:#e8dfce;background:var(--cobra-matte);border:1px solid var(--cobra-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #cobra-doc-frame{--cobra-matte:#252624}
+#cobra-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#cobra-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #cobra-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#cobra-doc-label[hidden]{display:none!important}
+.cobra-doc :is(p,li){overflow-wrap:anywhere}.cobra-note{font-size:.9rem}.cobra-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#cobra-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#cobra-doc-frame{height:460px}}
+</style>
