@@ -105,3 +105,36 @@ test('Source charts change actual SVG hidden content attributes, not HTMLElement
  updateCharts(get,null,null);for(const el of [plan,curve]){assert.equal(el.hasAttribute('hidden'),true);assert.equal(Object.hasOwn(el,'hidden'),false)}assert.equal(get('plan-geometry').kids.length,0);assert.equal(get('curve-geometry').kids.length,0);assert.equal(get('chart-note').textContent,'Current fictional comparison unavailable. No chart is inferred.');
  updateCharts(get,result,state);assert.equal(plan.hasAttribute('hidden'),false);assert.equal(curve.hasAttribute('hidden'),false);
 });
+
+test('Every current dynamically created chart mark uses its station-local global child CSS, including the prefix cursor',()=>{
+ // Client-created SVGElement children do not receive the Astro compiler's
+ // server scope attribute. The parent station article is scoped; its
+ // dynamic child selector must be explicitly global, not site-wide.
+ const source=read('../src/pages/simulations/equipment/08-09/review.astro').toString();
+ const cursor='.hlt0809 :global(.graph-cursor){fill:none;stroke:var(--hlt-grid);stroke-width:1.2;stroke-dasharray:3 3}';
+ assert.equal(source.split(cursor).length,2,'one station-local dynamic cursor rule, preserving the exact source stroke and dash');
+ assert.doesNotMatch(source,/(?:^|[}])\s*\.graph-cursor\s*\{/m,'old compiler-scoped child selector cannot reach a client-generated path');
+ const styleNames=['raw-bar','corrected-bar','window-dot','interval-band','reference-line','mean-line','graph-cursor'];
+ for(const name of styleNames)assert.ok(source.includes('.hlt0809 :global(.'+name+'){'),'runtime child CSS remains inside HLT station: '+name);
+ class SvgNode{
+  constructor(tag){this.tag=tag;this.attrs=new Map();this.kids=[];this.textContent='';this.ownerDocument=doc}
+  setAttribute(k,v){this.attrs.set(k,String(v))}
+  toggleAttribute(k,force){if(force)this.attrs.set(k,'');else this.attrs.delete(k);return this.attrs.has(k)}
+  replaceChildren(...v){this.kids=v}
+ }
+ const doc={createElementNS:(ns,tag)=>{assert.equal(ns,'http://www.w3.org/2000/svg');return new SvgNode(tag)}};
+ const elements=new Map(['plan','curve','plan-geometry','curve-geometry','chart-note'].map(k=>[k,new SvgNode(k.endsWith('geometry')?'g':k==='chart-note'?'p':'svg')]));
+ const get=k=>elements.get(k),seen=new Set();let count=0;
+ for(const mode of L.modes)for(const offset of L.offsets)for(const step of L.steps){
+  const state={...L.initial(),mode,offset,step},result=L.solve(state);
+  updateCharts(get,result,state);
+  const all=[...get('plan-geometry').kids,...get('curve-geometry').kids];
+  for(const n of all){const name=n.attrs.get('class');assert.ok(styleNames.includes(name));seen.add(name);assert.ok(![...n.attrs.keys()].some(k=>k.startsWith('data-astro-cid-')),'actual generated child has no compiler-owned scope attribute');}
+  const cursors=get('curve-geometry').kids.filter(n=>n.attrs.get('class')==='graph-cursor');
+  assert.equal(cursors.length,1);assert.equal(cursors[0].tag,'path');assert.deepEqual([...cursors[0].attrs],[['d','M'+(66+step*53)+' 44 V240'],['class','graph-cursor']]);
+  assert.equal(get('plan-geometry').kids.some(n=>n.attrs.get('class')==='graph-cursor'),false);
+  count++;
+ }
+ assert.equal(count,45);assert.deepEqual([...seen].sort(),styleNames.sort());
+ updateCharts(get,null,null);assert.equal(get('curve-geometry').kids.length,0);
+});
