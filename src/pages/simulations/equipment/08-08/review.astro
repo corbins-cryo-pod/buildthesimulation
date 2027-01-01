@@ -1,0 +1,86 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {drafts,sites} from '../../../../lib/equipment/08-08/seam-ledger.mjs';
+const a='/equipment/08-08/';
+const vendor='https://amadaweldtech.com/product/wl-300a-laser-welding-workstation/';
+const data='https://amadaweldtech.com/wp-content/uploads/2026/WL-300A-Technical-Datasheet-Accessible.pdf';
+const manual='https://amadaweldtech.com/wp-content/uploads/2024/05/990-949-WL-300A-Galvo-Laser-Workstation-Manual.pdf';
+const sealing='https://amadaweldtech.com/applications/methods/hermetic-sealing/';
+const systems='https://amadaweldtech.com/product-category/integrated-systems/hermetic-seam-sealing-integrated-systems/';
+---
+<Layout pageTitle="Hermetic package welding workstation" description="Inspect original AMADA equipment proxies and compare fictional closed-package seam drawings." wide={true}>
+<article id="amda0808" class="amda0808">
+<nav class="eq-nav"><a href="/simulations/equipment/">Equipment register</a> · <a href="/simulations/equipment/08-08/">Equipment 08-08</a> · <a href="/simulations/equipment/08-08/simulator/">Original passive seam-fit exercise</a> · <a href="#amda-references">Source notes</a></nav>
+<header class="amda-intro"><small>08-08 / Packaging / Documentary and fictional geometry</small><h2>Inspect the package outline, not a weld</h2><p>The equipment register identifies AMADA WELD TECH, but the exact installed model is pending. The original site chose a WL-300A appearance reference. Both archived models are presented in their authored coordinates; the separate enlarged outline comparison is fictional and does not operate a welder.</p></header>
+<section class="amda-panel">
+<header><h3>01 · Original equipment views</h3><p>The original metric GLB includes an inferred closed cabinet, shroud, passive display and inert package. The historical installed Palace archive gives a more detailed closed external silhouette. No inferred hidden mechanism is added.</p></header>
+<div class="amda-controls">
+<label>Source model <select id="amda-doc-asset-mode" disabled><option value="direct">Original metric model</option><option value="history">Historical installed Palace model</option></select></label>
+<label>Inspect component <select id="amda-doc-part"><option value="">Loading source labels...</option></select></label>
+<label class="amda-check"><input type="checkbox" id="amda-doc-label-toggle" checked/> Show visible floating component label</label>
+<button id="amda-doc-camera-reset" type="button">Reset camera</button>
+</div>
+<div id="amda-doc-views" class="amda-controls">{[['whole','Whole station'],['cabinet','Cabinet'],['shroud','Opaque shroud'],['fixture','Inert fixture'],['console','External console'],['rear','Rear view'],['side','Side details']].map(([v,t])=><button type="button" data-view={v}>{t}</button>)}</div>
+<div class="amda-controls"><button id="amda-doc-lid-preview" type="button" aria-pressed="false" disabled>Lift visual shroud</button><button id="amda-doc-load-preview" type="button" aria-pressed="true" disabled>Hide inert package</button></div>
+<div id="amda-doc-viewport" class="amda-doc-frame"><canvas id="amda-doc-model" data-bts-preserve-backdrop="true" aria-label="Original AMADA documentary equipment model"></canvas><div id="amda-doc-part-label" class="amda-floating-label" hidden></div></div>
+<p id="amda-doc-asset" role="status" aria-live="polite">Loading original metric model...</p><p id="amda-doc-part-info">Source component details will appear here.</p>
+<p class="amda-caption">Orbit, zoom or tap a visible component. Select a named component for a closer source view. The floating label is only shown when a visible surface belonging to that component is found; the opaque front remains an occluder. Longer labels can shift to stay inside the current view without changing their selected surface anchor. The direct model's original authored shroud and package previews are documentary only, not a physical machine sequence, verified travel or safety interlock. The historical silhouette stays passive.</p>
+</section>
+<section class="amda-panel" id="amda-seam">
+<header><h3>02 · Compare two fictional perimeter drawings</h3><p>Forty equally weighted, individually numbered loci follow the same clockwise cycle on each draft: 12 north, eight east, 12 south, eight west. Draft A starts fully marked; draft B omits eight east-side marks. Mark or unmark a chosen locus, compare gap runs including the wrap from S40 to S01, and inspect the exact independent records. These are abstract drawing marks, not weld spots or physical distances.</p></header>
+<div class="amda-authority"><strong id="amda-seam-authority">Read only</strong><span id="amda-seam-status" role="status" aria-live="polite">Loading fictional outline...</span><button type="button" id="amda-seam-claim" disabled>Request writer authority</button></div>
+<div class="amda-controls"><button type="button" id="amda-seam-overview">Board overview</button><button type="button" id="amda-seam-cards">Top view</button><button type="button" id="amda-seam-draftA">Inspect draft A</button><button type="button" id="amda-seam-draftB">Inspect draft B</button></div>
+<canvas id="amda-seam-model" data-bts-preserve-backdrop="true" aria-label="Detached fictional drawing board with two separately selectable rectangular cycles, numbered perimeter loci and editing keys" hidden></canvas>
+<fieldset id="amda-seam-controls" disabled><legend>Fictional drawing controls</legend>
+<div class="amda-fields"><label>Independent draft <select id="amda-seam-draft"><option value="" disabled selected>Unknown</option>{drafts.map(v=><option value={v}>Draft {v}</option>)}</select></label><label>Matched locus <select id="amda-seam-site"><option value="" disabled selected>Unknown</option>{sites.map(p=><option value={p.id}>{p.id} · {p.edge}</option>)}</select></label></div>
+<div class="amda-controls"><button type="button" id="amda-seam-toggle">Toggle selected mark</button><button type="button" id="amda-seam-blank">Empty selected draft</button><button type="button" id="amda-seam-full">Fill selected draft</button><button type="button" id="amda-seam-reset">Restore starting examples</button></div></fieldset>
+<p><output id="amda-seam-reading" aria-live="polite">No verified fictional seam record.</output></p><p id="amda-seam-comparison">Current comparison unknown.</p><p id="amda-seam-selection">No current fictional locus selection.</p>
+<div class="amda-io"><label>Import canonical fictional drawing record <input type="file" id="amda-seam-file" accept=".json,application/json" disabled/></label><button type="button" id="amda-seam-save" disabled>Save editable JSON</button><button type="button" id="amda-seam-report" disabled>Save read-only report</button></div>
+<dialog id="amda-seam-consent"><p id="amda-seam-import-note"></p><div class="amda-controls"><button type="button" id="amda-seam-reject">Cancel replacement</button><button type="button" id="amda-seam-accept">Replace fictional record</button></div></dialog>
+<section class="amda-scroll"><table aria-label="Fictional perimeter summary"><caption>Coverage and cyclic gaps</caption><thead><tr><th>Draft</th><th>Marked</th><th>Unmarked</th><th>Marked proportion</th><th>Gap runs</th><th>Longest gap</th><th>Outline</th></tr></thead><tbody id="amda-seam-summary-table"></tbody></table></section>
+<div class="amda-graphs"><section><h4>Draft A</h4><svg id="amda-seam-chart-a" class="amda-graph" viewBox="0 0 400 260" role="img" aria-label="Fictional draft A perimeter coverage" hidden></svg></section><section><h4>Draft B</h4><svg id="amda-seam-chart-b" class="amda-graph" viewBox="0 0 400 260" role="img" aria-label="Fictional draft B perimeter coverage" hidden></svg></section></div>
+<p id="amda-seam-chart-note">No verified outlines.</p>
+<section class="amda-scroll"><table aria-label="Per-edge fictional counts"><caption>Matched edge counts</caption><thead><tr><th>Edge</th><th>Draft A</th><th>Draft B</th></tr></thead><tbody id="amda-seam-edge-table"></tbody></table></section>
+<section class="amda-scroll amda-loci"><table aria-label="Matched individually numbered loci"><caption>Matched locus records</caption><thead><tr><th>Locus</th><th>Edge</th><th>Draft A</th><th>Draft B</th></tr></thead><tbody id="amda-seam-record-table"></tbody></table></section>
+<p class="amda-caption">Gap runs count cyclic contiguous groups of unmarked loci. An entirely empty cycle has one gap of length 40; a fully marked cycle has none. The proportions count equal abstract loci, not path length. No thermal history, dimensions, power, material fusion, process motion, calibrated inspection, leak rate or manufacturing outcome is inferred.</p>
+</section>
+<section class="amda-panel" id="amda-references">
+<header><h3>03 · Source references</h3><p>Hermetic packaging protects sensitive components from their surroundings. A geometric outline is a different evidentiary object from an actual sealed package. Model identity, operating configuration and physical qualification remain unknown here.</p></header>
+<div class="amda-refs"><figure><img src={a+'front.svg'} width="760" height="450" alt="Original site-authored closed exterior proxy projection"/><figcaption>Original site-authored WL-300A reference front, not an installation photograph.</figcaption></figure><figure><img src={a+'work.svg'} width="760" height="450" alt="Original site-authored raised-shroud passive fixture projection"/><figcaption>Original site-authored passive fixture illustration, no source operating mechanism.</figcaption></figure></div>
+<div class="amda-scroll"><table><thead><tr><th>Reference</th><th>What it establishes</th><th>Boundary</th></tr></thead><tbody>
+<tr><th scope="row"><a href={vendor}>AMADA WL-300A product page and exterior photographs</a> · <a href={data}>OEM technical datasheet</a></th><td>Documented product family uses enclosed construction and camera observation; nominal enclosure-only closed 1,086 × 876 × 1,880 mm (W × D × H), open height 2,305 mm.</td><td>Supports the site's selected external proxy, not installed model identification, calibrated geometry, configuration, safety certification or physical control.</td></tr>
+<tr><th scope="row"><a href={manual}>OEM WL-300A manual, 990-949 Rev A (2024)</a></th><td>Manufacturer identifies a family of configurations. Linked original handbook.</td><td>Manual is not reproduced or executed. No procedure, settings or control behavior is derived from it.</td></tr>
+<tr><th scope="row"><a href={sealing}>OEM hermetic sealing application</a> · <a href={systems}>OEM integrated hermetic sealing systems</a></th><td>Physical sealing is an application family encompassing different joining technologies and system arrangements; package fit matters.</td><td>No particular physical sealing method or result is attributed to the pending register model or the fictional mark board.</td></tr>
+<tr><th scope="row">Exact site-authored geometry and original exercise</th><td><a href={a+'amada-wl-300a.glb'}>Original metric GLB</a> (22 primitives) · <a href="/simulations/crystal-palace/working-models/08-08.glb.gz">Historical installed GLB</a> (139 primitives) · <a href={a+'geometry-source.mjs'}>Original editable geometry</a> · <a href={a+'interactions.json'}>Original preview targets</a></td><td>The existing <a href="/simulations/equipment/08-08/simulator/">passive seam-fit exercise</a> remains distinct and unchanged apart from the navigation link.</td></tr>
+</tbody></table></div>
+</section>
+</article></Layout>
+<script>
+import '../../../../lib/equipment/08-08/review-client.mjs';
+import '../../../../lib/equipment/08-08/seam-client.mjs';
+</script>
+<style>
+.amda0808{--amda-matte:#e8dfce;--amda-grid:#887d6e;--amda-accent:#925a25;max-width:1360px;margin:auto;min-width:0}
+:global(html[data-theme=dark]) .amda0808{--amda-matte:#302f2d;--amda-grid:#928674;--amda-accent:#e7b878}
+.amda-intro{margin:1.2rem 0 1.5rem}.amda-intro p,.amda-panel header p{max-width:88ch}.amda-panel{min-width:0;margin:1.6rem 0;padding-top:1.1rem;border-top:1px solid var(--border)}
+.amda-panel h3,.amda-panel h4{font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);margin:.45rem 0 .6rem}.amda-caption{font-size:.94rem;line-height:1.55}
+.amda-controls,.amda-authority,.amda-io{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .7rem;margin:.65rem 0;min-width:0}
+.amda-controls label,.amda-fields label,.amda-io label{display:flex;flex-direction:column;gap:.22rem;font-size:.94rem;min-width:0;max-width:100%}.amda-controls .amda-check{flex-direction:row;align-items:center}
+.amda0808 button,.amda0808 select,.amda0808 input[type=file]{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);min-height:40px;box-sizing:border-box;padding:.44rem .64rem;border-radius:0;max-width:100%;min-width:0;margin-inline:0}
+.amda0808 button{cursor:pointer}.amda0808 button:disabled{opacity:.56;cursor:default}.amda0808 button:focus-visible,.amda0808 select:focus-visible,.amda0808 input:focus-visible{outline:2px solid var(--amda-accent);outline-offset:2px}
+.amda-doc-frame{width:100%;height:clamp(340px,47vw,680px);position:relative;background:var(--amda-matte);min-width:0}
+.amda-doc-frame canvas,#amda-seam-model{width:100%;height:100%;display:block;touch-action:none;background:var(--amda-matte)}#amda-seam-model{height:clamp(360px,49vw,680px)}#amda-seam-model[hidden],.amda-graph[hidden],.amda0808 button[hidden]{display:none}
+.amda-floating-label{position:absolute;z-index:1;pointer-events:none;box-sizing:border-box;width:max-content;max-width:80%;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal;padding:.22rem .36rem;color:var(--text);background:var(--panel);border:1px solid var(--border);font:inherit;font-size:.94rem;text-align:center}
+.amda-authority strong{font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);font-weight:700;font-style:normal}.amda-authority span{flex:1 1 15rem;min-width:0;overflow-wrap:anywhere}
+.amda-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.amda-fields select{width:100%}
+.amda0808 fieldset{min-width:0;max-width:100%;box-sizing:border-box;border:1px solid var(--border);margin:.85rem 0;padding:.7rem}
+.amda-io label{flex:1 1 15rem}.amda-io input[type=file]{width:100%;max-width:100%;min-width:0}
+.amda0808 dialog{max-width:min(90vw,35rem);color:var(--text);background:var(--panel);border:1px solid var(--border);padding:1rem}.amda0808 dialog::backdrop{background:#15151499}
+.amda-graphs,.amda-refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;min-width:0}.amda-graphs section{min-width:0}
+.amda-graph{width:100%;height:auto;display:block;font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);font-size:16px;fill:var(--text)}
+.amda0808 :global(.mark-paper){fill:var(--amda-matte)}.amda0808 :global(.mark-cell){stroke:var(--amda-grid);stroke-width:.8}.amda0808 :global(.marked){fill:#d9b66f}.amda0808 :global(.unmarked){fill:#5a5149}.amda0808 :global(.matched){stroke:var(--amda-accent);stroke-width:2.5}.amda0808 :global(.mark-heading){font-weight:700;font-size:22px}
+.amda-scroll{overflow-x:auto;min-width:0;max-width:100%}.amda-loci{max-height:28rem;overflow:auto}.amda-scroll table{width:100%;min-width:24rem;border-collapse:collapse;font-size:.96rem}.amda-scroll td,.amda-scroll th{text-align:left;padding:.52rem .48rem;border-bottom:1px solid var(--border);vertical-align:top}.amda-scroll caption{text-align:left;margin:.4rem 0;font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);font-weight:700}
+.amda0808 :global(tr[data-selected=true]){outline:1px solid var(--amda-accent);outline-offset:-1px}.amda-refs figure{margin:0;min-width:0}.amda-refs img{width:100%;height:auto;display:block}.amda-refs figcaption{font-size:.92rem;line-height:1.4}
+@media(max-width:760px){.amda-graphs,.amda-refs{grid-template-columns:1fr}.amda0808 button,.amda0808 select,.amda0808 input[type=file]{min-height:44px}}
+@media(max-width:480px){.amda-fields{grid-template-columns:1fr}.amda-controls label{flex:1 1 100%}.amda-controls select{width:100%}.amda-caption{font-size:.95rem}:global(body:has(#amda0808) .pageTitle){overflow-wrap:anywhere;word-break:normal;min-width:0}}
+</style>
