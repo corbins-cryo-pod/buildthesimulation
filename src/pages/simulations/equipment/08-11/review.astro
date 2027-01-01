@@ -1,0 +1,57 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {enhancedParts} from '../../../../lib/equipment/08-11/enhanced-model.mjs';
+const a='/equipment/08-11/';
+const oem='https://www.lpkfusa.com/products-technologies/pcb-prototyping-equipment/products/lpkf-protomat-s104';
+const catalogue='https://www.lpkfusa.com/fileadmin/mediafiles/user_upload/products/pdf/DQ/product_catalog_rapid_pcb_prototyping_en.pdf';
+const manual='https://highperformancerf.com/wp-content/uploads/2025/04/4566-manual-protomat-sx4-series-v2-0-en.pdf';
+---
+<Layout pageTitle="LPKF ProtoMat S104 physical inspection" description="Inspect a photo-informed S104 instrument reconstruction and compare exact original models, with a separate ideal rectangular artwork example." wide={true}>
+<article id="pmr0811" class="pmr0811">
+<nav class="eq-nav"><a href="/simulations/equipment/">Equipment register</a> · <a href="/simulations/equipment/08-11/">Equipment 08-11</a> · <a href="/simulations/equipment/08-11/simulator/">Original artwork inspector</a> · <a href="#pmr-references">Source notes</a></nav>
+<header class="pmr-intro"><small>08-11 / PCB prototyping / Documentary and illustrative geometry</small><h2>Enclosed circuit-board prototyping instrument</h2><p>The physical S104 reconstruction follows the manufacturer’s exterior and work-area images: rounded enclosure, recessed grille, transparent curved front hood, fixed opaque molded rear shoulder, blue handle, granite base, pale vacuum table, rear gantry, white head housing, camera barrel, passive holder rack, connected cable carrier and asymmetrical rear exterior service shapes. The two original authored models remain separately available. This is a dry educational inspection, not a machine operation or a fabrication process.</p></header>
+<section class="pmr-panel" id="pmr-documentary">
+<header><h3>01 · Physical instrument reconstruction</h3><p>The <a href={catalogue}>manufacturer catalogue</a> (printed pages 7 and 12) and <a href={oem}>S104 product record</a> support the visible component families and a nominal closed width × height × depth of 680 × 560 × 800 mm. Individual part dimensions, surface colors, clearances and displayed poses are inferred. No manufacturer CAD or measured scan is represented.</p></header>
+<div class="pmr-controls">
+<label>Source model <select id="pmr-doc-asset-mode" disabled><option value="enhanced">Photo-informed physical reconstruction</option><option value="direct">Original metric model (unchanged)</option><option value="history">Historical installed Palace model (unchanged)</option></select></label>
+<label>Inspect part <select id="pmr-doc-part"><option value="">Loading source labels…</option></select></label>
+<label class="pmr-check"><input type="checkbox" id="pmr-doc-label-toggle" checked/> Show floating part label</label><button id="pmr-doc-camera-reset" type="button">Reset camera</button>
+</div>
+<div id="pmr-doc-views" class="pmr-controls"><button type="button" data-view="whole">Whole model</button><button type="button" data-view="front">Front</button><button type="button" data-view="side">Side</button><button type="button" data-view="rear">Rear</button><button type="button" data-view="hood">Hood and hinge</button><button type="button" data-view="bed">Table and granite base</button><button type="button" data-view="gantry">Gantry and cable carrier</button><button type="button" data-view="head">Head and camera</button><button type="button" data-view="rack">Holder rack</button><button type="button" data-view="coupon">Example artwork close-up</button><button type="button" data-view="feet">Underside / support feet</button></div>
+<div class="pmr-controls"><button id="pmr-doc-guard-preview" type="button" aria-pressed="false" disabled>Open dry hood preview</button><button id="pmr-doc-head-preview" type="button" aria-pressed="false" disabled>Shift inert head</button><button id="pmr-doc-coupon-preview" type="button" aria-pressed="false" disabled>Show exact example artwork</button></div>
+<div id="pmr-doc-viewport" class="pmr-doc-frame"><canvas id="pmr-doc-model" data-bts-preserve-backdrop="true" aria-label="LPKF S104 physical reconstruction or an exact original reference model"></canvas><div id="pmr-doc-part-label" class="pmr-floating-label" hidden></div></div>
+<p id="pmr-doc-asset" role="status" aria-live="polite">Loading photo-informed physical reconstruction…</p><p id="pmr-doc-part-info">Source part details will appear here.</p>
+<p class="pmr-caption">Orbit and zoom, or tap a visible component for its source note. The transparent front hood allows selection of underlying opaque components; the dark rear shoulder remains fixed, following the manufacturer side and rear illustrations. The long blue grip on the enhanced model also toggles the dry hood preview. Select the hood itself from the part list. The inert head moves only in the open virtual view, together with its actual mesh, connected carrier and bellows. Closing the hood returns it to its parked illustrative pose. The large copper display can be exchanged for the exact original educational artwork, seated on the same table at literal scale. No spindle rotation, tool path, sensor output, vacuum function, calibrated movement or safety/interlock behavior is modeled. The historical model is passive; the original direct model retains its old hood preview.</p>
+<div class="pmr-scroll"><table><caption>Photo-informed component evidence</caption><thead><tr><th scope="col">Part</th><th scope="col">Source and limits</th></tr></thead><tbody>{enhancedParts.map(p=><tr><th scope="row">{p.label}</th><td>{p.note}</td></tr>)}</tbody></table></div>
+</section>
+<section class="pmr-panel" id="pmr-artwork">
+<header><h3>02 · Ideal rectangular artwork comparison</h3><p>The exact 60 × 45 mm original example has two declared nets represented by six rectangular copper regions. The independent original mathematical solver tests closed-set contacts and the nearest cross-net rectangle gap. This is not a machining path, a recommended gauge, a material or electrical prediction, or a control of the physical reconstruction.</p></header>
+<div class="pmr-controls"><label>Geometric reference diameter <select id="pmr-doc-gauge"><option value=".25">0.25 mm reference</option><option value=".35">0.35 mm reference</option><option value=".8" selected>0.80 mm reference</option></select></label></div><p><output id="pmr-doc-gauge-result" aria-live="polite">Waiting for ideal rectangular example.</output></p>
+<p>The full <a href="/simulations/equipment/08-11/simulator/">original artwork inspector</a> remains available for its existing sample import, inspection and report export. This new local view adds no new storage, device control or persistence claim.</p>
+</section>
+<section class="pmr-panel" id="pmr-references"><header><h3>03 · References and original geometry</h3></header>
+<div class="pmr-refs"><figure><img loading="lazy" src={a+'inside.webp'} alt="Existing site-authored S104 interior model image"/><figcaption>Original authored direct model interior, not an OEM photograph.</figcaption></figure><figure><img loading="lazy" src={a+'rear.webp'} alt="Existing site-authored S104 rear model image"/><figcaption>Original authored rear model.</figcaption></figure></div>
+<div class="pmr-scroll"><table><thead><tr><th scope="col">Reference</th><th scope="col">Supported identification and limits</th></tr></thead><tbody>
+<tr><th scope="row"><a href={oem}>LPKF S104 product record</a></th><td>Nominal exterior envelope, integrated vacuum table, granite base, optical registration system and twenty tool positions; no machine performance asserted.</td></tr>
+<tr><th scope="row"><a href={catalogue}>Manufacturer PCB prototyping catalogue</a></th><td>Printed pages 7 and 12: rounded exterior, hood and work-area visual morphology. All individual inferred dimensions and poses remain illustrative.</td></tr>
+<tr><th scope="row"><a href={manual}>Manufacturer S64/S104 user manual, v2.0 (2021)</a></th><td>Manufacturer-authored exterior identification figures 5–9 (printed pages 29–31) show the open front cover, fixed opaque rear shoulder, asymmetric rear exterior and three distinct head-face circles. Some illustrated family configurations include a dispenser; no optional component installation, port assignment, calibration or operation is inferred. Mirrored document; no source image reproduced.</td></tr>
+<tr><th scope="row">Existing authored geometry</th><td><a href={a+'protomat-s104.glb'}>Original direct GLB</a> · <a href="/simulations/crystal-palace/working-models/08-11.glb.gz">Original historical installed GLB</a> · <a href={a+'model.py'}>Original editable model script</a> · <a href={a+'example-artwork.json'}>Original ideal artwork</a>. These are authored source reference assets, not manufacturer CAD, and are unchanged.</td></tr>
+</tbody></table></div>
+</section></article></Layout>
+<script>import '../../../../lib/equipment/08-11/review-client.mjs';</script>
+<style>
+.pmr0811{--pmr-matte:#e8dfce;--pmr-focus:#925a25;max-width:1360px;margin:auto;min-width:0}
+:global(html[data-theme=dark]) .pmr0811{--pmr-matte:#302f2d;--pmr-focus:#e7b878}
+.pmr-intro{margin:1.2rem 0 1.5rem}.pmr-intro p,.pmr-panel header p{max-width:88ch}.pmr-panel{min-width:0;margin:1.6rem 0;padding-top:1.1rem;border-top:1px solid var(--border)}
+.pmr-panel h3{font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);margin:.45rem 0 .6rem}.pmr-caption{font-size:.94rem;line-height:1.55}
+.pmr-controls{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .7rem;margin:.65rem 0;min-width:0}
+.pmr-controls label{display:flex;flex-direction:column;gap:.22rem;font-size:.94rem;min-width:0;max-width:100%}.pmr-controls .pmr-check{flex-direction:row;align-items:center}
+.pmr0811 button,.pmr0811 select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);min-height:40px;box-sizing:border-box;padding:.44rem .64rem;border-radius:0;max-width:100%;min-width:0}
+.pmr0811 button{cursor:pointer}.pmr0811 button:disabled{opacity:.56;cursor:default}.pmr0811 button:focus-visible,.pmr0811 select:focus-visible{outline:2px solid var(--pmr-focus);outline-offset:2px}
+.pmr-doc-frame{width:100%;height:clamp(340px,47vw,680px);position:relative;background:var(--pmr-matte);min-width:0}
+.pmr-doc-frame canvas{width:100%;height:100%;display:block;touch-action:none;background:var(--pmr-matte)}.pmr0811 button[hidden],.pmr-floating-label[hidden]{display:none}
+.pmr-floating-label{position:absolute;z-index:1;transform:translate(-50%,-110%);pointer-events:none;max-width:80%;overflow-wrap:anywhere;box-sizing:border-box;padding:.22rem .36rem;color:var(--text);background:var(--panel);border:1px solid var(--border);font:inherit;font-size:.94rem;text-align:center}
+.pmr-scroll{max-width:100%;overflow:auto;margin:1rem 0}.pmr-scroll table{width:100%;border-collapse:collapse}.pmr-scroll caption{text-align:left;font-weight:700;margin:.4rem 0}.pmr-scroll th,.pmr-scroll td{vertical-align:top;text-align:left;padding:.5rem .7rem;border:1px solid var(--border);overflow-wrap:anywhere}.pmr-scroll th:first-child{min-width:10rem}
+.pmr-refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.pmr-refs figure{margin:0;min-width:0}.pmr-refs img{width:100%;height:auto;display:block}.pmr-refs figcaption{font-size:.9rem}
+@media(max-width:680px){.pmr-refs{grid-template-columns:minmax(0,1fr)}.pmr-controls>label{flex:1 1 min(100%,15rem)}.pmr-controls select{width:100%}}
+</style>
