@@ -6,6 +6,7 @@ import {GLTFLoader as ActualLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls as ActualOrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {guardCanvasPointers,bindNativeOrbitPointers} from '../src/lib/equipment/08-05/camera-input.mjs';
 import * as D from '../src/lib/equipment/08-05/documentary.mjs';
+import * as H from '../src/lib/equipment/08-05/enhanced-model.mjs';
 import {pickFrontmost} from '../src/lib/equipment/08-05/gesture.mjs';
 const raw=readFileSync(new URL('../src/lib/equipment/08-05/review-client.mjs',import.meta.url),'utf8');
 const source=raw.replace(/^import .*;$/gm,'').replace(/\nsetup\(\);\s*$/,'');
@@ -18,19 +19,23 @@ function target(){return {handlers:{},dataset:{},style:{},children:[],value:'',t
  emit(k,v={}){const e={type:k,isTrusted:true,target:this,currentTarget:this,cancelable:true,clientX:200,clientY:180,pageX:200,pageY:180,pointerId:1,pointerType:'mouse',isPrimary:true,button:0,buttons:k==='pointerup'?0:1,ctrlKey:false,metaKey:false,shiftKey:false,deltaX:0,deltaY:0,deltaZ:0,deltaMode:0,preventDefault(){this.prevented=true},stopImmediatePropagation(){this.stopped=true},...v};for(const x of [...(this.handlers[k]??[])].sort((a,b)=>Number(b.capture)-Number(a.capture))){if(e.stopped)break;x.f(e)}return e},
  setAttribute(){},querySelectorAll(){return []},querySelector(){return this.button??=target()},replaceChildren(...v){this.children=v},
  getContext(){return new Proxy({},{get:()=>()=>{}})}}}
-async function harness(){
- let width=600,height=400,lost=false,vendorLost=false,disposed=0,draws=[],ro,mo,orbit,witness,enabled,clear=0,fireTap;
- const E=new Map(),get=id=>{if(!E.has(id))E.set(id,target());return E.get(id)},can=get('model');can.getBoundingClientRect=()=>({x:0,y:0,width,height});get('viewport').getBoundingClientRect=()=>({x:0,y:0,width,height});
+// The existing cases isolate the exact original-asset startup path using the
+// same source with only the initial named asset selection changed. New default
+// cases below use the unmodified production source entry and live Three geometry.
+async function harness({initial='direct'}={}){
+ let width=600,height=400,lost=false,vendorLost=false,disposed=0,draws=[],ro,mo,orbit,witness,enabled,clear=0,fireTap,renderedScene;
+ const E=new Map(),get=id=>{if(!E.has(id))E.set(id,target());return E.get(id)},can=get('model');can.getBoundingClientRect=()=>({x:0,y:0,width,height});get('viewport').getBoundingClientRect=()=>({x:0,y:0,width,height});get('part-label').getBoundingClientRect=()=>({x:0,y:0,width:Math.min(130,width*.8),height:24});
  const doc=Object.assign(target(),{hidden:false,documentElement:{dataset:{theme:'light'}},getElementById:id=>get(id.slice(8)),createElement:()=>target()});
  const win=Object.assign(target(),{devicePixelRatio:1,document:doc});doc.defaultView=win;doc.elementFromPoint=()=>can;const captures=new Set();Object.assign(can,{ownerDocument:doc,isConnected:true,getRootNode:()=>doc,setPointerCapture:id=>captures.add(id),hasPointerCapture:id=>captures.has(id),releasePointerCapture:id=>captures.delete(id)});Object.defineProperties(can,{clientWidth:{get:()=>width},clientHeight:{get:()=>height}});let resolve;
  const pending=new Promise(r=>resolve=r);const asset=await new ActualLoader().parseAsync(direct.buffer.slice(direct.byteOffset,direct.byteOffset+direct.byteLength),'');
  class Loader{loadAsync(){return pending}parseAsync(b,path){return new ActualLoader().parseAsync(b,path)}}
  class Renderer{constructor(){this.xr={isPresenting:false,enabled:false};this.ratio=1;can.addEventListener('webglcontextlost',()=>vendorLost=true);can.addEventListener('webglcontextrestored',()=>vendorLost=false)}getContext(){return {isContextLost:()=>lost}}setPixelRatio(n){this.ratio=n}getPixelRatio(){return this.ratio}setSize(w,h){can.width=Math.floor(w*this.ratio);can.height=Math.floor(h*this.ratio)}
-  render(scene,camera){assert.equal(lost,false);assert.equal(vendorLost,false);camera.updateMatrixWorld(true);draws.push({backing:[can.width,can.height],aspect:camera.aspect,fov:camera.fov,position:camera.position.toArray(),groups:scene.children[0].children.map(o=>o.uuid),background:scene.background?.getHexString()})}setAnimationLoop(){}dispose(){disposed++}}
+  render(scene,camera){renderedScene=scene;assert.equal(lost,false);assert.equal(vendorLost,false);camera.updateMatrixWorld(true);draws.push({backing:[can.width,can.height],aspect:camera.aspect,fov:camera.fov,position:camera.position.toArray(),groups:scene.children[0].children.map(o=>o.uuid),background:scene.background?.getHexString()})}setAnimationLoop(){}dispose(){disposed++}}
  class Control extends ActualOrbitControls{constructor(cam,el){super(cam,el);orbit=this}change(){this.dispatchEvent({type:'change'})}}
  const createGesture=(c,w,fire,en)=>{witness=w;enabled=en;fireTap=fire;return {clear(){clear++},install(){},dispose(){}}};
- const env=new Function('T','GLTFLoader','OrbitControls','createGesture','pickFrontmost','guardCanvasPointers','bindNativeOrbitPointers','D','document','window','navigator','ResizeObserver','MutationObserver','fetch',`const {directParts,installedParts,viewPlan,resolveNodes,documentaryOwners,historicalBounds,previewPose,directViews,historyViews}=D;${source}\nreturn {done:setup()};`)({...T,WebGLRenderer:Renderer},Loader,Control,createGesture,pickFrontmost,guardCanvasPointers,bindNativeOrbitPointers,D,doc,win,{},class{constructor(cb){ro=cb}observe(){}disconnect(){}},class{constructor(cb){mo=cb}observe(){}disconnect(){}},async()=>new Response(history));
- return {get,can,doc,win,finish:async()=>{resolve(asset);await env.done},lose:()=>{lost=true;can.emit('webglcontextlost')},restore:()=>{lost=false;can.emit('webglcontextrestored')},nativeLoss:()=>{lost=true},depart:()=>win.emit('pagehide'),resize:(w,h)=>{width=w;height=h},observe:()=>ro(),theme:()=>mo(),orbit:()=>orbit.change(),redraw:()=>orbit.change(),witness:()=>witness(),enabled:()=>enabled(),tap:(x,y)=>fireTap({clientX:x,clientY:y},witness()),cameraPose:()=>[...orbit.object.position.toArray(),...orbit.object.quaternion.toArray(),...orbit.target.toArray()],pointers:()=>[...orbit._pointers],state:()=>({draws:[...draws],disposed,clear,vendorLost})};
+ const entry=initial==='direct'?source.replace("await setAsset('enhanced');","await setAsset('direct');"):source;assert.ok(initial==='enhanced'||entry!==source);
+ const env=new Function('T','GLTFLoader','OrbitControls','createGesture','pickFrontmost','guardCanvasPointers','bindNativeOrbitPointers','D','H','document','window','navigator','ResizeObserver','MutationObserver','fetch',`const {directParts,installedParts,viewPlan,resolveNodes,documentaryOwners,historicalBounds,previewPose,directViews,historyViews}=D;const {createEnhancedModel,enhancedParts,enhancedViews,enhancedViewPlan,previewEnhanced,visibleEnhancedAnchor}=H;${entry}\nreturn {done:setup()};`)({...T,WebGLRenderer:Renderer},Loader,Control,createGesture,pickFrontmost,guardCanvasPointers,bindNativeOrbitPointers,D,H,doc,win,{},class{constructor(cb){ro=cb}observe(){}disconnect(){}},class{constructor(cb){mo=cb}observe(){}disconnect(){}},async()=>new Response(history));
+ return {get,can,doc,win,model:()=>renderedScene?.children[0].children[0],finish:async()=>{resolve(asset);await env.done},lose:()=>{lost=true;can.emit('webglcontextlost')},restore:()=>{lost=false;can.emit('webglcontextrestored')},nativeLoss:()=>{lost=true},depart:()=>win.emit('pagehide'),resize:(w,h)=>{width=w;height=h},observe:()=>ro(),theme:()=>mo(),orbit:()=>orbit.change(),redraw:()=>orbit.change(),witness:()=>witness(),enabled:()=>enabled(),tap:(x,y)=>fireTap({clientX:x,clientY:y},witness()),cameraPose:()=>[...orbit.object.position.toArray(),...orbit.object.quaternion.toArray(),...orbit.target.toArray()],pointers:()=>[...orbit._pointers],state:()=>({draws:[...draws],disposed,clear,vendorLost})};
 }
 test('Actual documentary source native loss before pending GLB cannot render before genuine next-task restore',async()=>{
  const h=await harness();h.lose();assert.equal(h.state().vendorLost,true);await h.finish();assert.equal(h.state().draws.length,0);assert.equal(h.witness(),null);
@@ -94,4 +99,23 @@ test('Original named source virtual preview is trusted, direct-only and resets o
  h.get('asset-mode').value='history';h.get('asset-mode').emit('change');for(let i=0;i<30&&h.witness()?.asset!=='history';i++)await task();assert.equal(h.get('guard-preview').disabled,true);assert.equal(h.get('head-preview').disabled,true);
  const b=h.state().draws.length;h.get('head-preview').emit('click');assert.equal(h.state().draws.length,b);
  h.get('asset-mode').value='direct';h.get('asset-mode').emit('change');await task();assert.match(h.get('guard-preview').textContent,/Open virtual/);assert.match(h.get('head-preview').textContent,/Approach virtual/);h.depart();
+});
+
+test('Production default shows actual rebuilt physical equipment, trusted dry motion and same coupon, both original assets remain independent',async()=>{
+ const h=await harness({initial:'enhanced'});await h.finish();
+ assert.equal(h.witness().asset,'enhanced');assert.match(h.get('asset').textContent,/Photo-informed open-deck reconstruction/);assert.equal(h.get('part').children.length,20);
+ const model=h.model(),carrier=model.getObjectByName('Inert carrier moving local group'),head=model.getObjectByName('Pickup carriage and inert shaft'),coupon=model.getObjectByName('Inert witness coupon');
+ assert.ok(carrier&&head&&coupon&&coupon.parent===carrier);const x=carrier.position.x,y=head.position.y;
+ const n=h.state().draws.length;h.get('guard-preview').emit('click',{isTrusted:false});h.get('head-preview').emit('click',{isTrusted:false});assert.equal(carrier.position.x,x);assert.equal(head.position.y,y);assert.equal(h.state().draws.length,n);
+ h.get('guard-preview').emit('click');assert.equal(carrier.position.x,x+H.enhancedPreview.carrierInspectionM);assert.equal(coupon.parent,carrier);assert.equal(h.get('part').value,'1013');assert.equal(h.get('part-label').dataset.sourceAsset,'enhanced');
+ h.get('head-preview').emit('click');assert.equal(head.position.y,y-H.enhancedPreview.pickupInspectionM);assert.equal(h.get('part').value,'1009');
+ h.get('asset-mode').value='direct';h.get('asset-mode').emit('change');for(let i=0;i<30&&h.witness()?.asset!=='direct';i++)await task();assert.equal(h.witness().asset,'direct');assert.notEqual(h.model(),model);assert.equal(carrier.position.x,x);assert.equal(head.position.y,y);assert.equal(coupon.parent,carrier);
+ h.get('asset-mode').value='history';h.get('asset-mode').emit('change');for(let i=0;i<30&&h.witness()?.asset!=='history';i++)await task();assert.equal(h.witness().asset,'history');assert.notEqual(h.model(),model);assert.equal(h.get('head-preview').disabled,true);
+ h.get('asset-mode').value='enhanced';h.get('asset-mode').emit('change');await task();assert.equal(h.witness().asset,'enhanced');assert.equal(h.model(),model);assert.equal(coupon.parent,carrier);assert.equal(carrier.position.x,x);assert.equal(head.position.y,y);h.depart();
+});
+test('Actual enhanced source motion is blocked during native loss, hidden/zero canvas or retired document',async()=>{
+ const h=await harness({initial:'enhanced'});await h.finish();const m=h.model(),carrier=m.getObjectByName('Inert carrier moving local group'),head=m.getObjectByName('Pickup carriage and inert shaft'),x=carrier.position.x,y=head.position.y;
+ const reject=()=>{const n=h.state().draws.length;h.get('guard-preview').emit('click');h.get('head-preview').emit('click');assert.equal(carrier.position.x,x);assert.equal(head.position.y,y);assert.equal(h.state().draws.length,n)};
+ h.lose();reject();h.restore();await task();h.doc.hidden=true;h.doc.emit('visibilitychange');reject();h.doc.hidden=false;h.doc.emit('visibilitychange');
+ h.resize(0,300);h.observe();reject();h.resize(600,400);h.redraw();h.depart();reject();
 });
