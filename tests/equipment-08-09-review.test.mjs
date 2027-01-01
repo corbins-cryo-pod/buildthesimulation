@@ -1,4 +1,4 @@
-import test from'node:test';import assert from'node:assert/strict';import fs from'node:fs';import zlib from'node:zlib';import crypto from'node:crypto';import * as T from'three';import {GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import * as D from'../src/lib/equipment/08-09/documentary.mjs';import * as L from'../src/lib/equipment/08-09/comparison-ledger.mjs';import{chartData}from'../src/lib/equipment/08-09/comparison-charts.mjs';import{deskFov,deskViews,plaqueRasterSize,plaqueRegions,fitPlaqueLine}from'../src/lib/equipment/08-09/comparison-rig.mjs';
+import test from'node:test';import assert from'node:assert/strict';import fs from'node:fs';import zlib from'node:zlib';import crypto from'node:crypto';import * as T from'three';import {GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import * as D from'../src/lib/equipment/08-09/documentary.mjs';import * as L from'../src/lib/equipment/08-09/comparison-ledger.mjs';import{chartData,updateCharts}from'../src/lib/equipment/08-09/comparison-charts.mjs';import{deskFov,deskViews,plaqueRasterSize,plaqueRegions,fitPlaqueLine}from'../src/lib/equipment/08-09/comparison-rig.mjs';
 globalThis.self=globalThis;globalThis.ProgressEvent??=class ProgressEvent extends Event{constructor(t,v){super(t);Object.assign(this,v)}};globalThis.createImageBitmap??=async()=>({width:512,height:512,close(){}});
 const read=p=>fs.readFileSync(new URL(p,import.meta.url)),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 async function gltf(asset){const p=D.assets[asset],b=read('../public'+p.url);assert.equal(b.length,p.bytes);assert.equal(sha(b),p.sha256);let raw=b;if(asset==='history'){raw=zlib.gunzipSync(b);assert.equal(raw.length,p.rawBytes);assert.equal(sha(raw),p.rawSHA)}return new GLTFLoader().parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),'')}
@@ -79,4 +79,29 @@ test('Every named HLT documentary group has genuine reciprocal source anchor at 
 
 test('Underside mask changes only authored toe guard visibility and preserves physical source bytes',async()=>{
  const g=await gltf('direct'),nodes=D.resolveNodes(g,'direct'),before=rows(g);assert(D.applyInspectionMask(nodes,'direct','feet'));const masked=rows(g);assert.deepEqual(masked.map((r,i)=>({...r,visible:before[i].visible})),before);assert.deepEqual(masked.filter((r,i)=>r.visible!==before[i].visible).map(r=>r.name),['Toe_guard']);assert.equal(nodes.get(1).visible,false);assert.equal(D.applyInspectionMask(nodes,'direct','unknown'),false);assert.equal(nodes.get(1).visible,false);assert(D.applyInspectionMask(nodes,'direct','cord'));assert.deepEqual(rows(g),before);
+});
+
+test('Source charts change actual SVG hidden content attributes, not HTMLElement-only hidden property',()=>{
+ // SVGElement derives from Element, not HTMLElement. This attribute-aware
+ // native-shaped model deliberately has no reflecting hidden property.
+ // An old assignment would create an expando and leave the actual SSR
+ // hidden attribute selected by .hlt-graph[hidden] permanently present.
+ class SvgNode{
+  constructor(tag){this.tag=tag;this.attrs=new Map();this.kids=[];this.textContent='';this.ownerDocument=doc}
+  setAttribute(k,v){this.attrs.set(k,String(v))}
+  hasAttribute(k){return this.attrs.has(k)}
+  toggleAttribute(k,force){if(force)this.attrs.set(k,'');else this.attrs.delete(k);return this.attrs.has(k)}
+  replaceChildren(...v){this.kids=v}
+ }
+ const doc={createElementNS:(_ns,tag)=>new SvgNode(tag)},elements=new Map();
+ for(const k of ['plan','curve','plan-geometry','curve-geometry','chart-note'])elements.set(k,new SvgNode(k.endsWith('geometry')?'g':k==='chart-note'?'p':'svg'));
+ const get=k=>elements.get(k),plan=get('plan'),curve=get('curve');plan.setAttribute('hidden','');curve.setAttribute('hidden','');
+ const legacy=new SvgNode('svg');legacy.setAttribute('hidden','');legacy.hidden=false;assert.equal(legacy.hasAttribute('hidden'),true,'modeled exact old SVG expando is not a reflected DOM attribute');
+ const state=L.initial(),result=L.solve(state);
+ updateCharts(get,result,state);
+ for(const el of [plan,curve]){assert.equal(el.hasAttribute('hidden'),false);assert.equal(Object.hasOwn(el,'hidden'),false)}
+ assert.equal(get('plan-geometry').kids.length,11);assert.equal(get('curve-geometry').kids.length,5);assert.match(get('chart-note').textContent,/prefix contains 1 of five/);
+ const next={...state,mode:'high',step:4};updateCharts(get,L.solve(next),next);assert.equal(get('plan-geometry').kids.length,15);assert.equal(get('curve-geometry').kids.length,5);
+ updateCharts(get,null,null);for(const el of [plan,curve]){assert.equal(el.hasAttribute('hidden'),true);assert.equal(Object.hasOwn(el,'hidden'),false)}assert.equal(get('plan-geometry').kids.length,0);assert.equal(get('curve-geometry').kids.length,0);assert.equal(get('chart-note').textContent,'Current fictional comparison unavailable. No chart is inferred.');
+ updateCharts(get,result,state);assert.equal(plan.hasAttribute('hidden'),false);assert.equal(curve.hasAttribute('hidden'),false);
 });
