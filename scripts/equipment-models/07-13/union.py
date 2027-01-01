@@ -1,0 +1,877 @@
+"""Independent actual native evidence for a fictional dry record exhibit."""
+import argparse,base64,hashlib,io,json,math,pathlib,re,sys,urllib.parse,subprocess
+from collections import Counter
+from PIL import Image,ImageFont,ImageDraw
+from ray import nearest,ray,poster_points
+ROOT='/equipment-prototypes/07-13/current/';ENTRY=ROOT+'index.html';KEY='bts.07-13.dry-fictional-inventory.v1';BRANCH='refs/heads/equipment/qa-07-13-worthington-first-f1f7b2';DOC='ls0713-model';CASES=('normal','pointer','focus','authority','consent','gl','lifecycle','integrity','viewport','visual','narrow_320','narrow_390','narrow_768')
+PEER=b'<!doctype html><meta charset="utf-8"><title>Worthington QA peer only</title><p>Independent fictional storage peer.</p>\n'
+SHA=lambda b:hashlib.sha256(b).hexdigest()
+def need(x,m):
+ if not x:raise AssertionError(m)
+def read(p):return json.loads(pathlib.Path(p).read_text())
+def units(s):
+ if s is None:return None
+ b=s.encode('utf-16-le','surrogatepass');return [int.from_bytes(b[i:i+2],'little')for i in range(0,len(b),2)]
+def canon(x):return json.dumps(x,separators=(',',':'),ensure_ascii=True)
+IDS=['V%02d'%i for i in range(1,25)];TRAYS=['T1','T2','T3','T4'];BATCHES=['B-A','B-B','B-C','B-D'];SLOTS=[t+'-'+r+str(c)for t in TRAYS for r in 'ABC'for c in range(1,5)]
+VIALS=[dict(id=v,batch=BATCHES[i%4],initial=SLOTS[(i//6)*12+i%6])for i,v in enumerate(IDS)]
+FLAGS={'documentaryExterior':True,'fictionalDryIndex':True,'physicalOperation':False,'calibrated':False,'biological':False,'cryogen':False,'installedInterior':False}
+SOURCES={'external':{'path':'/equipment/07-13/worthington-ls6000-static.glb','sha256':'f9a6ab3a0ebf48b8493baaf44d13e4c2def9bee8c3fc9374a48ccc51cfc09ddd'},'poster':{'path':'/equipment/07-13/solver.mjs','sha256':'b107621354646a7ee4f5e427e5135cc51201bd20a16d44bd3ba590c0a1370913'}}
+def replay(es):
+ need(type(es)is list and len(es)<=256,'exact fictional journal event roster');pos={v['id']:v['initial']for v in VIALS};selected='V01';slot=VIALS[0]['initial'];pending=None;sealed=False
+ for i,e in enumerate(es):
+  need(type(e)is dict and list(e)==['action','value']and not sealed,'exact admissible typed journal');a,v=e['action'],e['value'];need(i<255 or a=='seal','journal terminal bound')
+  if a=='select':
+   need(v in IDS and (not pending or pending['id']==v),'exact immutable selection');selected=v;slot=pos[v]if pos[v]is not None else pending['origin']
+  elif a=='slot':
+   need(v in SLOTS,'exact fictional slot');slot=v;found=[id for id in IDS if pos[id]==v]
+   if found and not pending:selected=found[0]
+  elif a=='retrieve':
+   need(v is None and pending is None and pos[selected]is not None,'one actual fictional checkout');pending=dict(id=selected,origin=pos[selected]);slot=pending['origin'];pos[selected]=None
+  elif a in ('place','return'):
+   need(pending and (v in SLOTS if a=='place'else v is None),'exact pending placement/return');target=v if a=='place'else pending['origin'];need(target not in pos.values(),'no occupied slot overwrite');pos[pending['id']]=target;selected=pending['id'];slot=target;pending=None
+  elif a=='seal':need(v is None and pending is None,'no checked out sealed inventory');sealed=True
+  else:need(False,'unknown source event')
+  stored=[x for x in pos.values()if x is not None];need(len(stored)+bool(pending)==24 and len(set(stored))==len(stored),'exact conserved immutable records')
+ return dict(sequence=len(es),sealed=sealed,selected=selected,slot=slot,pending=pending,positions=pos)
+def encode(es):return canon(dict(schema=KEY,fixture='DRY-INDEX-24',flags=FLAGS,sources=SOURCES,events=es,checkpoint=replay(es)))
+def state(raw):
+ if raw is None:return replay([]),[]
+ x=json.loads(raw);need(type(x)is dict and 'events'in x and raw==encode(x['events']),'exact canonical independently replayed journal');return replay(x['events']),x['events']
+def report(raw):
+ s,es=state(raw);records=[dict(v,location=s['positions'][v['id']],status='checked-out'if s['positions'][v['id']]is None else'indexed')for v in VIALS];stored=sum(x['location']is not None for x in records);trays=[dict(tray=t,occupied=sum(x['location']is not None and x['location'].startswith(t+'-')for x in records),capacity=12)for t in TRAYS];batches=[dict(batch=b,total=sum(x['batch']==b for x in records),indexed=sum(x['batch']==b and x['status']=='indexed'for x in records),checkedOut=sum(x['batch']==b and x['status']=='checked-out'for x in records))for b in BATCHES]
+ return dict(schema='bts.07-13.dry-fictional-inventory-report.v1',authoritative=False,fixture='DRY-INDEX-24',flags=FLAGS,sequence=s['sequence'],sealed=s['sealed'],stored=stored,checkedOut=int(bool(s['pending'])),capacity=48,vacant=48-stored,selected=s['selected'],selectedSlot=s['slot'],pending=s['pending'],records=records,trays=trays,batches=batches)
+def equal(a,b,t=2e-9):
+ if isinstance(a,bool)or isinstance(b,bool):return a is b
+ if isinstance(a,(int,float))and isinstance(b,(int,float)):return math.isfinite(a)and math.isfinite(b)and abs(a-b)<=t*max(1,abs(a),abs(b))
+ if type(a)!=type(b):return False
+ if isinstance(a,list):return len(a)==len(b)and all(equal(x,y,t)for x,y in zip(a,b))
+ if isinstance(a,dict):return a.keys()==b.keys()and all(equal(a[k],b[k],t)for k in a)
+ return a==b
+def source_path(u,origin):
+ x=urllib.parse.urlsplit(u);o=urllib.parse.urlsplit(origin);need(x.scheme==o.scheme and x.netloc==o.netloc and not x.fragment and not x.username and not x.password and urllib.parse.unquote(x.path)==x.path and '..'not in x.path.split('/')and '\\'not in x.path,'exact native same-origin resource');return (x.path+'index.html'if x.path.endswith('/')else x.path,x.path+('?' +x.query if x.query else''))
+def stack_site(stack,site,origin,query=''):
+ need(type(stack)is str and stack.splitlines()[0]=='Error','actual native V8 stack header')
+ loc=re.escape(origin+site['path']+query)+r':([1-9]\d*):([1-9]\d*)';matches=[]
+ for line in stack.splitlines()[1:]:
+  m=re.fullmatch(r'\s*at (?:[^()\r\n]+ \('+loc+r'\)|'+loc+r')\s*',line)
+  if m:matches.append((int(m[1]or m[3]),int(m[2]or m[4])))
+ need(any(l==site['line']+1 and site['column']+1<=c<=site['endColumn']+1 for l,c in matches),'exact native compiled source callsite');return True
+def native_initiators(i):
+ rows=[];st=i.get('stack')
+ while st:rows.extend(st.get('callFrames',[]));st=st.get('parent')
+ if i.get('url'):rows.append(dict(url=i['url'],lineNumber=i.get('lineNumber'),columnNumber=i.get('columnNumber')))
+ return rows
+def edge_owner(r,path,url,origin,docurl,live,pub):
+ graph=pub['files'];i=r['initiator'];frames=native_initiators(i);kind=i.get('type');typ=r['type']
+ if path in (ENTRY,'/qa-peer.html'):need(typ=='Document'and r['url']==docurl and url in live.get(path,set()),'exact current document native owner');return
+ if path in ('/favicon.ico','/favicon-16.png','/favicon-32.png')and typ in ('Image','Other')and kind=='other'and not frames:
+  dp,du=source_path(docurl,origin);need(dp in live and du in live[dp]and url==path,'exact current browser icon owner');return
+ candidates=[e for parent,w in graph.items()for e in w['edges']if e['parent']==parent and e['path']==path and e['url']==url]
+ def parent_loaded(e,f):
+  try:p,u=source_path(f.get('url',''),origin)
+  except AssertionError:return False
+  return p==e['parent']and u in live.get(p,set())
+ if path in ('/equipment/07-13/worthington-ls6000-static.glb','/equipment/07-13/solver.mjs'):
+  site=next(s for s in pub['sites']if s['kind']=='fetch');need(typ=='Fetch'and kind=='script'and url==path and any(parent_loaded({'parent':site['path']},f)and f.get('lineNumber')==site['line']and site['column']<=f.get('columnNumber',-1)<=site['endColumn']for f in frames),'exact actual pinned verifiedBytes source fetch current module and coordinate');return
+ for e in candidates:
+  rel=e['kind'];parent=e['parent']
+  if rel=='css-url'and typ=='Font'and kind=='other'and not frames and live.get(parent)and path.startswith('/fonts/'):return
+  if rel=='image'and typ=='Image'and kind=='other'and not frames and parent==ENTRY and ROOT in live.get(ENTRY,set()):return
+  for f in frames:
+   if not parent_loaded(e,f):continue
+   if rel in ('esm-static','esm-dynamic')and typ=='Script'and kind=='script'and f.get('lineNumber')==e['line']and e['column']<=f.get('columnNumber',-1)<=e['endColumn']:return
+   if rel in ('script','modulepreload')and typ=='Script'and kind in ('parser','script'):return
+   if rel=='stylesheet'and typ=='Stylesheet'and kind in ('parser','script'):return
+   if rel=='image'and typ=='Image'and kind in ('parser','script','other'):return
+   if rel=='css-url'and typ=='Font'and kind in ('parser','script','other'):return
+   if rel=='icon'and typ in ('Image','Other')and kind in ('parser','other'):return
+ need(False,'native request owner not exact independently rebuilt source edge '+url)
+def transport(pages,pub,downloads):
+ need(len({p['targetId']for p in pages})==len(pages),'unique actual native CDP targets');total=0;docs={};app=ROOT+'app.mjs';appURL=next(x['url']for x in pub['files'][ENTRY]['edges']if x['path']==app and x['kind']=='script')
+ for p in pages:
+  origin=p['origin'];need(re.fullmatch(r'http://127\.0\.0\.1:\d+',origin)and not p['redirects']and not p['failures']and not p['debugErrors']and not p.get('flushError'),'native transport no errors/redirects')
+  req,res,fin=p['requests'],p['responses'],p['finished'];need(set(req)==set(res)==set(fin)==set(p['bodies']),'complete native resource requests/responses/finishes/bodies')
+  events=[]
+  for id,r in req.items():
+   v,z=res[id],fin[id];need(type(r['type'])is str and r['type']==v['type']and r['url']==v['url']and r['loader']==v['loader']and r['frame']==v['frame']and r['method']=='GET'and v['status']==200 and r['ordinal']<v['ordinal']<z['ordinal']and all(type(x)is int for x in (r['ordinal'],v['ordinal'],z['ordinal']))and all(type(x)in(int,float)and math.isfinite(x)for x in (r['time'],v['time'],z['time']))and r['time']<=v['time']and r['time']<=z['time'],'actual native response resource type and exact callback order independent backend stamp')
+   for k,row in (('request',r),('response',v),('finish',z)):events.append(dict(kind=k,id=id,ordinal=row['ordinal'],time=row['time']))
+  need(sorted(events,key=lambda x:x['ordinal'])==p['network']and [x['ordinal']for x in p['network']]==list(range(1,len(events)+1)),'complete ordered CDP native callbacks')
+  seen=set()
+  for d in p['documents']:
+   f=d['frame'];e=d['evidence'];t=d['terminal'];key=(p['id'],f['loaderId']);url=f['url'];need(key not in docs and url in (origin+ROOT,origin+'/qa-peer.html')and t['documentToken']==e['documentToken'] and t['frame']==f['id']and t['loader']==f['loaderId'],'actual current owning document')
+   docs[key]=(p,d,e);need(not seen.intersection(d['ids'])and len(set(d['ids']))==len(d['ids']),'exact nonduplicated document request receipts');seen.update(d['ids']);live={};moduleBodies={}
+   for id in d['ids']:
+    r=req[id];v=res[id];body=p['bodies'][id]
+    if r['url'].startswith('blob:'+origin+'/'):
+     want=pub['files']['/equipment/07-13/solver.mjs'];ctx={v['id']:v for v in d['contexts']};bl=[b for b in e['blobs']if b['url']==r['url']]
+     need(url==origin+ROOT and r['loader']==v['loader']==f['loaderId']and r['frame']==v['frame']==f['id']and r['documentURL']==url and r['type']==v['type']=='Script'and len(bl)==1,'exact same native source document/loader/frame solver Blob Script ownership')
+     bb=bl[0];need(bb['documentToken']==e['documentToken']and bb['mime']=='text/javascript'and (bb['size'],bb['bytes'],bb['sha256'])==(want['bytes'],want['bytes'],want['sha256']) and bb['revoked'],'exact pinned original source solver Blob bytes');stack_site(bb['stack'],next(s for s in pub['sites']if s['kind']=='solverBlob'),origin,'?'+urllib.parse.urlsplit(appURL).query);stack_site(bb['revoked']['stack'],next(s for s in pub['sites']if s['kind']=='solverRevoke'),origin,'?'+urllib.parse.urlsplit(appURL).query)
+     parsed=[s for s in p['scripts']if s.get('isModule')is True and s['url']==r['url'] and s['executionContextId']in ctx and ctx[s['executionContextId']]['auxData']['isDefault'] is True and ctx[s['executionContextId']]['auxData']['frameId']==f['id'] and (s.get('bytes'),s.get('sha256'))==(want['bytes'],want['sha256'])]
+     site=next(s for s in pub['sites']if s['kind']=='solverImport');need(r['initiator']['type']=='script'and any(v.get('url')==origin+appURL and v.get('lineNumber')==site['line'] and site['column']<=v.get('columnNumber',-1)<=site['endColumn'] for v in native_initiators(r['initiator'])),'exact native original source solver dynamic import owner');need(len(parsed)==1 and ((body.get('bytes'),body.get('sha256'))==(want['bytes'],want['sha256']) or 'error'in body),'only exact independent native solver module with actual CDP source body');continue
+    path,urlq=source_path(r['url'],origin);want={'bytes':len(PEER),'sha256':SHA(PEER)}if path=='/qa-peer.html'else pub['files'].get(path);need(want and (body['path'],body['bytes'],body['sha256'])==(path,want['bytes'],want['sha256'])and body['representation'] in ('base64','UTF8'),'exact native received independently rebuilt body '+path);need((r['loader']==f['loaderId']and r['frame']==f['id']and r['documentURL']==f['url'])or path in('/favicon.ico','/favicon-16.png','/favicon-32.png')and r['documentURL']in(f['url'],''),'exact native owning current loader/frame');live.setdefault(path,set()).add(urlq)
+    if r['type']=='Script':moduleBodies.setdefault(r['url'],[]).append((body['bytes'],body['sha256']))
+   for id in d['ids']:
+    r=req[id]
+    if not r['url'].startswith('blob:'):
+     path,urlq=source_path(r['url'],origin);edge_owner(r,path,urlq,origin,url,live,pub)
+   need(any(req[id]['url']==url and req[id]['type']=='Document'for id in d['ids']),'current native document receipt mandatory')
+   if url.endswith(ROOT):
+    need(all(x in live for x in (ENTRY,app,ROOT+'session.mjs',ROOT+'rig.mjs','/equipment/07-13/worthington-ls6000-static.glb','/equipment/07-13/solver.mjs')),'actual exact source modules and original donor/solver')
+    # Exact dynamically imported original poster solver Blob source.
+    contexts={x['id']:x for x in d['contexts']};solver=pub['files']['/equipment/07-13/solver.mjs'];matches=[s for s in p['scripts']if s['executionContextId']in contexts and s['url'].startswith('blob:'+origin+'/') and s.get('isModule')is True and (s.get('bytes'),s.get('sha256'))==(solver['bytes'],solver['sha256'])]
+    need(len(matches)==1,'exact native verified original solver Blob module');s=matches[0];bl=[b for b in e['blobs']if b['url']==s['url'] and (b['bytes'],b['sha256'])==(solver['bytes'],solver['sha256'])];need(len(bl)==1 and bl[0]['revoked'] is not None and bl[0]['mime']=='text/javascript' and bl[0]['size']==solver['bytes'] and contexts[s['executionContextId']]['auxData']['isDefault'] is True and contexts[s['executionContextId']]['auxData']['frameId']==f['id'],'actual current source solver Blob body, native context and revoke')
+    stack_site(bl[0]['stack'],next(s for s in pub['sites']if s['kind']=='solverBlob'),origin,'?'+urllib.parse.urlsplit(appURL).query);stack_site(bl[0]['revoked']['stack'],next(s for s in pub['sites']if s['kind']=='solverRevoke'),origin,'?'+urllib.parse.urlsplit(appURL).query)
+   else:need(not e['bindings']and not e['writes']and not e['leases']and not e['blobs']and not e['fileScopes']and not e['modalScopes']and not e['acceptScopes'],'independent peer never owns source renderer/writer/Blob')
+   for rec in p['bindings']+p['hits']+p['fileScopes']+p['modalScopes']+p['acceptScopes']:
+    if rec['loader']!=f['loaderId']:continue
+    site=rec['site'];want=pub['files'][app];loc=rec['location'];sc=rec['script'];ctx=rec['context'];need(site in pub['sites']and rec['frame']==f['id']and rec['url']==url and sc['url']==origin+appURL and sc['isModule']is True and sc['executionContextId']==ctx['id']and ctx['origin']==origin and ctx['auxData']['frameId']==f['id']and ctx['auxData']['isDefault']is True and moduleBodies.get(sc['url'])==[(want['bytes'],want['sha256'])]and (rec['bytes'],rec['sha256'])==(want['bytes'],want['sha256'])and loc['lineNumber']==site['line']and site['column']<=loc['columnNumber']<=site['endColumn'],'actual same-document exact native source module callsite and body')
+   total+=len(d['ids'])
+  need(seen==set(req),'no unaccounted actual native requests')
+ return total,docs,appURL
+def lease_at(e,ordinal):
+ active=set();prior=0;time=-1;tokens={};prefix=None
+ for x in e['leases']:
+  need(type(x['ordinal'])is int and x['ordinal']>prior and x['documentToken']==e['documentToken']and type(x['time'])in(int,float)and math.isfinite(x['time'])and x['time']>=time,'actual ordered source native lock receipt');prior=x['ordinal'];time=x['time']
+  if prefix is None and x['ordinal']>=ordinal:prefix=next(iter(active),None)if active else False
+  t=x['token'];stage=x['stage'];need(type(t)is int and t>0,'exact positive native lock token')
+  if stage=='request':need(t==len(tokens)+1 and x['name']==KEY and x['mode']=='exclusive'and x['ifAvailable'] is True,'actual strictly sequential native exclusive request');tokens[t]='request'
+  elif stage=='callback':
+   need(tokens.get(t)=='request'and type(x['granted'])is bool,'native exact one callback per requested token')
+   if x['granted']:need(x['name']==KEY and x['mode']=='exclusive'and not active,'single native exclusive grant');active.add(t)
+   else:need(x['name'] is None and x['mode'] is None,'native unavailable exclusive lock has no lock identity')
+   tokens[t]='granted'if x['granted'] else'denied'
+  elif stage=='settled':need(tokens.get(t)in('granted','denied'),'actual one native settlement after callback');active.discard(t);tokens[t]='settled'
+  elif stage=='complete':need(tokens.get(t)=='settled','actual complete only after one native settlement');tokens[t]='complete'
+  elif stage=='failed':need(tokens.get(t)in('request','settled'),'actual native request rejection or callback rejection');active.discard(t);tokens[t]='failed'
+  else:need(False,'unknown native lock stage')
+  need(x['lease']==(next(iter(active),None)if active else None),'exact current native lease observation after lifecycle stage')
+ need(len(active)<=1,'actual exclusive token')
+ if prefix is not None:return None if prefix is False else prefix
+ return next(iter(active),None)
+def raw_history(docs,snaps,case):
+ groups={}
+ for key,(p,d,e) in docs.items():groups.setdefault(p['browserContextId'],[]).append((key,p,d,e))
+ for group in groups.values():
+  initials=[];changes=[];observed=[];emap={}
+  for key,p,d,e in group:
+   emap[key]=e;to=e['timeOrigin'];need(e['initialUnits']==units(e['initialRaw'])and e['beforeSeedUnits']==units(e['beforeSeed']),'actual seed/current exact UTF16')
+   if e['seedApplied']:initials.append(e['initialRaw']);need(e['beforeSeed'] is None,'new context seed starts empty')
+   observed.append((to+e['initialTime'],key,0,e['initialRaw']))
+   for m in e['writes']+e['drivers']:
+    need(m['documentToken']==e['documentToken']and m['url']==d['frame']['url']and m['beforeUnits']==units(m['before'])and m['afterUnits']==units(m['after'])and m['startTime']<=m['time'] and all(math.isfinite(m[v])for v in('startTime','time')),'exact native mutation causal clock and bytes');changes.append((to+m['startTime'],to+m['time'],key,m['ordinal'],m['before'],m['after'],m['url'],m in e['drivers']))
+   def obs(v,kind=None):
+    need(kind=='leases'or v['lease']==lease_at(e,v['ordinal']),'actual current native observation lease ordinal');need(v['rawUnits']==units(v['raw'])and v['documentToken']==e['documentToken']and v['writes']==sum(w['ordinal']<v['ordinal']for w in e['writes'])and type(v['ordinal'])is int and math.isfinite(v['time']),'actual source observation own exact typed write-prefix and UTF16');observed.append((to+v['time'],key,v['ordinal'],v['raw']))
+   for kind in ('events','frames','bindings','cameras','nativeHits','leases','files','blobs','modals','glEvents','glCalls','fileScopes','modalScopes','acceptScopes'):
+    for v in e[kind]:
+     obs(v,kind)
+     if kind=='files'and 'resolved'in v:obs(v['resolved'])
+     if kind=='blobs'and v['revoked']is not None:obs(v['revoked'])
+   for q in snaps:
+    if (q['page'],q['loader'])==key:obs(q)
+  need(len(initials)==1,'exact one explicit source seed per actual isolated context');changes.sort(key=lambda x:(x[0],x[1],x[2],x[3]));values=[initials[0]];prior={}
+  for start,end,key,o,b,a,url,driver in changes:
+   need(b==values[-1]and o>prior.get(key,0),'exact chronological native mutation chain and own ordinal');prior[key]=o;values.append(a)
+  drivers=[m for m in changes if m[-1]]
+  if case=='authority':need(len(drivers)==2 and drivers[0][4]==drivers[1][5]and drivers[0][5]==drivers[1][4]and drivers[0][6].endswith('/qa-peer.html')and drivers[1][6]==drivers[0][6],'exact authorized external peer ABA')
+  else:need(not drivers,'no unrelated external mutation')
+  delivered={}
+  for key,p,d,e in group:
+   rows=[];idx=0;tokens=set();lastToken=0;lastOrdinal=0;lastTime=-1
+   for x in e['events']:
+    if x['type']!='storage'or x.get('key')!=KEY:continue
+    need(x['trusted']is True and x['storageLocal']is True and x['targetWindow']is True and x['targetDocument']is False and x['currentWindow']is True and x['phase']==2 and x['stage']=='early'and x['oldUnits']==units(x['oldValue'])and x['newUnits']==units(x['newValue'])and type(x['token'])is int and x['token']>lastToken and x['token']not in tokens and type(x['ordinal'])is int and x['ordinal']>lastOrdinal and type(x['time'])in(int,float)and math.isfinite(x['time'])and x['time']>=lastTime,'actual trusted ordered unique positive native current Window StorageEvent');tokens.add(x['token']);lastToken=x['token'];lastOrdinal=x['ordinal'];lastTime=x['time']
+    at=e['timeOrigin']+x['time'];matches=[j for j,m in enumerate(changes,1)if j>idx and m[2]!=key and m[0]<=at and (m[4],m[5],m[6])==(x['oldValue'],x['newValue'],x['storageURL'])]
+    need(matches,'exact native peer event causal mutation');idx=matches[0];rows.append((x['ordinal'],idx))
+   delivered[key]=rows
+  for at,key,o,value in observed:
+   lo=0;hi=len(changes)
+   for j,m in enumerate(changes,1):
+    start,end,owner,ordinal,b,a,url,is_driver=m
+    if owner==key:
+     if ordinal<o:lo=max(lo,j)
+     else:hi=min(hi,j-1)
+    elif end<at:
+     if not any(idx==j and delivery>o for delivery,idx in delivered[key]):lo=max(lo,j)
+    elif start>at:hi=min(hi,j-1)
+   for delivery,j in delivered[key]:
+    if delivery<=o:lo=max(lo,j)
+   need(lo<=hi and value in values[lo:hi+1],'actual raw from own ordinal/native peer causal interval')
+ return True
+def check_snap(s,e):
+ need(s['rawUnits']==units(s['raw'])and s['writes']==sum(w['ordinal']<s['ordinal']for w in e['writes'])and s['lease']==lease_at(e,s['ordinal']),'exact actual snapshot raw/write/native lease')
+ if not s['url'].endswith(ROOT):return
+ if s['phase']in ('ready','sealed'):
+  r=report(s['raw']);st,es=state(s['raw']);v=r['records'][IDS.index(st['selected'])]
+  labels={'identity':v['id']+' · '+v['batch']+' · '+(v['location']or'checked out'),'selected-slot':st['slot'],'checked-out':st['pending']['id']+' from '+st['pending']['origin']if st['pending']else'None','counts':str(r['stored'])+' indexed · '+str(r['checkedOut'])+' checked out · '+str(r['vacant'])+' vacant / '+str(r['capacity'])+' fictional coordinates','revision':str(st['sequence'])+' / 256'+(' · sealed'if st['sealed']else'')}
+  need(all(s['labels'][k]==x for k,x in labels.items()),'exact independently replayed native inventory labels')
+  need(s['records']==[[x['id'],x['batch'],x['initial'],x['location']or'Checked out',x['status']]for x in r['records']]and s['trays']==[[x['tray'],str(x['occupied']),str(x['capacity']-x['occupied']),str(x['capacity'])]for x in r['trays']]and s['batches']==[[x['batch'],str(x['total']),str(x['indexed']),str(x['checkedOut'])]for x in r['batches']],'exact native ordered current inventory rows')
+  k=int(s['values']['replay']);need(0<=k<=len(es),'actual native replay prefix');prefix=report(encode(es[:k]));expectedTitle='Exclusive fictional inventory writer'if s['authority']else'Read-only fictional inspection';pending=prefix['pending'];need(s['authorityText']==s['labels']['authority']==expectedTitle and s['labels']['replay-summary']=='Read-only prefix '+str(k)+' / '+str(len(es))+' · '+str(prefix['stored'])+' indexed · '+str(prefix['checkedOut'])+' checked out · '+(pending['id']+' from '+pending['origin'] if pending else'none checked out'),'exact actual independent native writer and replay captions');need(s['replayRecords']==[[x['id'],x['batch'],x['location']or'Checked out']for x in prefix['records']]and s['journal']==[[str(i+1),x['action'],x['value']if x['value']is not None else'—']for i,x in enumerate(es[:k])],'actual independent canonical native replay prefix')
+  expectedAuthority=s['lease'] is not None and s['viewport']=='ready'and s['canvas']['ready']=='true'and s['canvas']['visible'] and s['canvas']['lost'] is False;need(s['authority'] is expectedAuthority,'actual independent source ready/parked authority from current live native lease and positive context')
+  if s['authority']:need(len([v for v in s['locks']['held']if v['name']==KEY and v['mode']=='exclusive'])==1,'actual live exclusive native writer')
+ elif s['phase']in ('retired','corrupt','graphics-held'):
+  need(s['dataHidden']is True and s['canvas']['visible']is False and s['canvas']['ready'] is None,'no stale native authoritative source display')
+  want={'retired':'Retired · no current writer','graphics-held':'Graphics held · no current writes','corrupt':'Exclusive fictional inventory writer'if s['authority']else'Read-only fictional inspection'}[s['phase']];need(s['authorityText']==s['labels']['authority']==want,'exact independent native unavailable authority caption')
+  if s['phase']!='corrupt':need(not s['authority'],'retired/held source no writer actions')
+def camera_check(c):
+ b=c['rect'];need(all(type(b[k])in(int,float)and math.isfinite(b[k])for k in ('x','y','width','height','right','bottom'))and min(b['width'],b['height'])>0 and equal(c['aspect'],b['width']/b['height'])and c['backing']==[math.floor(b['width']*c['ratio']),math.floor(b['height']*c['ratio'])]and min(c['backing'])>0,'actual source camera CSS/backing')
+ need(c['near']==.006 and c['far']==20 and c['fov']==41 and c['zoom']>0,'exact source perspective bounds');f=c['zoom']/math.tan(math.radians(c['fov'])/2);near,far=c['near'],c['far'];p=[f/c['aspect'],0,0,0,0,f,0,0,0,0,-(far+near)/(far-near),-1,0,0,-2*far*near/(far-near),0];need(equal(c['projection'],p),'independent native projection')
+ inv=c['inverse'];need(len(inv)==16 and all(abs(sum(p[k*4+i]*inv[j*4+k]for k in range(4))-(1 if i==j else 0))<2e-9 for i in range(4)for j in range(4)),'exact inverse source projection');m=c['matrix'];need(len(m)==16 and equal(m[12:15],c['position'])and equal([m[3],m[7],m[11],m[15]],[0,0,0,1]),'native camera matrix');need(all(abs(sum(m[4*i+k]*m[4*j+k]for k in range(3))-(1 if i==j else 0))<2e-9 for i in range(3)for j in range(3)),'orthonormal native camera basis')
+def matte(theme):
+ import struct
+ rgb=(48,47,45)if theme=='dark'else(232,223,206)
+ def srgb(x):
+  y=x/255;linear=y*.0773993808 if y<.04045 else (y*.9478672986+.0521327014)**2.4
+  return struct.unpack('<f',struct.pack('<f',linear*12.92 if linear<.0031308 else 1.055*linear**.41666-.055))[0]
+ return [srgb(x)for x in rgb]+[1]
+def frames_check(p,d,e,pub,appURL):
+ bs=[v for v in p['bindings']if v['loader']==d['frame']['loaderId']];need(len(bs)==len(e['bindings'])<=1 and all(v['binding']==x for v,x in zip(bs,e['bindings'])),'exact independent native source render scope binding')
+ prior=0;time=-1;clear=None;drawn=False
+ site=next(x for x in pub['sites']if x['kind']=='render')
+ for f in e['frames']:
+  need(f['ordinal']>prior and f['time']>=time and f['currentCanvas']is True and f['preserve']is True and f['lost']is False,'native frame exact owned positive, monotonically ordered source context');prior=f['ordinal'];time=f['time'];b=f['rect']
+  if f['source'] is None:
+   need(not drawn and f['kind']=='clear'and f['method']=='clear'and min(f['backing'])>0 and '/vendor/three/three.module.js:'in f['stack'],'only native setup allocation before first bound source draw');continue
+  need(len(bs)==1,'actual bound source frame');x=e['bindings'][0];v=f['source'];need(x['ordinal']<f['ordinal']and x['time']<=f['time']and v['scene']==x['scene']and v['camera']==x['camera']and v['context']==x['context']==f['context']and v['current']is True,'exact bound native scene/camera/context')
+  stack_site(f['stack'],site,p['origin'],urllib.parse.urlsplit(appURL).query and '?'+urllib.parse.urlsplit(appURL).query)
+  need(min(b['width'],b['height'])>0 and f['backing']==[math.floor(b['width']*v['ratio']),math.floor(b['height']*v['ratio'])]and min(f['backing'])>0 and f['viewport']==[0,0,math.floor(b['width']*v['ratio']+.5),math.floor(b['height']*v['ratio']+.5)]and equal(v['aspect'],b['width']/b['height']),'exact fractional CSS/native positive backing; no invalid GL frame')
+  need(f['color']==matte(f['theme'])and f['lease']==lease_at(e,f['ordinal']),'native pinned matte and own active lease')
+  pair=tuple(f[k]for k in ('frame','source','rect','scroll','backing','raw','writes','lease','theme'))
+  if f['kind']=='clear':need(f['method']=='clear','real native clear');clear=pair
+  else:need(f['kind']=='draw'and f['method']in ('drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements')and pair==clear,'actual native draw follows exact source clear and custody');drawn=True
+ for w in e['writes']:need(w['lease'] is not None and w['lease']==lease_at(e,w['ordinal'])and w['argument']==w['after'],'typed own exclusive source write');stack_site(w['stack'],next(s for s in pub['sites']if s['kind']=='write'),p['origin']);state(w['after'])
+def camera_frame(c,e):
+ camera_check(c);need(sum(x==c for x in e['cameras'])==1,'actual retained native camera observation');frames=[f for f in e['frames']if f['kind']=='draw'and f['ordinal']<c['ordinal']];need(frames and frames[-1]['ordinal']==c['latestDraw'],'exact actual latest source draw');f=frames[-1];v=f['source'];need(v['scene']==c['scene']and v['camera']==c['camera']and v['context']==c['context']and equal(v['matrix'],c['matrix'])and equal(v['projection'],c['projection'])and f['backing']==c['backing']and f['raw']==c['raw'] and f['writes']==c['writes'] and f['lease']==c['lease'] and equal([f['rect']['width'],f['rect']['height']],[c['rect']['width'],c['rect']['height']]),'actual native current scene camera projection and backing')
+def scene_check(g,x,e):
+ import struct
+ need((g['id'],g['view'],g['asset'],g['raw'])==(x['id'],x['view'],x['asset'],x['raw'])and len(g['meshes'])==len(x['meshes']),'exact independent source geometry roster');camera_frame(g['camera'],e)
+ def digest(a,fmt):return SHA(struct.pack('<'+str(len(a))+fmt,*a))if a is not None else None
+ for a,b in zip(g['meshes'],x['meshes']):
+  need(all(a[k]==b[k]for k in ('name','parent','owner','visible','side','color','material'))and equal(a['matrix'],b['matrix'])and equal(a['inverse'],b['inverse'])and digest(a['position'],'f')==b['positionSha256']and digest(a['normal'],'f')==b['normalSha256']and digest(a['uv'],'f')==b['uvSha256']and digest(a['index'],'H'if a['index'] is None or max(a['index'],default=0)<65536 else'I')==b['indexSha256'],'exact independently reconstructed mesh, attribute bytes, transform and source ownership')
+def verify_ray(r,g,snaps,docs):
+ a,z=snaps[r['before']],snaps[r['after']];p,d,e=docs[(a['page'],a['loader'])];c=g['camera'];camera_frame(c,e);need(c['raw']==a['raw']and c['writes']==a['writes']and c['lease']==a['lease']and a['ordinal']<c['ordinal']<z['ordinal'],'actual current native camera custody before source action')
+ h=nearest(c,g,*r['point']);need(h and equal(h,r['hit'])and (g['meshes'][h['mesh']]['owner']['action'],g['meshes'][h['mesh']]['owner']['value'])==(r['action'],r['value']),'independent reciprocal projected source ray and exact action owner')
+ events=[x for x in e['events']if a['ordinal']<x['ordinal']<z['ordinal']and x['trusted']and x['stage']=='early'and x['canvasCurrent']and x.get('pointerType')==r['pointer']];dn=[x for x in events if x['type']=='pointerdown'];up=[x for x in events if x['type']=='pointerup'];need(len(dn)==len(up)==1 and dn[0]['pointerId']==up[0]['pointerId']and dn[0]['primary']and up[0]['primary']and dn[0]['ordinal']<up[0]['ordinal']and up[0]['button']==0 and (r['pointer']=='touch'or up[0]['buttons']==0)and all(abs(x[k]-v)<=1 for x in (dn[0],up[0])for k,v in zip(('x','y'),r['point'])),'actual complete native owning pointer gesture')
+ n=[x for x in e['nativeHits']if x['eventToken']==up[0]['token']];need(len(n)==1,'actual native source ray call at matching release');n=n[0];need(n['eventOrdinal']==up[0]['ordinal']and n['raw']==a['raw']and n['writes']==a['writes']and n['lease']==a['lease']and up[0]['ordinal']<n['ordinal']<z['ordinal'] and n['hit'] is not None,'actual matching source release ray/current custody');camera_frame(n['camera'],e);need(equal(n['camera']['matrix'],c['matrix'])and equal(n['camera']['projection'],c['projection']),'actual exact same source camera gesture')
+ o,di=ray(c,*r['point']);nh=n['hit'];need(equal(n['origin'],o)and equal(n['direction'],di)and (nh['uuid'],nh['name'],nh['primitive'])==(h['uuid'],h['name'],h['primitive'])and equal(nh['world'],h['world'])and equal(nh['distance'],h['distance'])and nh['owner']==g['meshes'][h['mesh']]['owner'],'actual vendor nearest hit and independent triangle/ray')
+ need(len([x for x in p['hits']if x['loader']==a['loader']and x['binding']==n])==1,'actual independent native lexical source ray receipt')
+ if r['action']in ('slot','select'):write_delta(a,z,e,r['action'],r['value'])
+ else:need(a['raw']==z['raw']and a['writes']==z['writes'],'passive original ray no fictional writes')
+def write_delta(a,z,e,action,value):
+ es=state(a['raw'])[1]+[{'action':action,'value':value}];w=[x for x in e['writes']if a['ordinal']<x['ordinal']<z['ordinal']];need(len(w)==1 and z['raw']==encode(es)and w[0]['before']==a['raw']and w[0]['after']==z['raw']and z['writes']==a['writes']+1 and a['lease']==z['lease']==w[0]['lease']and a['authority']and z['authority'],'exact admitted current native virtual journal append')
+
+import functools
+FONT_PATHS={}
+for face,path1,path2 in [('BTS Century','tex-gyre-schola/texgyreschola-regular.otf','tex-gyre-schola/texgyreschola-regular.otf'),('TeX Gyre Schola','tex-gyre-schola/texgyreschola-regular.otf','tex-gyre-schola/texgyreschola-bold.otf'),('BTS Gothic','urw-base35/URWGothic-Demi.otf','urw-base35/URWGothic-Demi.otf'),('BTS Headline','bodoni/BodoniMT-Compressed.ttf','bodoni/BodoniMT-Compressed.ttf'),('Futura','futura/Futura-Book.ttf','futura/Futura-Book.ttf'),('Twentieth Century','twentieth-century/Twentieth-Century-Bold.ttf','twentieth-century/Twentieth-Century-Bold.ttf')]:
+ FONT_PATHS[face+'/400']='public/fonts/'+path1;FONT_PATHS[face+'/700']='public/fonts/'+path2
+@functools.lru_cache(maxsize=2048)
+def font_ref(font,text,size,scale):
+ f=ImageFont.truetype(FONT_PATHS[font],max(12,round(size*scale)));r=f.getbbox(text);im=Image.new('L',(max(1,r[2]-r[0]+8),max(1,r[3]-r[1]+8)));ImageDraw.Draw(im).text((4-r[0],4-r[1]),text,font=f,fill=255);im=im.point(lambda v:255 if v>=112 else 0);b=im.getbbox();need(b,'pinned font glyph absent '+text);return im.crop(b)
+@functools.lru_cache(maxsize=16384)
+def template_shape(font,text,size):
+ refs=[font_ref(font,text,size,s) for s in [1,2,4]]
+ return [(im.width,im.height,sum(v!=0 for v in im.getdata())/(im.width*im.height),{i for i,v in enumerate(im.resize((9,9),Image.Resampling.BOX).getdata()) if v>=72}) for im in refs]
+def member_glyph_fit(im,box,text,font,size,target,bg,strong_dot=False):
+ x0,y0,x1,y1=box;region=im.crop(box);pix=list(region.getdata());d=[t-b for t,b in zip(target,bg)]
+ cov=[];back=0;core=0
+ for j,v in enumerate(pix):
+  a=[(x-b)/c for x,b,c in zip(v,bg,d)]; valid=all(-.05<=z<=1.05 for z in a)
+  back+=max(abs(x-b) for x,b in zip(v,bg))<=12
+  core+=valid and max(a)>=.65 and sum(a)>=.6 and abs(j%region.width+.5-region.width/2)<=max(.5,region.width*.35)
+  cov.append(tuple(a) if valid else (0,0,0))
+ if not back or not core: return 'support',core,back
+ # Fit all full outward Range and legal 1pix edge crop variants; use source
+ # channel mean threshold for core silhouette (LCD neighboring fringes have one channel).
+ refs=template_shape(font,text,size)
+ best=0.;md=1.;ma=0.
+ for threshold in [.26,.42,.56]:
+  mask=Image.new('L',region.size);mask.putdata([255 if sum(a)/3>=threshold else 0 for a in cov])
+  for ltrim,rtrim in [(0,0),(1,0),(0,1),(1,1)]:
+   if mask.width-ltrim-rtrim<1:continue
+   mm=mask.crop((ltrim,0,mask.width-rtrim,mask.height))
+   b=mm.getbbox()
+   if not b:continue
+   mm=mm.crop(b);w,h=mm.size;den=sum(v!=0 for v in mm.getdata())/(w*h)
+   if w*h<=8: # require native support and exact real tiny glyph context; aspect compared below
+    pass
+   aa={i for i,v in enumerate(mm.resize((9,9),Image.Resampling.BOX).getdata()) if v>=72}
+   for rw,rh,rd,bb in refs:
+    a=(w/h)/(rw/rh);delta=abs(den-rd)
+    score=len(aa&bb)/len(aa|bb) if aa and bb else 0
+    if .28<=a<=3.6 and delta<=.34:
+     best=max(best,score)
+    md=min(md,delta);ma=max(ma,a)
+ if (best<.28 and text in ('.',',','-')) or text=='·' or strong_dot:
+  # A tiny punctuation stroke can coexist with adjacent anti-aliased stems
+  # in the outward-rounded DOM Range. Identify its connected native core,
+  # anchored to the member center and expected vertical band, and compare
+  # against the same pinned font shape, never waive the glyph proof.
+  W,H=region.size
+  componentBest=0.
+  rw0,rh0,_,_=refs[0]
+  for threshold in (.26,.42,.56):
+   pending={(j%W,j//W) for j,a in enumerate(cov) if sum(a)/3>=threshold}
+   while pending:
+    q=[pending.pop()];component=set(q)
+    while q:
+     x,y=q.pop()
+     for pt in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+      if pt in pending:pending.remove(pt);component.add(pt);q.append(pt)
+    X=min(x for x,y in component);Y=min(y for x,y in component);x2=max(x for x,y in component)+1;y2=max(y for x,y in component)+1;w=x2-X;h=y2-Y
+    cx=(X+x2)/2;cy=(Y+y2)/2/H
+    if abs(cx-W/2)>(max(.75,W*.20) if text=='·' else max(1,W*.35)) or not ((.52<=cy<=.94) if text in ('.',',') else (.27<=cy<=.77)):continue
+    if w>max(3,2*rw0+1) or h>max(3,2*rh0+1) or w<max(1,rw0*.25) or h<max(1,rh0*.25) or len(component)<min(2,rw0*rh0):continue
+    if text=='·' or strong_dot:
+     band=(.27,.77)if text=='·'else(.52,.80);limit=max(.75,W*.20)if text=='·'else 1;minimum=.40 if text=='·'else.50
+     if not any(abs(sx+1-W/2)<=limit and band[0]<=(sy+1)/H<=band[1] and all((sx+dx,sy+dy)in component and sum(cov[(sy+dy)*W+sx+dx])/3>=minimum for dx in (0,1)for dy in (0,1)) and any(max(cov[(sy+dy)*W+sx+dx])>=.65 and sum(cov[(sy+dy)*W+sx+dx])>=.6 for dx in (0,1) for dy in (0,1))for sx,sy in component):continue
+    mm=Image.new('L',(w,h));mm.putdata([255 if (x+X,y+Y) in component else 0 for y in range(h) for x in range(w)])
+    den=len(component)/(w*h);aa={i for i,v in enumerate(mm.resize((9,9),Image.Resampling.BOX).getdata()) if v>=72}
+    for rw,rh,rd,bb in refs:
+     a=(w/h)/(rw/rh);delta=abs(den-rd);score=len(aa&bb)/len(aa|bb) if aa and bb else 0
+     if .28<=a<=3.6 and delta<=.34:componentBest=max(componentBest,score)
+  best=componentBest if text=='·' or strong_dot else max(best,componentBest)
+ if best<.28:return 'shape',best,md,ma
+ return 'ok',best
+def bounded_native_glyph(im,box,text,font,size,target,bg):
+ # Native DOM/SVG ranges are already independently mapped to source coordinates.
+ # The actual cropped raster must also contain a source-sized glyph; a broad
+ # normalized aspect score alone admitted a B queried as I. At high native
+ # sizes reject gross source-size mismatches, retaining the existing shape gate.
+ # Narrow-source antialias geometry remains covered by its original Range/shape gate.
+ if size<28 or text in ('.',',','-','·'):return True # existing exact connected punctuation predicate remains mandatory
+ region=im.crop(box);delta=[a-b for a,b in zip(target,bg)];den=sum(v*v for v in delta)
+ refs=[]
+ for scale in (1,2,4):
+  f=font_ref(font,text,size,scale);ref={i for i,v in enumerate(f.resize((16,16),Image.Resampling.BOX).getdata())if v>=96};refs.append((f.width/scale,f.height/scale,ref))
+ pixels=list(region.getdata())
+ for threshold in (.26,.42,.56):
+  mask=Image.new('L',region.size);values=[]
+  for v in pixels:
+   a=sum((x-b)*d for x,b,d in zip(v,bg,delta))/den;valid=-.05<=a<=1.05 and max(abs(x-b-a*d)for x,b,d in zip(v,bg,delta))<=max(12,max(abs(x)for x in delta)*.45)
+   values.append(255 if valid and a>=threshold else 0)
+  mask.putdata(values)
+  for L,R in ((0,0),(1,0),(0,1),(1,1)):
+   if mask.width<=L+R:continue
+   m=mask.crop((L,0,mask.width-R,mask.height));bb=m.getbbox()
+   if not bb:continue
+   m=m.crop(bb);w,h=m.size;actual={i for i,v in enumerate(m.resize((16,16),Image.Resampling.BOX).getdata())if v>=96}
+   for rw,rh,ref in refs:
+    if not (.45*rw<=w<=max(rw+4,rw*1.8+2) and .45*rh<=h<=max(rh+4,rh*1.8+2)):continue
+    if actual and ref:return True
+ return False
+
+def ink_support(im,box,text,font,size,target,bg,strong_dot=False):
+ x0,y0,x1,y1=box;need(0<=x0<x1<=im.width and 0<=y0<y1<=im.height and max(abs(a-b) for a,b in zip(target,bg))>=40,'actual glyph crop and contrast')
+ pixels=list(im.crop(box).getdata());distance=lambda a,b:max(abs(x-y) for x,y in zip(a,b));strict=sum(distance(v,target)<=45 and distance(v,bg)>=30 for v in pixels);back=sum(distance(v,bg)<=12 for v in pixels)
+ need(back>0 and strict<len(pixels)*.94 and member_glyph_fit(im,box,text,font,size,target,bg,strong_dot)[0]=='ok' and bounded_native_glyph(im,box,text,font,size,target,bg),'actual native LCD glyph pinned dimensions/fit/foreground/background '+text)
+ return strict,back
+
+
+def event_between(e,a,z,kind,id=None):
+ return [x for x in e['events']if a['ordinal']<x['ordinal']<z['ordinal']and x['stage']=='early'and x['trusted'] is True and x['type']==kind and (id is None or x['id']==id)]
+def nochange(a,z):need((a['raw'],a['writes'])==(z['raw'],z['writes']),'no incidental fictional journal mutation')
+def prove_file(row,folder,sn,docs,pub):
+ a,z=sn[row['before']],sn[row['selected']];p,d,e=docs[(a['page'],a['loader'])];nochange(a,z);raw=(folder/row['file']).read_bytes();need((len(raw),SHA(raw))==(row['bytes'],row['sha256'])and pathlib.Path(row['path']).name==row['file'] and pathlib.Path(row['path']).is_absolute(),'actual retained chooser file identity')
+ sel=event_between(e,a,z,'change','ls0713-file');clk=event_between(e,a,z,'click','ls0713-file');need(len(clk)==len(sel)==1 and sel[0]['tag']=='INPUT' and len(sel[0]['files'])==1 and clk[0]['ordinal']<sel[0]['ordinal'],'exact native chooser input/change ownership')
+ f=sel[0]['files'][0];need((f['name'],f['size'],f['lastModified'],f['index'])==(row['file'],row['bytes'],row['mtime'],0),'actual native File named identity size mtime')
+ reads=[x for x in e['files']if a['ordinal']<x['ordinal']<z['ordinal']];need(len(reads)==1,'one actual native file read');r=reads[0];v=r['resolved'];need(r['selection']==dict(token=sel[0]['token'],ordinal=sel[0]['ordinal'],index=0)and (r['name'],r['size'],r['lastModified'])==(f['name'],f['size'],f['lastModified'])and (v['bytes'],v['sha256'])==(len(raw),SHA(raw)) and sel[0]['ordinal']<r['ordinal']<v['ordinal']<z['ordinal'],'exact trusted native file resolved bytes and chronology')
+ need(a['documentToken']==z['documentToken']==e['documentToken'] and a['authority'] and z['authority'] and a['lease'] is not None and a['lease']==z['lease']==r['lease']==v['lease']==lease_at(e,r['ordinal'])==lease_at(e,v['ordinal']) and r['raw']==v['raw']==a['raw'] and r['writes']==v['writes']==a['writes'],'actual source native file resolves same current writer lease and raw generation')
+ stack_site(r['stack'],next(s for s in pub['sites']if s['kind']=='fileRead'),p['origin'],'?viewer-theme=1')
+ scopes=[x for x in e['fileScopes']if a['ordinal']<x['ordinal']<z['ordinal']];need(len(scopes)==1,'actual source lexical admitted file generation');sc=scopes[0];need(sc['ordinal']<r['ordinal'] and sc['selection']==r['selection'] and all(sc[k]==r[k]for k in ('name','size','lastModified','raw','writes','lease','documentToken'))and type(sc['epoch']) is int and sc['epoch']>0 and sc['epoch']==sc['fileEpoch'] and sc['custody']['raw']==a['raw'] and sc['custody']['known'] and sc['custody']['authority'] and type(sc['custody']['epoch'])is int and sc['custody']['epoch']>=0 and len([v for v in p['fileScopes']if v['loader']==a['loader'] and v['binding']==sc])==1,'exact source lexical native file custody epoch')
+ modals=[x for x in e['modalScopes']if a['ordinal']<x['ordinal']<z['ordinal']];shows=[x for x in e['modals']if a['ordinal']<x['ordinal']<z['ordinal'] and x['method']=='showModal']
+ need(len(modals)==len(shows)==int(z['modal']),'actual explicit native consent modal only for validated file')
+ if z['modal']:
+  m,sh=modals[0],shows[0];need(sc['epoch']==m['epoch']==m['fileEpoch'] and m['custody']==sc['custody'] and m['raw']==sc['raw']and m['lease']==sc['lease'] and m['writes']==sc['writes'] and m['pendingUnits']==units(m['pendingRaw']) and m['pendingRaw'].encode()==raw and m['repair'] is (not sc['custody']['valid']) and m['modalOwner']=='ls0713-consent'and v['ordinal']<m['ordinal']<sh['ordinal']<sh['afterOrdinal']<z['ordinal'] and sh['before']is False and sh['after']is True and sh['lease']==m['lease'] and sh['raw']==m['raw'] and len([r for r in p['modalScopes']if r['loader']==a['loader'] and r['binding']==m])==1,'actual same-generation native source consent and current pending raw')
+  stack_site(sh['stack'],next(s for s in pub['sites']if s['kind']=='modalShow'),p['origin'],'?viewer-theme=1')
+ return raw
+def prove_download(row,folder,sn,docs,pub):
+ a,z=sn[row['before']],sn[row['after']];p,d,e=docs[(a['page'],a['loader'])];nochange(a,z);raw=(folder/row['file']).read_bytes();need((len(raw),SHA(raw))==(row['bytes'],row['sha256']),'actual named retained download bytes')
+ matches=[x for x in e['blobs']if x['url']==row['url']];need(len(matches)==1,'one exact native source-created download Blob');b=matches[0];need((b['bytes'],b['sha256'])==(len(raw),SHA(raw))and b['revoked'] and a['ordinal']<b['ordinal']<b['revoked']['ordinal']<z['ordinal'] and b['raw']==a['raw'] and b['writes']==a['writes'],'actual exact native Blob download lifecycle')
+ selector={'journal.json':'#ls0713-save','report.json':'#ls0713-report','forensic.utf16le':'#ls0713-save','artwork.json':'#ls0713-poster-save'}[row['name']];need(row['selector']==selector,'exact source export control identity');click=event_between(e,a,z,'click',selector.removeprefix('#'));need(len(click)==1 and click[0]['tag']=='BUTTON' and click[0]['ordinal']<b['ordinal'] and click[0]['raw']==a['raw'] and click[0]['writes']==a['writes'],'actual source-owned export click')
+ need(a['documentToken']==z['documentToken']==b['documentToken']==b['revoked']['documentToken']==e['documentToken'] and a['url']==z['url']==d['frame']['url'] and b['size']==b['bytes']==len(raw) and b['mime']==('application/octet-stream'if row['name']=='forensic.utf16le'else'application/json') and b['rawUnits']==units(a['raw']) and b['revoked']['raw']==a['raw'] and b['revoked']['writes']==a['writes'] and not a['modal']and not z['modal'],'exact actual same-document export Blob MIME/size/current raw and native revocation')
+ stack_site(b['stack'],next(s for s in pub['sites']if s['kind']=='exportBlob'),p['origin'],'?viewer-theme=1');stack_site(b['revoked']['stack'],min([s for s in pub['sites']if s['kind']=='exportRevoke'],key=lambda s:s['column']),p['origin'],'?viewer-theme=1')
+ if row['name']!='artwork.json':need(a['authority'] and z['authority'] and a['lease'] is not None and a['lease']==z['lease']==b['lease']==b['revoked']['lease']==lease_at(e,b['ordinal'])==lease_at(e,b['revoked']['ordinal']),'actual native owned live writer export; read-only cannot save custody/report/forensic')
+ else:need(a['phase']in('ready','sealed')and z['phase']in('ready','sealed') and a['lease']==z['lease']==b['lease']==b['revoked']['lease']==lease_at(e,b['ordinal']),'actual independent artwork may be read-only, never a journal write')
+ if row['name']=='journal.json':need(row['suggested']=='07-13-dry-inventory.json'and raw==a['raw'].encode(),'exact canonical source journal')
+ elif row['name']=='report.json':need(row['suggested']=='07-13-dry-inventory-report.json'and json.loads(raw)==report(a['raw'])and raw.decode()==json.dumps(report(a['raw']),indent=2,ensure_ascii=False)+'\n','exact independent informational report')
+ elif row['name']=='forensic.utf16le':need(row['suggested']=='07-13-forensic.utf16le'and raw==a['raw'].encode('utf-16-le','surrogatepass'),'exact native forensic UTF16LE')
+ else:
+  need(row['name']=='artwork.json'and row['suggested']=='07-13-original-artwork.json','exact separate original artwork')
+  data=json.loads(raw);need(data==pub['artwork'][a['values']['poster-mode']],'exact independent original arithmetic only')
+def rect_crop(box,im):
+ x,y,w,h=box;need(all(type(v)in(int,float)and math.isfinite(v)for v in box)and min(w,h)>0,'finite positive native role bounds');c=(math.floor(x),math.floor(y),math.ceil(x+w),math.ceil(y+h));need(0<=c[0]<c[2]<=im.width and 0<=c[1]<c[3]<=im.height,'whole native range inside actual screenshot');return c
+def rgb(s):
+ q=re.fullmatch(r'rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)',s);need(q,'actual opaque computed native RGB');return tuple(map(int,q.groups()))
+def role_expected(a,sel):
+ reportNow=report(a['raw']);s,es=state(a['raw']);item=reportNow['records'][IDS.index(s['selected'])]
+ if sel=='h1':return 'Worthington LS6000'
+ if sel=='#ls0713-identity':return item['id']+' · '+item['batch']+' · '+(item['location'] or'checked out')
+ if sel=='#ls0713-counts':return str(reportNow['stored'])+' indexed · '+str(reportNow['checkedOut'])+' checked out · '+str(reportNow['vacant'])+' vacant / '+str(reportNow['capacity'])+' fictional coordinates'
+ if sel=='#ls0713-authority':return 'Exclusive fictional inventory writer'if a['authority']else'Read-only fictional inspection'
+ if sel=='#ls0713-replay-summary':
+  k=int(a['values']['replay']);need(0<=k<=len(es),'exact current native historical prefix');v=report(encode(es[:k]));p=v['pending'];return 'Read-only prefix '+str(k)+' / '+str(len(es))+' · '+str(v['stored'])+' indexed · '+str(v['checkedOut'])+' checked out · '+(p['id']+' from '+p['origin']if p else'none checked out')
+ need(False,'unknown role source')
+def role_layout(d,sel,a,im,clip):
+ tags={'h1':'H1','#ls0713-identity':'DD','#ls0713-counts':'DD','#ls0713-authority':'STRONG','#ls0713-replay-summary':'P'}
+ parents={'h1':[('H1',''),('HEADER','')],'#ls0713-identity':[('DD','ls0713-identity'),('DL',''),('DIV',''),('DIV',''),('SECTION','ls0713-inventory')],'#ls0713-counts':[('DD','ls0713-counts'),('DL',''),('DIV',''),('DIV',''),('SECTION','ls0713-inventory')],'#ls0713-authority':[('STRONG','ls0713-authority'),('DIV','')],'#ls0713-replay-summary':[('P','ls0713-replay-summary'),('SECTION','ls0713-inventory')]}
+ want=role_expected(a,sel);need(d['tag']==tags[sel]and d['connected'] is True and d['text']==want and (sel=='h1' and d['id']=='' or '#'+d['id']==sel)and [(v['tag'],v['id'])for v in d['ancestry']]==parents[sel]+[('MAIN','ls0713'),('BODY',''),('HTML','')],'exact source native role text, semantic owner and ancestry')
+ need(type(d['nodeId'])is int and d['nodeId']>0 and d['visibility']=='visible'and d['display']!='none'and d['style']=='normal'and d['transform']=='none' and d['viewport'][2]==1 and d['viewport'][1]==im.height and d['viewport'][0]==im.width,'actual native role CDP owner and readable viewport')
+ family='BTS Headline'if sel=='h1'else'BTS Century';weight='400'if sel in ('h1','#ls0713-replay-summary')else'700'if sel=='#ls0713-authority'else'600';face=d['font'].split(',')[0].strip().strip('"').strip("'");size=float(d['size'].removesuffix('px'));expectedSize=min(82,max(48,.07*d['viewport'][0]))if sel=='h1'else 17
+ ink=(243,233,210)if a['theme']=='dark'else(37,37,34);paper=(37,36,32)if a['theme']=='dark'else(240,233,217)
+ need(face==family and d['weight']==weight and abs(size-expectedSize)<.02 and rgb(d['color'])==ink and rgb(d['bg'])==paper,'exact station source typography and computed theme palette')
+ key=family+'/'+('700'if int(weight)>=600 else'400');font=FONT_PATHS[key];ps=subprocess.check_output(['fc-scan','--format','%{postscriptname}',font],text=True,stderr=subprocess.DEVNULL);fonts=d['platformFonts'];need(len(fonts)==1 and fonts[0]['postScriptName']==ps and fonts[0]['isCustomFont']is True and fonts[0]['glyphCount']>0,'actual loaded exact native source bundled face')
+ need(list(rect_crop(d['rect'],im))==clip,'actual native role owner exact compositor crop');x,y,w,h=d['rect'];quads=d['nativeQuads'];node=d['nativeNode'];need(quads and all(len(q)==8 and all(math.isfinite(v)for v in q)for q in quads)and node['nodeId']==d['nodeId']and node['nodeName']==d['tag'] and dict(zip(node.get('attributes',[])[::2],node.get('attributes',[])[1::2])).get('id','')==d['id'] and type(node['backendNodeId'])is int and node['backendNodeId']>0 and equal([min(q[i]for q in quads for i in (0,2,4,6)),min(q[i]for q in quads for i in (1,3,5,7)),max(q[i]for q in quads for i in (0,2,4,6)),max(q[i]for q in quads for i in (1,3,5,7))],[x,y,x+w,y+h],2e-5),'native independent CDP source owner quads exactly bound to role rect');nodes=d['nodes'];need(len(nodes)==1 and nodes[0]['text']==want and nodes[0]['node']==0 and nodes[0]['owner'] is True and nodes[0]['tag']==d['tag']and nodes[0]['rect']==d['rect'],'exact direct native text-node ownership inside role')
+ owner=nodes[0];lines=owner['lines'];need(lines and all(a1>=x-.03125 and a1+c1<=x+w+.03125 and b1>=y-(size*.12 if sel=='h1'else .03125) and b1+d1<=y+h+(size*.12 if sel=='h1'else .03125) and c1>0 and d1>0 for a1,b1,c1,d1 in lines),'native text line boxes anchored inside source owner')
+ # The compressed source H1 specifies .98 line-height; the native line box
+ # may have a small vertical metric overhang; its ink remains whole in the
+ # actual composed screenshot. Other roles require exact owner containment.
+ m=d['members'];expect=[(j,ch)for j,ch in enumerate(want)if not ch.isspace()];need([(v['offset'],v['char'])for v in m]==expect,'exact native source non-whitespace Range membership')
+ used=set();last=None
+ for v in m:
+  bx,by,bw,bh=v['rect'];need(v['node']==0 and v['end']==v['offset']+1 and v['font']==d['font']and v['weight']==weight and v['size']==d['size']and v['color']==d['color']and v['transform']==d['transform']and any(bx>=l[0]-.03125 and by>=l[1]-.03125 and bx+bw<=l[0]+l[2]+.03125 and by+bh<=l[1]+l[3]+.03125 for l in lines),'exact same native face and member Range inside anchored native subline')
+  box=rect_crop(v['rect'],im);need(box not in used and (last is None or by>last[1]+.5 or abs(by-last[1])<=.5 and bx>=last[0]-.03125),'unique native ordered source glyph location');used.add(box);last=[bx,by]
+  need(all(clip[0]<=xx<clip[2]and clip[1]<=yy<clip[3]or max(abs(a-b)for a,b in zip(im.getpixel((xx,yy)),paper))<=12 for yy in range(box[1],box[3])for xx in range(box[0],box[2])),'only exact source H1 native Range paper-only metric overhang beyond owner');ink_support(im,box,v['char'],key,size,ink,paper)
+ return len(m)
+def role_proof(r,folder,sn,docs):
+ a,z=sn[r['before']],sn[r['after']];nochange(a,z);need(a['documentToken']==z['documentToken']and a['theme']==z['theme'] and r['detail']==r['detailAfter'],'exact same native role and custody before/after')
+ b=(folder/r['file']).read_bytes();im=Image.open(io.BytesIO(b)).convert('RGB');need(SHA(b)==r['sha256']and im.size[0]>=r['client'][0]and im.size[1]==r['client'][1],'actual native full role screenshot');return role_layout(r['detail'],r['selector'],a,im,r['clip'])
+TEXTURE_FONTS=('bold 34px sans-serif','bold 24px sans-serif','bold 19px sans-serif','19px sans-serif')
+PROBE='ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 - ·'
+@functools.lru_cache(maxsize=16)
+def native_font_file(postscript,family):
+ rows=subprocess.check_output(['fc-list','-f','%{file}\\t%{family}\\t%{postscriptname}\\t%{index}\\n'],text=True,stderr=subprocess.DEVNULL).splitlines();found=[]
+ for row in rows:
+  path,families,ps,index=row.split('\t')
+  if ps!=postscript or family not in families.split(','):continue
+  p=pathlib.Path(path).resolve()
+  if p.is_file()and any(p.is_relative_to(pathlib.Path(x))for x in ('/usr/share/fonts','/usr/local/share/fonts')):
+   b=p.read_bytes();found.append(dict(path=str(p),family=families,postscript=ps,index=int(index),sha256=SHA(b),bytes=len(b)))
+ need(found and len({(x['sha256'],x['index'])for x in found})==1,'fresh independent exact native platform face file')
+ return sorted(found,key=lambda x:x['path'])[0]
+def texture_font_roster(rows,folder,sn,docs,case):
+ want=bool(case=='visual'or case.startswith('narrow_'));need(len(rows)==(4 if want else 0),'exact native generic source canvas platform face roster')
+ result={}
+ for css,r in zip(TEXTURE_FONTS,rows):
+  a=sn[r['snapshot']];n=r['native'];m=r['font'];d=r['style'];need(r['css']==css and r['page']==a['page'] and r['loader']==a['loader']and r['documentToken']==a['documentToken']and r['frame']==a['frame'] and r['executionContext']==a['executionContext'] and type(r['nodeId'])is int and r['nodeId']>0 and n['isCustomFont'] is False and type(n['glyphCount'])is int and n['glyphCount']>0 and d==dict(font='sans-serif',weight='700'if css.startswith('bold')else'400',size=css.split()[-2],style='normal',text=PROBE),'actual same-document native CDP measured generic sans platform font probe')
+  expected=native_font_file(n['postScriptName'],n['familyName']);need(m==expected and r['file']=='native-font-'+m['sha256']+'.bin','fresh independent exact platform face identity')
+  p=folder/r['file'];need((p.stat().st_size,SHA(p.read_bytes()))==(m['bytes'],m['sha256']),'exact retained actual native font file bytes');result[css]=(str(p),m['index'])
+ return result
+@functools.lru_cache(maxsize=8192)
+def reference_glyph(font,index,size,char,scaleX):
+ f=ImageFont.truetype(font,4*size,index=index);bbox=f.getbbox(char);m=Image.new('L',(max(1,bbox[2]-bbox[0]+8),max(1,bbox[3]-bbox[1]+8)));ImageDraw.Draw(m).text((4-bbox[0],4-bbox[1]),char,font=f,fill=255);m=m.point(lambda v:255 if v>=112 else 0);need(m.getbbox(),'independent actual platform font character exists');m=m.crop(m.getbbox());mask={i for i,v in enumerate(m.resize((24,24),Image.Resampling.BOX).getdata())if v>=96};return (m.width*scaleX/4,m.height/4,sum(v!=0 for v in m.getdata())/(m.width*m.height),mask)
+def canvas_glyph(p,box,char,font,index,size,scaleX,ink,paper):
+ x0,y0,x1,y1=box;need(0<=x0<x1<=p.width and 0<=y0<y1<=p.height,'actual native canvas per-member source bounds')
+ region=p.crop(box);d=[a-b for a,b in zip(ink,paper)];den=sum(v*v for v in d);need(den>1000,'actual native source canvas contrast')
+ pix=list(region.getdata());bg=sum(max(abs(a-b)for a,b in zip(v,paper))<=4 for v in pix);need(bg>=2,'actual native source glyph background')
+ rw,rh,refden,ref=reference_glyph(font,index,size,char,round(scaleX,6));best=0;support=0
+ for threshold in(.35,.50,.65):
+  vals=[]
+  for px in pix:
+   a=sum((v-b)*q for v,b,q in zip(px,paper,d))/den;valid=-.03<=a<=1.03 and max(abs(v-b-a*q)for v,b,q in zip(px,paper,d))<=10
+   vals.append(255 if valid and a>=threshold else 0)
+  mask=Image.new('L',region.size);mask.putdata(vals)
+  # The exact native glyph bbox is outward-rounded with a one-pixel
+  # halo; adjacent character fringes may touch that halo. Only trim up to
+  # that halo plus the single rounding pixel at the horizontal edges.
+  for L,R in ((0,0),(1,0),(0,1),(1,1),(2,0),(0,2),(2,1),(1,2),(2,2)):
+   if mask.width<=L+R:continue
+   mm=mask.crop((L,0,mask.width-R,mask.height));bb=mm.getbbox()
+   if not bb:continue
+   m=mm.crop(bb);w,h=m.size;n=sum(v!=0 for v in m.getdata());support=max(support,n)
+   if not(.65*rw<=w<=max(1.45*rw,rw+2)and .65*rh<=h<=max(1.45*rh,rh+2)and abs(n/(w*h)-refden)<=.19):continue
+   actual={i for i,v in enumerate(m.resize((24,24),Image.Resampling.BOX).getdata())if v>=96};score=len(actual&ref)/len(actual|ref)if actual and ref else 0
+   best=max(best,score)
+ need(support>=4 and best>=.68,'actual independent source-owned native platform glyph shape '+char)
+def text_metrics(v,fonts):
+ font,index=fonts[v['font']];size=int(v['font'].split()[-2].removesuffix('px'));f=ImageFont.truetype(font,4*size,index=index);text=v['text'];prefix=v['prefix'];members=v['members'];m=v['metrics']
+ need(len(prefix)==len(text)+1 and prefix[0]==0 and len(members)==len(text) and all(type(q)in(int,float)and math.isfinite(q)for q in prefix) and all(a<b for a,b in zip(prefix,prefix[1:]))and equal(m['width'],prefix[-1]),'actual positive finite source native canvas prefix and member metrics')
+ for i,q in enumerate(prefix):need(abs(q-f.getlength(text[:i])/4)<=max(1.5,q*.025),'exact independently retained platform face native prefix advances')
+ anchor=('m'if v['align']=='center'else'l')+('m'if v['baseline']=='middle'else's')
+ def metrics(q,st):
+  b=f.getbbox(st,anchor=anchor);ref=[f.getlength(st)/4,-b[0]/4,b[2]/4,-b[1]/4,b[3]/4]
+  need(all(type(q[k])in(int,float)and math.isfinite(q[k])and abs(q[k]-r)<=max(2.5,abs(r)*.035)for k,r in zip(('width','left','right','ascent','descent'),ref)),'actual native source signed per-glyph platform face metrics '+st)
+ metrics(m,text)
+ for q,ch in zip(members,text):
+  need(q['char']==ch,'exact actual native source member identity');need(abs(q['width']-f.getlength(ch)/4)<=2.5,'actual native whitespace advance')if ch.isspace()else metrics(q,ch)
+ return font,index,size
+def canvas_text(p,v,fonts,ink,paper):
+ font,index,size=text_metrics(v,fonts);text=v['text'];prefix=v['prefix'];members=v['members'];m=v['metrics'];scale=min(1,v['max']/prefix[-1])if v['max']is not None else 1;origin=v['x']-prefix[-1]*scale/2 if v['align']=='center'else v['x'];need(prefix[-1]>0 and scale>0,'actual exact native text drawing scale')
+ for i,q in enumerate(members):
+  ch=q['char']
+  if ch.isspace():continue
+  start=origin+prefix[i]*scale;center=start+q['width']*scale/2 if v['align']=='center'else start
+  x0=max(0,math.floor(center-q['left']*scale-1));x1=min(p.width,math.ceil(center+q['right']*scale+1));y0=max(0,math.floor(v['y']-q['ascent']-1));y1=min(p.height,math.ceil(v['y']+q['descent']+1))
+  need(x1>x0 and y1>y0,'actual native source glyph bounds')
+  canvas_glyph(p,(x0,y0,x1,y1),ch,font,index,size,scale,ink,paper)
+def source_text_box(v,fonts,p):
+ # Independently reconstruct the whole ink envelope from the exact retained
+ # platform font. Native width is separately proven by text_metrics, and
+ # actual max-width compression is applied horizontally, not vertically.
+ font,index,size=text_metrics(v,fonts);f=ImageFont.truetype(font,4*size,index=index)
+ anchor=('m'if v['align']=='center'else'l')+('m'if v['baseline']=='middle'else's')
+ b=f.getbbox(v['text'],anchor=anchor);scale=min(1,v['max']/v['prefix'][-1])if v['max']is not None else 1
+ x,y=v['x'],v['y'];halo=3 # existing native/pinned signed metric maximum 2.5px plus outward pixel rounding
+ box=(math.floor(x+b[0]*scale/4-halo),math.floor(y+b[1]/4-halo),math.ceil(x+b[2]*scale/4+halo),math.ceil(y+b[3]/4+halo))
+ need(0<=box[0]<box[2]<=p.width and 0<=box[1]<box[3]<=p.height,'exact independently bounded whole-text source envelope')
+ return box
+def source_text_palette(pixel,ink,paper):
+ # Same common-scalar antialias test as the existing per-glyph verifier.
+ # Independent channel intervals alone would admit false hue combinations.
+ delta=[a-b for a,b in zip(ink,paper)];den=sum(q*q for q in delta);need(den>1000,'exact source text contrast')
+ alpha=sum((v-b)*q for v,b,q in zip(pixel,paper,delta))/den
+ return -.03<=alpha<=1.03 and max(abs(v-b-alpha*q)for v,b,q in zip(pixel,paper,delta))<=10
+def label_raster_palette(p,v,fonts,ink,paper):
+ need(p.mode=='RGB' and p.size==(256,96),'exact native label texture backing and RGB')
+ x0,y0,x1,y1=source_text_box(v,fonts,p);pixels=p.load()
+ for y in range(p.height):
+  for x in range(p.width):
+   pix=pixels[x,y];inside=x0<=x<x1 and y0<=y<y1
+   need(source_text_palette(pix,ink,paper)if inside else pix==paper,'exact whole source label paper/ink palette and untouched outside text envelope '+str((x,y)))
+ return True
+def label_shape(p,t,label,fonts):
+ rows=[v for v in t['draws']if v['text']==label];need(len(rows)==1 and len(t['draws'])==1,'one actual source label fillText')
+ v=rows[0];need(v['font']=='bold 34px sans-serif'and v['ink']=='#282621'and v['align']=='center'and v['baseline']=='middle'and (v['x'],v['y'],v['max'])==(128,48,244),'actual exact source label drawing font/placement/prefix metrics')
+ need(any(re.fullmatch(r'\s*at labelCanvas \(http://127\.0\.0\.1:\d+/equipment-prototypes/07-13/current/app\.mjs\?viewer-theme=1:58:\d+\)\s*',line)for line in v['stack'].splitlines()),'exact actual source-owned labelCanvas stack')
+ canvas_text(p,v,fonts,(40,38,33),(232,223,206));label_raster_palette(p,v,fonts,(40,38,33),(232,223,206))
+def poster_proof(p,t,fonts,theme,mode,pub):
+ # The rendered original arithmetic illustration is a separate exact
+ # document; it makes no assertion about any cryogenic vessel or sample.
+ need(mode=='separate','exact native visual fixture uses original separate poster mode')
+ q=pub['artwork'][mode];paper=(48,47,45)if theme=='dark'else(232,223,206);ink=(240,231,213)if theme=='dark'else(48,45,40);colors=[(179,147,101),(139,153,145),(156,122,97)];want=[('Separated poster tiles',16,28,'bold 24px sans-serif',paper)];rects=[]
+ for i,row in enumerate(q['tiles']):
+  a,b=row['min'];c,d=row['max'];x0,y0,x1,y1=119+a*4,376-d*4,119+c*4,376-b*4;rects.append((x0,y0,x1,y1,colors[i]));want.append((row['id'],x0+7,y0+24,'bold 19px sans-serif',colors[i]))
+ want.append(('Independent original artwork · millimeters only',16,432,'19px sans-serif',paper));rows=t['draws'];need(len(rows)==len(want) and p.size==(660,446),'exact source original native title, 3 tile IDs, footer and backing')
+ boxes=[]
+ for v,(text,x,y,css,bg) in zip(rows,want):
+  need((v['text'],v['x'],v['y'],v['font'],v['align'],v['baseline'],v['max'])==(text,x,y,css,'start','alphabetic',None) and v['ink']=='#'+''.join(f'{z:02x}'for z in ink) and any(re.fullmatch(r'\s*at drawPoster \(http://127\.0\.0\.1:\d+/equipment-prototypes/07-13/current/app\.mjs\?viewer-theme=1:(61|62|63):\d+\)\s*',line)for line in v['stack'].splitlines()),'exact actual source original poster text owner')
+  canvas_text(p,v,fonts,ink,bg);box=source_text_box(v,fonts,p)
+  owners=[q for q in rects if q[4]==bg];need(not owners and bg==paper or len(owners)==1 and owners[0][0]+2<=box[0] and owners[0][1]+2<=box[1] and box[2]<=owners[0][2]-2 and box[3]<=owners[0][3]-2,'exact independent source poster text background owner, not stroke/adjacent tile')
+  need(not any(max(box[0],a)<min(box[2],c)and max(box[1],b)<min(box[3],d)for a,b,c,d,_ in boxes),'nonoverlapping independent original poster text envelopes')
+  boxes.append((*box,bg))
+ # Verify complete distributed non-text native pixels of the source-owned
+ # board and all rectangles against independent exact ideal source placement.
+ board=(119,76,519,376);counts={c:0 for c in [paper,*colors,ink]};pix=p.load()
+ for y in range(p.height):
+  for x in range(p.width):
+   text_background=[bg for a,b,c,d,bg in boxes if a<=x<c and b<=y<d]
+   if text_background:
+    need(len(text_background)==1 and source_text_palette(pix[x,y],ink,text_background[0]),'exact original poster text-excluded source paper/tile palette '+str((x,y)));continue
+   color=paper;edge=False;px=x+.5;py=y+.5
+   for a,b,c,d,col in [(board[0],board[1],board[2],board[3],None),*rects]:
+    if a+2<=px<=c-2 and b+2<=py<=d-2 and col is not None:color=col
+    if (abs(px-a)<=1 or abs(px-c)<=1) and b+2<=py<=d-2 or (abs(py-b)<=1 or abs(py-d)<=1) and a+2<=px<=c-2:color=ink
+    elif (a-2<=px<=c+2 and (abs(py-b)<=2 or abs(py-d)<=2))or (b-2<=py<=d+2 and(abs(px-a)<=2 or abs(px-c)<=2)):edge=True
+   if edge:continue
+   need(pix[x,y]==color,'actual source original arithmetic rectangle/paper/stroke pixels at '+str((x,y)));counts[color]+=1
+ need(counts[ink]>1000 and counts[paper]>10000 and all(counts[c]>1500 for c in colors),'actual distributed original board and three source tile fills/strokes')
+ return paper,ink,colors
+def model_proof(r,folder,sn,docs,scenes,fonts,pub):
+ a,z=sn[r['before']],sn[r['after']];nochange(a,z);_,_,e=docs[(a['page'],a['loader'])];g,h=scenes[r['geometry']],scenes[r['geometryAfter']];c=g['camera'];need(a['documentToken']==z['documentToken']==g['documentToken']==h['documentToken']and g['view']==h['view']==a['view']==z['view']==r['view'] and g['raw']==h['raw']==a['raw'] and a['theme']==z['theme'] and g['meshes']==h['meshes'] and a['canvas']['latestDraw']==c['latestDraw']==h['camera']['latestDraw']==z['canvas']['latestDraw'] and a['ordinal']<c['ordinal']<h['camera']['ordinal']<z['ordinal'] and r['sameTextures'],'exact stationary native screenshot model/current camera and no intervening draw')
+ need(all(c[k]==h['camera'][k]for k in ('matrix','projection','rect','backing','scene','camera','context','raw','writes','lease')),'exact native screenshot pre/post camera')
+ b=(folder/r['file']).read_bytes();im=Image.open(io.BytesIO(b)).convert('RGB');q=r['rect'];need(SHA(b)==r['sha256'] and list(rect_crop([q['x'],q['y'],q['width'],q['height']],im))==r['clip']and all(equal(q[k],c['rect'][k])for k in ('x','y','width','height')),'actual composed native image canvas exact clip')
+ matteRGB=(48,47,45)if a['theme']=='dark'else(232,223,206);fg=bg=fh=bh=0
+ need(len(r['points'])==49,'exact native distributed source canvas ownership samples')
+ # Every sample location is determined by actual native source canvas extent;
+ # reciprocal CPU meshes independently decide foreground, not pixel color.
+ for iy in range(1,8):
+  for ix in range(1,8):
+   x=math.floor(q['x']+q['width']*ix/8);y=math.floor(q['y']+q['height']*iy/8);owner=r['points'][(iy-1)*7+ix-1];need(owner==dict(x=x,y=y,id=DOC,tag='CANVAS',owner=True),'actual owned native source canvas at exact reciprocal pixel');rgbv=im.getpixel((x,y));hit=nearest(c,g,x+.5,y+.5);dist=max(abs(u-v)for u,v in zip(rgbv,matteRGB))
+   if hit is None:bh+=1;bg+=dist<=3
+   else:fh+=1;fg+=dist>5
+ need(fh>=2 and bh>=2 and fg>=max(2,fh*.60)and bg>=max(2,bh*.80),'actual distributed source silhouette and exact theme matte')
+ tex=r['textures'];expected=[m for m in g['meshes']if m['visible']and (m['name'].startswith('Fictional label ')or m['name']=='Independent original poster rendering')];need([x['uuid']for x in tex]==[m['uuid']for m in expected],'exact all native active source texture labels')
+ for t,m in zip(tex,expected):
+  need(t['name']==m['name']and t['png'].startswith('data:image/png;base64,')and t['draws'] and all(v in e['labelDraws'] and v['token']==t['frame']['token'] and v['frame']==t['frame']['frame'] for v in t['draws']),'native source label texture identity');p=Image.open(io.BytesIO(base64.b64decode(t['png'].split(',',1)[1]))).convert('RGB');need(p.size==(t['width'],t['height']),'native exact texture backing')
+  if m['name'].startswith('Fictional label '):
+   label=m['name'].removeprefix('Fictional label ');need(p.size==(256,96)and any(x.get('text')==label for x in t['draws']),'actual source fictional label glyph string');label_shape(p,t,label,fonts)
+   core={(x,y)for y in range(p.height)for x in range(p.width)if max(abs(a-b)for a,b in zip(p.getpixel((x,y)),(40,38,33)))<=40};need(len(core)>=20 and len({x for x,y in core})>=max(4,len(label)*3) and len({y for x,y in core})>=8 and all(4<=x<=252 and 10<=y<=86 for x,y in core),'actual distributed native label ink, not blank/isolated samples')
+  else:
+   paper,ink,colors=poster_proof(p,t,fonts,a['theme'],a['values']['poster-mode'],pub)
+   if r['view']=='poster':
+    pts=poster_points(c,g);native=r['posterOwners'];need(len(pts)==len(native)>=20 and all(v==dict(x=q['x'],y=q['y'],id=DOC,tag='CANVAS',owner=True)for q,v in zip(pts,native)),'actual native compositor points belong to exact source poster plane')
+    flat=matched=0;regions=set()
+    for q in pts:
+     tx=min(p.width-1,max(0,math.floor(q['uv'][0]*p.width)));ty=min(p.height-1,max(0,math.floor((1-q['uv'][1])*p.height)));color=p.getpixel((tx,ty))
+     if color not in [paper,*colors]or not all(p.getpixel((x,y))==color for x in range(max(0,tx-4),min(p.width,tx+5))for y in range(max(0,ty-4),min(p.height,ty+5))):continue
+     flat+=1;actual=im.getpixel((q['x'],q['y']))
+     if max(abs(a1-b1)for a1,b1 in zip(actual,color))<=5:matched+=1;regions.add(color)
+    need(flat>=12 and matched>=max(12,math.ceil(flat*.80)) and paper in regions and len(regions)>=3,'actual visible original source poster reciprocal native UV, source colors and distributed compositor support')
+ return len(tex)
+def layout_proof(row,sn,case):
+ a,z=sn[row['before']],sn[row['after']];nochange(a,z);l=row['layout'];need(a['documentToken']==z['documentToken'] and a['theme']==z['theme'] and l['client']==a['client']==z['client'] and l['docScroll']==l['client'][0] and l['bodyScroll']<=l['client'][0] and l['scroll'][0]==0,'actual native narrow viewport no horizontal overflow')
+ rows=l['rows'];d={tuple(x['path']):x for x in rows};need(len(d)==len(rows) and d[()]['tag']=='HTML' and all(v['connected'] and (not k or k[:-1]in d)for k,v in d.items()),'complete native typed connected layout ancestry')
+ required={'ls0713':'MAIN','ls0713-model':'CANVAS','ls0713-host':'DIV','ls0713-inventory':'SECTION','ls0713-select':'SELECT','ls0713-slot':'SELECT','ls0713-file':'INPUT','ls0713-save':'BUTTON','ls0713-report':'BUTTON','ls0713-replay':'INPUT','ls0713-poster-plot':'CANVAS'}
+ for id,tag in required.items():
+  rs=[(k,v)for k,v in d.items()if v['id']==id];need(len(rs)==1 and rs[0][1]['tag']==tag,'exact live typed native core '+id);k,v=rs[0];x,y,w,h=v['rect'];need(v['display']!='none' and v['visibility']=='visible'and min(w,h)>0 and x>=-.5 and x+w<=l['client'][0]+.5 and v['scroll']<=v['client']+1,'actual unmasked core within client '+id)
+  if id=='ls0713-file':
+   par=d[k[:-1]];X,Y,W,H=par['rect'];need(par['tag']=='LABEL' and x>=X-.5 and y>=Y-.5 and x+w<=X+W+.5 and y+h<=Y+H+.5,'actual file input within owning native label')
+ for k,v in d.items():
+  x,y,w,h=v['rect'];need(all(math.isfinite(q)for q in v['rect']),'finite native layout geometry')
+  if v['display']=='none'or v['visibility']!='visible'or min(w,h)<=0:continue
+  if x<-.5 or x+w>l['client'][0]+.5 or v['scroll']>v['client']+1:
+   parents=[d[k[:i]]for i in range(len(k),0,-1)];need(any('scroll'in p['classes'].split()and p['overflowX']in ('auto','scroll')and p['rect'][0]>=-.5 and p['rect'][0]+p['rect'][2]<=l['client'][0]+.5 for p in parents),'only source-owned local scroll table may exceed viewport '+v['tag']+' '+v['id'])
+ return len(rows)
+
+def case_proof(case,sn,docs,rays,actions,files,downloads,scenes,folder,seeds,pub):
+ expected={'normal':['passive-vessel','artwork-switch','select-V02','slot-T2C4'],'pointer':['pointer-mouse','pointer-pen','pointer-touch'],'focus':['focus-recovery-mouse','focus-recovery-pen','focus-recovery-touch'],'gl':['gl-recovery']}.get(case,[])
+ need([r['name']for r in rays]==expected,'exact native case ray roster')
+ consumed=set()
+ for r in rays:
+  a,z=sn[r['before']],sn[r['after']]
+  if r['action']in ('slot','select'):consumed.add((a['page'],a['loader'],z['writes']))
+ for x in actions:
+  a,z=sn[x['before']],sn[x['after']];_,_,e=docs[(a['page'],a['loader'])]
+  if x['kind']=='write':
+   need(len(event_between(e,a,z,'click',x['id']))==1,'actual native owned button commit');write_delta(a,z,e,x['action'],x['value']);consumed.add((a['page'],a['loader'],z['writes']));continue
+  nochange(a,z);gg=scenes[x['geometry']];hh=scenes[x['geometryAfter']];c=gg['camera'];u=hh['camera'];point=x['point'];hit=nearest(c,gg,*point);need(hit and gg['meshes'][hit['mesh']]['owner']['action']=='slot' and gg['meshes'][hit['mesh']]['owner']['value']=='T3-C4','exact initial native owned fictional coordinate')
+  es=[v for v in e['events']if a['ordinal']<v['ordinal']<z['ordinal']and v['trusted']and v['stage']=='early'];dn=[v for v in es if v['type']=='pointerdown'and v['canvasCurrent']and v.get('pointerType')==x['pointer']];need(len(dn)==1 and dn[0]['primary']and all(abs(dn[0][k]-v)<=1 for k,v in zip(('x','y'),point)),'actual owned pointer down');down=dn[0];after=[v for v in es if v['ordinal']>down['ordinal']]
+  if x['kind']=='drag':
+   mv=[v for v in after if v['type']=='pointermove'and v.get('pointerId')==down['pointerId']and v.get('buttons')==1];need(len(mv)>=5 and any(math.hypot(v['x']-down['x'],v['y']-down['y'])>5 for v in mv)and c['matrix']!=u['matrix'],'actual source-owned drag moves native camera without journal')
+  elif x['kind']=='unheld':need(any(v['type']=='pointermove'and v.get('pointerId')==down['pointerId']and v.get('buttons')==0 for v in after),'actual unheld pen retirement')
+  elif x['kind']=='cancel':need(any(v['type']=='pointercancel'and v.get('pointerId')==down['pointerId'] for v in after),'actual native touch cancellation')
+  elif x['kind']=='focus':
+   mid=sn[x['departed']];need(a['documentToken']==mid['documentToken']==z['documentToken']and a['focused'] and a['visibility']=='visible'and (not mid['focused']or mid['visibility']=='hidden')and z['focused'] and z['visibility']=='visible','actual source native focus departure and return')
+   depart=[v for v in after if v['ordinal']<mid['ordinal'] and v['currentWindow']and (v['type']=='blur'and v['targetWindow']and not v['targetDocument']and not v['focused']or v['type']=='visibilitychange'and v['targetDocument']and not v['targetWindow']and v['hidden'])]
+   need(depart,'actual trusted genuine Window/Document departure not descendant');first=depart[0];up=[v for v in after if v['ordinal']>first['ordinal']and v['type']=='pointerup'and v['canvasCurrent']and v.get('pointerId')==down['pointerId']];need(len(up)==1 and up[0]['primary']and up[0]['button']==0 and (x['pointer']=='touch'or up[0]['buttons']==0)and all(abs(up[0][k]-v)<=1 for k,v in zip(('x','y'),point))and c['matrix']==u['matrix']and c['projection']==u['projection'],'actual same native owning target release after real departure')
+   for v in after:
+    if v['ordinal']>=first['ordinal']:break
+    if v['type']=='pointerdown'and v.get('pointerId')!=down['pointerId'] or v['type'] in ('pointercancel','pointerleave','lostpointercapture','wheel')and v['canvasCurrent'] or v.get('pointerId')==down['pointerId']and v['type']=='pointermove'and (not v['canvasCurrent']or x['pointer']!='touch'and v['buttons']!=1 or math.hypot(v['x']-down['x'],v['y']-down['y'])>5):need(False,'native focus trial already retired before real departure')
+   need(not any(v['eventToken']==up[0]['token']for v in e['nativeHits']),'no actual source action from retired gesture')
+ if case=='normal':
+  need(sn['normal-final']['raw']==sn['normal-reload']['raw']==seeds['normal']['raw']and sn['normal-final']['authority']and sn['normal-reload']['authority']and sn['normal-reload']['documentToken']!=sn['normal-final']['documentToken'] and sn['replay-zero']['values']['replay']=='0' and sn['replay-latest']['values']['replay']=='7','actual native journal replay and reload')
+  nochange(sn['replay-before'],sn['replay-zero']);nochange(sn['replay-zero'],sn['replay-latest'])
+  need([x['action']for x in actions]==['retrieve','place','retrieve','return','seal'],'exact source controls roster')
+ elif case=='authority':
+  a,r,z=sn['owner-before'],sn['reader-before'],sn['successor'];need(a['authority']and not r['authority']and z['authority']and z['page']!=a['page'] and a['raw']==r['raw']==z['raw']==seeds['a']['raw']and all(sn[n]['phase']=='retired'and not sn[n]['authority']for n in ('owner-retired','reader-retired')),'actual retired owner and reader no stale authority, fresh exclusive native successor')
+ elif case in ('consent','integrity'):
+  names=['bom.json','malformed.json','noncanonical.json','cancel.json','accept.json']if case=='consent'else['repair.json'];need([r['name']for r in files]==names,'exact native file chooser case roster');data={r['name']:prove_file(r,folder,sn,docs,pub)for r in files}
+  old=seeds['a']['raw'] if case=='consent' else 'wrong'+chr(0)+chr(0xd800)+'\n';new=seeds['b']['raw']if case=='consent'else seeds['blank']['raw'];r=files[-1];a=sn[r['selected']];z=sn['consent-accepted'if case=='consent'else'repair-recovered'];_,_,e=docs[(a['page'],a['loader'])];need(a['modal']and a['raw']==old and z['raw']==new and z['authority']and not z['modal'] and data[r['name']]==new.encode(),'actual exact explicit validated native replacement');w=[v for v in e['writes']if a['ordinal']<v['ordinal']<z['ordinal']];click=event_between(e,a,z,'click','ls0713-accept');closed=[v for v in e['modals']if v['method']=='close'and a['ordinal']<v['ordinal']<z['ordinal']];need(len(w)==len(click)==len(closed)==1 and w[0]['before']==old and w[0]['after']==new and a['lease'] is not None and a['lease']==z['lease']==w[0]['lease']==closed[0]['lease']==lease_at(e,w[0]['ordinal']) and click[0]['ordinal']<closed[0]['ordinal']<closed[0]['afterOrdinal']<w[0]['ordinal'] and closed[0]['before'] is True and closed[0]['after'] is False,'actual source exact same native consent owner closes before one custody write');stack_site(closed[0]['stack'],next(s for s in pub['sites']if s['kind']=='modalClose'),docs[(a['page'],a['loader'])][0]['origin'],'?viewer-theme=1')
+  p=docs[(a['page'],a['loader'])][0];s1=[v for v in e['acceptScopes']if a['ordinal']<v['ordinal']<z['ordinal']];prior=[v for v in e['modalScopes']if v['ordinal']<a['ordinal']];need(len(s1)==1 and prior,'actual native accepted source lexical pending record');s1=s1[0];m=prior[-1];need(s1['fileEpoch']==m['fileEpoch']+1 and s1['custody']==m['custody'] and s1['pendingRaw']==m['pendingRaw']==new and s1['pendingUnits']==units(new)and s1['repair']==m['repair']==(case=='integrity')and s1['raw']==m['raw']==old and s1['lease']==m['lease']==a['lease']and s1['writes']==m['writes']==a['writes']and s1['forensicUnits']==units(s1['forensic']) and (case!='integrity'or s1['forensic']==old)and closed[0]['afterOrdinal']<s1['ordinal']<w[0]['ordinal'] and len([v for v in p['acceptScopes']if v['loader']==a['loader']and v['binding']==s1])==1,'exact native same pending generation and explicit consent/repair lexical ownership')
+  need(not any(m['ordinal']<v['ordinal']<s1['ordinal'] and v['trusted'] and v['stage']=='early'and v['id']=='ls0713-file'and v['type']in('click','change','cancel')for v in e['events']),'no intervening native chooser event invalidates pending generation');consumed.add((a['page'],a['loader'],z['writes']))
+  if case=='consent':
+   for r1 in files[:3]:need(not sn[r1['selected']]['modal'],'malformed exact native file no consent')
+   a1=sn[files[3]['selected']];zz=sn['cancelled'];need(a1['modal']and not zz['modal'] and len(event_between(e,a1,zz,'click','ls0713-cancel'))==1,'native requested cancel');nochange(a1,zz)
+   aa,bb=sn['chooser-cancel-before'],sn['chooser-cancel-after'];nochange(aa,bb);need(len(event_between(e,aa,bb,'cancel','ls0713-file'))==1 and not bb['modal'],'actual native empty chooser cancel')
+  else:need(sn['corrupt-before']['raw']==old and sn['corrupt-before']['rawUnits'][-3:]==[0,55296,10],'exact native corrupt code units')
+ elif case=='gl':
+  a,h,z=sn['gl-before'],sn['gl-held'],sn['gl-restored'];nochange(a,h);nochange(h,z);_,_,e=docs[(a['page'],a['loader'])];calls=e['glCalls'];need([x['action']for x in calls]==['lose','restore']and calls[0]['extensionToken']==calls[1]['extensionToken']and calls[0]['context']==calls[1]['context']==a['canvas']['context']==h['canvas']['context']==z['canvas']['context']and calls[0]['before']is False and calls[1]['before']is True,'actual native same-context cached loss extension epoch')
+  pairs=[]
+  for typ in ('webglcontextlost','webglcontextrestored'):
+   es=[v for v in e['glEvents']if v['type']==typ];need(len(es)==2 and es[0]['stage']=='early'and es[1]['stage']=='post-task'and es[0]['token']==es[1]['token']and es[0]['trusted']and es[1]['trusted']and es[0]['canvasCurrent']and es[1]['canvasCurrent']and es[0]['currentWindow']and es[1]['phase']==0 and es[0]['context']==es[1]['context']==calls[0]['context'] and es[1]['lost'] is (typ=='webglcontextlost')and (typ!='webglcontextlost'or es[1]['defaultPrevented']),'actual native same GL Event postdispatch')
+   pairs.append(es)
+  need(a['ordinal']<calls[0]['ordinal']<pairs[0][0]['ordinal']<pairs[0][1]['ordinal']<h['ordinal']<calls[1]['ordinal']<pairs[1][0]['ordinal']<pairs[1][1]['ordinal']<z['ordinal'] and h['canvas']['latestDraw']==a['canvas']['latestDraw'] and not h['authority']and h['phase']=='graphics-held'and z['authority']and z['canvas']['latestDraw']>h['ordinal'] and not any(pairs[0][0]['ordinal']<x['ordinal']<pairs[1][0]['ordinal']for x in e['frames']),'actual genuine held no source frame and current restored draw')
+ elif case=='lifecycle':
+  a,z=sn['lifecycle-before'],sn['lifecycle-reopened'];p,_,e=docs[(a['page'],a['loader'])];need(a['raw']==z['raw']==seeds['a']['raw']and a['authority']and z['authority']and a['documentToken']!=z['documentToken'] and not any(x['name']==KEY for x in sn['lifecycle-peer']['locks']['held']),'actual source page departure lease release and fresh successor')
+  events=[v for v in p['pagehide']if v['event']['documentToken']==a['documentToken']];need(len(events)==2,'actual early and late same native pagehide');x,y=(r['event']for r in events);need(x['token']==y['token'] and x['url']==y['url']==a['url'] and x['ordinal']<y['ordinal'] and x['stage']=='early'and y['stage']=='late' and all(v['trusted'] and v['currentWindow'] and v['targetWindow']!=v['targetDocument']and v['persisted'] is False for v in (x,y))and events[1]['state']['phase']=='retired'and not events[1]['state']['authority'],'actual native exact same departure event and source retirement')
+ elif case=='viewport':
+  a=sn['viewport-start'];_,_,e=docs[(a['page'],a['loader'])];need(len(e['layoutChanges'])==4,'exact native viewport transitions')
+  for name,chg in zip(('collapse','subpixel','fractional','recover'),e['layoutChanges']):
+   z=sn['viewport-'+name];nochange(a,z);need(chg['before']['ordinal']<chg['after']['ordinal']<z['ordinal'],'actual native layout interval')
+   if name in ('collapse','subpixel'):need(z['viewport']=='parked'and not z['canvas']['visible'] and z['canvas']['ready'] is None and not any(chg['after']['ordinal']<v['ordinal']<z['ordinal']for v in e['frames']),'zero/subpixel native parked, no draw')
+   else:need(z['viewport']=='ready'and z['canvas']['visible'] and z['canvas']['ready']=='true'and min(z['canvas']['backing'])>0,'actual positive native recovered viewport')
+ expectedDownloads=['journal.json','report.json','artwork.json']if case=='normal'else['forensic.utf16le']if case=='integrity'else[]
+ need([r['name']for r in downloads]==expectedDownloads,'exact case native export roster')
+ for r in downloads:prove_download(r,folder,sn,docs,pub)
+ allwrites={(key[0],key[1],i+1)for key,(_,_,e)in docs.items()for i,w in enumerate(e['writes'])};need(allwrites==consumed,'no unbound native product journal write')
+ need(sum(len(e['nativeHits'])for _,_,e in docs.values())==len(rays),'no unbound native source ray');need(sum(len(e['fileScopes'])for _,_,e in docs.values())==sum(len(e['files'])for _,_,e in docs.values())==len(files) and sum(len(e['modalScopes'])for _,_,e in docs.values())==(2 if case=='consent'else 1 if case=='integrity'else 0) and sum(len(e['acceptScopes'])for _,_,e in docs.values())==(1 if case in ('consent','integrity')else 0),'exact complete native file generation / consent scope roster')
+ return len(allwrites)
+
+BASE='297db965b87f77216791451dea6f39d837d3f4d6';BASE_TREE='a5c44951e5dce7673ced7994381c229e7c9ee720';SOURCE='f1f7b2ca28b78064049f372c6c94dfd222dd3951';SOURCE_TREE='054379838f17365f65677c4e13f8757d318008ba'
+def font_domain_proof(pages,case):
+ wanted=case=='visual'or case.startswith('narrow_')
+ for p in pages:
+  q=p.get('fontDomains')
+  root=[d for d in p['documents']if d['frame']['url']==p['origin']+ROOT]
+  if wanted and root:
+   need(type(q)is dict and list(q)==['targetId','blankURL','blankFrame','blankLoader','beforeNetwork','commands','afterNetwork','navigationURL']and q['targetId']==p['targetId']and q['blankURL']=='about:blank'and q['blankFrame']==root[0]['frame']['id']and type(q['blankLoader'])is str and bool(q['blankLoader'])and q['blankLoader']!=root[0]['frame']['loaderId']and q['beforeNetwork']==q['afterNetwork']==0 and q['commands']==[{'method':'DOM.enable','result':{}},{'method':'CSS.enable','result':{}}]and q['navigationURL']==root[0]['frame']['url'],'actual native font domains enabled exactly once on initial about:blank target before source navigation')
+  else:need(q is None,'no late/foreign font domain enable receipt')
+ return True
+def verify(folder,case,pub,seeds,head,run,lineage):
+ b=folder/'browser';s=read(b/'status.json');need(s==dict(case=case,revision=head,error=None,pageerrors=[]),'actual native successful browser case')
+ runner=read(folder/'runner.json');need(runner['QA_CASE']==case and runner['GITHUB_SHA']==head and runner['GITHUB_RUN_ID']==str(run) and runner['GITHUB_RUN_ATTEMPT']=='1' and runner['GITHUB_REF']==BRANCH and runner['GITHUB_JOB']=='capture' and runner['RUNNER_OS']=='Linux','actual exact natural runner case')
+ need(read(folder/'first-natural-event.json')==dict(created=True,forced=False,deleted=False,before='0'*40,after=head,ref=BRANCH),'exact first natural branch creation')
+ need(read(folder/'lineage.json')==lineage and read(folder/'source-pins.json')==read('scripts/equipment-models/07-13/source-pins.json'),'exact approved source and all inherited pins')
+ need(read(folder/'published22.json')==read(folder/'published24.json')==pub and read(folder/'seeds22.json')==read(folder/'seeds24.json')==seeds,'fresh exact dual-runtime published source and fixture')
+ for v in ('22','24'):
+  log=(folder/('source'+v+'.log')).read_text();need('# tests 27'in log and '# pass 27'in log and '# fail 0'in log,'exact approved source tests both runtimes')
+  need(read(folder/('fixture'+v+'.json'))==dict(positive=4,negative=4) and read(folder/('geometry-static'+v+'.json'))['positive']==5,'exact modeled QA fixtures')
+ manifest=read(folder/'inventory.json');actual=[dict(path=str(p.relative_to(folder)),bytes=p.stat().st_size,sha256=SHA(p.read_bytes()))for p in sorted(folder.rglob('*'))if p.is_file()and p.name!='inventory.json'];need(manifest==actual,'complete exact actual raw evidence inventory')
+ pages=read(b/'transport.json');snaps=read(b/'snapshots.json');sn={v['name']:v for v in snaps};need(len(sn)==len(snaps),'unique named actual snapshots');scenes=read(b/'scenes.json');rays=read(b/'rays.json');actions=read(b/'actions.json');files=read(b/'files.json');downloads=read(b/'downloads.json')
+ font_domain_proof(pages,case);n,docs,appURL=transport(pages,pub,downloads);raw_history(docs,snaps,case)
+ for key,(p,d,e)in docs.items():
+  for s in snaps:
+   if (s['page'],s['loader'])==key:check_snap(s,e)
+  need(d['terminal']==sn[d['terminal']['name']],'exact terminal current native document receipt')
+  if d['frame']['url'].endswith(ROOT):frames_check(p,d,e,pub,appURL)
+ # Independent rebuilt source geometry, not just dual capture-job receipts.
+ fresh=json.loads(subprocess.check_output(['node','scripts/equipment-models/07-13/geometry.mjs',str(b/'scenes.json')],text=True));need(read(folder/'geometry22.json')==read(folder/'geometry24.json')==fresh and len(fresh)==len(scenes),'exact independent native reciprocal source mesh roster')
+ for g,x in zip(scenes,fresh):
+  need(g['id'] in range(len(scenes))and scenes[g['id']]==g,'exact native scene id');_,_,e=docs[(g['page'],g['loader'])];scene_check(g,x,e)
+ for r in rays:verify_ray(r,scenes[r['geometry']],sn,docs)
+ writes=case_proof(case,sn,docs,rays,actions,files,downloads,scenes,b,seeds,pub)
+ images=read(b/'images.json');roles=read(b/'roles.json');layouts=read(b/'layouts.json')
+ wantImages=[f'{t}-{v}'for t in ('light','dark')for v in ('whole','vessel','poster','desk-top')]if case=='visual'else [f'{t}-{v}'for t in ('light','dark')for v in ('desk-top','vessel')]if case.startswith('narrow_')else[]
+ wantRoles=[f'{t}-role-{v}'for t in ('light','dark')for v in ('h1','ls0713-identity','ls0713-counts','ls0713-authority')+(('ls0713-replay-summary',)if case=='visual'else())]if wantImages else[]
+ need([r['name']for r in images]==wantImages and [r['name']for r in roles]==wantRoles and len(layouts)==(2 if case.startswith('narrow_')else 0),'exact native image role layout coverage')
+ fonts=texture_font_roster(read(b/'native-fonts.json'),b,sn,docs,case);textures=sum(model_proof(r,b,sn,docs,scenes,fonts,pub)for r in images);glyphs=sum(role_proof(r,b,sn,docs)for r in roles);lay=sum(layout_proof(r,sn,case)for r in layouts)
+ if case=='focus':
+  controls=read(b/'focus-controls.json');need([x['stage']for x in controls]==[k+'-'+s for k in ('mouse','pen','touch')for s in ('arm','depart','return')],'exact native focus driver activation roster')
+  for x in controls:need(type(x['window'])is str and x['window'].isdigit()and x['target']in ('source','peer') and x['targetId'] in {p['targetId']for p in pages} and x[x['target']]['focused'] and not x[x['target']]['hidden'],'actual active source/peer native X11 window')
+  a=(folder/'focus-crPage-original.js').read_bytes();z=(folder/'focus-crPage-patched.js').read_bytes();need((len(a),SHA(a),len(z),SHA(z))==(46641,'71aab16b0912f23cb9aa3095b8072bfc6fbd6e47e4e13a7be3684b796aa1cd28',46642,'13b187fcf0558fb182751ada23d5864f5ba1daba7a7b5b585cfd7a7b974c63cd'),'exact reviewed Playwright native-focus only driver')
+ return dict(case=case,requests=n,documents=len(docs),snapshots=len(sn),scenes=len(scenes),rays=len(rays),writes=writes,images=len(images),glyphs=glyphs,textureLabels=textures,layoutRows=lay)
+def selftest(seeds):
+ pos=neg=0
+ def ok(v):
+  nonlocal pos
+  need(v,'positive modeled independent verifier fixture');pos+=1
+ def no(f):
+  nonlocal neg
+  try:f()
+  except (AssertionError,ValueError,KeyError,TypeError):neg+=1;return
+  raise AssertionError('modeled forged receipt accepted')
+ for x in seeds.values():ok(report(x['raw'])==x['report'] and state(x['raw'])[0]==x['state'])
+ no(lambda:encode([dict(action='retrieve',value=None),dict(action='retrieve',value=None)]));no(lambda:encode([dict(action='place',value='T1-A1')]));no(lambda:encode([dict(action='select',value='foreign')]));no(lambda:state(seeds['a']['raw']+' '));no(lambda:state(seeds['a']['raw'].replace('V03','V99')));ok(units('wrong'+chr(0)+chr(0xd800)+'\n')[-3:]==[0,55296,10])
+ site=dict(path='/a.mjs',line=2,column=5,endColumn=15);origin='http://127.0.0.1:1234';ok(stack_site('Error\n    at f (http://127.0.0.1:1234/a.mjs:3:9)',site,origin));no(lambda:stack_site('Error\n comment http://127.0.0.1:1234/a.mjs:3:9',site,origin));no(lambda:stack_site('Error\n    at f (http://127.0.0.1:1234/a.mjs:9:9)',site,origin))
+ ok(source_path(origin+ROOT,origin)==(ENTRY,ROOT));no(lambda:source_path(origin+'/../a',origin));no(lambda:source_path('https://evil.example/a',origin))
+ # Genuine pinned raster and explicit erased, wrong-glyph and displaced-component negatives.
+ face='BTS Century/400';font=ImageFont.truetype(FONT_PATHS[face],36);im=Image.new('RGB',(50,52),(240,233,217));ImageDraw.Draw(im).text((8,0),'W',font=font,fill=(37,37,34));ink=(37,37,34);paper=(240,233,217);ink_support(im,(0,0,50,52),'W',face,36,ink,paper);pos+=1
+ no(lambda:ink_support(Image.new('RGB',im.size,paper),(0,0,50,52),'W',face,36,ink,paper))
+ no(lambda:rect_crop([-1,0,5,10],im));no(lambda:rect_crop([0,0,0,10],im))
+ # Exact real owner/graph fixtures and explicit adversaries. This is modeled,
+ # not a substitute for the first native run.
+ source='/equipment-prototypes/07-13/current/app.mjs';child='/equipment-prototypes/07-13/current/rig.mjs';edge=dict(parent=source,path=child,url=child,kind='esm-static',line=4,column=10,endColumn=20)
+ graph={'files':{source:{'edges':[edge]},child:{'edges':[]}},'sites':[]};req={'type':'Script','initiator':{'type':'script','url':origin+source+'?viewer-theme=1','lineNumber':4,'columnNumber':12}};live={source:{source+'?viewer-theme=1'},child:{child}}
+ edge_owner(req,child,child,origin,origin+ROOT,live,graph);pos+=1
+ for x in [{**req,'type':'Image'},{**req,'initiator':{**req['initiator'],'columnNumber':99}},{**req,'initiator':{**req['initiator'],'url':origin+source+'?foreign=1'}}]:no(lambda x=x:edge_owner(x,child,child,origin,origin+ROOT,live,graph))
+ no(lambda:edge_owner(req,child,child,origin,origin+ROOT,{child:{child}},graph))
+ lock=dict(documentToken='d',leases=[dict(ordinal=1,time=1,documentToken='d',token=1,stage='request',name=KEY,mode='exclusive',ifAvailable=True,lease=None),dict(ordinal=2,time=2,documentToken='d',token=1,stage='callback',name=KEY,mode='exclusive',granted=True,lease=1),dict(ordinal=3,time=3,documentToken='d',token=1,stage='settled',lease=None)])
+ ok(lease_at(lock,3)==1 and lease_at(lock,4)is None);no(lambda:lease_at({**lock,'documentToken':'foreign'},4))
+ no(lambda:lease_at({**lock,'leases':[lock['leases'][1]]},4))
+ no(lambda:nochange(dict(raw=None,writes=0),dict(raw=seeds['a']['raw'],writes=0)))
+ no(lambda:nochange(dict(raw=None,writes=0),dict(raw=None,writes=1)))
+ # Exact r182 native default-framebuffer expected value is not a linear color.
+ ok(matte('light')!=matte('dark') and matte('light')[3]==matte('dark')[3]==1)
+ no(lambda:source_path(origin+'/a%2fb',origin));no(lambda:source_path(origin+'/a#x',origin))
+ no(lambda:rgb('rgba(1,2,3,.5)'))
+ import copy
+ bad=copy.deepcopy(lock)
+ for v in bad['leases']:v['token']=-1
+ no(lambda:lease_at(bad,4))
+ bad=copy.deepcopy(lock);bad['leases'].append(dict(lock['leases'][1],ordinal=4,time=4));no(lambda:lease_at(bad,5))
+ bad=copy.deepcopy(lock);bad['leases'][2]['stage']='complete';no(lambda:lease_at(bad,5))
+ bad=copy.deepcopy(lock);bad['leases'][1]['lease']=None;no(lambda:lease_at(bad,5))
+ # Actual reference raster test fixture; not Chromium evidence.
+ def mock_draw(text,x,y,css,align,baseline,maxwidth,ink,p,fonts):
+  path,index=fonts[css];size=int(css.split()[-2].removesuffix('px'));f=ImageFont.truetype(path,size,index=index);anchor=('m'if align=='center'else'l')+('m'if baseline=='middle'else's')
+  def measure(ch):
+   b=f.getbbox(ch,anchor=anchor);return dict(width=f.getlength(ch),left=-b[0],right=b[2],ascent=-b[1],descent=b[3])
+  ImageDraw.Draw(p).text((x,y),text,font=f,fill=ink,anchor=anchor)
+  return dict(text=text,x=x,y=y,font=css,align=align,baseline=baseline,max=maxwidth,ink='#'+''.join(f'{c:02x}'for c in ink),stack='Error\n    at labelCanvas (http://127.0.0.1:1234/equipment-prototypes/07-13/current/app.mjs?viewer-theme=1:58:100)',prefix=[f.getlength(text[:i])for i in range(len(text)+1)],members=[dict(char=c,**measure(c))for c in text],metrics=measure(text))
+ fs={css:(FONT_PATHS['BTS Gothic/400'],0)for css in TEXTURE_FONTS};paper=(232,223,206);ink=(40,38,33);mat=Image.new('RGB',(256,96),paper);v=mock_draw('V01',128,48,TEXTURE_FONTS[0],'center','middle',244,ink,mat,fs);t={'draws':[v]}
+ label_shape(mat,t,'V01',fs);pos+=1
+ bars=Image.new('RGB',(256,96),paper);draw=ImageDraw.Draw(bars)
+ for x in (102,122,142):draw.rectangle((x,38,x+5,57),fill=ink)
+ no(lambda:label_shape(bars,t,'V01',fs));no(lambda:label_shape(Image.new('RGB',(256,96),paper),t,'V01',fs))
+ wrong=Image.new('RGB',(256,96),paper);mock_draw('III',128,48,TEXTURE_FONTS[0],'center','middle',244,ink,wrong,fs);no(lambda:label_shape(wrong,t,'V01',fs))
+ shifted=Image.new('RGB',(256,96),paper);shifted.paste(mat,(40,10));no(lambda:label_shape(shifted,t,'V01',fs))
+ foreign=Image.new('RGB',(256,96),(255,0,255));foreign.paste(mat.crop((75,20,181,76)),(75,20));no(lambda:label_shape(foreign,t,'V01',fs))
+ # Genuine central glyphs with one foreign pixel outside the independent whole-text envelope.
+ far=mat.copy();far.putpixel((2,2),(232,222,206));no(lambda:label_shape(far,t,'V01',fs))
+ bx=source_text_box(v,fs,mat);inside=next((x,y)for y in range(bx[1],bx[3])for x in range(bx[0],bx[2])if mat.getpixel((x,y))==paper)
+ alien=mat.copy();alien.putpixel(inside,(232,38,206));no(lambda:label_shape(alien,t,'V01',fs))
+ antialias=mat.copy();antialias.putpixel(inside,tuple(round((a+b)/2)for a,b in zip(ink,paper)));label_shape(antialias,t,'V01',fs);pos+=1
+ blankframe=dict(id='F',url='http://127.0.0.1:1234'+ROOT,loaderId='L');page=dict(targetId='T',origin='http://127.0.0.1:1234',documents=[dict(frame=blankframe)],fontDomains=dict(targetId='T',blankURL='about:blank',blankFrame='F',blankLoader='B',beforeNetwork=0,commands=[dict(method='DOM.enable',result={}),dict(method='CSS.enable',result={})],afterNetwork=0,navigationURL=blankframe['url']))
+ ok(font_domain_proof([page],'visual'));ok(font_domain_proof([dict(page,fontDomains=None)],'normal'))
+ for k,z in [('blankURL',blankframe['url']),('blankLoader','L'),('beforeNetwork',1),('afterNetwork',1),('targetId','foreign'),('commands',[dict(method='CSS.enable',result={})]),('navigationURL','foreign')]:
+  q=copy.deepcopy(page);q['fontDomains'][k]=z;no(lambda q=q:font_domain_proof([q],'narrow_320'))
+ no(lambda:font_domain_proof([page],'normal'));no(lambda:font_domain_proof([dict(page,fontDomains=None)],'visual'))
+ pu={'artwork':{'separate':{'tiles':[dict(id='ART-A',min=[10,10],max=[40,30]),dict(id='ART-B',min=[50,15],max=[75,35]),dict(id='ART-C',min=[15,40],max=[35,65])]}}};ip=(48,45,40);colors=[(179,147,101),(139,153,145),(156,122,97)];poster=Image.new('RGB',(660,446),paper);draw=ImageDraw.Draw(poster)
+ def stroke(a,b,c,d):
+  draw.rectangle((a-1,b-1,c,b),fill=ip);draw.rectangle((a-1,d-1,c,d),fill=ip);draw.rectangle((a-1,b,a,d),fill=ip);draw.rectangle((c-1,b,c,d),fill=ip)
+ stroke(119,76,519,376)
+ dr=[mock_draw('Separated poster tiles',16,28,TEXTURE_FONTS[1],'start','alphabetic',None,ip,poster,fs)]
+ for j,tile in enumerate(pu['artwork']['separate']['tiles']):
+  a,b=tile['min'];c,d=tile['max'];x0,y0,x1,y1=119+a*4,376-d*4,119+c*4,376-b*4;draw.rectangle((x0,y0,x1-1,y1-1),fill=colors[j]);stroke(x0,y0,x1,y1);dr.append(mock_draw(tile['id'],x0+7,y0+24,TEXTURE_FONTS[2],'start','alphabetic',None,ip,poster,fs))
+ dr.append(mock_draw('Independent original artwork · millimeters only',16,432,TEXTURE_FONTS[3],'start','alphabetic',None,ip,poster,fs))
+ for i,v in enumerate(dr):v['stack']='Error\n    at drawPoster (http://127.0.0.1:1234/equipment-prototypes/07-13/current/app.mjs?viewer-theme=1:'+str(61 if i==0 else 63 if i==4 else 62)+':100)'
+ poster_proof(poster,{'draws':dr},fs,'light','separate',pu);pos+=1
+ no(lambda:poster_proof(Image.new('RGB',(660,446),paper),{'draws':dr},fs,'light','separate',pu))
+ altered=poster.copy();ImageDraw.Draw(altered).rectangle((160,260,270,310),fill=paper);no(lambda:poster_proof(altered,{'draws':dr},fs,'light','separate',pu))
+ altered2=poster.copy();ImageDraw.Draw(altered2).rectangle((400,270,416,286),fill=(255,0,255));no(lambda:poster_proof(altered2,{'draws':dr},fs,'light','separate',pu))
+ for i,v in enumerate(dr):
+  bg=paper if i in(0,4)else colors[i-1];a,b,c,d=source_text_box(v,fs,poster)
+  gap=next((x,y)for y in range(b,d)for x in range(a,c)if poster.getpixel((x,y))==bg)
+  bad=poster.copy();bad.putpixel(gap,(255,0,255));no(lambda bad=bad:poster_proof(bad,{'draws':dr},fs,'light','separate',pu))
+ # Exact prior portable custody and foreign Blob counterexamples.
+ class InMemory:
+  def __init__(self,raw):self.raw=raw
+  def __truediv__(self,path):return self
+  def read_bytes(self):return self.raw
+ origin='http://127.0.0.1:1234';url=origin+ROOT;raw=seeds['a']['raw'];doc='d';a=dict(raw=raw,rawUnits=units(raw),writes=0,authority=True,lease=1,documentToken=doc,url=url,modal=False,page=0,loader='L',ordinal=5,phase='ready')
+ z=dict(a,ordinal=10);snap={'a':a,'z':z};lk=lock['leases'][:2];db=dict(frame=dict(url=url));site1=dict(path=ROOT+'app.mjs',line=96,column=153,endColumn=175,kind='exportBlob');site2=dict(path=ROOT+'app.mjs',line=96,column=375,endColumn=399,kind='exportRevoke')
+ def stack(site):return 'Error\n    at source ('+origin+site['path']+'?viewer-theme=1:'+str(site['line']+1)+':'+str(site['column']+1)+')'
+ b=dict(url='blob:'+origin+'/owned',bytes=len(raw.encode()),size=len(raw.encode()),sha256=SHA(raw.encode()),mime='application/json',documentToken=doc,ordinal=7,raw=raw,rawUnits=units(raw),writes=0,lease=1,stack=stack(site1),revoked=dict(documentToken=doc,ordinal=8,raw=raw,writes=0,lease=1,stack=stack(site2)))
+ clk=dict(ordinal=6,type='click',stage='early',trusted=True,id='ls0713-save',tag='BUTTON',raw=raw,writes=0);ev=dict(documentToken=doc,leases=lk,events=[clk],blobs=[b]);pp=dict(origin=origin);dc={(0,'L'):(pp,db,ev)};dl=dict(before='a',after='z',file='journal.json',name='journal.json',url=b['url'],suggested='07-13-dry-inventory.json',selector='#ls0713-save',bytes=b['bytes'],sha256=b['sha256'])
+ prove_download(dl,InMemory(raw.encode()),snap,dc,dict(sites=[site1,site2]));pos+=1
+ for mut in (lambda x:x['blobs'][0].update(mime='text/plain'),lambda x:x['blobs'][0].update(stack='Error\n    at f (http://127.0.0.1:1234/foreign.mjs:1:1)'),lambda x:x['blobs'][0].update(lease=None),lambda x:x['blobs'][0]['revoked'].update(lease=None)):
+  ee=copy.deepcopy(ev);mut(ee);no(lambda ee=ee:prove_download(dl,InMemory(raw.encode()),snap,{(0,'L'):(pp,db,ee)},dict(sites=[site1,site2])))
+ ro={'a':dict(a,authority=False,lease=None),'z':dict(z,authority=False,lease=None)};no(lambda:prove_download(dl,InMemory(raw.encode()),ro,dc,dict(sites=[site1,site2])))
+ # Native chooser same current source generation: modeled malformed bytes
+ # create no modal; foreign raw, lease and source epoch are independently rejected.
+ malformed=b'\xc3\x28';site3=dict(path=ROOT+'app.mjs',line=120,column=77,endColumn=92,kind='fileRead');meta=dict(name='invalid.json',size=len(malformed),lastModified=999,type='application/json',index=0);sel=dict(token=3,ordinal=7,index=0)
+ zf=dict(a,ordinal=12);fsnap={'a':a,'z':zf};fileRow=dict(before='a',selected='z',name='invalid.json',file='invalid.json',path='/tmp/invalid.json',bytes=len(malformed),sha256=SHA(malformed),mtime=999)
+ fileScope=dict(documentToken=doc,ordinal=8,name='invalid.json',size=len(malformed),lastModified=999,selection=sel,epoch=2,fileEpoch=2,raw=raw,rawUnits=units(raw),writes=0,lease=1,custody=dict(raw=raw,known=True,valid=True,authority=True,epoch=0))
+ fileRead=dict(documentToken=doc,ordinal=9,name='invalid.json',size=len(malformed),lastModified=999,selection=sel,raw=raw,rawUnits=units(raw),writes=0,lease=1,stack=stack(site3),resolved=dict(documentToken=doc,ordinal=10,raw=raw,rawUnits=units(raw),writes=0,lease=1,bytes=len(malformed),sha256=SHA(malformed)))
+ fe=dict(documentToken=doc,leases=lk,events=[dict(clk,id='ls0713-file',tag='INPUT'),dict(clk,ordinal=7,type='change',id='ls0713-file',tag='INPUT',token=3,files=[meta])],files=[fileRead],fileScopes=[fileScope],modalScopes=[],modals=[])
+ fp=dict(origin=origin,fileScopes=[dict(loader='L',binding=fileScope)],modalScopes=[]);fdocs={(0,'L'):(fp,db,fe)}
+ prove_file(fileRow,InMemory(malformed),fsnap,fdocs,dict(sites=[site3]));pos+=1
+ for mut in (lambda e:e['files'][0]['resolved'].update(raw='foreign'),lambda e:e['files'][0].update(lease=None),lambda e:e['fileScopes'][0].update(fileEpoch=3),lambda e:e['fileScopes'][0]['custody'].update(authority=False)):
+  ee=copy.deepcopy(fe);mut(ee);no(lambda ee=ee:prove_file(fileRow,InMemory(malformed),fsnap,{(0,'L'):(fp,db,ee)},dict(sites=[site3])))
+ no(lambda:prove_file(fileRow,InMemory(malformed),{k:dict(v,authority=False,lease=None)for k,v in fsnap.items()},fdocs,dict(sites=[site3])))
+ # Actual-shaped independent peer/current native transport with forged Blob
+ # Image and foreign frame must not bypass loader/source policy.
+ peer=origin+'/qa-peer.html';fr=dict(loaderId='L',id='F',url=peer);ev0=dict(documentToken=doc,bindings=[],writes=[],leases=[],blobs=[],fileScopes=[],modalScopes=[],acceptScopes=[])
+ def rq(u,typ,ordinal,loader='L',frame='F'):
+  return dict(url=u,method='GET',loader=loader,frame=frame,type=typ,initiator=dict(type='other'),documentURL=peer,time=ordinal,ordinal=ordinal)
+ def rs(r):return dict(url=r['url'],status=200,loader=r['loader'],frame=r['frame'],type=r['type'],time=r['time']+1,ordinal=r['ordinal']+1)
+ r0=rq(peer,'Document',1);r1=rq('blob:'+origin+'/foreign','Image',4,'FOREIGN_LOADER','FOREIGN_FRAME');tr=dict(targetId='T',id=0,origin=origin,redirects=[],failures=[],debugErrors=[],requests={'0':r0},responses={'0':rs(r0)},finished={'0':dict(time=3,ordinal=3)},bodies={'0':dict(path='/qa-peer.html',bytes=len(PEER),sha256=SHA(PEER),representation='UTF8')},network=[dict(kind=k,id='0',ordinal=i,time=i)for i,k in enumerate(('request','response','finish'),1)],documents=[dict(frame=fr,ids=['0'],contexts=[],terminal=dict(documentToken=doc,frame='F',loader='L'),evidence=ev0)],scripts=[],bindings=[],hits=[],fileScopes=[],modalScopes=[],acceptScopes=[]);pubx=dict(files={ENTRY:{'edges':[dict(path=ROOT+'app.mjs',kind='script',url=ROOT+'app.mjs?viewer-theme=1')]},'/equipment/07-13/solver.mjs':dict(bytes=3,sha256=SHA(b'abc'))},sites=[])
+ ok(transport([tr],pubx,[])[0]==1)
+ bad=copy.deepcopy(tr);bad['requests']['1']=r1;bad['responses']['1']=rs(r1);bad['finished']['1']=dict(ordinal=6,time=6);bad['bodies']['1']=dict(bytes=3,sha256=SHA(b'abc'));bad['network'] +=[dict(kind=k,id='1',ordinal=i,time=i)for i,k in enumerate(('request','response','finish'),4)];bad['documents'][0]['ids'].append('1');bad['documents'][0]['evidence']['blobs']=[dict(url=r1['url'],bytes=3,sha256=SHA(b'abc'))];no(lambda:transport([bad],pubx,[]))
+ # Exact modeled source and peer storage chronology; negative/repeated
+ # source-native Event token rejected, while real delivery can be delayed.
+ keys=('events','frames','bindings','cameras','nativeHits','leases','files','blobs','modals','glEvents','glCalls','fileScopes','modalScopes','acceptScopes')
+ base={k:[]for k in keys}
+ es=dict(base,documentToken='s',timeOrigin=0,initialRaw=None,initialUnits=None,beforeSeed=None,beforeSeedUnits=None,seedApplied=True,initialTime=0,drivers=[],writes=[dict(documentToken='s',url=url,ordinal=1,startTime=2,time=3,before=None,beforeUnits=None,after=raw,afterUnits=units(raw))])
+ st=dict(documentToken='p',raw=raw,rawUnits=units(raw),writes=0,lease=None,ordinal=1,time=4,type='storage',key=KEY,stage='early',trusted=True,storageLocal=True,targetWindow=True,targetDocument=False,currentWindow=True,phase=2,oldValue=None,oldUnits=None,newValue=raw,newUnits=units(raw),token=1,storageURL=url)
+ ep=dict(base,documentToken='p',timeOrigin=0,initialRaw=None,initialUnits=None,beforeSeed=None,beforeSeedUnits=None,seedApplied=False,initialTime=1,drivers=[],writes=[],events=[st]);p0=dict(browserContextId='B');rd={(0,'S'):(p0,dict(frame=dict(url=url)),es),(1,'P'):(p0,dict(frame=dict(url=peer)),ep)}
+ ok(raw_history(rd,[],'normal'))
+ for token in (-100,0,None):
+  e2=copy.deepcopy(ep);e2['events'][0]['token']=token;no(lambda e2=e2:raw_history({**rd,(1,'P'):(p0,dict(frame=dict(url=peer)),e2)},[],'normal'))
+ # Exact independent authority caption from current journal, not source
+ # self-reported labels. The prior reviewer displaced genuine W must fail.
+ aa=dict(a,labels=dict(authority='W'),values=dict(replay='0'),theme='light')
+ ok(role_expected(aa,'#ls0713-authority')=='Exclusive fictional inventory writer')
+ blank=Image.new('RGB',(150,160),(240,233,217));d=dict(tag='STRONG',id='ls0713-authority',connected=True,text='W',ancestry=[dict(tag='STRONG',id='ls0713-authority'),dict(tag='DIV',id=''),dict(tag='MAIN',id='ls0713'),dict(tag='BODY',id=''),dict(tag='HTML',id='')],rect=[0,0,20,20]);no(lambda:role_layout(d,'#ls0713-authority',aa,blank,[0,0,20,20]))
+ # Exact source role owner modeled positive, then same real authority
+ # glyph pixels and independently correct caption moved outside owner.
+ text0=role_expected(aa,'#ls0713-authority');font=FONT_PATHS['BTS Century/400'];f=ImageFont.truetype(font,17);ps=subprocess.check_output(['fc-scan','--format','%{postscriptname}',font],text=True,stderr=subprocess.DEVNULL);ink=(37,37,34);paper=(240,233,217);realRole=Image.new('RGB',(660,140),paper);draw=ImageDraw.Draw(realRole);x=12;members=[]
+ for i,ch in enumerate(text0):
+  width=math.ceil(f.getlength(ch))+4
+  if not ch.isspace():
+   draw.text((x+2,32),ch,font=f,fill=ink,anchor='ls');members.append(dict(node=0,offset=i,end=i+1,char=ch,rect=[x,12,width,25],font='BTS Century, serif',weight='700',size='17px',color='rgb(37, 37, 34)',transform='none'))
+  x+=width
+ own=[12,12,x-12,25];d0=dict(tag='STRONG',id='ls0713-authority',connected=True,text=text0,rect=own,font='BTS Century, serif',weight='700',size='17px',color='rgb(37, 37, 34)',bg='rgb(240, 233, 217)',style='normal',lineHeight='24.65px',transform='none',display='inline',visibility='visible',viewport=[660,140,1],ancestry=d['ancestry'],nodes=[dict(node=0,text=text0,owner=True,tag='STRONG',rect=own,lines=[own])],members=members,platformFonts=[dict(postScriptName=ps,isCustomFont=True,glyphCount=len(text0))],nodeId=3,nativeQuads=[[12,12,x,12,x,37,12,37]],nativeNode=dict(nodeId=3,nodeName='STRONG',backendNodeId=4,attributes=['id','ls0713-authority']))
+ role_layout(d0,'#ls0713-authority',aa,realRole,[12,12,x,37]);pos+=1
+ d1=copy.deepcopy(d0);d1['nodes'][0]['lines']=[[12,82,x-12,25]]
+ for v in d1['members']:v['rect'][1]+=70
+ moved=Image.new('RGB',realRole.size,paper);moved.paste(realRole,(0,70));no(lambda:role_layout(d1,'#ls0713-authority',aa,moved,[12,12,x,37]))
+ d2=copy.deepcopy(d0);d2['nativeQuads']=[[12,82,x,82,x,107,12,107]];no(lambda:role_layout(d2,'#ls0713-authority',aa,realRole,[12,12,x,37]))
+ d3=copy.deepcopy(d0);d3['bg']='rgb(255, 255, 255)';no(lambda:role_layout(d3,'#ls0713-authority',aa,realRole,[12,12,x,37]))
+ print(json.dumps(dict(positive=pos,negative=neg)))
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--selftest',action='store_true');p.add_argument('--seeds',required=True);p.add_argument('--published');p.add_argument('--root');p.add_argument('--jobs');p.add_argument('--run',type=int);p.add_argument('--head');p.add_argument('--lineage');a=p.parse_args();seeds=read(a.seeds)
+ if a.selftest:return selftest(seeds)
+ pub=read(a.published);root=pathlib.Path(a.root);jobs=read(a.jobs)['jobs'];expected={'capture ('+c+')'for c in CASES};caps=[j for j in jobs if j['name']in expected];need(len(caps)==len(CASES) and {j['name']for j in caps}==expected and all(j['run_id']==a.run and j['head_sha']==a.head and j['run_attempt']==1 and j['status']=='completed'and j['conclusion']=='success' for j in caps),'all exact native capture official jobs GREEN')
+ lineage=read(a.lineage);need((lineage['base'],lineage['baseTree'],lineage['baseLeaves'],lineage['sourceCommit'],lineage['sourceTree'],lineage['sourceLeaves'],lineage['qa'],lineage['qaLeaves'])==(BASE,BASE_TREE,9589,SOURCE,SOURCE_TREE,9599,a.head,9608),'exact independently rebuilt source-only and isolated QA lineage')
+ out=[verify(root/('ls0713-0713-'+c),c,pub,seeds,a.head,a.run,lineage)for c in CASES];print(json.dumps(dict(cases=out,total={k:sum(r[k]for r in out)for k in out[0]if k!='case'}),indent=2))
+if __name__=='__main__':main()
