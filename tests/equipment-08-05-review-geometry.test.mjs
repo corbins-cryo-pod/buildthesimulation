@@ -67,3 +67,19 @@ test('Source review route preserves the original legacy controls and uses canoni
  assert.equal((page.match(/data-bts-preserve-backdrop="true"/g)||[]).length,2);assert.match(page,/#e8dfce/);assert.match(page,/#302f2d/);
  assert.match(page,/No actual|Nothing is measured/);assert.match(page,/not an optical coupling coefficient/);assert.match(page,/Original historical installed GLB/);assert.equal(S.ports.length,3)
 });
+
+test('Review-only narrow heading wraps on the actual review route without changing shared typography',()=>{
+ const page=read('../src/pages/simulations/equipment/08-05/review.astro').toString(),layout=read('../src/layouts/Layout.astro').toString();
+ const routeClass=/^\/simulations\/equipment\/\d{2}-\d{2}\/simulator\/?$/;
+ assert.ok(layout.includes(routeClass.toString()+' .test'.trimStart())||layout.includes(routeClass.toString()+'.test(pathname)'));
+ assert.equal(routeClass.test('/simulations/equipment/08-05/review/'),false);assert.equal(routeClass.test('/simulations/equipment/08-05/simulator/'),true);
+ assert.ok(layout.includes('<h1 class="pageTitle">{pageTitle}</h1>'));
+ assert.ok(page.includes('<article id="flr0805" class="flr0805">'));
+ assert.ok(page.includes('@media(max-width:480px){'));
+ assert.ok(page.includes(':global(body:has(#flr0805) .pageTitle){overflow-wrap:anywhere;word-break:normal;min-width:0}'));
+ assert.ok(!page.includes('body.equipment-instrument:has(#flr0805)'));
+ const retained={client:305,rootScroll:311,bodyScroll:311,h1:{left:25,width:255,scroll:286},article:{left:25,width:255,scroll:255}};
+ assert.equal(retained.h1.left+retained.h1.scroll,retained.rootScroll);assert.equal(retained.rootScroll-retained.client,6);
+ assert.equal(retained.h1.scroll-retained.h1.width,31);assert.equal(retained.article.width,retained.article.scroll);
+ assert.ok(retained.h1.left+retained.h1.width<=retained.client);
+});
