@@ -1,0 +1,104 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {offsets,angles,ports} from '../../../../lib/equipment/08-05/registration-ledger.mjs';
+const a='/equipment/08-05/';
+const oem='https://www.ficontec.com/wp-content/uploads/pdf/cn/FiberLine-FL300-1603cn.pdf';
+const family='https://www.ficontec.com/machine-platforms/';
+const davis='https://cnm2.ucdavis.edu/equipment/ficontec-fl-300-optoelectronicflip-chip-die-bonder';
+const berkeley='https://escholarship.org/content/qt20d931fr/qt20d931fr_noSplash_ff89b7e80c8e65f18aeb3ed686869eb6.pdf#page=74';
+---
+<Layout pageTitle="ficonTEC FL-300 optical registration" description="Inspect original FL300 equipment models and compare the geometry of three fictional registration markers independently." wide={true}>
+<article id="flr0805" class="flr0805">
+<nav class="eq-nav"><a href="/simulations/equipment/">Equipment register</a> · <a href="/simulations/equipment/08-05/">Equipment 08-05</a> · <a href="/simulations/equipment/08-05/simulator/">Original virtual alignment bench</a> · <a href="#flr-references">Source notes</a></nav>
+<header class="flr-intro"><small>08-05 / Optical packaging / Documentary and fictional geometry</small><h2>Optoelectronic assembly and alignment</h2><p>Inspect the two existing models without replacing their geometry. A detached, visibly fictional registration exhibit compares three source markers with three receiver markers after a declared translation or turn. Nothing is measured, fabricated or sent to a real machine.</p></header>
+<section class="flr-panel" id="flr-documentary">
+<header><h3>01 · Original equipment views</h3><p>The direct model includes the original visual swing guard, pickup fixture, receiver and operator stand. The separate installed Palace model contains two more detailed passive placement assemblies. Their authored geometry is retained at its existing metric scale, not a calibrated scan.</p></header>
+<div class="flr-controls">
+<label>Source model <select id="flr-doc-asset-mode" disabled><option value="direct">Original metric model</option><option value="history">Historical installed Palace model</option></select></label>
+<label>Inspect part <select id="flr-doc-part"><option value="">Loading source labels…</option></select></label>
+<label class="flr-check"><input type="checkbox" id="flr-doc-label-toggle" checked/> Show floating part label</label>
+<button id="flr-doc-camera-reset" type="button">Reset camera</button>
+</div>
+<div id="flr-doc-views" class="flr-controls"><button type="button" data-view="whole">Whole model</button><button type="button" data-view="front">Front cell</button><button type="button" data-view="stage">Stage close-up</button><button type="button" data-view="head">Pickup close-up</button><button type="button" data-view="left" hidden>Left placement assembly</button><button type="button" data-view="right" hidden>Right placement assembly</button><button type="button" data-view="console">Operator console</button><button type="button" data-view="rear">Rear cell</button></div>
+<div class="flr-controls"><button id="flr-doc-guard-preview" type="button" aria-pressed="false" disabled>Open virtual guard preview</button><button id="flr-doc-head-preview" type="button" aria-pressed="false" disabled>Approach virtual witness preview</button></div>
+<div id="flr-doc-viewport" class="flr-doc-frame"><canvas id="flr-doc-model" data-bts-preserve-backdrop="true" aria-label="Original FL300 documentary equipment model"></canvas><div id="flr-doc-part-label" class="flr-floating-label" hidden></div></div>
+<p id="flr-doc-asset" role="status" aria-live="polite">Loading original metric model…</p><p id="flr-doc-part-info">Source part details will appear here.</p>
+<p class="flr-caption">Orbit and zoom, or tap a visible original part. The two pose previews are the exact authored visual motions from the older simulation, not a process sequence, equipment interlock, physical travel specification or equipment command. Historical installed objects remain passive. Use the <a href="/simulations/equipment/08-05/simulator/">original virtual alignment bench</a> for the earlier inert Gaussian/pad example.</p>
+</section>
+<section class="flr-panel" id="flr-registration">
+<header><h3>02 · Fictional three-marker comparison</h3><p>The detached board magnifies arbitrary coordinate units into two visible comparison planes. Fixed source markers S A–C and moving receiver markers R A–C are separated vertically for inspection only. The straight links show three geometric differences from the selected source; they are not beams, field lines or a real power model.</p></header>
+<div class="flr-authority"><strong id="flr-reg-authority">Read only</strong><span id="flr-reg-status" role="status" aria-live="polite">Loading fictional registration…</span><button type="button" id="flr-reg-claim" disabled>Request writer authority</button></div>
+<div class="flr-controls"><button type="button" id="flr-reg-overview">Board overview</button><button type="button" id="flr-reg-cards">Read controls and markers</button></div>
+<canvas id="flr-reg-model" data-bts-preserve-backdrop="true" aria-label="Fictional two-plane geometric registration board with physical step and source selection controls" hidden></canvas>
+<fieldset id="flr-reg-controls" disabled><legend>Fictional registration controls</legend>
+<div class="flr-fields">
+<label>X translation (unitless)<select id="flr-reg-x"><option value="" disabled selected>Unknown</option>{offsets.map(v=><option value={String(v)}>{v}</option>)}</select></label>
+<label>Y translation (unitless)<select id="flr-reg-y"><option value="" disabled selected>Unknown</option>{offsets.map(v=><option value={String(v)}>{v}</option>)}</select></label>
+<label>Geometric turn<select id="flr-reg-angle"><option value="" disabled selected>Unknown</option>{angles.map(v=><option value={String(v)}>{v}°</option>)}</select></label>
+<label>Selected source marker<select id="flr-reg-selected"><option value="" disabled selected>Unknown</option>{ports.map(v=><option value={v}>S {v}</option>)}</select></label>
+</div>
+<div class="flr-controls"><button type="button" id="flr-reg-x-minus">X −</button><button type="button" id="flr-reg-x-plus">X +</button><button type="button" id="flr-reg-y-minus">Y −</button><button type="button" id="flr-reg-y-plus">Y +</button><button type="button" id="flr-reg-angle-minus">Turn −</button><button type="button" id="flr-reg-angle-plus">Turn +</button><button type="button" id="flr-reg-reset">Restore example</button></div>
+</fieldset>
+<p><output id="flr-reg-reading" aria-live="polite">No verified registration record.</output></p><p id="flr-reg-comparison">Current comparison unknown.</p><p id="flr-reg-selection">No current source marker selection.</p>
+<div class="flr-io"><label>Import a canonical fictional registration record <input type="file" id="flr-reg-file" accept=".json,application/json" disabled/></label><button type="button" id="flr-reg-save" disabled>Export state JSON</button><button type="button" id="flr-reg-report" disabled>Export calculation report</button></div>
+<dialog id="flr-reg-consent" aria-labelledby="flr-reg-consent-title"><h3 id="flr-reg-consent-title">Replace fictional record?</h3><p id="flr-reg-import-note"></p><div class="flr-controls"><button type="button" id="flr-reg-reject">Keep current</button><button type="button" id="flr-reg-accept">Replace record</button></div></dialog>
+<div class="flr-graphs">
+<section><h4>Transverse registration</h4><p class="flr-chart-legend"><span class="swatch flr-swatch-source"></span> Source ring <span class="swatch flr-swatch-target"></span> Receiver disc <span class="swatch flr-swatch-near"></span> Nearest selected pair</p>
+<svg id="flr-reg-plan" class="flr-graph" hidden viewBox="0 0 320 300" role="img" aria-label="Fictional projected source and receiver marker coordinates">
+<rect class="graph-paper" x="0" y="0" width="320" height="300"/><path class="graph-grid" d="M35 144 H285 M160 54 V234"/><text x="160" y="19" text-anchor="middle">Fictional transverse plane</text><g id="flr-reg-links"/><g id="flr-reg-source-points"/><g id="flr-reg-receiver-points"/><text x="160" y="292" text-anchor="middle">X right / Y up</text>
+</svg></section>
+<section><h4>Independent pair scores</h4><p class="flr-chart-legend"><span class="swatch flr-swatch-near"></span> Paired mean <span class="swatch flr-swatch-target"></span> Largest off-pair</p>
+<svg id="flr-reg-curve" class="flr-graph" hidden viewBox="0 0 320 260" role="img" aria-label="Unitless geometric pair scores over a fictional X sweep with fixed Y and turn">
+<rect class="graph-paper" x="0" y="0" width="320" height="260"/><text x="160" y="20" text-anchor="middle">Geometric score / X</text><path class="graph-grid" d="M38 49 H284 M38 130 H284 M38 211 H284 M38 49 V211 M161 49 V211 M284 49 V211"/><text x="33" y="54" text-anchor="end">1.0</text><text x="33" y="135" text-anchor="end">0.5</text><text x="33" y="216" text-anchor="end">0</text><text x="38" y="232" text-anchor="start">−12</text><text x="161" y="232" text-anchor="middle">0</text><text x="284" y="232" text-anchor="end">12</text><text x="160" y="252" text-anchor="middle">X at fixed Y / turn</text><path id="flr-reg-current-line" class="graph-cursor"/><path id="flr-reg-mean-path" class="graph-mean"/><path id="flr-reg-off-path" class="graph-off"/><circle id="flr-reg-mean-dot" class="graph-mean-dot" r="3"/><circle id="flr-reg-off-dot" class="graph-off-dot" r="5"/>
+</svg></section>
+</div>
+<p id="flr-reg-chart-note" class="flr-caption">Current geometry unavailable. No chart is inferred.</p>
+<div class="flr-scroll"><table><caption>Independent geometric pair comparison</caption><thead><tr><th scope="col">Source</th><th scope="col">R A</th><th scope="col">R B</th><th scope="col">R C</th></tr></thead><tbody id="flr-reg-record-table"></tbody></table></div>
+<p>Each cell is the declared score exp[−d²/(2 × 3²)], where d² is a squared geometric distance in arbitrary units. It is an independent pair comparison, not an optical coupling coefficient or a row-normalized distribution. Turn rotates the receiver template about its center before translation. Larger off-pair scores and lower designated-pair scores can coexist. These are not a manufacturing or alignment recipe.</p>
+</section>
+<section class="flr-panel" id="flr-references"><header><h3>03 · Documentation and original geometry</h3></header>
+<div class="flr-refs"><figure><img loading="lazy" src={a+'instrument-view.webp'} alt="Existing site-authored FL300 cell and stand rendering"/><figcaption>Original direct authored model (not an OEM photograph).</figcaption></figure><figure><img loading="lazy" src={a+'stage-view.webp'} alt="Existing site-authored stage and pickup assembly rendering"/><figcaption>Original authored stage rendering.</figcaption></figure></div>
+<div class="flr-scroll"><table><thead><tr><th scope="col">Reference</th><th scope="col">Supported identification</th><th scope="col">Limit of model</th></tr></thead><tbody>
+<tr><th scope="row"><a href={oem}>Manufacturer FL300/1603 brochure (pp. 1–4)</a></th><td>Modular optical assembly/alignment, work platform, camera and holding/positioning components.</td><td>Brochure variants are not proof of the specific historical/UC Davis unit's configuration or internal dimensions.</td></tr>
+<tr><th scope="row"><a href={family}>Current manufacturer product lines</a></th><td>Optical alignment and attachment product family.</td><td>Current family offerings are not historical model specifications.</td></tr>
+<tr><th scope="row"><a href={davis}>UC Davis installed FL300 record and photo</a></th><td>Multipurpose optoelectronic component assembly with visual registration and pickup/holding arrangements.</td><td>Facility-specific capabilities are not modeled as operating settings or calibrated performance.</td></tr>
+<tr><th scope="row"><a href={berkeley}>Berkeley primary laboratory thesis, section 6.4 and figure 6.9</a></th><td>Front photograph of opposing positioning units, central work area and console; visual registration distinguished from feedback-based alignment.</td><td>Specific photographed installation is not asserted to match either authored model exactly.</td></tr>
+<tr><th scope="row">Existing site models and drawings</th><td><a href={a+'fl300.glb'}>Original direct GLB</a> · <a href="/simulations/crystal-palace/working-models/08-05.glb.gz">Original historical installed GLB</a> · <a href={a+'build-model.py'}>Original editable model script</a> · <a href={a+'interaction.json'}>Original virtual joint record</a></td><td>Authored geometries, not OEM CAD or verified physical measurements. No real device commands, power, materials, procedures or headset validation.</td></tr>
+</tbody></table></div>
+</section>
+</article></Layout>
+<script>
+import '../../../../lib/equipment/08-05/review-client.mjs';
+import '../../../../lib/equipment/08-05/registration-client.mjs';
+</script>
+<style>
+.flr0805{--flr-matte:#e8dfce;--flr-grid:#887d6e;--flr-near:#925a25;--flr-target:#647c83;--flr-source:#38342d;max-width:1360px;margin:auto;min-width:0}
+:global(html[data-theme=dark]) .flr0805{--flr-matte:#302f2d;--flr-grid:#928674;--flr-near:#e7b878;--flr-target:#a7b6b3;--flr-source:#e8ddc7}
+.flr-intro{margin:1.2rem 0 1.5rem}.flr-intro p,.flr-panel header p{max-width:88ch}.flr-panel{min-width:0;margin:1.6rem 0;padding-top:1.1rem;border-top:1px solid var(--border)}
+.flr-panel h3,.flr-panel h4{font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);margin:.45rem 0 .6rem}.flr-caption{font-size:.94rem;line-height:1.55}
+.flr-controls,.flr-authority,.flr-io{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .7rem;margin:.65rem 0;min-width:0}
+.flr-controls label,.flr-fields label,.flr-io label{display:flex;flex-direction:column;gap:.22rem;font-size:.94rem;min-width:0;max-width:100%}.flr-controls .flr-check{flex-direction:row;align-items:center}
+.flr0805 button,.flr0805 select,.flr0805 input[type=file]{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);min-height:40px;box-sizing:border-box;padding:.44rem .64rem;border-radius:0;max-width:100%;min-width:0}
+.flr0805 button{cursor:pointer}.flr0805 button:disabled{opacity:.56;cursor:default}.flr0805 button:focus-visible,.flr0805 select:focus-visible,.flr0805 input:focus-visible{outline:2px solid var(--flr-near);outline-offset:2px}
+.flr-doc-frame{width:100%;height:clamp(340px,47vw,680px);position:relative;background:var(--flr-matte);min-width:0}
+.flr-doc-frame canvas,#flr-reg-model{width:100%;height:100%;display:block;touch-action:none;background:var(--flr-matte)}#flr-reg-model{height:clamp(360px,49vw,680px)}#flr-reg-model[hidden],.flr-graph[hidden],.flr0805 button[hidden]{display:none}
+.flr-floating-label{position:absolute;z-index:1;transform:translate(-50%,-110%);pointer-events:none;max-width:80%;padding:.22rem .36rem;color:var(--text);background:var(--panel);border:1px solid var(--border);font:inherit;font-size:.94rem;text-align:center}
+.flr-authority strong{font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);font-weight:700}
+.flr-authority span{flex:1 1 15rem;overflow-wrap:anywhere}
+.flr-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem}.flr-fields select{width:100%}
+.flr0805 fieldset{min-width:0;border:1px solid var(--border);margin:.85rem 0;padding:.7rem}
+.flr-io label{flex:1 1 15rem}.flr-io input[type=file]{width:100%;max-width:100%}
+.flr0805 dialog{max-width:min(90vw,35rem);color:var(--text);background:var(--panel);border:1px solid var(--border);padding:1rem}.flr0805 dialog::backdrop{background:#15151499}
+.flr-graphs,.flr-refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;min-width:0}.flr-graphs section{min-width:0}
+.flr-chart-legend{display:flex;gap:.28rem .48rem;align-items:center;flex-wrap:wrap;font-size:.93rem}.swatch{width:1.2rem;height:.48rem;display:inline-block;border:1px solid var(--border)}
+.flr-swatch-source{background:var(--flr-source)}.flr-swatch-target{background:var(--flr-target)}.flr-swatch-near{background:var(--flr-near)}
+.flr-graph{width:100%;height:auto;display:block;font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);font-size:16px;fill:var(--text)}
+.graph-paper{fill:var(--flr-matte)}.graph-grid{fill:none;stroke:var(--flr-grid);stroke-width:.8}.graph-cursor{fill:none;stroke:var(--flr-grid);stroke-width:1.2;stroke-dasharray:3 3}.graph-mean{fill:none;stroke:var(--flr-near);stroke-width:2.6}.graph-off{fill:none;stroke:var(--flr-target);stroke-width:2.4;stroke-dasharray:5 3}.graph-mean-dot{fill:var(--flr-near);stroke:var(--text);stroke-width:.8}.graph-off-dot{fill:none;stroke:var(--flr-target);stroke-width:2}
+.flr0805 :global(.reg-link){fill:none;stroke:var(--flr-grid);stroke-width:1.3}.flr0805 :global(.reg-near){stroke:var(--flr-near);stroke-width:2.7}.flr0805 :global(.reg-leader){fill:none;stroke:var(--flr-grid);stroke-width:.8;stroke-dasharray:2 2}
+.flr0805 :global(.reg-source){fill:none;stroke:var(--flr-source);stroke-width:1.8}.flr0805 :global(.reg-selected){stroke:var(--flr-near);stroke-width:2.5}.flr0805 :global(.reg-target){fill:var(--flr-target);stroke:var(--text);stroke-width:.7}
+.flr-scroll{overflow-x:auto;min-width:0;max-width:100%}.flr-scroll table{width:100%;min-width:24rem;border-collapse:collapse;font-size:.96rem}.flr-scroll td,.flr-scroll th{text-align:left;padding:.52rem .48rem;border-bottom:1px solid var(--border);vertical-align:top}.flr-scroll td small{display:block;color:inherit;font-size:.82rem}.flr-scroll caption{text-align:left;margin:.4rem 0;font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);font-weight:700}
+.flr0805 :global(tr[data-selected=true]){outline:1px solid var(--flr-near);outline-offset:-1px}.flr0805 :global(td[data-paired=true]){background:color-mix(in srgb,var(--flr-near) 11%,transparent)}.flr0805 :global(td[data-nearest=true]){border-bottom:2px solid var(--flr-near)}
+.flr-refs figure{margin:0;min-width:0}.flr-refs img{width:100%;height:auto;display:block}.flr-refs figcaption{font-size:.92rem;line-height:1.4}
+@media(max-width:760px){.flr-graphs,.flr-refs{grid-template-columns:1fr}.flr-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.flr0805 button,.flr0805 select,.flr0805 input[type=file]{min-height:44px}}
+@media(max-width:480px){.flr-fields{grid-template-columns:1fr}.flr-controls label{flex:1 1 100%}.flr-controls select{width:100%}.flr-caption{font-size:.95rem}:global(body.equipment-instrument:has(#flr0805) .pageTitle){overflow-wrap:anywhere;word-break:normal;min-width:0}}
+</style>
