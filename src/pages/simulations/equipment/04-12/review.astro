@@ -1,0 +1,46 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import '../../../../styles/equipment.css';
+const views=[['overview','Three-quarter'],['front','Front'],['side','Side'],['rear','Rear'],['chamber','Chamber'],['tooling','Lower fixture'],['hinge','Rear pivot'],['controls','Inactive controls'],['board','Original separate board']];
+---
+<Layout pageTitle="EVG 501 Wafer Bonder" subtitle="" description="Photo-informed dry inspection of the EVG 501 chamber, physical cover, fixture and console, with exact original source models retained." wide={true}>
+<article id="evg-doc-root" class="equipment evg-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/04-12/simulator/">Original static exhibit and square comparison</a><a href="/simulations/equipment/">Equipment register</a><a href="#evg-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">04-12 / Documentary physical model</span><h2>EVG 501</h2><p>Inspect the fitted graphite pedestal, silver console, cylindrical chamber, visible stepped upper housing, and the same dry hinged cover and lower fixture. The model is unpowered. No thermal, electrical, vacuum, force, bonding or material behavior is represented.</p></header>
+<section id="evg-doc-section">
+<div class="evg-toolbar"><label>Model <select id="evg-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric model and detached board</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="evg-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="evg-doc-reset" disabled>Reset view</button></div>
+<div id="evg-doc-views" class="evg-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'evg-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="evg-doc-frame"><canvas id="evg-doc-canvas" data-bts-preserve-backdrop="true" aria-label="EVG 501 physical source model, drag or pinch to inspect"></canvas><div id="evg-doc-label" hidden></div></div>
+<p id="evg-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="evg-toolbar"><button id="evg-doc-lid" disabled>Raise dry cover</button></div>
+<p id="evg-doc-part" aria-live="polite">Select a visible component.</p>
+<p class="evg-note">The dry cover inspection shows one same modeled articulated upper assembly around an illustrative hinge. Inspect the lower fixture after raising it. The four exterior closure-cap silhouettes and all console hardware remain passive. This is not a reproduced machine lock, release procedure, or actual equipment operation. The exact old model and <a href="/simulations/equipment/04-12/simulator/">independent unit-square comparison</a> are preserved.</p>
+</section>
+<section id="evg-evidence"><h3>Photographic and dimensional basis</h3>
+<p><strong>Inferred dimensions:</strong> The original authored cabinet estimate of 980 × 1,540 × 707 mm (width × height × depth) is retained as a source reference, not a vendor specification. The new closed model spans approximately 980 × 1,539 × 722 mm including the forward passive cap. The virtual open envelope differs; neither envelope is a measured machine clearance. The nominal 150 mm heater and the illustrated inert 100 mm sample refer to different documented tooling extents, not an asserted installed configuration.</p>
+<ul>
+<li><a href="https://www.evgroup.com/products/bonding/permanent-bonding-systems/evg501">EV Group EVG501 product record</a> and <a href="https://www.evgroup.com/fileadmin/media/products/bonding/Permanent_Bonding/EVG501_-_EVG510_Flyer_23_01.pdf#page=1">EVG501/510 flyer, V23/01</a>: graphite left pedestal, silver right console, workstation and exposed cylindrical chamber. The brochure identifies alternative tooling sizes; it does not give this cabinet's measured envelope.</li>
+<li><a href="https://www.evgroup.com/fileadmin/media/products/bonding/Permanent_Bonding/EVG500_Series_Brochure.pdf#page=2">EVG500 Series brochure, PDF page 2</a>: the open-family chamber photograph directly supports the raised rear-hinged circular cover and black handle silhouette. Its next page identifies the same compact cabinet family. Exact pivot, angle, dimensions and hidden joints are inferred.</li>
+<li><a href="https://aggiefab.tamu.edu/equipment/evg-501-wafer-bonder/">Texas A&amp;M AggieFab EVG501 facility record</a> and <a href="https://aggiefab.tamu.edu/wp-content/uploads/2022/03/Operation-Spec-EVG-501-Wafer-Bonder_Rev-B.pdf#page=6">facility photographs, pages 6–7</a>: actual installed reference for four visible closure caps, stepped steel housing, lower cup, octagonal fixture, amber perforated annulus and three retainers. That installation accommodates 100 mm specimens; this is a visual basis, not a reproduced procedure or claim that its tooling is installed in every EVG501.</li>
+<li><a href="https://cnm2.ucdavis.edu/equipment/evg-501-wafer-bonder">UC Davis CNM2 equipment page</a>: a distinct guarded upper-housing installation, evidence that configurations differ. The gray/graphite exposed family version was selected consistently instead of mixing its guard into the photographed exposed tower.</li>
+</ul>
+<p>Individual panel depths, screw pitches, cast surfaces, hinge leaves, bore sizes, fixture apertures, inert disc and all hidden supporting faces are documentary estimates. The fixture's amber holes and cover seam are actual modeled openings. Auxiliary cabinet internals, actual heater elements, fastener threads, energized circuits, vacuum train and bond interface are not reconstructed. The 76° virtual travel is a designed inspection envelope rather than a measured OEM mechanism.</p>
+<h3>Original sources</h3><p><a href="/equipment/04-12/evg501.glb" download>Original metric GLB</a> · <a href="/simulations/crystal-palace/working-models/04-12.glb.gz" download>Original historical GLB</a> · <a href="/simulations/equipment/04-12/simulator/">Original separate overlap exercise</a> · <a href="/equipment-prototypes/04-12/">Original prototype</a>. Both model byte streams are independently checked before decoding. Original analytical exercises are separate from the documentary inspection and are not extended into material behavior.</p>
+</section></article>
+</Layout>
+<script>import '../../../../lib/equipment/04-12/physical-client.mjs';</script>
+<style>
+.evg-doc{max-width:1270px;margin:auto;min-width:0;--evg-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.evg-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.evg-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.evg-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--evg-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.evg-doc :is(button,select):disabled{opacity:.5;cursor:default}.evg-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#evg-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--evg-matte:#e8dfce;background:var(--evg-matte);border:1px solid var(--evg-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #evg-doc-frame{--evg-matte:#252624}
+#evg-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#evg-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #evg-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#evg-doc-label[hidden]{display:none!important}
+.evg-doc :is(p,li){overflow-wrap:anywhere}.evg-note{font-size:.9rem}.evg-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#evg-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#evg-doc-frame{height:460px}}
+</style>
