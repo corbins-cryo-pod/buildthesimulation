@@ -1,0 +1,317 @@
+name: 07-15 Synthecon RCCS-4D bounded native second
+on:
+  push:
+    branches: [equipment/qa-07-15-synthecon-second-4b316c]
+    paths:
+      - 'scripts/equipment-models/07-15/**'
+      - '.github/workflows/equipment-07-15-synthecon-native-first.yml'
+      - 'src/lib/equipment/07-15/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: equipment-07-15-synthecon-native-second-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [normal, pointer, focus, authority, consent, gl, lifecycle, integrity, viewport, visual, narrow_320, narrow_390, narrow_768]
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      QA_CASE: ${{ matrix.case }}
+      QA_BRANCH: refs/heads/equipment/qa-07-15-synthecon-second-4b316c
+    steps:
+      - name: First natural event and evidence root
+        shell: bash
+        run: |
+          set -euo pipefail
+          export QA_OUT="$RUNNER_TEMP/synthecon-0715-evidence"
+          echo "QA_OUT=$QA_OUT" >> "$GITHUB_ENV"
+          mkdir -p "$QA_OUT"
+          python - <<'PY'
+          import json,os,pathlib
+          e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':os.environ['QA_BRANCH']}
+          assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
+          evidence={k:e[k]for k in expected};assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted'))
+          (pathlib.Path(os.environ['QA_OUT'])/'first-natural-event.json').write_text(json.dumps(evidence,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Exact independently reviewed source and separate additive QA ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          out=pathlib.Path(os.environ['QA_OUT']);git=lambda *a:subprocess.check_output(['git',*a]);oid=lambda x:git('rev-parse',x).decode().strip()
+          assert oid('HEAD')==os.environ['GITHUB_SHA']
+          assert oid('HEAD~3')=='f61a565f8e28431fab814ec4996d48542cd3a3de' and oid('HEAD~3^{tree}')=='be02ea4d232a3c6db5989f4f9feedb3854cdd550'
+          assert oid('HEAD~2')=='efee0e84c31c11ff82dbb4e2a09107799a2f62f7' and oid('HEAD~2^{tree}')=='4c913ce7283dd0ecbaf0248d84467f868c32387d'
+          assert oid('HEAD~1')=='4b316c275932203b654c976b8804f0e799ee95d4' and oid('HEAD~1^{tree}')=='85bcc87fb3aae173290e31649aa4c626c48df0e2'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          qa=['.github/workflows/equipment-07-15-synthecon-native-first.yml','docs/equipment-development/07-15-native-qa.md']+['scripts/equipment-models/07-15/'+p for p in ('scan.mjs','runtime.js','geometry.mjs','ray.py','browser.py','union.py','build-index.py','source-pins.json')]
+          pins=json.loads(pathlib.Path('scripts/equipment-models/07-15/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==84
+          source={r['path']:('M'if r['mainGit']else'A')for r in pins if r['mainGit']!=r['git']};assert len(source)==15 and list(source.values()).count('A')==13
+          def changes(a,b):return {p:k for k,p in (x.split('\t')for x in git('diff','--name-status','--no-renames',a,b).decode().splitlines())}
+          assert changes('HEAD~3','HEAD~2')==source and changes('HEAD~2','HEAD~1')=={'docs/equipment-development/07-15-synthecon-source.md': 'M', 'src/lib/equipment/07-15/camera-input.mjs': 'M', 'src/lib/equipment/07-15/gesture.mjs': 'M', 'src/lib/equipment/07-15/tracer-rig.mjs': 'M', 'tests/equipment-07-15-camera-input.test.mjs': 'M', 'tests/equipment-07-15-current.test.mjs': 'M', 'tests/equipment-07-15-documentary.test.mjs': 'M', 'tests/equipment-07-15-tracer-client.test.mjs': 'M'} and changes('HEAD~3','HEAD~1')==source and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
+          assert [leaves(x)for x in ('HEAD~3','HEAD~2','HEAD~1','HEAD')]==[9589,9602,9602,9612]
+          for r in pins:
+           b=pathlib.Path(r['path']).read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
+           for ref in ('HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]=='100644 blob '+r['git']
+           base=git('ls-tree','HEAD~3','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
+          (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
+          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~3'),'baseTree':oid('HEAD~3^{tree}'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
+          keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME');(out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
+          PY
+      - name: Independently preserve original official RED and exact run artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior="$QA_OUT/prior-first"
+          mkdir -p "$prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53065520924" > "$prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53065520924/attempts/1/jobs?per_page=100" > "$prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53065520924/artifacts?per_page=100" > "$prior/artifacts.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18372131935/zip" > "$prior/strict-union.zip"
+          python - "$prior" <<'PRIORFIRST'
+          import hashlib,json,pathlib,sys,zipfile
+          d=pathlib.Path(sys.argv[1]);read=lambda n:json.loads((d/n).read_text());expected=json.loads('{"run":53065520924,"head":"f3f88c8edf8ecd843e5a6713a5a0bed88fb6c18b","branch":"equipment/qa-07-15-synthecon-first-4b316c","jobs":{"capture (viewport)":[164320496930,"success"],"capture (narrow_768)":[164320497161,"success"],"capture (normal)":[164320497195,"success"],"capture (integrity)":[164320497217,"success"],"capture (gl)":[164320497220,"success"],"capture (focus)":[164320497227,"success"],"capture (lifecycle)":[164320497230,"success"],"capture (narrow_390)":[164320497239,"success"],"capture (authority)":[164320497242,"success"],"capture (consent)":[164320497249,"success"],"capture (visual)":[164320497288,"success"],"capture (pointer)":[164320497346,"success"],"capture (narrow_320)":[164320497419,"success"],"strict-union":[164322695994,"failure"]},"artifacts":{"synthecon-0715-strict-union":[18372131935,466788,"sha256:bc5c4dda78d71e1f8451ba4e7ee522e3508aa5efd0dc4423773d870459ed2819"],"synthecon-0715-lifecycle":[18371787530,1052320,"sha256:115519ac4aad7b8c329c677b87c2f0988f0112dcde23310bd960d0402fe21cc3"],"synthecon-0715-normal":[18371761297,2852093,"sha256:099d22e7287146de02e11064356a1d29070dc1de07b2840f744d185df25cdc26"],"synthecon-0715-viewport":[18371572091,710211,"sha256:f56b6d2f06ea0c9eb5a868c9d45d3e6def9a67c66f79b3a018d543b878154c5a"],"synthecon-0715-integrity":[18371373291,637330,"sha256:82a7dc38e9f18a279da4759b47a0c9afb2a9c4af51ddac5035342e8b088e66cc"],"synthecon-0715-narrow_320":[18371288699,8930757,"sha256:9e2d8089b636cea6b5373ae0cc9f1bbba8524a2f9197e3efef7f0817c20fa00b"],"synthecon-0715-pointer":[18371042519,3467311,"sha256:90fb3d50f2f94faa49c0585988fa7f54302c4279cf8ff5a497b2a5f1965b3730"],"synthecon-0715-consent":[18370908686,710897,"sha256:47db80ae9493f676ce85b742917ed3502932566b4d28356f95985771f611c1b2"],"synthecon-0715-narrow_390":[18370858538,8632071,"sha256:856c7d6473020600e48f13a45da099515fcca2bb78610be9c4652796d3f47139"],"synthecon-0715-narrow_768":[18370853828,10649991,"sha256:6701c1f10d66c74fc644885faef5d595443a5087cf792dc6792e4b1f47000ac9"],"synthecon-0715-authority":[18370784064,1019520,"sha256:52edd90fdb7bdf228dbeedb2e57d921c2ffd7ddc7221d05ae80b908edbe4f4a8"],"synthecon-0715-focus":[18370739076,2084768,"sha256:8357605df0467f7e992aa35634bfb6bdee034dd32cb623626076f0ee6b8c45e2"],"synthecon-0715-gl":[18370538554,635433,"sha256:5713c7420bb1749e0ff426b94529e037a6466128dd23316f9facdf76eb1f499b"],"synthecon-0715-visual":[18370464821,15806650,"sha256:1edf56cc9a7f6bacebca1d0d3fa21cf6c2c9ac8ebd5cabb3d54b9afc448fe20f"]},"conclusion":"failure"}')
+          r,j,a=read('run.json'),read('jobs.json'),read('artifacts.json')
+          assert (r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(expected['run'],expected['head'],expected['branch'],1,'push','completed','failure')
+          assert j['total_count']==len(j['jobs'])==14 and a['total_count']==len(a['artifacts'])==14
+          assert {x['name']:[x['id'],x['conclusion']]for x in j['jobs']}==expected['jobs']
+          assert all((x['run_id'],x['head_sha'],x['run_attempt'],x['status'])==(expected['run'],expected['head'],1,'completed')for x in j['jobs'])
+          for x in j['jobs']:
+           steps={q['name']:q['conclusion']for q in x['steps']}
+           assert (steps['Exact official natural jobs and independent strict union']=='failure' if x['name']=='strict-union' else steps['Actual headful native Chromium case']=='success')
+          assert {x['name']:[x['id'],x['size_in_bytes'],x['digest']]for x in a['artifacts']}==expected['artifacts']
+          assert all(x['workflow_run']['id']==expected['run']and x['workflow_run']['head_sha']==expected['head']and x['workflow_run']['head_branch']==expected['branch']for x in a['artifacts'])
+          raw=(d/'strict-union.zip').read_bytes();assert(len(raw),hashlib.sha256(raw).hexdigest())==(466788,'bc5c4dda78d71e1f8451ba4e7ee522e3508aa5efd0dc4423773d870459ed2819')
+          with zipfile.ZipFile(d/'strict-union.zip')as z:
+           assert len(z.namelist())==36 and z.testzip()is None
+           lineage=json.loads(z.read('lineage.json'));assert(lineage['qa'],lineage['qaTree'],lineage['sourceCommit'],lineage['sourceTree'])==(expected['head'],'9f54ac2b56c05b10168d9cb5c4c630b38831f0ee','4b316c275932203b654c976b8804f0e799ee95d4','85bcc87fb3aae173290e31649aa4c626c48df0e2')
+           assert len(json.loads(z.read('scan.json')))==13 and 'compiled/manifest.json'in z.namelist()and 'compiled/route-graph.json'in z.namelist()and z.read('union.json')==b''
+          (d/'verified.json').write_text(json.dumps(expected,indent=2)+'\n')
+          PRIORFIRST
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Pinned Node 22 source and independent geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node22.txt"
+          npm ci
+          node --test --test-reporter=tap tests/equipment-07-15.test.mjs tests/equipment-07-15-current.test.mjs tests/equipment-07-15-tracer-client.test.mjs tests/equipment-07-15-documentary.test.mjs tests/equipment-07-15-camera-input.test.mjs | tee "$QA_OUT/source22.tap"
+          node scripts/equipment-models/07-15/geometry.mjs > "$QA_OUT/expected22.json"
+          node scripts/equipment-models/07-15/scan.mjs --selftest > "$QA_OUT/scan22-selftest.json"
+          node --test --test-reporter=tap tests/equipment-07-15.test.mjs | tee "$QA_OUT/original22.tap"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Pinned Node 24 and unchanged standard production build
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node24.txt"
+          node --test --test-reporter=tap tests/equipment-07-15.test.mjs tests/equipment-07-15-current.test.mjs tests/equipment-07-15-tracer-client.test.mjs tests/equipment-07-15-documentary.test.mjs tests/equipment-07-15-camera-input.test.mjs | tee "$QA_OUT/source24.tap"
+          node scripts/equipment-models/07-15/geometry.mjs > "$QA_OUT/expected24.json"
+          node scripts/equipment-models/07-15/scan.mjs --selftest > "$QA_OUT/scan24-selftest.json"
+          node --test --test-reporter=tap tests/equipment-07-15.test.mjs | tee "$QA_OUT/original24.tap"
+          npm run build --ignore-scripts | tee "$QA_OUT/build.log"
+          node scripts/equipment-models/07-15/scan.mjs --retain-compiled dist "$QA_OUT/compiled"
+          node scripts/equipment-models/07-15/scan.mjs --minifier-selftest > "$QA_OUT/minifier-fixture.json"
+          node scripts/equipment-models/07-15/scan.mjs dist > "$QA_OUT/scan.json"
+          node scripts/equipment-models/07-15/scan.mjs --dependencies dist > "$QA_OUT/graph.json"
+          python scripts/equipment-models/07-15/build-index.py dist "$QA_OUT/graph.json" > "$QA_OUT/built-index.json"
+          git diff --exit-code -- src/lib/equipment/07-15/ src/components/equipment/TracerRing.astro src/pages/simulations/equipment/07-15/ public/equipment/07-15/ public/simulations/crystal-palace/working-models/07-15.glb.gz
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Actual runner native prerequisites and modeled verifier negatives
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0 CairoSVG==2.8.2
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome.txt"
+          echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          if [ "$QA_CASE" = focus ] && ! command -v xdotool >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xdotool; fi
+          python scripts/equipment-models/07-15/ray.py > "$QA_OUT/ray-selftest.txt"
+          python scripts/equipment-models/07-15/union.py --selftest > "$QA_OUT/union-selftest.json"
+      - name: Actual headful native Chromium case
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_OUT/browser"
+          if [ "$QA_CASE" = focus ]; then
+            driver_root="$RUNNER_TEMP/tsx-focus-driver"
+            wheel_dir="$RUNNER_TEMP/tsx-focus-wheel"
+            mkdir -p "$driver_root" "$wheel_dir"
+            python -m pip download --no-deps --only-binary=:all: --dest "$wheel_dir" playwright==1.57.0
+            wheel="$wheel_dir/playwright-1.57.0-py3-none-manylinux1_x86_64.whl"
+            python -m pip install --no-deps --no-index --target "$driver_root" "$wheel"
+            python - "$wheel" "$driver_root" "$QA_OUT" <<'PY'
+          import sys,pathlib,hashlib,json,zipfile
+          wheel,root,out=map(pathlib.Path,sys.argv[1:]);root=root.resolve();sha=lambda b:hashlib.sha256(b).hexdigest();member='playwright/driver/package/lib/server/chromium/crPage.js';path=root/member
+          wb=wheel.read_bytes();assert (len(wb),sha(wb))==(45975252,'284ed5a706b7c389a06caa431b2f0ba9ac4130113c3a779767dda758c2497bb1')
+          with zipfile.ZipFile(wheel)as z:pre=z.read(member)
+          assert path.read_bytes()==pre and (len(pre),sha(pre))==(46641,'71aab16b0912f23cb9aa3095b8072bfc6fbd6e47e4e13a7be3684b796aa1cd28')
+          old=b'promises.push(this._client.send("Emulation.setFocusEmulationEnabled", { enabled: true }));';assert pre.count(old)==1
+          post=pre.replace(old,old.replace(b'true',b'false'));assert (len(post),sha(post))==(46642,'13b187fcf0558fb182751ada23d5864f5ba1daba7a7b5b585cfd7a7b974c63cd')
+          path.write_bytes(post);(out/'focus-crPage-original.js').write_bytes(pre);(out/'focus-crPage-patched.js').write_bytes(post)
+          (out/'focus-driver.json').write_text(json.dumps({'version':'1.57.0','originalSHA256':sha(pre),'patchedSHA256':sha(post),'wheelSHA256':sha(wb),'replacements':1},indent=2)+'\n')
+          PY
+            export PYTHONPATH="$driver_root${PYTHONPATH:+:$PYTHONPATH}"
+            export RCCS_FOCUS_DRIVER_ROOT="$driver_root"
+          fi
+          xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/07-15/browser.py --case "$QA_CASE" --dist "$GITHUB_WORKSPACE/dist" --out "$QA_OUT/browser" --chrome "$QA_CHROME" --sites "$QA_OUT/scan.json" --expected "$QA_OUT/expected24.json" --revision "$GITHUB_SHA" 2>&1 | tee "$QA_OUT/browser.log"
+      - name: Retain all native and partial evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_OUT"
+          python - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ['QA_OUT']);r=root/'runner.json';runner=json.loads(r.read_text())if r.exists()else{}
+          files={}
+          for p in sorted(root.rglob('*')):
+           if p.is_file()and p.name!='artifact-inventory.json':
+            assert not p.is_symlink();b=p.read_bytes();files[p.relative_to(root).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          (root/'artifact-inventory.json').write_text(json.dumps({'runner':runner,'files':files},indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthecon-0715-${{ matrix.case }}
+          path: ${{ env.QA_OUT }}
+          if-no-files-found: warn
+          retention-days: 14
+  strict-union:
+    if: always()
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Initialize strict actual aggregate paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "QA_UNION=$RUNNER_TEMP/synthecon-0715-union" >> "$GITHUB_ENV"
+          echo "QA_INPUT=$RUNNER_TEMP/synthecon-0715-input" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/synthecon-0715-union" "$RUNNER_TEMP/synthecon-0715-input"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Independently reprove exact direct-source and first additive QA ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          out=pathlib.Path(os.environ['QA_UNION']);git=lambda *a:subprocess.check_output(['git',*a]);oid=lambda x:git('rev-parse',x).decode().strip()
+          assert oid('HEAD')==os.environ['GITHUB_SHA']
+          assert oid('HEAD~3')=='f61a565f8e28431fab814ec4996d48542cd3a3de' and oid('HEAD~3^{tree}')=='be02ea4d232a3c6db5989f4f9feedb3854cdd550'
+          assert oid('HEAD~2')=='efee0e84c31c11ff82dbb4e2a09107799a2f62f7' and oid('HEAD~2^{tree}')=='4c913ce7283dd0ecbaf0248d84467f868c32387d'
+          assert oid('HEAD~1')=='4b316c275932203b654c976b8804f0e799ee95d4' and oid('HEAD~1^{tree}')=='85bcc87fb3aae173290e31649aa4c626c48df0e2'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          qa=['.github/workflows/equipment-07-15-synthecon-native-first.yml','docs/equipment-development/07-15-native-qa.md']+['scripts/equipment-models/07-15/'+p for p in ('scan.mjs','runtime.js','geometry.mjs','ray.py','browser.py','union.py','build-index.py','source-pins.json')]
+          pins=json.loads(pathlib.Path('scripts/equipment-models/07-15/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==84
+          source={r['path']:('M'if r['mainGit']else'A')for r in pins if r['mainGit']!=r['git']};assert len(source)==15 and list(source.values()).count('A')==13
+          def changes(a,b):return {p:k for k,p in (x.split('\t')for x in git('diff','--name-status','--no-renames',a,b).decode().splitlines())}
+          assert changes('HEAD~3','HEAD~2')==source and changes('HEAD~2','HEAD~1')=={'docs/equipment-development/07-15-synthecon-source.md': 'M', 'src/lib/equipment/07-15/camera-input.mjs': 'M', 'src/lib/equipment/07-15/gesture.mjs': 'M', 'src/lib/equipment/07-15/tracer-rig.mjs': 'M', 'tests/equipment-07-15-camera-input.test.mjs': 'M', 'tests/equipment-07-15-current.test.mjs': 'M', 'tests/equipment-07-15-documentary.test.mjs': 'M', 'tests/equipment-07-15-tracer-client.test.mjs': 'M'} and changes('HEAD~3','HEAD~1')==source and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
+          assert [leaves(x)for x in ('HEAD~3','HEAD~2','HEAD~1','HEAD')]==[9589,9602,9602,9612]
+          for r in pins:
+           b=pathlib.Path(r['path']).read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
+           for ref in ('HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]=='100644 blob '+r['git']
+           base=git('ls-tree','HEAD~3','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
+          (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
+          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~3'),'baseTree':oid('HEAD~3^{tree}'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
+          PY
+      - name: Independently preserve original official RED and exact run artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prior="$QA_UNION/prior-first"
+          mkdir -p "$prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53065520924" > "$prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53065520924/attempts/1/jobs?per_page=100" > "$prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53065520924/artifacts?per_page=100" > "$prior/artifacts.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18372131935/zip" > "$prior/strict-union.zip"
+          python - "$prior" <<'PRIORFIRST'
+          import hashlib,json,pathlib,sys,zipfile
+          d=pathlib.Path(sys.argv[1]);read=lambda n:json.loads((d/n).read_text());expected=json.loads('{"run":53065520924,"head":"f3f88c8edf8ecd843e5a6713a5a0bed88fb6c18b","branch":"equipment/qa-07-15-synthecon-first-4b316c","jobs":{"capture (viewport)":[164320496930,"success"],"capture (narrow_768)":[164320497161,"success"],"capture (normal)":[164320497195,"success"],"capture (integrity)":[164320497217,"success"],"capture (gl)":[164320497220,"success"],"capture (focus)":[164320497227,"success"],"capture (lifecycle)":[164320497230,"success"],"capture (narrow_390)":[164320497239,"success"],"capture (authority)":[164320497242,"success"],"capture (consent)":[164320497249,"success"],"capture (visual)":[164320497288,"success"],"capture (pointer)":[164320497346,"success"],"capture (narrow_320)":[164320497419,"success"],"strict-union":[164322695994,"failure"]},"artifacts":{"synthecon-0715-strict-union":[18372131935,466788,"sha256:bc5c4dda78d71e1f8451ba4e7ee522e3508aa5efd0dc4423773d870459ed2819"],"synthecon-0715-lifecycle":[18371787530,1052320,"sha256:115519ac4aad7b8c329c677b87c2f0988f0112dcde23310bd960d0402fe21cc3"],"synthecon-0715-normal":[18371761297,2852093,"sha256:099d22e7287146de02e11064356a1d29070dc1de07b2840f744d185df25cdc26"],"synthecon-0715-viewport":[18371572091,710211,"sha256:f56b6d2f06ea0c9eb5a868c9d45d3e6def9a67c66f79b3a018d543b878154c5a"],"synthecon-0715-integrity":[18371373291,637330,"sha256:82a7dc38e9f18a279da4759b47a0c9afb2a9c4af51ddac5035342e8b088e66cc"],"synthecon-0715-narrow_320":[18371288699,8930757,"sha256:9e2d8089b636cea6b5373ae0cc9f1bbba8524a2f9197e3efef7f0817c20fa00b"],"synthecon-0715-pointer":[18371042519,3467311,"sha256:90fb3d50f2f94faa49c0585988fa7f54302c4279cf8ff5a497b2a5f1965b3730"],"synthecon-0715-consent":[18370908686,710897,"sha256:47db80ae9493f676ce85b742917ed3502932566b4d28356f95985771f611c1b2"],"synthecon-0715-narrow_390":[18370858538,8632071,"sha256:856c7d6473020600e48f13a45da099515fcca2bb78610be9c4652796d3f47139"],"synthecon-0715-narrow_768":[18370853828,10649991,"sha256:6701c1f10d66c74fc644885faef5d595443a5087cf792dc6792e4b1f47000ac9"],"synthecon-0715-authority":[18370784064,1019520,"sha256:52edd90fdb7bdf228dbeedb2e57d921c2ffd7ddc7221d05ae80b908edbe4f4a8"],"synthecon-0715-focus":[18370739076,2084768,"sha256:8357605df0467f7e992aa35634bfb6bdee034dd32cb623626076f0ee6b8c45e2"],"synthecon-0715-gl":[18370538554,635433,"sha256:5713c7420bb1749e0ff426b94529e037a6466128dd23316f9facdf76eb1f499b"],"synthecon-0715-visual":[18370464821,15806650,"sha256:1edf56cc9a7f6bacebca1d0d3fa21cf6c2c9ac8ebd5cabb3d54b9afc448fe20f"]},"conclusion":"failure"}')
+          r,j,a=read('run.json'),read('jobs.json'),read('artifacts.json')
+          assert (r['id'],r['head_sha'],r['head_branch'],r['run_attempt'],r['event'],r['status'],r['conclusion'])==(expected['run'],expected['head'],expected['branch'],1,'push','completed','failure')
+          assert j['total_count']==len(j['jobs'])==14 and a['total_count']==len(a['artifacts'])==14
+          assert {x['name']:[x['id'],x['conclusion']]for x in j['jobs']}==expected['jobs']
+          assert all((x['run_id'],x['head_sha'],x['run_attempt'],x['status'])==(expected['run'],expected['head'],1,'completed')for x in j['jobs'])
+          for x in j['jobs']:
+           steps={q['name']:q['conclusion']for q in x['steps']}
+           assert (steps['Exact official natural jobs and independent strict union']=='failure' if x['name']=='strict-union' else steps['Actual headful native Chromium case']=='success')
+          assert {x['name']:[x['id'],x['size_in_bytes'],x['digest']]for x in a['artifacts']}==expected['artifacts']
+          assert all(x['workflow_run']['id']==expected['run']and x['workflow_run']['head_sha']==expected['head']and x['workflow_run']['head_branch']==expected['branch']for x in a['artifacts'])
+          raw=(d/'strict-union.zip').read_bytes();assert(len(raw),hashlib.sha256(raw).hexdigest())==(466788,'bc5c4dda78d71e1f8451ba4e7ee522e3508aa5efd0dc4423773d870459ed2819')
+          with zipfile.ZipFile(d/'strict-union.zip')as z:
+           assert len(z.namelist())==36 and z.testzip()is None
+           lineage=json.loads(z.read('lineage.json'));assert(lineage['qa'],lineage['qaTree'],lineage['sourceCommit'],lineage['sourceTree'])==(expected['head'],'9f54ac2b56c05b10168d9cb5c4c630b38831f0ee','4b316c275932203b654c976b8804f0e799ee95d4','85bcc87fb3aae173290e31649aa4c626c48df0e2')
+           assert len(json.loads(z.read('scan.json')))==13 and 'compiled/manifest.json'in z.namelist()and 'compiled/route-graph.json'in z.namelist()and z.read('union.json')==b''
+          (d/'verified.json').write_text(json.dumps(expected,indent=2)+'\n')
+          PRIORFIRST
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+          cache: npm
+      - name: Independent fresh standard production rebuild
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build --ignore-scripts | tee "$QA_UNION/build.log"
+          node scripts/equipment-models/07-15/scan.mjs --retain-compiled dist "$QA_UNION/compiled"
+          node scripts/equipment-models/07-15/scan.mjs --minifier-selftest > "$QA_UNION/minifier-fixture.json"
+          node scripts/equipment-models/07-15/scan.mjs dist > "$QA_UNION/scan.json"
+          node scripts/equipment-models/07-15/scan.mjs --dependencies dist > "$QA_UNION/graph.json"
+          python scripts/equipment-models/07-15/build-index.py dist "$QA_UNION/graph.json" > "$QA_UNION/built-index.json"
+          node scripts/equipment-models/07-15/geometry.mjs > "$QA_UNION/expected24.json"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: synthecon-0715-*
+          path: ${{ env.QA_INPUT }}
+          merge-multiple: false
+      - name: Exact official natural jobs and independent strict union
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install Pillow==12.1.0 CairoSVG==2.8.2
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/1/jobs?per_page=100" > "$QA_UNION/jobs.json"
+          python scripts/equipment-models/07-15/union.py --input "$QA_INPUT" --jobs "$QA_UNION/jobs.json" --revision "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --independent "$QA_UNION" | tee "$QA_UNION/union.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthecon-0715-strict-union
+          path: ${{ env.QA_UNION }}
+          if-no-files-found: warn
+          retention-days: 14
