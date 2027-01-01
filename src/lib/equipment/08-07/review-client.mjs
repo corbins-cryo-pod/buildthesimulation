@@ -14,7 +14,8 @@ async function setup(){
  for(const [p,co,k]of [[[1,2,2],0xfffbef,2.4],[[-2,1,-2],0xa7d2ee,1.3]]){const z=new T.DirectionalLight(co,k);z.position.set(...p);scene.add(z)}
  const nativeLost=()=>!r||r.getContext().isContextLost();
  const ready=()=>!departed&&!disposed&&!lost&&!nativeLost()&&!!active;
- const clearFrame=()=>{lastFrame=null;gesture?.clear();label.hidden=true};
+ const hideLabel=()=>{label.hidden=true;label.style.visibility='hidden';for(const k of ['anchorX','anchorY','sourcePart','sourceAsset','shifted'])delete label.dataset[k]};
+ const clearFrame=()=>{lastFrame=null;gesture?.clear();hideLabel()};
  const invalidateFrame=reason=>{clearFrame();if(active&&!departed&&!disposed){frameHeld=true;status.textContent=reason+' Part text remains documentary.';previewControls(false)}};
  const same=(a,b)=>!!a&&!!b&&Object.keys(a).every(k=>a[k]===b[k]);
  const matte=()=>document.documentElement.dataset.theme==='dark'?'#302f2d':'#e8dfce';
@@ -39,10 +40,29 @@ async function setup(){
  const frameKey=()=>asset+':'+view+':'+lidOpen+':'+flipped+':'+loaded;
  const fixed=(v)=>configured?.width===v.width&&configured?.height===v.height&&configured?.ratio===v.ratio&&can.width===v.w&&can.height===v.h&&r.getPixelRatio()===v.ratio&&camera.aspect===v.width/v.height&&framedView===frameKey();
  function showLabel(v){
-  label.hidden=true;if(!$('label-toggle').checked||!record||!v)return;
+  hideLabel();if(!$('label-toggle').checked||!record||!v)return;
   const part=(asset==='direct'?directParts:installedParts).find(p=>p.id===chosen);if(!part)return;const box=partBounds(record.nodes,part);if(box.isEmpty())return;
   box.getCenter(center);const local=center.clone().project(camera);if(!Number.isFinite(local.x)||!Number.isFinite(local.y)||!Number.isFinite(local.z)||Math.abs(local.x)>.95||Math.abs(local.y)>.90||Math.abs(local.z)>1)return;
-  const w=root.getBoundingClientRect();label.style.left=(v.x-w.x+(local.x+1)*v.width/2)+'px';label.style.top=(v.y-w.y+(1-local.y)*v.height/2)+'px';label.hidden=false;
+  // Keep the existing projected visible-group centre independent of the
+  // box placement. Measure the native border box with its text wrapped to
+  // the current canvas, then move the box rather than moving the anchor.
+  const owned=()=>root.isConnected&&root.ownerDocument===document&&can.parentElement===root&&label.isConnected&&label.ownerDocument===document&&label.parentElement===root;
+  const fresh=()=>owned()&&same(lastFrame,v)&&same(viewport(),v)&&fixed(v);
+  if(!fresh())return;
+  const anchorX=(local.x+1)*v.width/2,anchorY=(1-local.y)*v.height/2;
+  const x=v.x+anchorX,y=v.y+anchorY,positive=b=>[b.x,b.y,b.width,b.height].every(Number.isFinite)&&b.width>0&&b.height>0;
+  label.style.left='0px';label.style.top='0px';label.style.maxWidth=(.8*v.width)+'px';label.hidden=false;
+  const b=label.getBoundingClientRect();
+  if(label.offsetParent!==root||!positive(b)||b.width>v.width||b.height>v.height||label.scrollWidth>label.clientWidth||label.scrollHeight>label.clientHeight||!fresh()){hideLabel();return}
+  // A subpixel inset, only when spare space exists, avoids rounding the
+  // fitted box outside the canvas. No overflow clipping or hidden text.
+  const ix=Math.min(.5,(v.width-b.width)/2),iy=Math.min(.5,(v.height-b.height)/2),clamp=(n,a,z)=>Math.min(Math.max(n,a),z);
+  const wantX=x-b.width/2,wantY=y-1.1*b.height;
+  const left=clamp(wantX,v.x+ix,v.x+v.width-b.width-ix),top=clamp(wantY,v.y+iy,v.y+v.height-b.height-iy);
+  label.style.left=(left-b.x)+'px';label.style.top=(top-b.y)+'px';
+  const fitted=label.getBoundingClientRect();
+  if(!positive(fitted)||fitted.x<v.x||fitted.y<v.y||fitted.x+fitted.width>v.x+v.width||fitted.y+fitted.height>v.y+v.height||label.scrollWidth>label.clientWidth||label.scrollHeight>label.clientHeight||!fresh()){hideLabel();return}
+  label.dataset.anchorX=String(anchorX);label.dataset.anchorY=String(anchorY);label.dataset.sourcePart=chosen;label.dataset.sourceAsset=asset;label.dataset.shifted=String(left!==wantX||top!==wantY);label.style.visibility='visible';
  }
  function render(){
   const v=viewport();if(!v)return false;if(!same(lastFrame,v)||!fixed(v))clearFrame();
