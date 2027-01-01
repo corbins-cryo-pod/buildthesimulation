@@ -1,0 +1,319 @@
+name: 08-08 AMADA WL-300A bounded native fifth
+on:
+  push:
+    branches: [equipment/qa-08-08-amada-wl300a-sixth-b99ade]
+    paths:
+      - 'scripts/equipment-models/08-08/**'
+      - '.github/workflows/equipment-08-08-amada-wl300a-native-first.yml'
+      - 'src/lib/equipment/08-08/**'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: equipment-08-08-amada-wl300a-native-first-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [normal, pointer, focus, authority, consent, gl, lifecycle, integrity, viewport, visual, narrow_320, narrow_390, narrow_768]
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      QA_CASE: ${{ matrix.case }}
+      QA_BRANCH: refs/heads/equipment/qa-08-08-amada-wl300a-sixth-b99ade
+    steps:
+      - name: First natural event of isolated sixth branch and evidence root
+        shell: bash
+        run: |
+          set -euo pipefail
+          export QA_OUT="$RUNNER_TEMP/amada-0808-evidence"
+          echo "QA_OUT=$QA_OUT" >> "$GITHUB_ENV"
+          mkdir -p "$QA_OUT"
+          python - <<'PY'
+          import json,os,pathlib
+          e=json.loads(pathlib.Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+          expected={'created':True,'forced':False,'deleted':False,'before':'0'*40,'after':os.environ['GITHUB_SHA'],'ref':os.environ['QA_BRANCH']}
+          assert os.environ['GITHUB_EVENT_NAME']=='push' and os.environ['GITHUB_RUN_ATTEMPT']=='1' and os.environ['GITHUB_REF']==expected['ref']
+          evidence={k:e[k]for k in expected};assert evidence==expected and all(e[k] is expected[k] for k in ('created','forced','deleted'))
+          (pathlib.Path(os.environ['QA_OUT'])/'first-natural-event.json').write_text(json.dumps(evidence,indent=2)+'\n')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Exact independently reviewed source and separate additive QA ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          out=pathlib.Path(os.environ['QA_OUT']);git=lambda *a:subprocess.check_output(['git',*a]);oid=lambda x:git('rev-parse',x).decode().strip()
+          assert oid('HEAD')==os.environ['GITHUB_SHA']
+          assert oid('HEAD~3')=='f61a565f8e28431fab814ec4996d48542cd3a3de' and oid('HEAD~3^{tree}')=='be02ea4d232a3c6db5989f4f9feedb3854cdd550'
+          assert oid('HEAD~2')=='ad8305d16dc88a417d7413d43233386eae5e023e' and oid('HEAD~2^{tree}')=='e5cd7307d33ef42418612c486ca0ab6860e4b885'
+          assert oid('HEAD~1')=='b99ade0c0a1d37ad790b8e0183bb6e9148abd791' and oid('HEAD~1^{tree}')=='c9eb74c702bb47f3c26a9c94aef1da80939b7e5a'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          qa=['.github/workflows/equipment-08-08-amada-wl300a-native-first.yml','docs/equipment-development/08-08-native-qa.md']+['scripts/equipment-models/08-08/'+p for p in ('scan.mjs','runtime.js','geometry.mjs','ray.py','browser.py','union.py','build-index.py','source-pins.json')]
+          pins=json.loads(pathlib.Path('scripts/equipment-models/08-08/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==77
+          source={r['path']:('M'if r['mainGit']else'A')for r in pins if r['mainGit']!=r['git']};assert len(source)==16 and list(source.values()).count('A')==15
+          def changes(a,b):return {p:k for k,p in (x.split('\t')for x in git('diff','--name-status','--no-renames',a,b).decode().splitlines())}
+          assert changes('HEAD~3','HEAD~2')==source and changes('HEAD~3','HEAD~1')==source and changes('HEAD~2','HEAD~1')=={p:'M'for p in ['src/pages/simulations/equipment/08-08/review.astro', 'tests/equipment-08-08-review-geometry.test.mjs', 'docs/equipment-development/08-08-review.md']} and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
+          assert [leaves(x)for x in ('HEAD~3','HEAD~2','HEAD~1','HEAD')]==[9589,9604,9604,9614]
+          for r in pins:
+           b=pathlib.Path(r['path']).read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
+           for ref in ('HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]=='100644 blob '+r['git']
+           base=git('ls-tree','HEAD~3','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
+          (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
+          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~3'),'baseTree':oid('HEAD~3^{tree}'),'priorSourceCommit':oid('HEAD~2'),'priorSourceTree':oid('HEAD~2^{tree}'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
+          keys=('QA_CASE','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','GITHUB_SHA','GITHUB_REF','GITHUB_JOB','RUNNER_OS','RUNNER_ARCH','RUNNER_NAME');(out/'runner.json').write_text(json.dumps({k:os.environ[k]for k in keys},indent=2)+'\n')
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.15.0'
+          cache: npm
+      - name: Pinned Node 22 source and independent geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node22.txt"
+          npm ci
+          node --test --test-reporter=tap tests/equipment-08-08*.mjs | tee "$QA_OUT/source22.tap"
+          node scripts/equipment-models/08-08/geometry.mjs > "$QA_OUT/expected22.json"
+          node scripts/equipment-models/08-08/scan.mjs --selftest > "$QA_OUT/scan22-selftest.json"
+          node --test --test-reporter=tap tests/equipment-08-08.mjs | tee "$QA_OUT/original22.tap"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Pinned Node 24 and unchanged standard production build
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version | tee "$QA_OUT/node24.txt"
+          node --test --test-reporter=tap tests/equipment-08-08*.mjs | tee "$QA_OUT/source24.tap"
+          node scripts/equipment-models/08-08/geometry.mjs > "$QA_OUT/expected24.json"
+          node scripts/equipment-models/08-08/scan.mjs --selftest > "$QA_OUT/scan24-selftest.json"
+          node --test --test-reporter=tap tests/equipment-08-08.mjs | tee "$QA_OUT/original24.tap"
+          npm run build --ignore-scripts | tee "$QA_OUT/build.log"
+          node scripts/equipment-models/08-08/scan.mjs --retain-compiled dist "$QA_OUT/compiled"
+          node scripts/equipment-models/08-08/scan.mjs --minifier-selftest > "$QA_OUT/minifier-fixture.json"
+          node scripts/equipment-models/08-08/scan.mjs dist > "$QA_OUT/scan.json"
+          node scripts/equipment-models/08-08/scan.mjs --dependencies dist > "$QA_OUT/graph.json"
+          python scripts/equipment-models/08-08/build-index.py dist "$QA_OUT/graph.json" > "$QA_OUT/built-index.json"
+          git diff --exit-code -- src/lib/equipment/08-08/ src/pages/simulations/equipment/08-08/ public/equipment/08-08/ public/simulations/crystal-palace/working-models/08-08.glb.gz
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Actual runner native prerequisites and modeled verifier negatives
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0 Pillow==12.1.0 CairoSVG==2.8.2 fonttools==4.61.1
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee "$QA_OUT/chrome.txt"
+          echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xvfb xauth; fi
+          if [ "$QA_CASE" = focus ] && ! command -v xdotool >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y xdotool; fi
+          python scripts/equipment-models/08-08/ray.py > "$QA_OUT/ray-selftest.txt"
+          python scripts/equipment-models/08-08/browser.py --selftest > "$QA_OUT/browser-selftest.json"
+          python scripts/equipment-models/08-08/union.py --selftest > "$QA_OUT/union-selftest.json"
+      - name: Verify all three immutable official historical failures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_OUT/prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53090144360" > "$QA_OUT/prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53090144360/attempts/1/jobs?per_page=100" > "$QA_OUT/prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53090144360/artifacts?per_page=100" > "$QA_OUT/prior/artifacts.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18381358335/zip" > "$QA_OUT/prior/normal.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18382515929/zip" > "$QA_OUT/prior/strict.zip"
+          mkdir -p "$QA_OUT/prior2"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53092097793" > "$QA_OUT/prior2/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53092097793/attempts/1/jobs?per_page=100" > "$QA_OUT/prior2/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53092097793/artifacts?per_page=100" > "$QA_OUT/prior2/artifacts.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18383445002/zip" > "$QA_OUT/prior2/normal.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18382134026/zip" > "$QA_OUT/prior2/strict.zip"
+          mkdir -p "$QA_OUT/prior3"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53095560638" > "$QA_OUT/prior3/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53095560638/attempts/1/jobs?per_page=100" > "$QA_OUT/prior3/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53095560638/artifacts?per_page=100" > "$QA_OUT/prior3/artifacts.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18383398985/zip" > "$QA_OUT/prior3/visual.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18384750364/zip" > "$QA_OUT/prior3/narrow_768.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18384566981/zip" > "$QA_OUT/prior3/strict.zip"
+          mkdir -p "$QA_OUT/prior4"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53100546374" > "$QA_OUT/prior4/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53100546374/attempts/1/jobs?per_page=100" > "$QA_OUT/prior4/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53100546374/artifacts?per_page=100" > "$QA_OUT/prior4/artifacts.json"
+          mkdir -p "$QA_OUT/prior5"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53103747170" > "$QA_OUT/prior5/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53103747170/attempts/1/jobs?per_page=100" > "$QA_OUT/prior5/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53103747170/artifacts?per_page=100" > "$QA_OUT/prior5/artifacts.json"
+          python scripts/equipment-models/08-08/union.py --prior-check-only --prior-root "$QA_OUT/prior" --prior2-root "$QA_OUT/prior2" --prior3-root "$QA_OUT/prior3" --prior4-root "$QA_OUT/prior4" --prior5-root "$QA_OUT/prior5" --independent "$QA_OUT" | tee "$QA_OUT/prior-verified.json"
+      - name: Actual headful native Chromium case
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_OUT/browser"
+          if [ "$QA_CASE" = focus ]; then
+            driver_root="$RUNNER_TEMP/amada-wl300a-focus-driver"
+            wheel_dir="$RUNNER_TEMP/amada-wl300a-focus-wheel"
+            mkdir -p "$driver_root" "$wheel_dir"
+            python -m pip download --no-deps --only-binary=:all: --dest "$wheel_dir" playwright==1.57.0
+            wheel="$wheel_dir/playwright-1.57.0-py3-none-manylinux1_x86_64.whl"
+            python -m pip install --no-deps --no-index --target "$driver_root" "$wheel"
+            python - "$wheel" "$driver_root" "$QA_OUT" <<'PY'
+          import sys,pathlib,hashlib,json,zipfile
+          wheel,root,out=map(pathlib.Path,sys.argv[1:]);root=root.resolve();sha=lambda b:hashlib.sha256(b).hexdigest();member='playwright/driver/package/lib/server/chromium/crPage.js';path=root/member
+          wb=wheel.read_bytes();assert (len(wb),sha(wb))==(45975252,'284ed5a706b7c389a06caa431b2f0ba9ac4130113c3a779767dda758c2497bb1')
+          with zipfile.ZipFile(wheel)as z:pre=z.read(member)
+          assert path.read_bytes()==pre and (len(pre),sha(pre))==(46641,'71aab16b0912f23cb9aa3095b8072bfc6fbd6e47e4e13a7be3684b796aa1cd28')
+          old=b'promises.push(this._client.send("Emulation.setFocusEmulationEnabled", { enabled: true }));';assert pre.count(old)==1
+          post=pre.replace(old,old.replace(b'true',b'false'));assert (len(post),sha(post))==(46642,'13b187fcf0558fb182751ada23d5864f5ba1daba7a7b5b585cfd7a7b974c63cd')
+          path.write_bytes(post);(out/'focus-crPage-original.js').write_bytes(pre);(out/'focus-crPage-patched.js').write_bytes(post)
+          (out/'focus-driver.json').write_text(json.dumps({'version':'1.57.0','originalSHA256':sha(pre),'patchedSHA256':sha(post),'wheelSHA256':sha(wb),'replacements':1},indent=2)+'\n')
+          PY
+            export PYTHONPATH="$driver_root${PYTHONPATH:+:$PYTHONPATH}"
+            export AMADA_FOCUS_DRIVER_ROOT="$driver_root"
+          fi
+          timeout --signal=TERM --kill-after=15s 45m xvfb-run -a -s "-screen 0 1600x1200x24" python scripts/equipment-models/08-08/browser.py --case "$QA_CASE" --dist "$GITHUB_WORKSPACE/dist" --out "$QA_OUT/browser" --chrome "$QA_CHROME" --sites "$QA_OUT/scan.json" --expected "$QA_OUT/expected24.json" --revision "$GITHUB_SHA" 2>&1 | tee "$QA_OUT/browser.log"
+      - name: Retain all native and partial evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_OUT"
+          python - <<'PY'
+          import hashlib,json,os,pathlib
+          root=pathlib.Path(os.environ['QA_OUT']);r=root/'runner.json';runner=json.loads(r.read_text())if r.exists()else{}
+          files={}
+          for p in sorted(root.rglob('*')):
+           if p.is_file()and p.name!='artifact-inventory.json':
+            assert not p.is_symlink();b=p.read_bytes();files[p.relative_to(root).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          (root/'artifact-inventory.json').write_text(json.dumps({'runner':runner,'files':files},indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: amada-0808-${{ matrix.case }}
+          path: ${{ env.QA_OUT }}
+          if-no-files-found: warn
+          retention-days: 14
+  strict-union:
+    if: always()
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Initialize strict actual aggregate paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "QA_UNION=$RUNNER_TEMP/amada-0808-union" >> "$GITHUB_ENV"
+          echo "QA_INPUT=$RUNNER_TEMP/amada-0808-input" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/amada-0808-union" "$RUNNER_TEMP/amada-0808-input"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Independently reprove exact direct-source and separate additive QA ancestry
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          out=pathlib.Path(os.environ['QA_UNION']);git=lambda *a:subprocess.check_output(['git',*a]);oid=lambda x:git('rev-parse',x).decode().strip()
+          assert oid('HEAD')==os.environ['GITHUB_SHA']
+          assert oid('HEAD~3')=='f61a565f8e28431fab814ec4996d48542cd3a3de' and oid('HEAD~3^{tree}')=='be02ea4d232a3c6db5989f4f9feedb3854cdd550'
+          assert oid('HEAD~2')=='ad8305d16dc88a417d7413d43233386eae5e023e' and oid('HEAD~2^{tree}')=='e5cd7307d33ef42418612c486ca0ab6860e4b885'
+          assert oid('HEAD~1')=='b99ade0c0a1d37ad790b8e0183bb6e9148abd791' and oid('HEAD~1^{tree}')=='c9eb74c702bb47f3c26a9c94aef1da80939b7e5a'
+          for ref,parent in [('HEAD','HEAD~1'),('HEAD~1','HEAD~2'),('HEAD~2','HEAD~3')]:assert git('rev-list','--parents','-n','1',ref).decode().split()==[oid(ref),oid(parent)]
+          qa=['.github/workflows/equipment-08-08-amada-wl300a-native-first.yml','docs/equipment-development/08-08-native-qa.md']+['scripts/equipment-models/08-08/'+p for p in ('scan.mjs','runtime.js','geometry.mjs','ray.py','browser.py','union.py','build-index.py','source-pins.json')]
+          pins=json.loads(pathlib.Path('scripts/equipment-models/08-08/source-pins.json').read_text());assert len(pins)==len({r['path']for r in pins})==77
+          source={r['path']:('M'if r['mainGit']else'A')for r in pins if r['mainGit']!=r['git']};assert len(source)==16 and list(source.values()).count('A')==15
+          def changes(a,b):return {p:k for k,p in (x.split('\t')for x in git('diff','--name-status','--no-renames',a,b).decode().splitlines())}
+          assert changes('HEAD~3','HEAD~2')==source and changes('HEAD~3','HEAD~1')==source and changes('HEAD~2','HEAD~1')=={p:'M'for p in ['src/pages/simulations/equipment/08-08/review.astro', 'tests/equipment-08-08-review-geometry.test.mjs', 'docs/equipment-development/08-08-review.md']} and changes('HEAD~1','HEAD')=={p:'A'for p in qa}
+          leaves=lambda ref:len(git('ls-tree','-r','-z',ref).split(b'\0'))-1
+          assert [leaves(x)for x in ('HEAD~3','HEAD~2','HEAD~1','HEAD')]==[9589,9604,9604,9614]
+          for r in pins:
+           b=pathlib.Path(r['path']).read_bytes();assert (len(b),hashlib.sha256(b).hexdigest(),hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest())==(r['bytes'],r['sha256'],r['git'])
+           for ref in ('HEAD~1','HEAD'):assert git('ls-tree',ref,'--',r['path']).decode().split('\t')[0]=='100644 blob '+r['git']
+           base=git('ls-tree','HEAD~3','--',r['path']).decode().strip();assert (base.split('\t')[0].split()[-1]if base else None)==r['mainGit']
+          (out/'source-pins.json').write_text(json.dumps(pins,indent=2)+'\n')
+          (out/'lineage.json').write_text(json.dumps({'base':oid('HEAD~3'),'baseTree':oid('HEAD~3^{tree}'),'priorSourceCommit':oid('HEAD~2'),'priorSourceTree':oid('HEAD~2^{tree}'),'sourceCommit':oid('HEAD~1'),'sourceTree':oid('HEAD~1^{tree}'),'qa':oid('HEAD'),'qaTree':oid('HEAD^{tree}'),'qaPaths':sorted(qa)},indent=2)+'\n')
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+          cache: npm
+      - name: Independent fresh standard production rebuild
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build --ignore-scripts | tee "$QA_UNION/build.log"
+          node scripts/equipment-models/08-08/scan.mjs --retain-compiled dist "$QA_UNION/compiled"
+          node scripts/equipment-models/08-08/scan.mjs --minifier-selftest > "$QA_UNION/minifier-fixture.json"
+          node scripts/equipment-models/08-08/scan.mjs dist > "$QA_UNION/scan.json"
+          node scripts/equipment-models/08-08/scan.mjs --dependencies dist > "$QA_UNION/graph.json"
+          python scripts/equipment-models/08-08/build-index.py dist "$QA_UNION/graph.json" > "$QA_UNION/built-index.json"
+          node scripts/equipment-models/08-08/geometry.mjs > "$QA_UNION/expected24.json"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: amada-0808-*
+          path: ${{ env.QA_INPUT }}
+          merge-multiple: false
+      - name: Exact official natural jobs and independent strict union
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install Pillow==12.1.0 CairoSVG==2.8.2 fonttools==4.61.1
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/1/jobs?per_page=100" > "$QA_UNION/jobs.json"
+          mkdir -p "$QA_UNION/prior"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53090144360" > "$QA_UNION/prior/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53090144360/attempts/1/jobs?per_page=100" > "$QA_UNION/prior/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53090144360/artifacts?per_page=100" > "$QA_UNION/prior/artifacts.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18381358335/zip" > "$QA_UNION/prior/normal.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18382515929/zip" > "$QA_UNION/prior/strict.zip"
+          mkdir -p "$QA_UNION/prior2"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53092097793" > "$QA_UNION/prior2/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53092097793/attempts/1/jobs?per_page=100" > "$QA_UNION/prior2/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53092097793/artifacts?per_page=100" > "$QA_UNION/prior2/artifacts.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18383445002/zip" > "$QA_UNION/prior2/normal.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18382134026/zip" > "$QA_UNION/prior2/strict.zip"
+          mkdir -p "$QA_UNION/prior3"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53095560638" > "$QA_UNION/prior3/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53095560638/attempts/1/jobs?per_page=100" > "$QA_UNION/prior3/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53095560638/artifacts?per_page=100" > "$QA_UNION/prior3/artifacts.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18383398985/zip" > "$QA_UNION/prior3/visual.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18384750364/zip" > "$QA_UNION/prior3/narrow_768.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18384566981/zip" > "$QA_UNION/prior3/strict.zip"
+          mkdir -p "$QA_UNION/prior4"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53100546374" > "$QA_UNION/prior4/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53100546374/attempts/1/jobs?per_page=100" > "$QA_UNION/prior4/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53100546374/artifacts?per_page=100" > "$QA_UNION/prior4/artifacts.json"
+          mkdir -p "$QA_UNION/prior5"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53103747170" > "$QA_UNION/prior5/run.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53103747170/attempts/1/jobs?per_page=100" > "$QA_UNION/prior5/jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/53103747170/artifacts?per_page=100" > "$QA_UNION/prior5/artifacts.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18386564453/zip" > "$QA_UNION/prior5/narrow_390.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18387637106/zip" > "$QA_UNION/prior5/strict.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18386560866/zip" > "$QA_UNION/prior4/normal.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18387041049/zip" > "$QA_UNION/prior4/strict.zip"
+          python scripts/equipment-models/08-08/union.py --input "$QA_INPUT" --jobs "$QA_UNION/jobs.json" --revision "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --independent "$QA_UNION" --prior-root "$QA_UNION/prior" --prior2-root "$QA_UNION/prior2" --prior3-root "$QA_UNION/prior3" --prior4-root "$QA_UNION/prior4" --prior5-root "$QA_UNION/prior5" | tee "$QA_UNION/union.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: amada-0808-strict-union
+          path: ${{ env.QA_UNION }}
+          if-no-files-found: warn
+          retention-days: 14
