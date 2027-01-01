@@ -1,0 +1,101 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {modes,offsets,steps} from '../../../../lib/equipment/08-06/tension-ledger.mjs';
+const a='/equipment/08-06/';
+const oem='https://ific.uv.es/elec/files/dage4000.pdf';
+const cambridge='https://indico.cern.ch/event/407833/contributions/1855120/attachments/1126069/1607650/WirebondingCambs.pdf#page=4';
+const waterloo='https://uwaterloo.ca/centre-advanced-materials-joining/research-areas/analytical-equipment/dage-4000-multi-purpose-tester';
+const davis='https://cnm2.ucdavis.edu/equipment/nordson-dage-4000-bond-tester-system';
+---
+<Layout pageTitle="DAGE 4000 bond testing" description="Inspect the original DAGE 4000 models and compare an abstract two-anchor elastic network." wide={true}>
+<article id="dage0806" class="dage0806">
+<nav class="dage-nav"><a href="/simulations/equipment/">Equipment register</a> · <a href="/simulations/equipment/08-06/">Equipment 08-06</a> · <a href="/simulations/equipment/08-06/simulator/">Original virtual pull replay</a> · <a href="#dage-references">Source notes</a></nav>
+<header class="dage-intro"><small>08-06 / Packaging and characterization / Documentary and fictional mechanics</small><h2>Legacy WP100 wire-pull representation</h2><p>The original metric direct model and more detailed installed Palace representation remain intact. A detached teaching exhibit compares the geometry and changing elasticity of two idealized legs under a chosen displacement direction. The lateral case is a geometric analogy, not an installed shear cartridge or a physical shear test.</p></header>
+<section class="dage-panel" id="dage-documentary">
+<header><h3>01 · Original equipment views</h3><p>Inspect the existing chassis, binocular optics, workholder, virtual coupon, cartridge and hook. The direct model includes author-defined stage and hook visual offsets; the historical model remains passive in its original installed coordinates. Both are authored representations rather than OEM CAD or metrology scans.</p></header>
+<div class="dage-controls">
+<label>Source model <select id="dage-doc-asset-mode" disabled><option value="direct">Original metric model</option><option value="history">Historical installed Palace model</option></select></label>
+<label>Inspect part <select id="dage-doc-part"><option value="">Loading source labels…</option></select></label>
+<label class="dage-check"><input type="checkbox" id="dage-doc-label-toggle" checked/> Show floating part label</label>
+<button id="dage-doc-camera-reset" type="button">Reset camera</button>
+</div>
+<div id="dage-doc-views" class="dage-controls"><button type="button" data-view="whole">Whole model</button><button type="button" data-view="front">Front and controls</button><button type="button" data-view="stage">Coupon close-up</button><button type="button" data-view="head">Cartridge close-up</button><button type="button" data-view="optics">Optics close-up</button><button type="button" data-view="rear">Rear casing</button></div>
+<div class="dage-controls"><label>Legacy stage preview <select id="dage-doc-stage-preview" disabled><option value="B1">B1 position</option><option value="B2" selected>B2 center</option><option value="B3">B3 position</option></select></label><button id="dage-doc-hook-preview" type="button" aria-pressed="false" disabled>Preview legacy lowered pose</button><button id="dage-doc-coupon-preview" type="button" aria-pressed="true" disabled>Hide teaching coupon</button></div>
+<div id="dage-doc-viewport" class="dage-doc-frame"><canvas id="dage-doc-model" data-bts-preserve-backdrop="true" aria-label="Original DAGE 4000 documentary equipment model"></canvas><div id="dage-doc-part-label" class="dage-floating-label" hidden></div></div>
+<p id="dage-doc-asset" role="status" aria-live="polite">Loading original metric model…</p><p id="dage-doc-part-info">Source part details will appear here.</p>
+<p class="dage-caption">Orbit and zoom, or tap a visible original part. These legacy visual offsets and coupon visibility changes do not execute the old replay, change a record, represent a physical load, or assert calibrated stage travel, actual approach or equipment safety. The <a href="/simulations/equipment/08-06/simulator/">original virtual pull replay</a> remains separate; its fixed synthetic trace and predeclared failure annotation are not measured strength.</p>
+</section>
+<section class="dage-panel" id="dage-tension">
+<header><h3>02 · Fictional two-anchor elastic geometry</h3><p>Two fixed anchors support an enlarged movable node in a schematic plane. Choose its reference offset, displacement axis and abstract movement step. The muted reference ring and dashed legs show the undeformed positions. Solid legs change length and color; a leg shorter than its reference length contributes no tension. The board is not the real DAGE workholder and the legs are not a model of an actual wire material.</p></header>
+<div class="dage-authority"><strong id="dage-ten-authority">Read only</strong><span id="dage-ten-status" role="status" aria-live="polite">Loading fictional spring record…</span><button type="button" id="dage-ten-claim" disabled>Request writer authority</button></div>
+<div class="dage-controls"><button type="button" id="dage-ten-overview">Board overview</button><button type="button" id="dage-ten-cards">Read controls and markers</button></div>
+<canvas id="dage-ten-model" data-bts-preserve-backdrop="true" aria-label="Detached fictional two-anchor teaching board with physical mode, offset and step controls" hidden></canvas>
+<fieldset id="dage-ten-controls" disabled><legend>Fictional spring controls</legend>
+<div class="dage-fields">
+<label>Displacement direction <select id="dage-ten-mode"><option value="" disabled selected>Unknown</option>{modes.map(v=><option value={v}>{v==='pull'?'Pull axis':'Lateral analogy'}</option>)}</select></label>
+<label>Reference offset (unitless) <select id="dage-ten-offset"><option value="" disabled selected>Unknown</option>{offsets.map(v=><option value={String(v)}>{v}</option>)}</select></label>
+<label>Abstract movement step <select id="dage-ten-step"><option value="" disabled selected>Unknown</option>{steps.map(v=><option value={String(v)}>{v}</option>)}</select></label>
+</div>
+<div class="dage-controls"><button type="button" id="dage-ten-step-minus">Step −</button><button type="button" id="dage-ten-step-plus">Step +</button><button type="button" id="dage-ten-reset">Restore example</button></div>
+</fieldset>
+<p><output id="dage-ten-reading" aria-live="polite">No verified spring record.</output></p><p id="dage-ten-comparison">Current energy and reaction unknown.</p><p id="dage-ten-selection">No current fictional geometry.</p>
+<div class="dage-io"><label>Import a canonical fictional spring record <input type="file" id="dage-ten-file" accept=".json,application/json" disabled/></label><button type="button" id="dage-ten-save" disabled>Export state JSON</button><button type="button" id="dage-ten-report" disabled>Export calculation report</button></div>
+<dialog id="dage-ten-consent" aria-labelledby="dage-ten-consent-title"><h3 id="dage-ten-consent-title">Replace fictional record?</h3><p id="dage-ten-import-note"></p><div class="dage-controls"><button type="button" id="dage-ten-reject">Keep current</button><button type="button" id="dage-ten-accept">Replace record</button></div></dialog>
+<div class="dage-graphs">
+<section><h4>Fictional network geometry</h4><p class="dage-chart-legend"><span class="swatch dage-swatch-near"></span> Extended leg <span class="swatch dage-swatch-grid"></span> Zero-tension leg <span class="swatch dage-swatch-target"></span> Reference and restoring arrow</p>
+<svg id="dage-ten-plan" class="dage-graph" hidden viewBox="0 0 320 300" role="img" aria-label="Fictional two-anchor network with reference legs, current node, and restoring reaction arrow">
+<rect class="graph-paper" x="0" y="0" width="320" height="300"/><text x="160" y="22" text-anchor="middle">Fictional network</text><path class="graph-grid" d="M48 220 H272 M160 45 V220"/><g id="dage-ten-plan-geometry"/><text x="160" y="286" text-anchor="middle">X right / Y up</text>
+</svg></section>
+<section><h4>Dimensionless energy and reaction</h4><p class="dage-chart-legend"><span class="swatch dage-swatch-near"></span> Stored energy <span class="swatch dage-swatch-target"></span> Axis resistance</p>
+<svg id="dage-ten-curve" class="dage-graph" hidden viewBox="0 0 320 300" role="img" aria-label="Fictional stored energy and axis resistance over five abstract displacement steps">
+<rect class="graph-paper" x="0" y="0" width="320" height="300"/><text x="160" y="22" text-anchor="middle">Dimensionless response</text><path class="graph-grid" d="M48 58 H288 M48 116 H288 M48 174 H288 M48 232 H288 M48 58 V232 M168 58 V232 M288 58 V232"/>
+<text x="40" y="64" text-anchor="end">3</text><text x="40" y="122" text-anchor="end">2</text><text x="40" y="180" text-anchor="end">1</text><text x="40" y="238" text-anchor="end">0</text>
+<text x="48" y="257" text-anchor="middle">0</text><text x="168" y="257" text-anchor="middle">1</text><text x="288" y="257" text-anchor="middle">2</text><text x="160" y="284" text-anchor="middle">Abstract displacement</text>
+<path id="dage-ten-current-line" class="graph-cursor"/><path id="dage-ten-energy-path" class="graph-energy"/><path id="dage-ten-resistance-path" class="graph-resistance"/><circle id="dage-ten-energy-dot" class="graph-energy-dot" r="3.5"/><circle id="dage-ten-resistance-dot" class="graph-resistance-dot" r="5.5"/>
+</svg></section>
+</div>
+<p id="dage-ten-chart-note" class="dage-caption">Current fictional geometry unavailable. No chart is inferred.</p>
+<div class="dage-scroll"><table><caption>Fictional unit spring calculation</caption><thead><tr><th scope="col">Leg</th><th scope="col">Reference length</th><th scope="col">Current length</th><th scope="col">Extension</th><th scope="col">Condition</th><th scope="col">Energy</th><th scope="col">Reaction (X,Y)</th></tr></thead><tbody id="dage-ten-record-table"></tbody></table></div>
+<p>Fixed anchors are at X = −4 and +4, Y = 0. The reference node is at the selected offset, Y = 3. Each step displaces it by one half of an arbitrary coordinate unit along the selected axis. The leg rest lengths are defined by the reference geometry. Their extensions are max(0, length − rest length); unit spring energy is one half the squared extension. The negative energy gradient gives the restoring vector. The displayed axis resistance is the opposite component along the displacement direction. Nothing here assigns a material stiffness, physical unit, measured force, failure threshold, or actual shear stress. The lateral case only changes direction in the same mathematical network.</p>
+</section>
+<section class="dage-panel" id="dage-references"><header><h3>03 · Documentation and original geometry</h3></header>
+<div class="dage-scroll"><table><thead><tr><th scope="col">Reference</th><th scope="col">Supported identification</th><th scope="col">Limit of model</th></tr></thead><tbody>
+<tr><th scope="row"><a href={oem}>Original Dage 4000 manufacturer brochure (2008, pp. 2–4)</a></th><td>Adjustable binocular viewing arrangement, joystick controls, replaceable load cartridges, workholder options and nominal legacy chassis envelope.</td><td>Brochure family capacities are documentary, not a calibrated result or proof of the specific installed unit's configuration. No procedure or settings reproduced.</td></tr>
+<tr><th scope="row"><a href={cambridge}>University of Cambridge laboratory photo, 2015, p. 4</a></th><td>Actual photographed legacy body, microscope, circular stage and WP100 pull, BS250 bond-shear and DS100 die-shear cartridge labels.</td><td>Different configured cartridges are not interchangeable assumptions. The site depicts a nominal WP100 wire-pull representation only.</td></tr>
+<tr><th scope="row"><a href={waterloo}>University of Waterloo Dage 4000 record and photograph</a></th><td>Separate wire-pull and bond-shear cartridge categories documented at that facility.</td><td>Facility-specific capacity is not a measured device response here.</td></tr>
+<tr><th scope="row"><a href={davis}>UC Davis installed DAGE 4000 record (links facility manual)</a></th><td>Facility records distinguish the available ball and die shear configuration and the broader instrument family.</td><td>Linked manual was not independently opened; no operating procedure reproduced and no claim that its installed configuration matches the site model.</td></tr>
+<tr><th scope="row">Existing site models and documentation</th><td><a href={a+'dage-4000.glb'}>Original direct GLB</a> · <a href="/simulations/crystal-palace/working-models/08-06.glb.gz">Original historical installed GLB</a> · <a href={a+'build-model.py'}>Original editable model script</a> · <a href={a+'vr-station.json'}>Original virtual pose record</a> · <a href={a+'references.json'}>Original source references</a></td><td>Exact original authored geometry and virtual control shapes. No real hardware operation, calibrated load, wire metrology, destructive test, materials qualification, or headset verification.</td></tr>
+</tbody></table></div>
+</section>
+</article></Layout>
+<script>
+import '../../../../lib/equipment/08-06/review-client.mjs';
+import '../../../../lib/equipment/08-06/tension-client.mjs';
+</script>
+<style>
+.dage0806{--dage-matte:#e8dfce;--dage-grid:#887d6e;--dage-near:#925a25;--dage-target:#647c83;--dage-source:#38342d;max-width:1360px;margin:auto;min-width:0}
+:global(html[data-theme=dark]) .dage0806{--dage-matte:#302f2d;--dage-grid:#928674;--dage-near:#e7b878;--dage-target:#a7b6b3;--dage-source:#e8ddc7}
+.dage-intro{margin:1.2rem 0 1.5rem}.dage-intro p,.dage-panel header p{max-width:88ch}.dage-panel{min-width:0;margin:1.6rem 0;padding-top:1.1rem;border-top:1px solid var(--border)}
+.dage-panel h3,.dage-panel h4{font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);margin:.45rem 0 .6rem}.dage-caption{font-size:.94rem;line-height:1.55}
+.dage-controls,.dage-authority,.dage-io{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .7rem;margin:.65rem 0;min-width:0}
+.dage-controls label,.dage-fields label,.dage-io label{display:flex;flex-direction:column;gap:.22rem;font-size:.94rem;min-width:0;max-width:100%}.dage-controls .dage-check{flex-direction:row;align-items:center}
+.dage0806 button,.dage0806 select,.dage0806 input[type=file]{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);min-height:40px;box-sizing:border-box;padding:.44rem .64rem;border-radius:0;max-width:100%;min-width:0}
+.dage0806 button{cursor:pointer}.dage0806 button:disabled{opacity:.56;cursor:default}.dage0806 button:focus-visible,.dage0806 select:focus-visible,.dage0806 input:focus-visible{outline:2px solid var(--dage-near);outline-offset:2px}
+.dage-doc-frame{width:100%;height:clamp(340px,47vw,680px);position:relative;background:var(--dage-matte);min-width:0}
+.dage-doc-frame canvas,#dage-ten-model{width:100%;height:100%;display:block;touch-action:none;background:var(--dage-matte)}#dage-ten-model{height:clamp(360px,49vw,680px)}#dage-ten-model[hidden],.dage-graph[hidden],.dage0806 button[hidden],.dage-floating-label[hidden]{display:none}
+.dage-floating-label{position:absolute;z-index:1;transform:translate(-50%,-110%);pointer-events:none;max-width:80%;padding:.22rem .36rem;color:var(--text);background:var(--panel);border:1px solid var(--border);font:inherit;font-size:.94rem;text-align:center}
+.dage-authority strong{font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);font-style:normal;font-weight:700}.dage-authority span{flex:1 1 15rem;overflow-wrap:anywhere}
+.dage-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem}.dage-fields select{width:100%}
+.dage0806 fieldset{min-width:0;border:1px solid var(--border);margin:.85rem 0;padding:.7rem}
+.dage-io label{flex:1 1 15rem}.dage-io input[type=file]{width:100%;max-width:100%}
+.dage0806 dialog{max-width:min(90vw,35rem);color:var(--text);background:var(--panel);border:1px solid var(--border);padding:1rem}.dage0806 dialog::backdrop{background:#15151499}
+.dage-graphs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;min-width:0}.dage-graphs section{min-width:0}
+.dage-chart-legend{display:flex;gap:.28rem .48rem;align-items:center;flex-wrap:wrap;font-size:.93rem}.swatch{width:1.2rem;height:.48rem;display:inline-block;border:1px solid var(--border)}
+.dage-swatch-grid{background:var(--dage-grid)}.dage-swatch-target{background:var(--dage-target)}.dage-swatch-near{background:var(--dage-near)}
+.dage-graph{width:100%;height:auto;display:block;font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);font-size:18px;fill:var(--text)}
+.graph-paper{fill:var(--dage-matte)}.graph-grid{fill:none;stroke:var(--dage-grid);stroke-width:1}.graph-cursor{fill:none;stroke:var(--dage-grid);stroke-width:1.2;stroke-dasharray:3 3}.graph-energy{fill:none;stroke:var(--dage-near);stroke-width:3}.graph-resistance{fill:none;stroke:var(--dage-target);stroke-width:2.5;stroke-dasharray:5 3}.graph-energy-dot{fill:var(--dage-near);stroke:var(--text);stroke-width:.8}.graph-resistance-dot{fill:none;stroke:var(--dage-target);stroke-width:2}
+.dage0806 :global(.ten-reference){fill:none;stroke:var(--dage-target);stroke-width:5;stroke-dasharray:5 4}.dage0806 :global(.ten-leg){fill:none;stroke-width:2.6}.dage0806 :global(.ten-loaded){stroke:var(--dage-near)}.dage0806 :global(.ten-rest){stroke:var(--dage-grid)}.dage0806 :global(.ten-reference-circle){fill:none;stroke:var(--dage-target);stroke-width:2;stroke-dasharray:3 2}.dage0806 :global(.ten-anchor){fill:var(--dage-source);stroke:var(--text);stroke-width:.6}.dage0806 :global(.ten-node){fill:var(--dage-near);stroke:var(--text);stroke-width:.8}.dage0806 :global(.ten-reaction){fill:none;stroke:var(--dage-target);stroke-width:2.2}
+.dage-scroll{overflow-x:auto;min-width:0;max-width:100%}.dage-scroll table{width:100%;min-width:39rem;border-collapse:collapse;font-size:.96rem}.dage-scroll td,.dage-scroll th{text-align:left;padding:.52rem .48rem;border-bottom:1px solid var(--border);vertical-align:top}.dage-scroll caption{text-align:left;margin:.4rem 0;font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);font-weight:700}
+@media(max-width:760px){.dage-graphs{grid-template-columns:1fr}.dage-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.dage0806 button,.dage0806 select,.dage0806 input[type=file]{min-height:44px}}
+@media(max-width:480px){.dage-fields{grid-template-columns:1fr}.dage-controls label{flex:1 1 100%}.dage-controls select{width:100%}.dage-caption{font-size:.95rem}:global(body:has(#dage0806) .pageTitle){overflow-wrap:anywhere;word-break:normal;min-width:0}}
+</style>
