@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>05–07 · Summit 11000B-AP · Build the Simulation</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%232b2822'/%3E%3Cpath d='M7 16h18M16 7v18' stroke='%23e2c69a' stroke-width='2'/%3E%3C/svg%3E"><link rel="stylesheet" href="./station.css"></head>
+<body>
+<header class="masthead"><a href="/">Build the Simulation</a><a class="crumb" href="/simulations/equipment/05-07/">Equipment register / Electrical metrology / 05–07</a><button id="theme" type="button">Light theme</button></header>
+<main>
+ <header class="title"><div><p class="eyebrow">05–07 / manual electrical probe station · dry witness</p><h1>Summit 11000B-AP</h1><p class="subtitle">Cascade Microtech · 200 mm ambient chuck · independent HI / LO DC probes</p></div><aside><b>Enhanced documentary geometry · inferred details</b><p>Nominal family envelope 862 × 811 × 831 mm W × H × D; nominal 745 × 20 × 595 mm platen. The enhanced scene models a dry open bay, stepped ring, true perforated chuck, independently moving pointed tips and plausible drive profiles. Inferred detail; no serial metrology or live hardware.</p></aside></header>
+ <p class="notice">Dry virtual handling and original passive-network calculation only. One authored 1 kΩ coupon remains physical R0; report R1 is mathematical. No physical contact, current, measurement, hardware control, RF/thermal behavior, qualified clearance or manufactured circuit. The simulated HI / LO source link is not real wiring.</p>
+ <p id="authority" class="authority" role="status">Checking exact source assets and saved state…</p>
+ <section class="pair top">
+  <article class="panel instrument-panel"><header class="panel-head"><h2>Instrument</h2><span>Enhanced metric geometry / orbit · zoom · pan</span></header>
+   <div class="views" aria-label="Inspection views">
+    <button data-pose="broad">Overall</button><button data-pose="front">Front</button><button data-pose="side">Side</button><button data-pose="rear">Rear</button><button data-pose="photo">Installation angle</button><button data-pose="shield">Access shield</button><button data-pose="drawer">Rollout</button><button data-pose="load-coupon">Load inspection</button><button data-pose="tray">Staging coupon</button><button data-pose="chuck">Chuck</button><button data-pose="pad">Pad datum</button><button data-pose="contacts">Probe macro</button><button data-pose="hi">HI positioner</button><button data-pose="lo">LO positioner</button><button data-pose="smu">Ideal source</button><button data-pose="console">Teaching console</button><button data-pose="manual-drives">Manual drives</button><button data-pose="microscope">Microscope</button><button data-pose="under-platen">Under platen</button>
+   </div>
+   <div class="canvas-wrap"><canvas id="instrument" data-bts-preserve-backdrop data-unrecovered-graphics="held" aria-label="Interactive exact-source Summit 3D instrument"></canvas><aside id="graphics-held" class="graphics-held">Graphics held until a verified scene can be drawn. No saved custody is shown.</aside></div>
+   <p id="reference-only" class="notice" hidden>Reference cabinet only. No recovered coupon, shield, drawer, probes, electrical link or report.</p>
+   <p class="caption">Original source hardware and two authored plaques are retained. The staging support, fixed coupon, point-datum markers and source display are authored educational additions. Select actual shield, rollout handle, coupon, tip, source or console to manipulate the dry station. The under-platen load inspection is an actual source sightline, not hidden geometry. Original donor tip envelope extended ≈60.2 µm below its ideal contact origin; the enhanced cone apex aligns with that source datum, while only the solver origin defines modeled contact.</p>
+   <dl class="readout"><div><dt>Dry shield</dt><dd id="lid">Unknown saved state</dd></div><div><dt>Rollout</dt><dd id="drawer-state">Unknown saved state</dd></div><div><dt>Coupon custody</dt><dd id="custody">Unknown saved state</dd></div><div><dt>Material / report</dt><dd id="revision">Unknown saved state</dd></div></dl>
+  </article>
+  <article class="panel controls"><header class="panel-head"><h2>Dry handling</h2><span id="sample">Unknown saved coupon</span></header>
+   <h3>01 / Coupon and rollout</h3><p>Source specimen: 8 × 6 mm, two 100 µm square pads 1 mm apart, ideal 1 kΩ between DUT-HI and DUT-LO. Physical R0.</p>
+   <div class="buttons"><button data-act="shield">Open dry shield</button><button data-act="drawer">Extend rollout</button><button data-act="load">Place coupon on chuck</button><button data-act="return">Return coupon</button></div>
+   <h3>02 / Stage and theta</h3><p id="stage-coordinate">No recovered stage coordinates.</p>
+   <div class="grid3"><label>X (mm)<input id="stage-x" type="number" step="0.001" min="-101.5" max="101.5" value="0"></label><label>Y (mm)<input id="stage-y" type="number" step="0.001" min="-101.5" max="101.5" value="0"></label><label>θ (°)<input id="stage-angle" type="number" step="0.1" min="-5.7" max="5.7" value="0"></label></div>
+   <div class="buttons"><button data-act="stage">Apply position</button><button data-act="park">Park stage</button></div>
+   <p class="caption">Source travel 203 mm X/Y, ±5.7° theta. Stage moves only while both tips are raised and drawer is inserted. Park before moving the rollout or shield.</p>
+   <h3>03 / Independent probes</h3>
+   <label>Selected point datum<select id="selected-tip"><option value="0">HI</option><option value="1">LO</option></select></label>
+   <div class="grid3"><label>X (µm)<input id="tip-x" type="number" step="0.1" min="-5000" max="5000" value="-500"></label><label>Y (µm)<input id="tip-y" type="number" step="0.1" min="-5000" max="5000" value="0"></label><label>Gap (µm)<input id="tip-gap" type="number" step="0.1" min="0" max="5000" value="300"></label></div>
+   <div class="buttons"><button data-act="tip">Apply selected pose</button><button data-act="aim">Align selected pad</button><button data-act="miss">Offset 55 µm</button><button data-act="land-hi">Land HI</button><button data-act="land-lo">Land LO</button></div>
+   <p id="contact-status">No recovered probes.</p>
+   <h3>04 / Ideal external source</h3>
+   <div class="buttons"><button data-act="connect">Connect logical HI / LO</button></div><div class="grid2"><label>Authored voltage request<select id="source-mode"><option value="0">Bipolar −1 to +1 V</option><option value="1">Bipolar, 0.5 mA limit</option><option value="2">09-03 request fixture</option></select></label><label>Contact model (Ω / tip)<input id="contact-ohm" type="number" step="1" min="0" max="100" value="0"></label></div>
+   <p id="source-status">No recovered source request.</p><div class="buttons"><button data-act="run">Calculate ideal DC sweep</button><button data-act="hold">Hold dry display</button><button data-act="release">Release hold</button></div>
+   <p class="caption">Select a visible drive in the 3D scene to jog its dry virtual axis; Shift-click reverses. Numeric inputs remain available. The represented increments and clearances are model-only, not physical operating instructions.</p><p id="event" class="event" tabindex="-1" role="status">Checking exact source assets…</p><p class="caption">One analytical report per journal. 09-03 fixture reuses voltage requests, limit and dwell, not recorded upstream currents. These are synthetic electrical inputs, not real instrument instructions.</p>
+  </article>
+ </section>
+ <section class="pair study">
+  <article class="panel"><header class="panel-head"><h2>Point alignment</h2><span>Station frame: +x right / +y away</span></header>
+   <svg id="scope" viewBox="0 0 800 500" role="img" aria-label="Fixed-scale station-frame contact alignment" tabindex="0"></svg>
+   <p id="scope-status" class="caption">No durable state recovered.</p>
+   <table><thead><tr><th>Probe</th><th>Station x / y (µm)</th><th>Gap (µm)</th><th>Modeled status</th></tr></thead><tbody id="contacts"></tbody></table>
+   <p class="caption">Click the reticle to aim a raised selected probe; exact pads are transformed with the original stage coordinates. The pad outline and 100 µm bar are geometric references, not optical imagery. The source contact threshold is 50 nm; visual cone envelope is not a qualified contact model.</p>
+  </article>
+  <article class="panel"><header class="panel-head"><h2>Synthetic report</h2><span>05–07 · maintained solver</span></header>
+   <p id="outcome" class="outcome">No durable state recovered.</p><dl id="report" class="report"></dl>
+   <svg id="iv" viewBox="0 0 800 460" role="img" aria-label="Modeled terminal voltage and current sweep"></svg>
+   <div class="table-scroll"><table><thead><tr><th>t (s)</th><th>Requested (V)</th><th>Terminal (V)</th><th>I (mA)</th><th>Limit</th></tr></thead><tbody id="rows"></tbody></table></div>
+   <p class="caption">Original source result remains tied to its saved sample, contacts and stage, not subsequent dry movement. Physical R0 is unchanged. Settled voltage-only waveform is the original simulated Digidata handoff; no transients or hardware connection.</p>
+   <div class="buttons"><button id="export-result">Original report JSON</button><button id="export-csv">Original CSV</button><button id="export-wave">Settled volts JSON</button><button id="export-receipt">Typed source receipt</button></div>
+   <p id="supplied" class="caption"></p><p><a href="/simulations/equipment/05-07/simulator/">Open original Summit simulator</a></p>
+  </article>
+ </section>
+ <section class="pair bottom">
+  <article class="panel"><header class="panel-head"><h2>Session record</h2><span id="journal-count">Unreadable record</span></header>
+   <p>Exclusive local writer. Return coupon, park stage, raise both probes, insert drawer, close shield, disconnect ideal source and release hold before replacing or starting a new record.</p>
+   <div class="buttons"><button id="export">Export session</button><button id="import-btn">Replace from session file</button><button id="new-btn">Start new witness</button><button id="repair-btn" hidden>Repair from validated file</button></div>
+   <input id="import-file" type="file" accept=".json,application/json" hidden><input id="repair-file" type="file" accept=".json,application/json" hidden>
+   <p id="record-status">No durable state recovered.</p><ol id="journal"></ol>
+  </article>
+  <article class="panel"><header class="panel-head"><h2>Sources &amp; limits</h2><span>Register 05–07</span></header>
+   <dl class="report source-list"><dt>Exact register</dt><dd><a href="/simulations/equipment/05-07/">Summit probe station sheet</a></dd><dt>OEM family</dt><dd><a href="https://www.formfactor.com/product/probe-systems/200-mm-systems/summit/">FormFactor Summit 200 mm</a></dd><dt>Legacy manual variant</dt><dd><a href="https://inup.iitm.ac.in/assets/docus/brochure/Cascade_Microtech_Summit_12000B-AP_Semiautomatic_Probe_Station_Broucher.pdf#page=15">Original Cascade family data sheet, p. 15</a> · 11000B-AP manual separate from 12000B-AP automation.</dd><dt>Planning document</dt><dd><a href="https://www.psirep.com/system/files/792-00069-1-summit11000fpg.pdf_-_792-00069-summit11000fpg.pdf">792-00069-1, p. 3</a> · nominal envelope and platen; not serial measurement.</dd><dt>Original data sheet</dt><dd><a href="https://www.coltronics.com.au/DATA/Summit_SS.pdf">Summit SS</a> · family dimensions, source selection not all options.</dd><dt>Source geometry &amp; history</dt><dd>Original 18 nodes, 64 draw primitives, 10,080 triangles and two authored plaque images; separate historical 84-node installed GLB, not grafted.</dd><dt>Not modeled / unverified</dt><dd>Physical probe force, contact radius/resistance, actual wiring, RF/thermal/MicroChamber option details, leakage, EMI, hardware mechanics, calibrated motion/measurement and manufactured circuit.</dd></dl>
+  </article>
+ </section>
+</main><footer>Build the Simulation / Equipment development / local dry prototype</footer>
+<dialog id="replacement-consent" aria-labelledby="replacement-consent-title" aria-describedby="replacement-consent-message"><h2 id="replacement-consent-title">Replace saved record?</h2><p id="replacement-consent-message"></p><div class="buttons"><button id="replacement-cancel" autofocus>Cancel</button><button id="replacement-confirm">Replace record</button></div></dialog>
+<script type="module" src="./app.mjs"></script>
+</body></html>
