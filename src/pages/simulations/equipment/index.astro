@@ -79,6 +79,7 @@ const normalized = (value: string) => value.normalize('NFKD').replace(/\p{Diacri
             <div class="register-actions">
               {latest && <a href={latest.href}>Latest lab preview</a>}
               {r.simulator && <a href={r.simulator}>Open simulator →</a>}
+              {r.id === "08-10" && <a href="/simulations/equipment/08-10/review/">Detailed equipment inspection →</a>}
               <a href={'/simulations/crystal-palace/?location=instrument-'+r.id}>Find in the lab →</a>
               {routes.length > 0 && <a class="station-route" href={recordPath+'#fabrication'}>Foundry routes ({routes.length}) →</a>}
             </div>
