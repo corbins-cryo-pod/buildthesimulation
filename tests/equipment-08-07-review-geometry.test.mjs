@@ -131,3 +131,19 @@ test('Both passive face identity plaques remain foreground across finite count p
  // currently saturated score columns must occlude actual sampled plaque ink.
  for(const [m]of plaques)m.position.z=-.445;assert.ok(occluded()>0);
 });
+
+
+// The static caption must not overpaint the source's bottom map cells at
+// any uniform responsive SVG scale, using the entire pinned font's signed
+// global ink box as a conservative bound (not merely its nominal em).
+test('Both exact source map plates reserve a separate contained caption band',()=>{
+ const astro=read('src/pages/simulations/equipment/08-07/review.astro').toString();
+ const map=astro.match(/<svg id=\{'evga-cov-map-'\+face\}[^>]*viewBox="0 0 (\d+) (\d+)"[^>]*><rect class="graph-paper" x="0" y="0" width="(\d+)" height="(\d+)"\/><text[^>]*>Fictional face \{face\}<\/text><g id=\{'evga-cov-grid-'\+face\}\/><text x="160" y="(\d+)" text-anchor="middle">Locus ID \/ integer score<\/text><\/svg>/);
+ assert.ok(map);const [width,height,paperWidth,paperHeight,caption]=map.slice(1).map(Number);assert.deepEqual([width,height,paperWidth,paperHeight,caption],[320,320,320,320,305]);
+ assert.match(astro,/\.evga-graph\{[^}]*font-size:16px/);assert.match(astro,/\.evga0807 :global\(\.cell\.selected\)\{[^}]*stroke-width:2\.5\}/);
+ const font=read('public/fonts/twentieth-century/Twentieth-Century-Bold.ttf');assert.equal(sha(font),'67114ab11789f15f2ea6c7437ba2085bc311b04d16f01f0f071afc7ea8e147a7');
+ let head;for(let i=0;i<font.readUInt16BE(4);i++){const off=12+16*i;if(font.toString('ascii',off,off+4)==='head')head=font.readUInt32BE(off+8)}
+ assert.ok(Number.isInteger(head));const em=font.readUInt16BE(head+18),yMin=font.readInt16BE(head+38),yMax=font.readInt16BE(head+42);assert.deepEqual([em,yMin,yMax],[2048,-477,1747]);
+ const top=y=>y-16*yMax/em,bottom=y=>y-16*yMin/em;
+ let s=S.initial();const r=S.solve(s);for(const face of S.faces){const g=mapGeometry(s,r,face);assert.equal(g.length,37);const cellBottom=Math.max(...g.map(p=>p.y+16+2.5/2));assert.equal(cellBottom,281.25);assert.ok(top(285)<cellBottom);assert.ok(top(caption)-cellBottom>9);assert.ok(height-bottom(caption)>10)}
+});

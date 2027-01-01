@@ -29,3 +29,18 @@ Source tests independently check exact original bytes, model associations, every
 ### Contained documentary labels
 
 Independent source preflight found that the earlier centred transform could clip the historical top header label (component 194) vertically at narrow 255 and 325 CSS-pixel canvases: the exact projected group centre is y=38.466454 and a measured modeled 49.347px border box would start at y=−15.815 by the old transform. The current source retains the original projected visible-group centre and selected part/model as separate canvas-local metadata, measures the actual wrapping native border box, then positions it inside all four current positive canvas edges. The label stays hidden during measurement or whenever a feasible current fully contained layout is unavailable. This applies on resize, lost/hidden/detached/retired frames, and does not change the underlying geometry, source font or component selection, clip text, or mask global overflow. The regression executes the actual source client with pinned historical Three geometry and modeled layout measurements; no new native browser result claimed.
+
+
+### Separate score-map caption band
+
+The second official software capture retained a genuine narrow-screen source
+layout overlap: the original map caption at SVG y=285 overlapped the lower
+P01–P03 cells whose rectangles end at y=280 (the largest selected outline
+extends to y=281.25). Both source score maps now reserve a separate caption
+band in a 320 × 320 viewBox and matching paper, with caption baseline y=305.
+The 37 source cell positions, IDs, values, color, fonts, other charts, and
+all documentary and board geometry remain unchanged. The source regression
+uses the exact pinned Twentieth Century font's signed global ink bounds as
+a conservative caption extent, proving separation and containment under
+uniform responsive SVG scaling. This addresses a prior observed overlap;
+a new actual native browser capture is still required.
