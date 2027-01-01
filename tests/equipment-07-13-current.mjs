@@ -53,3 +53,29 @@ test('actual app pointer listeners fail closed for held release and nonfinite mo
  return {arm(type){down={id:7,type,x:100,y:100,epoch:viewEpoch,matrix:camera.matrixWorld.elements.slice(),projection:camera.projectionMatrix.elements.slice(),rect:rect.toJSON()}},fire(kind,type,more={}){callbacks.get(kind)({isTrusted:true,target:canvas,currentTarget:canvas,pointerId:7,pointerType:type,isPrimary:true,button:0,buttons:kind==='pointerup'?0:1,clientX:100,clientY:100,...more})},calls};`);
  for(const type of ['mouse','pen','touch']){const h=create(T,pointerCanvasPoint,sourceMoveRetires,sourceReleaseMatches);h.arm(type);h.fire('pointerup',type);assert.deepEqual(h.calls,[['slot','T1-B3']]);h.arm(type);h.fire('pointerup',type,{buttons:1});assert.equal(h.calls.length,type==='touch'?2:1);const prior=h.calls.length;h.arm(type);h.fire('pointermove',type,{clientX:NaN});h.fire('pointerup',type);assert.equal(h.calls.length,prior);h.arm(type);h.fire('pointermove',type,{clientY:Infinity});h.fire('pointerup',type);assert.equal(h.calls.length,prior);h.arm(type);h.fire('pointerup',type);assert.equal(h.calls.length,prior+1)}
 });
+
+test('historical replay range removes only inline UA margins and preserves full source border-box width',()=>{
+ const css=readFileSync(new URL('../public/equipment-prototypes/07-13/current/station.css',import.meta.url),'utf8'),html=readFileSync(new URL('../public/equipment-prototypes/07-13/current/index.html',import.meta.url),'utf8');
+ assert.equal((css.match(/#ls0713-replay\s*\{/g)||[]).length,1);
+ assert.match(css,/#ls0713-replay\{margin-inline:0\}/);
+ assert.match(css,/\*\{box-sizing:border-box\}/);
+ assert.match(css,/label\{display:flex;flex-direction:column;gap:\.25rem;min-width:0;max-width:100%\}/);
+ assert.match(css,/input\[type=file\],input\[type=range\]\{width:100%;min-width:0;max-width:100%\}/);
+ const owner=html.match(/<section aria-labelledby="inventory-title" id="ls0713-inventory" hidden>[\s\S]*?<\/section>/);
+ assert.ok(owner);assert.equal((html.match(/id="ls0713-replay"/g)||[]).length,1);
+ assert.match(owner[0],/<label>Historical prefix<input id="ls0713-replay" type="range" min="0" max="0" value="0" step="1" disabled><\/label>/);
+ // Fourth official native capture measured the same two-pixel inline
+ // displacement in light and dark. The following is a source-linked
+ // border-box arithmetic regression, not a new browser capture.
+ for(const [viewport,left,width,client,oldScroll] of [[320,12,281,281,283],[390,12,351,351,353],[768,23.03125,706.9375,707,709]])for(const theme of ['light','dark']){
+  const box=margin=>({left:left+margin,width,right:left+margin+width,scroll:Math.round(width+margin)});
+  const old=box(2),corrected=box(0);
+  assert.equal(old.scroll,oldScroll,viewport+' '+theme+' retained native overflow');
+  assert.equal(old.right-left-width,2);
+  assert.equal(corrected.width,width);
+  assert.equal(corrected.left,left);
+  assert.equal(corrected.right,left+width);
+  assert.equal(corrected.scroll,client,viewport+' '+theme+' predicted corrected source scroll');
+  assert.equal(corrected.right-left-width,0);
+ }
+});
