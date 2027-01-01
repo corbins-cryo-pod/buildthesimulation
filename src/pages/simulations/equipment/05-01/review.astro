@@ -1,0 +1,51 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/05-01/physical-detail.mjs';
+const viewTitles={overview:'Overview',front:'Front',side:'Side',rear:'Rear',enclosure:'Environmental enclosure',interior:'Open bridge',stage:'Manual stage',sensor:'Raised sensor and stylus',needle:'True-scale stylus stem',tip:'Nominal tip cap (true scale)',hinge:'Lift cover hinges',controls:'External controls',display:'Workstation'};
+const views=Object.entries(VIEWS).map(([k])=>[k,viewTitles[k]]);
+const legacy='https://mmrc.caltech.edu/DektakXT/Manuals/Facility_Specification%20DektakXT%202012-02-04-_.pdf';
+const manual='https://bionium.miami.edu/_assets/pdf/manuals/from-vendors-2/dektakxt-surface-profiler.pdf';
+const facility='https://mmrc.caltech.edu/DektakXT/Manuals/DektakXT%20User%20Manual.pdf';
+---
+<Layout pageTitle="Bruker DektakXT Stylus Profilometer" wide={true} description="Photo-informed documentary geometry and dry inspection of the DektakXT environmental cover, manual stage and raised stylus.">
+<article id="dxt-doc-root" class="equipment dxt-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/05-01/simulator/">Original profiler trace simulation</a><a href="/simulations/equipment/">Equipment register</a><a href="#dxt-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">05-01 / Documentary physical model</span><h2>Bruker DektakXT</h2><p>Inspect the actual source geometry in metric scale: white environmental enclosure, blue profiler base, continuous bridge, raised unpowered sensor, standard manual non-vacuum square platform and external workstation. The original trace solver remains a separate simulation.</p></header>
+<section id="dxt-doc-section">
+<div class="dxt-toolbar"><label>Model <select id="dxt-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric donor and monitor</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="dxt-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="dxt-doc-reset" disabled>Reset view</button></div>
+<div id="dxt-doc-views" class="dxt-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'dxt-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="dxt-doc-frame"><canvas id="dxt-doc-canvas" data-bts-preserve-backdrop="true" aria-label="DektakXT documentary physical model, drag or pinch to inspect"></canvas><div id="dxt-doc-label" hidden></div></div>
+<p id="dxt-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="dxt-toolbar"><button id="dxt-doc-door" disabled>Raise dry cover</button><button id="dxt-doc-x-minus" disabled>Dry X ←</button><button id="dxt-doc-x-plus" disabled>Dry X →</button><button id="dxt-doc-z-minus" disabled>Dry longitudinal rear</button><button id="dxt-doc-z-plus" disabled>Dry longitudinal front</button></div>
+<p id="dxt-doc-part" role="status">Select a visible component.</p>
+<p class="dxt-note">Drag or pinch the model to examine its external parts. The dry cover and two nested illustrative sliders move on their own fitted geometry, with corresponding mounted knobs rotating about their modeled axes; stage movement is available only with the cover raised. The sensor remains safely raised; neither movement mimics a real measurement or an equipment operating procedure. The monitored external box, keyboard and controls are inactive.</p>
+</section>
+<section id="dxt-evidence"><h3>Source geometry and limits</h3>
+<p>The registered variant uses a manual X–Y platform and environmental enclosure, with a one-micrometre nominal tip radius in the existing exercise. The archived legacy enclosure drawing reports 594 × 546 × 445 mm and approximately 727 mm raised clearance. The public 2020 brochure lists a slightly different 585 × 550 × 445 mm enclosure; this reconstruction follows the already-registered legacy envelope. The visibly raised cover travel, individual support dimensions, fastener locations, internal accessory fittings and ±18 mm dry slider display range and knob rotation are <em>*inferred*</em>, not installed measurements or manufacturer specifications.</p>
+<p>The standard square platform family is documented in the manufacturer's user manual (Figures 2-1–2-2). The lower guide, two nested dry sliding bodies, their attached knob and lever shapes, the same inert coupon and raised stylus are modeled in metric geometry. The nominal one-micrometre model tip cap is too small to represent reliably in a whole device view; the two named true-scale stylus macro views inspect the same metric geometry without enlarging the attached model. Shank/taper shape and gap are <em>*inferred*</em>; the original numerical trace solver's rigid spherical-cap transfer function and archived calibration witness are unchanged. No actual sample profiling, scratch/contact mechanics, device pressure, force, acquisition or calibration is asserted.</p>
+<ul>
+<li><a href={legacy+'#page=6'}>Bruker legacy facility drawing, enclosure front and side</a> — public Caltech-hosted source, used for factual envelope and hinged profile; not copied or embedded.</li>
+<li><a href={manual+'#page=16'}>Bruker DektakXT user manual, Figures 2-1, 2-2 and 2-9</a> — source for bridge, standard manual square fixture and enclosure. Manufacturer document is linked as a reference only.</li>
+<li><a href={facility+'#page=1'}>Caltech MMRC equipment description</a> — manual variant and external control silhouettes. The reported 2 µm diameter is consistent with the existing nominal 1 µm radius exercise; this is not verification of an installed stylus.</li>
+<li><a href="https://www.tuwien.at/en/tch/tofsims/instruments/dektakxtr-stylus-surface-profiler">TU Wien installed open enclosure and stage photographs</a> — visible cover, bridge and sensor silhouette. TU Wien photographed an alternative round stage; the modeled manual square fixture instead follows the standard manual-stage evidence. Photography credited to Florian Fahrnberger, not reproduced.</li>
+<li><a href="https://www.ktech-services.com/wp-content/uploads/2021/05/DektakXT-Stylus-Profiling-System-Brochure-BRUKER.pdf#page=8">Bruker B516 Rev. B3 brochure</a> — alternate envelope and supported manual-stage family data; external link only.</li>
+</ul>
+<p>Both original model files remain byte-identical, with original coordinates and materials. The installed historical Palace geometry is exposed at its original +0.86 m vertical and −0.78 m longitudinal placement; inspection cameras translate to it without changing geometry or scale. Source rights remain with the original holders; this page contains no redistributed manufacturer photographs, drawings or manuals. No physical machine, calibrated process, physical headset or formal engineering acceptance is claimed.</p>
+</section>
+</article>
+<script>import '../../../../lib/equipment/05-01/physical-client.mjs';</script>
+<style>
+.dxt-doc{max-width:1270px;margin:auto;min-width:0;--dxt-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.dxt-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.dxt-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.dxt-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--dxt-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.dxt-doc :is(button,select):disabled{opacity:.5;cursor:default}.dxt-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#dxt-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--dxt-matte:#e8dfce;background:var(--dxt-matte);border:1px solid var(--dxt-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #dxt-doc-frame{--dxt-matte:#252624}
+#dxt-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#dxt-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #dxt-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#dxt-doc-label[hidden]{display:none!important}
+.dxt-doc :is(p,li){overflow-wrap:anywhere}.dxt-note{font-size:.9rem}.dxt-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#dxt-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#dxt-doc-frame{height:460px}}
+</style>
