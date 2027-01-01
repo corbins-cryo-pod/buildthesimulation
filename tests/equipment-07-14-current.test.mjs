@@ -7,7 +7,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as S from '../src/lib/equipment/07-14/archive-ledger.mjs';
 import * as D from '../src/lib/equipment/07-14/documentary.mjs';
-import {slotPosition,deskFov,deskViews} from '../src/lib/equipment/07-14/archive-rig.mjs';
+import {slotPosition,deskFov,deskViews,plaqueRasterSize,plaqueRegions,fitPlaqueLine} from '../src/lib/equipment/07-14/archive-rig.mjs';
 import {pickFrontmost,createGesture} from '../src/lib/equipment/07-14/gesture.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const load=p=>readFileSync(new URL('../'+p,import.meta.url));
@@ -80,15 +80,41 @@ test('Source 3D single gesture accepts only native held matching owner, rejects 
  g.down(e());g.up(e({buttons:0}));assert.equal(fires.length,1);
 });
 
+test('Aspect-exact per-face plaque raster and largest integer native ink fit, independent modeled metrics',()=>{
+ const faces=[['title',.92,.056,['FICTIONAL DRY CARDS / NO SAMPLE'],[1884,115]],['slot',.105,.034,['S01'],[215,70]],['card',.162,.091,['CARD-01','CLASS K'],[332,186]],['move',.45,.070,['MOVE SELECTED CARD'],[922,143]]];
+ const ctx={font:'',measureText(text){const n=Number(this.font.match(/(\d+)px/)[1]);return {actualBoundingBoxLeft:-.02*n,actualBoundingBoxRight:text.length*.57*n,actualBoundingBoxAscent:.73*n,actualBoundingBoxDescent:.04*n}}};
+ for(const [id,w,d,lines,expected]of faces){
+  const raster=plaqueRasterSize(w,d);assert.deepEqual(raster,expected,id);
+  assert.ok(Math.abs(raster[0]/2048-w)<=.5/2048&&Math.abs(raster[1]/2048-d)<=.5/2048,id);
+  const regions=plaqueRegions(...raster,lines.length);assert.equal(regions.length,lines.length);
+  for(const [i,reg] of regions.entries()){
+   const text=lines[i],fit=fitPlaqueLine(ctx,text,reg),m=ctx.measureText(text);
+   assert.equal(ctx.textAlign,'left');assert.equal(ctx.textBaseline,'alphabetic');
+   assert.ok(fit.inkWidth<=reg.width&&fit.inkHeight<=reg.height,id);
+   assert.ok(Math.abs((fit.x-m.actualBoundingBoxLeft+fit.x+m.actualBoundingBoxRight)/2-(reg.x+reg.width/2))<1e-10,id);
+   assert.ok(Math.abs((fit.y-m.actualBoundingBoxAscent+fit.y+m.actualBoundingBoxDescent)/2-(reg.y+reg.height/2))<1e-10,id);
+   ctx.font='bold '+(fit.fontSize+1)+'px Twentieth Century';const next=ctx.measureText(text);
+   assert.ok(next.actualBoundingBoxLeft+next.actualBoundingBoxRight>reg.width||next.actualBoundingBoxAscent+next.actualBoundingBoxDescent>reg.height,id);
+  }
+  if(regions.length===2)assert.ok(regions[0].y+regions[0].height<regions[1].y,id);
+ }
+ for(const values of [[0,.2],[.2,Infinity],[-.1,.2],[5,1]])assert.throws(()=>plaqueRasterSize(...values));
+ assert.throws(()=>plaqueRegions(215,70,3));assert.throws(()=>fitPlaqueLine({measureText:()=>({})},'S01',{x:0,y:0,width:10,height:10}));
+});
 // Execute the actual rig body with Three geometry, not a simplified toy clone.
 test('Actual archive geometry places all eight immutable labeled card meshes in their source slots, then moves exactly one to empty S12',()=>{
  const source=load('src/lib/equipment/07-14/archive-rig.mjs').toString('utf8').replace(/^import .*;$/gm,'').replace(/export /g,'');
  const canvas={width:800,height:600,getBoundingClientRect:()=>({x:0,y:0,width:800,height:600})};let scene,cam,fire,actualAction=null,witness;
  class Renderer{constructor(){this.ratio=1}getContext(){return{isContextLost:()=>false}}getPixelRatio(){return this.ratio}setPixelRatio(n){this.ratio=n}setSize(w,h){canvas.width=Math.floor(w*this.ratio);canvas.height=Math.floor(h*this.ratio)}setClearColor(){}render(s,c){scene=s;cam=c;s.updateMatrixWorld(true);c.updateMatrixWorld(true)}dispose(){}}
  class Controls{constructor(c){this.cam=c;this.target=new T.Vector3()}addEventListener(k,f){this.change=f}removeEventListener(){}update(){this.cam.lookAt(this.target);this.change?.()}dispose(){}}
- const doc={documentElement:{dataset:{}},createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})};
+ const doc={documentElement:{dataset:{}},createElement:()=>({getContext:()=>new Proxy({font:'bold 42px Twentieth Century',measureText(text){const n=Number(this.font.match(/(\d+)px/)[1]);return {actualBoundingBoxLeft:0,actualBoundingBoxRight:text.length*n*.58,actualBoundingBoxAscent:n*.72,actualBoundingBoxDescent:n*.06}}},{get:(o,k)=>k in o?o[k]:()=>{}})})};
  const build=new Function('T','OrbitControls','slots','items','targets','createGesture','pickFrontmost','guardCanvasPointers','bindNativeOrbitPointers','document','window','ResizeObserver','MutationObserver',source+'\nreturn createRig')({...T,WebGLRenderer:Renderer},Controls,S.slots,S.items,S.targets,(_c,w,f)=>{witness=w;fire=f;return{clear(){},install(){},dispose(){}}},pickFrontmost,()=>()=>{},(c,_e,clear)=>({retire:clear,dispose(){c.dispose()}}),doc,{devicePixelRatio:1},class{observe(){}disconnect(){}},class{observe(){}disconnect(){}});
  const rig=build(canvas,(...args)=>actualAction=args,()=>true,()=>true),initial=S.initial();rig.update(initial,S.solve(initial));rig.setView('cards');
+ const checkPlaque=(name,w,d)=>{const object=scene.getObjectByName(name),c=object.material.map.image;assert.deepEqual([c.width,c.height],plaqueRasterSize(w,d),name);assert.deepEqual([object.geometry.parameters.width,object.geometry.parameters.height],[w,d],name);assert.equal(object.material.toneMapped,false);return new T.Box3().setFromObject(object)};
+ const title=checkPlaque('Tray identity',.92,.056),base=new T.Box3().setFromObject(scene.getObjectByName('Fictional dry archive base'));
+ assert.ok(title.min.x>=base.min.x&&title.max.x<=base.max.x&&title.min.z>=base.min.z&&title.max.z<=base.max.z);
+ for(const id of S.slots){checkPlaque('Slot identifier '+id,.105,.034);const rail=new T.Box3().setFromObject(scene.getObjectByName('Back rail '+id));assert.ok(title.max.z<rail.min.z)}
+ for(const item of S.items)checkPlaque('Card identifier '+item.id,.162,.091);checkPlaque('Move key',.45,.070);
  const coords=()=>Object.fromEntries(S.items.map(r=>[r.id,scene.getObjectByName('Item_'+r.id).position.toArray()]));const original=coords();
  for(const [i,r]of S.items.entries()){const p=slotPosition(initial.locations[i]);assert.deepEqual(original[r.id],[p.x,.075,p.z-.018]);assert.ok(scene.getObjectByName('Card identifier '+r.id));}
  const move=S.transition(S.transition(initial,'slot','S12'),'move');rig.update(move,S.solve(move));const after=coords();for(const r of S.items){if(r.id==='CARD-01'){const p=slotPosition('S12');assert.deepEqual(after[r.id],[p.x,.075,p.z-.018])}else assert.deepEqual(after[r.id],original[r.id]);}

@@ -81,7 +81,7 @@ test('Actual r182 native Control modifier, synthetic and foreign provenance, and
 
 test('Actual point-tray viewer wiring uses pinned real native camera gate, not merely the standalone helper',()=>{
  const h=create();h.dispose();let actual,scene,camera,draws=0,gestureClears=0;const {doc,win,canvas}=h;
- doc.documentElement={dataset:{theme:'light'}};doc.createElement=()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})});
+ doc.documentElement={dataset:{theme:'light'}};doc.createElement=()=>({getContext:()=>new Proxy({font:'bold 42px Twentieth Century',measureText(text){const n=Number(this.font.match(/(\d+)px/)[1]);return {actualBoundingBoxLeft:0,actualBoundingBoxRight:text.length*n*.58,actualBoundingBoxAscent:n*.72,actualBoundingBoxDescent:n*.06}}},{get:(o,k)=>k in o?o[k]:()=>{}})});
  class Controls extends OrbitControls{constructor(c,e){super(c,e);actual=this}}
  class Renderer{constructor(){this.ratio=1}getContext(){return{isContextLost:()=>false}}getPixelRatio(){return this.ratio}setPixelRatio(n){this.ratio=n}setSize(w,v){canvas.width=Math.floor(w*this.ratio);canvas.height=Math.floor(v*this.ratio)}setClearColor(){}render(s,c){scene=s;camera=c;draws++;s.updateMatrixWorld(true);c.updateMatrixWorld(true)}dispose(){}}
  const source=readFileSync(new URL('../src/lib/equipment/07-14/archive-rig.mjs',import.meta.url),'utf8').replace(/^import .*;$/gm,'').replace(/export /g,'');

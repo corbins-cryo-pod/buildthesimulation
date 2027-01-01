@@ -17,6 +17,36 @@ export function deskFov(view,aspect){
  }
  return Math.max(42,T.MathUtils.radToDeg(2*Math.atan(tangent/.88)));
 }
+// One canvas texel density in both physical face axes. No baked 4:1
+// texture can squash the different title, slot, card and move faces.
+export function plaqueRasterSize(w,d){
+ if(!Number.isFinite(w)||!Number.isFinite(d)||w<=0||d<=0||w>2||d>2)throw RangeError('Invalid fictional plaque face');
+ return [Math.max(1,Math.round(w*2048)),Math.max(1,Math.round(d*2048))];
+}
+export function plaqueRegions(w,h,count){
+ if(!Number.isInteger(w)||!Number.isInteger(h)||w<24||h<24||![1,2].includes(count))throw RangeError('Invalid fictional plaque raster');
+ const px=Math.max(4,Math.round(w*.055)),py=Math.max(4,Math.round(h*.085));
+ const width=w-2*px,height=h-2*py;
+ if(count===1)return [{x:px,y:py,width,height}];
+ const gap=Math.max(3,Math.round(h*.04)),primary=Math.floor((height-gap)*.57);
+ return [{x:px,y:py,width,height:primary},{x:px,y:py+primary+gap,width,height:height-gap-primary}];
+}
+// Measure the actual loaded native font (and repaint after its load).
+// Center the *ink*, not the advance box, and never use fillText(maxWidth)
+// or independent X/Y scaling. The bounded descending integer search
+// proves no larger whole-pixel canonical font fits that exact line.
+export function fitPlaqueLine(g,text,region){
+ if(typeof text!=='string'||!text||!Object.values(region).every(Number.isFinite)||region.width<=0||region.height<=0)throw TypeError('Invalid fictional plaque line');
+ g.textAlign='left';g.textBaseline='alphabetic';
+ for(let size=Math.ceil(region.height*2);size>=1;size--){
+  g.font='bold '+size+'px Twentieth Century, Arial, sans-serif';const m=g.measureText(text);
+  const L=m.actualBoundingBoxLeft,R=m.actualBoundingBoxRight,A=m.actualBoundingBoxAscent,D=m.actualBoundingBoxDescent;
+  if(![L,R,A,D].every(Number.isFinite)||L+R<=0||A+D<=0)throw Error('Native plaque ink metrics unavailable');
+  if(L+R>region.width||A+D>region.height)continue;
+  return {fontSize:size,x:region.x+(region.width+L-R)/2,y:region.y+(region.height+A-D)/2,inkWidth:L+R,inkHeight:A+D};
+ }
+ throw Error('No fitting fictional plaque text');
+}
 export function createRig(canvas,action,enabled,canDraw){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.01,8),r=new T.WebGLRenderer({canvas,antialias:true});
  const removeInputGuard=guardCanvasPointers(canvas);
@@ -29,14 +59,18 @@ export function createRig(canvas,action,enabled,canDraw){
  function own(mesh,name){if(name&&Object.hasOwn(targets,name))owners.set(mesh,targets[name]);return mesh}
  function box(name,w,h,d,x,y,z,material,target=null){const m=new T.Mesh(new T.BoxGeometry(w,h,d),material);m.name=name;m.position.set(x,y,z);scene.add(m);meshes.push(m);own(m,target);return m}
  function plaque(name,word,x,y,z,w,d,target=null){
-  const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
-  const paint=()=>{g.fillStyle='#eee3ce';g.fillRect(0,0,512,128);g.strokeStyle='#48423a';g.lineWidth=5;g.strokeRect(3,3,506,122);
-   g.fillStyle='#282620';g.font='bold 42px Twentieth Century, Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(word,256,64,470)};
+  const lines=Array.isArray(word)?word:[word],c=document.createElement('canvas');[c.width,c.height]=plaqueRasterSize(w,d);const g=c.getContext('2d');
+  const paint=()=>{const W=c.width,H=c.height,edge=Math.max(1,Math.round(H*.022)),inset=Math.max(2,Math.round(H*.025));
+   g.fillStyle='#eee3ce';g.fillRect(0,0,W,H);g.strokeStyle='#48423a';g.lineWidth=edge;g.strokeRect(inset,inset,W-2*inset,H-2*inset);
+   g.fillStyle='#282620';const regions=plaqueRegions(W,H,lines.length);
+   for(const [i,text] of lines.entries()){const fit=fitPlaqueLine(g,text,regions[i]);g.fillText(text,fit.x,fit.y)}
+  };
   paint();const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;textures.push(tx);labelPainters.push(()=>{paint();tx.needsUpdate=true});
   const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:tx,toneMapped:false,side:T.DoubleSide}));m.name=name;m.rotation.x=-Math.PI/2;m.position.set(x,y,z);scene.add(m);meshes.push(m);own(m,target);return m;
  }
  box('Fictional dry archive base',1.06,.035,.96,0,.018,0,palette.base);
- plaque('Tray identity','FICTIONAL DRY CARDS / NO SAMPLE',0,.039,-.455,.92,.038);
+ // Passive title occupies only spare base strip, clear of the back rail.
+ plaque('Tray identity','FICTIONAL DRY CARDS / NO SAMPLE',0,.039,-.449,.92,.056);
  const cells=new Map(),markers=new Map();
  for(const id of slots){
   const p=slotPosition(id),target='Slot_'+id;
@@ -48,7 +82,7 @@ export function createRig(canvas,action,enabled,canDraw){
  for(const item of items){
   const target='Item_'+item.id;
   const mesh=box(target,.172,.028,.104,0,.075,0,palette.key,target);
-  const plate=plaque('Card identifier '+item.id,item.id+' / '+item.category,0,.090,0,.162,.091,target);
+  const plate=plaque('Card identifier '+item.id,[item.id,'CLASS '+item.category],0,.090,0,.162,.091,target);
   markers.set(item.id,{mesh,plate});
  }
  const move=box('Move_card',.47,.030,.085,0,.053,.392,palette.key,'Move_card');

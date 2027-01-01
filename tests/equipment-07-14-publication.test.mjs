@@ -19,7 +19,7 @@ function target(){return {handlers:{},dataset:{},style:{},children:[],value:'',t
  removeEventListener(k,f){this.handlers[k]=(this.handlers[k]??[]).filter(x=>x.f!==f)},
  emit(k,v={}){const e={type:k,isTrusted:true,target:this,currentTarget:this,cancelable:true,preventDefault(){this.prevented=true},stopImmediatePropagation(){this.stopped=true},...v};for(const x of [...(this.handlers[k]??[])].sort((a,b)=>Number(b.capture)-Number(a.capture))){if(e.stopped)break;x.f(e)}return e},
  dispatchEvent(e){return this.emit(e.type,{isTrusted:false})},setAttribute(){},querySelectorAll(){return []},querySelector(){return this.button??=target()},replaceChildren(...v){this.children=v},
- getContext(){return new Proxy({},{get:()=>()=>{}})}}}
+ getContext(){return new Proxy({font:'bold 42px Twentieth Century',measureText(text){const n=Number(this.font.match(/(\d+)px/)[1]);return {actualBoundingBoxLeft:0,actualBoundingBoxRight:text.length*n*.58,actualBoundingBoxAscent:n*.72,actualBoundingBoxDescent:n*.06}}},{get:(o,k)=>k in o?o[k]:()=>{}})}}}
 async function harness(kind,forceUnprotected=false){
  // Extract the actual current canvas declaration; negative control removes
  // exactly the production opt-out attribute without changing either source renderer.
@@ -83,6 +83,8 @@ test('Exact current source canvas opt-outs suppress publisher stale redraw; both
 test('Canonical source typography is explicit on drawing and archive labels',()=>{
  const layout=file('src/layouts/Layout.astro');assert.match(layout,/--font-heading:\s*"Twentieth Century"/);
  assert.match(sourceRaw('documentary'),/28px Twentieth Century/);
- assert.match(sourceRaw('point-tray'),/42px Twentieth Century/);
+ const tray=sourceRaw('point-tray');assert.match(tray,/g\.font='bold '\+size\+'px Twentieth Century, Arial, sans-serif'/);
+ assert.match(tray,/document\.fonts\?\.load\('bold 42px "Twentieth Century"'\)/);
+ assert.match(tray,/g\.measureText\(text\)/);assert.match(tray,/g\.fillText\(text,fit\.x,fit\.y\)/);assert.doesNotMatch(tray,/g\.fillText\(text,fit\.x,fit\.y,/);
  assert.match(markup('point-tray'),/font-family:var\(--font-heading,"Twentieth Century",Arial,sans-serif\)/);
 });
