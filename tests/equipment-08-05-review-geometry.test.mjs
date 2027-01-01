@@ -83,3 +83,28 @@ test('Review-only narrow heading wraps on the actual review route without changi
  assert.equal(retained.h1.scroll-retained.h1.width,31);assert.equal(retained.article.width,retained.article.scroll);
  assert.ok(retained.h1.left+retained.h1.width<=retained.client);
 });
+
+test('Curve negative endpoint uses the exact pinned chart font glyph roster without fallback',()=>{
+ const page=read('../src/pages/simulations/equipment/08-05/review.astro').toString(),layout=read('../src/layouts/Layout.astro').toString(),curve=page.match(/<svg id="flr-reg-curve"[^>]*>([\s\S]*?)<\/svg>/)[1];
+ assert.deepEqual([...curve.matchAll(/<text x="([^"]+)" y="([^"]+)" text-anchor="([^"]+)">([^<]+)<\/text>/g)].map(v=>v.slice(1)),[
+  ['160','20','middle','Geometric score / X'],['33','54','end','1.0'],['33','135','end','0.5'],['33','216','end','0'],['38','232','start','-12'],['161','232','middle','0'],['284','232','end','12'],['160','252','middle','X at fixed Y / turn']
+ ]);
+ assert.ok(!curve.includes('−'));assert.ok(page.includes('X −</button>'));assert.ok(page.includes('exp[−d²'));
+ assert.match(layout,/:global\(strong\),\s*:global\(b\)\s*\{[^}]*font-style:\s*italic/);
+ assert.ok(page.includes('.flr-authority strong{font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);font-weight:700;font-style:normal}'));
+
+ assert.deepEqual(S.solve(S.initial()).curve.map(v=>v.x),Array.from({length:25},(_,i)=>i-12));
+ const font=read('../public/fonts/twentieth-century/Twentieth-Century-Bold.ttf');assert.equal(sha(font),'67114ab11789f15f2ea6c7437ba2085bc311b04d16f01f0f071afc7ea8e147a7');
+ const num=font.readUInt16BE(4),cmapDir=Array.from({length:num},(_,i)=>12+16*i).find(i=>font.toString('ascii',i,i+4)==='cmap');assert.notEqual(cmapDir,undefined);
+ const c=font.readUInt32BE(cmapDir+8),entries=Array.from({length:font.readUInt16BE(c+2)},(_,i)=>c+4+8*i).filter(i=>font.readUInt16BE(i)===0||font.readUInt16BE(i)===3&&font.readUInt16BE(i+2)===1);
+ assert.equal(entries.length,2);
+ for(const entry of entries){
+  const q=c+font.readUInt32BE(entry+4);assert.equal(font.readUInt16BE(q),4);
+  const n=font.readUInt16BE(q+6)/2,end=q+14,start=end+2*n+2,delta=start+2*n,range=delta+2*n;
+  const glyph=code=>{for(let i=0;i<n;i++)if(code<=font.readUInt16BE(end+2*i)){
+   const lo=font.readUInt16BE(start+2*i);if(code<lo)return 0;const d=font.readInt16BE(delta+2*i),at=range+2*i,off=font.readUInt16BE(at);
+   if(!off)return(code+d)&65535;const g=font.readUInt16BE(at+off+2*(code-lo));return g?(g+d)&65535:0;
+  }return 0};
+  assert.equal(glyph(0x2212),0);for(const ch of '-12')assert.ok(glyph(ch.codePointAt(0))>0,ch);
+ }
+});

@@ -49,7 +49,7 @@ const berkeley='https://escholarship.org/content/qt20d931fr/qt20d931fr_noSplash_
 </svg></section>
 <section><h4>Independent pair scores</h4><p class="flr-chart-legend"><span class="swatch flr-swatch-near"></span> Paired mean <span class="swatch flr-swatch-target"></span> Largest off-pair</p>
 <svg id="flr-reg-curve" class="flr-graph" hidden viewBox="0 0 320 260" role="img" aria-label="Unitless geometric pair scores over a fictional X sweep with fixed Y and turn">
-<rect class="graph-paper" x="0" y="0" width="320" height="260"/><text x="160" y="20" text-anchor="middle">Geometric score / X</text><path class="graph-grid" d="M38 49 H284 M38 130 H284 M38 211 H284 M38 49 V211 M161 49 V211 M284 49 V211"/><text x="33" y="54" text-anchor="end">1.0</text><text x="33" y="135" text-anchor="end">0.5</text><text x="33" y="216" text-anchor="end">0</text><text x="38" y="232" text-anchor="start">−12</text><text x="161" y="232" text-anchor="middle">0</text><text x="284" y="232" text-anchor="end">12</text><text x="160" y="252" text-anchor="middle">X at fixed Y / turn</text><path id="flr-reg-current-line" class="graph-cursor"/><path id="flr-reg-mean-path" class="graph-mean"/><path id="flr-reg-off-path" class="graph-off"/><circle id="flr-reg-mean-dot" class="graph-mean-dot" r="3"/><circle id="flr-reg-off-dot" class="graph-off-dot" r="5"/>
+<rect class="graph-paper" x="0" y="0" width="320" height="260"/><text x="160" y="20" text-anchor="middle">Geometric score / X</text><path class="graph-grid" d="M38 49 H284 M38 130 H284 M38 211 H284 M38 49 V211 M161 49 V211 M284 49 V211"/><text x="33" y="54" text-anchor="end">1.0</text><text x="33" y="135" text-anchor="end">0.5</text><text x="33" y="216" text-anchor="end">0</text><text x="38" y="232" text-anchor="start">-12</text><text x="161" y="232" text-anchor="middle">0</text><text x="284" y="232" text-anchor="end">12</text><text x="160" y="252" text-anchor="middle">X at fixed Y / turn</text><path id="flr-reg-current-line" class="graph-cursor"/><path id="flr-reg-mean-path" class="graph-mean"/><path id="flr-reg-off-path" class="graph-off"/><circle id="flr-reg-mean-dot" class="graph-mean-dot" r="3"/><circle id="flr-reg-off-dot" class="graph-off-dot" r="5"/>
 </svg></section>
 </div>
 <p id="flr-reg-chart-note" class="flr-caption">Current geometry unavailable. No chart is inferred.</p>
@@ -83,7 +83,7 @@ import '../../../../lib/equipment/08-05/registration-client.mjs';
 .flr-doc-frame{width:100%;height:clamp(340px,47vw,680px);position:relative;background:var(--flr-matte);min-width:0}
 .flr-doc-frame canvas,#flr-reg-model{width:100%;height:100%;display:block;touch-action:none;background:var(--flr-matte)}#flr-reg-model{height:clamp(360px,49vw,680px)}#flr-reg-model[hidden],.flr-graph[hidden],.flr0805 button[hidden]{display:none}
 .flr-floating-label{position:absolute;z-index:1;transform:translate(-50%,-110%);pointer-events:none;max-width:80%;padding:.22rem .36rem;color:var(--text);background:var(--panel);border:1px solid var(--border);font:inherit;font-size:.94rem;text-align:center}
-.flr-authority strong{font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);font-weight:700}
+.flr-authority strong{font-family:var(--font-heading,"Twentieth Century",Arial,sans-serif);font-weight:700;font-style:normal}
 .flr-authority span{flex:1 1 15rem;overflow-wrap:anywhere}
 .flr-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem}.flr-fields select{width:100%}
 .flr0805 fieldset{min-width:0;border:1px solid var(--border);margin:.85rem 0;padding:.7rem}
