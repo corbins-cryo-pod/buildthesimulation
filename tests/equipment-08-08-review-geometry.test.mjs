@@ -74,3 +74,26 @@ test('All plaque interior UV regions clear native source geometry in wide and na
  }
  assert.equal(n,95040)
 });
+
+test('Exact local last-record row scroll rounding relief remains distinct from clipping or source data change',()=>{
+ const html=bytes('src/pages/simulations/equipment/08-08/review.astro').toString();
+ assert.equal((html.match(/\.amda-loci\{max-height:28rem;overflow:auto;padding-bottom:1px\}/g)||[]).length,1);
+ assert.match(html,/<section class="amda-scroll amda-loci"><table aria-label="Matched individually numbered loci">/);
+ assert.equal((html.match(/class="amda-scroll amda-loci"/g)||[]).length,1);
+ assert.match(bytes('src/styles/site.css').toString(),/\*, \*::before, \*::after \{ box-sizing: border-box; \}/);
+ // Retained official 53092097793 actual narrow320/390 native row39/40
+ // dimensions. The existing integer scrollHeight lost .28125 CSS px from
+ // the true final row, not a compositor-glyph or QA tolerance issue.
+ for(const [width,clientWidth] of [[255,240],[325,310]]){
+  const ownerHeight=448,client=433,scrollbar=15,row39top=873.90625,rowHeight=21.1875,row40top=row39top+rowHeight,end=row40top+rowHeight;
+  assert.equal(ownerHeight-client,scrollbar);assert.equal(end,916.28125);
+  const nativeScrollHeight=Math.round(end),max=nativeScrollHeight-client;
+  assert.equal(nativeScrollHeight,916);assert.equal(max,483);assert.equal(end-max-client,.28125);
+  // The explicit local 1 CSS px end padding, under native border-box
+  // sizing, allows a rounded scroll extent of 917 without changing any
+  // actual rows, table widths, owner cap, fonts or source geometry.
+  const paddedScrollHeight=Math.round(end+1),newMax=paddedScrollHeight-client;
+  assert.equal(paddedScrollHeight,917);assert.equal(newMax,484);assert.equal(client-(end-newMax),.71875);
+  assert.equal(width-clientWidth,scrollbar);
+ }
+});
