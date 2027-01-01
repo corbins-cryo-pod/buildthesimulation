@@ -1,0 +1,67 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import '../../../../styles/equipment.css';
+import {PARTS,VIEWS} from '../../../../lib/equipment/04-06/enhanced-model.mjs';
+const original='/simulations/equipment/04-06/simulator/';
+const photo='https://www.nist.gov/system/files/documents/2017/05/09/Manual_6ft_WetChem_Bench.pdf#page=1';
+const photo8='https://www.nist.gov/system/files/documents/2017/05/09/ReynioldsTech_CMOS_RCA_Clean_USERSMANUAL_v1-2.pdf#page=1';
+const family='https://www.reynoldstech.com/fume-hoods';
+---
+<Layout pageTitle="04-06 · Wet processing bench | Physical review" description="Photo-informed custom dry documentary wet bench with mechanically inspectable enclosure parts and separately retained original models." wide={true}>
+<article class="equipment" id="wet-physical">
+<nav class="eq-nav"><a href="/simulations/equipment/04-06/">← Equipment 04-06</a><a href={original}>Original model and puzzle</a><a href="/simulations/equipment/">Register</a><a href="#wet-physical-reference">Evidence</a></nav>
+<header class="eq-mast"><p class="eq-meta">04-06 / DOCUMENTARY RECONSTRUCTION</p><h1>Wet processing bench</h1><p class="eq-lede">A six-foot-class custom enclosure, guided by documented ReynoldsTech family photographs. The exact registered machine configuration remains unverified. The three-dimensional parts can be examined and three dry visual poses previewed; no actual wet process is simulated.</p></header>
+<section class="wbr-model-section" aria-label="Current physical model">
+<div class="wbr-top"><label>Model <select id="wbr-asset-mode"><option value="enhanced" selected>Enhanced documentary reconstruction</option><option value="direct">Original metric GLB</option><option value="history">Original installed reference</option></select></label><label class="wbr-check"><input type="checkbox" checked id="wbr-labels"/> Part labels</label><button id="wbr-reset-view" type="button">Reset view</button></div>
+<div id="wbr-viewport"><canvas id="wbr-model" data-bts-preserve-backdrop role="img" aria-label="Orbitable dry documentary wet bench with named components"></canvas><div id="wbr-part-label" hidden></div></div>
+<p id="wbr-status" role="status">Loading documentary model.</p>
+<div class="wbr-controls">
+<label>Inspect part <select id="wbr-part">{PARTS.map(p=><option value={p.id}>{p.label}</option>)}</select></label>
+<p id="wbr-part-info">Lower documentary cabinet.</p>
+<div id="wbr-views" aria-label="Named inspection views">{Object.keys(VIEWS).map(v=><button type="button" data-view={v}>{v}</button>)}<button type="button" data-view="puzzle" hidden>Original puzzle stand</button></div>
+<div class="wbr-inline" aria-label="Dry visual inspection poses"><button type="button" id="wbr-shield-preview" aria-pressed="false">Lift dry inspection shield</button><button type="button" id="wbr-tray-preview" aria-pressed="false">Tilt empty dry cover</button><button type="button" id="wbr-wand-preview" aria-pressed="false">Swivel inert wand</button></div>
+<p class="wbr-muted">The shield grip and empty-cover handle have the same dry preview actions when selected in the model. The capped wand is only a visual silhouette. Displays, knobs, fittings, bottles and apertures are passive, not operable or connected. The three moves illustrate inferred joints, not actual operating positions.</p>
+</div></section>
+<section class="wbr-puzzle"><h2>Separate footprint check</h2><p>Original inert 160 × 110 mm mathematical opening with a 105 × 145 mm tile. Turning the tile changes only the projected rectangle fit, not a cabinet, wafer or real sample clearance.</p>
+<div class="wbr-puzzle-layout"><div class="wbr-opening" aria-hidden="true"><div id="wbr-tile"></div></div><div><button type="button" id="wbr-tile-turn">Turn 90°</button><button type="button" id="wbr-tile-reset">Reset</button><p id="wbr-tile-result" role="status"></p><button type="button" id="wbr-tile-export">Download original footprint report</button><p><a href="/equipment/04-06/example-footprint.json">Exact example report</a></p></div></div>
+</section>
+<section id="wet-physical-reference"><h2>Physical reference and uncertainty</h2>
+<table class="wbr-table"><thead><tr><th>Part of reconstruction</th><th>Evidence / limit</th></tr></thead><tbody>
+<tr><td>Broad white enclosure, blue edge bands, recessed toe space, fascia and transparent forward shield</td><td><a href={photo}>NIST six-foot cover photograph</a>; nominal width class is the source anchor, not proof of registered identity.</td></tr>
+<tr><td>Visible asymmetric dark bezels, knobs and one circular instrument</td><td>Photo silhouette only. No labels, settings, instrument readings, internal control or wiring are asserted.</td></tr>
+<tr><td>Deck, recesses, blind rear slots, upright and capped wand</td><td>Photo form and <a href={family}>manufacturer custom wet-bench family</a>: inset equipment, utility sinks and custom forms. Exact individual dimensions, material specification, count, basin shape and mechanism inferred.</td></tr>
+<tr><td>Original and installed source models</td><td>Both preserved untouched and selectable independently. <a href="/equipment/04-06/wet-bench.glb">Original direct GLB</a> · <a href="/simulations/crystal-palace/working-models/04-06.glb.gz">Original installed archive</a>.</td></tr>
+<tr><td>Nominal envelope</td><td>1,828.8 × 1,680 × 880 mm retained authoring anchor; exterior detailing protrudes slightly. No new measurement. The open visual pose projects forward of the closed envelope.</td></tr>
+<tr><td>Family variation</td><td><a href={photo8}>NIST eight-foot cover photograph</a> confirms a different-width family. Its yellow illumination is not treated as equipment paint, and it is not merged as an exact installation.</td></tr>
+</tbody></table>
+<p>No liquids, actual material compatibility, pressure, heat, airflow, acid handling, exhaust performance, plumbing, wiring, real operating procedure, calibration, actual control semantics or hidden cabinet internals are modeled.</p><p><a href={original}>Original published documentary model and unchanged footprint exercise</a></p>
+</section></article>
+</Layout>
+<script>import '../../../../lib/equipment/04-06/review-client.mjs';</script>
+<style is:global>
+#wet-physical{--wbr-matte:#e8dfce}
+:root[data-theme="dark"] #wet-physical{--wbr-matte:#302f2d}
+#wet-physical section{min-width:0;margin:1.3rem 0}
+#wet-physical .wbr-top,#wet-physical .wbr-inline,#wbr-views{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .7rem}
+#wet-physical label{min-width:0;display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+#wet-physical button,#wet-physical select{font:inherit;min-width:0;max-width:100%;color:inherit;background:var(--panel);border:1px solid var(--border);padding:.38rem .55rem}
+#wet-physical button{cursor:pointer}
+#wet-physical button:focus-visible,#wet-physical select:focus-visible{outline:2px solid #b28d5e;outline-offset:2px}
+#wet-physical button[aria-pressed="true"]{background:#b28d5e;color:#231e18}
+#wet-physical button:disabled{opacity:.55;cursor:default}
+#wet-physical #wbr-viewport{position:relative;margin-top:.8rem;min-width:0}
+#wet-physical #wbr-model{display:block;width:100%;height:680px;background:var(--wbr-matte);touch-action:none}
+#wet-physical #wbr-part-label{position:absolute;transform:translate(-50%,-110%);pointer-events:none;box-sizing:border-box;max-width:calc(100% - 8px);overflow-wrap:anywhere;text-align:center;line-height:1.15;padding:.32em .45em;border:1px solid var(--border);background:var(--panel);color:inherit;font-size:.94rem}
+#wet-physical #wbr-part-label[hidden]{display:none}
+#wet-physical #wbr-status{margin:.55rem 0;font-size:.92rem}
+#wet-physical .wbr-muted{font-size:.92rem}
+#wet-physical .wbr-controls{display:grid;gap:.45rem}
+#wet-physical .wbr-table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:.96rem}
+#wet-physical .wbr-table th,#wet-physical .wbr-table td{padding:.45rem;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+#wet-physical .wbr-table th:first-child{width:37%}
+#wet-physical .wbr-puzzle-layout{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:1.5rem;align-items:center}
+#wet-physical .wbr-opening{width:160px;height:110px;box-sizing:content-box;border:4px solid #547775;position:relative;display:grid;place-items:center;margin:28px 8px}
+#wet-physical #wbr-tile{position:absolute;width:105px;height:145px;box-sizing:border-box;background:#b28d5e;border:1px solid #5d4428;transform-origin:center center}
+@media(max-width:1000px){#wet-physical #wbr-model{height:510px}}
+@media(max-width:780px){#wet-physical #wbr-model{height:340px}#wet-physical .wbr-puzzle-layout{grid-template-columns:1fr}#wet-physical .wbr-top{align-items:flex-start;flex-direction:column}#wet-physical label{max-width:100%}#wet-physical select{width:100%;max-width:100%}}
+</style>
