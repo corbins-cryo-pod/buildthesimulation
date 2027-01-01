@@ -1,0 +1,51 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/05-04/physical-detail.mjs';
+const viewTitles={overview:'Overview',front:'Front',side:'Side',rear:'Rear',chuck:'Standard chuck',optics:'Optical noses',source:'Source housing',detector:'Detector housing',index:'Nominal index marks',base:'Base and carry slots',fittings:'Rear utility reliefs'};
+const views=Object.entries(VIEWS).map(([k])=>[k,viewTitles[k]]);
+const manual='https://www.equipx.net/uploads/JAWoollam/JAWoollamalpha-SE-Manual-Hardware.pdf';
+const brochure='https://www.qd-latam.com/downloads/27/alpha-SE_Brochure.pdf';
+---
+<Layout pageTitle="J.A. Woollam alpha-SE physical model" wide={true} description="Source-informed documentary geometry of the legacy alpha-SE optical instrument and its dry nominal index positions.">
+<article id="ase-doc-root" class="equipment ase-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/05-04/simulator/">Original spectroscopic ellipsometry simulation</a><a href="/simulations/equipment/">Equipment register</a><a href="#ase-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">05-04 / Documentary physical model</span><h2>J.A. Woollam alpha-SE</h2><p>Inspect the legacy silver instrument, two retained source and detector index arms, standard sample chuck, front carry slots, passive controls and visible optical noses. Both unchanged original models remain available; the existing ellipsometry calculation is separate.</p></header>
+<section id="ase-doc-section">
+<div class="ase-toolbar"><label>Model <select id="ase-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric donor</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="ase-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="ase-doc-reset" disabled>Reset view</button></div>
+<div id="ase-doc-views" class="ase-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'ase-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="ase-doc-frame"><canvas id="ase-doc-canvas" data-bts-preserve-backdrop="true" aria-label="alpha-SE documentary physical model, drag or pinch to inspect"></canvas><div id="ase-doc-label" hidden></div></div>
+<p id="ase-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="ase-toolbar"><button id="ase-doc-source" disabled>Source → 75° nominal</button><button id="ase-doc-detector" disabled>Detector → 75° nominal</button></div>
+<p id="ase-doc-part" role="status">Select a visible component.</p>
+<p class="ase-note">Drag or pinch to inspect the visible parts. Select either black index knob or its corresponding documentary button to move that same retained arm among the four nominal display positions. These are independent geometry comparisons, not instructions for hardware operation, alignment, calibration or data acquisition. The sample remains seated and the power switch, chuck and fittings remain passive.</p>
+</section>
+<section id="ase-evidence"><h3>Source geometry and limits</h3>
+<p>The 2004–2018 original alpha-SE hardware manual identifies the legacy 480 × 300 × 310 mm nominal drawing envelope and the removable standard chuck. The selected standard reflection family is shown without optional focus probes, camera, straight-through sample holder or overhead focus head. Other family photographs show these optional assemblies; the installed serial number and exact configuration are not established. The local cast sections, actual modeled sector guide, optical nose spacing, knob pitch, chuck cutout dimensions and 82 mm illustrative sample are <em>*inferred*</em>.</p>
+<p>Both dry index arms stay on their same source-informed retained mounts; the nominal 65°, 70°, 75° and 90° positions identify a documentary angular display, not calibrated incidence. The old synthetic ellipsometry solver, original specimen and measurement workflow, fit results, archived witness and both original GLB files are preserved. No light source, detector electronics, beam, vacuum pump, measurement, focal working distance, optical performance, actual equipment operation or physical headset is modeled or asserted.</p>
+<ul>
+<li><a href={manual+'#page=18'}>J.A. Woollam legacy alpha-SE Hardware Manual, Fig. 3-1</a> — nominal metric drawing, not the alpha 2.0 successor.</li>
+<li><a href={manual+'#page=20'}>Legacy Hardware Manual, Fig. 3-4</a> — standard removable sample chuck and fitted base.</li>
+<li><a href={manual+'#page=34'}>Legacy Hardware Manual, Figs. 4-1–4-4</a> — visible source/detector index family and stage.</li>
+<li><a href={brochure}>J.A. Woollam 2007 alpha-SE manufacturer brochure</a> — original product appearance, accessory variants and nominal specifications.</li>
+<li><a href="https://www.directindustry.com/prod/ja-woollam-co/product-34832-2426783.html">Manufacturer product photographs</a> — front and rear geometry of the standard gray family.</li>
+<li><a href="https://crf.vit.ac.in/research/instrument/18">VIT research facility equipment photograph</a> — standard chuck, visible console, carried base and source housing.</li>
+</ul>
+<p>The historical Crystal Palace model retains its original world placement and materials; the matched inspection camera is translated without scaling or moving the asset. No manufacturer photo, manual figure or logo artwork is copied into this model. No hardware or formal engineering acceptance is claimed.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/05-04/physical-client.mjs';</script>
+<style>
+.ase-doc{max-width:1270px;margin:auto;min-width:0;--ase-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.ase-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.ase-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.ase-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--ase-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.ase-doc :is(button,select):disabled{opacity:.5;cursor:default}.ase-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#ase-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--ase-matte:#e8dfce;background:var(--ase-matte);border:1px solid var(--ase-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #ase-doc-frame{--ase-matte:#252624}
+#ase-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#ase-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #ase-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#ase-doc-label[hidden]{display:none!important}
+.ase-doc :is(p,li){overflow-wrap:anywhere}.ase-note{font-size:.9rem}.ase-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#ase-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#ase-doc-frame{height:460px}}
+</style>
