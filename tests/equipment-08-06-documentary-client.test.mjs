@@ -6,6 +6,7 @@ import {GLTFLoader as ActualLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls as ActualOrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {guardCanvasPointers,bindNativeOrbitPointers} from '../src/lib/equipment/08-06/camera-input.mjs';
 import * as D from '../src/lib/equipment/08-06/documentary.mjs';
+import * as Enhanced from '../src/lib/equipment/08-06/enhanced-model.mjs';
 import {pickFrontmost} from '../src/lib/equipment/08-06/gesture.mjs';
 const raw=readFileSync(new URL('../src/lib/equipment/08-06/review-client.mjs',import.meta.url),'utf8');
 const source=raw.replace(/^import .*;$/gm,'').replace(/\nsetup\(\);\s*$/,'');
@@ -18,9 +19,9 @@ function target(){return {handlers:{},dataset:{},style:{},children:[],value:'',t
  emit(k,v={}){const e={type:k,isTrusted:true,target:this,currentTarget:this,cancelable:true,clientX:200,clientY:180,pageX:200,pageY:180,pointerId:1,pointerType:'mouse',isPrimary:true,button:0,buttons:k==='pointerup'?0:1,ctrlKey:false,metaKey:false,shiftKey:false,deltaX:0,deltaY:0,deltaZ:0,deltaMode:0,preventDefault(){this.prevented=true},stopImmediatePropagation(){this.stopped=true},...v};for(const x of [...(this.handlers[k]??[])].sort((a,b)=>Number(b.capture)-Number(a.capture))){if(e.stopped)break;x.f(e)}return e},
  setAttribute(){},querySelectorAll(){return []},querySelector(){return this.button??=target()},replaceChildren(...v){this.children=v},
  getContext(){return new Proxy({},{get:()=>()=>{}})}}}
-async function harness(){
- let width=600,height=400,lost=false,vendorLost=false,disposed=0,draws=[],ro,mo,orbit,witness,enabled,clear=0,fireTap;
- const E=new Map(),get=id=>{if(!E.has(id))E.set(id,target());return E.get(id)},can=get('model');can.getBoundingClientRect=()=>({x:0,y:0,width,height});get('viewport').getBoundingClientRect=()=>({x:0,y:0,width,height});
+async function harness(initial='direct'){
+ let enhanced=null,width=600,height=400,lost=false,vendorLost=false,disposed=0,draws=[],ro,mo,orbit,witness,enabled,clear=0,fireTap;
+ const E=new Map(),get=id=>{if(!E.has(id))E.set(id,target());return E.get(id)},can=get('model');can.getBoundingClientRect=()=>({x:0,y:0,width,height});get('viewport').getBoundingClientRect=()=>({x:0,y:0,width,height});const lab=get('part-label');lab.getBoundingClientRect=()=>{const w=Math.min(width*.8,Math.max(20,lab.textContent.length*7)),h=25,x=(parseFloat(lab.style.left)||0)-w/2,y=(parseFloat(lab.style.top)||0)-1.1*h;return {x,y,left:x,top:y,right:x+w,bottom:y+h,width:w,height:h}};
  const doc=Object.assign(target(),{hidden:false,documentElement:{dataset:{theme:'light'}},getElementById:id=>get(id.slice(9)),createElement:()=>target()});
  const win=Object.assign(target(),{devicePixelRatio:1,document:doc});doc.defaultView=win;doc.elementFromPoint=()=>can;const captures=new Set();Object.assign(can,{ownerDocument:doc,isConnected:true,getRootNode:()=>doc,setPointerCapture:id=>captures.add(id),hasPointerCapture:id=>captures.has(id),releasePointerCapture:id=>captures.delete(id)});Object.defineProperties(can,{clientWidth:{get:()=>width},clientHeight:{get:()=>height}});let resolve;
  const pending=new Promise(r=>resolve=r);const asset=await new ActualLoader().parseAsync(direct.buffer.slice(direct.byteOffset,direct.byteOffset+direct.byteLength),'');
@@ -29,8 +30,8 @@ async function harness(){
   render(scene,camera){assert.equal(lost,false);assert.equal(vendorLost,false);camera.updateMatrixWorld(true);draws.push({backing:[can.width,can.height],aspect:camera.aspect,fov:camera.fov,position:camera.position.toArray(),groups:scene.children[0].children.map(o=>o.uuid),background:scene.background?.getHexString()})}setAnimationLoop(){}dispose(){disposed++}}
  class Control extends ActualOrbitControls{constructor(cam,el){super(cam,el);orbit=this}change(){this.dispatchEvent({type:'change'})}}
  const createGesture=(c,w,fire,en)=>{witness=w;enabled=en;fireTap=fire;return {clear(){clear++},install(){},dispose(){}}};
- const env=new Function('T','GLTFLoader','OrbitControls','createGesture','pickFrontmost','guardCanvasPointers','bindNativeOrbitPointers','D','document','window','navigator','ResizeObserver','MutationObserver','fetch',`const {directParts,installedParts,viewPlan,resolveNodes,documentaryOwners,historicalBounds,previewPose,directViews,historyViews}=D;${source}\nreturn {done:setup()};`)({...T,WebGLRenderer:Renderer},Loader,Control,createGesture,pickFrontmost,guardCanvasPointers,bindNativeOrbitPointers,D,doc,win,{},class{constructor(cb){ro=cb}observe(){}disconnect(){}},class{constructor(cb){mo=cb}observe(){}disconnect(){}},async()=>new Response(history));
- return {get,can,doc,win,original:asset,finish:async()=>{resolve(asset);await env.done},lose:()=>{lost=true;can.emit('webglcontextlost')},restore:()=>{lost=false;can.emit('webglcontextrestored')},nativeLoss:()=>{lost=true},depart:()=>win.emit('pagehide'),resize:(w,h)=>{width=w;height=h},observe:()=>ro(),theme:()=>mo(),orbit:()=>orbit.change(),redraw:()=>orbit.change(),witness:()=>witness(),enabled:()=>enabled(),tap:(x,y)=>fireTap({clientX:x,clientY:y},witness()),cameraPose:()=>[...orbit.object.position.toArray(),...orbit.object.quaternion.toArray(),...orbit.target.toArray()],pointers:()=>[...orbit._pointers],state:()=>({draws:[...draws],disposed,clear,vendorLost})};
+ const env=new Function('T','GLTFLoader','OrbitControls','createGesture','pickFrontmost','guardCanvasPointers','bindNativeOrbitPointers','D','Enhanced','captureEnhanced','document','window','navigator','ResizeObserver','MutationObserver','fetch',`const {directParts,installedParts,viewPlan,resolveNodes,documentaryOwners,historicalBounds,previewPose,directViews,historyViews,enhancedViews}=D;const {enhancedParts,enhancedAnchor}=Enhanced;const createEnhancedModel=captureEnhanced;${initial==='direct'?source.replace("await setAsset('enhanced');","await setAsset('direct');"):source}\nreturn {done:setup()};`)({...T,WebGLRenderer:Renderer},Loader,Control,createGesture,pickFrontmost,guardCanvasPointers,bindNativeOrbitPointers,D,Enhanced,()=>{enhanced=Enhanced.createEnhancedModel();return enhanced},doc,win,{},class{constructor(cb){ro=cb}observe(){}disconnect(){}},class{constructor(cb){mo=cb}observe(){}disconnect(){}},async()=>new Response(history));
+ return {get,can,doc,win,original:asset,get enhanced(){return enhanced},finish:async()=>{resolve(asset);await env.done},lose:()=>{lost=true;can.emit('webglcontextlost')},restore:()=>{lost=false;can.emit('webglcontextrestored')},nativeLoss:()=>{lost=true},depart:()=>win.emit('pagehide'),resize:(w,h)=>{width=w;height=h},observe:()=>ro(),theme:()=>mo(),orbit:()=>orbit.change(),redraw:()=>orbit.change(),witness:()=>witness(),enabled:()=>enabled(),tap:(x,y)=>fireTap({clientX:x,clientY:y},witness()),cameraPose:()=>[...orbit.object.position.toArray(),...orbit.object.quaternion.toArray(),...orbit.target.toArray()],pointers:()=>[...orbit._pointers],state:()=>({draws:[...draws],disposed,clear,vendorLost})};
 }
 test('Actual documentary source native loss before pending GLB cannot render before genuine next-task restore',async()=>{
  const h=await harness();h.lose();assert.equal(h.state().vendorLost,true);await h.finish();assert.equal(h.state().draws.length,0);assert.equal(h.witness(),null);
@@ -98,4 +99,26 @@ test('Legacy original stage/hook/coupon visual previews are trusted, direct-only
  h.get('asset-mode').value='history';h.get('asset-mode').emit('change');for(let i=0;i<30&&h.witness()?.asset!=='history';i++)await task();for(const x of [stage,hook,coupon])assert.equal(x.disabled,true);
  assert.equal(N('Stage_X').position.x,0);assert.equal(N('Hook_pose').position.y,0);assert.equal(N('Specimen').visible,true);const b=h.state().draws.length;hook.emit('click');assert.equal(h.state().draws.length,b);
  h.get('asset-mode').value='direct';h.get('asset-mode').emit('change');await task();assert.equal(stage.value,'B2');assert.equal(N('Stage_X').position.x,0);assert.equal(N('Hook_pose').position.y,0);assert.equal(N('Specimen').visible,true);h.depart();
+});
+
+test('Actual default enhanced physical scene, same-object trusted controls, original/historical switches and source label retirement',async()=>{
+ const h=await harness('enhanced');await h.finish();const r=h.enhanced;
+ assert.ok(r?.scene?.isGroup);assert.ok(r.owners.size>=405);assert.equal(h.witness().asset,'enhanced');assert.equal(h.state().draws.at(-1).groups[0],r.scene.uuid);assert.match(h.get('asset').textContent,/Photo-informed physical inspection/);
+ const stage=h.get('stage-preview'),hook=h.get('hook-preview'),coupon=h.get('coupon-preview'),label=h.get('part-label'),id=[r.stage.uuid,r.hook.uuid,r.coupon.uuid];
+ assert.equal(r.stage.position.x,0);assert.equal(r.hook.position.y,0);assert.equal(r.coupon.visible,true);const initial=h.state().draws.length;
+ stage.value='B1';stage.emit('change',{isTrusted:false});assert.equal(h.state().draws.length,initial);assert.equal(r.stage.position.x,0);
+ stage.value='B1';stage.emit('change');assert.equal(r.stage.position.x,.015);assert.equal(h.get('part').value,'1014');
+ assert.equal(label.hidden,false);assert.equal(label.dataset.sourceAsset,'enhanced');assert.equal(label.dataset.sourcePart,'1014');
+ hook.emit('click');assert.equal(r.hook.position.y,-.024);assert.equal(h.get('part').value,'1011');assert.match(hook.textContent,/Park dry/);
+ stage.value='invalid';stage.emit('change');assert.equal(r.stage.position.x,.015);assert.equal(stage.value,'B1');
+ coupon.emit('click');assert.equal(r.hook.position.y,0);assert.equal(r.coupon.visible,false);assert.equal(hook.disabled,true);assert.equal(h.get('part').value,'1015');
+ hook.emit('click');assert.equal(r.hook.position.y,0);coupon.emit('click');assert.equal(r.coupon.visible,true);assert.equal(h.get('part').value,'1016');
+ assert.deepEqual([r.stage.uuid,r.hook.uuid,r.coupon.uuid],id);
+ h.resize(0,300);h.theme();assert.equal(label.hidden,true);assert.deepEqual(label.dataset,{});const n=h.state().draws.length;stage.value='B3';stage.emit('change');assert.equal(r.stage.position.x,.015);assert.equal(h.state().draws.length,n);
+ h.resize(255,340);h.observe();assert.equal(h.witness().asset,'enhanced');assert.deepEqual(h.witness().backing,[255,340]);assert.equal(label.hidden,false);assert.equal(label.dataset.sourceAsset,'enhanced');
+ const b=label.getBoundingClientRect();assert.ok(b.left>=4-1e-8&&b.right<=251+1e-8&&b.top>=4-1e-8&&b.bottom<=336+1e-8);
+ h.nativeLoss();h.get('part').value='1008';h.get('part').emit('change');assert.equal(label.hidden,true);assert.deepEqual(label.dataset,{});assert.match(h.get('asset').textContent,/no current documentary frame/);h.lose();h.restore();await task();assert.equal(h.witness().asset,'enhanced');assert.equal(h.witness().view,'optics');assert.equal(label.hidden,false);
+ h.get('asset-mode').value='direct';h.get('asset-mode').emit('change');for(let i=0;i<30&&h.witness()?.asset!=='direct';i++)await task();assert.equal(h.witness().asset,'direct');assert.equal(h.state().draws.at(-1).groups[0],h.original.scene.uuid);assert.equal(r.stage.position.x,0);assert.equal(r.hook.position.y,0);assert.equal(r.coupon.visible,true);
+ h.get('asset-mode').value='history';h.get('asset-mode').emit('change');for(let i=0;i<30&&h.witness()?.asset!=='history';i++)await task();assert.equal(h.witness().asset,'history');assert.equal(hook.disabled,true);
+ h.get('asset-mode').value='enhanced';h.get('asset-mode').emit('change');await task();assert.equal(h.witness().asset,'enhanced');assert.equal(h.state().draws.at(-1).groups[0],r.scene.uuid);assert.deepEqual([r.stage.uuid,r.hook.uuid,r.coupon.uuid],id);h.depart();assert.equal(label.hidden,true);assert.deepEqual(label.dataset,{});
 });

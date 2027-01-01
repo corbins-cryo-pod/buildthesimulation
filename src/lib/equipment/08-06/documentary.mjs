@@ -49,9 +49,11 @@ export const installedParts=Object.freeze([
  row(132,'Historical power-shaped cap','Original passive decorative cap; no installed electrical claim.','rear')
 ]);
 const D=Object.freeze({whole:[[-.213,-.001,-.366],[.213,.671,.366]],front:[[-.213,-.001,-.366],[.213,.671,.366]],head:[[-.112,.192,-.065],[.080,.401,.112]],stage:[[-.125,.123,-.082],[.125,.211,.132]],optics:[[-.040,.374,.06],[.167,.575,.285]],rear:[[-.213,-.001,-.366],[.213,.671,.366]]});
+const E=Object.freeze({...D,left:[[-.206,.199,-.215],[-.040,.668,.123]],coupon:[[-.092,.14,.01],[.093,.221,.103]]});
 const H=Object.freeze({whole:[[-.213,.920,-1.086],[.213,1.592,-.354]],front:[[-.213,.920,-1.086],[.213,1.592,-.354]],head:[[-.100,1.118,-.770],[.06,1.421,-.615]],stage:[[-.119,1.054,-.797],[.119,1.138,-.565]],optics:[[.045,1.32,-.740],[.167,1.50,-.440]],rear:[[-.213,.920,-1.086],[.213,1.592,-.354]]});
 export const directBounds=D,historicalBounds=H;
 export const directViews=Object.freeze({whole:[[.65,.68,1.03],[0,.34,-.024]],front:[[.01,.51,1.22],[0,.34,0]],head:[[.24,.47,.46],[-.025,.28,.04]],stage:[[.17,.30,.35],[0,.163,.04]],optics:[[.34,.67,.52],[.08,.48,.13]],rear:[[.66,.61,-.98],[0,.34,-.11]]});
+export const enhancedViews=Object.freeze({...directViews,left:[[-.67,.58,.52],[-.115,.425,-.047]],coupon:[[.20,.26,.29],[0,.171,.053]]});
 export const historyViews=Object.freeze({whole:[[.65,1.6015,.31],[0,1.2615,-.744]],front:[[.01,1.4315,.50],[0,1.2615,-.72]],head:[[.24,1.3915,-.26],[-.025,1.2015,-.68]],stage:[[.17,1.2215,-.37],[0,1.0845,-.68]],optics:[[.34,1.5915,-.20],[.08,1.4015,-.59]],rear:[[.66,1.5315,-1.70],[0,1.2615,-.83]]});
 export const preview=Object.freeze({stage:Object.freeze({'B1':.015,'B2':0,'B3':-.015}),hookDropM:-.024});
 export function previewPose(nodes,asset,stage,hook,seated){
@@ -65,10 +67,10 @@ export function previewPose(nodes,asset,stage,hook,seated){
  assembly.updateMatrixWorld(true);tool.updateMatrixWorld(true);return true
 }
 export function viewPlan(asset,view,aspect){
- if(!Number.isFinite(aspect)||aspect<=0||!['direct','history'].includes(asset))return null;
- const hist=asset==='history',poses=hist?historyViews:directViews;
+ if(!Number.isFinite(aspect)||aspect<=0||!['enhanced','direct','history'].includes(asset))return null;
+ const hist=asset==='history',poses=hist?historyViews:asset==='enhanced'?enhancedViews:directViews;
  if(!Object.hasOwn(poses,view))return null;
- const [position,target]=poses[view],box=(hist?H:D)[view],cam=new T.PerspectiveCamera(40,aspect,.003,8);
+ const [position,target]=poses[view],box=(hist?H:asset==='enhanced'?E:D)[view],cam=new T.PerspectiveCamera(40,aspect,.003,8);
  cam.position.set(...position);cam.lookAt(...target);cam.updateMatrixWorld(true);let tangent=0;
  for(const x of [box[0][0],box[1][0]])for(const y of [box[0][1],box[1][1]])for(const z of [box[0][2],box[1][2]]){
   const q=new T.Vector3(x,y,z).applyMatrix4(cam.matrixWorldInverse),depth=-q.z;if(depth<=0)return null;tangent=Math.max(tangent,Math.abs(q.x)/(depth*aspect),Math.abs(q.y)/depth)
