@@ -1,0 +1,85 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+const base='/simulations/equipment/04-10/';
+const flyer='https://www.lpkf.com/fileadmin/mediafiles/user_upload/products/pdf/DQ/flyer_lpkf_protolaser_r4_en.pdf';
+const facility='https://www.lpkf.com/en/news-press/press-releases-teaser/queens-university-belfast-invests-in-the-future';
+const catalog='https://www.lpkf.com/fileadmin/mediafiles/user_upload/products/pdf/DQ/DQ_Catalogue_EN.pdf#page=22';
+const photo='https://www.lpkf.com/fileadmin/mediafiles/250200_PM_Tracks-QUB_01.jpg';
+const quarter='https://www.lpkf.com/fileadmin/mediafiles/user_upload/news-and-press/press-pics/2025/250200_PM_Tracks-QUB_02.jpg';
+const alt='https://www.lpkfusa.com/fileadmin/mediafiles/user_upload/news-and-press/press-downloads/2022/LPKF_PI_2170_DQ_Laser-processing_GaN_EN.pdf';
+const views=[['overview','Assembly'],['front','Front'],['side','Right flank'],['rear','Rear'],['cabinet','Cabinet'],['hood','Hood and pane'],['controls','Passive controls'],['base','Lower supports'],['flank','Blind flank recess'],['beacon','Indicator'],['archive','Detached stand'],['chart','Printed chart']];
+---
+<Layout documentTitle="LPKF ProtoLaser R4 candidate · Physical exterior review" description="Source-informed sealed, unpowered R4 candidate reconstruction and independent synthetic printed-chart stand.">
+ <article id="r4-doc-root" class="r4-document">
+  <p class="back"><a href={base+'simulator/'}>← Original printed-chart simulation</a> · <a href="/equipment-prototypes/04-10/">Original cold alignment study</a></p>
+  <p class="series">LABORATORY EQUIPMENT / 04–10</p>
+  <h1>LPKF ProtoLaser R4 candidate</h1>
+  <p class="lead">Inspect a sealed exterior reconstructed from the manufacturer’s R4 references, including the amber-window appearance of the Queen’s University Belfast installation. The detached printed-chart stand is a BuildTheSimulation teaching exhibit, not an LPKF accessory.</p>
+  <section class="r4-view" aria-labelledby="r4-view-title">
+   <h2 id="r4-view-title">Physical exterior and detached chart</h2>
+   <div id="r4-doc-frame" class="r4-frame">
+    <canvas id="r4-doc-canvas" aria-label="Rotatable stationary ProtoLaser R4 candidate cabinet and separate printed chart stand"></canvas>
+    <span id="r4-doc-label" hidden></span>
+   </div>
+   <div class="r4-inputs">
+    <label>Source model <select id="r4-doc-asset" disabled><option value="physical">Photo-informed closed reconstruction</option><option value="direct">Exact original metric donor</option><option value="history">Exact historical reference</option></select></label>
+    <label class="check"><input type="checkbox" id="r4-doc-labels" checked disabled/> Component labels</label>
+   </div>
+   <div id="r4-doc-views" class="r4-views" aria-label="Source model views">
+    {views.map(([v,n])=><button type="button" data-view={v} aria-pressed={v==='overview'?'true':'false'} disabled>{n}</button>)}
+   </div>
+   <p id="r4-doc-status" role="status">Loading and checking original source bytes…</p>
+   <p id="r4-doc-part" aria-live="polite">Select a visible component. The cabinet remains sealed and stationary.</p>
+   <h3>Detached synthetic printed chart</h3>
+   <div class="r4-inputs">
+    <button type="button" id="r4-doc-chart" disabled>Show detached chart B</button>
+    <label>Saved row <input type="range" id="r4-doc-row" min="0" max="35" step="1" value="18" disabled/></label>
+    <button type="button" id="r4-doc-reset" disabled>Reset detached chart</button>
+   </div>
+   <p id="r4-doc-result" aria-live="polite">Waiting for the original intact synthetic chart fixture.</p>
+   <p>Drag to orbit, scroll or pinch to zoom. Select visible cabinet features for identification only. The separate chart panel switches between the two immutable original printed bars; its saved-row marker and readout use the original read-only comparison solver. No input operates the cabinet.</p>
+  </section>
+  <section>
+   <h2>Appearance and provenance</h2>
+   <p>The candidate is the ProtoLaser R4 model, catalog part <a href={catalog}>10099642</a> (manufacturer catalog printed p. 20), not a verified installed part or serial. The manufacturer’s nominal closed dimensions are 910 × 1,650 × 795 mm (width × height × depth). The installation and production serial of the Crystal Palace record are not established. The amber hood pane is a deliberately opaque documentary material, not a simulated spectral filter. The maker’s alternate studio image has a green/yellow appearance.</p>
+   <div class="r4-sources">
+    <figure><a href={photo}>QUB installation close view ↗</a><figcaption>Manufacturer-hosted 2025 photograph: pale cabinet, amber pane, broad blue pull and fascia, visible passive controls, tower silhouette and lower notch. Adjacent LMD 508 accessory excluded.</figcaption></figure>
+    <figure><a href={quarter}>QUB wider installation view ↗</a><figcaption>Confirms the right flank dark inset and exterior proportions; adjacent furniture and separate instruments are not part of this candidate.</figcaption></figure>
+    <figure><a href={flyer+'#page=1'}>LPKF R4 flyer ↗</a><figcaption>Alternate studio appearance and nominal envelope (p. 2); individual cabinet seam and support dimensions remain illustrative. Also <a href={alt+'#page=3'}>maker’s 2022 reference</a>.</figcaption></figure>
+   </div>
+   <p><a href={facility}>Manufacturer report on the Queen’s University Belfast installation</a>. The rear skins, wheel mounting forms and panel thicknesses are inferred visual construction; no concealed optical hardware is reconstructed or claimed.</p>
+  </section>
+  <section>
+   <h2>Unchanged original studies</h2>
+   <ul><li><a href={base+'simulator/'}>Original closed candidate and printed-chart comparison</a></li><li><a href="/equipment-prototypes/04-10/">Original external cold alignment study</a></li><li><a href="/equipment/04-10/protolaser-r4.glb">Original metric GLB</a> · <a href="/simulations/crystal-palace/working-models/04-10.glb.gz">Original historical compressed model</a></li><li><a href="/equipment/04-10/chart-pair.json">Immutable printed charts</a> · <a href="/equipment/04-10/contract.json">Original chart contract</a></li></ul>
+   <p>No cabinet opening, internal beam, energized component, optical or manufacturing process, equipment setting, tool control, calibration, or physical safety claim is represented. This is standalone browser documentation; it is not hardware or headset validation.</p>
+  </section>
+ </article>
+</Layout>
+<script>
+import '../../../../lib/equipment/04-10/physical-client.mjs';
+</script>
+<style>
+.r4-document{max-width:1100px;margin:auto;padding:1.2rem clamp(.75rem,2.5vw,2rem) 3rem;min-width:0}
+.r4-document h1,.r4-document h2,.r4-document a{overflow-wrap:anywhere}
+.series{font-family:var(--font-label,system-ui,sans-serif);font-size:.78rem;letter-spacing:.13em}.lead{max-width:72ch}
+.r4-document section{margin:1.8rem 0;min-width:0}
+.r4-frame{--r4-matte:#e8dfce;position:relative;height:clamp(24rem,53vw,46rem);overflow:hidden;background:var(--r4-matte)}
+:global(html[data-theme="dark"]) .r4-frame{--r4-matte:#302f2d}
+.r4-frame canvas{display:block;width:100%;height:100%;touch-action:none}
+.r4-frame span{position:absolute;display:block;max-width:calc(100% - 4px);box-sizing:border-box;text-align:center;padding:.22rem .4rem;border:1px solid #8a7d64;color:#241f1b;background:#f3e9d6;font-family:"Twentieth Century",sans-serif;font-weight:700;font-size:.86rem;overflow-wrap:anywhere;pointer-events:none;z-index:2}
+.r4-frame span[hidden]{display:none}
+:global(html[data-theme="dark"]) .r4-frame span{color:#e8dfce;background:#302f2d;border-color:#a89c82}
+.r4-inputs,.r4-views{display:flex;gap:.5rem;flex-wrap:wrap;margin:.65rem 0;align-items:center}
+.r4-inputs>*{min-width:0;max-width:100%}
+.r4-inputs label{display:grid;font-size:.86rem;gap:.25rem}
+.r4-inputs label.check{display:flex;align-items:center}
+.r4-views button,.r4-inputs button,.r4-inputs select{font:inherit;background:transparent;color:inherit;border:1px solid currentColor;border-radius:.2rem;padding:.45rem .7rem;min-height:2.45rem;max-width:100%}
+.r4-inputs input[type="range"]{max-width:100%;width:12rem}
+.r4-views button[aria-pressed="true"]{font-weight:bold;text-decoration:underline}.r4-views button:disabled,.r4-inputs button:disabled{opacity:.5}
+#r4-doc-status,#r4-doc-part,#r4-doc-result{font-family:var(--font-label,system-ui,sans-serif);overflow-wrap:anywhere}
+.r4-sources{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.r4-sources figure{margin:0;min-width:0}
+.r4-sources figcaption{font-size:.92rem;margin:.4rem 0}
+@media(max-width:770px){.r4-frame{height:28.625rem}.r4-sources{grid-template-columns:1fr}}
+</style>
