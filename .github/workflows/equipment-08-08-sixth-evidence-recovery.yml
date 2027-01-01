@@ -1,0 +1,152 @@
+name: 08-08 exact sixth native evidence recovery
+on:
+  push:
+    branches: [equipment/evidence-08-08-sixth-53107133904-exact-recovery-v2]
+    paths:
+      - '.github/workflows/equipment-08-08-sixth-evidence-recovery.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Prove isolated evidence-only successor
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = '6bbff2a0b579927233de868450122d88b391382d'
+          test "$(git diff --name-only HEAD^ HEAD)" = '.github/workflows/equipment-08-08-sixth-evidence-recovery.yml'
+          EVIDENCE="$RUNNER_TEMP/amada-sixth-raw"
+          echo "EVIDENCE=$EVIDENCE" >> "$GITHUB_ENV"
+          mkdir -p "$EVIDENCE"
+      - name: Recover exact completed official aggregate original and verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/corbins-cryo-pod/buildthesimulation/actions/runs/53107133904 > "$EVIDENCE/official-run.json"
+          gh api repos/corbins-cryo-pod/buildthesimulation/actions/runs/53107133904/jobs > "$EVIDENCE/official-jobs.json"
+          gh api repos/corbins-cryo-pod/buildthesimulation/actions/artifacts/18389552025 > "$EVIDENCE/official-artifact.json"
+          gh api repos/corbins-cryo-pod/buildthesimulation/actions/artifacts/18389552025/zip > "$EVIDENCE/original.zip"
+          test "$(stat -c%s "$EVIDENCE/original.zip")" = '978887076'
+          printf '%s  %s\n' '27c36e3b518e3471af701ae332b268a34df8064e3c7a61a22695eaeb63256e6e' "$EVIDENCE/original.zip" | sha256sum -c -
+          python - <<'PY'
+          import hashlib,json,os,pathlib,zipfile
+          root=pathlib.Path(os.environ['EVIDENCE']);p=root/'original.zip'
+          run=json.loads((root/'official-run.json').read_text());meta=json.loads((root/'official-artifact.json').read_text());jobs=json.loads((root/'official-jobs.json').read_text())
+          assert run['id']==53107133904 and run['head_sha']=='6bbff2a0b579927233de868450122d88b391382d' and run['conclusion']=='success' and run['run_attempt']==1 and run['event']=='push'
+          assert meta['id']==18389552025 and meta['size_in_bytes']==978887076 and meta['digest']=='sha256:27c36e3b518e3471af701ae332b268a34df8064e3c7a61a22695eaeb63256e6e' and meta['workflow_run']['id']==53107133904
+          assert jobs['total_count']==14 and all(j['status']=='completed' and j['conclusion']=='success' for j in jobs['jobs'])
+          with zipfile.ZipFile(p) as z:
+            assert z.testzip() is None and len(z.namelist())==len(set(z.namelist()))
+            names=[{'name':i.filename,'size':i.file_size,'crc32':f'{i.CRC:08x}'} for i in z.infolist()]
+            union=z.read('union.json');assert json.loads(union)['run']=='53107133904'
+            (root/'union.json').write_bytes(union)
+          (root/'original-members.json').write_text(json.dumps(names,indent=2)+'\n')
+          parts=[]
+          with p.open('rb') as f:
+            for k in range(100):
+              raw=f.read(95_000_000)
+              if not raw:break
+              name=f'raw-part-{k:02}.bin'; (root/name).write_bytes(raw)
+              parts.append({'name':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
+          total=hashlib.sha256()
+          for q in parts:
+            b=(root/q['name']).read_bytes();assert len(b)==q['bytes'] and hashlib.sha256(b).hexdigest()==q['sha256'];total.update(b)
+          assert sum(q['bytes']for q in parts)==978887076 and total.hexdigest()=='27c36e3b518e3471af701ae332b268a34df8064e3c7a61a22695eaeb63256e6e'
+          (root/'exact-original-manifest.json').write_text(json.dumps({'artifact':18389552025,'run':53107133904,'bytes':978887076,'sha256':'27c36e3b518e3471af701ae332b268a34df8064e3c7a61a22695eaeb63256e6e','members':len(names),'parts':parts},indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amada-sixth-original-manifest
+          path: |
+            ${{ env.EVIDENCE }}/official-*.json
+            ${{ env.EVIDENCE }}/original-members.json
+            ${{ env.EVIDENCE }}/exact-original-manifest.json
+            ${{ env.EVIDENCE }}/union.json
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amada-sixth-original-part-00
+          path: ${{ env.EVIDENCE }}/raw-part-00.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amada-sixth-original-part-01
+          path: ${{ env.EVIDENCE }}/raw-part-01.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amada-sixth-original-part-02
+          path: ${{ env.EVIDENCE }}/raw-part-02.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amada-sixth-original-part-03
+          path: ${{ env.EVIDENCE }}/raw-part-03.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amada-sixth-original-part-04
+          path: ${{ env.EVIDENCE }}/raw-part-04.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amada-sixth-original-part-05
+          path: ${{ env.EVIDENCE }}/raw-part-05.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amada-sixth-original-part-06
+          path: ${{ env.EVIDENCE }}/raw-part-06.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amada-sixth-original-part-07
+          path: ${{ env.EVIDENCE }}/raw-part-07.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amada-sixth-original-part-08
+          path: ${{ env.EVIDENCE }}/raw-part-08.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amada-sixth-original-part-09
+          path: ${{ env.EVIDENCE }}/raw-part-09.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amada-sixth-original-part-10
+          path: ${{ env.EVIDENCE }}/raw-part-10.bin
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
