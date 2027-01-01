@@ -15,12 +15,13 @@ function target(){
 function create(){
  const doc=target(),win=target();doc.defaultView=win;win.document=doc;doc.hidden=false;const captures=new Set();
  const canvas=Object.assign(target(),{ownerDocument:doc,isConnected:true,style:{},clientWidth:800,clientHeight:600,getRootNode:()=>doc,getBoundingClientRect:()=>({x:0,y:0,left:0,top:0,right:800,bottom:600,width:800,height:600}),setPointerCapture:id=>captures.add(id),hasPointerCapture:id=>captures.has(id),releasePointerCapture:id=>{if(!captures.has(id)){const e=Error('No capture');e.name='NotFoundError';throw e}captures.delete(id)}});
+ let physical=canvas;doc.elementFromPoint=()=>physical;
  const camera=new T.PerspectiveCamera(42,800/600,.01,10);camera.position.set(1,1,2);camera.lookAt(0,0,0);camera.updateMatrixWorld();
  const remove=guardCanvasPointers(canvas),orbit=new OrbitControls(camera,canvas);
  let admitted=true,clears=0;
  const gate=bindNativeOrbitPointers(orbit,canvas,()=>clears++,()=>admitted);
  const pose=()=>[...camera.position.toArray(),...camera.quaternion.toArray(),...orbit.target.toArray(),camera.zoom];
- return {doc,win,canvas,orbit,gate,camera,captures,pose,clear:()=>clears,admit:v=>{admitted=v},dispose(){gate.dispose();remove()}};
+ return {doc,win,canvas,orbit,gate,camera,captures,pose,clear:()=>clears,admit:v=>{admitted=v},physical:v=>{physical=v},dispose(){gate.dispose();remove()}};
 }
 const down=(h,v={})=>h.canvas.dispatch('pointerdown',v);
 const move=(h,v={})=>h.doc.dispatch('pointermove',{target:h.canvas,...v});
@@ -81,7 +82,7 @@ test('Actual r182 native Control modifier, synthetic and foreign provenance, and
 
 test('Actual point-tray viewer wiring uses pinned real native camera gate, not merely the standalone helper',()=>{
  const h=create();h.dispose();let actual,scene,camera,draws=0,gestureClears=0;const {doc,win,canvas}=h;
- doc.documentElement={dataset:{theme:'light'}};doc.createElement=()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})});
+ doc.documentElement={dataset:{theme:'light'}};doc.createElement=()=>({getContext:()=>new Proxy({font:'bold 42px Twentieth Century',measureText(text){const n=Number(this.font.match(/(\d+)px/)[1]);return {actualBoundingBoxLeft:0,actualBoundingBoxRight:text.length*n*.58,actualBoundingBoxAscent:n*.72,actualBoundingBoxDescent:n*.06}}},{get:(o,k)=>k in o?o[k]:()=>{}})});
  class Controls extends OrbitControls{constructor(c,e){super(c,e);actual=this}}
  class Renderer{constructor(){this.ratio=1}getContext(){return{isContextLost:()=>false}}getPixelRatio(){return this.ratio}setPixelRatio(n){this.ratio=n}setSize(w,v){canvas.width=Math.floor(w*this.ratio);canvas.height=Math.floor(v*this.ratio)}setClearColor(){}render(s,c){scene=s;camera=c;draws++;s.updateMatrixWorld(true);c.updateMatrixWorld(true)}dispose(){}}
  const source=readFileSync(new URL('../src/lib/equipment/07-15/tracer-rig.mjs',import.meta.url),'utf8').replace(/^import .*;$/gm,'').replace(/export /g,'');
@@ -92,4 +93,42 @@ test('Actual point-tray viewer wiring uses pinned real native camera gate, not m
   p=pose();canvas.dispatch('pointerdown');doc.dispatch('pointermove',{target:canvas,buttons:0,clientX:260,pageX:260});assert.deepEqual(pose(),p);assert.equal(actual._pointers.length,0);
   canvas.dispatch('pointerdown');doc.dispatch('pointermove',{target:canvas,clientX:260,pageX:260});assert.notDeepEqual(pose(),p);doc.dispatch('pointerup',{target:canvas});assert.equal(actual._pointers.length,0);assert.ok(draws>0&&gestureClears>0&&scene);
  }finally{rig.dispose()}
+});
+
+test('Actual gesture source rejects captured canvas release under foreign physical overlay; same owner remains usable',()=>{
+ const doc={},win={document:doc},canvas={ownerDocument:doc,isConnected:true,getRootNode:()=>doc};doc.defaultView=win;
+ const foreign={ownerDocument:doc};let physical=canvas,postChange=false,calls=0,writes=0;doc.elementFromPoint=()=>physical;
+ const raw=readFileSync(new URL('../src/lib/equipment/07-15/gesture.mjs',import.meta.url),'utf8').replace(/export /g,'');
+ const factory=new Function('document','window',raw+'\nreturn createGesture;')(doc,win);
+ const witness=()=>{calls++;if(postChange){physical=foreign;postChange=false}return {box:{x:0,y:0,width:100,height:100},pose:[1,2]}};
+ const g=factory(canvas,witness,()=>writes++);
+ const e=(v={})=>({isTrusted:true,target:canvas,currentTarget:canvas,pointerId:1,pointerType:'mouse',isPrimary:true,button:0,buttons:1,clientX:20,clientY:20,...v});
+ for(const pointerType of ['mouse','pen','touch']){
+  const down=(v={})=>g.down(e({pointerType,...v})),up=(v={})=>g.up(e({pointerType,buttons:0,...v}));
+  const before=writes;physical=canvas;down();up();assert.equal(writes,before+1);
+  physical=foreign;down();physical=canvas;up();assert.equal(writes,before+1);
+  down();physical=foreign;up();physical=canvas;assert.equal(writes,before+1);
+  down();physical=foreign;g.guard(e({type:'pointermove',pointerType}));physical=canvas;up();assert.equal(writes,before+1);
+  down();postChange=true;up();physical=canvas;assert.equal(writes,before+1);
+  down();canvas.isConnected=false;up();canvas.isConnected=true;assert.equal(writes,before+1);
+  down();g.guard(e({type:'pointerup',pointerType,target:foreign,buttons:0}));up();assert.equal(writes,before+1);
+  down();const get=doc.elementFromPoint;doc.elementFromPoint=()=>{throw Error('hit test unavailable')};up();doc.elementFromPoint=get;assert.equal(writes,before+1);
+  down({isTrusted:false});up();assert.equal(writes,before+1);
+  down();up();assert.equal(writes,before+2);
+ }
+ assert.equal(writes,6);assert.ok(calls>=15);
+});
+
+test('Actual pinned r182 captured pointer down, move and release require physically current source canvas',()=>{
+ for(const pointerType of ['mouse','pen','touch']){
+  const h=create(),foreign={ownerDocument:h.doc};try{
+   let p=h.pose();h.physical(foreign);down(h,{pointerType});assert.deepEqual(h.pose(),p);assert.equal(h.orbit._pointers.length,0);
+   h.canvas.dispatch('wheel',{deltaY:-120});assert.deepEqual(h.pose(),p);
+   h.physical(h.canvas);down(h,{pointerType});assert.deepEqual(h.orbit._pointers,[1]);h.physical(foreign);
+   move(h,{pointerType,clientX:250,pageX:250});assert.deepEqual(h.pose(),p);assert.equal(h.orbit._pointers.length,0);assert.equal(h.captures.size,0);
+   h.physical(h.canvas);move(h,{pointerType,clientX:275,pageX:275});assert.deepEqual(h.pose(),p);
+   down(h,{pointerType});h.physical(foreign);up(h,{pointerType});assert.equal(h.orbit._pointers.length,0);assert.deepEqual(h.pose(),p);
+   h.physical(h.canvas);down(h,{pointerType});move(h,{pointerType,clientX:250,pageX:250});assert.notDeepEqual(h.pose(),p);up(h,{pointerType});assert.equal(h.orbit._pointers.length,0);
+  }finally{h.dispose()}
+ }
 });

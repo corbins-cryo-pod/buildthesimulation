@@ -22,6 +22,7 @@ export function bindNativeOrbitPointers(orbit,canvas,clearGesture=()=>{},admit=(
  const trackedId=e=>Reflect.apply(tracked,orbit,[e]);
  const typeMatch=e=>trackedId(e)&&types.get(e.pointerId)?.type===e.pointerType;
  const validCoords=e=>finite(e.clientX,e.clientY,e.pageX,e.pageY);
+ const physical=e=>{try{return owner()&&validCoords(e)&&doc.elementFromPoint(e.clientX,e.clientY)===canvas}catch{return false}};
  const clearControl=()=>{root.removeEventListener('keyup',orbit._interceptControlUp,{capture:true});orbit._controlActive=false};
  function retire(){
   if(retiring)return;retiring=true;
@@ -38,7 +39,7 @@ export function bindNativeOrbitPointers(orbit,canvas,clearGesture=()=>{},admit=(
  const mask=e=>e.button===0?1:e.button===1?4:e.button===2?2:0;
  orbit._onPointerDown=function(...args){
   const e=args[0];if(!native(e)||e.type!=='pointerdown'||e.target!==canvas||e.currentTarget!==canvas||!validCoords(e)||trackedId(e))return;
-  if(!active()){retire();return}
+  if(!active()||!physical(e)){retire();return}
   const compatible=orbit._pointers.length===0||e.pointerType==='touch'&&orbit._pointers.every(id=>types.get(id)?.type==='touch');
   if(!compatible)return;
   if(e.pointerType==='touch'){if(e.button!==0||e.buttons!==1||orbit._pointers.length===0&&e.isPrimary!==true)return}
@@ -47,24 +48,24 @@ export function bindNativeOrbitPointers(orbit,canvas,clearGesture=()=>{},admit=(
  };
  orbit._onPointerMove=function(...args){
   const e=args[0];if(!native(e)||e.type!=='pointermove'||!typeMatch(e))return;
-  if(e.currentTarget!==doc||!sameDocument(e))return;
+  if(e.currentTarget!==doc||!sameDocument(e)){retire();return}
   const entry=types.get(e.pointerId);
-  if(!active()||e.target!==canvas||!validCoords(e)||(e.pointerType==='touch'?e.buttons!==1:e.isPrimary!==true||e.buttons!==entry.mask)){retire();return}
+  if(!active()||e.target!==canvas||!physical(e)||(e.pointerType==='touch'?e.buttons!==1:e.isPrimary!==true||e.buttons!==entry.mask)){retire();return}
   // Vendor receives only a still-held matched native source gesture.
   return Reflect.apply(move,this,args)
  };
  orbit._onPointerUp=function(...args){
   const e=args[0];if(!native(e)||!typeMatch(e)||!['pointerup','pointercancel'].includes(e.type))return;
   const owned=e.type==='pointercancel'?e.currentTarget===canvas&&e.target===canvas:e.currentTarget===doc&&sameDocument(e);
-  if(!owned)return;
-  if(!active()||e.target!==canvas||e.type==='pointercancel'||(e.pointerType==='touch'?e.buttons!==0||e.button!==0:e.buttons!==0||e.isPrimary!==true||mask(e)!==types.get(e.pointerId).mask)){retire();return}
+  if(!owned){retire();return}
+  if(!active()||e.target!==canvas||!physical(e)||e.type==='pointercancel'||(e.pointerType==='touch'?e.buttons!==0||e.button!==0:e.buttons!==0||e.isPrimary!==true||mask(e)!==types.get(e.pointerId).mask)){retire();return}
   try{return Reflect.apply(up,this,args)}catch(error){retire();if(error?.name!=='NotFoundError')throw error}
   finally{if(!trackedId(e))types.delete(e.pointerId)}
  };
  const keyOwned=e=>e?.isTrusted===true&&e.currentTarget===root&&sameDocument(e)&&e.key==='Control'&&owner();
  orbit._interceptControlDown=function(...args){if(keyOwned(args[0])&&args[0].type==='keydown'&&active())return Reflect.apply(controlDown,this,args)};
  orbit._interceptControlUp=function(...args){if(keyOwned(args[0])&&args[0].type==='keyup')return Reflect.apply(controlUp,this,args)};
- orbit._onMouseWheel=function(...args){const e=args[0];if(trustedAt(e,canvas)&&e.type==='wheel'&&e.target===canvas&&active()&&finite(e.clientX,e.clientY,e.deltaX,e.deltaY,e.deltaZ)&&[0,1,2].includes(e.deltaMode))return Reflect.apply(wheel,this,args)};
+ orbit._onMouseWheel=function(...args){const e=args[0];if(trustedAt(e,canvas)&&e.type==='wheel'&&e.target===canvas&&active()&&physical(e)&&finite(e.clientX,e.clientY,e.deltaX,e.deltaY,e.deltaZ)&&[0,1,2].includes(e.deltaMode))return Reflect.apply(wheel,this,args)};
  canvas.removeEventListener('pointerdown',down);canvas.addEventListener('pointerdown',orbit._onPointerDown);
  canvas.removeEventListener('pointercancel',up);canvas.addEventListener('pointercancel',orbit._onPointerUp);
  canvas.removeEventListener('wheel',wheel);canvas.addEventListener('wheel',orbit._onMouseWheel,{passive:false});

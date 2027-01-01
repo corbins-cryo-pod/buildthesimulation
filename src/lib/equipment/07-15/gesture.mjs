@@ -4,26 +4,30 @@ const finite=(...xs)=>xs.every(Number.isFinite);
 const inside=(e,w)=>finite(e.clientX,e.clientY,w.x,w.y,w.width,w.height)&&w.width>0&&w.height>0&&e.clientX>=w.x&&e.clientX<w.x+w.width&&e.clientY>=w.y&&e.clientY<w.y+w.height;
 const held=e=>e.buttons===1;
 export function createGesture(canvas,witness,fire,enabled=()=>true){
+ const doc=canvas.ownerDocument,win=doc?.defaultView;
  let p=null;
+ const owner=()=>{try{return doc===document&&win===window&&win.document===doc&&canvas.ownerDocument===doc&&canvas.getRootNode()===doc&&canvas.isConnected===true}catch{return false}};
+ const physical=e=>{try{return owner()&&finite(e.clientX,e.clientY)&&doc.elementFromPoint(e.clientX,e.clientY)===canvas}catch{return false}};
+
  const clear=()=>{p=null};
  const down=e=>{
   if(!e.isTrusted)return;
   clear();
-  if(e.target!==canvas||!enabled()||e.isPrimary!==true||e.button!==0||!Number.isInteger(e.pointerId)||!pointerTypes.has(e.pointerType)||!held(e))return;
-  const w=witness();if(!w||!inside(e,w.box))return;
+  if(e.target!==canvas||!physical(e)||!enabled()||e.isPrimary!==true||e.button!==0||!Number.isInteger(e.pointerId)||!pointerTypes.has(e.pointerType)||!held(e))return;
+  const w=witness();if(!w||!inside(e,w.box)||!physical(e))return;
   p={id:e.pointerId,type:e.pointerType,x:e.clientX,y:e.clientY,view:JSON.stringify(w)};
  };
  const move=e=>{
   if(!e.isTrusted||!p||e.pointerId!==p.id)return;
-  if(e.target!==canvas||e.pointerType!==p.type||e.isPrimary!==true||!held(e)||
+  if(e.target!==canvas||!physical(e)||e.pointerType!==p.type||e.isPrimary!==true||!held(e)||
    !finite(e.clientX,e.clientY)||Math.hypot(e.clientX-p.x,e.clientY-p.y)>5)clear();
  };
  const up=e=>{
   if(!e.isTrusted||!p||e.pointerId!==p.id)return;
-  const q=p;clear();if(!enabled()||e.target!==canvas||e.pointerType!==q.type||e.isPrimary!==true||
+  const q=p;clear();if(!enabled()||e.target!==canvas||!physical(e)||e.pointerType!==q.type||e.isPrimary!==true||
    e.button!==0||e.buttons!==0||!finite(e.clientX,e.clientY)||
    Math.hypot(e.clientX-q.x,e.clientY-q.y)>5)return;
-  const w=witness();if(!w||!inside(e,w.box)||q.view!==JSON.stringify(w))return;
+  const w=witness();if(!w||!inside(e,w.box)||q.view!==JSON.stringify(w)||!physical(e))return;
   fire(e,w);
  };
  const guard=e=>{
@@ -31,7 +35,7 @@ export function createGesture(canvas,witness,fire,enabled=()=>true){
   if(e.type==='pointerdown'){clear();return}
   if(e.pointerId!==p.id)return;
   if(e.type==='pointermove'){move(e);return}
-  if(e.type==='pointerup'&&e.target===canvas)return;
+  if(e.type==='pointerup'&&e.target===canvas&&physical(e))return;
   clear();
  };
  const wheel=e=>{if(e.isTrusted&&e.target===canvas)clear()};

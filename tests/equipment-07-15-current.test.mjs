@@ -7,7 +7,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as S from '../src/lib/equipment/07-15/tracer.mjs';
 import * as D from '../src/lib/equipment/07-15/documentary.mjs';
-import {sectorPosition,deskFov,deskViews} from '../src/lib/equipment/07-15/tracer-rig.mjs';
+import {sectorPosition,deskFov,deskViews,plaqueRasterSize,plaqueRegions,fitPlaqueLine} from '../src/lib/equipment/07-15/tracer-rig.mjs';
 import {pickFrontmost,createGesture} from '../src/lib/equipment/07-15/gesture.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const load=p=>readFileSync(new URL('../'+p,import.meta.url));
@@ -60,9 +60,15 @@ test('Actual authored ring mesh/ray: each numbered sector and each trusted graph
  const canvas={width:800,height:600,getBoundingClientRect:()=>({x:0,y:0,width:800,height:600})};let scene,cam,fire,action,witness;
  class Renderer{constructor(){this.ratio=1}getContext(){return{isContextLost:()=>false}}getPixelRatio(){return this.ratio}setPixelRatio(n){this.ratio=n}setSize(w,h){canvas.width=Math.floor(w*this.ratio);canvas.height=Math.floor(h*this.ratio)}setClearColor(){}render(s,c){scene=s;cam=c;s.updateMatrixWorld(true);c.updateMatrixWorld(true)}dispose(){}}
  class Controls{constructor(c){this.cam=c;this.target=new T.Vector3()}addEventListener(k,f){this.change=f}removeEventListener(){}update(){this.cam.lookAt(this.target);this.change?.()}dispose(){}}
- const doc={documentElement:{dataset:{}},createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})};
+ const doc={documentElement:{dataset:{}},createElement:()=>({getContext:()=>new Proxy({font:'bold 42px Twentieth Century',measureText(text){const n=Number(this.font.match(/(\d+)px/)[1]);return {actualBoundingBoxLeft:0,actualBoundingBoxRight:text.length*n*.58,actualBoundingBoxAscent:n*.72,actualBoundingBoxDescent:n*.06}}},{get:(o,k)=>k in o?o[k]:()=>{}})})};
  const build=new Function('T','OrbitControls','sectors','rules','targets','maxStep','createGesture','pickFrontmost','guardCanvasPointers','bindNativeOrbitPointers','document','window','ResizeObserver','MutationObserver',source+'\nreturn createRig')({...T,WebGLRenderer:Renderer},Controls,S.sectors,S.rules,S.targets,S.maxStep,(_c,w,f)=>{witness=w;fire=f;return{clear(){},install(){},dispose(){}}},pickFrontmost,()=>()=>{},(c,_e,clear)=>({retire:clear,dispose(){c.dispose()}}),doc,{devicePixelRatio:1},class{observe(){}disconnect(){}},class{observe(){}disconnect(){}});
  const rig=build(canvas,(...a)=>action=a,()=>true,()=>true),initial=S.initial();rig.update(initial,S.solve(initial));rig.setView('plan');
+ const check=(name,w,d)=>{const o=scene.getObjectByName(name),c=o.material.map.image;assert.deepEqual([c.width,c.height],plaqueRasterSize(w,d),name);assert.deepEqual([o.geometry.parameters.width,o.geometry.parameters.height],[w,d],name);assert.equal(o.material.toneMapped,false);return new T.Box3().setFromObject(o)};
+ const base=new T.Box3().setFromObject(scene.getObjectByName('Fictional closed ring base')),title=check('Tray identity',.92,.056),legend=check('Active legend',.92,.056);
+ for(const t of [title,legend])assert.ok(t.min.x>=base.min.x&&t.max.x<=base.max.x&&t.min.z>=base.min.z&&t.max.z<=base.max.z);
+ for(const id of S.sectors){const b=check('Sector identifier '+id,.095,.040);assert.ok(title.max.z+.0049<b.min.z&&legend.min.z-.0049>b.max.z,id);}
+ for(const id of S.rules)check('Rule label '+id,.19,.065);check('Advance step key',.42,.065);
+ const passive=name=>{const o=scene.getObjectByName(name),p=new T.Box3().setFromObject(o).getCenter(new T.Vector3()),q=p.project(cam),w=witness();action=null;fire({clientX:(q.x+1)*w.box.width/2,clientY:(1-q.y)*w.box.height/2},w);assert.equal(action,null,name)};passive('Tray identity');passive('Active legend');
  const tap=(name,target)=>{const o=scene.getObjectByName(name),p=new T.Box3().setFromObject(o).getCenter(new T.Vector3()),q=p.project(cam),w=witness();fire({clientX:(q.x+1)*w.box.width/2,clientY:(1-q.y)*w.box.height/2},w);assert.deepEqual(action,target,name);action=null};
  for(const id of S.sectors)tap('Sector identifier '+id,['seed',id]);tap('Rule label carry',['rule','carry']);tap('Rule label share',['rule','share']);tap('Advance step key',['step']);
  const s=S.transition(S.transition(initial,'rule','share'),'step'),result=S.solve(s);rig.update(s,result);
@@ -70,4 +76,20 @@ test('Actual authored ring mesh/ray: each numbered sector and each trusted graph
   for(const [name,v]of [['Active fraction ',row.weight],['Comparison fraction ',row.comparison]]){let o=scene.getObjectByName(name+row.id);assert.equal(o.scale.y,(.012+.20*v)/.012);assert.equal(o.position.y,.060+(.012+.20*v)/2)}
  }
  rig.dispose();
+});
+
+test('Aspect-correct exact source tracer plaque raster and largest whole-pixel native ink fit',()=>{
+ const faces=[['title',.92,.056,'FICTIONAL TRACER / NO VESSEL',[1884,115]],['legend',.92,.056,'TAN: ACTIVE / BLUE: COMPARISON',[1884,115]],['sector',.095,.040,'S8',[195,82]],['rule',.19,.065,'SHARE',[389,133]],['advance',.42,.065,'NEXT ABSTRACT STEP',[860,133]]];
+ const ctx={font:'',measureText(text){const n=Number(this.font.match(/(\d+)px/)[1]);return {actualBoundingBoxLeft:-.02*n,actualBoundingBoxRight:text.length*.57*n,actualBoundingBoxAscent:.73*n,actualBoundingBoxDescent:.04*n}}};
+ for(const [id,w,d,text,expected]of faces){
+  const raster=plaqueRasterSize(w,d);assert.deepEqual(raster,expected,id);assert.ok(Math.abs(raster[0]/2048-w)<=.5/2048&&Math.abs(raster[1]/2048-d)<=.5/2048,id);
+  const [reg]=plaqueRegions(...raster,1),fit=fitPlaqueLine(ctx,text,reg),m=ctx.measureText(text);
+  assert.equal(ctx.textAlign,'left');assert.equal(ctx.textBaseline,'alphabetic');assert.ok(fit.inkWidth<=reg.width&&fit.inkHeight<=reg.height,id);
+  assert.ok(Math.abs((fit.x-m.actualBoundingBoxLeft+fit.x+m.actualBoundingBoxRight)/2-(reg.x+reg.width/2))<1e-10,id);
+  assert.ok(Math.abs((fit.y-m.actualBoundingBoxAscent+fit.y+m.actualBoundingBoxDescent)/2-(reg.y+reg.height/2))<1e-10,id);
+  ctx.font='bold '+(fit.fontSize+1)+'px Twentieth Century';const next=ctx.measureText(text);assert.ok(next.actualBoundingBoxLeft+next.actualBoundingBoxRight>reg.width||next.actualBoundingBoxAscent+next.actualBoundingBoxDescent>reg.height,id);
+ }
+ for(const values of [[0,.2],[.2,Infinity],[-.1,.2],[5,1]])assert.throws(()=>plaqueRasterSize(...values));
+ assert.throws(()=>plaqueRegions(195,82,3));assert.throws(()=>fitPlaqueLine({measureText:()=>({})},'S1',{x:0,y:0,width:10,height:10}));
+ const raw=load('src/lib/equipment/07-15/tracer-rig.mjs').toString();assert.match(raw,/g\.measureText\(text\)/);assert.match(raw,/g\.fillText\(text,fit\.x,fit\.y\)/);assert.doesNotMatch(raw,/g\.fillText\(text,fit\.x,fit\.y,/);
 });
