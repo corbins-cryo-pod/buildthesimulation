@@ -1,0 +1,51 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/05-02/physical-detail.mjs';
+const viewTitles={overview:'Overview',front:'Front',side:'Side',rear:'Rear',instrument:'Instrument',stage:'Specimen stage',optics:'Objective assembly',frontOptics:'Front objective',lens:'Visible recessed optical glass',guide:'Optical head guides',controls:'External controls',display:'Workstation',base:'Base and tilt reliefs'};
+const views=Object.entries(VIEWS).map(([k])=>[k,viewTitles[k]]);
+const datasheet='https://www.m3.tuc.gr/EQUIPMENT/CONTOUR%20GT-K/Datasheet.pdf';
+const manual='https://www.epfl.ch/research/facilities/cmi/wp-content/uploads/2021/02/2012-10-11_ContourGT-KUser.pdf';
+const facility='https://engineering.oregonstate.edu/sites/engineering.oregonstate.edu/files/2022-07/CBEE-2012-10-11-contourgt-k-facilspec.pdf';
+---
+<Layout pageTitle="Bruker ContourGT-K Optical Profilometer" wide={true} description="Photo-informed documentary geometry and dry inspection of the ContourGT-K optics, turret and sample stage.">
+<article id="gtk-doc-root" class="equipment gtk-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/05-02/simulator/">Original optical surface metrology simulation</a><a href="/simulations/equipment/">Equipment register</a><a href="#gtk-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">05-02 / Documentary physical model</span><h2>Bruker ContourGT-K</h2><p>Inspect the source-informed instrument geometry in metric scale: sealed navy optical head, ivory support, retained objective ring, perforated sample platform and nested guides. Both original models remain available. The original virtual height-map solver is separate.</p></header>
+<section id="gtk-doc-section">
+<div class="gtk-toolbar"><label>Model <select id="gtk-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric donor and workstation</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="gtk-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="gtk-doc-reset" disabled>Reset view</button></div>
+<div id="gtk-doc-views" class="gtk-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'gtk-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="gtk-doc-frame"><canvas id="gtk-doc-canvas" data-bts-preserve-backdrop="true" aria-label="ContourGT-K documentary physical model, drag or pinch to inspect"></canvas><div id="gtk-doc-label" hidden></div></div>
+<p id="gtk-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="gtk-toolbar"><button id="gtk-doc-turret" disabled>Display 20× objective</button><button id="gtk-doc-head" disabled>Lower dry optical head</button><button id="gtk-doc-x-minus" disabled>Dry X ←</button><button id="gtk-doc-x-plus" disabled>Dry X →</button><button id="gtk-doc-z-minus" disabled>Dry longitudinal rear</button><button id="gtk-doc-z-plus" disabled>Dry longitudinal front</button></div>
+<p id="gtk-doc-part" role="status">Select a visible component.</p>
+<p class="gtk-note">Drag or pinch the model to examine its visible parts. The same two mounted objectives move on the retained turret; the physical head and two nested stage carriages move only through bounded illustrative geometry. Turret and stage positioning are enabled only with the documentary head raised. This is a dry display, not a real instrument operating instruction, metrology or optical calibration. The external controller and blank monitor are inactive.</p>
+</section>
+<section id="gtk-evidence"><h3>Source geometry and limits</h3>
+<p>The 2013 GT-K datasheet identifies a 492 × 534 × 754 mm published envelope and optional motorized XY and objective turret. The older 2012 facility specification shows a distinct height envelope, a 451 mm base footprint and manual or automated stage arrangements. The modeled configuration follows the existing station's 2013 envelope and optional automated-family arrangement with a separate pendant, not an identified installed serial number. The exact external cast profiles, local fastener pitch, four-seat turret with two illustrative empty sockets, guide sections, specimen dimensions, +18 mm head approach and ±18 mm stage display travel are <em>*inferred*</em>.</p>
+<p>The user manual documents the exterior optical head, stage family, controls and optional objective ring. The sealed optical metrology module remains closed; neither the true optical beam path nor metrology hardware inside it is reconstructed. The visible bore and lens surfaces are passive; the same inert tile stays seated on its plate. The original station's separate synthetic coherence-envelope solver, virtual objective settings and archived test witnesses remain unchanged. No focal scale, optical resolution, illumination, real working distance, calibration or actual measurement is asserted.</p>
+<ul>
+<li><a href={datasheet+'#page=1'}>Bruker ContourGT-K datasheet DS552 Rev. A0, 2013</a> — public university-hosted primary source, model envelope and photographed exterior family.</li>
+<li><a href={facility+'#page=4'}>Bruker 2012 facility specification, Figures 1–2</a> — source for alternative manual and automated stand and stage arrangements. The older height dimensions differ; no claim the two configurations match exactly.</li>
+<li><a href={manual+'#page=11'}>Bruker ContourGT-K user manual, Figures 1.1–1.3</a> — source for sealed head, visible optics and stage, manual passive tip/tilt controls, optional automated pendant and workstation.</li>
+<li><a href={manual+'#page=27'}>Bruker objective mount families, Figure 2.8</a> — single adapter and optional ring examples. Exact barrel design and occupied positions modeled here are illustrative.</li>
+<li><a href="https://rrc.uic.edu/wp-content/uploads/sites/112/2020/02/Bruker-Nano_Contour_GT-K_Optical_Profilometer.pdf">UIC optical profilometer facility reference</a> — corroborating equipment family and noncontact principle.</li>
+</ul>
+<p>Both original model files are kept byte-identical, with source coordinates and materials. The historical Palace model has its own archived world placement; its matched inspection camera is translated without scaling or recentering geometry. No manufacturer photographs, drawings or manuals are reproduced. No actual hardware operation, metrology calibration, physical headset or formal engineering acceptance is claimed.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/05-02/physical-client.mjs';</script>
+<style>
+.gtk-doc{max-width:1270px;margin:auto;min-width:0;--gtk-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.gtk-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.gtk-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.gtk-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--gtk-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.gtk-doc :is(button,select):disabled{opacity:.5;cursor:default}.gtk-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#gtk-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--gtk-matte:#e8dfce;background:var(--gtk-matte);border:1px solid var(--gtk-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #gtk-doc-frame{--gtk-matte:#252624}
+#gtk-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#gtk-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #gtk-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#gtk-doc-label[hidden]{display:none!important}
+.gtk-doc :is(p,li){overflow-wrap:anywhere}.gtk-note{font-size:.9rem}.gtk-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#gtk-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#gtk-doc-frame{height:460px}}
+</style>
