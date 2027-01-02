@@ -1,0 +1,46 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/06-06/physical-detail.mjs';
+const viewTitles={overview:'Matched overview',front:'Front',side:'Right flank',rear:'Rear',instrument:'Instrument body',door:'Retained front door',chamber:'Open inspection bay',collector:'Inert upper roll and cassette',module:'Lower passive module',specimen:'Inert supported strip',controls:'Inactive front displays',hinge:'Left hinged mount',frame:'Grounded support frame',ports:'Passive side features'};
+const views=Object.entries(VIEWS).map(([key])=>[key,viewTitles[key]]);
+const maker='https://www.elmarco.com/product-lines/laboratory-equipment';
+const photo='https://www.elmarco.com/media/121-elmarco-nano-lab-9-1280x600-eafcf08c.jpg';
+const profile='https://kazelfacorp.com/wordpress/wp-content/uploads/2019/12/NS_LAB_product_profile.pdf';
+const facility='https://less.nankai.edu.cn/equipment/content/451';
+---
+<Layout pageTitle="Elmarco Nanospider NS LAB physical review" wide={true} description="Photo-informed source geometry and dry documentary inspection of the Elmarco Nanospider NS LAB laboratory cabinet.">
+<article id="nslab-physical-doc-root" class="equipment nslab-physical-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/06-06/simulator/">Original cabinet and ruler</a><a href="/simulations/equipment/">Equipment register</a><a href="#nslab-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">06-06 / Documentary physical model</span><h2>Elmarco Nanospider NS LAB</h2><p>Inspect the real open support stand, white cabinet, retained left-hinged transparent front door, passive side observation window, inactive recessed control faces, source-visible upper roll/cassette family, lower enclosure and an inert supported strip. Both original models and the independent ruler remain available unchanged.</p></header>
+<section id="nslab-physical-doc-section">
+<div class="nslab-toolbar"><label>Model <select id="nslab-physical-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric cabinet and detached ruler</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="nslab-physical-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="nslab-physical-doc-reset" disabled>Reset view</button></div>
+<div id="nslab-physical-doc-views" class="nslab-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'nslab-physical-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="nslab-physical-doc-frame"><canvas id="nslab-physical-doc-canvas" data-bts-preserve-backdrop="true" aria-label="Elmarco Nanospider NS LAB documentary model, drag or pinch to inspect"></canvas><div id="nslab-physical-doc-label" hidden></div></div>
+<p id="nslab-physical-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="nslab-toolbar"><button id="nslab-physical-doc-door" disabled>Open dry inspection door</button></div>
+<p id="nslab-physical-doc-part" role="status">Select a visible component.</p>
+<p class="nslab-note">Drag or pinch to inspect. The single bounded door movement is a dry visual exhibit. All switches, display faces, upper roll and lower module remain inert. The model contains no operating controls, process settings, wiring topology, electrical connections, high-voltage activation, interlock behavior, fluid, fiber generation, measurements, or fabrication instructions.</p>
+</section>
+<section id="nslab-evidence"><h3>Source geometry and limits</h3>
+<p>Elmarco's current NS LAB listing specifies the nominal whole closed envelope of 1,295 × 1,045 × 2,053 mm (width × depth × height). The selected OEM photograph and older OEM product profile depict the same freestanding white enclosure on an open silver support, left door hinges, right dark handle, large pale raised window surround, passive right-side window, two recessed control banks, external right red relief and roof silhouette. The Nankai University register independently identifies an NS LAB instrument. Cabinet panel subdivisions, local parts, bore sizes, door angle, trim seats and passive support hardware are illustrative geometric inferences.</p>
+<p>The OEM photographs show only portions of the enclosed upper roll/cassette and lower white mechanical families. The reconstruction depicts these visible families and support relationships, plus a clearly marked inert strip. Hidden electrospinning geometry, actual operating arrangements, electrical and fluid paths, interlock implementation and all process behavior are deliberately omitted. No manufacturer logo artwork, photograph pixels, or operating recipes are reproduced.</p>
+<ul><li><a href={maker}>Current manufacturer equipment family and external dimensions</a> and <a href={photo}>current OEM photograph</a>.</li><li><a href={profile+'#page=1'}>OEM illustrated NS LAB product profile, front and accessible mechanical family photographs</a>; <a href={profile+'#page=2'}>earlier external envelope data</a>.</li><li><a href={facility}>Nankai University instrument identification</a>.</li></ul>
+<p>Both exact source models are selectable in this review without changing their vertices, source map ownership or raw bytes. The original metric detached ruler remains available on its own simulator page. No equipment operation, electrical measurements, nanofiber formation, manufacturing, installation verification, headset test or formal engineering acceptance is claimed.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/06-06/physical-client.mjs';</script>
+<style>
+.nslab-physical-doc{max-width:1270px;margin:auto;min-width:0;--nslab-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.nslab-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.nslab-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.nslab-physical-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--nslab-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.nslab-physical-doc :is(button,select):disabled{opacity:.5;cursor:default}.nslab-physical-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#nslab-physical-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--nslab-matte:#e8dfce;background:var(--nslab-matte);border:1px solid var(--nslab-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #nslab-physical-doc-frame{--nslab-matte:#252624}
+#nslab-physical-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#nslab-physical-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #nslab-physical-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#nslab-physical-doc-label[hidden]{display:none!important}
+.nslab-physical-doc :is(p,li){overflow-wrap:anywhere}.nslab-note{font-size:.9rem}.nslab-physical-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#nslab-physical-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#nslab-physical-doc-frame{height:460px}}
+</style>
