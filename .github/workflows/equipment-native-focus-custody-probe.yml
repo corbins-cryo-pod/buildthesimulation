@@ -1,0 +1,63 @@
+name: Isolated native headed focus-custody diagnostic
+on:
+  push:
+    branches:
+      - equipment/diag-native-focus-custody-20270102
+permissions:
+  contents: read
+jobs:
+  focus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - playwright: '1.57.0'
+            mode: old
+            switch: cdp
+          - playwright: '1.62.0'
+            mode: external-default
+            switch: cdp
+          - playwright: '1.62.0'
+            mode: no-defaults
+            switch: cdp
+          - playwright: '1.62.0'
+            mode: no-defaults-bg
+            switch: cdp
+          - playwright: '1.62.0'
+            mode: no-defaults
+            switch: x11
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact native diagnostic prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p focus-proof
+          python -m pip install "playwright==${{ matrix.playwright }}"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -x "$chrome"
+          "$chrome" --version | tee focus-proof/chrome.txt
+          python -m pip show playwright | tee focus-proof/playwright.txt
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null || ! command -v xdotool >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y xvfb xauth xdotool
+          fi
+          echo "QA_CHROME=$chrome" >> "$GITHUB_ENV"
+          sha256sum scripts/equipment-models/native-focus-custody-probe.py | tee focus-proof/source-sha256.txt
+      - name: Real held pointer, tab blur, visibility and restored canvas frame
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 3m xvfb-run -a -s "-screen 0 1600x1200x24" python -u scripts/equipment-models/native-focus-custody-probe.py --chrome "$QA_CHROME" --mode "${{ matrix.mode }}" --switch "${{ matrix.switch }}" 2>&1 | tee focus-proof/receipt.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: focus-${{ matrix.mode }}-${{ matrix.switch }}
+          path: focus-proof
+          if-no-files-found: error
+          retention-days: 14
