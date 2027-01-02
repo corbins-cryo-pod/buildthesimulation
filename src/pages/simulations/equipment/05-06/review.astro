@@ -1,0 +1,53 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/05-06/physical-detail.mjs';
+const viewTitles={overview:'Overview',front:'Front',side:'Side',rear:'Rear',instrument:'Instrument',shield:'Hinged shield',chuck:'Chuck and sample',guide:'Stage guides',head:'Mounted cartridge',tips:'Four dry needles',controls:'Passive side panel',rearPorts:'Rear fittings',host:'Separate host'};
+const views=Object.entries(VIEWS).map(([k])=>[k,viewTitles[k]]);
+const maker='https://cde-resmap.com/up-to-8-resmap-178/';
+const dims='https://www.mast-tech.com.tw/CDEResMapModel178%5B1%5D.pdf';
+const jandel='https://www.jandel.co.uk/site/wp-content/uploads/2024/04/Jandel-Brochure.pdf';
+const waterloo='https://uwaterloo.ca/quantum-nano-fabrication-and-characterization-facility/qnc-lab-equipment/cde-4pp';
+const arizona='https://cores.arizona.edu/facilities/nanofab/resources/cde-resmap';
+---
+<Layout pageTitle="CDE ResMap 178 physical review" wide={true} description="Photo-informed documentary physical model of the manual-load ResMap 178 and a Jandel six-way four-point cartridge, with dry retained mechanical inspection.">
+<article id="resmap-doc-root" class="equipment resmap-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/05-06/simulator/">Original four-point sheet-resistance simulation</a><a href="/simulations/equipment/">Equipment register</a><a href="#resmap-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">05-06 / Documentary physical model</span><h2>CDE ResMap 178</h2><p>Inspect the manual-load tabletop mapper, recessed dark well, retained hinged shield, supported rotary chuck and same circular teaching sample, actual mounted Jandel-family cartridge with four distinct inert needles, and separate passive host. Both unchanged original models remain available. The original sheet-resistance calculation is separate.</p></header>
+<section id="resmap-doc-section">
+<div class="resmap-toolbar"><label>Model <select id="resmap-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric ResMap 178</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="resmap-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="resmap-doc-reset" disabled>Reset view</button></div>
+<div id="resmap-doc-views" class="resmap-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'resmap-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="resmap-doc-frame"><canvas id="resmap-doc-canvas" data-bts-preserve-backdrop="true" aria-label="CDE ResMap 178 documentary physical model, drag or pinch to inspect"></canvas><div id="resmap-doc-label" hidden></div></div>
+<p id="resmap-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="resmap-toolbar"><button id="resmap-doc-shield" disabled>Open dry shield</button><button id="resmap-doc-head" disabled>Raise dry head 7 mm</button><button id="resmap-doc-stage-minus" disabled>Dry carriage rear</button><button id="resmap-doc-stage-plus" disabled>Dry carriage front</button><button id="resmap-doc-chuck" disabled>Turn dry chuck 30°</button></div>
+<p id="resmap-doc-part" role="status">Select a visible component.</p>
+<p class="resmap-note">Drag or pinch to inspect visible parts. The retained black shield opens about the same rear hinge; while the model is open, the dry carriage moves, the same sample turns with its chuck, and the mounted cartridge lifts. The needles remain physically separated from the sample by at least the illustrated 3 mm. The side panel, blind fittings and host display are passive documentary shapes, not controls for live voltage, current, measurement or equipment safety.</p>
+</section>
+<section id="resmap-evidence"><h3>Source geometry and limits</h3>
+<p>The CDE maker photograph identifies the ivory tabletop housing, dark recessed well, circular support and raised black hinged shield. The current manufacturer listing and archived product sheet describe a manual-load, 2–8 inch wafer family with nominal 304.8 × 254 × 482.6 mm width, height and depth. The source photographs and old teaching station inform the visible silhouette, front identity panel, side data panel, separate host and external cable. Local support sections, panel edges, screws, rear fitting positions and the internal visible dry guide construction are <em>*inferred*</em>; they are not serial-specific drawings or a real wiring diagram.</p>
+<p>The Jandel maker brochure identifies the black-nose CDE six-way cartridge, 25.4 mm diameter and 43 mm nominal housing height with 1.5 mm needle projection. The model uses the source-selected 1.000 mm inline spacing and nominal 0.40 mm needle diameter/45° included end; exact installed contact radius, force and alignment are unknown. The same inert 100 mm documentary sample is retained at every displayed pose. The illustrated shield travel, 7 mm raised dry head, ±15 mm carriage offset, 30° chuck turn and 3 mm positive sample gap are bounded model geometry, not real machine settings or calibration. The original solver, examples, numerical mapping, original UI and optional earlier XR exercise remain unchanged.</p>
+<ul>
+<li><a href={maker}>CDE manufacturer ResMap 178</a> — nominal source configuration and raised shield photograph.</li>
+<li><a href={dims}>CDE manufacturer model 178 archived datasheet</a> — width, depth and height explicitly given.</li>
+<li><a href={jandel+'#page=4'}>Jandel original probe-head brochure, pages 3–4</a> — CDE six-way cartridge exterior, black nose and nominal probe family.</li>
+<li><a href={waterloo}>University of Waterloo CDE 178 facility</a> — manual load family.</li>
+<li><a href={arizona}>University of Arizona CDE ResMap facility photograph</a> — contrasting closed enclosure and separate host; no identical installed serial configuration assumed.</li>
+</ul>
+<p>Both original models are kept byte-identical in their native source placement and materials. The historical Palace model uses a translated matched camera, never a moved or scaled asset. No manufacturer photograph, drawing or logo artwork is copied. This is a documentary geometry review; no actual equipment operation, electrical measurement, calibrated accuracy, physical headset or formal engineering acceptance is asserted.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/05-06/physical-client.mjs';</script>
+<style>
+.resmap-doc{max-width:1270px;margin:auto;min-width:0;--resmap-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.resmap-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.resmap-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.resmap-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--resmap-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.resmap-doc :is(button,select):disabled{opacity:.5;cursor:default}.resmap-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#resmap-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--resmap-matte:#e8dfce;background:var(--resmap-matte);border:1px solid var(--resmap-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #resmap-doc-frame{--resmap-matte:#252624}
+#resmap-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#resmap-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #resmap-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#resmap-doc-label[hidden]{display:none!important}
+.resmap-doc :is(p,li){overflow-wrap:anywhere}.resmap-note{font-size:.9rem}.resmap-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#resmap-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#resmap-doc-frame{height:460px}}
+</style>
