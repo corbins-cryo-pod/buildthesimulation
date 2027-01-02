@@ -1,0 +1,50 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/06-04/physical-detail.mjs';
+const viewTitles={overview:'Overview',front:'Front',side:'Side',rear:'Rear',hood:'Amber cover and hinge',grip:'Cover rim and seat',bay:'Interior bay',tank:'Dry tank and mixer',mixer:'Retained dry mixer',platform:'Retained platform',controls:'Inactive touchscreen',rearPorts:'Rear fittings',cartridge:'Rear cartridge and caddy'};
+const views=Object.entries(VIEWS).map(([k])=>[k,viewTitles[k]]);
+const product='https://formlabs.com/products/form-4-basic-package/';
+const tech='https://formlabs.com/global/3d-printers/tech-compare/';
+const qsg='https://formlabs.com/global/support/Quick-Start-Guide-Form-4/';
+const accessory='https://formlabs.com/support/What-are-the-dimensions-and-shipping-weights-of-the-packages/';
+const setup='https://formlabs.com/support/Setting-up-your-Form-4-generation-printer/';
+const front='https://store.goengineer.com/cdn/shop/files/formlabs-form-4-3d-printer-01-bg.png?v=1761676475&width=1000';
+const open='https://store.goengineer.com/cdn/shop/files/formlabs-form-4-3d-printer-02-bg.png?v=1757633900&width=1000';
+const rear='https://store.goengineer.com/cdn/shop/files/formlabs-form-4-3d-printer-05-bg.png?v=1757633900&width=1000';
+---
+<Layout pageTitle="Formlabs Form 4 physical review" wide={true} description="Documentary metric reconstruction of the standard Form 4, with its retained amber cover and dry platform geometry.">
+<article id="form4-doc-root" class="equipment form4-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/06-04/simulator/">Original stationary cabinet and clearance simulation</a><a href="/simulations/equipment/">Equipment register</a><a href="#form4-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">06-04 / Documentary physical model</span><h2>Formlabs Form 4</h2><p>The standard Form 4 desktop printer is represented with its rounded neutral case, transparent amber cover, black inactive touchscreen, fixed rear guide, same retained dry platform, empty tank, stationary mixer, rear cartridge and passive camera. Inspect the enclosure with a physically retained virtual hinge; the original stationary metric model and unrelated clearance diagram are preserved.</p></header>
+<section id="form4-doc-section">
+<div class="form4-toolbar"><label>Model <select id="form4-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric Formlabs Form 4</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="form4-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="form4-doc-reset" disabled>Reset view</button></div>
+<div id="form4-doc-views" class="form4-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'form4-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="form4-doc-frame"><canvas id="form4-doc-canvas" data-bts-preserve-backdrop="true" aria-label="Formlabs Form 4 documentary physical model, drag or pinch to inspect"></canvas><div id="form4-doc-label" hidden></div></div>
+<p id="form4-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="form4-toolbar"><button id="form4-doc-hood" disabled>Open dry amber cover</button><button id="form4-doc-platform" disabled>Shift dry retained platform</button></div>
+<p id="form4-doc-part" role="status">Select a visible component.</p>
+<p class="form4-note">Drag or pinch to inspect. Select the dark cover rim or use the cover button to open the same retained transparent shell. The platform is a separate dry illustrative movement on guide rails, available in the open view only. The tank remains stationary, empty and dry. No resin, exposure, printing, curing, slicing, hardware control, protective-rating or measured interlock claim is involved.</p>
+</section>
+<section id="form4-evidence"><h3>Source geometry and limits</h3>
+<p>The selected machine is the standard Form 4 Basic Package, not Form 4B or Form 4L. Formlabs gives closed nominal outer dimensions 398 W × 367 D × 554 H mm; the source component chart identifies the cover, tank, mixer, cartridge, platform, tank latches, camera, touchscreen and tool caddy. The reconstructed tank envelope (310 × 240 × 60 mm) and standard platform envelope (240 × 150 × 90 mm) are illustrative photo-proportional estimates, not measured Form 4 accessory dimensions. The OEM packaging table reports shipping sizes, not accessory casing dimensions; it is not used as a physical dimension source. The external photos establish the transparent amber wrap, light lower casing, right dark screen, upper rear cover hinge configuration and rear mesh/port reliefs. Manufacturer and reseller figures are linked rather than reproduced.</p>
+<p>Local panel thickness, radius, notch, hinge pin and bearing envelope, seat, guide, and blind connector relief dimensions are reconstructed estimates. The ninety-degree hood position and 60 mm retained platform travel are illustrative virtual geometry, not measured operating positions or a safety claim. No internal optical engine, material flow, resin, exposure, slicing, acquisition, powered actuator, calibrated build volume or equipment recipe is represented.</p>
+<ul><li><a href={product}>Formlabs standard Form 4 product</a> — exact variant and visual family.</li><li><a href={tech}>Formlabs specifications comparison</a> — nominal closed main case dimensions.</li><li><a href={qsg}>Formlabs Form 4 component illustrations</a> — component locations and rear exterior.</li><li><a href={accessory}>Formlabs package size reference</a> — shipping dimensions only; not used as physical geometry measurements.</li><li><a href={setup}>Formlabs Form 4 external assembly reference</a> — relative retained component positions, not an instruction for operating the virtual or actual device.</li><li><a href={front}>Same-variant GoEngineer closed photograph</a> · <a href={open}>open photograph</a> · <a href={rear}>rear photograph</a> — shape and relative color evidence.</li></ul>
+<p>Original direct and historical files are byte-identical, each at its authored coordinates. The historical comparison camera uses the documented +0.760 m bench height; the original detached clearance teaching assembly is not presented as printer geometry. The unrelated original clearance solver, reference cases, public assets and simulator remain unchanged apart from navigation. No printing operation, calibrated measurement, hardware, physical headset or formal engineering acceptance is asserted.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/06-04/physical-client.mjs';</script>
+<style>
+.form4-doc{max-width:1270px;margin:auto;min-width:0;--form4-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.form4-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.form4-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.form4-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--form4-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.form4-doc :is(button,select):disabled{opacity:.5;cursor:default}.form4-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#form4-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--form4-matte:#e8dfce;background:var(--form4-matte);border:1px solid var(--form4-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #form4-doc-frame{--form4-matte:#252624}
+#form4-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#form4-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #form4-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#form4-doc-label[hidden]{display:none!important}
+.form4-doc :is(p,li){overflow-wrap:anywhere}.form4-note{font-size:.9rem}.form4-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#form4-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#form4-doc-frame{height:460px}}
+</style>
