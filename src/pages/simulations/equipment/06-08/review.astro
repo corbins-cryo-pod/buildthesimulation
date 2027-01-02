@@ -1,0 +1,46 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/06-08/physical-detail.mjs';
+const viewTitles={overview:'Matched overview',front:'Front',side:'Right flank',rear:'Rear',instrument:'Instrument body',controls:'Blank display and dry caps',dial:'Retained knurled dial',rightSide:'Right passive side',leftSide:'Left passive side',dock:'Blind multi-hole dock',upperSide:'Upper side relief',top:'Top-end passive interfaces',rearDetail:'Opaque rear shell'};
+const views=Object.entries(VIEWS).map(([key])=>[key,viewTitles[key]]);
+const maker='https://www.fluigent.com/research/instruments/pressure-flow-controllers/flow-ez/';
+const photo='https://www.fluigent.com/app/uploads/2022/01/flow-ez-no-bg-2.png';
+const front='https://www.fluigent.com/app/uploads/2021/12/web_fez-2.png';
+const manual='https://manuals.plus/m/67de6e56b663c8bb73d70205ffe2eed7eaee8c2d0a27179283e9f52b7b7b879f_optim.pdf';
+---
+<Layout pageTitle="Fluigent Flow EZ physical review" wide={true} description="Photo-informed source geometry and dry documentary inspection of the Fluigent Flow EZ module.">
+<article id="flowez-physical-doc-root" class="equipment flowez-physical-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/06-08/simulator/">Original cabinet and detached comparison</a><a href="/simulations/equipment/">Equipment register</a><a href="#flowez-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">06-08 / Documentary physical model</span><h2>Fluigent Flow EZ</h2><p>Inspect the compact blue rounded casing, recessed blank display, three retained dry front caps, physically faceted knurled dial, fixed blind side docks and upper-end interfaces. Both original models and the independent comparison drawing remain unchanged.</p></header>
+<section id="flowez-physical-doc-section">
+<div class="flowez-toolbar"><label>Model <select id="flowez-physical-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric cabinet and detached comparison</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="flowez-physical-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="flowez-physical-doc-reset" disabled>Reset view</button></div>
+<div id="flowez-physical-doc-views" class="flowez-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'flowez-physical-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="flowez-physical-doc-frame"><canvas id="flowez-physical-doc-canvas" data-bts-preserve-backdrop="true" aria-label="Fluigent Flow EZ documentary model, drag or pinch to inspect"></canvas><div id="flowez-physical-doc-label" hidden></div></div>
+<p id="flowez-physical-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="flowez-toolbar"><button id="flowez-physical-doc-dial" disabled>Turn dry dial</button><button id="flowez-physical-doc-press" disabled>Press dry dial</button><button id="flowez-physical-doc-left" disabled>Press dry left cap</button><button id="flowez-physical-doc-right" disabled>Press dry right cap</button><button id="flowez-physical-doc-upper" disabled>Press dry upper cap</button></div>
+<p id="flowez-physical-doc-part" role="status">Select a visible component.</p>
+<p class="flowez-note">Drag or pinch to inspect. All five dry model controls change only the same actual retained mechanical parts: an illustrative 37-degree dial turn, 0.8 mm dial push and 0.55 mm cap strokes. The display remains blank; the external physical marking P=0 is static documentary text, not a measured value or an operating control. All exterior connection families are blind and unpowered.</p>
+</section>
+<section id="flowez-evidence"><h3>Source geometry and limits</h3>
+<p>The current manufacturer lists the Flow EZ hardware dimensions as 91.9 × 71.8 × 131 mm (length × width × height). The selected 3/4 and front photographs depict the common standalone module: rounded blue casing, silver wraps, blue fascia, pale identity stripe, blank dark display, two circular caps, upper square cap, large knurled silver dial, upper side relief and lower modular dock. The manufacturer’s LineUp manual product overview distinguishes Flow EZ from Push-Pull and shows the related top-end and side interface families. This model represents the Flow EZ family, not the additional Push-Pull vacuum interface or a specific calibrated pressure-range configuration.</p>
+<p>The published dimensions bound the modeled physical hardware envelope. The body’s smaller dimensions, local seats, blind connection geometry, non-logo side mark, screw recesses and dry travel distances are photo-informed geometric inferences, not measured OEM CAD. The rear vertical sheet is inferred opaque; no hidden manifold or wiring is invented. The dial source photograph has a blank circular face, retained with physical faceted knurl geometry rather than an invented measurement indicator.</p>
+<ul><li><a href={maker}>Current manufacturer model and nominal hardware dimensions</a>; <a href={photo}>manufacturer three-quarter view</a>; <a href={front}>manufacturer front view</a>.</li><li><a href={manual+'#page=18'}>Manufacturer manual reproduced product overview</a>; <a href={manual+'#page=20'}>documented exterior mechanical cap and dial family</a>.</li></ul>
+<p>Both original models, their original image bytes, and the detached comparison desk and its signed arithmetic solver remain unchanged. No working gas, liquid or electrical topology, pressure or flow measurement, setting, perfusion, calibration, real operation, headset test, or formal engineering acceptance is claimed.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/06-08/physical-client.mjs';</script>
+<style>
+.flowez-physical-doc{max-width:1270px;margin:auto;min-width:0;--flowez-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.flowez-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.flowez-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.flowez-physical-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--flowez-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.flowez-physical-doc :is(button,select):disabled{opacity:.5;cursor:default}.flowez-physical-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#flowez-physical-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--flowez-matte:#e8dfce;background:var(--flowez-matte);border:1px solid var(--flowez-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #flowez-physical-doc-frame{--flowez-matte:#252624}
+#flowez-physical-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#flowez-physical-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #flowez-physical-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#flowez-physical-doc-label[hidden]{display:none!important}
+.flowez-physical-doc :is(p,li){overflow-wrap:anywhere}.flowez-note{font-size:.9rem}.flowez-physical-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#flowez-physical-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#flowez-physical-doc-frame{height:460px}}
+</style>
