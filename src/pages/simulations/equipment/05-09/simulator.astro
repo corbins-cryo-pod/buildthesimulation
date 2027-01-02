@@ -11,7 +11,7 @@ const show=x=>typeof x==='string'?x:Object.entries(x).map(([k,v])=>k+': '+Number
 ---
 <Layout pageTitle="PHI 5000 VersaProbe II" subtitle="" description="Use reference lines to test a virtual XPS energy axis and fit two known signals." wide={true}>
 <article id="xps" class="equipment">
-<nav class="eq-nav"><a href="/simulations/equipment/05-09/">← Equipment 05-09</a><a href="/simulations/equipment/">Equipment register</a><a href="#xps-references">References</a><a href="#xps-verify">Verification</a></nav>
+<nav class="eq-nav"><a href="/simulations/equipment/05-09/">← Equipment 05-09</a><a href="/simulations/equipment/">Equipment register</a><a href="/simulations/equipment/05-09/review/">Physical documentary review</a><a href="#xps-references">References</a><a href="#xps-verify">Verification</a></nav>
 <header class="xps-head"><p class="eq-meta">05-09 / X-ray photoelectron spectroscopy / Energy-reference bench</p><h2>PHI 5000 VersaProbe II</h2><p>Acquire equal-area Au and Ag reference signals, then change a response factor or inspect how a raw energy scale shifts. This is the ULVAC-PHI VersaProbe II with monochromated Al Kα, a 25 mm holder, an intro chamber, and a hemispherical analyzer. The inert test fixture is already at the analysis position.</p></header>
 <div class="xps-grid">
 <section class="xps-panel"><h3>01 · Inspect the instrument</h3><div class="xps-bar" id="xps-views">{['Bench','Front','Side','Rear','Work'].map(v=><button data-view={v.toLowerCase()}>{v}</button>)}<button id="xps-xr" disabled>VR unavailable</button></div>

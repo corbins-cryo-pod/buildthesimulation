@@ -1,0 +1,49 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/05-09/physical-detail.mjs';
+const viewTitles={overview:'Overview',front:'Front',side:'Side',rear:'Rear',chamber:'Main assembly',analyzer:'Rounded analyzer',intro:'Intro chamber',cover:'Removable cover',transfer:'Dry transfer rod',holder:'25 mm carrier',analysis:'Analysis-position support',rack:'Electronics rack',controls:'Passive rack face',workstation:'Workstation',cabinet:'Lower cabinet'};
+const views=Object.entries(VIEWS).map(([k])=>[k,viewTitles[k]]);
+const phi='https://www.depts.ttu.edu/coe/research/mcc/brochures/PHI5000VersaProbeIIXPS.pdf',yale='https://ywcmatsci.yale.edu/sites/default/files/files/Yale%20MCC%20XPS%20SOP-basic%20v1_53%281%29.pdf',ku='https://mai.ku.edu/mct/phi-5000-versa-probe-ii',mit='https://nanousers.mit.edu/characterizenano/focus-facilities/surface-analysis/phi-versaprobe-ii-xps';
+---
+<Layout pageTitle="PHI 5000 VersaProbe II physical review" wide={true} description="Photo-informed documentary geometry with a removable dry cover, retained carrier and passive source housings.">
+<article id="vp-doc-root" class="equipment vp-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/05-09/simulator/">Original XPS energy-reference simulation</a><a href="/simulations/equipment/">Equipment register</a><a href="#vp-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">05-09 / Documentary physical model</span><h2>PHI 5000 VersaProbe II</h2><p>Inspect the low instrument cabinet, metallic chamber and rounded analyzer, introductory sample opening, passive transfer rod, tall equipment rack and separate two-tier host. Both exact original models remain available. The previous numerical exercise is separate and unchanged.</p></header>
+<section id="vp-doc-section">
+<div class="vp-toolbar"><label>Model <select id="vp-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric VersaProbe II</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="vp-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="vp-doc-reset" disabled>Reset view</button></div>
+<div id="vp-doc-views" class="vp-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'vp-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="vp-doc-frame"><canvas id="vp-doc-canvas" data-bts-preserve-backdrop="true" aria-label="PHI VersaProbe II documentary physical model, drag or pinch to inspect"></canvas><div id="vp-doc-label" hidden></div></div>
+<p id="vp-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="vp-toolbar"><button id="vp-doc-cover" disabled>Lift and park dry cover</button><button id="vp-doc-transfer" disabled>Translate same dry carrier</button><button id="vp-doc-cut" disabled>Show documentary section</button></div>
+<p id="vp-doc-part" role="status">Select a visible component.</p>
+<p class="vp-note">The transparent cover is the same removable body in both displayed positions; the parking cradle and travel are illustrative. The section hides selected exterior skins to reveal the same passive fork, rod and nominal 25 mm holder. Bounds between these poses are a visual-model constraint, not an OEM interlock or operating procedure. No valve, radiation source, vacuum system, electronics, measurement or actual hardware is operated.</p>
+</section>
+<section id="vp-evidence"><h3>Source geometry and limits</h3>
+<p>The ULVAC-PHI product photograph shows the three-block arrangement: wheeled two-tier computer workstation with upper display and printer silhouette, separate tall pale-sided rack with gray-black module faces, and low white/dark cabinet with the elaborate silver chamber assembly. The reconstruction follows these observed exterior proportions and reliefs. Local enclosure measurements, chassis seating, tube routing, flange dimensions, rear faces and ancillary mounts are inferred rather than serial-specific or OEM dimensioned.</p>
+<p>The Yale 2021 manufacturer-family facility photographs show the regular nominal 25 mm circular holder, its groove, edge locator and two openings; the introduction chamber has a removable glass cover, a circular access opening and a fork supporting the same carrier. Those observed shapes inform the documentary geometry. The dry 410 mm illustrated rod travel, the lift-and-park cradle, underlying nonworking support and exterior section presentation are inferred visualization choices, not actual machine travel, calibration or instructions. The external analyzer and source housings are closed passive forms, not modeled radiation or charged-particle generation systems.</p>
+<ul>
+<li><a href={phi+'#page=32'}>ULVAC-PHI original product photograph, slide 32</a> — overall assembly, rack, console, transfer grip and chamber exterior.</li>
+<li><a href={yale+'#page=9'}>Yale facility photographs, printed page 3</a> — regular 25 mm carrier exterior and groove.</li>
+<li><a href={yale+'#page=16'}>Yale facility photographs, printed pages 10–11</a> — removable glass access cover, holder and supporting fork. Only the visible shapes are used.</li>
+<li><a href={ku}>University of Kansas exact-family facility record</a> — nominal regular holder and equipment identity.</li>
+<li><a href={mit}>MIT.nano exact-family facility record</a> — alternative facility configuration, not assumed identical to the selected OEM product photograph.</li>
+</ul>
+<p>Both earlier meshes retain their exact original bytes and native placement. The historical camera is translated for matched inspection; neither original source is moved or rescaled. No manufacturer photograph, installed serial number, logo image or software interface is reproduced. Original numerical solver, export contract, data fixtures and original interaction route remain unchanged.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/05-09/physical-client.mjs';</script>
+<style>
+.vp-doc{max-width:1270px;margin:auto;min-width:0;--vp-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.vp-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.vp-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.vp-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--vp-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.vp-doc :is(button,select):disabled{opacity:.5;cursor:default}.vp-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#vp-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--vp-matte:#e8dfce;background:var(--vp-matte);border:1px solid var(--vp-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #vp-doc-frame{--vp-matte:#252624}
+#vp-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#vp-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #vp-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#vp-doc-label[hidden]{display:none!important}
+.vp-doc :is(p,li){overflow-wrap:anywhere}.vp-note{font-size:.9rem}.vp-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#vp-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#vp-doc-frame{height:460px}}
+</style>
