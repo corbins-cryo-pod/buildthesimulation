@@ -1,0 +1,46 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/06-07/physical-detail.mjs';
+const viewTitles={overview:'Matched overview',front:'Front',side:'Right flank',rear:'Rear',instrument:'Instrument body',controls:'Blank display and dry caps',outputs:'Four retained passive caps',rearDetail:'Rear passive interfaces',inlet:'Blind metal inlet family',switch:'Inactive rocker and round socket',usb:'Blind square interface'};
+const views=Object.entries(VIEWS).map(([key])=>[key,viewTitles[key]]);
+const maker='https://www.fluigent.com/research/instruments/pressure-flow-controllers/mfcs-series/';
+const photo='https://www.fluigent.com/app/uploads/2022/01/web_mfcs.png';
+const profile='https://d3pcsg2wjq9izr.cloudfront.net/files/49761/download/465825/flyer_MFCS-EZ.pdf';
+const manual='https://microfluidics.cnsi.ucsb.edu/wiki/lib/exe/fetch.php?media=tools%3Adroplet%3Afluigent_mfcs-ez_user_manual_v130724.pdf';
+---
+<Layout pageTitle="Fluigent MFCS-EZ physical review" wide={true} description="Photo-informed source geometry and dry documentary inspection of the Fluigent MFCS-EZ instrument.">
+<article id="mfcs-physical-doc-root" class="equipment mfcs-physical-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/06-07/simulator/">Original cabinet and ruler</a><a href="/simulations/equipment/">Equipment register</a><a href="#mfcs-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">06-07 / Documentary physical model</span><h2>Fluigent MFCS-EZ</h2><p>Inspect the low sloping instrument case, recessed dark display, four photographed capped positions, fixed unlit markers, two retained dry caps and the rear passive connector families. Both original models and their independent ruler remain unchanged.</p></header>
+<section id="mfcs-physical-doc-section">
+<div class="mfcs-toolbar"><label>Model <select id="mfcs-physical-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric cabinet and detached ruler</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="mfcs-physical-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="mfcs-physical-doc-reset" disabled>Reset view</button></div>
+<div id="mfcs-physical-doc-views" class="mfcs-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'mfcs-physical-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="mfcs-physical-doc-frame"><canvas id="mfcs-physical-doc-canvas" data-bts-preserve-backdrop="true" aria-label="Fluigent MFCS-EZ documentary model, drag or pinch to inspect"></canvas><div id="mfcs-physical-doc-label" hidden></div></div>
+<p id="mfcs-physical-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="mfcs-toolbar"><button id="mfcs-physical-doc-left" disabled>Press dry left cap</button><button id="mfcs-physical-doc-right" disabled>Press dry right cap</button></div>
+<p id="mfcs-physical-doc-part" role="status">Select a visible component.</p>
+<p class="mfcs-note">Drag or pinch to inspect. Press and release the two model caps independently. Their 0.7 mm illustrative movement changes only the physical cap position, never instrument output or indicator state. All interface cores and display surfaces are blind, unpowered and passive.</p>
+</section>
+<section id="mfcs-evidence"><h3>Source geometry and limits</h3>
+<p>The current manufacturer MFCS series page gives a nominal MFCS-EZ casing envelope of 230 × 160 × 63 mm (width × depth × height). The chosen current photograph shows the charcoal side cheeks, pale sloping trim, blue and satin frontage, dark display, two small controls and four white capped positions. The earlier source flyer shows uncapped circular fittings; this reconstruction selects the current capped appearance, not a hybrid of both. Protruding fittings are not included in the nominal casing envelope.</p>
+<p>The rear passive interface families follow the older manufacturer manual figure description and existing station reference plan. Local seats, bore diameters, cap shapes, internal solid supports, dry stroke and other unspecified dimensions are illustrative geometric inferences. Rear relationships are not represented as dimensions measured from an installed instrument.</p>
+<ul><li><a href={maker}>Current manufacturer model and nominal casing dimensions</a>; <a href={photo}>current manufacturer product photograph</a>.</li><li><a href={profile+'#page=1'}>Earlier manufacturer product flyer</a>; <a href={manual+'#page=8'}>earlier manufacturer manual, exterior interface family</a>.</li></ul>
+<p>The original metric and historical geometry, ruler and original mapped image bytes are retained without source modification. No working pneumatic, electrical or fluid topology, process setting, measurement, pressure/perfusion calibration, physical equipment operation, headset test, or formal engineering acceptance is claimed.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/06-07/physical-client.mjs';</script>
+<style>
+.mfcs-physical-doc{max-width:1270px;margin:auto;min-width:0;--mfcs-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.mfcs-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.mfcs-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.mfcs-physical-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--mfcs-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.mfcs-physical-doc :is(button,select):disabled{opacity:.5;cursor:default}.mfcs-physical-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#mfcs-physical-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--mfcs-matte:#e8dfce;background:var(--mfcs-matte);border:1px solid var(--mfcs-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #mfcs-physical-doc-frame{--mfcs-matte:#252624}
+#mfcs-physical-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#mfcs-physical-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #mfcs-physical-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#mfcs-physical-doc-label[hidden]{display:none!important}
+.mfcs-physical-doc :is(p,li){overflow-wrap:anywhere}.mfcs-note{font-size:.9rem}.mfcs-physical-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#mfcs-physical-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#mfcs-physical-doc-frame{height:460px}}
+</style>
