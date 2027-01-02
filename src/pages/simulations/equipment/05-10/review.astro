@@ -1,0 +1,48 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/05-10/physical-detail.mjs';
+const viewTitles={overview:'Overview',front:'Front',side:'Side',rear:'Rear',bay:'Microscope bay',visor:'Visor and hinge',stage:'Specimen stage',optics:'Nosepiece and objectives',lens:'Recessed inert lens',stageControls:'Dry stage selectors',rearPorts:'External fittings',panels:'Sealed cabinet'};
+const views=Object.entries(VIEWS).map(([k])=>[k,viewTitles[k]]);
+const manual='https://www.dartmouth.edu/emlab/docs/horiba_scientific_labram_hr_evolution_raman_spectrometer_manual.pdf';
+const brochure='https://static.horiba.com/fileadmin/Horiba/Semiconductor/Events/Download/Virtual_Exhibition_Global_MIND_Material_Characterization/LabRAM_HR_Evolution.pdf';
+const cambridge='https://www.graphene.cam.ac.uk/sites/default/files/media/labram_evolution_1.jpg';
+---
+<Layout pageTitle="HORIBA LabRAM HR Evolution physical review" wide={true} description="Source-informed documentary physical geometry and bounded dry mechanical inspection of the LabRAM HR Evolution Raman microscope.">
+<article id="labram-doc-root" class="equipment labram-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/05-10/simulator/">Original Raman simulation</a><a href="/simulations/equipment/">Equipment register</a><a href="#labram-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">05-10 / Documentary physical model</span><h2>HORIBA LabRAM HR Evolution</h2><p>Inspect the white-gray housing, recessed upper deck, Cambridge-style blue microscope bay, retained raised visor, inert head and three mounted objective bodies, nested mechanical stage and same passive teaching coupon. Both original models remain available. The original synthetic Raman calculations remain separate.</p></header>
+<section id="labram-doc-section">
+<div class="labram-toolbar"><label>Model <select id="labram-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric LabRAM HR Evolution</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="labram-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="labram-doc-reset" disabled>Reset view</button></div>
+<div id="labram-doc-views" class="labram-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'labram-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="labram-doc-frame"><canvas id="labram-doc-canvas" data-bts-preserve-backdrop="true" aria-label="LabRAM HR Evolution documentary physical model, drag or pinch to inspect"></canvas><div id="labram-doc-label" hidden></div></div>
+<p id="labram-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="labram-toolbar"><button id="labram-doc-shield" disabled>Raise dry visor</button><button id="labram-doc-turret" disabled>Rotate dry nosepiece</button><button id="labram-doc-focus" disabled>Lower dry stage 4 mm</button><button id="labram-doc-x-minus" disabled>Dry X ←</button><button id="labram-doc-x-plus" disabled>Dry X →</button><button id="labram-doc-z-minus" disabled>Dry longitudinal rear</button><button id="labram-doc-z-plus" disabled>Dry longitudinal front</button></div>
+<p id="labram-doc-part" role="status">Select a visible component.</p>
+<p class="labram-note">Drag or pinch to inspect the exterior. The same retained visor and nosepiece can move in the dry model, and the same inert coupon remains supported by the nested stage. The illustrative raised pose admits the documentary stage and nosepiece movements only. These affordances do not reproduce interlocks, actual equipment operation, acquired spectra, working distances or optical calibration. The sealed spectrograph and all exterior power/connector reliefs are passive.</p>
+</section>
+<section id="labram-evidence"><h3>Source geometry and limits</h3>
+<p>The 2013 HORIBA manual gives a nominal instrument body with microscope of 1133 W × 473 H × 817 D mm and documents a different overall envelope with optional accessories. We use the nominal closed main body as a scale anchor; small mounted relief and printed surfaces may protrude slightly. The 2019 manufacturer photograph documents the broad enclosure and left microscope/right spectrograph arrangement, and shows another variant with binocular eyepieces and a side detector attachment. This reconstruction instead depicts the photographed Cambridge-style visor and head arrangement, with no binocular head or separate detector attached. Installed serial-specific details and all local fastening dimensions are <em>*inferred*</em>.</p>
+<p>The Cambridge facility photograph shows the raised white visor with a dark underside, blue bay walls, externally mounted white camera/head, dark cylindrical coupling, populated nosepiece, dark manual-looking stage, carrier plate and an auxiliary optical bench. The external bench, surrounding installations and optional accessories are not reconstructed as part of the standalone nominal envelope. The rear connector shapes and vent array are illustrative, as are the physically cut apertures, guide and latch sections. The dry 35-degree visor, illustrative nosepiece turn, ±12 mm stage offsets and 4 mm lowered display are geometry teaching values, not manufacturer travel, working distance, acquisition or optical alignment. No actual equipment safety or exposure behavior is represented.</p>
+<ul><li><a href={manual+'#page=37'}>HORIBA LabRAM HR Evolution 2013 manual, printed page 37</a> — nominal closed envelope, configuration options.</li>
+<li><a href={brochure+'#page=3'}>HORIBA 2019 brochure, photograph of instrument exterior</a> — alternative source-family microscope and enclosure arrangement.</li>
+<li><a href={cambridge}>Cambridge Graphene Centre photographed LabRAM Evolution</a> — visor, blue recess, camera head and specimen stage source variant.</li>
+<li><a href="https://www.graphene.cam.ac.uk/facilities/raman">Cambridge Graphene Centre Raman facility</a> — identifies the photographed equipment family.</li></ul>
+<p>Both original models remain byte-identical, in their exact source placement and materials. The historical Palace model uses a translated matched camera, without moving or rescaling the asset. No photograph or vendor artwork is reproduced. The independent original synthetic Raman solver, specimen map, spectral reference examples and UI are unchanged. No actual optical acquisition, hardware, calibrated operation, physical headset, or formal engineering acceptance is asserted.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/05-10/physical-client.mjs';</script>
+<style>
+.labram-doc{max-width:1270px;margin:auto;min-width:0;--labram-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.labram-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.labram-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.labram-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--labram-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.labram-doc :is(button,select):disabled{opacity:.5;cursor:default}.labram-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#labram-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--labram-matte:#e8dfce;background:var(--labram-matte);border:1px solid var(--labram-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #labram-doc-frame{--labram-matte:#252624}
+#labram-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#labram-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #labram-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#labram-doc-label[hidden]{display:none!important}
+.labram-doc :is(p,li){overflow-wrap:anywhere}.labram-note{font-size:.9rem}.labram-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#labram-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#labram-doc-frame{height:460px}}
+</style>
