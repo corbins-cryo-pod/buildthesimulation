@@ -1,0 +1,46 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/05-12/physical-detail.mjs';
+const viewTitles={overview:'Overview',front:'Front',side:'Side',rear:'Rear',enclosure:'Enclosure and sliding panel',controls:'Inactive fascia',auxiliary:'Separate auxiliary exterior',bay:'Documentary chamber',ring:'Circular reference geometry',sample:'Vertical inert specimen',receiver:'Passive receiver arm',source:'Sealed external source housing',rearPorts:'Rear fittings'};
+const views=Object.entries(VIEWS).map(([k])=>[k,viewTitles[k]]);
+const unl='https://xrayfacility.unl.edu/equipment/rigaku-dmax-b/';
+const photo='https://xrayfacility.unl.edu/sites/unl.edu.research.nebraska-center-for-materials-and-nanoscience.x-ray/files/styles/no_crop_720/public/media/image/XRayDiffraction.JPG?itok=pIgiFX_X';
+const spec='https://xrayfacility.unl.edu/sites/unl.edu.research.nebraska-center-for-materials-and-nanoscience.x-ray/files/media/file/RigakuXRD_specs%20x-ray.pdf';
+const oem='https://www.cambridge.org/core/services/aop-cambridge-core/content/view/DF6BEDAFC4E56F5C14C2972742A0EBF3/S0885715600011945a.pdf/pdj-volume-1-issue-4-cover-and-back-matter.pdf#page=5';
+---
+<Layout pageTitle="Rigaku D/Max-B physical review" wide={true} description="Documentary physical reconstruction of the photographed legacy Rigaku D/Max-B, with passive virtual geometry inspection.">
+<article id="rigaku-doc-root" class="equipment rigaku-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/05-12/simulator/">Original diffraction simulation</a><a href="/simulations/equipment/">Equipment register</a><a href="#rigaku-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">05-12 / Documentary physical model</span><h2>Rigaku D/Max-B</h2><p>The University of Nebraska–Lincoln photographed cobalt-family cabinet, cream enclosure frame, smoky panels, olive-green lower access panels, passive control fascia and external chamber assembly are represented in three dimensions. Inspect the same retained vertical teaching specimen and linked circular dry geometry. Both original models and the independent synthetic diffraction page are preserved.</p></header>
+<section id="rigaku-doc-section">
+<div class="rigaku-toolbar"><label>Model <select id="rigaku-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric Rigaku D/Max-B</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="rigaku-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="rigaku-doc-reset" disabled>Reset view</button></div>
+<div id="rigaku-doc-views" class="rigaku-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'rigaku-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="rigaku-doc-frame"><canvas id="rigaku-doc-canvas" data-bts-preserve-backdrop="true" aria-label="Rigaku D/Max-B documentary physical model, drag or pinch to inspect"></canvas><div id="rigaku-doc-label" hidden></div></div>
+<p id="rigaku-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="rigaku-toolbar"><button id="rigaku-doc-door" disabled>Shift dry front panel</button><button id="rigaku-doc-angle" disabled>Move dry angular geometry</button><button id="rigaku-doc-cut" disabled>Inspect visual section</button></div>
+<p id="rigaku-doc-part" role="status">Select a visible component.</p>
+<p class="rigaku-note">Drag or pinch to inspect. The retained dry panel slides in its own illustrative guide, and the same external receiver arm and vertical teaching specimen move around the common documentary reference origin. The visual section temporarily hides fixed enclosure meshes only; it is not an actual access, interlock or radiation-safety operation. No energized source, real beam, acquisition, calibrated alignment, shielding performance or machine control is modeled.</p>
+</section>
+<section id="rigaku-evidence"><h3>Source geometry and limits</h3>
+<p>The selected reference is the photographed UNL D/Max-B with its cream upper metal frame, smoke-transparent enclosure, charcoal front fascia, right-hand inactive control cluster, three olive lower access panels and a separate white auxiliary cabinet. The photograph is linked rather than reproduced. The source identifies a flat vertical specimen and a horizontal circle relationship between specimen and external receiver. The 185 mm documented reference circle is the sole measured-source mechanical scale in the teaching assembly; local case, bracket, ring, bearing, cover and specimen dimensions are photo-proportional or inferred rather than measured CAD.</p>
+<p>The original reconstructed main envelope estimate (1260 × 1900 × 770 mm) is carried forward as an illustrative nominal case scale. The photographed auxiliary cabinet is separate and its role and connections are unverified. Its local shape and seating are inferred. The retained slide, passive angular geometry, opaque blind source and receiver housings, enclosed rear fittings, and selected cutaway are documentary geometry only. No source opening, real exposure, operating values, calibration or process is implied, and no real safety or interlock system is represented.</p>
+<ul><li><a href={unl}>UNL installed D/Max-B facility record</a> — exact selected family and vertical specimen geometry.</li><li><a href={photo}>UNL photographed installed instrument</a> — exterior, framed smoke panels, control fascia and adjacent auxiliary cabinet.</li><li><a href={spec}>UNL instrument specifications</a> — nominal documentary goniometer scale.</li><li><a href={oem}>Rigaku period D/Max-B series manufacturer advertisement (December 1986, p. 5)</a> — related source-family exterior, not exact installed serial.</li><li><a href="https://imse.washu.edu/facilities/materialscharacterization/xray.html">WashU D/Max-B facility reference</a> — separate copper variant, not modeled configuration.</li></ul>
+<p>Both original geometry assets stay byte-identical at their authored source placement; the historical Palace camera is translated only for comparison, without moving or rescaling the original. The independent original virtual diffraction solver, published reference examples and UI are unchanged. No actual radiation, diffraction acquisition, electrical or hardware operation, measured calibration, physical headset or formal engineering acceptance is asserted.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/05-12/physical-client.mjs';</script>
+<style>
+.rigaku-doc{max-width:1270px;margin:auto;min-width:0;--rigaku-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.rigaku-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.rigaku-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.rigaku-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--rigaku-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.rigaku-doc :is(button,select):disabled{opacity:.5;cursor:default}.rigaku-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#rigaku-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--rigaku-matte:#e8dfce;background:var(--rigaku-matte);border:1px solid var(--rigaku-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #rigaku-doc-frame{--rigaku-matte:#252624}
+#rigaku-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#rigaku-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #rigaku-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#rigaku-doc-label[hidden]{display:none!important}
+.rigaku-doc :is(p,li){overflow-wrap:anywhere}.rigaku-note{font-size:.9rem}.rigaku-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#rigaku-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#rigaku-doc-frame{height:460px}}
+</style>
