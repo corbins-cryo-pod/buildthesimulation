@@ -1,0 +1,52 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/05-05/physical-detail.mjs';
+const viewTitles={overview:'Overview',front:'Front',side:'Side',rear:'Rear',instrument:'Microscope',stage:'Specimen stage',optics:'Nosepiece and objectives',lens:'Recessed inert lens',focus:'Coarse focus',stageControls:'Manual stage wheels',head:'C-mount and side camera',receiver:'F40 receiver',rearPorts:'External fittings'};
+const views=Object.entries(VIEWS).map(([k])=>[k,viewTitles[k]]);
+const kni='https://lab.kni.caltech.edu/Light_Microscope_with_Spectroscopic_Reflectometer';
+const manual='https://wie-tec.de/mediafiles/Sonstiges/Mikroskop/Olympus/BX51M%20Metallurgical%20Microscope%20Manual.pdf';
+const brochure='https://www.lri.se/pdf/olympus/bx2m-mx51.pdf';
+const f40manual='https://nanofab.ubc.ca/wp-content/uploads/F40-User-Manual.pdf';
+---
+<Layout pageTitle="Filmetrics F40 / Olympus BX51M physical review" wide={true} description="Photo-informed documentary geometry of the visible-band F40 reflectometer on the Olympus BX51M microscope, with dry mechanical inspection.">
+<article id="f40-doc-root" class="equipment f40-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/05-05/simulator/">Original thin-film reflectometry simulation</a><a href="/simulations/equipment/">Equipment register</a><a href="#f40-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">05-05 / Documentary physical model</span><h2>Filmetrics F40 / Olympus BX51M</h2><p>Inspect the legacy visible-band microscope-mounted reflectometer: fixed reflected-light bridge, seated binocular head, retained external photoport and camera, four mounted objectives, nested manual stage, inert teaching coupon and separate passive receiver. Both unchanged original models remain available. The original reflectance and film-thickness calculation is separate.</p></header>
+<section id="f40-doc-section">
+<div class="f40-toolbar"><label>Model <select id="f40-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric F40 / microscope</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="f40-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="f40-doc-reset" disabled>Reset view</button></div>
+<div id="f40-doc-views" class="f40-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'f40-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="f40-doc-frame"><canvas id="f40-doc-canvas" data-bts-preserve-backdrop="true" aria-label="F40 and Olympus BX51M documentary physical model, drag or pinch to inspect"></canvas><div id="f40-doc-label" hidden></div></div>
+<p id="f40-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="f40-toolbar"><button id="f40-doc-turret" disabled>Display 10× objective</button><button id="f40-doc-focus" disabled>Lower dry stage 2 mm</button><button id="f40-doc-x-minus" disabled>Dry X ←</button><button id="f40-doc-x-plus" disabled>Dry X →</button><button id="f40-doc-z-minus" disabled>Dry longitudinal rear</button><button id="f40-doc-z-plus" disabled>Dry longitudinal front</button></div>
+<p id="f40-doc-part" role="status">Select a visible component.</p>
+<p class="f40-note">Drag or pinch to inspect visible parts. The same seated nosepiece and objective bodies rotate through a dry quarter turn, the same specimen stays on the retained nested stage, and the documentary focus control lowers that stage by 2 mm. The source mirror selectors, optical glass, lamp, cables, power and blind utility reliefs are passive. Source dimension labels describe this model only; there is no illumination, focus calibration, acquisition, cable operation or real microscope workflow.</p>
+</section>
+<section id="f40-evidence"><h3>Source geometry and limits</h3>
+<p>The Caltech KNI facility documents the original visible-band Filmetrics F40 on an Olympus BX51M with 5×, 10×, 50× and 100× objectives. These labels identify the depicted objective families, not a verified installed serial number or focal performance. The Olympus BX2M dimensional drawing provides the nominal 318 mm width, 341 mm depth and 209 mm working plane adopted by the existing station. The source manual documents the attached C-mount arrangement, reflected-light bridge and manual stage/focus controls. Local enclosure profiles, support guides, objective ring seats, cable and utility fitting positions, glass surfaces and lens section geometry are <em>*inferred*</em>.</p>
+<p>Only the 5× and 10× documentary display positions are exchanged by the source model, and the two remaining illustrated objectives stay mounted. The same inert 45 × 32 mm teaching slide and 10 × 10 mm coupon remain seated. ±25 mm stage offsets and the 2 mm lowered documentary plane are adopted from the old teaching model, not actual equipment travel, working distance or focus. No calibrated optical train, acquisition, beam or illuminator is modeled. The original solver, virtual film composition, source sample map, stored reference examples, original UI, calibration and acquisition demonstrations remain unchanged.</p>
+<ul>
+<li><a href={kni}>Caltech KNI light microscope with spectroscopic reflectometer</a> — identifies selected legacy microscope and visible-band receiver family with the four objective choices.</li>
+<li><a href={manual+'#page=7'}>Olympus BX51M original metallurgical microscope instruction manual, nomenclature view</a> — reflected-light housing, binocular observation head, nosepiece and manual stage controls.</li>
+<li><a href={brochure+'#page=12'}>Olympus BX2M/MX51 manufacturer dimensional drawings</a> — source host base footprint and working plane; source attachment extends beyond host height.</li>
+<li><a href={f40manual+'#page=2'}>Filmetrics original F40 user manual</a> — legacy microscope C-mount attachment and documentary model family.</li>
+<li><a href="https://www.kla.com/wp-content/uploads/Filmetrics_Datasheet_-_F40_n6v.pdf">KLA Filmetrics F40 manufacturer datasheet</a> — family variants; current EXR example is not asserted as the installed BX51M visible configuration.</li>
+</ul>
+<p>Both original models are kept byte-identical in their native source placement and materials. The historical Palace model uses a translated matched camera, never a moved or scaled asset. No manufacturer photograph, drawing or logo artwork is copied. This is a documentary geometry review; no actual hardware, calibration, optical measurement, physical headset or formal engineering acceptance is asserted.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/05-05/physical-client.mjs';</script>
+<style>
+.f40-doc{max-width:1270px;margin:auto;min-width:0;--f40-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.f40-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.f40-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.f40-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--f40-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.f40-doc :is(button,select):disabled{opacity:.5;cursor:default}.f40-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#f40-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--f40-matte:#e8dfce;background:var(--f40-matte);border:1px solid var(--f40-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #f40-doc-frame{--f40-matte:#252624}
+#f40-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#f40-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #f40-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#f40-doc-label[hidden]{display:none!important}
+.f40-doc :is(p,li){overflow-wrap:anywhere}.f40-note{font-size:.9rem}.f40-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#f40-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#f40-doc-frame{height:460px}}
+</style>
