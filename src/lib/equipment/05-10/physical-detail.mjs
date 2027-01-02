@@ -243,7 +243,7 @@ export function buildPhysical(paint=null){
  // Dry selector reliefs separate from inferred real instrument controls.
  // Physically attached external carriage knobs are the only click
  // targets for bounded source offsets; no real machine command.
- for(const [i,[x,n,act]]of[[-68,'X−','x-minus'],[-29,'X+','x-plus'],[29,'Z−','z-minus'],[68,'Z+','z-plus']].entries()){
+ for(const [i,[x,n,act]]of[[-68,'X-','x-minus'],[-29,'X+','x-plus'],[29,'Z-','z-minus'],[68,'Z+','z-plus']].entries()){
   cyl('Same dry selector seated front mounting collar '+n,'satin',[x,142,67],9,6,'stage',xslide,'z',null,40);
   cyl('Same dry documentary stage selector knob '+n,'black',[x,142,74],8,8,'stage',xslide,'z',act,40);
   cyl('Same dry selector visible face '+n,'graphite',[x,142,78.4],6,.8,'stage',xslide,'z',act,40);

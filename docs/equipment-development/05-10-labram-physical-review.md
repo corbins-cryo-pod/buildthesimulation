@@ -15,7 +15,7 @@ Primary sources reviewed:
 - [Cambridge Graphene Centre Raman facility](https://www.graphene.cam.ac.uk/facilities/raman), equipment family identification.
 - The exact pre-existing repository instrument-view.webp, sample-view.webp and rear-view.webp are renders of the original approximate digital model rather than independent photos of an installed instrument. They provide continuity and prior geometric interpretation, not evidence for precise hidden dimensions.
 
-No source photograph or manufacturer logo artwork is reproduced. Authored labels identify the family and dry documentary context only. They are not operational labels, certification marks or safety warnings on a real instrument.
+The two negative documentary axis face labels use pinned-font ASCII hyphens (X- and Z-), not unsupported Unicode minus glyphs. No source photograph or manufacturer logo artwork is reproduced. Authored labels identify the family and dry documentary context only. They are not operational labels, certification marks or safety warnings on a real instrument.
 
 ## Source geometry compared with immutable legacy
 

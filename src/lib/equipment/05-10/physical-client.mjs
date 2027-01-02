@@ -99,7 +99,7 @@ $('reset').addEventListener('click',e=>{if(trusted(e)&&currentFrame())go('overvi
 sourceViews.forEach(b=>b.addEventListener('click',e=>{if(trusted(e)&&currentFrame())go(b.dataset.view)}));
 async function start(){try{
  if(!owns())throw Error('Current documentary owner unavailable');const [direct,history]=await Promise.all([checked('direct'),checked('history')]);if(departed||!owns())return;
- const faces=await document.fonts.load('normal 700 20px "Twentieth Century"','LabRAM HR EVOLUTION RAMAN MICROSCOPE HORIBA DRY VISOR INERT OPTICAL HEAD NO LIGHT SOURCE X− X+ Z− Z+ SEALED • DOCUMENTARY');await document.fonts.ready;if(departed||!owns())return;
+ const faces=await document.fonts.load('normal 700 20px "Twentieth Century"','LabRAM HR EVOLUTION RAMAN MICROSCOPE HORIBA DRY VISOR INERT OPTICAL HEAD NO LIGHT SOURCE X- X+ Z- Z+ SEALED • DOCUMENTARY');await document.fonts.ready;if(departed||!owns())return;
  if(!faces.some(f=>f.family.replace(/["']/g,'')==='Twentieth Century'&&f.status==='loaded'&&f.style==='normal'&&String(f.weight)==='700'))throw Error('Pinned physical legend face not loaded');model=buildPhysical(paint);
  roots.set('physical',model.root);roots.set('direct',direct);roots.set('history',history);
  scene=new T.Scene();for(const [k,o]of roots){scene.add(o);o.visible=k==='physical'}active=model.root;
