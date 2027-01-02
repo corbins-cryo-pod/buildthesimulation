@@ -1,0 +1,45 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/06-09/physical-detail.mjs';
+const viewTitles={overview:'Matched overview',front:'Front',side:'Right flank',rear:'Rear',instrument:'Instrument body',controls:'Inactive keypad',drive:'Guide and screw family',pusher:'Retained pusher',holder:'Empty V holder',clamp:'Dry clamp',collar:'Guide collar',ports:'Passive rear reliefs',feet:'Grounded chassis'};
+const views=Object.entries(VIEWS).map(([key])=>[key,viewTitles[key]]);
+const drawing='https://syringepump.com/download/NE-1000%20SINGLE%20SYRINGE%20PUMP%20Rev%20A.pdf';
+const manual='https://syringepump.com/download/NE-1000%20Syringe%20Pump%20User%20Manual.pdf';
+const photo='https://www.syringepump.com/download/NE-1000Brochure.pdf#page=1';
+---
+<Layout pageTitle="New Era NE-1000 Rev A physical review" wide={true} description="Source-informed New Era NE-1000 Rev A bare chassis, dry retained mechanical inspection and immutable original comparison.">
+<article id="ne1000-physical-doc-root" class="equipment ne1000-physical-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/06-09/simulator/">Original bare chassis and dimension card</a><a href="/simulations/equipment/">Equipment register</a><a href="#ne1000-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">06-09 / Documentary physical model</span><h2>New Era NE-1000</h2><p>The red Rev A chassis, folded front panel, fixed guide rods, pusher and retainer plate, empty right V holder and retained upper clamp. Compare the visible mechanical relationships in the unpowered model. Both earlier original models and the independent synthetic dimension card remain unchanged.</p></header>
+<section id="ne1000-physical-doc-section">
+<div class="ne1000-toolbar"><label>Model <select id="ne1000-physical-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric chassis and detached card</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="ne1000-physical-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="ne1000-physical-doc-reset" disabled>Reset view</button></div>
+<div id="ne1000-physical-doc-views" class="ne1000-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'ne1000-physical-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="ne1000-physical-doc-frame"><canvas id="ne1000-physical-doc-canvas" data-bts-preserve-backdrop="true" aria-label="New Era NE-1000 documentary model, drag or pinch to inspect"></canvas><div id="ne1000-physical-doc-label" hidden></div></div>
+<p id="ne1000-physical-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="ne1000-toolbar"><button id="ne1000-physical-doc-carriage" disabled>Compare alternate dry carriage</button><button id="ne1000-physical-doc-clamp" disabled>Lift and turn dry clamp</button></div>
+<p id="ne1000-physical-doc-part" role="status">Select a visible component.</p>
+<p class="ne1000-note">Drag or pinch to inspect. The two virtual actions only compare illustrative dry mechanical positions with the same retained parts. No syringe is loaded. The original display and every keypad/power/interface feature remain inactive. No fluid, pressure, dosing, calibrated travel, pumping command, motor control, clinical use or actual equipment operation is represented.</p>
+</section>
+<section id="ne1000-evidence"><h3>Source geometry and limits</h3>
+<p>The manufacturer’s 2008-05-08 Rev A overall drawing specifies a 222.250 mm × 145.796 mm chassis and a 73.152 mm body rise above the chassis underside, with 7.366 mm feet below that datum. Heights of the left and right upper visible assemblies are 113.538 mm and 115.062 mm above the body underside. Together these give reconstructed reference heights of 120.904 mm and 122.428 mm above the feet. The catalogue’s rounded assembled envelope is not substituted for the drawing’s datum. Local fastener and socket reliefs can protrude beyond the nominal shell planes.</p>
+<p>The OEM component and rear diagrams identify the two longitudinal guide rods, separate screw, left end plate, pusher, retaining plate, right V slot and clamp, collar, keypad and rear interface family. The red enclosure and dark upper mechanical assemblies are photo-informed. Local bores, sheet thickness, spacing, thread relief and exact individual part shapes are illustrative geometric inferences, not measured or certified manufacturer dimensions. The same retained pusher is shown at two positions separated by an illustrative 38 mm, not a calibrated pump travel. The empty clamp is shown with an illustrative 6 mm lift and quarter turn, not a real loading procedure.</p>
+<ul><li><a href={drawing}>Manufacturer Rev A overall dimensions, four-view drawing</a>.</li><li><a href={manual+'#page=8'}>Manufacturer manual, component identification figure</a>; <a href={manual+'#page=48'}>rear external interface illustration</a>.</li><li><a href={photo}>Manufacturer product photograph</a> for finish and visible component families, not the loaded configuration reproduced here.</li></ul>
+<p>The source documentary display is blank, external socket cavities are passive blind forms without internal circuit or pinout, and the visible threaded relief is illustrative. No source photo pixels or logo artwork are replicated. The original metric chassis and historical Palace mesh are shown without changes to original geometry or raw bytes, and the original detached dimension-card comparator and readout remain on their own simulator page. No manufacturer acceptance, physical calibration, external headset test or real operation is claimed.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/06-09/physical-client.mjs';</script>
+<style>
+.ne1000-physical-doc{max-width:1270px;margin:auto;min-width:0;--ne1000-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.ne1000-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.ne1000-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.ne1000-physical-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--ne1000-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.ne1000-physical-doc :is(button,select):disabled{opacity:.5;cursor:default}.ne1000-physical-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#ne1000-physical-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--ne1000-matte:#e8dfce;background:var(--ne1000-matte);border:1px solid var(--ne1000-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #ne1000-physical-doc-frame{--ne1000-matte:#252624}
+#ne1000-physical-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#ne1000-physical-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #ne1000-physical-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#ne1000-physical-doc-label[hidden]{display:none!important}
+.ne1000-physical-doc :is(p,li){overflow-wrap:anywhere}.ne1000-note{font-size:.9rem}.ne1000-physical-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#ne1000-physical-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#ne1000-physical-doc-frame{height:460px}}
+</style>
