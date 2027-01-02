@@ -1,0 +1,48 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/06-01/physical-detail.mjs';
+const viewTitles={overview:'Matched bench overview',front:'Front',side:'Side',rear:'Rear',instrument:'Instrument body',lid:'Top lid and hinge',bay:'Open documentary bay',stage:'Retained tilt stage',holder:'Captured inert holder',objective:'Passive objective',controls:'Inactive external controls',rack:'Lower equipment rack',host:'Unpowered host',console:'Passive joystick / focus panel',focus:'Inactive focus display'};
+const views=Object.entries(VIEWS).map(([k])=>[k,viewTitles[k]]);
+const folder='https://www.memsconferences.org/mems2021/images/current_support_files/nanosribe/Nanoscribe_Productfolder-PPGT2.pdf';
+const tamu='https://aggiefab.tamu.edu/wp-content/uploads/2020/12/Equipment-Spec-Operational-Manual_Nanoscribe.pdf';
+const legacy='https://www.sdstate.edu/biology-microbiology/3d-microfabrication-shared-facility/data-sheet-photonic-professional-gt';
+---
+<Layout pageTitle="Nanoscribe Photonic Professional GT2 physical review" wide={true} description="Photo-supported physical geometry and bounded unpowered documentary inspection of the Nanoscribe Photonic Professional GT2.">
+<article id="gt2-physical-doc-root" class="equipment gt2-physical-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/06-01/simulator/">Original exterior and ruler</a><a href="/simulations/equipment/">Equipment register</a><a href="#gt2-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">06-01 / Documentary physical model</span><h2>Nanoscribe Photonic Professional GT2</h2><p>Inspect the grounded frame, white lower electronics cabinet, observed black-front raised lid, retained tilting documentary stage, true apertured holder, same inert 25 mm coupon, sealed inactive objective and separate optional workstation. Both immutable original models and the existing synthetic ruler remain separate.</p></header>
+<section id="gt2-physical-doc-section">
+<div class="gt2-toolbar"><label>Model <select id="gt2-physical-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric GT2 and detached ruler</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="gt2-physical-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="gt2-physical-doc-reset" disabled>Reset view</button></div>
+<div id="gt2-physical-doc-views" class="gt2-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'gt2-physical-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="gt2-physical-doc-frame"><canvas id="gt2-physical-doc-canvas" data-bts-preserve-backdrop="true" aria-label="Nanoscribe GT2 documentary physical model, drag or pinch to inspect"></canvas><div id="gt2-physical-doc-label" hidden></div></div>
+<p id="gt2-physical-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="gt2-toolbar"><button id="gt2-physical-doc-lid" disabled>Raise dry top lid</button><button id="gt2-physical-doc-tilt" disabled>Raise dry tilting stage</button><button id="gt2-physical-doc-holder" disabled>Extend captured dry holder</button></div>
+<p id="gt2-physical-doc-part" role="status">Select a visible component.</p>
+<p class="gt2-note">Drag or pinch to inspect. Only three captured source assemblies move in bounded dry visual poses. The angles and small holder travel are illustrative geometry, not instrument coordinates or an operating sequence. No illumination, actual interlock, resin handling, optical alignment, force, laser, process, acquisition or calibrated measurement is modeled.</p>
+</section>
+<section id="gt2-evidence"><h3>Source geometry and limits</h3>
+<p>The 2018-generation GT2 manufacturer product folder visibly shows the black-front lid with long silver/black grip, pale enclosure, offset left low equipment housing, white lower electronics rack, floor-supported isolation frame and optional independent host workstation. The Texas A&amp;M facility's actual installed GT2 photographs show the opening lid, retained stage with paired pale clamp forms, tilt pose, dark multi-aperture carrier, passive objective family and focus display/joystick. Local fastening, hinge joints, panel returns, dry travel, mounting apertures and blind rear geometry are illustrative, not measured manufacturer parts.</p>
+<p>The exact existing 900 × 900 × 1420 mm legacy predecessor GT envelope sets the documentary source scale for the main closed instrument; it is not a verified GT2 manufacturer dimension. Small handles and external reliefs and the optional workstation are separate from this proxy. The real 25 mm square coupon family is documented; the modeled coupon is inert.</p>
+<ul><li><a href={folder+'#page=1'}>OEM GT2 product folder cover</a> and <a href={folder+'#page=2'}>complete front workstation image</a> — exterior configuration and supporting context.</li>
+<li><a href={tamu+'#page=1'}>Texas A&amp;M installed GT2 photograph</a>, <a href={tamu+'#page=3'}>documented stage and objective housing photos</a> and <a href={tamu+'#page=4'}>holder and clamp geometry photographs</a> — visual source only; this model does not implement the accompanying operating instructions.</li>
+<li><a href={legacy}>Legacy GT dimensional reference</a> — disclosed predecessor scale proxy.</li>
+<li><a href="https://mitnano.mit.edu/facility-updates/nanoscribe-gt2-arrives-mitnano">MIT.nano installed GT2 generation confirmation</a>; <a href="https://www.cnfusers.cornell.edu/node/459">Cornell GT2 specimen and objective families</a>.</li></ul>
+<p>Both original source models and their embedded original historical PNGs remain exact, unscaled and unmodified, including the original direct detached synthetic coordinate plaque. The existing ruler, verification assets and metadata are unchanged. Newly authored labels are documentary and do not copy protected logo artwork or embed source photographs. This is not a real fabrication, performance, optical, electrical, headset, measurement or engineering-acceptance claim.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/06-01/physical-client.mjs';</script>
+<style>
+.gt2-physical-doc{max-width:1270px;margin:auto;min-width:0;--gt2-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.gt2-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.gt2-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.gt2-physical-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--gt2-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.gt2-physical-doc :is(button,select):disabled{opacity:.5;cursor:default}.gt2-physical-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#gt2-physical-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--gt2-matte:#e8dfce;background:var(--gt2-matte);border:1px solid var(--gt2-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #gt2-physical-doc-frame{--gt2-matte:#252624}
+#gt2-physical-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#gt2-physical-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #gt2-physical-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#gt2-physical-doc-label[hidden]{display:none!important}
+.gt2-physical-doc :is(p,li){overflow-wrap:anywhere}.gt2-note{font-size:.9rem}.gt2-physical-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#gt2-physical-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#gt2-physical-doc-frame{height:460px}}
+</style>
