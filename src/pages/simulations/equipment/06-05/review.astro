@@ -1,0 +1,45 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/06-05/physical-detail.mjs';
+const viewTitles={overview:'Matched overview',front:'Front',side:'Side',rear:'Rear',instrument:'Cabinet body',door:'Retained window and pull',hinge:'Top hinge form',controls:'Inactive angled fascia',chamber:'Open bay',drum:'Retained inert cylinder',support:'Fixed pale support',ports:'Passive side reliefs',beacon:'Inactive roof dome',rearDetail:'Neutral rear relief'};
+const views=Object.entries(VIEWS).map(([k])=>[k,viewTitles[k]]);
+const product='https://www.inovenso.com/portfolio-view/ne200-electrospinning-machine/';
+const sheet='https://www.inovenso.com/wp-content/uploads/2022/07/NE200_Product_Information_Upd_21JULY.pdf';
+---
+<Layout pageTitle="Inovenso NE200 documentary physical review" wide={true} description="Photo-supported physical geometry and bounded unpowered documentary inspection of the July 2022 Inovenso NE200.">
+<article id="ne200-physical-doc-root" class="equipment ne200-physical-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/06-05/simulator/">Original exterior and rectangle comparison</a><a href="/simulations/equipment/">Equipment register</a><a href="#ne200-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">06-05 / Documentary physical model</span><h2>Inovenso NE200</h2><p>Inspect the metallic cabinet, same captured transparent access sash, side viewing panes, passive tilted controls, visibly supported upper external cylinder, fixed pale support, side reliefs, unlit amber dome and neutral rear cover. Both exact original models and the unrelated rectangle comparison remain separate.</p></header>
+<section id="ne200-physical-doc-section">
+<div class="ne200-toolbar"><label>Model <select id="ne200-physical-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric NE200 and detached rectangle stand</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="ne200-physical-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="ne200-physical-doc-reset" disabled>Reset view</button></div>
+<div id="ne200-physical-doc-views" class="ne200-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'ne200-physical-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="ne200-physical-doc-frame"><canvas id="ne200-physical-doc-canvas" data-bts-preserve-backdrop="true" aria-label="Inovenso NE200 documentary physical model, drag or pinch to inspect"></canvas><div id="ne200-physical-doc-label" hidden></div></div>
+<p id="ne200-physical-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="ne200-toolbar"><button id="ne200-physical-doc-door" disabled>Inspect open door</button><button id="ne200-physical-doc-drum" disabled>Alternate inert orientation</button></div>
+<p id="ne200-physical-doc-part" role="status">Select a visible component.</p>
+<p class="ne200-note">Drag or pinch to inspect. Two retained assemblies move in bounded unpowered visual poses. The open sash and alternate cylinder orientation are illustrative, not an actual operating or safety sequence. No electrical supply, nozzle opening, feed, pump, liquid, air, handling, dispense, collection, process, acquired measurement, safety logic, calibration or physical operation is modeled.</p>
+</section>
+<section id="ne200-evidence"><h3>Source geometry and limits</h3>
+<p>The July 2022 OEM sheet gives a nominal cabinet envelope of 770 × 1,040 × 675 mm (width, height, depth) and an external drum diameter and length of 100 × 150 mm. The primary photograph shows the metallic cabinet, gray upper window frame, two hinge-like forms, long silver pull, side viewing panes, vertical warning region, sloping inactive fascia, colored cap silhouettes, amber roof beacon, side exterior reliefs and visible upper cylinder and pale lower support. Small external protrusions are separately inferred and not part of the stated nominal envelope.</p>
+<p>The model depicts only external inert geometry. Local bracket, hollow sleeve, passive bearing, hole, layer, seat, support, alignment and opening details are inferred illustrative mechanical shapes. The dark blank display, neutral warning text and visibly closed capped passive forms carry no operating state. The source photo's obscured lower details do not establish a functional feed arrangement; no actual implementation is reconstructed.</p>
+<ul><li><a href={sheet+'#page=1'}>July 2022 Inovenso exterior photograph and nominal cabinet envelope</a>; <a href={sheet+'#page=2'}>external collector silhouette dimensions</a>. Geometry evidence only, not accompanying operational instructions.</li>
+<li><a href={product}>Manufacturer NE200 product-family reference</a>. Later or optional variants are not substituted for the selected July 2022 cabinet.</li></ul>
+<p>Both original source models, historical original embedded images, detached rectangle comparison, solver and supporting source assets remain exact and unchanged. Authored labels do not copy logo artwork or imply compliance. This is not an equipment operation, materials fabrication, actual electrical or measurement, headset or engineering-acceptance claim.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/06-05/physical-client.mjs';</script>
+<style>
+.ne200-physical-doc{max-width:1270px;margin:auto;min-width:0;--ne200-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.ne200-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.ne200-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.ne200-physical-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--ne200-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.ne200-physical-doc :is(button,select):disabled{opacity:.5;cursor:default}.ne200-physical-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#ne200-physical-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--ne200-matte:#e8dfce;background:var(--ne200-matte);border:1px solid var(--ne200-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #ne200-physical-doc-frame{--ne200-matte:#252624}
+#ne200-physical-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#ne200-physical-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #ne200-physical-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#ne200-physical-doc-label[hidden]{display:none!important}
+.ne200-physical-doc :is(p,li){overflow-wrap:anywhere}.ne200-note{font-size:.9rem}.ne200-physical-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#ne200-physical-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#ne200-physical-doc-frame{height:460px}}
+</style>
