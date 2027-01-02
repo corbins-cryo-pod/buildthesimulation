@@ -1,0 +1,43 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/06-03/physical-detail.mjs';
+const viewTitles={overview:'Matched whole overview',front:'Front',side:'Side',rear:'Rear',instrument:'Instrument body',controls:'Passive fascia',lid:'Amber cover and hinge',bay:'Open dry bay',stage:'Retained carriage and plate',well:'Blind circular deck well',ports:'Disconnected rear interfaces'};
+const views=Object.entries(VIEWS).map(([k])=>[k,viewTitles[k]]);
+const brochure='https://www.cellink.com/wp-content/uploads/2023/11/LUMEN-X_Gen-3_Brochure_US-Letter_16.11.23.pdf';
+---
+<Layout pageTitle="CELLINK LUMEN X Gen3 physical review" wide={true} description="Photo-informed physical geometry and bounded unpowered documentary inspection of the LUMEN X Gen3.">
+<article id="lx-physical-doc-root" class="equipment lx-physical-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/06-03/simulator/">Original enclosure and diagram</a><a href="/simulations/equipment/">Equipment register</a><a href="#lx-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">06-03 / Documentary physical model</span><h2>CELLINK LUMEN X Gen3</h2><p>Inspect the rounded passive fascia, integrated dark display, pale deck, amber raised cover, paired upright slots, same captured carriage, modular inert plate and true recessed circular blind well. The immutable original models and their separate abstract coordinate diagram remain available.</p></header>
+<section id="lx-physical-doc-section">
+<div class="lx-toolbar"><label>Model <select id="lx-physical-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric model and detached diagram desk</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="lx-physical-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="lx-physical-doc-reset" disabled>Reset view</button></div>
+<div id="lx-physical-doc-views" class="lx-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'lx-physical-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="lx-physical-doc-frame"><canvas id="lx-physical-doc-canvas" data-bts-preserve-backdrop="true" aria-label="CELLINK LUMEN X Gen3 dry documentary physical model, drag or pinch to inspect"></canvas><div id="lx-physical-doc-label" hidden></div></div>
+<p id="lx-physical-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="lx-toolbar"><button id="lx-physical-doc-lid" disabled>Raise dry top lid</button><button id="lx-physical-doc-stage" disabled>Raise retained dry platform</button></div>
+<p id="lx-physical-doc-part" role="status">Select a visible component.</p>
+<p class="lx-note">Drag or pinch to inspect. Two retained source assemblies move only in bounded illustrative dry poses. The hinge angle and carriage travel are independent documentary geometry, not instrument settings or an operating sequence. No optical source, real exposure, resin, biological material, acquisition, interlock, or calibrated measurement is modeled.</p>
+</section>
+<section id="lx-evidence"><h3>Source geometry and limits</h3>
+<p>The 2023 Gen3 manufacturer brochure shows the rounded dark fascia, central 10-inch display, front relief and interface silhouettes, pale deck, right-hand amber cover, and the raised cover above the paired vertical slots, circular reliefs, pale carriage, dark star grip, modular platform shoulder and round deck well. An authorized distributor's side image shows the upper rear circular pivot. The local hardware details, captive dry hinge and guide joints, rear interfaces, blind well support, amber thickness and passive materials are inferred geometry, not measured manufacturer internals.</p>
+<p>The exact published Gen3 external envelope is 414 × 373 × 451 mm; the modeled 70 × 45 mm platform is the documented modular family size. No optical path is depicted. No operating settings or workflows are reproduced.</p>
+<ul><li><a href="https://www.cellink.com/product/lumen-x/">OEM Gen3 product and dimensions</a>; <a href={brochure+'#page=1'}>2023 brochure cover</a> and <a href={brochure+'#page=4'}>raised cover and dry geometry reference photograph</a>.</li>
+<li><a href="https://www.cellink.com/product/lumen-x-build-platform/">OEM modular platform dimensions</a>; <a href="https://paralab.es/productos/lumen-x-gen-3/">Gen3 distributor side photo</a>; <a href="https://crf.vit.ac.in/research/instrument/249">VIT instrument identity</a>.</li></ul>
+<p>Original source models and historical embedded PNGs remain exact, unscaled and unmodified. The invented detached desk is present only in the old models; the original immutable point-coordinate readout remains separate and unchanged. Newly authored documentary plain type does not copy manufacturer graphic artwork or embed source photographs. No actual optical, clinical, fabrication, measurement, headset or engineering-acceptance claim.</p>
+</section></article></Layout>
+<script>import '../../../../lib/equipment/06-03/physical-client.mjs';</script>
+<style>
+.lx-physical-doc{max-width:1270px;margin:auto;min-width:0;--lx-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.lx-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.lx-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.lx-physical-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--lx-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.lx-physical-doc :is(button,select):disabled{opacity:.5;cursor:default}.lx-physical-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#lx-physical-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--lx-matte:#e8dfce;background:var(--lx-matte);border:1px solid var(--lx-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #lx-physical-doc-frame{--lx-matte:#252624}
+#lx-physical-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#lx-physical-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #lx-physical-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#lx-physical-doc-label[hidden]{display:none!important}
+.lx-physical-doc :is(p,li){overflow-wrap:anywhere}.lx-note{font-size:.9rem}.lx-physical-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#lx-physical-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#lx-physical-doc-frame{height:460px}}
+</style>
