@@ -1,0 +1,50 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import {VIEWS} from '../../../../lib/equipment/05-11/physical-detail.mjs';
+const viewTitles={overview:'Matched bench overview',front:'Front',side:'Side',rear:'Rear',instrument:'Instrument body',bay:'Main sample compartment',cover:'Cover and hinge',holder:'Passive slide holder',atr:'Integrated ATR station',pressure:'Dry pressure assembly',crystal:'Inert crystal and coupon',rearPorts:'Passive rear fittings',controls:'External reliefs',host:'Inactive host'};
+const views=Object.entries(VIEWS).map(([k])=>[k,viewTitles[k]]);
+const manual='https://www.quimica.uns.edu.ar/images/stories/descargas/Manuales%20LIUC/FTIR/FTIR%20-%20Guia%20de%20Usuario%20IR.pdf';
+const spec='https://documents.thermofisher.com/TFS-Assets/MSD/Specification-Sheets/PS52301-nicolet-is50-ftir-spectrometer.pdf';
+const illinois='https://mrl.illinois.edu/facilities/equipment/thermo-nicolet-nexus-is50-ftir';
+const duke='https://smif.pratt.duke.edu/capabilities/56223';
+---
+<Layout pageTitle="Thermo Scientific Nicolet iS50 physical review" wide={true} description="Source-informed documentary physical geometry and bounded dry mechanical inspection of the Nicolet iS50 integrated diamond ATR spectrometer.">
+<article id="nicolet-doc-root" class="equipment nicolet-doc">
+<nav class="eq-nav"><a href="/simulations/equipment/05-11/simulator/">Original FTIR simulation</a><a href="/simulations/equipment/">Equipment register</a><a href="#nicolet-evidence">Sources and limits</a></nav>
+<header class="eq-mast"><span class="eq-meta">05-11 / Documentary physical model</span><h2>Thermo Scientific Nicolet iS50 FTIR</h2><p>Inspect the low no-ABX enclosure, retained hinged main compartment cover, seated passive slide carrier, integrated right ATR station, same inert teaching coupon and retained documentary pressure assembly. Both original geometries remain available; the existing synthetic FTIR analysis is separate.</p></header>
+<section id="nicolet-doc-section">
+<div class="nicolet-toolbar"><label>Model <select id="nicolet-doc-asset" disabled><option value="physical">Photo-informed dry reconstruction</option><option value="direct">Exact original metric Nicolet iS50 FTIR</option><option value="history">Exact historical Crystal Palace reference</option></select></label><label><input id="nicolet-doc-labels" type="checkbox" checked disabled /> Part labels</label><button id="nicolet-doc-reset" disabled>Reset view</button></div>
+<div id="nicolet-doc-views" class="nicolet-toolbar" aria-label="Named inspection views">{views.map(([key,title])=><button id={'nicolet-doc-view-'+key} data-view={key} aria-pressed={key==='overview'?'true':'false'} disabled>{title}</button>)}</div>
+<div id="nicolet-doc-frame"><canvas id="nicolet-doc-canvas" data-bts-preserve-backdrop="true" aria-label="Nicolet iS50 documentary physical model, drag or pinch to inspect"></canvas><div id="nicolet-doc-label" hidden></div></div>
+<p id="nicolet-doc-status" role="status">Checking exact original source geometry…</p>
+<div class="nicolet-toolbar"><button id="nicolet-doc-lid" disabled>Raise dry compartment cover</button><button id="nicolet-doc-pressure" disabled>Lower dry pressure display 6 mm</button></div>
+<p id="nicolet-doc-part" role="status">Select a visible component.</p>
+<p class="nicolet-note">Drag or pinch to inspect. Only the same retained source cover and captured pressure sleeve move, using inferred dry display travel. The pressure foot always remains clear of the same passive coupon. There is no real loading contact, pressure, illuminated source, acquisition, optical alignment, electrical control or measurement in this review.</p>
+</section>
+<section id="nicolet-evidence"><h3>Source geometry and limits</h3>
+<p>The legacy manufacturer guide printed pages 10–11 gives the dimensional reference used by our original donor: 603.123 W × 296.386 H × 736.498 D mm, and a higher installed ATR region. Later PS52301 lists a different 626 × 276 × 698 mm nominal base. These are different references, not interchangeable dimensions. This documentary reconstruction follows the existing legacy scale; small fastener and fitting reliefs project beyond the body. The independent host display follows the legacy bench context and is not part of either nominal body envelope.</p>
+<p>The University of Illinois and Duke SMIF facility photographs visibly show the low non-ABX case, curved main cover, gray/white enclosure with blue fascia, and the permanently integrated side ATR. The Duke photograph also includes a separate microscope, not included here. We do not substitute the optional central Smart iTX or tall ABX configuration for the chosen right-side built-in ATR. The manufacturer guide documents a main compartment with paired sealed windows, removable cover/hatch and slide holder separately from ATR. Local panel, fastening, hinge and captive-pressure sections are inferred.</p>
+<ul><li><a href={manual+'#page=16'}>Nicolet iS50 manufacturer guide, printed pages 9–11</a> — legacy dimensional and exterior configuration reference; pages 13, 19 and 37 describe the separate cover, bay and holder.</li>
+<li><a href={spec+'#page=2'}>Thermo Scientific PS52301 instrument specifications</a> — later base dimensions and optional built-in diamond ATR configuration, distinct from ABX.</li>
+<li><a href={illinois}>University of Illinois actual source instrument</a> and <a href="https://mrl.illinois.edu/_sitemanager/viewphoto.aspx?id=72154&amp;s=343">facility photograph</a> — no-ABX body and right ATR.</li>
+<li><a href={duke}>Duke SMIF iS50 and optional external microscope</a> — separate integrated ATR and main sample compartment; external microscope not part of reconstruction.</li>
+<li><a href="https://knowledge1.thermofisher.com/Molecular_Spectroscopy/Fourier_Transform_(FT)_Infrared_(IR)_and_Near_Infrared_(NIR)/Nicolet_Spectrometers/Nicolet_iS50_Spectrometer/269-2775_-_Nicolet_iS50_ATR_Module_User_Guide">Thermo Scientific dedicated ATR documentation</a> — source-family module identification, not operating directions for this model.</li></ul>
+<p>Both original models remain byte-identical with original placement and materials; the historical matched camera translates rather than moving or rescaling the source. Neither source photograph nor manufacturer logo artwork is reproduced. Existing solver, spectrum examples, equipment metadata, analytical verification and original UI remain unchanged. No actual instrument exposure, calibration, optical acquisition, pressure measurement, headset operation or formal engineering acceptance is asserted.</p>
+</section>
+</article></Layout>
+<script>import '../../../../lib/equipment/05-11/physical-client.mjs';</script>
+<style>
+.nicolet-doc{max-width:1270px;margin:auto;min-width:0;--nicolet-rule:color-mix(in srgb,currentColor 27%,transparent)}
+.nicolet-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0;min-width:0}.nicolet-toolbar label{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;min-width:0;max-width:100%;font-size:.88rem}
+.nicolet-doc :is(button,select){font:inherit;padding:.42rem;background:var(--panel,Canvas);color:inherit;border:1px solid var(--nicolet-rule);border-radius:2px;cursor:pointer;min-height:36px;max-width:100%;min-width:0}
+.nicolet-doc :is(button,select):disabled{opacity:.5;cursor:default}.nicolet-doc button[aria-pressed=true]{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+#nicolet-doc-frame{position:relative;width:100%;height:clamp(420px,58vw,690px);min-width:0;--nicolet-matte:#e8dfce;background:var(--nicolet-matte);border:1px solid var(--nicolet-rule);box-sizing:border-box}
+:global(html[data-theme=dark]) #nicolet-doc-frame{--nicolet-matte:#252624}
+#nicolet-doc-canvas{width:100%;height:100%;display:block;touch-action:none}
+#nicolet-doc-label{position:absolute;z-index:2;max-width:calc(100% - 4px);box-sizing:border-box;padding:.22rem .4rem;color:#171916;background:#f5f1e6;border:1px solid #292720;pointer-events:none;overflow-wrap:anywhere;font:normal 700 .94rem/1.25 "Twentieth Century",sans-serif;letter-spacing:-.025em}
+:global(html[data-theme=dark]) #nicolet-doc-label{color:#eee9d8;background:#272925;border-color:#b9b4a5}
+#nicolet-doc-label[hidden]{display:none!important}
+.nicolet-doc :is(p,li){overflow-wrap:anywhere}.nicolet-note{font-size:.9rem}.nicolet-doc strong{font-style:normal;font-weight:700}
+:global(body:has(#nicolet-doc-root) .hero .pageTitle){overflow-wrap:anywhere;min-width:0}
+@media(max-width:830px){#nicolet-doc-frame{height:460px}}
+</style>
